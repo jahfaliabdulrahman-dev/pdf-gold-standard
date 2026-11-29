@@ -406,6 +406,8 @@ def derive(clean_rows: list[dict], planted_rows: dict, thresholds: dict) -> tupl
             f"signal: it never raises the file")
     # separation is required only for the signal a fixture is planted to trip
     for name, row in planted_rows.items():
+        if name in checker_fixtures.PLANTED_COPY_ORDER:
+            continue      # PR-6: a copy-order fixture trips no file signal, so it has no separation to prove
         expected = checker_fixtures.PLANTED[name]
         if expected == "presentation-forms":
             gap = row["pf_ratio"] - clean_pf
@@ -522,13 +524,21 @@ def main() -> int:
         rows = {}
         for name, path in built["planted"].items():
             rep = blind.check(path, th)
-            expected = checker_fixtures.PLANTED[name]
             want = checker_fixtures.PLANTED_LEVEL.get(name, "high")
             file_ids = [s["id"] for s in rep["signals"]]
             level = rep["risk"]["file"]["level"]
-            # A withheld file verdict (too few readers) is not a pass and not a low: the measurement needs the
-            # full matrix, so it fails here with the report's own reason rather than raising KeyError on None.
-            ok = (level is not None and blind.LEVELS[level] >= blind.LEVELS[want] and expected in file_ids)
+            if name in checker_fixtures.PLANTED_COPY_ORDER:
+                # PR-6: the fixture is declared by the COPY it produces, not by a file signal — its level is
+                # exactly the declared one (no accusation), and the table's majority is the declared order.
+                order = rep["copy_order"]
+                expected = f"copy_order={checker_fixtures.PLANTED_COPY_ORDER[name]}"
+                majority = "reversed" if len(order["reversed"]) > len(order["logical"]) else "logical"
+                ok = level == want and majority == checker_fixtures.PLANTED_COPY_ORDER[name]
+            else:
+                expected = checker_fixtures.PLANTED[name]
+                # A withheld file verdict (too few readers) is not a pass and not a low: the measurement needs
+                # the full matrix, so it fails here with the report's own reason rather than raising on None.
+                ok = (level is not None and blind.LEVELS[level] >= blind.LEVELS[want] and expected in file_ids)
             rows[name] = {"expected_signal": expected, "expected_level": want, "file_signals": file_ids,
                           "file_level": rep["risk"]["file"]["level"],
                           "overall": rep["risk"]["level"], "thresholds": tag, "pass": ok}

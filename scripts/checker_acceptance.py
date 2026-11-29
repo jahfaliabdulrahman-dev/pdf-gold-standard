@@ -74,6 +74,8 @@ def main() -> int:
                 failures.append(f"{name}: fixture is missing at {path}")
 
     for name, path in built["planted"].items():
+        if name in checker_fixtures.PLANTED_COPY_ORDER:
+            continue      # PR-6: declared by its copy order, checked by test_blind's `copy-order:*`
         rep = blind.check(path, thresholds)
         expected = checker_fixtures.PLANTED[name]
         declared = checker_fixtures.PLANTED_LEVEL.get(name, "high")
