@@ -383,6 +383,9 @@ def main() -> int:
         return 0
 
     if a.extract_before:
+        if a.out and os.path.abspath(a.out) == os.path.abspath(a.extract_before):
+            raise SystemExit("REFUSED — --out is the same file as --extract-before; that truncates the artifact "
+                             "it is reading. Give --out a different path.")
         src = json.load(open(a.extract_before, encoding="utf-8"))
         files = [{"label": row["label"],
                   "readers": {n: {"known_before": v["known_before"], "judged": v["judged"]}
@@ -399,10 +402,11 @@ def main() -> int:
                                      + sys.argv[1:]),
                "files": files}
         text = json.dumps(out, ensure_ascii=False, indent=1, sort_keys=True) + "\n"
-        if a.out:
-            os.makedirs(os.path.dirname(os.path.abspath(a.out)), exist_ok=True)
-            open(a.out, "w", encoding="utf-8").write(text)
-            print(f"written: {a.out} ({len(files)} files)")
+        if not a.out:
+            raise SystemExit("REFUSED — --extract-before without --out writes nothing; say where the column goes.")
+        os.makedirs(os.path.dirname(os.path.abspath(a.out)), exist_ok=True)
+        open(a.out, "w", encoding="utf-8").write(text)
+        print(f"written: {a.out} ({len(files)} files)")
         return 0
 
     values = thresholds()

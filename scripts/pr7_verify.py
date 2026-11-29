@@ -70,14 +70,19 @@ def main() -> int:
                     help="the `before` column: committed in the repo (149 files, two columns) so the conditions "
                          "can be re-run on a clone without the private corpus")
     ap.add_argument("--after-verdicts", default=os.path.join(MEAS, "pr7"))
-    ap.add_argument("--before-verdicts", default="/tmp/pr7-before")
+    ap.add_argument("--before-verdicts", default=os.path.join(MEAS, "pr6"),
+                    help="the jury verdicts at origin/main — PR-6's committed artifact, so the `before` side of "
+                         "conditions و and ز is in the repo and a clone can run every check")
     a = ap.parse_args()
 
-    for required in (a.after, a.before):
+    required_verdicts = [os.path.join(d, f"verdicts-{jury}.json")
+                         for d in (a.before_verdicts, a.after_verdicts) for jury in ("mac6", "linux4")]
+    for required in (a.after, a.before, *required_verdicts):
         if not os.path.exists(required):
-            raise SystemExit(f"REFUSED — {required} is missing. The `after` artifact comes from "
-                             f"`scripts/pr7_measure.py`, the `before` column from the origin/main worktree "
-                             f"(see measurements/pr7/README.md §١١); neither is guessed.")
+            raise SystemExit(f"REFUSED — {required} is missing. Every input is committed: the `after` artifact "
+                             f"and the `before` column under measurements/pr7/, and the `before` verdicts in "
+                             f"measurements/pr6/ (see measurements/pr7/README.md §١١). Nothing is guessed and "
+                             f"nothing is read from a scratch directory.")
     after = load(a.after)
     before = load(a.before)
     after_rows = {r["label"]: r for r in after["files"]}

@@ -233,7 +233,8 @@ python3 scripts/pr7_measure.py --owner-tmp <المجلد> --out /tmp/owner-after
 python3 scripts/pr7_measure.py --merge-owner-tmp /tmp/owner-before.json /tmp/owner-after.json \
   --out docs/checker-v0/measurements/pr7/owner-tmp-levels.json
 
-# 6) الشروط
+# 6) الشروط — كل مدخلاتها ملتزَمة، فلا تقرأ شيئًا من /tmp
+#    (‏«قبل» في مستويات المحلّفين = measurements/pr6/verdicts-*.json عبر --before-verdicts الافتراضي)
 python3 scripts/pr7_verify.py
 ```
 
