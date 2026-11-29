@@ -1,4 +1,9 @@
 {
+ "after_rule": {
+  "before_rule": "exact then reversed only (the origin/main rule)",
+  "is_known": "conformance.checks.lexical.is_known",
+  "via_clitic": "conformance.checks.lexical.via_clitic"
+ },
  "article_restoration": {
   "calibration_55_min_if_restored": 0.6674,
   "clean_min_after": 0.9302,
@@ -15966,8 +15971,8 @@
    }
   }
  ],
- "generated_at": "2026-11-29T20:05:54Z",
- "head": "8df0afe9d451d298b8565c1ed6191aab8a8b94ac",
+ "generated_at": "2026-11-29T20:26:56Z",
+ "head": "79713e7f2f9b61863f90e2ea75bb1339c0bcadda",
  "note": "counts only: no text, no file names. before = the rule origin/main ships (exact, then the reversed key); after = lexical.is_known with the declared clitic rule. Both columns come from the SAME reading of the same file in this one run.",
  "overlap": {
   "files_with_overlap": {
@@ -17360,19 +17365,33 @@
  },
  "threshold_after": 0.73,
  "threshold_before": 0.67,
- "thresholds_sha256": "b310b3d2b000e1ac4261866e391fd6080e0f5b1b42e6e23a4acb7d8f7dcca8c1",
+ "thresholds_sha256": "acdbf32eb33cd40e0dd093de7b9c24e084d7e1c221809588b345b53fb954cd51",
  "timing": {
-  "after_ms_per_1000": 0.388,
-  "before_ms_per_1000": 0.045,
+  "after_ms_per_1000": 0.399,
+  "before_ms_per_1000": 0.047,
   "measured": true,
   "note": "single reader text, in-process, no extraction; the added cost is the clitic route only",
   "reader": "mupdf",
   "reps": 5,
   "runs": 615
  },
- "tree_dirty": false,
- "tree_dirty_paths": [],
+ "tree_dirty": true,
+ "tree_dirty_paths": [
+  "arabic_pdf_check/blind.py",
+  "arabic_pdf_check/tests/test_thresholds.py",
+  "arabic_pdf_check/thresholds.json",
+  "conformance/checks/lexical.py",
+  "docs/checker-v0/measurements/pr7/README.md",
+  "scripts/checker_measure.py",
+  "scripts/pr7_measure.py",
+  "scripts/pr7_verify.py"
+ ],
  "tree_untracked": [
-  "IDEA.md"
+  "IDEA.md",
+  "docs/checker-v0/measurements/pr7/arafix.md",
+  "docs/checker-v0/measurements/pr7/clean.json",
+  "docs/checker-v0/measurements/pr7/owner.json",
+  "docs/checker-v0/measurements/pr7/planted.json",
+  "docs/checker-v0/measurements/pr7/thresholds.json"
  ]
 }

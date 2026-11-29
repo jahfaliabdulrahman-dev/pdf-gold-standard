@@ -1,0 +1,218 @@
+{
+ "command": "python3 scripts/pr7_measure.py --owner-tmp /Users/abdurrahmanjahfali/Projects/pdf-gold-standard/owner-tmp --out docs/checker-v0/measurements/pr7/owner-tmp-levels.json",
+ "files": {
+  "owner-01": {
+   "file_level": "high",
+   "overall_level": "high",
+   "reader_levels": {
+    "mupdf": "low",
+    "pdfium": "high",
+    "pdfjs": "high",
+    "pdfkit": "low",
+    "pdfminer": "high",
+    "poppler": "low"
+   },
+   "signals": [
+    "presentation-forms"
+   ]
+  },
+  "owner-02": {
+   "file_level": "low",
+   "overall_level": "high",
+   "reader_levels": {
+    "mupdf": "low",
+    "pdfium": "low",
+    "pdfjs": "medium",
+    "pdfkit": "low",
+    "pdfminer": "high",
+    "poppler": "low"
+   },
+   "signals": []
+  },
+  "owner-03": {
+   "file_level": "medium",
+   "overall_level": "high",
+   "reader_levels": {
+    "mupdf": "low",
+    "pdfium": "low",
+    "pdfjs": "high",
+    "pdfkit": "low",
+    "pdfminer": "high",
+    "poppler": "low"
+   },
+   "signals": [
+    "lam-alef-transposition"
+   ]
+  },
+  "owner-04": {
+   "file_level": "low",
+   "overall_level": "high",
+   "reader_levels": {
+    "mupdf": "low",
+    "pdfium": "low",
+    "pdfjs": "low",
+    "pdfkit": "low",
+    "pdfminer": "high",
+    "poppler": "low"
+   },
+   "signals": []
+  },
+  "owner-05": {
+   "file_level": "high",
+   "overall_level": "high",
+   "reader_levels": {
+    "mupdf": "high",
+    "pdfium": "low",
+    "pdfjs": "high",
+    "pdfkit": "high",
+    "pdfminer": "high",
+    "poppler": "high"
+   },
+   "signals": [
+    "presentation-forms",
+    "tounicode-gaps",
+    "tounicode-gaps"
+   ]
+  },
+  "owner-06": {
+   "file_level": "high",
+   "overall_level": "high",
+   "reader_levels": {
+    "mupdf": "high",
+    "pdfium": "high",
+    "pdfjs": "high",
+    "pdfkit": "high",
+    "pdfminer": "high",
+    "poppler": "high"
+   },
+   "signals": [
+    "presentation-forms"
+   ]
+  },
+  "owner-07": {
+   "file_level": "medium",
+   "overall_level": "high",
+   "reader_levels": {
+    "mupdf": "low",
+    "pdfium": "medium",
+    "pdfjs": "medium",
+    "pdfkit": "low",
+    "pdfminer": "high",
+    "poppler": "medium"
+   },
+   "signals": [
+    "lam-alef-transposition"
+   ]
+  },
+  "owner-08": {
+   "file_level": "high",
+   "overall_level": "high",
+   "reader_levels": {
+    "mupdf": "high",
+    "pdfium": "high",
+    "pdfjs": "high",
+    "pdfkit": "high",
+    "pdfminer": "high",
+    "poppler": "high"
+   },
+   "signals": [
+    "presentation-forms"
+   ]
+  },
+  "owner-09": {
+   "file_level": "high",
+   "overall_level": "high",
+   "reader_levels": {
+    "mupdf": "high",
+    "pdfium": "medium",
+    "pdfjs": "high",
+    "pdfkit": "high",
+    "pdfminer": "high",
+    "poppler": "high"
+   },
+   "signals": [
+    "presentation-forms"
+   ]
+  },
+  "owner-10": {
+   "file_level": "high",
+   "overall_level": "high",
+   "reader_levels": {
+    "mupdf": "high",
+    "pdfium": "high",
+    "pdfjs": "high",
+    "pdfkit": "high",
+    "pdfminer": "high",
+    "poppler": "low"
+   },
+   "signals": [
+    "lam-alef-transposition",
+    "lexical-validity",
+    "presentation-forms",
+    "tounicode-gaps",
+    "tounicode-gaps"
+   ]
+  },
+  "owner-11": {
+   "file_level": "high",
+   "overall_level": "high",
+   "reader_levels": {
+    "mupdf": "low",
+    "pdfium": "low",
+    "pdfjs": "low",
+    "pdfkit": "low",
+    "pdfminer": "low",
+    "poppler": "low"
+   },
+   "signals": [
+    "no-text-layer"
+   ]
+  },
+  "owner-12": {
+   "file_level": "high",
+   "overall_level": "high",
+   "reader_levels": {
+    "mupdf": "low",
+    "pdfium": "high",
+    "pdfjs": "high",
+    "pdfkit": "low",
+    "pdfminer": "high",
+    "poppler": "low"
+   },
+   "signals": [
+    "presentation-forms",
+    "tounicode-gaps",
+    "tounicode-gaps",
+    "tounicode-gaps"
+   ]
+  },
+  "owner-13": {
+   "file_level": "low",
+   "overall_level": "high",
+   "reader_levels": {
+    "mupdf": "low",
+    "pdfium": "low",
+    "pdfjs": "low",
+    "pdfkit": "low",
+    "pdfminer": "high",
+    "poppler": "low"
+   },
+   "signals": []
+  },
+  "owner-14": {
+   "file_level": "low",
+   "overall_level": "high",
+   "reader_levels": {
+    "mupdf": "low",
+    "pdfium": "low",
+    "pdfjs": "medium",
+    "pdfkit": "low",
+    "pdfminer": "high",
+    "poppler": "low"
+   },
+   "signals": []
+  }
+ },
+ "generated_at": "2026-11-29T20:27:33Z",
+ "why": "condition و on the directory the assignment names; labels are positional (owner-NN), numbers only, no file names and no text"
+}

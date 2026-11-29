@@ -226,6 +226,27 @@ def _segment_order_artifact() -> dict:
             "population": len(counts), "artifact": "present"}
 
 
+def _portable_command() -> str:
+    """argv as a command a second machine can run: no home path, no scratch path, no absolute repo path.
+
+    The manifest is published and cited; a provenance line that only resolves on the machine that wrote it is
+    not provenance. A directory argument is replaced by the variable this repo already uses for it (quoted so the
+    shell expands it), and a path inside the repo becomes repo-relative.
+    """
+    parts = ["python3", shlex.quote(os.path.relpath(__file__, REPO))]
+    for token in sys.argv[1:]:
+        for var in ("OWNER_CORPUS_DIR", "CASES_DIR", "FOREIGN_DIR"):
+            value = os.environ.get(var)
+            if value and os.path.abspath(token) == os.path.abspath(value):
+                parts.append(f'"${var}"')
+                break
+        else:
+            if os.path.isabs(token):
+                token = os.path.relpath(token, REPO) if token.startswith(REPO) else token
+            parts.append(shlex.quote(token))
+    return " ".join(parts)
+
+
 def derive_lexical_threshold(clean_min: float) -> float:
     """The one formula for the lexical floor: a clean reading must sit 0.20 above the floor.
 
@@ -498,7 +519,7 @@ def main() -> int:
     with open(THRESHOLDS, encoding="utf-8") as fh:
         base = json.load(fh)
     derived, failures = derive(clean_rows, planted_raw, base)
-    derived["command"] = shlex.join(["python3", os.path.relpath(__file__, REPO)] + sys.argv[1:])
+    derived["command"] = _portable_command()
     derived["missing_docs"] = missing_docs
     unknown = unknown_tolerance_keys(tolerance, base["values"])
     if unknown:

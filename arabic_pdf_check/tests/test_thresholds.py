@@ -82,8 +82,18 @@ matches = bool(measured) and measured["values"] == th["values"] and measured["ob
 check("committed-measurement-matches", superseded or matches,
       "docs/checker-v0/measurements/pr2/thresholds.json is stale and carries no superseded_by that exists — "
       "re-run scripts/checker_measure.py or name the file that supersedes it")
-for p in glob.glob(os.path.join(REPO, "docs", "checker-v0", "measurements", "**", "thresholds.json"),
-                   recursive=True):
+
+# A superseded snapshot proves nothing about the manifest TODAY. If every committed snapshot is retired, the
+# staleness guard compares nothing and a hand-edited threshold passes: the shipped values must stay BACKED by at
+# least one live record, and that record must be the newest word on the subject.
+snapshots = sorted(glob.glob(os.path.join(REPO, "docs", "checker-v0", "measurements", "**", "thresholds.json"),
+                             recursive=True))
+live = [p for p in snapshots
+        if not json.load(open(p, encoding="utf-8")).get("superseded_by")]
+check("the shipped values are still backed by a live snapshot", bool(live),
+      "every committed snapshot is marked superseded_by — nothing then compares the manifest to a measurement, "
+      "so a hand-edited thresholds.json would pass")
+for p in snapshots:
     d = json.load(open(p, encoding="utf-8"))
     if d.get("superseded_by"):
         continue

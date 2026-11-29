@@ -1,7 +1,7 @@
 {
   "schema_version": "arabic-pdf-check-thresholds/1",
-  "command": "python3 scripts/checker_measure.py --owner-dir /Users/abdurrahmanjahfali/Projects/.owner-corpus-55 --clean-dir /tmp/cases-a --write --out /tmp/pr7-measure",
-  "measured_at": "2026-11-29T18:42:46Z",
+  "command": "python3 scripts/checker_measure.py --owner-dir \"$OWNER_CORPUS_DIR\" --clean-dir \"$CASES_DIR\" --write --out docs/checker-v0/measurements/pr7",
+  "measured_at": "2026-11-29T20:14:04Z",
   "rule": "value = max(declared floor, clean-set maximum); a separation of at least 0.20 between the clean set and the planted set is required, and a signal that does not separate is refused and not shipped",
   "values": {
     "presentation_forms": {

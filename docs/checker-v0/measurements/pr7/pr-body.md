@@ -20,7 +20,7 @@ The threshold is re-derived by the declared formula: clean minimum 0.8665 → **
 |---|---|---|
 | أ | rule in docstring + SPEC before measurement; first commit = rule + tests; unit tests cover the seven shapes | ✅ first commit `24f20fe`, no measurement file in it |
 | ب | threshold derived by the same formula; `source` names the new minimum and the governing file | ✅ 0.9302, `doc:report` |
-| ج | letter-swap maximum stays under the new threshold; other planted keep level + named signal; `planted-mupdf-logical` = `low` with `copy_order` | ✅ max **0.0000** in every reader, margin **0.73** |
+| ج | letter-swap maximum stays under the new threshold; other planted keep level + named signal; `planted-mupdf-logical` = `low` with `copy_order` | ✅ max **0.0000** in every reader, margin **0.73** — with its limit stated: 36 scrambled runs at zero is arithmetic, and the real separation is `calibration-55`/pdfium at **0.0023** under the gate |
 | د | zero clean file `high`; zero clean file gains a `lexical-validity` finding, file or reader level | ✅ 70/70 `low` |
 | هـ | `calibration-55` same level on mac6 and linux4 | ❌ **`medium` vs `high`** |
 | و | no owner file's level rises | ❌ **`owner-22` `medium → high`** (the 14 files of `owner-tmp/` do not move at all) |
@@ -54,7 +54,9 @@ vendor component serves the goal and the hand-built rule was ordered. If the own
 
 ## Artifacts
 
-`docs/checker-v0/measurements/pr7/`: `lexical-before-after.json` (149 files × 6 readers, before/after on the same
+`docs/checker-v0/measurements/pr7/`: `thresholds.json` (the derivation's live snapshot — `test_thresholds` requires
+one, so retiring PR-2 cannot leave the manifest unbacked), `owner-tmp-levels.json` (the 14 files condition و names,
+`owner-NN`, file and overall level per file), `lexical-before-after.json` (149 files × 6 readers, before/after on the same
 reading, plus separation, overlap, the article-restoration counterfactual and the fair-Snowball comparison),
 `verdicts-mac6.json`, `verdicts-linux4.json`, `README.md` (the tables, the limits, every command).
 
@@ -76,6 +78,27 @@ may not move the formula.
 
 `is_known` costs 0.045 → **0.388 ms per 1000 runs** (mupdf text, 615 runs, median of 5, in-process — extraction,
 which dominates, excluded). The added 0.34 ms per 1000 words is recorded so it is stated rather than assumed.
+
+## Second review round — what the fixes cost
+
+The seat findings that were not cosmetic, and what changed for each:
+
+- **the report said something untrue after the rule.** «N runs are in the lexicon» and «the remaining runs are
+  shaped letters» were written when `known` meant exact-or-reversed. They now say «in the lexicon as they stand,
+  or once one prefix and at most one pronoun are stripped». Keys unchanged; `test_schema` and `test_privacy` green.
+- **a hand-edited manifest could pass.** With PR-2 retired, every snapshot was superseded and
+  `committed-measurement-matches` compared nothing. A live snapshot now ships at `measurements/pr7/thresholds.json`
+  and a new check fails if *every* committed snapshot is superseded.
+- **`population()` dropped a missing clean document silently** — the invariant `checker_measure` refuses on. It
+  now refuses by name, and `--allow-missing KEY=reason` is the only way past it.
+- **the arithmetic and the vote were re-derived** in the measurement script. It now calls
+  `derive_lexical_threshold()` and `blind.majority_needed()` — the shipped functions, not copies.
+- **`pr7_verify.py` could not tell a regression from the two declared failures.** It exits 1 only for an
+  unexpected failure; the two declared ones are printed as the table the assignment asked for.
+- **`reversed` now counts reversed-clitic runs** (the assignment's own wording), so the published evidence key is
+  read as «known via reversal», not «stored reversed»: measured, 4 of the 6 runs `doc:report`/pdfium counts are
+  ordinary words («يقلب» = ب + «لقي» reversed). Declared in README §١٢ rather than silently re-scoped.
+- dead `MIN_RUNS`/`PATHS` removed or wired; `check()` no longer prints a failure reason on a passing line.
 
 ## Guards
 

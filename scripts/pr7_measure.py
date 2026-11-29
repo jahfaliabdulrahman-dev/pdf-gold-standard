@@ -36,6 +36,8 @@ sys.path.insert(0, os.path.join(REPO, "scripts"))
 from conformance.checks import lexical, segment_order          # noqa: E402
 from conformance.readers import available, text_many           # noqa: E402
 from conformance.corpus import cases as corpus_cases           # noqa: E402
+from arabic_pdf_check import blind                             # noqa: E402
+from checker_measure import derive_lexical_threshold           # noqa: E402
 import checker_fixtures                                        # noqa: E402
 
 DOCS = {"guide": "guide-v2-ar.pdf", "report": "report.pdf", "najd": "najd.pdf", "print": "report-print.pdf"}
@@ -44,7 +46,6 @@ JURIES = {"mac6": ("pdfium", "pdfkit", "mupdf", "poppler", "pdfminer", "pdfjs"),
           "linux4": ("pdfium", "poppler", "pdfminer", "pdfjs"),
           "mac5": ("pdfium", "pdfkit", "mupdf", "poppler", "pdfminer"),
           "linux5": ("pdfium", "mupdf", "poppler", "pdfminer")}
-MIN_RUNS = 20           # read from the manifest at run time; this is the fallback for a document-less run
 
 
 def before_rule(key: str, vocab: frozenset[str]) -> tuple[bool, str]:
@@ -170,14 +171,22 @@ def measure(path: str, vocab: frozenset[str], min_runs: int, shapes: bool = Fals
     return out
 
 
-def population(owner_dir: str | None, cases_dir: str, docs_dir: str | None = None) -> list[tuple[str, str, str]]:
+def population(owner_dir: str | None, cases_dir: str, docs_dir: str | None = None,
+               allow_missing: list[str] | None = None) -> list[tuple[str, str, str]]:
     """(group, label, path) — labels are the only identity that leaves this function."""
     out = []
     docs_root = docs_dir or REPO
+    declared_missing = dict(item.split("=", 1) for item in (allow_missing or []))
     for label, rel in DOCS.items():
         path = os.path.join(docs_root, rel)
-        if os.path.exists(path):
-            out.append(("clean", f"doc:{label}", path))
+        if not os.path.exists(path) and label in declared_missing:
+            print(f"   missing declared: {label} — {declared_missing[label]}")
+            continue
+        if not os.path.exists(path):
+            raise SystemExit(f"REFUSED — clean document {label!r} is missing ({rel}). The clean set would "
+                             f"silently shrink, and clean_min is what this artifact exists to publish. Build it, "
+                             f"or declare it with --allow-missing {label}=<reason>.")
+        out.append(("clean", f"doc:{label}", path))
     for case in corpus_cases.load_all():
         path = os.path.join(cases_dir, f"{case['id']}.pdf")
         if os.path.exists(path):
@@ -231,7 +240,7 @@ def _snowball_summary(rows: list[dict], threshold_before: float, threshold_after
     docs = [v for k, v in out["files"].items() if k.startswith("doc:")]
     if docs:
         out["clean_min"] = min(v["min"] for v in docs)
-        out["threshold"] = round(out["clean_min"] - 0.20, 2)
+        out["threshold"] = derive_lexical_threshold(out["clean_min"])
     swap = out["files"].get("planted-letter-swap") or {}
     out["separation"] = {"max": swap.get("max"), "threshold": out.get("threshold"),
                          "margin": (round(out["threshold"] - swap["max"], 4)
@@ -304,13 +313,45 @@ def main() -> int:
     ap.add_argument("--threshold-before", type=float, default=None,
                     help="the threshold origin/main ships (default: read from git show origin/main:…)")
     ap.add_argument("--skip-owner", action="store_true")
+    ap.add_argument("--owner-tmp", default=None, metavar="DIR",
+                    help="level table for a small owner directory (labels owner-NN, numbers only) — the evidence "
+                         "condition و asks for on the directory it names")
     ap.add_argument("--extract-before", default=None, metavar="ARTIFACT",
                     help="read a before-artifact produced in the origin/main worktree and write the compact "
                          "column (known_before + segment_order per file and reader) that pr7_verify compares")
+    ap.add_argument("--allow-missing", action="append", default=[], metavar="KEY=REASON")
     ap.add_argument("--snowball", action="store_true",
                     help="also measure the vendor alternative (Snowball) on the same runs — needs "
                          "`snowballstemmer` installed; recorded under `snowball_fair`")
     a = ap.parse_args()
+
+    if a.owner_tmp:
+        manifest = json.load(open(os.path.join(REPO, "arabic_pdf_check", "thresholds.json"), encoding="utf-8"))
+        paths = sorted(glob.glob(os.path.join(os.path.expanduser(a.owner_tmp), "*.pdf")), key=os.path.basename)
+        rows = {}
+        for i, path in enumerate(paths, 1):
+            rep = blind.check(path, manifest)
+            risk = rep["risk"]
+            judged = {n: r for n, r in (rep.get("readers") or {}).items() if isinstance(r, dict)}
+            rows[f"owner-{i:02d}"] = {
+                "file_level": risk["file"]["level"], "overall_level": risk["level"],
+                "signals": sorted(f["id"] for f in rep["signals"]),
+                "reader_levels": {n: risk["readers"][n] for n in risk.get("readers", {})},
+            }
+            print(f"   {i:02d}/{len(paths)} owner-{i:02d} file={rows[f'owner-{i:02d}']['file_level']} "
+                  f"overall={rows[f'owner-{i:02d}']['overall_level']}")
+        payload = {"generated_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+                   "command": shlex.join(["python3", os.path.relpath(os.path.abspath(__file__), REPO)]
+                                         + sys.argv[1:]),
+                   "why": "condition و on the directory the assignment names; labels are positional "
+                          "(owner-NN), numbers only, no file names and no text",
+                   "files": rows}
+        out = json.dumps(payload, ensure_ascii=False, indent=1, sort_keys=True) + "\n"
+        if a.out:
+            os.makedirs(os.path.dirname(os.path.abspath(a.out)), exist_ok=True)
+            open(a.out, "w", encoding="utf-8").write(out)
+            print(f"written: {a.out} ({len(rows)} files)")
+        return 0
 
     if a.extract_before:
         src = json.load(open(a.extract_before, encoding="utf-8"))
@@ -357,7 +398,7 @@ def main() -> int:
         hook = (stem_fn, {stem_fn(w) for w in vocab})
         print(f"snowball: lexicon {len(vocab)} -> {len(hook[1])} stems")
     owner = None if a.skip_owner else a.owner_dir
-    files = population(owner, a.cases_dir, a.docs_dir)
+    files = population(owner, a.cases_dir, a.docs_dir, a.allow_missing)
     print(f"{len(files)} file(s); threshold {threshold_before} -> {threshold_after}; min_runs {min_runs}")
 
     rows, categorised = [], None
@@ -407,7 +448,7 @@ def main() -> int:
         "clean_min_before": round(clean_min_b, 4),
         "clean_min_after": round(clean_min_a, 4),
         "clean_min_if_restored": round(restored_doc_min, 4),
-        "threshold_if_restored": round(restored_doc_min - 0.20, 2),
+        "threshold_if_restored": derive_lexical_threshold(restored_doc_min),
         "calibration_55_min_if_restored": (
             round(min(v["ratio_restored"] for v in cal55["readers"].values() if v["judged"]), 4)
             if cal55 else None),
@@ -430,6 +471,9 @@ def main() -> int:
                 "reversed key); after = lexical.is_known with the declared clitic rule. Both columns come from "
                 "the SAME reading of the same file in this one run.",
         "command": shlex.join(["python3", os.path.relpath(os.path.abspath(__file__), REPO)] + sys.argv[1:]),
+        "after_rule": {"is_known": f"{AFTER.__module__}.{getattr(AFTER, '__name__', AFTER)}",
+                       "via_clitic": f"{getattr(VIA, '__module__', '?')}.{getattr(VIA, '__name__', VIA)}",
+                       "before_rule": "exact then reversed only (the origin/main rule)"},
         "thresholds_sha256": hashlib.sha256(
             open(os.path.join(REPO, "arabic_pdf_check", "thresholds.json"), "rb").read()).hexdigest(),
         "tree_dirty": (_state := _tree_state(a.out))["dirty"], "tree_dirty_paths": _state["paths"],

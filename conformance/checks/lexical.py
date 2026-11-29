@@ -105,7 +105,10 @@ PREFIXES: tuple[str, ...] = tuple(sorted({p for base in PREFIX_BASES for p in (b
 #: Longest first, the declared tie-break (the assignment fixed the prefix order and left this one open).
 SUFFIX_ORDER: tuple[str, ...] = tuple(sorted(SUFFIXES, key=lambda s: (-len(s), s)))
 
-PATHS = ("exact", "reversed", "clitic", "reversed_clitic")
+EXACT, REVERSED, CLITIC, REVERSED_CLITIC = PATHS = ("exact", "reversed", "clitic", "reversed_clitic")
+#: Not a path — what `is_known` returns when no route accepts the run. Declared beside the paths so a caller
+#: that switches on the label has one place to read the whole vocabulary from.
+UNKNOWN = "unknown"
 
 
 def _fold_letters(word: str) -> str:
@@ -188,13 +191,13 @@ def is_known(key: str, vocab: frozenset[str]) -> tuple[bool, str]:
     to the route that produced it; `none` is returned with False and is never counted.
     """
     if key in vocab:
-        return True, "exact"
+        return True, EXACT
     if key[::-1] in vocab:
-        return True, "reversed"
+        return True, REVERSED
     if via_clitic(key, vocab):
-        return True, "clitic"
+        return True, CLITIC
     if via_clitic(key[::-1], vocab):
-        return True, "reversed_clitic"
+        return True, REVERSED_CLITIC
     return False, "none"
 
 
@@ -221,7 +224,7 @@ def validity(text: str, vocab: frozenset[str] | None = None) -> dict:
         found, path = is_known(normalize(w), vocab)
         if found:
             known += 1
-            back += path in ("reversed", "reversed_clitic")
-            clitic += path in ("clitic", "reversed_clitic")
+            back += path in (REVERSED, REVERSED_CLITIC)
+            clitic += path in (CLITIC, REVERSED_CLITIC)
     return {"runs": len(runs), "known": known, "ratio": round(known / len(runs), 4), "reversed": back,
             "known_clitic": clitic, "lam_alef": int(n_sure)}
