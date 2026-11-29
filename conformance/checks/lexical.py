@@ -42,8 +42,9 @@ CLITIC STRIPPING (PR-7) — declared before it was measured, and NOT tuned after
   · ENCLITICS — at most ONE, from {ه, ها, هم, هما, هن, ك, كم, كن, نا, ي}.
   · ACCEPTANCE — the candidate stem is at least `MIN_LETTERS` (3) letters AND present in the lexicon as is.
     No repeated stripping; no two-letter stem. «The longest possible prefix» means the longest one that yields
-    an acceptable stem: a failed longer prefix does not abandon the word (measured need: 10 runs in two of the
-    four clean documents are reachable only through the shorter prefix).
+    an acceptable stem: a failed longer prefix does not abandon the word (measured: 5 runs in each of
+    `doc:guide` and `doc:najd`, each seen by five of the six readers, are reachable only through a shorter
+    prefix — `fallback_prefix_runs` in measurements/pr7/lexical-before-after.json).
   · ATTEMPT ORDER — exact → reversed → prefix only → suffix only → prefix + one suffix, all longest-first, then
     the same rule on the reversed key (`reversed_clitic`). Order cannot change `known` (acceptance is yes/no);
     it can change the LABEL, and the label is published, so the overlap is measured and recorded in
