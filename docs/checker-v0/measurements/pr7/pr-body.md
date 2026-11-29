@@ -97,7 +97,7 @@ reversed-clitic). The 0.20 constant inside a «derived» formula, and a clean mi
 
 ## Review
 
-Three isolated seats on `39233c7..362b…` (Standards · Spec · Structure), each with its own brief and no shared
+Three isolated seats on `39233c7..11fd0c6` (Standards · Spec · Structure), each with its own brief and no shared
 session: **APPROVE WITH FIXES / REQUEST CHANGES / REQUEST CHANGES**. Every finding with a citation was either
 fixed in `e362fb6`/`56b62fa`/`99b2965` (a recorded command that regenerates the artifact; a before column that
 lives in the repo; a `superseded_by` pointer that must name an existing file; a docstring naming a guard that
