@@ -346,9 +346,9 @@ def main() -> int:
         payload = {"generated_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
                    "command": shlex.join(["python3", os.path.relpath(os.path.abspath(__file__), REPO)]
                                          + sys.argv[1:]),
-                   "why": "condition و on the directory the assignment names: the same 14 files read in an "
-                          "origin/main worktree (before) and here (after). Labels positional (owner-NN), levels "
-                          "and signals only — no file names, no text.",
+                   "why": f"condition و on the directory the assignment names: the same {len(files)} files read "
+                          f"in an origin/main worktree (before) and here (after). Labels positional (owner-NN), "
+                          f"levels and signals only — no file names, no text.",
                    "manifests": {"before": before_doc.get("manifest"), "after": after_doc.get("manifest")},
                    "files_moved": moved, "files": files}
         out = json.dumps(payload, ensure_ascii=False, indent=1, sort_keys=True) + "\n"

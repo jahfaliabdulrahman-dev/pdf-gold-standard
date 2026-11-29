@@ -70,6 +70,7 @@ check("refusal-recorded", "reader-disagreement-metric" in (observed.get("refused
       str(observed.get("refused")))
 check("clean-min-pair-recorded", "clean_min_pair_f1" in observed, "")
 
+MEASUREMENTS_DIR = os.path.join(REPO, "docs", "checker-v0", "measurements")
 measured = json.load(open(MEASUREMENTS, encoding="utf-8")) if os.path.exists(MEASUREMENTS) else None
 # The snapshot may be declared superseded — the same escape the loop below has always honoured, applied to the
 # named file too: otherwise the ONE snapshot this check names could never be retired, and a rule change would
@@ -108,7 +109,11 @@ def _ends_at_the_shipped_values(path: str, seen: set[str] | None = None) -> bool
         return False
     nxt = d.get("superseded_by")
     if not nxt:
-        return d["values"] == th["values"]
+        # The terminus must be a MEASUREMENT RECORD, not the manifest it is supposed to back: pointing a retired
+        # snapshot at arabic_pdf_check/thresholds.json would make it compare the manifest to itself and retire
+        # without any superseding measurement — the exact hole this check exists to close.
+        inside = os.path.abspath(path).startswith(os.path.abspath(MEASUREMENTS_DIR) + os.sep)
+        return inside and d["values"] == th["values"]
     return _ends_at_the_shipped_values(os.path.join(REPO, nxt), seen)
 
 
