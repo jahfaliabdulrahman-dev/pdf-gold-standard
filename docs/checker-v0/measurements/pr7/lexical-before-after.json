@@ -575,7 +575,7 @@
  },
  "clean_min_after": 0.9302,
  "clean_min_before": 0.8665,
- "command": "python3 scripts/pr7_measure.py --out docs/checker-v0/measurements/pr7/lexical-before-after.json",
+ "command": "python3 scripts/pr7_measure.py --owner-dir /Users/abdurrahmanjahfali/Projects/.owner-corpus-55 --cases-dir /tmp/cases-a --snowball --out docs/checker-v0/measurements/pr7/lexical-before-after.json",
  "derivation": "derive_lexical_threshold(clean_min) = round(clean_min - 0.20, 2)",
  "file": "docs/checker-v0/measurements/pr7/lexical-before-after.json",
  "files": [
@@ -592,6 +592,7 @@
    "label": "doc:guide",
    "readers": {
     "mupdf": {
+     "fallback_prefix_runs": 1,
      "judged": true,
      "known_after": 579,
      "known_before": 541,
@@ -607,6 +608,7 @@
      "runs": 615
     },
     "pdfium": {
+     "fallback_prefix_runs": 1,
      "judged": true,
      "known_after": 579,
      "known_before": 543,
@@ -622,6 +624,7 @@
      "runs": 614
     },
     "pdfjs": {
+     "fallback_prefix_runs": 1,
      "judged": true,
      "known_after": 578,
      "known_before": 541,
@@ -637,6 +640,7 @@
      "runs": 613
     },
     "pdfkit": {
+     "fallback_prefix_runs": 1,
      "judged": true,
      "known_after": 579,
      "known_before": 541,
@@ -652,6 +656,7 @@
      "runs": 615
     },
     "pdfminer": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 579,
      "known_before": 542,
@@ -667,6 +672,7 @@
      "runs": 614
     },
     "poppler": {
+     "fallback_prefix_runs": 1,
      "judged": true,
      "known_after": 579,
      "known_before": 541,
@@ -704,6 +710,7 @@
    "label": "doc:report",
    "readers": {
     "mupdf": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 1068,
      "known_before": 995,
@@ -719,6 +726,7 @@
      "runs": 1140
     },
     "pdfium": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 1063,
      "known_before": 990,
@@ -734,6 +742,7 @@
      "runs": 1140
     },
     "pdfjs": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 1052,
      "known_before": 980,
@@ -749,6 +758,7 @@
      "runs": 1131
     },
     "pdfkit": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 1067,
      "known_before": 994,
@@ -764,6 +774,7 @@
      "runs": 1140
     },
     "pdfminer": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 1044,
      "known_before": 975,
@@ -779,6 +790,7 @@
      "runs": 1121
     },
     "poppler": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 1065,
      "known_before": 993,
@@ -816,6 +828,7 @@
    "label": "doc:najd",
    "readers": {
     "mupdf": {
+     "fallback_prefix_runs": 1,
      "judged": true,
      "known_after": 628,
      "known_before": 588,
@@ -831,6 +844,7 @@
      "runs": 667
     },
     "pdfium": {
+     "fallback_prefix_runs": 1,
      "judged": true,
      "known_after": 627,
      "known_before": 587,
@@ -846,6 +860,7 @@
      "runs": 667
     },
     "pdfjs": {
+     "fallback_prefix_runs": 1,
      "judged": true,
      "known_after": 614,
      "known_before": 574,
@@ -861,6 +876,7 @@
      "runs": 658
     },
     "pdfkit": {
+     "fallback_prefix_runs": 1,
      "judged": true,
      "known_after": 628,
      "known_before": 588,
@@ -876,6 +892,7 @@
      "runs": 667
     },
     "pdfminer": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 625,
      "known_before": 585,
@@ -891,6 +908,7 @@
      "runs": 666
     },
     "poppler": {
+     "fallback_prefix_runs": 1,
      "judged": true,
      "known_after": 627,
      "known_before": 587,
@@ -928,6 +946,7 @@
    "label": "doc:print",
    "readers": {
     "mupdf": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 1070,
      "known_before": 997,
@@ -943,6 +962,7 @@
      "runs": 1141
     },
     "pdfium": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 1065,
      "known_before": 992,
@@ -958,6 +978,7 @@
      "runs": 1141
     },
     "pdfjs": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 1054,
      "known_before": 982,
@@ -973,6 +994,7 @@
      "runs": 1132
     },
     "pdfkit": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 1069,
      "known_before": 996,
@@ -988,6 +1010,7 @@
      "runs": 1141
     },
     "pdfminer": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 1046,
      "known_before": 977,
@@ -1003,6 +1026,7 @@
      "runs": 1122
     },
     "poppler": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 1067,
      "known_before": 995,
@@ -1033,6 +1057,7 @@
    "label": "case:bld-heading",
    "readers": {
     "mupdf": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 5,
      "known_before": 5,
@@ -1046,6 +1071,7 @@
      "runs": 6
     },
     "pdfium": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 5,
      "known_before": 5,
@@ -1059,6 +1085,7 @@
      "runs": 6
     },
     "pdfjs": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 6,
      "known_before": 6,
@@ -1072,6 +1099,7 @@
      "runs": 6
     },
     "pdfkit": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 5,
      "known_before": 5,
@@ -1085,6 +1113,7 @@
      "runs": 6
     },
     "pdfminer": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 5,
      "known_before": 5,
@@ -1098,6 +1127,7 @@
      "runs": 6
     },
     "poppler": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 5,
      "known_before": 5,
@@ -1126,6 +1156,7 @@
    "label": "case:bld-th",
    "readers": {
     "mupdf": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 7,
      "known_before": 7,
@@ -1139,6 +1170,7 @@
      "runs": 7
     },
     "pdfium": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 7,
      "known_before": 7,
@@ -1152,6 +1184,7 @@
      "runs": 7
     },
     "pdfjs": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 5,
      "known_before": 5,
@@ -1165,6 +1198,7 @@
      "runs": 6
     },
     "pdfkit": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 7,
      "known_before": 7,
@@ -1178,6 +1212,7 @@
      "runs": 7
     },
     "pdfminer": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 7,
      "known_before": 7,
@@ -1191,6 +1226,7 @@
      "runs": 7
     },
     "poppler": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 7,
      "known_before": 7,
@@ -1219,6 +1255,7 @@
    "label": "case:bld-word",
    "readers": {
     "mupdf": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 7,
      "known_before": 7,
@@ -1232,6 +1269,7 @@
      "runs": 8
     },
     "pdfium": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 7,
      "known_before": 7,
@@ -1245,6 +1283,7 @@
      "runs": 8
     },
     "pdfjs": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 7,
      "known_before": 7,
@@ -1258,6 +1297,7 @@
      "runs": 8
     },
     "pdfkit": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 7,
      "known_before": 7,
@@ -1271,6 +1311,7 @@
      "runs": 8
     },
     "pdfminer": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 7,
      "known_before": 7,
@@ -1284,6 +1325,7 @@
      "runs": 8
     },
     "poppler": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 7,
      "known_before": 7,
@@ -1312,6 +1354,7 @@
    "label": "case:dig-article",
    "readers": {
     "mupdf": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 7,
      "known_before": 7,
@@ -1325,6 +1368,7 @@
      "runs": 7
     },
     "pdfium": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 7,
      "known_before": 7,
@@ -1338,6 +1382,7 @@
      "runs": 7
     },
     "pdfjs": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 7,
      "known_before": 7,
@@ -1351,6 +1396,7 @@
      "runs": 7
     },
     "pdfkit": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 7,
      "known_before": 7,
@@ -1364,6 +1410,7 @@
      "runs": 7
     },
     "pdfminer": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 7,
      "known_before": 7,
@@ -1377,6 +1424,7 @@
      "runs": 7
     },
     "poppler": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 7,
      "known_before": 7,
@@ -1405,6 +1453,7 @@
    "label": "case:dig-date-hindi",
    "readers": {
     "mupdf": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 3,
      "known_before": 2,
@@ -1418,6 +1467,7 @@
      "runs": 3
     },
     "pdfium": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 3,
      "known_before": 2,
@@ -1431,6 +1481,7 @@
      "runs": 3
     },
     "pdfjs": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 3,
      "known_before": 2,
@@ -1444,6 +1495,7 @@
      "runs": 3
     },
     "pdfkit": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 3,
      "known_before": 2,
@@ -1457,6 +1509,7 @@
      "runs": 3
     },
     "pdfminer": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 3,
      "known_before": 2,
@@ -1470,6 +1523,7 @@
      "runs": 3
     },
     "poppler": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 3,
      "known_before": 2,
@@ -1498,6 +1552,7 @@
    "label": "case:dig-in-table",
    "readers": {
     "mupdf": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 6,
      "known_before": 6,
@@ -1511,6 +1566,7 @@
      "runs": 7
     },
     "pdfium": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 6,
      "known_before": 6,
@@ -1524,6 +1580,7 @@
      "runs": 7
     },
     "pdfjs": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 4,
      "known_before": 4,
@@ -1537,6 +1594,7 @@
      "runs": 6
     },
     "pdfkit": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 6,
      "known_before": 6,
@@ -1550,6 +1608,7 @@
      "runs": 7
     },
     "pdfminer": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 6,
      "known_before": 6,
@@ -1563,6 +1622,7 @@
      "runs": 7
     },
     "poppler": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 6,
      "known_before": 6,
@@ -1591,6 +1651,7 @@
    "label": "case:dig-mixed-order",
    "readers": {
     "mupdf": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 3,
      "known_before": 3,
@@ -1604,6 +1665,7 @@
      "runs": 3
     },
     "pdfium": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 3,
      "known_before": 3,
@@ -1617,6 +1679,7 @@
      "runs": 3
     },
     "pdfjs": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 3,
      "known_before": 3,
@@ -1630,6 +1693,7 @@
      "runs": 3
     },
     "pdfkit": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 3,
      "known_before": 3,
@@ -1643,6 +1707,7 @@
      "runs": 3
     },
     "pdfminer": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 3,
      "known_before": 3,
@@ -1656,6 +1721,7 @@
      "runs": 3
     },
     "poppler": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 3,
      "known_before": 3,
@@ -1684,6 +1750,7 @@
    "label": "case:dig-mixed-scripts",
    "readers": {
     "mupdf": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 4,
      "known_before": 4,
@@ -1697,6 +1764,7 @@
      "runs": 5
     },
     "pdfium": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 4,
      "known_before": 4,
@@ -1710,6 +1778,7 @@
      "runs": 5
     },
     "pdfjs": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 4,
      "known_before": 4,
@@ -1723,6 +1792,7 @@
      "runs": 5
     },
     "pdfkit": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 4,
      "known_before": 4,
@@ -1736,6 +1806,7 @@
      "runs": 5
     },
     "pdfminer": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 4,
      "known_before": 4,
@@ -1749,6 +1820,7 @@
      "runs": 5
     },
     "poppler": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 4,
      "known_before": 4,
@@ -1777,6 +1849,7 @@
    "label": "case:dig-paren-eol",
    "readers": {
     "mupdf": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 17,
      "known_before": 16,
@@ -1790,6 +1863,7 @@
      "runs": 18
     },
     "pdfium": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 17,
      "known_before": 16,
@@ -1803,6 +1877,7 @@
      "runs": 18
     },
     "pdfjs": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 17,
      "known_before": 16,
@@ -1816,6 +1891,7 @@
      "runs": 18
     },
     "pdfkit": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 17,
      "known_before": 16,
@@ -1829,6 +1905,7 @@
      "runs": 18
     },
     "pdfminer": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 17,
      "known_before": 16,
@@ -1842,6 +1919,7 @@
      "runs": 18
     },
     "poppler": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 17,
      "known_before": 16,
@@ -1870,6 +1948,7 @@
    "label": "case:dig-percent",
    "readers": {
     "mupdf": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 6,
      "known_before": 6,
@@ -1883,6 +1962,7 @@
      "runs": 6
     },
     "pdfium": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 6,
      "known_before": 6,
@@ -1896,6 +1976,7 @@
      "runs": 6
     },
     "pdfjs": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 6,
      "known_before": 6,
@@ -1909,6 +1990,7 @@
      "runs": 6
     },
     "pdfkit": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 6,
      "known_before": 6,
@@ -1922,6 +2004,7 @@
      "runs": 6
     },
     "pdfminer": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 6,
      "known_before": 6,
@@ -1935,6 +2018,7 @@
      "runs": 6
     },
     "poppler": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 6,
      "known_before": 6,
@@ -1963,6 +2047,7 @@
    "label": "case:dig-phone",
    "readers": {
     "mupdf": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 3,
      "known_before": 3,
@@ -1976,6 +2061,7 @@
      "runs": 3
     },
     "pdfium": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 3,
      "known_before": 3,
@@ -1989,6 +2075,7 @@
      "runs": 3
     },
     "pdfjs": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 3,
      "known_before": 3,
@@ -2002,6 +2089,7 @@
      "runs": 3
     },
     "pdfkit": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 3,
      "known_before": 3,
@@ -2015,6 +2103,7 @@
      "runs": 3
     },
     "pdfminer": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 3,
      "known_before": 3,
@@ -2028,6 +2117,7 @@
      "runs": 3
     },
     "poppler": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 3,
      "known_before": 3,
@@ -2056,6 +2146,7 @@
    "label": "case:dig-year",
    "readers": {
     "mupdf": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 5,
      "known_before": 5,
@@ -2069,6 +2160,7 @@
      "runs": 5
     },
     "pdfium": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 5,
      "known_before": 5,
@@ -2082,6 +2174,7 @@
      "runs": 5
     },
     "pdfjs": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 5,
      "known_before": 5,
@@ -2095,6 +2188,7 @@
      "runs": 5
     },
     "pdfkit": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 5,
      "known_before": 5,
@@ -2108,6 +2202,7 @@
      "runs": 5
     },
     "pdfminer": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 5,
      "known_before": 5,
@@ -2121,6 +2216,7 @@
      "runs": 5
     },
     "poppler": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 5,
      "known_before": 5,
@@ -2149,6 +2245,7 @@
    "label": "case:head-deep",
    "readers": {
     "mupdf": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 10,
      "known_before": 10,
@@ -2162,6 +2259,7 @@
      "runs": 10
     },
     "pdfium": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 10,
      "known_before": 10,
@@ -2175,6 +2273,7 @@
      "runs": 10
     },
     "pdfjs": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 10,
      "known_before": 10,
@@ -2188,6 +2287,7 @@
      "runs": 10
     },
     "pdfkit": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 10,
      "known_before": 10,
@@ -2201,6 +2301,7 @@
      "runs": 10
     },
     "pdfminer": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 10,
      "known_before": 10,
@@ -2214,6 +2315,7 @@
      "runs": 10
     },
     "poppler": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 10,
      "known_before": 10,
@@ -2242,6 +2344,7 @@
    "label": "case:head-h1-h3",
    "readers": {
     "mupdf": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 15,
      "known_before": 15,
@@ -2255,6 +2358,7 @@
      "runs": 15
     },
     "pdfium": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 15,
      "known_before": 15,
@@ -2268,6 +2372,7 @@
      "runs": 15
     },
     "pdfjs": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 15,
      "known_before": 15,
@@ -2281,6 +2386,7 @@
      "runs": 15
     },
     "pdfkit": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 15,
      "known_before": 15,
@@ -2294,6 +2400,7 @@
      "runs": 15
     },
     "pdfminer": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 15,
      "known_before": 15,
@@ -2307,6 +2414,7 @@
      "runs": 15
     },
     "poppler": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 15,
      "known_before": 15,
@@ -2335,6 +2443,7 @@
    "label": "case:head-latin",
    "readers": {
     "mupdf": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 7,
      "known_before": 7,
@@ -2348,6 +2457,7 @@
      "runs": 7
     },
     "pdfium": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 7,
      "known_before": 7,
@@ -2361,6 +2471,7 @@
      "runs": 7
     },
     "pdfjs": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 7,
      "known_before": 7,
@@ -2374,6 +2485,7 @@
      "runs": 7
     },
     "pdfkit": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 7,
      "known_before": 7,
@@ -2387,6 +2499,7 @@
      "runs": 7
     },
     "pdfminer": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 7,
      "known_before": 7,
@@ -2400,6 +2513,7 @@
      "runs": 7
     },
     "poppler": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 7,
      "known_before": 7,
@@ -2428,6 +2542,7 @@
    "label": "case:head-numbered",
    "readers": {
     "mupdf": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 4,
      "known_before": 4,
@@ -2441,6 +2556,7 @@
      "runs": 4
     },
     "pdfium": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 4,
      "known_before": 4,
@@ -2454,6 +2570,7 @@
      "runs": 4
     },
     "pdfjs": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 4,
      "known_before": 4,
@@ -2467,6 +2584,7 @@
      "runs": 4
     },
     "pdfkit": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 4,
      "known_before": 4,
@@ -2480,6 +2598,7 @@
      "runs": 4
     },
     "pdfminer": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 4,
      "known_before": 4,
@@ -2493,6 +2612,7 @@
      "runs": 4
     },
     "poppler": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 4,
      "known_before": 4,
@@ -2521,6 +2641,7 @@
    "label": "case:kash-explicit",
    "readers": {
     "mupdf": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 5,
      "known_before": 5,
@@ -2534,6 +2655,7 @@
      "runs": 6
     },
     "pdfium": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 5,
      "known_before": 5,
@@ -2547,6 +2669,7 @@
      "runs": 6
     },
     "pdfjs": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 5,
      "known_before": 5,
@@ -2560,6 +2683,7 @@
      "runs": 6
     },
     "pdfkit": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 5,
      "known_before": 5,
@@ -2573,6 +2697,7 @@
      "runs": 6
     },
     "pdfminer": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 5,
      "known_before": 5,
@@ -2586,6 +2711,7 @@
      "runs": 6
     },
     "poppler": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 5,
      "known_before": 5,
@@ -2621,6 +2747,7 @@
    "label": "case:kash-justify-tatweel",
    "readers": {
     "mupdf": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 18,
      "known_before": 18,
@@ -2634,6 +2761,7 @@
      "runs": 20
     },
     "pdfium": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 18,
      "known_before": 18,
@@ -2647,6 +2775,7 @@
      "runs": 20
     },
     "pdfjs": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 18,
      "known_before": 18,
@@ -2660,6 +2789,7 @@
      "runs": 20
     },
     "pdfkit": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 18,
      "known_before": 18,
@@ -2673,6 +2803,7 @@
      "runs": 20
     },
     "pdfminer": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 18,
      "known_before": 18,
@@ -2686,6 +2817,7 @@
      "runs": 20
     },
     "poppler": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 18,
      "known_before": 18,
@@ -2721,6 +2853,7 @@
    "label": "case:kash-justify",
    "readers": {
     "mupdf": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 35,
      "known_before": 31,
@@ -2734,6 +2867,7 @@
      "runs": 35
     },
     "pdfium": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 35,
      "known_before": 31,
@@ -2747,6 +2881,7 @@
      "runs": 35
     },
     "pdfjs": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 34,
      "known_before": 31,
@@ -2760,6 +2895,7 @@
      "runs": 35
     },
     "pdfkit": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 35,
      "known_before": 31,
@@ -2773,6 +2909,7 @@
      "runs": 35
     },
     "pdfminer": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 33,
      "known_before": 29,
@@ -2786,6 +2923,7 @@
      "runs": 33
     },
     "poppler": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 35,
      "known_before": 31,
@@ -2814,6 +2952,7 @@
    "label": "case:lst-bullet",
    "readers": {
     "mupdf": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 7,
      "known_before": 7,
@@ -2827,6 +2966,7 @@
      "runs": 8
     },
     "pdfium": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 7,
      "known_before": 7,
@@ -2840,6 +2980,7 @@
      "runs": 8
     },
     "pdfjs": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 7,
      "known_before": 7,
@@ -2853,6 +2994,7 @@
      "runs": 8
     },
     "pdfkit": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 7,
      "known_before": 7,
@@ -2866,6 +3008,7 @@
      "runs": 8
     },
     "pdfminer": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 7,
      "known_before": 7,
@@ -2879,6 +3022,7 @@
      "runs": 8
     },
     "poppler": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 7,
      "known_before": 7,
@@ -2907,6 +3051,7 @@
    "label": "case:lst-ordered",
    "readers": {
     "mupdf": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 10,
      "known_before": 10,
@@ -2920,6 +3065,7 @@
      "runs": 10
     },
     "pdfium": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 10,
      "known_before": 10,
@@ -2933,6 +3079,7 @@
      "runs": 10
     },
     "pdfjs": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 10,
      "known_before": 10,
@@ -2946,6 +3093,7 @@
      "runs": 10
     },
     "pdfkit": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 10,
      "known_before": 10,
@@ -2959,6 +3107,7 @@
      "runs": 10
     },
     "pdfminer": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 10,
      "known_before": 10,
@@ -2972,6 +3121,7 @@
      "runs": 10
     },
     "poppler": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 10,
      "known_before": 10,
@@ -3000,6 +3150,7 @@
    "label": "case:mix-acronym",
    "readers": {
     "mupdf": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 2,
      "known_before": 1,
@@ -3013,6 +3164,7 @@
      "runs": 3
     },
     "pdfium": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 2,
      "known_before": 1,
@@ -3026,6 +3178,7 @@
      "runs": 3
     },
     "pdfjs": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 2,
      "known_before": 1,
@@ -3039,6 +3192,7 @@
      "runs": 3
     },
     "pdfkit": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 2,
      "known_before": 1,
@@ -3052,6 +3206,7 @@
      "runs": 3
     },
     "pdfminer": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 2,
      "known_before": 1,
@@ -3065,6 +3220,7 @@
      "runs": 3
     },
     "poppler": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 2,
      "known_before": 1,
@@ -3093,6 +3249,7 @@
    "label": "case:mix-email-url",
    "readers": {
     "mupdf": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 4,
      "known_before": 2,
@@ -3106,6 +3263,7 @@
      "runs": 4
     },
     "pdfium": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 4,
      "known_before": 2,
@@ -3119,6 +3277,7 @@
      "runs": 4
     },
     "pdfjs": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 4,
      "known_before": 2,
@@ -3132,6 +3291,7 @@
      "runs": 4
     },
     "pdfkit": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 4,
      "known_before": 2,
@@ -3145,6 +3305,7 @@
      "runs": 4
     },
     "pdfminer": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 4,
      "known_before": 2,
@@ -3158,6 +3319,7 @@
      "runs": 4
     },
     "poppler": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 4,
      "known_before": 2,
@@ -3186,6 +3348,7 @@
    "label": "case:mix-latin-sentence",
    "readers": {
     "mupdf": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 7,
      "known_before": 7,
@@ -3199,6 +3362,7 @@
      "runs": 7
     },
     "pdfium": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 7,
      "known_before": 7,
@@ -3212,6 +3376,7 @@
      "runs": 7
     },
     "pdfjs": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 5,
      "known_before": 5,
@@ -3225,6 +3390,7 @@
      "runs": 6
     },
     "pdfkit": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 7,
      "known_before": 7,
@@ -3238,6 +3404,7 @@
      "runs": 7
     },
     "pdfminer": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 7,
      "known_before": 7,
@@ -3251,6 +3418,7 @@
      "runs": 7
     },
     "poppler": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 7,
      "known_before": 7,
@@ -3279,6 +3447,7 @@
    "label": "case:mix-latin-word",
    "readers": {
     "mupdf": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 7,
      "known_before": 7,
@@ -3292,6 +3461,7 @@
      "runs": 8
     },
     "pdfium": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 7,
      "known_before": 7,
@@ -3305,6 +3475,7 @@
      "runs": 8
     },
     "pdfjs": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 5,
      "known_before": 5,
@@ -3318,6 +3489,7 @@
      "runs": 7
     },
     "pdfkit": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 7,
      "known_before": 7,
@@ -3331,6 +3503,7 @@
      "runs": 8
     },
     "pdfminer": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 7,
      "known_before": 7,
@@ -3344,6 +3517,7 @@
      "runs": 8
     },
     "poppler": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 7,
      "known_before": 7,
@@ -3372,6 +3546,7 @@
    "label": "case:mix-numbers-ltr",
    "readers": {
     "mupdf": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 7,
      "known_before": 7,
@@ -3385,6 +3560,7 @@
      "runs": 7
     },
     "pdfium": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 7,
      "known_before": 7,
@@ -3398,6 +3574,7 @@
      "runs": 8
     },
     "pdfjs": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 6,
      "known_before": 6,
@@ -3411,6 +3588,7 @@
      "runs": 7
     },
     "pdfkit": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 7,
      "known_before": 7,
@@ -3424,6 +3602,7 @@
      "runs": 7
     },
     "pdfminer": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 7,
      "known_before": 7,
@@ -3437,6 +3616,7 @@
      "runs": 8
     },
     "poppler": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 7,
      "known_before": 7,
@@ -3465,6 +3645,7 @@
    "label": "case:mix-parens",
    "readers": {
     "mupdf": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 8,
      "known_before": 7,
@@ -3478,6 +3659,7 @@
      "runs": 8
     },
     "pdfium": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 8,
      "known_before": 7,
@@ -3491,6 +3673,7 @@
      "runs": 8
     },
     "pdfjs": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 8,
      "known_before": 7,
@@ -3504,6 +3687,7 @@
      "runs": 8
     },
     "pdfkit": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 8,
      "known_before": 7,
@@ -3517,6 +3701,7 @@
      "runs": 8
     },
     "pdfminer": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 7,
      "known_before": 6,
@@ -3530,6 +3715,7 @@
      "runs": 7
     },
     "poppler": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 8,
      "known_before": 7,
@@ -3558,6 +3744,7 @@
    "label": "case:mix-version",
    "readers": {
     "mupdf": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 4,
      "known_before": 4,
@@ -3571,6 +3758,7 @@
      "runs": 4
     },
     "pdfium": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 4,
      "known_before": 4,
@@ -3584,6 +3772,7 @@
      "runs": 4
     },
     "pdfjs": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 4,
      "known_before": 4,
@@ -3597,6 +3786,7 @@
      "runs": 4
     },
     "pdfkit": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 4,
      "known_before": 4,
@@ -3610,6 +3800,7 @@
      "runs": 4
     },
     "pdfminer": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 4,
      "known_before": 4,
@@ -3623,6 +3814,7 @@
      "runs": 4
     },
     "poppler": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 4,
      "known_before": 4,
@@ -3651,6 +3843,7 @@
    "label": "case:mon-decimal-table",
    "readers": {
     "mupdf": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 7,
      "known_before": 7,
@@ -3664,6 +3857,7 @@
      "runs": 7
     },
     "pdfium": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 7,
      "known_before": 7,
@@ -3677,6 +3871,7 @@
      "runs": 7
     },
     "pdfjs": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 5,
      "known_before": 5,
@@ -3690,6 +3885,7 @@
      "runs": 6
     },
     "pdfkit": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 7,
      "known_before": 7,
@@ -3703,6 +3899,7 @@
      "runs": 7
     },
     "pdfminer": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 7,
      "known_before": 7,
@@ -3716,6 +3913,7 @@
      "runs": 7
     },
     "poppler": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 7,
      "known_before": 7,
@@ -3744,6 +3942,7 @@
    "label": "case:mon-iban",
    "readers": {
     "mupdf": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 0,
      "known_before": 0,
@@ -3757,6 +3956,7 @@
      "runs": 1
     },
     "pdfium": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 0,
      "known_before": 0,
@@ -3770,6 +3970,7 @@
      "runs": 1
     },
     "pdfjs": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 0,
      "known_before": 0,
@@ -3783,6 +3984,7 @@
      "runs": 1
     },
     "pdfkit": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 0,
      "known_before": 0,
@@ -3796,6 +3998,7 @@
      "runs": 1
     },
     "pdfminer": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 0,
      "known_before": 0,
@@ -3809,6 +4012,7 @@
      "runs": 1
     },
     "poppler": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 0,
      "known_before": 0,
@@ -3837,6 +4041,7 @@
    "label": "case:mon-negative-hindi",
    "readers": {
     "mupdf": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 4,
      "known_before": 4,
@@ -3850,6 +4055,7 @@
      "runs": 4
     },
     "pdfium": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 4,
      "known_before": 4,
@@ -3863,6 +4069,7 @@
      "runs": 4
     },
     "pdfjs": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 4,
      "known_before": 4,
@@ -3876,6 +4083,7 @@
      "runs": 4
     },
     "pdfkit": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 4,
      "known_before": 4,
@@ -3889,6 +4097,7 @@
      "runs": 4
     },
     "pdfminer": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 4,
      "known_before": 4,
@@ -3902,6 +4111,7 @@
      "runs": 4
     },
     "poppler": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 4,
      "known_before": 4,
@@ -3930,6 +4140,7 @@
    "label": "case:mon-negative-line-start",
    "readers": {
     "mupdf": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 5,
      "known_before": 5,
@@ -3943,6 +4154,7 @@
      "runs": 5
     },
     "pdfium": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 5,
      "known_before": 5,
@@ -3956,6 +4168,7 @@
      "runs": 5
     },
     "pdfjs": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 5,
      "known_before": 5,
@@ -3969,6 +4182,7 @@
      "runs": 5
     },
     "pdfkit": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 5,
      "known_before": 5,
@@ -3982,6 +4196,7 @@
      "runs": 5
     },
     "pdfminer": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 5,
      "known_before": 5,
@@ -3995,6 +4210,7 @@
      "runs": 5
     },
     "poppler": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 5,
      "known_before": 5,
@@ -4023,6 +4239,7 @@
    "label": "case:mon-negative-table",
    "readers": {
     "mupdf": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 6,
      "known_before": 6,
@@ -4036,6 +4253,7 @@
      "runs": 6
     },
     "pdfium": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 6,
      "known_before": 6,
@@ -4049,6 +4267,7 @@
      "runs": 6
     },
     "pdfjs": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 4,
      "known_before": 4,
@@ -4062,6 +4281,7 @@
      "runs": 5
     },
     "pdfkit": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 6,
      "known_before": 6,
@@ -4075,6 +4295,7 @@
      "runs": 6
     },
     "pdfminer": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 6,
      "known_before": 6,
@@ -4088,6 +4309,7 @@
      "runs": 6
     },
     "poppler": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 6,
      "known_before": 6,
@@ -4116,6 +4338,7 @@
    "label": "case:mon-riyal-sign",
    "readers": {
     "mupdf": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 4,
      "known_before": 3,
@@ -4129,6 +4352,7 @@
      "runs": 4
     },
     "pdfium": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 4,
      "known_before": 3,
@@ -4142,6 +4366,7 @@
      "runs": 4
     },
     "pdfjs": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 4,
      "known_before": 3,
@@ -4155,6 +4380,7 @@
      "runs": 4
     },
     "pdfkit": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 4,
      "known_before": 3,
@@ -4168,6 +4394,7 @@
      "runs": 4
     },
     "pdfminer": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 4,
      "known_before": 3,
@@ -4181,6 +4408,7 @@
      "runs": 4
     },
     "poppler": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 4,
      "known_before": 3,
@@ -4209,6 +4437,7 @@
    "label": "case:mon-rs-abbrev",
    "readers": {
     "mupdf": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 4,
      "known_before": 4,
@@ -4222,6 +4451,7 @@
      "runs": 4
     },
     "pdfium": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 4,
      "known_before": 4,
@@ -4235,6 +4465,7 @@
      "runs": 4
     },
     "pdfjs": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 4,
      "known_before": 4,
@@ -4248,6 +4479,7 @@
      "runs": 4
     },
     "pdfkit": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 4,
      "known_before": 4,
@@ -4261,6 +4493,7 @@
      "runs": 4
     },
     "pdfminer": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 4,
      "known_before": 4,
@@ -4274,6 +4507,7 @@
      "runs": 4
     },
     "poppler": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 4,
      "known_before": 4,
@@ -4302,6 +4536,7 @@
    "label": "case:mon-thousands",
    "readers": {
     "mupdf": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 3,
      "known_before": 3,
@@ -4315,6 +4550,7 @@
      "runs": 3
     },
     "pdfium": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 3,
      "known_before": 3,
@@ -4328,6 +4564,7 @@
      "runs": 3
     },
     "pdfjs": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 3,
      "known_before": 3,
@@ -4341,6 +4578,7 @@
      "runs": 3
     },
     "pdfkit": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 3,
      "known_before": 3,
@@ -4354,6 +4592,7 @@
      "runs": 3
     },
     "pdfminer": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 3,
      "known_before": 3,
@@ -4367,6 +4606,7 @@
      "runs": 3
     },
     "poppler": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 3,
      "known_before": 3,
@@ -4395,6 +4635,7 @@
    "label": "case:num-ids-latn-in-arab",
    "readers": {
     "mupdf": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 10,
      "known_before": 10,
@@ -4408,6 +4649,7 @@
      "runs": 11
     },
     "pdfium": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 10,
      "known_before": 10,
@@ -4421,6 +4663,7 @@
      "runs": 11
     },
     "pdfjs": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 10,
      "known_before": 10,
@@ -4434,6 +4677,7 @@
      "runs": 11
     },
     "pdfkit": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 10,
      "known_before": 10,
@@ -4447,6 +4691,7 @@
      "runs": 11
     },
     "pdfminer": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 10,
      "known_before": 10,
@@ -4460,6 +4705,7 @@
      "runs": 11
     },
     "poppler": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 10,
      "known_before": 10,
@@ -4488,6 +4734,7 @@
    "label": "case:num-invoice-arab",
    "readers": {
     "mupdf": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 6,
      "known_before": 6,
@@ -4501,6 +4748,7 @@
      "runs": 6
     },
     "pdfium": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 6,
      "known_before": 6,
@@ -4514,6 +4762,7 @@
      "runs": 6
     },
     "pdfjs": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 6,
      "known_before": 6,
@@ -4527,6 +4776,7 @@
      "runs": 6
     },
     "pdfkit": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 6,
      "known_before": 6,
@@ -4540,6 +4790,7 @@
      "runs": 6
     },
     "pdfminer": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 6,
      "known_before": 6,
@@ -4553,6 +4804,7 @@
      "runs": 6
     },
     "poppler": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 6,
      "known_before": 6,
@@ -4581,6 +4833,7 @@
    "label": "case:num-invoice-kv-table",
    "readers": {
     "mupdf": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 12,
      "known_before": 12,
@@ -4594,6 +4847,7 @@
      "runs": 12
     },
     "pdfium": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 12,
      "known_before": 12,
@@ -4607,6 +4861,7 @@
      "runs": 12
     },
     "pdfjs": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 10,
      "known_before": 10,
@@ -4620,6 +4875,7 @@
      "runs": 11
     },
     "pdfkit": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 12,
      "known_before": 12,
@@ -4633,6 +4889,7 @@
      "runs": 12
     },
     "pdfminer": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 12,
      "known_before": 12,
@@ -4646,6 +4903,7 @@
      "runs": 12
     },
     "poppler": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 12,
      "known_before": 12,
@@ -4674,6 +4932,7 @@
    "label": "case:num-invoice-latn",
    "readers": {
     "mupdf": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 10,
      "known_before": 10,
@@ -4687,6 +4946,7 @@
      "runs": 10
     },
     "pdfium": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 10,
      "known_before": 10,
@@ -4700,6 +4960,7 @@
      "runs": 10
     },
     "pdfjs": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 10,
      "known_before": 10,
@@ -4713,6 +4974,7 @@
      "runs": 10
     },
     "pdfkit": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 10,
      "known_before": 10,
@@ -4726,6 +4988,7 @@
      "runs": 10
     },
     "pdfminer": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 10,
      "known_before": 10,
@@ -4739,6 +5002,7 @@
      "runs": 10
     },
     "poppler": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 10,
      "known_before": 10,
@@ -4767,6 +5031,7 @@
    "label": "case:num-negative-arab",
    "readers": {
     "mupdf": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 7,
      "known_before": 7,
@@ -4780,6 +5045,7 @@
      "runs": 7
     },
     "pdfium": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 7,
      "known_before": 7,
@@ -4793,6 +5059,7 @@
      "runs": 7
     },
     "pdfjs": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 7,
      "known_before": 7,
@@ -4806,6 +5073,7 @@
      "runs": 7
     },
     "pdfkit": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 7,
      "known_before": 7,
@@ -4819,6 +5087,7 @@
      "runs": 7
     },
     "pdfminer": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 7,
      "known_before": 7,
@@ -4832,6 +5101,7 @@
      "runs": 7
     },
     "poppler": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 7,
      "known_before": 7,
@@ -4860,6 +5130,7 @@
    "label": "case:pun-comma",
    "readers": {
     "mupdf": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 3,
      "known_before": 2,
@@ -4873,6 +5144,7 @@
      "runs": 6
     },
     "pdfium": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 3,
      "known_before": 2,
@@ -4886,6 +5158,7 @@
      "runs": 6
     },
     "pdfjs": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 3,
      "known_before": 2,
@@ -4899,6 +5172,7 @@
      "runs": 6
     },
     "pdfkit": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 3,
      "known_before": 2,
@@ -4912,6 +5186,7 @@
      "runs": 6
     },
     "pdfminer": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 4,
      "known_before": 3,
@@ -4925,6 +5200,7 @@
      "runs": 5
     },
     "poppler": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 3,
      "known_before": 2,
@@ -4960,6 +5236,7 @@
    "label": "case:pun-edge",
    "readers": {
     "mupdf": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 21,
      "known_before": 20,
@@ -4973,6 +5250,7 @@
      "runs": 24
     },
     "pdfium": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 21,
      "known_before": 20,
@@ -4986,6 +5264,7 @@
      "runs": 24
     },
     "pdfjs": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 21,
      "known_before": 20,
@@ -4999,6 +5278,7 @@
      "runs": 24
     },
     "pdfkit": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 21,
      "known_before": 20,
@@ -5012,6 +5292,7 @@
      "runs": 24
     },
     "pdfminer": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 21,
      "known_before": 20,
@@ -5025,6 +5306,7 @@
      "runs": 24
     },
     "poppler": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 21,
      "known_before": 20,
@@ -5053,6 +5335,7 @@
    "label": "case:pun-quotes",
    "readers": {
     "mupdf": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 4,
      "known_before": 4,
@@ -5066,6 +5349,7 @@
      "runs": 4
     },
     "pdfium": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 5,
      "known_before": 5,
@@ -5079,6 +5363,7 @@
      "runs": 5
     },
     "pdfjs": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 4,
      "known_before": 4,
@@ -5092,6 +5377,7 @@
      "runs": 4
     },
     "pdfkit": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 5,
      "known_before": 5,
@@ -5105,6 +5391,7 @@
      "runs": 5
     },
     "pdfminer": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 4,
      "known_before": 4,
@@ -5118,6 +5405,7 @@
      "runs": 4
     },
     "poppler": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 4,
      "known_before": 4,
@@ -5146,6 +5434,7 @@
    "label": "case:pun-semicolon-question",
    "readers": {
     "mupdf": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 6,
      "known_before": 4,
@@ -5159,6 +5448,7 @@
      "runs": 8
     },
     "pdfium": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 6,
      "known_before": 4,
@@ -5172,6 +5462,7 @@
      "runs": 8
     },
     "pdfjs": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 6,
      "known_before": 4,
@@ -5185,6 +5476,7 @@
      "runs": 8
     },
     "pdfkit": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 6,
      "known_before": 4,
@@ -5198,6 +5490,7 @@
      "runs": 8
     },
     "pdfminer": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 5,
      "known_before": 4,
@@ -5211,6 +5504,7 @@
      "runs": 7
     },
     "poppler": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 6,
      "known_before": 4,
@@ -5239,6 +5533,7 @@
    "label": "case:shp-allah-sentence",
    "readers": {
     "mupdf": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 16,
      "known_before": 16,
@@ -5252,6 +5547,7 @@
      "runs": 17
     },
     "pdfium": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 16,
      "known_before": 16,
@@ -5265,6 +5561,7 @@
      "runs": 17
     },
     "pdfjs": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 16,
      "known_before": 16,
@@ -5278,6 +5575,7 @@
      "runs": 17
     },
     "pdfkit": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 16,
      "known_before": 16,
@@ -5291,6 +5589,7 @@
      "runs": 17
     },
     "pdfminer": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 16,
      "known_before": 16,
@@ -5304,6 +5603,7 @@
      "runs": 17
     },
     "poppler": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 16,
      "known_before": 16,
@@ -5332,6 +5632,7 @@
    "label": "case:shp-allah",
    "readers": {
     "mupdf": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 10,
      "known_before": 8,
@@ -5345,6 +5646,7 @@
      "runs": 10
     },
     "pdfium": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 10,
      "known_before": 8,
@@ -5358,6 +5660,7 @@
      "runs": 10
     },
     "pdfjs": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 10,
      "known_before": 8,
@@ -5371,6 +5674,7 @@
      "runs": 10
     },
     "pdfkit": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 10,
      "known_before": 8,
@@ -5384,6 +5688,7 @@
      "runs": 10
     },
     "pdfminer": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 10,
      "known_before": 8,
@@ -5397,6 +5702,7 @@
      "runs": 10
     },
     "poppler": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 10,
      "known_before": 8,
@@ -5425,6 +5731,7 @@
    "label": "case:shp-kaf-kitaba",
    "readers": {
     "mupdf": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 6,
      "known_before": 5,
@@ -5438,6 +5745,7 @@
      "runs": 6
     },
     "pdfium": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 6,
      "known_before": 5,
@@ -5451,6 +5759,7 @@
      "runs": 6
     },
     "pdfjs": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 6,
      "known_before": 5,
@@ -5464,6 +5773,7 @@
      "runs": 6
     },
     "pdfkit": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 6,
      "known_before": 5,
@@ -5477,6 +5787,7 @@
      "runs": 6
     },
     "pdfminer": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 6,
      "known_before": 5,
@@ -5490,6 +5801,7 @@
      "runs": 6
     },
     "poppler": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 6,
      "known_before": 5,
@@ -5518,6 +5830,7 @@
    "label": "case:shp-lam-alef-forms",
    "readers": {
     "mupdf": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 16,
      "known_before": 15,
@@ -5531,6 +5844,7 @@
      "runs": 16
     },
     "pdfium": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 16,
      "known_before": 15,
@@ -5544,6 +5858,7 @@
      "runs": 16
     },
     "pdfjs": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 16,
      "known_before": 15,
@@ -5557,6 +5872,7 @@
      "runs": 16
     },
     "pdfkit": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 16,
      "known_before": 15,
@@ -5570,6 +5886,7 @@
      "runs": 16
     },
     "pdfminer": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 16,
      "known_before": 15,
@@ -5583,6 +5900,7 @@
      "runs": 16
     },
     "poppler": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 16,
      "known_before": 15,
@@ -5611,6 +5929,7 @@
    "label": "case:shp-nonjoining",
    "readers": {
     "mupdf": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 11,
      "known_before": 11,
@@ -5624,6 +5943,7 @@
      "runs": 11
     },
     "pdfium": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 11,
      "known_before": 11,
@@ -5637,6 +5957,7 @@
      "runs": 11
     },
     "pdfjs": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 11,
      "known_before": 11,
@@ -5650,6 +5971,7 @@
      "runs": 11
     },
     "pdfkit": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 11,
      "known_before": 11,
@@ -5663,6 +5985,7 @@
      "runs": 11
     },
     "pdfminer": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 11,
      "known_before": 11,
@@ -5676,6 +5999,7 @@
      "runs": 11
     },
     "poppler": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 11,
      "known_before": 11,
@@ -5704,6 +6028,7 @@
    "label": "case:shp-single-letter",
    "readers": {
     "mupdf": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 5,
      "known_before": 5,
@@ -5717,6 +6042,7 @@
      "runs": 5
     },
     "pdfium": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 5,
      "known_before": 5,
@@ -5730,6 +6056,7 @@
      "runs": 5
     },
     "pdfjs": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 5,
      "known_before": 5,
@@ -5743,6 +6070,7 @@
      "runs": 5
     },
     "pdfkit": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 5,
      "known_before": 5,
@@ -5756,6 +6084,7 @@
      "runs": 5
     },
     "pdfminer": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 5,
      "known_before": 5,
@@ -5769,6 +6098,7 @@
      "runs": 5
     },
     "poppler": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 5,
      "known_before": 5,
@@ -5797,6 +6127,7 @@
    "label": "case:tbl-2col",
    "readers": {
     "mupdf": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 7,
      "known_before": 7,
@@ -5810,6 +6141,7 @@
      "runs": 8
     },
     "pdfium": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 7,
      "known_before": 7,
@@ -5823,6 +6155,7 @@
      "runs": 8
     },
     "pdfjs": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 5,
      "known_before": 5,
@@ -5836,6 +6169,7 @@
      "runs": 7
     },
     "pdfkit": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 7,
      "known_before": 7,
@@ -5849,6 +6183,7 @@
      "runs": 8
     },
     "pdfminer": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 7,
      "known_before": 7,
@@ -5862,6 +6197,7 @@
      "runs": 8
     },
     "poppler": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 7,
      "known_before": 7,
@@ -5890,6 +6226,7 @@
    "label": "case:tbl-5col",
    "readers": {
     "mupdf": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 9,
      "known_before": 9,
@@ -5903,6 +6240,7 @@
      "runs": 9
     },
     "pdfium": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 9,
      "known_before": 9,
@@ -5916,6 +6254,7 @@
      "runs": 9
     },
     "pdfjs": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 5,
      "known_before": 5,
@@ -5929,6 +6268,7 @@
      "runs": 6
     },
     "pdfkit": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 9,
      "known_before": 9,
@@ -5942,6 +6282,7 @@
      "runs": 9
     },
     "pdfminer": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 9,
      "known_before": 9,
@@ -5955,6 +6296,7 @@
      "runs": 9
     },
     "poppler": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 9,
      "known_before": 9,
@@ -5983,6 +6325,7 @@
    "label": "case:tbl-empty-cell",
    "readers": {
     "mupdf": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 7,
      "known_before": 7,
@@ -5996,6 +6339,7 @@
      "runs": 8
     },
     "pdfium": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 7,
      "known_before": 7,
@@ -6009,6 +6353,7 @@
      "runs": 8
     },
     "pdfjs": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 3,
      "known_before": 3,
@@ -6022,6 +6367,7 @@
      "runs": 5
     },
     "pdfkit": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 7,
      "known_before": 7,
@@ -6035,6 +6381,7 @@
      "runs": 8
     },
     "pdfminer": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 7,
      "known_before": 7,
@@ -6048,6 +6395,7 @@
      "runs": 8
     },
     "poppler": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 7,
      "known_before": 7,
@@ -6083,6 +6431,7 @@
    "label": "case:tbl-page-break",
    "readers": {
     "mupdf": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 85,
      "known_before": 84,
@@ -6096,6 +6445,7 @@
      "runs": 85
     },
     "pdfium": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 85,
      "known_before": 84,
@@ -6109,6 +6459,7 @@
      "runs": 85
     },
     "pdfjs": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 83,
      "known_before": 82,
@@ -6122,6 +6473,7 @@
      "runs": 84
     },
     "pdfkit": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 85,
      "known_before": 84,
@@ -6135,6 +6487,7 @@
      "runs": 85
     },
     "pdfminer": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 85,
      "known_before": 84,
@@ -6148,6 +6501,7 @@
      "runs": 85
     },
     "poppler": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 85,
      "known_before": 84,
@@ -6176,6 +6530,7 @@
    "label": "case:tbl-plain-fragment",
    "readers": {
     "mupdf": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 8,
      "known_before": 8,
@@ -6189,6 +6544,7 @@
      "runs": 8
     },
     "pdfium": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 8,
      "known_before": 8,
@@ -6202,6 +6558,7 @@
      "runs": 8
     },
     "pdfjs": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 6,
      "known_before": 6,
@@ -6215,6 +6572,7 @@
      "runs": 7
     },
     "pdfkit": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 8,
      "known_before": 8,
@@ -6228,6 +6586,7 @@
      "runs": 8
     },
     "pdfminer": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 8,
      "known_before": 8,
@@ -6241,6 +6600,7 @@
      "runs": 8
     },
     "poppler": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 8,
      "known_before": 8,
@@ -6269,6 +6629,7 @@
    "label": "case:tbl-two-header-rows",
    "readers": {
     "mupdf": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 8,
      "known_before": 8,
@@ -6282,6 +6643,7 @@
      "runs": 8
     },
     "pdfium": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 8,
      "known_before": 8,
@@ -6295,6 +6657,7 @@
      "runs": 8
     },
     "pdfjs": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 4,
      "known_before": 4,
@@ -6308,6 +6671,7 @@
      "runs": 6
     },
     "pdfkit": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 8,
      "known_before": 8,
@@ -6321,6 +6685,7 @@
      "runs": 8
     },
     "pdfminer": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 8,
      "known_before": 8,
@@ -6334,6 +6699,7 @@
      "runs": 8
     },
     "poppler": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 8,
      "known_before": 8,
@@ -6362,6 +6728,7 @@
    "label": "case:tbl-two-line-cell",
    "readers": {
     "mupdf": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 8,
      "known_before": 8,
@@ -6375,6 +6742,7 @@
      "runs": 9
     },
     "pdfium": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 8,
      "known_before": 8,
@@ -6388,6 +6756,7 @@
      "runs": 9
     },
     "pdfjs": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 4,
      "known_before": 4,
@@ -6401,6 +6770,7 @@
      "runs": 7
     },
     "pdfkit": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 8,
      "known_before": 8,
@@ -6414,6 +6784,7 @@
      "runs": 9
     },
     "pdfminer": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 7,
      "known_before": 7,
@@ -6427,6 +6798,7 @@
      "runs": 8
     },
     "poppler": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 8,
      "known_before": 8,
@@ -6455,6 +6827,7 @@
    "label": "case:tbl-width-100",
    "readers": {
     "mupdf": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 7,
      "known_before": 7,
@@ -6468,6 +6841,7 @@
      "runs": 7
     },
     "pdfium": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 7,
      "known_before": 7,
@@ -6481,6 +6855,7 @@
      "runs": 7
     },
     "pdfjs": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 5,
      "known_before": 5,
@@ -6494,6 +6869,7 @@
      "runs": 6
     },
     "pdfkit": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 7,
      "known_before": 7,
@@ -6507,6 +6883,7 @@
      "runs": 7
     },
     "pdfminer": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 7,
      "known_before": 7,
@@ -6520,6 +6897,7 @@
      "runs": 7
     },
     "poppler": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 7,
      "known_before": 7,
@@ -6548,6 +6926,7 @@
    "label": "case:voc-full",
    "readers": {
     "mupdf": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 4,
      "known_before": 4,
@@ -6561,6 +6940,7 @@
      "runs": 5
     },
     "pdfium": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 4,
      "known_before": 4,
@@ -6574,6 +6954,7 @@
      "runs": 5
     },
     "pdfjs": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 4,
      "known_before": 4,
@@ -6587,6 +6968,7 @@
      "runs": 5
     },
     "pdfkit": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 4,
      "known_before": 4,
@@ -6600,6 +6982,7 @@
      "runs": 5
     },
     "pdfminer": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 3,
      "known_before": 2,
@@ -6613,6 +6996,7 @@
      "runs": 4
     },
     "poppler": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 4,
      "known_before": 4,
@@ -6641,6 +7025,7 @@
    "label": "case:voc-lam-alef-marks",
    "readers": {
     "mupdf": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 5,
      "known_before": 5,
@@ -6654,6 +7039,7 @@
      "runs": 7
     },
     "pdfium": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 5,
      "known_before": 5,
@@ -6667,6 +7053,7 @@
      "runs": 7
     },
     "pdfjs": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 5,
      "known_before": 5,
@@ -6680,6 +7067,7 @@
      "runs": 7
     },
     "pdfkit": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 5,
      "known_before": 5,
@@ -6693,6 +7081,7 @@
      "runs": 7
     },
     "pdfminer": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 6,
      "known_before": 5,
@@ -6706,6 +7095,7 @@
      "runs": 6
     },
     "poppler": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 5,
      "known_before": 5,
@@ -6734,6 +7124,7 @@
    "label": "case:voc-no-heading",
    "readers": {
     "mupdf": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 3,
      "known_before": 3,
@@ -6747,6 +7138,7 @@
      "runs": 3
     },
     "pdfium": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 3,
      "known_before": 3,
@@ -6760,6 +7152,7 @@
      "runs": 3
     },
     "pdfjs": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 3,
      "known_before": 3,
@@ -6773,6 +7166,7 @@
      "runs": 3
     },
     "pdfkit": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 3,
      "known_before": 3,
@@ -6786,6 +7180,7 @@
      "runs": 3
     },
     "pdfminer": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 2,
      "known_before": 2,
@@ -6799,6 +7194,7 @@
      "runs": 2
     },
     "poppler": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 3,
      "known_before": 3,
@@ -6827,6 +7223,7 @@
    "label": "case:voc-partial",
    "readers": {
     "mupdf": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 12,
      "known_before": 12,
@@ -6840,6 +7237,7 @@
      "runs": 14
     },
     "pdfium": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 12,
      "known_before": 12,
@@ -6853,6 +7251,7 @@
      "runs": 14
     },
     "pdfjs": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 12,
      "known_before": 12,
@@ -6866,6 +7265,7 @@
      "runs": 14
     },
     "pdfkit": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 12,
      "known_before": 12,
@@ -6879,6 +7279,7 @@
      "runs": 14
     },
     "pdfminer": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 5,
      "known_before": 5,
@@ -6892,6 +7293,7 @@
      "runs": 8
     },
     "poppler": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 12,
      "known_before": 12,
@@ -6920,6 +7322,7 @@
    "label": "case:voc-shadda-tanween",
    "readers": {
     "mupdf": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 5,
      "known_before": 5,
@@ -6933,6 +7336,7 @@
      "runs": 6
     },
     "pdfium": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 5,
      "known_before": 5,
@@ -6946,6 +7350,7 @@
      "runs": 6
     },
     "pdfjs": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 5,
      "known_before": 5,
@@ -6959,6 +7364,7 @@
      "runs": 6
     },
     "pdfkit": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 5,
      "known_before": 5,
@@ -6972,6 +7378,7 @@
      "runs": 6
     },
     "pdfminer": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 3,
      "known_before": 3,
@@ -6985,6 +7392,7 @@
      "runs": 4
     },
     "poppler": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 5,
      "known_before": 5,
@@ -7013,6 +7421,7 @@
    "label": "case:voc-shadda",
    "readers": {
     "mupdf": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 7,
      "known_before": 7,
@@ -7026,6 +7435,7 @@
      "runs": 7
     },
     "pdfium": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 7,
      "known_before": 7,
@@ -7039,6 +7449,7 @@
      "runs": 7
     },
     "pdfjs": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 5,
      "known_before": 5,
@@ -7052,6 +7463,7 @@
      "runs": 6
     },
     "pdfkit": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 7,
      "known_before": 7,
@@ -7065,6 +7477,7 @@
      "runs": 7
     },
     "pdfminer": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 6,
      "known_before": 6,
@@ -7078,6 +7491,7 @@
      "runs": 6
     },
     "poppler": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 7,
      "known_before": 7,
@@ -7106,6 +7520,7 @@
    "label": "case:voc-tanween",
    "readers": {
     "mupdf": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 4,
      "known_before": 4,
@@ -7119,6 +7534,7 @@
      "runs": 5
     },
     "pdfium": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 4,
      "known_before": 4,
@@ -7132,6 +7548,7 @@
      "runs": 5
     },
     "pdfjs": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 4,
      "known_before": 4,
@@ -7145,6 +7562,7 @@
      "runs": 5
     },
     "pdfkit": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 4,
      "known_before": 4,
@@ -7158,6 +7576,7 @@
      "runs": 5
     },
     "pdfminer": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 2,
      "known_before": 2,
@@ -7171,6 +7590,7 @@
      "runs": 4
     },
     "poppler": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 4,
      "known_before": 4,
@@ -7199,6 +7619,7 @@
    "label": "planted-mupdf-logical",
    "readers": {
     "mupdf": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 8,
      "known_before": 7,
@@ -7212,6 +7633,7 @@
      "runs": 8
     },
     "pdfium": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 8,
      "known_before": 7,
@@ -7225,6 +7647,7 @@
      "runs": 8
     },
     "pdfjs": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 8,
      "known_before": 7,
@@ -7238,6 +7661,7 @@
      "runs": 8
     },
     "pdfkit": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 8,
      "known_before": 7,
@@ -7251,6 +7675,7 @@
      "runs": 8
     },
     "pdfminer": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 8,
      "known_before": 7,
@@ -7264,6 +7689,7 @@
      "runs": 8
     },
     "poppler": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 8,
      "known_before": 7,
@@ -7292,6 +7718,7 @@
    "label": "planted-chrome-raw",
    "readers": {
     "mupdf": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 8,
      "known_before": 8,
@@ -7305,6 +7732,7 @@
      "runs": 10
     },
     "pdfium": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 10,
      "known_before": 10,
@@ -7318,6 +7746,7 @@
      "runs": 10
     },
     "pdfjs": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 5,
      "known_before": 4,
@@ -7331,6 +7760,7 @@
      "runs": 10
     },
     "pdfkit": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 10,
      "known_before": 10,
@@ -7344,6 +7774,7 @@
      "runs": 10
     },
     "pdfminer": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 8,
      "known_before": 8,
@@ -7357,6 +7788,7 @@
      "runs": 10
     },
     "poppler": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 8,
      "known_before": 8,
@@ -7385,6 +7817,7 @@
    "label": "planted-presentation-forms",
    "readers": {
     "mupdf": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 8,
      "known_before": 7,
@@ -7398,6 +7831,7 @@
      "runs": 8
     },
     "pdfium": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 8,
      "known_before": 7,
@@ -7411,6 +7845,7 @@
      "runs": 8
     },
     "pdfjs": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 8,
      "known_before": 7,
@@ -7424,6 +7859,7 @@
      "runs": 8
     },
     "pdfkit": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 8,
      "known_before": 7,
@@ -7437,6 +7873,7 @@
      "runs": 8
     },
     "pdfminer": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 8,
      "known_before": 7,
@@ -7450,6 +7887,7 @@
      "runs": 8
     },
     "poppler": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 8,
      "known_before": 7,
@@ -7478,6 +7916,7 @@
    "label": "planted-no-tounicode",
    "readers": {
     "mupdf": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 0,
      "known_before": 0,
@@ -7491,6 +7930,7 @@
      "runs": 0
     },
     "pdfium": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 0,
      "known_before": 0,
@@ -7504,6 +7944,7 @@
      "runs": 0
     },
     "pdfjs": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 0,
      "known_before": 0,
@@ -7517,6 +7958,7 @@
      "runs": 0
     },
     "pdfkit": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 0,
      "known_before": 0,
@@ -7530,6 +7972,7 @@
      "runs": 0
     },
     "pdfminer": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 6,
      "known_before": 6,
@@ -7543,6 +7986,7 @@
      "runs": 6
     },
     "poppler": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 0,
      "known_before": 0,
@@ -7578,6 +8022,7 @@
    "label": "planted-letter-swap",
    "readers": {
     "mupdf": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 0,
      "known_before": 0,
@@ -7591,6 +8036,7 @@
      "runs": 36
     },
     "pdfium": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 0,
      "known_before": 0,
@@ -7604,6 +8050,7 @@
      "runs": 36
     },
     "pdfjs": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 0,
      "known_before": 0,
@@ -7617,6 +8064,7 @@
      "runs": 36
     },
     "pdfkit": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 0,
      "known_before": 0,
@@ -7630,6 +8078,7 @@
      "runs": 36
     },
     "pdfminer": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 0,
      "known_before": 0,
@@ -7643,6 +8092,7 @@
      "runs": 36
     },
     "poppler": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 0,
      "known_before": 0,
@@ -7678,6 +8128,7 @@
    "label": "planted-lam-alef",
    "readers": {
     "mupdf": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 211,
      "known_before": 211,
@@ -7691,6 +8142,7 @@
      "runs": 262
     },
     "pdfium": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 211,
      "known_before": 211,
@@ -7704,6 +8156,7 @@
      "runs": 262
     },
     "pdfjs": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 211,
      "known_before": 211,
@@ -7717,6 +8170,7 @@
      "runs": 262
     },
     "pdfkit": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 222,
      "known_before": 222,
@@ -7730,6 +8184,7 @@
      "runs": 262
     },
     "pdfminer": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 211,
      "known_before": 211,
@@ -7743,6 +8198,7 @@
      "runs": 262
     },
     "poppler": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 211,
      "known_before": 211,
@@ -7778,6 +8234,7 @@
    "label": "lo-arabic-body.pdf",
    "readers": {
     "mupdf": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 19,
      "known_before": 18,
@@ -7791,6 +8248,7 @@
      "runs": 24
     },
     "pdfium": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 22,
      "known_before": 21,
@@ -7804,6 +8262,7 @@
      "runs": 25
     },
     "pdfjs": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 17,
      "known_before": 14,
@@ -7817,6 +8276,7 @@
      "runs": 22
     },
     "pdfkit": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 26,
      "known_before": 26,
@@ -7830,6 +8290,7 @@
      "runs": 26
     },
     "pdfminer": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 24,
      "known_before": 23,
@@ -7843,6 +8304,7 @@
      "runs": 25
     },
     "poppler": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 25,
      "known_before": 24,
@@ -7871,6 +8333,7 @@
    "label": "lo-arabic-table.pdf",
    "readers": {
     "mupdf": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 9,
      "known_before": 8,
@@ -7884,6 +8347,7 @@
      "runs": 10
     },
     "pdfium": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 9,
      "known_before": 8,
@@ -7897,6 +8361,7 @@
      "runs": 10
     },
     "pdfjs": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 7,
      "known_before": 6,
@@ -7910,6 +8375,7 @@
      "runs": 9
     },
     "pdfkit": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 9,
      "known_before": 8,
@@ -7923,6 +8389,7 @@
      "runs": 10
     },
     "pdfminer": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 9,
      "known_before": 8,
@@ -7936,6 +8403,7 @@
      "runs": 10
     },
     "poppler": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 9,
      "known_before": 8,
@@ -7971,6 +8439,7 @@
    "label": "Advance Payment adjustments with foreign currency invoice.pdf",
    "readers": {
     "mupdf": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 186,
      "known_before": 184,
@@ -7984,6 +8453,7 @@
      "runs": 189
     },
     "pdfium": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 186,
      "known_before": 184,
@@ -7997,6 +8467,7 @@
      "runs": 189
     },
     "pdfjs": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 186,
      "known_before": 184,
@@ -8010,6 +8481,7 @@
      "runs": 189
     },
     "pdfkit": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 186,
      "known_before": 184,
@@ -8023,6 +8495,7 @@
      "runs": 189
     },
     "pdfminer": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 183,
      "known_before": 181,
@@ -8036,6 +8509,7 @@
      "runs": 189
     },
     "poppler": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 186,
      "known_before": 184,
@@ -8071,6 +8545,7 @@
    "label": "Advance Payment adjustments with rate change scenarios.pdf",
    "readers": {
     "mupdf": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 180,
      "known_before": 178,
@@ -8084,6 +8559,7 @@
      "runs": 183
     },
     "pdfium": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 180,
      "known_before": 178,
@@ -8097,6 +8573,7 @@
      "runs": 183
     },
     "pdfjs": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 180,
      "known_before": 178,
@@ -8110,6 +8587,7 @@
      "runs": 183
     },
     "pdfkit": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 180,
      "known_before": 178,
@@ -8123,6 +8601,7 @@
      "runs": 183
     },
     "pdfminer": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 177,
      "known_before": 175,
@@ -8136,6 +8615,7 @@
      "runs": 183
     },
     "poppler": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 180,
      "known_before": 178,
@@ -8171,6 +8651,7 @@
    "label": "Advance Payment adjustments.pdf",
    "readers": {
     "mupdf": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 180,
      "known_before": 178,
@@ -8184,6 +8665,7 @@
      "runs": 183
     },
     "pdfium": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 180,
      "known_before": 178,
@@ -8197,6 +8679,7 @@
      "runs": 183
     },
     "pdfjs": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 180,
      "known_before": 178,
@@ -8210,6 +8693,7 @@
      "runs": 183
     },
     "pdfkit": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 180,
      "known_before": 178,
@@ -8223,6 +8707,7 @@
      "runs": 183
     },
     "pdfminer": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 177,
      "known_before": 175,
@@ -8236,6 +8721,7 @@
      "runs": 183
     },
     "poppler": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 180,
      "known_before": 178,
@@ -8271,6 +8757,7 @@
    "label": "Credit Note of a Simplified Tax Invoice.pdf",
    "readers": {
     "mupdf": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 106,
      "known_before": 104,
@@ -8284,6 +8771,7 @@
      "runs": 112
     },
     "pdfium": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 106,
      "known_before": 104,
@@ -8297,6 +8785,7 @@
      "runs": 112
     },
     "pdfjs": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 106,
      "known_before": 104,
@@ -8310,6 +8799,7 @@
      "runs": 112
     },
     "pdfkit": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 106,
      "known_before": 104,
@@ -8323,6 +8813,7 @@
      "runs": 112
     },
     "pdfminer": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 98,
      "known_before": 96,
@@ -8336,6 +8827,7 @@
      "runs": 112
     },
     "poppler": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 106,
      "known_before": 104,
@@ -8371,6 +8863,7 @@
    "label": "Exempt Tax Invoice.pdf",
    "readers": {
     "mupdf": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 154,
      "known_before": 152,
@@ -8384,6 +8877,7 @@
      "runs": 157
     },
     "pdfium": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 154,
      "known_before": 152,
@@ -8397,6 +8891,7 @@
      "runs": 157
     },
     "pdfjs": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 154,
      "known_before": 152,
@@ -8410,6 +8905,7 @@
      "runs": 157
     },
     "pdfkit": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 154,
      "known_before": 152,
@@ -8423,6 +8919,7 @@
      "runs": 157
     },
     "pdfminer": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 151,
      "known_before": 149,
@@ -8436,6 +8933,7 @@
      "runs": 157
     },
     "poppler": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 154,
      "known_before": 152,
@@ -8471,6 +8969,7 @@
    "label": "Export invoice.pdf",
    "readers": {
     "mupdf": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 152,
      "known_before": 150,
@@ -8484,6 +8983,7 @@
      "runs": 156
     },
     "pdfium": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 152,
      "known_before": 150,
@@ -8497,6 +8997,7 @@
      "runs": 156
     },
     "pdfjs": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 150,
      "known_before": 148,
@@ -8510,6 +9011,7 @@
      "runs": 156
     },
     "pdfkit": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 152,
      "known_before": 150,
@@ -8523,6 +9025,7 @@
      "runs": 156
     },
     "pdfminer": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 146,
      "known_before": 144,
@@ -8536,6 +9039,7 @@
      "runs": 156
     },
     "poppler": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 152,
      "known_before": 150,
@@ -8571,6 +9075,7 @@
    "label": "Nominal supply invoice.pdf",
    "readers": {
     "mupdf": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 85,
      "known_before": 83,
@@ -8584,6 +9089,7 @@
      "runs": 87
     },
     "pdfium": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 85,
      "known_before": 83,
@@ -8597,6 +9103,7 @@
      "runs": 87
     },
     "pdfjs": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 85,
      "known_before": 83,
@@ -8610,6 +9117,7 @@
      "runs": 87
     },
     "pdfkit": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 85,
      "known_before": 83,
@@ -8623,6 +9131,7 @@
      "runs": 87
     },
     "pdfminer": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 82,
      "known_before": 80,
@@ -8636,6 +9145,7 @@
      "runs": 87
     },
     "poppler": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 85,
      "known_before": 83,
@@ -8671,6 +9181,7 @@
    "label": "Out of Scope Standard Tax Invoice.pdf",
    "readers": {
     "mupdf": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 155,
      "known_before": 153,
@@ -8684,6 +9195,7 @@
      "runs": 159
     },
     "pdfium": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 155,
      "known_before": 153,
@@ -8697,6 +9209,7 @@
      "runs": 159
     },
     "pdfjs": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 155,
      "known_before": 153,
@@ -8710,6 +9223,7 @@
      "runs": 159
     },
     "pdfkit": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 155,
      "known_before": 153,
@@ -8723,6 +9237,7 @@
      "runs": 159
     },
     "pdfminer": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 152,
      "known_before": 150,
@@ -8736,6 +9251,7 @@
      "runs": 159
     },
     "poppler": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 155,
      "known_before": 153,
@@ -8771,6 +9287,7 @@
    "label": "Self-billing invoice.pdf",
    "readers": {
     "mupdf": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 146,
      "known_before": 144,
@@ -8784,6 +9301,7 @@
      "runs": 151
     },
     "pdfium": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 148,
      "known_before": 146,
@@ -8797,6 +9315,7 @@
      "runs": 151
     },
     "pdfjs": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 118,
      "known_before": 117,
@@ -8810,6 +9329,7 @@
      "runs": 151
     },
     "pdfkit": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 139,
      "known_before": 115,
@@ -8823,6 +9343,7 @@
      "runs": 150
     },
     "pdfminer": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 145,
      "known_before": 143,
@@ -8836,6 +9357,7 @@
      "runs": 151
     },
     "poppler": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 145,
      "known_before": 143,
@@ -8871,6 +9393,7 @@
    "label": "Simplified Tax Invoice with Zero Rated Item.pdf",
    "readers": {
     "mupdf": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 96,
      "known_before": 94,
@@ -8884,6 +9407,7 @@
      "runs": 100
     },
     "pdfium": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 95,
      "known_before": 92,
@@ -8897,6 +9421,7 @@
      "runs": 101
     },
     "pdfjs": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 96,
      "known_before": 94,
@@ -8910,6 +9435,7 @@
      "runs": 100
     },
     "pdfkit": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 96,
      "known_before": 94,
@@ -8923,6 +9449,7 @@
      "runs": 100
     },
     "pdfminer": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 92,
      "known_before": 90,
@@ -8936,6 +9463,7 @@
      "runs": 100
     },
     "poppler": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 96,
      "known_before": 94,
@@ -8971,6 +9499,7 @@
    "label": "Simplified_Invoice.pdf",
    "readers": {
     "mupdf": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 96,
      "known_before": 94,
@@ -8984,6 +9513,7 @@
      "runs": 101
     },
     "pdfium": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 95,
      "known_before": 93,
@@ -8997,6 +9527,7 @@
      "runs": 100
     },
     "pdfjs": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 78,
      "known_before": 78,
@@ -9010,6 +9541,7 @@
      "runs": 101
     },
     "pdfkit": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 91,
      "known_before": 73,
@@ -9023,6 +9555,7 @@
      "runs": 100
     },
     "pdfminer": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 95,
      "known_before": 93,
@@ -9036,6 +9569,7 @@
      "runs": 101
     },
     "poppler": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 95,
      "known_before": 93,
@@ -9071,6 +9605,7 @@
    "label": "Standard_Credit_Note.pdf",
    "readers": {
     "mupdf": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 157,
      "known_before": 155,
@@ -9084,6 +9619,7 @@
      "runs": 170
     },
     "pdfium": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 164,
      "known_before": 162,
@@ -9097,6 +9633,7 @@
      "runs": 170
     },
     "pdfjs": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 126,
      "known_before": 124,
@@ -9110,6 +9647,7 @@
      "runs": 170
     },
     "pdfkit": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 155,
      "known_before": 130,
@@ -9123,6 +9661,7 @@
      "runs": 169
     },
     "pdfminer": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 156,
      "known_before": 154,
@@ -9136,6 +9675,7 @@
      "runs": 170
     },
     "poppler": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 156,
      "known_before": 154,
@@ -9171,6 +9711,7 @@
    "label": "Standard_Debit_Note.pdf",
    "readers": {
     "mupdf": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 159,
      "known_before": 157,
@@ -9184,6 +9725,7 @@
      "runs": 170
     },
     "pdfium": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 166,
      "known_before": 164,
@@ -9197,6 +9739,7 @@
      "runs": 170
     },
     "pdfjs": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 128,
      "known_before": 126,
@@ -9210,6 +9753,7 @@
      "runs": 170
     },
     "pdfkit": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 157,
      "known_before": 132,
@@ -9223,6 +9767,7 @@
      "runs": 169
     },
     "pdfminer": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 158,
      "known_before": 156,
@@ -9236,6 +9781,7 @@
      "runs": 170
     },
     "poppler": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 158,
      "known_before": 156,
@@ -9271,6 +9817,7 @@
    "label": "Standard_Invoice.pdf",
    "readers": {
     "mupdf": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 154,
      "known_before": 152,
@@ -9284,6 +9831,7 @@
      "runs": 160
     },
     "pdfium": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 156,
      "known_before": 154,
@@ -9297,6 +9845,7 @@
      "runs": 160
     },
     "pdfjs": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 127,
      "known_before": 126,
@@ -9310,6 +9859,7 @@
      "runs": 160
     },
     "pdfkit": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 147,
      "known_before": 121,
@@ -9323,6 +9873,7 @@
      "runs": 159
     },
     "pdfminer": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 153,
      "known_before": 151,
@@ -9336,6 +9887,7 @@
      "runs": 160
     },
     "poppler": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 153,
      "known_before": 151,
@@ -9371,6 +9923,7 @@
    "label": "Summary Invoice.pdf",
    "readers": {
     "mupdf": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 148,
      "known_before": 146,
@@ -9384,6 +9937,7 @@
      "runs": 150
     },
     "pdfium": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 148,
      "known_before": 146,
@@ -9397,6 +9951,7 @@
      "runs": 150
     },
     "pdfjs": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 148,
      "known_before": 146,
@@ -9410,6 +9965,7 @@
      "runs": 150
     },
     "pdfkit": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 148,
      "known_before": 146,
@@ -9423,6 +9979,7 @@
      "runs": 150
     },
     "pdfminer": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 144,
      "known_before": 142,
@@ -9436,6 +9993,7 @@
      "runs": 150
     },
     "poppler": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 148,
      "known_before": 146,
@@ -9471,6 +10029,7 @@
    "label": "Third party billing.pdf",
    "readers": {
     "mupdf": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 141,
      "known_before": 139,
@@ -9484,6 +10043,7 @@
      "runs": 144
     },
     "pdfium": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 141,
      "known_before": 139,
@@ -9497,6 +10057,7 @@
      "runs": 144
     },
     "pdfjs": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 141,
      "known_before": 139,
@@ -9510,6 +10071,7 @@
      "runs": 144
     },
     "pdfkit": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 141,
      "known_before": 139,
@@ -9523,6 +10085,7 @@
      "runs": 144
     },
     "pdfminer": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 138,
      "known_before": 136,
@@ -9536,6 +10099,7 @@
      "runs": 144
     },
     "poppler": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 141,
      "known_before": 139,
@@ -9571,6 +10135,7 @@
    "label": "owner-01",
    "readers": {
     "mupdf": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 864,
      "known_before": 839,
@@ -9584,6 +10149,7 @@
      "runs": 1023
     },
     "pdfium": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 866,
      "known_before": 841,
@@ -9597,6 +10163,7 @@
      "runs": 1023
     },
     "pdfjs": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 531,
      "known_before": 511,
@@ -9610,6 +10177,7 @@
      "runs": 779
     },
     "pdfkit": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 972,
      "known_before": 948,
@@ -9623,6 +10191,7 @@
      "runs": 1022
     },
     "pdfminer": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 854,
      "known_before": 829,
@@ -9636,6 +10205,7 @@
      "runs": 1017
     },
     "poppler": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 868,
      "known_before": 843,
@@ -9671,6 +10241,7 @@
    "label": "owner-02",
    "readers": {
     "mupdf": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 1458,
      "known_before": 1406,
@@ -9684,6 +10255,7 @@
      "runs": 1548
     },
     "pdfium": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 1393,
      "known_before": 1338,
@@ -9697,6 +10269,7 @@
      "runs": 1562
     },
     "pdfjs": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 296,
      "known_before": 284,
@@ -9710,6 +10283,7 @@
      "runs": 734
     },
     "pdfkit": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 1308,
      "known_before": 1252,
@@ -9723,6 +10297,7 @@
      "runs": 1480
     },
     "pdfminer": {
+     "fallback_prefix_runs": 1,
      "judged": true,
      "known_after": 442,
      "known_before": 355,
@@ -9736,6 +10311,7 @@
      "runs": 1498
     },
     "poppler": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 1403,
      "known_before": 1353,
@@ -9771,6 +10347,7 @@
    "label": "owner-03",
    "readers": {
     "mupdf": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 870,
      "known_before": 825,
@@ -9784,6 +10361,7 @@
      "runs": 972
     },
     "pdfium": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 875,
      "known_before": 833,
@@ -9797,6 +10375,7 @@
      "runs": 968
     },
     "pdfjs": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 811,
      "known_before": 770,
@@ -9810,6 +10389,7 @@
      "runs": 934
     },
     "pdfkit": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 875,
      "known_before": 825,
@@ -9823,6 +10403,7 @@
      "runs": 945
     },
     "pdfminer": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 877,
      "known_before": 834,
@@ -9836,6 +10417,7 @@
      "runs": 968
     },
     "poppler": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 867,
      "known_before": 826,
@@ -9871,6 +10453,7 @@
    "label": "owner-04",
    "readers": {
     "mupdf": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 800,
      "known_before": 774,
@@ -9884,6 +10467,7 @@
      "runs": 1002
     },
     "pdfium": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 805,
      "known_before": 778,
@@ -9897,6 +10481,7 @@
      "runs": 1002
     },
     "pdfjs": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 798,
      "known_before": 772,
@@ -9910,6 +10495,7 @@
      "runs": 1000
     },
     "pdfkit": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 911,
      "known_before": 883,
@@ -9923,6 +10509,7 @@
      "runs": 1001
     },
     "pdfminer": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 803,
      "known_before": 777,
@@ -9936,6 +10523,7 @@
      "runs": 1004
     },
     "poppler": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 811,
      "known_before": 785,
@@ -9971,6 +10559,7 @@
    "label": "owner-05",
    "readers": {
     "mupdf": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 683,
      "known_before": 652,
@@ -9984,6 +10573,7 @@
      "runs": 789
     },
     "pdfium": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 685,
      "known_before": 654,
@@ -9997,6 +10587,7 @@
      "runs": 787
     },
     "pdfjs": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 518,
      "known_before": 497,
@@ -10010,6 +10601,7 @@
      "runs": 662
     },
     "pdfkit": {
+     "fallback_prefix_runs": 1,
      "judged": true,
      "known_after": 719,
      "known_before": 689,
@@ -10023,6 +10615,7 @@
      "runs": 789
     },
     "pdfminer": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 685,
      "known_before": 654,
@@ -10036,6 +10629,7 @@
      "runs": 787
     },
     "poppler": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 687,
      "known_before": 654,
@@ -10071,6 +10665,7 @@
    "label": "owner-06",
    "readers": {
     "mupdf": {
+     "fallback_prefix_runs": 1,
      "judged": true,
      "known_after": 575,
      "known_before": 550,
@@ -10084,6 +10679,7 @@
      "runs": 667
     },
     "pdfium": {
+     "fallback_prefix_runs": 1,
      "judged": true,
      "known_after": 580,
      "known_before": 553,
@@ -10097,6 +10693,7 @@
      "runs": 666
     },
     "pdfjs": {
+     "fallback_prefix_runs": 1,
      "judged": true,
      "known_after": 355,
      "known_before": 339,
@@ -10110,6 +10707,7 @@
      "runs": 500
     },
     "pdfkit": {
+     "fallback_prefix_runs": 1,
      "judged": true,
      "known_after": 623,
      "known_before": 595,
@@ -10123,6 +10721,7 @@
      "runs": 663
     },
     "pdfminer": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 578,
      "known_before": 554,
@@ -10136,6 +10735,7 @@
      "runs": 666
     },
     "poppler": {
+     "fallback_prefix_runs": 1,
      "judged": true,
      "known_after": 585,
      "known_before": 559,
@@ -10171,6 +10771,7 @@
    "label": "owner-07",
    "readers": {
     "mupdf": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 907,
      "known_before": 872,
@@ -10184,6 +10785,7 @@
      "runs": 931
     },
     "pdfium": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 850,
      "known_before": 819,
@@ -10197,6 +10799,7 @@
      "runs": 921
     },
     "pdfjs": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 154,
      "known_before": 148,
@@ -10210,6 +10813,7 @@
      "runs": 418
     },
     "pdfkit": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 768,
      "known_before": 737,
@@ -10223,6 +10827,7 @@
      "runs": 879
     },
     "pdfminer": {
+     "fallback_prefix_runs": 3,
      "judged": true,
      "known_after": 426,
      "known_before": 384,
@@ -10236,6 +10841,7 @@
      "runs": 856
     },
     "poppler": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 883,
      "known_before": 848,
@@ -10271,6 +10877,7 @@
    "label": "owner-08",
    "readers": {
     "mupdf": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 913,
      "known_before": 897,
@@ -10284,6 +10891,7 @@
      "runs": 1014
     },
     "pdfium": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 889,
      "known_before": 873,
@@ -10297,6 +10905,7 @@
      "runs": 1007
     },
     "pdfjs": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 765,
      "known_before": 752,
@@ -10310,6 +10919,7 @@
      "runs": 894
     },
     "pdfkit": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 952,
      "known_before": 934,
@@ -10323,6 +10933,7 @@
      "runs": 1010
     },
     "pdfminer": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 915,
      "known_before": 899,
@@ -10336,6 +10947,7 @@
      "runs": 1017
     },
     "poppler": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 915,
      "known_before": 898,
@@ -10371,6 +10983,7 @@
    "label": "owner-09",
    "readers": {
     "mupdf": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 433,
      "known_before": 407,
@@ -10384,6 +10997,7 @@
      "runs": 473
     },
     "pdfium": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 437,
      "known_before": 410,
@@ -10397,6 +11011,7 @@
      "runs": 474
     },
     "pdfjs": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 342,
      "known_before": 320,
@@ -10410,6 +11025,7 @@
      "runs": 418
     },
     "pdfkit": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 458,
      "known_before": 433,
@@ -10423,6 +11039,7 @@
      "runs": 473
     },
     "pdfminer": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 436,
      "known_before": 409,
@@ -10436,6 +11053,7 @@
      "runs": 474
     },
     "poppler": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 437,
      "known_before": 410,
@@ -10471,6 +11089,7 @@
    "label": "owner-10",
    "readers": {
     "mupdf": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 446,
      "known_before": 432,
@@ -10484,6 +11103,7 @@
      "runs": 481
     },
     "pdfium": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 447,
      "known_before": 434,
@@ -10497,6 +11117,7 @@
      "runs": 476
     },
     "pdfjs": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 227,
      "known_before": 220,
@@ -10510,6 +11131,7 @@
      "runs": 303
     },
     "pdfkit": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 465,
      "known_before": 453,
@@ -10523,6 +11145,7 @@
      "runs": 481
     },
     "pdfminer": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 448,
      "known_before": 435,
@@ -10536,6 +11159,7 @@
      "runs": 477
     },
     "poppler": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 449,
      "known_before": 436,
@@ -10571,6 +11195,7 @@
    "label": "owner-11",
    "readers": {
     "mupdf": {
+     "fallback_prefix_runs": 1,
      "judged": true,
      "known_after": 1614,
      "known_before": 1591,
@@ -10584,6 +11209,7 @@
      "runs": 1651
     },
     "pdfium": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 1573,
      "known_before": 1545,
@@ -10597,6 +11223,7 @@
      "runs": 1676
     },
     "pdfjs": {
+     "fallback_prefix_runs": 1,
      "judged": true,
      "known_after": 270,
      "known_before": 261,
@@ -10610,6 +11237,7 @@
      "runs": 752
     },
     "pdfkit": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 1415,
      "known_before": 1373,
@@ -10623,6 +11251,7 @@
      "runs": 1569
     },
     "pdfminer": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 579,
      "known_before": 510,
@@ -10636,6 +11265,7 @@
      "runs": 1541
     },
     "poppler": {
+     "fallback_prefix_runs": 1,
      "judged": true,
      "known_after": 1596,
      "known_before": 1569,
@@ -10671,6 +11301,7 @@
    "label": "calibration-12",
    "readers": {
     "mupdf": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 476,
      "known_before": 407,
@@ -10684,6 +11315,7 @@
      "runs": 1045
     },
     "pdfium": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 464,
      "known_before": 403,
@@ -10697,6 +11329,7 @@
      "runs": 1046
     },
     "pdfjs": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 420,
      "known_before": 358,
@@ -10710,6 +11343,7 @@
      "runs": 1053
     },
     "pdfkit": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 516,
      "known_before": 447,
@@ -10723,6 +11357,7 @@
      "runs": 1042
     },
     "pdfminer": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 427,
      "known_before": 366,
@@ -10736,6 +11371,7 @@
      "runs": 1065
     },
     "poppler": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 494,
      "known_before": 423,
@@ -10776,6 +11412,7 @@
    "label": "owner-13",
    "readers": {
     "mupdf": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 454,
      "known_before": 436,
@@ -10789,6 +11426,7 @@
      "runs": 573
     },
     "pdfium": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 451,
      "known_before": 433,
@@ -10802,6 +11440,7 @@
      "runs": 572
     },
     "pdfjs": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 255,
      "known_before": 241,
@@ -10815,6 +11454,7 @@
      "runs": 448
     },
     "pdfkit": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 449,
      "known_before": 431,
@@ -10828,6 +11468,7 @@
      "runs": 560
     },
     "pdfminer": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 413,
      "known_before": 396,
@@ -10841,6 +11482,7 @@
      "runs": 546
     },
     "poppler": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 460,
      "known_before": 442,
@@ -10876,6 +11518,7 @@
    "label": "owner-14",
    "readers": {
     "mupdf": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 1340,
      "known_before": 1300,
@@ -10889,6 +11532,7 @@
      "runs": 1476
     },
     "pdfium": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 1420,
      "known_before": 1381,
@@ -10902,6 +11546,7 @@
      "runs": 1552
     },
     "pdfjs": {
+     "fallback_prefix_runs": 1,
      "judged": true,
      "known_after": 210,
      "known_before": 201,
@@ -10915,6 +11560,7 @@
      "runs": 654
     },
     "pdfkit": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 1354,
      "known_before": 1306,
@@ -10928,6 +11574,7 @@
      "runs": 1506
     },
     "pdfminer": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 634,
      "known_before": 552,
@@ -10941,6 +11588,7 @@
      "runs": 1484
     },
     "poppler": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 1434,
      "known_before": 1391,
@@ -10976,6 +11624,7 @@
    "label": "owner-15",
    "readers": {
     "mupdf": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 756,
      "known_before": 729,
@@ -10989,6 +11638,7 @@
      "runs": 800
     },
     "pdfium": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 742,
      "known_before": 711,
@@ -11002,6 +11652,7 @@
      "runs": 827
     },
     "pdfjs": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 109,
      "known_before": 105,
@@ -11015,6 +11666,7 @@
      "runs": 331
     },
     "pdfkit": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 685,
      "known_before": 649,
@@ -11028,6 +11680,7 @@
      "runs": 801
     },
     "pdfminer": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 311,
      "known_before": 283,
@@ -11041,6 +11694,7 @@
      "runs": 782
     },
     "poppler": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 794,
      "known_before": 762,
@@ -11076,6 +11730,7 @@
    "label": "owner-16",
    "readers": {
     "mupdf": {
+     "fallback_prefix_runs": 1,
      "judged": true,
      "known_after": 3655,
      "known_before": 3530,
@@ -11089,6 +11744,7 @@
      "runs": 4113
     },
     "pdfium": {
+     "fallback_prefix_runs": 1,
      "judged": true,
      "known_after": 3655,
      "known_before": 3535,
@@ -11102,6 +11758,7 @@
      "runs": 4097
     },
     "pdfjs": {
+     "fallback_prefix_runs": 1,
      "judged": true,
      "known_after": 3585,
      "known_before": 3463,
@@ -11115,6 +11772,7 @@
      "runs": 4064
     },
     "pdfkit": {
+     "fallback_prefix_runs": 1,
      "judged": true,
      "known_after": 4017,
      "known_before": 3885,
@@ -11128,6 +11786,7 @@
      "runs": 4106
     },
     "pdfminer": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 3649,
      "known_before": 3527,
@@ -11141,6 +11800,7 @@
      "runs": 4090
     },
     "poppler": {
+     "fallback_prefix_runs": 1,
      "judged": true,
      "known_after": 3666,
      "known_before": 3544,
@@ -11176,6 +11836,7 @@
    "label": "owner-17",
    "readers": {
     "mupdf": {
+     "fallback_prefix_runs": 1,
      "judged": true,
      "known_after": 1338,
      "known_before": 1279,
@@ -11189,6 +11850,7 @@
      "runs": 1408
     },
     "pdfium": {
+     "fallback_prefix_runs": 1,
      "judged": true,
      "known_after": 1347,
      "known_before": 1290,
@@ -11202,6 +11864,7 @@
      "runs": 1406
     },
     "pdfjs": {
+     "fallback_prefix_runs": 1,
      "judged": true,
      "known_after": 390,
      "known_before": 374,
@@ -11215,6 +11878,7 @@
      "runs": 775
     },
     "pdfkit": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 1333,
      "known_before": 1276,
@@ -11228,6 +11892,7 @@
      "runs": 1405
     },
     "pdfminer": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 1233,
      "known_before": 1182,
@@ -11241,6 +11906,7 @@
      "runs": 1392
     },
     "poppler": {
+     "fallback_prefix_runs": 1,
      "judged": true,
      "known_after": 1334,
      "known_before": 1277,
@@ -11276,6 +11942,7 @@
    "label": "owner-18",
    "readers": {
     "mupdf": {
+     "fallback_prefix_runs": 1,
      "judged": true,
      "known_after": 1248,
      "known_before": 1177,
@@ -11289,6 +11956,7 @@
      "runs": 1328
     },
     "pdfium": {
+     "fallback_prefix_runs": 1,
      "judged": true,
      "known_after": 1253,
      "known_before": 1182,
@@ -11302,6 +11970,7 @@
      "runs": 1328
     },
     "pdfjs": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 455,
      "known_before": 423,
@@ -11315,6 +11984,7 @@
      "runs": 812
     },
     "pdfkit": {
+     "fallback_prefix_runs": 1,
      "judged": true,
      "known_after": 1233,
      "known_before": 1162,
@@ -11328,6 +11998,7 @@
      "runs": 1319
     },
     "pdfminer": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 1123,
      "known_before": 1063,
@@ -11341,6 +12012,7 @@
      "runs": 1296
     },
     "poppler": {
+     "fallback_prefix_runs": 1,
      "judged": true,
      "known_after": 1244,
      "known_before": 1174,
@@ -11376,6 +12048,7 @@
    "label": "owner-19",
    "readers": {
     "mupdf": {
+     "fallback_prefix_runs": 1,
      "judged": true,
      "known_after": 1314,
      "known_before": 1262,
@@ -11389,6 +12062,7 @@
      "runs": 1375
     },
     "pdfium": {
+     "fallback_prefix_runs": 1,
      "judged": true,
      "known_after": 1326,
      "known_before": 1278,
@@ -11402,6 +12076,7 @@
      "runs": 1377
     },
     "pdfjs": {
+     "fallback_prefix_runs": 1,
      "judged": true,
      "known_after": 557,
      "known_before": 532,
@@ -11415,6 +12090,7 @@
      "runs": 874
     },
     "pdfkit": {
+     "fallback_prefix_runs": 1,
      "judged": true,
      "known_after": 1314,
      "known_before": 1264,
@@ -11428,6 +12104,7 @@
      "runs": 1376
     },
     "pdfminer": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 1259,
      "known_before": 1213,
@@ -11441,6 +12118,7 @@
      "runs": 1372
     },
     "poppler": {
+     "fallback_prefix_runs": 1,
      "judged": true,
      "known_after": 1327,
      "known_before": 1279,
@@ -11476,6 +12154,7 @@
    "label": "owner-20",
    "readers": {
     "mupdf": {
+     "fallback_prefix_runs": 1,
      "judged": true,
      "known_after": 3593,
      "known_before": 3463,
@@ -11489,6 +12168,7 @@
      "runs": 4065
     },
     "pdfium": {
+     "fallback_prefix_runs": 1,
      "judged": true,
      "known_after": 3517,
      "known_before": 3389,
@@ -11502,6 +12182,7 @@
      "runs": 3982
     },
     "pdfjs": {
+     "fallback_prefix_runs": 1,
      "judged": true,
      "known_after": 3489,
      "known_before": 3355,
@@ -11515,6 +12196,7 @@
      "runs": 3949
     },
     "pdfkit": {
+     "fallback_prefix_runs": 1,
      "judged": true,
      "known_after": 3801,
      "known_before": 3662,
@@ -11528,6 +12210,7 @@
      "runs": 4059
     },
     "pdfminer": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 3575,
      "known_before": 3444,
@@ -11541,6 +12224,7 @@
      "runs": 4029
     },
     "poppler": {
+     "fallback_prefix_runs": 1,
      "judged": true,
      "known_after": 3586,
      "known_before": 3451,
@@ -11576,6 +12260,7 @@
    "label": "owner-21",
    "readers": {
     "mupdf": {
+     "fallback_prefix_runs": 2,
      "judged": true,
      "known_after": 2200,
      "known_before": 2106,
@@ -11589,6 +12274,7 @@
      "runs": 2591
     },
     "pdfium": {
+     "fallback_prefix_runs": 2,
      "judged": true,
      "known_after": 2178,
      "known_before": 2095,
@@ -11602,6 +12288,7 @@
      "runs": 2560
     },
     "pdfjs": {
+     "fallback_prefix_runs": 2,
      "judged": true,
      "known_after": 2147,
      "known_before": 2034,
@@ -11615,6 +12302,7 @@
      "runs": 2570
     },
     "pdfkit": {
+     "fallback_prefix_runs": 3,
      "judged": true,
      "known_after": 2368,
      "known_before": 2259,
@@ -11628,6 +12316,7 @@
      "runs": 2576
     },
     "pdfminer": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 2195,
      "known_before": 2110,
@@ -11641,6 +12330,7 @@
      "runs": 2583
     },
     "poppler": {
+     "fallback_prefix_runs": 2,
      "judged": true,
      "known_after": 2199,
      "known_before": 2103,
@@ -11676,6 +12366,7 @@
    "label": "owner-22",
    "readers": {
     "mupdf": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 1062,
      "known_before": 1022,
@@ -11689,6 +12380,7 @@
      "runs": 1480
     },
     "pdfium": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 1057,
      "known_before": 1017,
@@ -11702,6 +12394,7 @@
      "runs": 1478
     },
     "pdfjs": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 1034,
      "known_before": 995,
@@ -11715,6 +12408,7 @@
      "runs": 1458
     },
     "pdfkit": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 1090,
      "known_before": 1051,
@@ -11728,6 +12422,7 @@
      "runs": 1474
     },
     "pdfminer": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 1059,
      "known_before": 1020,
@@ -11741,6 +12436,7 @@
      "runs": 1474
     },
     "poppler": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 1061,
      "known_before": 1023,
@@ -11776,6 +12472,7 @@
    "label": "owner-23",
    "readers": {
     "mupdf": {
+     "fallback_prefix_runs": 1,
      "judged": true,
      "known_after": 1027,
      "known_before": 981,
@@ -11789,6 +12486,7 @@
      "runs": 1071
     },
     "pdfium": {
+     "fallback_prefix_runs": 1,
      "judged": true,
      "known_after": 1034,
      "known_before": 991,
@@ -11802,6 +12500,7 @@
      "runs": 1067
     },
     "pdfjs": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 516,
      "known_before": 487,
@@ -11815,6 +12514,7 @@
      "runs": 726
     },
     "pdfkit": {
+     "fallback_prefix_runs": 1,
      "judged": true,
      "known_after": 1018,
      "known_before": 975,
@@ -11828,6 +12528,7 @@
      "runs": 1066
     },
     "pdfminer": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 982,
      "known_before": 939,
@@ -11841,6 +12542,7 @@
      "runs": 1067
     },
     "poppler": {
+     "fallback_prefix_runs": 1,
      "judged": true,
      "known_after": 1034,
      "known_before": 991,
@@ -11876,6 +12578,7 @@
    "label": "owner-24",
    "readers": {
     "mupdf": {
+     "fallback_prefix_runs": 1,
      "judged": true,
      "known_after": 2058,
      "known_before": 1976,
@@ -11889,6 +12592,7 @@
      "runs": 2324
     },
     "pdfium": {
+     "fallback_prefix_runs": 1,
      "judged": true,
      "known_after": 2032,
      "known_before": 1954,
@@ -11902,6 +12606,7 @@
      "runs": 2303
     },
     "pdfjs": {
+     "fallback_prefix_runs": 1,
      "judged": true,
      "known_after": 1899,
      "known_before": 1824,
@@ -11915,6 +12620,7 @@
      "runs": 2232
     },
     "pdfkit": {
+     "fallback_prefix_runs": 1,
      "judged": true,
      "known_after": 2213,
      "known_before": 2133,
@@ -11928,6 +12634,7 @@
      "runs": 2325
     },
     "pdfminer": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 2025,
      "known_before": 1945,
@@ -11941,6 +12648,7 @@
      "runs": 2297
     },
     "poppler": {
+     "fallback_prefix_runs": 1,
      "judged": true,
      "known_after": 2049,
      "known_before": 1971,
@@ -11976,6 +12684,7 @@
    "label": "owner-25",
    "readers": {
     "mupdf": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 1490,
      "known_before": 1455,
@@ -11989,6 +12698,7 @@
      "runs": 1601
     },
     "pdfium": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 1479,
      "known_before": 1445,
@@ -12002,6 +12712,7 @@
      "runs": 1590
     },
     "pdfjs": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 1368,
      "known_before": 1334,
@@ -12015,6 +12726,7 @@
      "runs": 1540
     },
     "pdfkit": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 1545,
      "known_before": 1510,
@@ -12028,6 +12740,7 @@
      "runs": 1598
     },
     "pdfminer": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 1485,
      "known_before": 1452,
@@ -12041,6 +12754,7 @@
      "runs": 1593
     },
     "poppler": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 1489,
      "known_before": 1456,
@@ -12076,6 +12790,7 @@
    "label": "owner-26",
    "readers": {
     "mupdf": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 1722,
      "known_before": 1669,
@@ -12089,6 +12804,7 @@
      "runs": 1816
     },
     "pdfium": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 1698,
      "known_before": 1642,
@@ -12102,6 +12818,7 @@
      "runs": 1799
     },
     "pdfjs": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 1616,
      "known_before": 1565,
@@ -12115,6 +12832,7 @@
      "runs": 1759
     },
     "pdfkit": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 1769,
      "known_before": 1720,
@@ -12128,6 +12846,7 @@
      "runs": 1813
     },
     "pdfminer": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 1706,
      "known_before": 1654,
@@ -12141,6 +12860,7 @@
      "runs": 1801
     },
     "poppler": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 1721,
      "known_before": 1666,
@@ -12176,6 +12896,7 @@
    "label": "owner-27",
    "readers": {
     "mupdf": {
+     "fallback_prefix_runs": 2,
      "judged": true,
      "known_after": 2119,
      "known_before": 2059,
@@ -12189,6 +12910,7 @@
      "runs": 2343
     },
     "pdfium": {
+     "fallback_prefix_runs": 2,
      "judged": true,
      "known_after": 2116,
      "known_before": 2057,
@@ -12202,6 +12924,7 @@
      "runs": 2333
     },
     "pdfjs": {
+     "fallback_prefix_runs": 2,
      "judged": true,
      "known_after": 2084,
      "known_before": 2024,
@@ -12215,6 +12938,7 @@
      "runs": 2315
     },
     "pdfkit": {
+     "fallback_prefix_runs": 2,
      "judged": true,
      "known_after": 2251,
      "known_before": 2197,
@@ -12228,6 +12952,7 @@
      "runs": 2341
     },
     "pdfminer": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 2112,
      "known_before": 2053,
@@ -12241,6 +12966,7 @@
      "runs": 2328
     },
     "poppler": {
+     "fallback_prefix_runs": 2,
      "judged": true,
      "known_after": 2122,
      "known_before": 2062,
@@ -12276,6 +13002,7 @@
    "label": "owner-28",
    "readers": {
     "mupdf": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 606,
      "known_before": 577,
@@ -12289,6 +13016,7 @@
      "runs": 851
     },
     "pdfium": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 912,
      "known_before": 864,
@@ -12302,6 +13030,7 @@
      "runs": 1053
     },
     "pdfjs": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 213,
      "known_before": 203,
@@ -12315,6 +13044,7 @@
      "runs": 523
     },
     "pdfkit": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 870,
      "known_before": 823,
@@ -12328,6 +13058,7 @@
      "runs": 1030
     },
     "pdfminer": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 820,
      "known_before": 771,
@@ -12341,6 +13072,7 @@
      "runs": 1053
     },
     "poppler": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 977,
      "known_before": 923,
@@ -12376,6 +13108,7 @@
    "label": "owner-29",
    "readers": {
     "mupdf": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 565,
      "known_before": 542,
@@ -12389,6 +13122,7 @@
      "runs": 798
     },
     "pdfium": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 900,
      "known_before": 861,
@@ -12402,6 +13136,7 @@
      "runs": 1017
     },
     "pdfjs": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 204,
      "known_before": 194,
@@ -12415,6 +13150,7 @@
      "runs": 514
     },
     "pdfkit": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 877,
      "known_before": 839,
@@ -12428,6 +13164,7 @@
      "runs": 1005
     },
     "pdfminer": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 748,
      "known_before": 701,
@@ -12441,6 +13178,7 @@
      "runs": 1010
     },
     "poppler": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 958,
      "known_before": 914,
@@ -12476,6 +13214,7 @@
    "label": "owner-30",
    "readers": {
     "mupdf": {
+     "fallback_prefix_runs": 1,
      "judged": true,
      "known_after": 1391,
      "known_before": 1329,
@@ -12489,6 +13228,7 @@
      "runs": 1448
     },
     "pdfium": {
+     "fallback_prefix_runs": 2,
      "judged": true,
      "known_after": 1393,
      "known_before": 1331,
@@ -12502,6 +13242,7 @@
      "runs": 1445
     },
     "pdfjs": {
+     "fallback_prefix_runs": 2,
      "judged": true,
      "known_after": 577,
      "known_before": 554,
@@ -12515,6 +13256,7 @@
      "runs": 907
     },
     "pdfkit": {
+     "fallback_prefix_runs": 1,
      "judged": true,
      "known_after": 1386,
      "known_before": 1325,
@@ -12528,6 +13270,7 @@
      "runs": 1445
     },
     "pdfminer": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 1306,
      "known_before": 1246,
@@ -12541,6 +13284,7 @@
      "runs": 1435
     },
     "poppler": {
+     "fallback_prefix_runs": 2,
      "judged": true,
      "known_after": 1383,
      "known_before": 1320,
@@ -12576,6 +13320,7 @@
    "label": "owner-31",
    "readers": {
     "mupdf": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 1139,
      "known_before": 1102,
@@ -12589,6 +13334,7 @@
      "runs": 1718
     },
     "pdfium": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 2039,
      "known_before": 1962,
@@ -12602,6 +13348,7 @@
      "runs": 2249
     },
     "pdfjs": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 403,
      "known_before": 377,
@@ -12615,6 +13362,7 @@
      "runs": 1054
     },
     "pdfkit": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 1973,
      "known_before": 1896,
@@ -12628,6 +13376,7 @@
      "runs": 2182
     },
     "pdfminer": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 2035,
      "known_before": 1960,
@@ -12641,6 +13390,7 @@
      "runs": 2250
     },
     "poppler": {
+     "fallback_prefix_runs": 2,
      "judged": true,
      "known_after": 2143,
      "known_before": 2076,
@@ -12676,6 +13426,7 @@
    "label": "owner-32",
    "readers": {
     "mupdf": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 836,
      "known_before": 799,
@@ -12689,6 +13440,7 @@
      "runs": 1148
     },
     "pdfium": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 1262,
      "known_before": 1209,
@@ -12702,6 +13454,7 @@
      "runs": 1422
     },
     "pdfjs": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 357,
      "known_before": 342,
@@ -12715,6 +13468,7 @@
      "runs": 773
     },
     "pdfkit": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 1217,
      "known_before": 1162,
@@ -12728,6 +13482,7 @@
      "runs": 1402
     },
     "pdfminer": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 1157,
      "known_before": 1105,
@@ -12741,6 +13496,7 @@
      "runs": 1414
     },
     "poppler": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 1334,
      "known_before": 1279,
@@ -12776,6 +13532,7 @@
    "label": "owner-33",
    "readers": {
     "mupdf": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 824,
      "known_before": 799,
@@ -12789,6 +13546,7 @@
      "runs": 1140
     },
     "pdfium": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 1227,
      "known_before": 1176,
@@ -12802,6 +13560,7 @@
      "runs": 1396
     },
     "pdfjs": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 288,
      "known_before": 277,
@@ -12815,6 +13574,7 @@
      "runs": 701
     },
     "pdfkit": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 1198,
      "known_before": 1144,
@@ -12828,6 +13588,7 @@
      "runs": 1373
     },
     "pdfminer": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 1087,
      "known_before": 1035,
@@ -12841,6 +13602,7 @@
      "runs": 1385
     },
     "poppler": {
+     "fallback_prefix_runs": 2,
      "judged": true,
      "known_after": 1282,
      "known_before": 1236,
@@ -12876,6 +13638,7 @@
    "label": "owner-34",
    "readers": {
     "mupdf": {
+     "fallback_prefix_runs": 1,
      "judged": true,
      "known_after": 685,
      "known_before": 655,
@@ -12889,6 +13652,7 @@
      "runs": 948
     },
     "pdfium": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 1049,
      "known_before": 995,
@@ -12902,6 +13666,7 @@
      "runs": 1177
     },
     "pdfjs": {
+     "fallback_prefix_runs": 1,
      "judged": true,
      "known_after": 249,
      "known_before": 239,
@@ -12915,6 +13680,7 @@
      "runs": 594
     },
     "pdfkit": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 1018,
      "known_before": 959,
@@ -12928,6 +13694,7 @@
      "runs": 1169
     },
     "pdfminer": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 927,
      "known_before": 867,
@@ -12941,6 +13708,7 @@
      "runs": 1171
     },
     "poppler": {
+     "fallback_prefix_runs": 1,
      "judged": true,
      "known_after": 1095,
      "known_before": 1045,
@@ -12976,6 +13744,7 @@
    "label": "owner-35",
    "readers": {
     "mupdf": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 2252,
      "known_before": 2192,
@@ -12989,6 +13758,7 @@
      "runs": 2422
     },
     "pdfium": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 2232,
      "known_before": 2174,
@@ -13002,6 +13772,7 @@
      "runs": 2404
     },
     "pdfjs": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 2083,
      "known_before": 2025,
@@ -13015,6 +13786,7 @@
      "runs": 2330
     },
     "pdfkit": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 2370,
      "known_before": 2318,
@@ -13028,6 +13800,7 @@
      "runs": 2415
     },
     "pdfminer": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 2215,
      "known_before": 2158,
@@ -13041,6 +13814,7 @@
      "runs": 2391
     },
     "poppler": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 2241,
      "known_before": 2182,
@@ -13076,6 +13850,7 @@
    "label": "owner-36",
    "readers": {
     "mupdf": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 2028,
      "known_before": 1977,
@@ -13089,6 +13864,7 @@
      "runs": 2143
     },
     "pdfium": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 2041,
      "known_before": 1989,
@@ -13102,6 +13878,7 @@
      "runs": 2200
     },
     "pdfjs": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 435,
      "known_before": 419,
@@ -13115,6 +13892,7 @@
      "runs": 1107
     },
     "pdfkit": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 1886,
      "known_before": 1829,
@@ -13128,6 +13906,7 @@
      "runs": 2068
     },
     "pdfminer": {
+     "fallback_prefix_runs": 1,
      "judged": true,
      "known_after": 923,
      "known_before": 827,
@@ -13141,6 +13920,7 @@
      "runs": 2051
     },
     "poppler": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 2120,
      "known_before": 2073,
@@ -13169,6 +13949,7 @@
    "label": "owner-37",
    "readers": {
     "mupdf": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 7,
      "known_before": 7,
@@ -13182,6 +13963,7 @@
      "runs": 7
     },
     "pdfium": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 7,
      "known_before": 7,
@@ -13195,6 +13977,7 @@
      "runs": 7
     },
     "pdfjs": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 7,
      "known_before": 7,
@@ -13208,6 +13991,7 @@
      "runs": 7
     },
     "pdfkit": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 7,
      "known_before": 7,
@@ -13221,6 +14005,7 @@
      "runs": 7
     },
     "pdfminer": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 7,
      "known_before": 7,
@@ -13234,6 +14019,7 @@
      "runs": 7
     },
     "poppler": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 7,
      "known_before": 7,
@@ -13262,6 +14048,7 @@
    "label": "owner-38",
    "readers": {
     "mupdf": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 1,
      "known_before": 1,
@@ -13275,6 +14062,7 @@
      "runs": 3
     },
     "pdfium": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 1,
      "known_before": 1,
@@ -13288,6 +14076,7 @@
      "runs": 3
     },
     "pdfjs": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 1,
      "known_before": 1,
@@ -13301,6 +14090,7 @@
      "runs": 3
     },
     "pdfkit": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 3,
      "known_before": 3,
@@ -13314,6 +14104,7 @@
      "runs": 3
     },
     "pdfminer": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 1,
      "known_before": 1,
@@ -13327,6 +14118,7 @@
      "runs": 3
     },
     "poppler": {
+     "fallback_prefix_runs": 0,
      "judged": false,
      "known_after": 1,
      "known_before": 1,
@@ -13362,6 +14154,7 @@
    "label": "owner-39",
    "readers": {
     "mupdf": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 2002,
      "known_before": 1905,
@@ -13375,6 +14168,7 @@
      "runs": 2352
     },
     "pdfium": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 2010,
      "known_before": 1912,
@@ -13388,6 +14182,7 @@
      "runs": 2369
     },
     "pdfjs": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 1992,
      "known_before": 1895,
@@ -13401,6 +14196,7 @@
      "runs": 2352
     },
     "pdfkit": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 2001,
      "known_before": 1903,
@@ -13414,6 +14210,7 @@
      "runs": 2358
     },
     "pdfminer": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 1816,
      "known_before": 1719,
@@ -13427,6 +14224,7 @@
      "runs": 2362
     },
     "poppler": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 1996,
      "known_before": 1898,
@@ -13462,6 +14260,7 @@
    "label": "owner-40",
    "readers": {
     "mupdf": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 865,
      "known_before": 732,
@@ -13475,6 +14274,7 @@
      "runs": 1022
     },
     "pdfium": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 796,
      "known_before": 678,
@@ -13488,6 +14288,7 @@
      "runs": 988
     },
     "pdfjs": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 865,
      "known_before": 732,
@@ -13501,6 +14302,7 @@
      "runs": 1022
     },
     "pdfkit": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 865,
      "known_before": 732,
@@ -13514,6 +14316,7 @@
      "runs": 1022
     },
     "pdfminer": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 819,
      "known_before": 695,
@@ -13527,6 +14330,7 @@
      "runs": 989
     },
     "poppler": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 865,
      "known_before": 732,
@@ -13562,6 +14366,7 @@
    "label": "owner-41",
    "readers": {
     "mupdf": {
+     "fallback_prefix_runs": 2,
      "judged": true,
      "known_after": 6457,
      "known_before": 5548,
@@ -13575,6 +14380,7 @@
      "runs": 17978
     },
     "pdfium": {
+     "fallback_prefix_runs": 1,
      "judged": true,
      "known_after": 6494,
      "known_before": 5543,
@@ -13588,6 +14394,7 @@
      "runs": 18109
     },
     "pdfjs": {
+     "fallback_prefix_runs": 1,
      "judged": true,
      "known_after": 5074,
      "known_before": 4340,
@@ -13601,6 +14408,7 @@
      "runs": 19042
     },
     "pdfkit": {
+     "fallback_prefix_runs": 1,
      "judged": true,
      "known_after": 5986,
      "known_before": 5328,
@@ -13614,6 +14422,7 @@
      "runs": 19032
     },
     "pdfminer": {
+     "fallback_prefix_runs": 2,
      "judged": true,
      "known_after": 5710,
      "known_before": 4876,
@@ -13627,6 +14436,7 @@
      "runs": 19560
     },
     "poppler": {
+     "fallback_prefix_runs": 1,
      "judged": true,
      "known_after": 6960,
      "known_before": 6040,
@@ -13662,6 +14472,7 @@
    "label": "owner-42",
    "readers": {
     "mupdf": {
+     "fallback_prefix_runs": 8,
      "judged": true,
      "known_after": 1973,
      "known_before": 1777,
@@ -13675,6 +14486,7 @@
      "runs": 2165
     },
     "pdfium": {
+     "fallback_prefix_runs": 8,
      "judged": true,
      "known_after": 1678,
      "known_before": 1507,
@@ -13688,6 +14500,7 @@
      "runs": 1998
     },
     "pdfjs": {
+     "fallback_prefix_runs": 8,
      "judged": true,
      "known_after": 1971,
      "known_before": 1775,
@@ -13701,6 +14514,7 @@
      "runs": 2164
     },
     "pdfkit": {
+     "fallback_prefix_runs": 8,
      "judged": true,
      "known_after": 1972,
      "known_before": 1776,
@@ -13714,6 +14528,7 @@
      "runs": 2164
     },
     "pdfminer": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 1932,
      "known_before": 1742,
@@ -13727,6 +14542,7 @@
      "runs": 2146
     },
     "poppler": {
+     "fallback_prefix_runs": 8,
      "judged": true,
      "known_after": 1960,
      "known_before": 1767,
@@ -13762,6 +14578,7 @@
    "label": "owner-43",
    "readers": {
     "mupdf": {
+     "fallback_prefix_runs": 1,
      "judged": true,
      "known_after": 2524,
      "known_before": 2409,
@@ -13775,6 +14592,7 @@
      "runs": 2630
     },
     "pdfium": {
+     "fallback_prefix_runs": 1,
      "judged": true,
      "known_after": 2532,
      "known_before": 2418,
@@ -13788,6 +14606,7 @@
      "runs": 2620
     },
     "pdfjs": {
+     "fallback_prefix_runs": 1,
      "judged": true,
      "known_after": 2345,
      "known_before": 2242,
@@ -13801,6 +14620,7 @@
      "runs": 2527
     },
     "pdfkit": {
+     "fallback_prefix_runs": 1,
      "judged": true,
      "known_after": 2493,
      "known_before": 2380,
@@ -13814,6 +14634,7 @@
      "runs": 2606
     },
     "pdfminer": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 2250,
      "known_before": 2144,
@@ -13827,6 +14648,7 @@
      "runs": 2611
     },
     "poppler": {
+     "fallback_prefix_runs": 1,
      "judged": true,
      "known_after": 2508,
      "known_before": 2393,
@@ -13862,6 +14684,7 @@
    "label": "owner-44",
    "readers": {
     "mupdf": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 1740,
      "known_before": 1642,
@@ -13875,6 +14698,7 @@
      "runs": 1996
     },
     "pdfium": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 1748,
      "known_before": 1661,
@@ -13888,6 +14712,7 @@
      "runs": 1980
     },
     "pdfjs": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 1731,
      "known_before": 1644,
@@ -13901,6 +14726,7 @@
      "runs": 1973
     },
     "pdfkit": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 1939,
      "known_before": 1837,
@@ -13914,6 +14740,7 @@
      "runs": 1995
     },
     "pdfminer": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 1736,
      "known_before": 1643,
@@ -13927,6 +14754,7 @@
      "runs": 1973
     },
     "poppler": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 1751,
      "known_before": 1665,
@@ -13962,6 +14790,7 @@
    "label": "owner-45",
    "readers": {
     "mupdf": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 3144,
      "known_before": 3036,
@@ -13975,6 +14804,7 @@
      "runs": 3275
     },
     "pdfium": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 3140,
      "known_before": 3035,
@@ -13988,6 +14818,7 @@
      "runs": 3272
     },
     "pdfjs": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 2997,
      "known_before": 2893,
@@ -14001,6 +14832,7 @@
      "runs": 3202
     },
     "pdfkit": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 3091,
      "known_before": 2986,
@@ -14014,6 +14846,7 @@
      "runs": 3232
     },
     "pdfminer": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 2846,
      "known_before": 2741,
@@ -14027,6 +14860,7 @@
      "runs": 3218
     },
     "poppler": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 3126,
      "known_before": 3020,
@@ -14062,6 +14896,7 @@
    "label": "owner-46",
    "readers": {
     "mupdf": {
+     "fallback_prefix_runs": 5,
      "judged": true,
      "known_after": 1754,
      "known_before": 1687,
@@ -14075,6 +14910,7 @@
      "runs": 1951
     },
     "pdfium": {
+     "fallback_prefix_runs": 5,
      "judged": true,
      "known_after": 1761,
      "known_before": 1696,
@@ -14088,6 +14924,7 @@
      "runs": 1946
     },
     "pdfjs": {
+     "fallback_prefix_runs": 3,
      "judged": true,
      "known_after": 559,
      "known_before": 534,
@@ -14101,6 +14938,7 @@
      "runs": 871
     },
     "pdfkit": {
+     "fallback_prefix_runs": 6,
      "judged": true,
      "known_after": 1852,
      "known_before": 1782,
@@ -14114,6 +14952,7 @@
      "runs": 1932
     },
     "pdfminer": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 1750,
      "known_before": 1685,
@@ -14127,6 +14966,7 @@
      "runs": 1946
     },
     "poppler": {
+     "fallback_prefix_runs": 5,
      "judged": true,
      "known_after": 1760,
      "known_before": 1695,
@@ -14162,6 +15002,7 @@
    "label": "owner-47",
    "readers": {
     "mupdf": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 177,
      "known_before": 167,
@@ -14175,6 +15016,7 @@
      "runs": 189
     },
     "pdfium": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 155,
      "known_before": 145,
@@ -14188,6 +15030,7 @@
      "runs": 172
     },
     "pdfjs": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 177,
      "known_before": 167,
@@ -14201,6 +15044,7 @@
      "runs": 189
     },
     "pdfkit": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 176,
      "known_before": 166,
@@ -14214,6 +15058,7 @@
      "runs": 188
     },
     "pdfminer": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 163,
      "known_before": 153,
@@ -14227,6 +15072,7 @@
      "runs": 179
     },
     "poppler": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 169,
      "known_before": 159,
@@ -14262,6 +15108,7 @@
    "label": "owner-48",
    "readers": {
     "mupdf": {
+     "fallback_prefix_runs": 4,
      "judged": true,
      "known_after": 807,
      "known_before": 708,
@@ -14275,6 +15122,7 @@
      "runs": 912
     },
     "pdfium": {
+     "fallback_prefix_runs": 4,
      "judged": true,
      "known_after": 772,
      "known_before": 679,
@@ -14288,6 +15136,7 @@
      "runs": 885
     },
     "pdfjs": {
+     "fallback_prefix_runs": 4,
      "judged": true,
      "known_after": 807,
      "known_before": 708,
@@ -14301,6 +15150,7 @@
      "runs": 912
     },
     "pdfkit": {
+     "fallback_prefix_runs": 4,
      "judged": true,
      "known_after": 799,
      "known_before": 700,
@@ -14314,6 +15164,7 @@
      "runs": 906
     },
     "pdfminer": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 768,
      "known_before": 670,
@@ -14327,6 +15178,7 @@
      "runs": 912
     },
     "poppler": {
+     "fallback_prefix_runs": 4,
      "judged": true,
      "known_after": 805,
      "known_before": 706,
@@ -14362,6 +15214,7 @@
    "label": "owner-49",
    "readers": {
     "mupdf": {
+     "fallback_prefix_runs": 7,
      "judged": true,
      "known_after": 5152,
      "known_before": 4833,
@@ -14375,6 +15228,7 @@
      "runs": 5583
     },
     "pdfium": {
+     "fallback_prefix_runs": 7,
      "judged": true,
      "known_after": 5137,
      "known_before": 4813,
@@ -14388,6 +15242,7 @@
      "runs": 5578
     },
     "pdfjs": {
+     "fallback_prefix_runs": 7,
      "judged": true,
      "known_after": 5151,
      "known_before": 4832,
@@ -14401,6 +15256,7 @@
      "runs": 5583
     },
     "pdfkit": {
+     "fallback_prefix_runs": 7,
      "judged": true,
      "known_after": 5168,
      "known_before": 4848,
@@ -14414,6 +15270,7 @@
      "runs": 5603
     },
     "pdfminer": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 4634,
      "known_before": 4315,
@@ -14427,6 +15284,7 @@
      "runs": 5508
     },
     "poppler": {
+     "fallback_prefix_runs": 7,
      "judged": true,
      "known_after": 5131,
      "known_before": 4810,
@@ -14462,6 +15320,7 @@
    "label": "owner-50",
    "readers": {
     "mupdf": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 263,
      "known_before": 242,
@@ -14475,6 +15334,7 @@
      "runs": 277
     },
     "pdfium": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 262,
      "known_before": 243,
@@ -14488,6 +15348,7 @@
      "runs": 276
     },
     "pdfjs": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 261,
      "known_before": 240,
@@ -14501,6 +15362,7 @@
      "runs": 276
     },
     "pdfkit": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 260,
      "known_before": 240,
@@ -14514,6 +15376,7 @@
      "runs": 275
     },
     "pdfminer": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 260,
      "known_before": 240,
@@ -14527,6 +15390,7 @@
      "runs": 276
     },
     "poppler": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 261,
      "known_before": 240,
@@ -14562,6 +15426,7 @@
    "label": "calibration-51",
    "readers": {
     "mupdf": {
+     "fallback_prefix_runs": 9,
      "judged": true,
      "known_after": 15540,
      "known_before": 14732,
@@ -14575,6 +15440,7 @@
      "runs": 19322
     },
     "pdfium": {
+     "fallback_prefix_runs": 4,
      "judged": true,
      "known_after": 8683,
      "known_before": 8250,
@@ -14588,6 +15454,7 @@
      "runs": 14441
     },
     "pdfjs": {
+     "fallback_prefix_runs": 8,
      "judged": true,
      "known_after": 14158,
      "known_before": 13418,
@@ -14601,6 +15468,7 @@
      "runs": 18426
     },
     "pdfkit": {
+     "fallback_prefix_runs": 12,
      "judged": true,
      "known_after": 18350,
      "known_before": 17477,
@@ -14614,6 +15482,7 @@
      "runs": 19305
     },
     "pdfminer": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 15548,
      "known_before": 14789,
@@ -14627,6 +15496,7 @@
      "runs": 19300
     },
     "poppler": {
+     "fallback_prefix_runs": 9,
      "judged": true,
      "known_after": 15601,
      "known_before": 14840,
@@ -14667,6 +15537,7 @@
    "label": "owner-52",
    "readers": {
     "mupdf": {
+     "fallback_prefix_runs": 4,
      "judged": true,
      "known_after": 2373,
      "known_before": 2241,
@@ -14680,6 +15551,7 @@
      "runs": 2454
     },
     "pdfium": {
+     "fallback_prefix_runs": 4,
      "judged": true,
      "known_after": 2408,
      "known_before": 2275,
@@ -14693,6 +15565,7 @@
      "runs": 2491
     },
     "pdfjs": {
+     "fallback_prefix_runs": 4,
      "judged": true,
      "known_after": 2369,
      "known_before": 2237,
@@ -14706,6 +15579,7 @@
      "runs": 2452
     },
     "pdfkit": {
+     "fallback_prefix_runs": 4,
      "judged": true,
      "known_after": 2370,
      "known_before": 2238,
@@ -14719,6 +15593,7 @@
      "runs": 2452
     },
     "pdfminer": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 2231,
      "known_before": 2111,
@@ -14732,6 +15607,7 @@
      "runs": 2488
     },
     "poppler": {
+     "fallback_prefix_runs": 5,
      "judged": true,
      "known_after": 2375,
      "known_before": 2243,
@@ -14767,6 +15643,7 @@
    "label": "owner-53",
    "readers": {
     "mupdf": {
+     "fallback_prefix_runs": 1,
      "judged": true,
      "known_after": 1802,
      "known_before": 1770,
@@ -14780,6 +15657,7 @@
      "runs": 1868
     },
     "pdfium": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 1719,
      "known_before": 1681,
@@ -14793,6 +15671,7 @@
      "runs": 1895
     },
     "pdfjs": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 304,
      "known_before": 294,
@@ -14806,6 +15685,7 @@
      "runs": 838
     },
     "pdfkit": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 1596,
      "known_before": 1559,
@@ -14819,6 +15699,7 @@
      "runs": 1818
     },
     "pdfminer": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 535,
      "known_before": 431,
@@ -14832,6 +15713,7 @@
      "runs": 1780
     },
     "poppler": {
+     "fallback_prefix_runs": 1,
      "judged": true,
      "known_after": 1819,
      "known_before": 1785,
@@ -14867,6 +15749,7 @@
    "label": "owner-54",
    "readers": {
     "mupdf": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 860,
      "known_before": 795,
@@ -14880,6 +15763,7 @@
      "runs": 884
     },
     "pdfium": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 797,
      "known_before": 727,
@@ -14893,6 +15777,7 @@
      "runs": 883
     },
     "pdfjs": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 163,
      "known_before": 152,
@@ -14906,6 +15791,7 @@
      "runs": 407
     },
     "pdfkit": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 746,
      "known_before": 688,
@@ -14919,6 +15805,7 @@
      "runs": 860
     },
     "pdfminer": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 268,
      "known_before": 209,
@@ -14932,6 +15819,7 @@
      "runs": 860
     },
     "poppler": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 817,
      "known_before": 754,
@@ -14967,6 +15855,7 @@
    "label": "calibration-55",
    "readers": {
     "mupdf": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 357,
      "known_before": 329,
@@ -14982,6 +15871,7 @@
      "runs": 487
     },
     "pdfium": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 350,
      "known_before": 320,
@@ -14997,6 +15887,7 @@
      "runs": 481
     },
     "pdfjs": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 285,
      "known_before": 263,
@@ -15012,6 +15903,7 @@
      "runs": 427
     },
     "pdfkit": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 372,
      "known_before": 345,
@@ -15027,6 +15919,7 @@
      "runs": 485
     },
     "pdfminer": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 341,
      "known_before": 314,
@@ -15042,6 +15935,7 @@
      "runs": 473
     },
     "poppler": {
+     "fallback_prefix_runs": 0,
      "judged": true,
      "known_after": 363,
      "known_before": 335,
@@ -15072,8 +15966,8 @@
    }
   }
  ],
- "generated_at": "2026-11-29T19:10:44Z",
- "head": "24f20fe0479948b3020eba9f7f3d78921724a5cb",
+ "generated_at": "2026-11-29T19:57:33Z",
+ "head": "56b62fae4382fd81240b75125ab1d2c7162ce393",
  "note": "counts only: no text, no file names. before = the rule origin/main ships (exact, then the reversed key); after = lexical.is_known with the declared clitic rule. Both columns come from the SAME reading of the same file in this one run.",
  "overlap": {
   "files_with_overlap": {
@@ -16465,5 +17359,22 @@
   "version": "snowballstemmer, arabic algorithm, BSD-3-Clause"
  },
  "threshold_after": 0.73,
- "threshold_before": 0.67
+ "threshold_before": 0.67,
+ "thresholds_sha256": "b310b3d2b000e1ac4261866e391fd6080e0f5b1b42e6e23a4acb7d8f7dcca8c1",
+ "timing": {
+  "after_ms_per_1000": 0.386,
+  "before_ms_per_1000": 0.046,
+  "measured": true,
+  "note": "single reader text, in-process, no extraction; the added cost is the clitic route only",
+  "reader": "mupdf",
+  "reps": 5,
+  "runs": 615
+ },
+ "tree_dirty": true,
+ "tree_dirty_paths": [
+  "scripts/pr7_measure.py"
+ ],
+ "tree_untracked": [
+  "IDEA.md"
+ ]
 }
