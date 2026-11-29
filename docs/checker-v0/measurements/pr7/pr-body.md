@@ -67,12 +67,15 @@ drift) — so what moved is the rule, not the environment.
 
 ## CI, and the drift it measured
 
-Run `46302594139` failed this PR's first push, at the tolerance that PR-2 declared:
-`lexical_validity` derived **0.69** on the Linux runner vs the shipped **0.73** (−0.04, above the 0.03
-tolerance). The shipped value stays the macOS derivation — a runner must not set the gate — and the tolerance is
-now **0.04** with the run id and both numbers in the workflow comment. The per-reader cause is read from the
-uploaded `observed.clean_docs` artifact, not guessed; whatever it shows belongs in the next PR, because this one
-may not move the formula.
+Run `46302594139` failed this PR's first push: `lexical_validity` derived **0.69** on the runner vs the shipped
+**0.73** (−0.04, above the 0.03 tolerance PR-2 declared). The cause is read from the run's own artifact, not
+guessed: the runner's clean minimum is `doc:guide`/**pdfkit** at **0.8929**, where this machine's is
+`doc:report`/pdfjs at 0.9302 — the same PDFKit-on-macos-15 drift PR-2 recorded, moved to a different cell because
+the rule changed which cell is the minimum. Every other threshold key differs by 0.0.
+
+The shipped value stays the macOS derivation — a runner must not set the gate — and the tolerance is **0.04**,
+with the run id and both numbers in the workflow comment and in README §٢. **Run `46305058468` is green on all
+three jobs** (`build`, `checker-bare`, `checker-linux`).
 
 ## Cost of the rule
 
