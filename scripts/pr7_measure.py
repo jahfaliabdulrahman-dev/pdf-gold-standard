@@ -330,6 +330,11 @@ def main() -> int:
 
     if a.merge_owner_tmp:
         before_doc, after_doc = (json.load(open(path, encoding="utf-8")) for path in a.merge_owner_tmp)
+        if set(before_doc["files"]) != set(after_doc["files"]):
+            raise SystemExit(
+                f"REFUSED — the two runs read different file sets ({len(before_doc['files'])} vs "
+                f"{len(after_doc['files'])}). Both must name the same directory, unchanged between the runs; "
+                f"merging by label would pair one file's before with another file's after.")
         files, moved = {}, []
         for label, row in sorted(after_doc["files"].items()):
             old = before_doc["files"].get(label) or {}

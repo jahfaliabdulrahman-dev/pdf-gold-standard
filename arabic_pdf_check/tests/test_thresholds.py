@@ -112,17 +112,32 @@ def _ends_at_the_shipped_values(path: str, seen: set[str] | None = None) -> bool
     return _ends_at_the_shipped_values(os.path.join(REPO, nxt), seen)
 
 
-live = [p for p in snapshots if not json.load(open(p, encoding="utf-8")).get("superseded_by")]
+def _load(p: str):
+    try:
+        return json.load(open(p, encoding="utf-8"))
+    except (OSError, ValueError):
+        return None          # reported by name in the loop below, not as a traceback here
+
+
+live = [p for p in snapshots if (_load(p) or {}).get("superseded_by") is None and _load(p) is not None]
 check("the shipped values are still backed by a live snapshot", bool(live),
       "every committed snapshot is marked superseded_by — nothing then compares the manifest to a measurement, "
       "so a hand-edited thresholds.json would pass")
 for p in snapshots:
-    if json.load(open(p, encoding="utf-8")).get("superseded_by"):
+    if (_load(p) or {}).get("superseded_by"):
         check(f"superseded-chain-{os.path.relpath(p, REPO)}", _ends_at_the_shipped_values(p),
               f"{os.path.relpath(p, REPO)} is retired, and following superseded_by does not end at the shipped "
               f"values — a pointer to a retired or out-of-date snapshot proves nothing")
 for p in snapshots:
-    d = json.load(open(p, encoding="utf-8"))
+    try:
+        d = json.load(open(p, encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        # A malformed snapshot must fail BY NAME here: a traceback fails closed but loses the diagnostic this
+        # check exists to give, and the chain walk would report the same file as «does not end at the shipped
+        # values» — two different problems with one message.
+        check(f"unmarked-measurement-{os.path.relpath(p, REPO)}", False,
+              f"{os.path.relpath(p, REPO)} is not readable JSON ({type(exc).__name__})")
+        continue
     if d.get("superseded_by"):
         continue
     check(f"unmarked-measurement-{os.path.relpath(p, REPO)}", d["values"] == th["values"],
