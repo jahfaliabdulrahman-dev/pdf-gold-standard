@@ -59,6 +59,21 @@ def load(path):
         return json.load(fh)
 
 
+#: `main` at the moment this branch was cut (the assignment states it). Pinned by sha, not by ref name: a clone
+#: makes `origin/main` the SOURCE's local main, which lags the branch point, and `origin/main..HEAD` then includes
+#: PR-6's commits — the range would differ between this machine, a clone, and GitHub.
+BASE_SHA = "39233c7c933b84a97cc33f6009184adb33c53c39"
+
+
+def base_commit() -> str:
+    for candidate in (BASE_SHA, "origin/main"):
+        done = subprocess.run(["git", "-C", REPO, "rev-parse", "--verify", "--quiet", f"{candidate}^{{commit}}"],
+                              capture_output=True, text=True)
+        if done.returncode == 0:
+            return done.stdout.strip()
+    raise SystemExit(f"REFUSED — neither {BASE_SHA} nor origin/main resolves in this clone; fetch before running.")
+
+
 def verdicts(path):
     return {row["label"]: row for row in load(path)["files"] if not row.get("missing")}
 
@@ -90,7 +105,8 @@ def main() -> int:
     th_old, th_new = after["threshold_before"], after["threshold_after"]
 
     # ---- أ · rule before measurement ------------------------------------------------------------
-    first = subprocess.run(["git", "-C", REPO, "rev-list", "--reverse", "origin/main..HEAD"],
+    base = base_commit()
+    first = subprocess.run(["git", "-C", REPO, "rev-list", "--reverse", f"{base}..HEAD"],
                            capture_output=True, text=True, check=True).stdout.split()
     check("أ the branch has commits", bool(first), str(first))
     if first:
@@ -101,7 +117,7 @@ def main() -> int:
         check("أ first commit carries the rule, its test and SPEC", need <= set(names), str(sorted(set(names))))
         check("أ first commit carries no measurement file",
               not any(n.startswith("docs/checker-v0/measurements/pr7/") for n in names), str(names))
-        commits = subprocess.run(["git", "-C", REPO, "log", "--reverse", "--pretty=%H", "origin/main..HEAD"],
+        commits = subprocess.run(["git", "-C", REPO, "log", "--reverse", "--pretty=%H", f"{base}..HEAD"],
                                  capture_output=True, text=True, check=True).stdout.split()
         first_measurement = None
         for i, sha in enumerate(commits, 1):
