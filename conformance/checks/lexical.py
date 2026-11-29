@@ -96,8 +96,9 @@ def with_article(base: str) -> str:
     return base + "ل" if base.endswith("ل") else base + ARTICLE
 
 
-#: Longest first, then lexicographic — a deterministic order over a generated set. `provenance` in the test
-#: proves this set equals the assignment's literal list in BOTH directions, so generation cannot drift from it.
+#: Longest first, then lexicographic — a deterministic order over a generated set. The unit test's
+#: `prefixes-match-the-declaration` pins this generator to the assignment's literal list in BOTH directions
+#: (nothing added, nothing dropped), so the spelling rule cannot drift away from what was declared.
 PREFIXES: tuple[str, ...] = tuple(sorted({p for base in PREFIX_BASES for p in (base, with_article(base))},
                                          key=lambda p: (-len(p), p)))
 #: Longest first, the declared tie-break (the assignment fixed the prefix order and left this one open).
@@ -170,11 +171,13 @@ def suffix_cuts(key: str) -> list[str]:
 
 def via_clitic(key: str, vocab: frozenset[str]) -> bool:
     """prefix only, then suffix only, then prefix + one suffix — the declared attempt order, one route."""
-    if any(stem in vocab for stem in prefix_cuts(key)):
+    prefixes = prefix_cuts(key)          # computed once: the same list serves all three attempts
+    if any(stem in vocab for stem in prefixes):
         return True
-    if any(stem in vocab for stem in suffix_cuts(key)):
+    suffixes = suffix_cuts(key)
+    if any(stem in vocab for stem in suffixes):
         return True
-    return any(stem in vocab for mid in prefix_cuts(key) for stem in suffix_cuts(mid))
+    return any(stem in vocab for mid in prefixes for stem in suffix_cuts(mid))
 
 
 def is_known(key: str, vocab: frozenset[str]) -> tuple[bool, str]:

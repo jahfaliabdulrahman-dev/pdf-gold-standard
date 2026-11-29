@@ -60,11 +60,18 @@ def verdicts(path):
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--after", default=os.path.join(MEAS, "pr7", "lexical-before-after.json"))
-    ap.add_argument("--before", default="/tmp/pr7-before/lexical-before-after.json")
+    ap.add_argument("--before", default=os.path.join(MEAS, "pr7", "before-column.json"),
+                    help="the `before` column: committed in the repo (149 files, two columns) so the conditions "
+                         "can be re-run on a clone without the private corpus")
     ap.add_argument("--after-verdicts", default=os.path.join(MEAS, "pr7"))
     ap.add_argument("--before-verdicts", default="/tmp/pr7-before")
     a = ap.parse_args()
 
+    for required in (a.after, a.before):
+        if not os.path.exists(required):
+            raise SystemExit(f"REFUSED — {required} is missing. The `after` artifact comes from "
+                             f"`scripts/pr7_measure.py`, the `before` column from the origin/main worktree "
+                             f"(see measurements/pr7/README.md §١١); neither is guessed.")
     after = load(a.after)
     before = load(a.before)
     after_rows = {r["label"]: r for r in after["files"]}

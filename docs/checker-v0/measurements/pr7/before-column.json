@@ -1,0 +1,5523 @@
+{
+ "command": "python3 scripts/pr7_measure.py --extract-before /tmp/pr7-before/lexical-before-after.json --out docs/checker-v0/measurements/pr7/before-column.json",
+ "files": [
+  {
+   "label": "doc:guide",
+   "readers": {
+    "mupdf": {
+     "judged": true,
+     "known_before": 541
+    },
+    "pdfium": {
+     "judged": true,
+     "known_before": 543
+    },
+    "pdfjs": {
+     "judged": true,
+     "known_before": 541
+    },
+    "pdfkit": {
+     "judged": true,
+     "known_before": 541
+    },
+    "pdfminer": {
+     "judged": true,
+     "known_before": 542
+    },
+    "poppler": {
+     "judged": true,
+     "known_before": 541
+    }
+   },
+   "segment_order": {
+    "mupdf": 0,
+    "pdfium": 0,
+    "pdfjs": 2,
+    "pdfkit": 0,
+    "pdfminer": 0,
+    "poppler": 0
+   }
+  },
+  {
+   "label": "doc:report",
+   "readers": {
+    "mupdf": {
+     "judged": true,
+     "known_before": 995
+    },
+    "pdfium": {
+     "judged": true,
+     "known_before": 990
+    },
+    "pdfjs": {
+     "judged": true,
+     "known_before": 980
+    },
+    "pdfkit": {
+     "judged": true,
+     "known_before": 994
+    },
+    "pdfminer": {
+     "judged": true,
+     "known_before": 975
+    },
+    "poppler": {
+     "judged": true,
+     "known_before": 993
+    }
+   },
+   "segment_order": {
+    "mupdf": 0,
+    "pdfium": 0,
+    "pdfjs": 6,
+    "pdfkit": 0,
+    "pdfminer": 0,
+    "poppler": 0
+   }
+  },
+  {
+   "label": "doc:najd",
+   "readers": {
+    "mupdf": {
+     "judged": true,
+     "known_before": 588
+    },
+    "pdfium": {
+     "judged": true,
+     "known_before": 587
+    },
+    "pdfjs": {
+     "judged": true,
+     "known_before": 574
+    },
+    "pdfkit": {
+     "judged": true,
+     "known_before": 588
+    },
+    "pdfminer": {
+     "judged": true,
+     "known_before": 585
+    },
+    "poppler": {
+     "judged": true,
+     "known_before": 587
+    }
+   },
+   "segment_order": {
+    "mupdf": 1,
+    "pdfium": 0,
+    "pdfjs": 2,
+    "pdfkit": 0,
+    "pdfminer": 0,
+    "poppler": 0
+   }
+  },
+  {
+   "label": "doc:print",
+   "readers": {
+    "mupdf": {
+     "judged": true,
+     "known_before": 997
+    },
+    "pdfium": {
+     "judged": true,
+     "known_before": 992
+    },
+    "pdfjs": {
+     "judged": true,
+     "known_before": 982
+    },
+    "pdfkit": {
+     "judged": true,
+     "known_before": 996
+    },
+    "pdfminer": {
+     "judged": true,
+     "known_before": 977
+    },
+    "poppler": {
+     "judged": true,
+     "known_before": 995
+    }
+   },
+   "segment_order": {
+    "mupdf": 0,
+    "pdfium": 0,
+    "pdfjs": 6,
+    "pdfkit": 0,
+    "pdfminer": 0,
+    "poppler": 0
+   }
+  },
+  {
+   "label": "case:bld-heading",
+   "readers": {
+    "mupdf": {
+     "judged": false,
+     "known_before": 5
+    },
+    "pdfium": {
+     "judged": false,
+     "known_before": 5
+    },
+    "pdfjs": {
+     "judged": false,
+     "known_before": 6
+    },
+    "pdfkit": {
+     "judged": false,
+     "known_before": 5
+    },
+    "pdfminer": {
+     "judged": false,
+     "known_before": 5
+    },
+    "poppler": {
+     "judged": false,
+     "known_before": 5
+    }
+   },
+   "segment_order": {
+    "mupdf": 0,
+    "pdfium": 0,
+    "pdfjs": 0,
+    "pdfkit": 0,
+    "pdfminer": 0,
+    "poppler": 0
+   }
+  },
+  {
+   "label": "case:bld-th",
+   "readers": {
+    "mupdf": {
+     "judged": false,
+     "known_before": 7
+    },
+    "pdfium": {
+     "judged": false,
+     "known_before": 7
+    },
+    "pdfjs": {
+     "judged": false,
+     "known_before": 5
+    },
+    "pdfkit": {
+     "judged": false,
+     "known_before": 7
+    },
+    "pdfminer": {
+     "judged": false,
+     "known_before": 7
+    },
+    "poppler": {
+     "judged": false,
+     "known_before": 7
+    }
+   },
+   "segment_order": {
+    "mupdf": 0,
+    "pdfium": 0,
+    "pdfjs": 0,
+    "pdfkit": 0,
+    "pdfminer": 0,
+    "poppler": 0
+   }
+  },
+  {
+   "label": "case:bld-word",
+   "readers": {
+    "mupdf": {
+     "judged": false,
+     "known_before": 7
+    },
+    "pdfium": {
+     "judged": false,
+     "known_before": 7
+    },
+    "pdfjs": {
+     "judged": false,
+     "known_before": 7
+    },
+    "pdfkit": {
+     "judged": false,
+     "known_before": 7
+    },
+    "pdfminer": {
+     "judged": false,
+     "known_before": 7
+    },
+    "poppler": {
+     "judged": false,
+     "known_before": 7
+    }
+   },
+   "segment_order": {
+    "mupdf": 0,
+    "pdfium": 0,
+    "pdfjs": 0,
+    "pdfkit": 0,
+    "pdfminer": 0,
+    "poppler": 0
+   }
+  },
+  {
+   "label": "case:dig-article",
+   "readers": {
+    "mupdf": {
+     "judged": false,
+     "known_before": 7
+    },
+    "pdfium": {
+     "judged": false,
+     "known_before": 7
+    },
+    "pdfjs": {
+     "judged": false,
+     "known_before": 7
+    },
+    "pdfkit": {
+     "judged": false,
+     "known_before": 7
+    },
+    "pdfminer": {
+     "judged": false,
+     "known_before": 7
+    },
+    "poppler": {
+     "judged": false,
+     "known_before": 7
+    }
+   },
+   "segment_order": {
+    "mupdf": 0,
+    "pdfium": 0,
+    "pdfjs": 0,
+    "pdfkit": 0,
+    "pdfminer": 0,
+    "poppler": 0
+   }
+  },
+  {
+   "label": "case:dig-date-hindi",
+   "readers": {
+    "mupdf": {
+     "judged": false,
+     "known_before": 2
+    },
+    "pdfium": {
+     "judged": false,
+     "known_before": 2
+    },
+    "pdfjs": {
+     "judged": false,
+     "known_before": 2
+    },
+    "pdfkit": {
+     "judged": false,
+     "known_before": 2
+    },
+    "pdfminer": {
+     "judged": false,
+     "known_before": 2
+    },
+    "poppler": {
+     "judged": false,
+     "known_before": 2
+    }
+   },
+   "segment_order": {
+    "mupdf": 0,
+    "pdfium": 0,
+    "pdfjs": 1,
+    "pdfkit": 0,
+    "pdfminer": 0,
+    "poppler": 0
+   }
+  },
+  {
+   "label": "case:dig-in-table",
+   "readers": {
+    "mupdf": {
+     "judged": false,
+     "known_before": 6
+    },
+    "pdfium": {
+     "judged": false,
+     "known_before": 6
+    },
+    "pdfjs": {
+     "judged": false,
+     "known_before": 4
+    },
+    "pdfkit": {
+     "judged": false,
+     "known_before": 6
+    },
+    "pdfminer": {
+     "judged": false,
+     "known_before": 6
+    },
+    "poppler": {
+     "judged": false,
+     "known_before": 6
+    }
+   },
+   "segment_order": {
+    "mupdf": 0,
+    "pdfium": 0,
+    "pdfjs": 0,
+    "pdfkit": 0,
+    "pdfminer": 0,
+    "poppler": 0
+   }
+  },
+  {
+   "label": "case:dig-mixed-order",
+   "readers": {
+    "mupdf": {
+     "judged": false,
+     "known_before": 3
+    },
+    "pdfium": {
+     "judged": false,
+     "known_before": 3
+    },
+    "pdfjs": {
+     "judged": false,
+     "known_before": 3
+    },
+    "pdfkit": {
+     "judged": false,
+     "known_before": 3
+    },
+    "pdfminer": {
+     "judged": false,
+     "known_before": 3
+    },
+    "poppler": {
+     "judged": false,
+     "known_before": 3
+    }
+   },
+   "segment_order": {
+    "mupdf": 0,
+    "pdfium": 0,
+    "pdfjs": 0,
+    "pdfkit": 0,
+    "pdfminer": 0,
+    "poppler": 0
+   }
+  },
+  {
+   "label": "case:dig-mixed-scripts",
+   "readers": {
+    "mupdf": {
+     "judged": false,
+     "known_before": 4
+    },
+    "pdfium": {
+     "judged": false,
+     "known_before": 4
+    },
+    "pdfjs": {
+     "judged": false,
+     "known_before": 4
+    },
+    "pdfkit": {
+     "judged": false,
+     "known_before": 4
+    },
+    "pdfminer": {
+     "judged": false,
+     "known_before": 4
+    },
+    "poppler": {
+     "judged": false,
+     "known_before": 4
+    }
+   },
+   "segment_order": {
+    "mupdf": 0,
+    "pdfium": 0,
+    "pdfjs": 0,
+    "pdfkit": 0,
+    "pdfminer": 0,
+    "poppler": 0
+   }
+  },
+  {
+   "label": "case:dig-paren-eol",
+   "readers": {
+    "mupdf": {
+     "judged": false,
+     "known_before": 16
+    },
+    "pdfium": {
+     "judged": false,
+     "known_before": 16
+    },
+    "pdfjs": {
+     "judged": false,
+     "known_before": 16
+    },
+    "pdfkit": {
+     "judged": false,
+     "known_before": 16
+    },
+    "pdfminer": {
+     "judged": false,
+     "known_before": 16
+    },
+    "poppler": {
+     "judged": false,
+     "known_before": 16
+    }
+   },
+   "segment_order": {
+    "mupdf": 0,
+    "pdfium": 0,
+    "pdfjs": 0,
+    "pdfkit": 0,
+    "pdfminer": 0,
+    "poppler": 0
+   }
+  },
+  {
+   "label": "case:dig-percent",
+   "readers": {
+    "mupdf": {
+     "judged": false,
+     "known_before": 6
+    },
+    "pdfium": {
+     "judged": false,
+     "known_before": 6
+    },
+    "pdfjs": {
+     "judged": false,
+     "known_before": 6
+    },
+    "pdfkit": {
+     "judged": false,
+     "known_before": 6
+    },
+    "pdfminer": {
+     "judged": false,
+     "known_before": 6
+    },
+    "poppler": {
+     "judged": false,
+     "known_before": 6
+    }
+   },
+   "segment_order": {
+    "mupdf": 0,
+    "pdfium": 0,
+    "pdfjs": 0,
+    "pdfkit": 0,
+    "pdfminer": 0,
+    "poppler": 0
+   }
+  },
+  {
+   "label": "case:dig-phone",
+   "readers": {
+    "mupdf": {
+     "judged": false,
+     "known_before": 3
+    },
+    "pdfium": {
+     "judged": false,
+     "known_before": 3
+    },
+    "pdfjs": {
+     "judged": false,
+     "known_before": 3
+    },
+    "pdfkit": {
+     "judged": false,
+     "known_before": 3
+    },
+    "pdfminer": {
+     "judged": false,
+     "known_before": 3
+    },
+    "poppler": {
+     "judged": false,
+     "known_before": 3
+    }
+   },
+   "segment_order": {
+    "mupdf": 0,
+    "pdfium": 0,
+    "pdfjs": 1,
+    "pdfkit": 0,
+    "pdfminer": 0,
+    "poppler": 0
+   }
+  },
+  {
+   "label": "case:dig-year",
+   "readers": {
+    "mupdf": {
+     "judged": false,
+     "known_before": 5
+    },
+    "pdfium": {
+     "judged": false,
+     "known_before": 5
+    },
+    "pdfjs": {
+     "judged": false,
+     "known_before": 5
+    },
+    "pdfkit": {
+     "judged": false,
+     "known_before": 5
+    },
+    "pdfminer": {
+     "judged": false,
+     "known_before": 5
+    },
+    "poppler": {
+     "judged": false,
+     "known_before": 5
+    }
+   },
+   "segment_order": {
+    "mupdf": 0,
+    "pdfium": 0,
+    "pdfjs": 0,
+    "pdfkit": 0,
+    "pdfminer": 0,
+    "poppler": 0
+   }
+  },
+  {
+   "label": "case:head-deep",
+   "readers": {
+    "mupdf": {
+     "judged": false,
+     "known_before": 10
+    },
+    "pdfium": {
+     "judged": false,
+     "known_before": 10
+    },
+    "pdfjs": {
+     "judged": false,
+     "known_before": 10
+    },
+    "pdfkit": {
+     "judged": false,
+     "known_before": 10
+    },
+    "pdfminer": {
+     "judged": false,
+     "known_before": 10
+    },
+    "poppler": {
+     "judged": false,
+     "known_before": 10
+    }
+   },
+   "segment_order": {
+    "mupdf": 0,
+    "pdfium": 0,
+    "pdfjs": 0,
+    "pdfkit": 0,
+    "pdfminer": 0,
+    "poppler": 0
+   }
+  },
+  {
+   "label": "case:head-h1-h3",
+   "readers": {
+    "mupdf": {
+     "judged": false,
+     "known_before": 15
+    },
+    "pdfium": {
+     "judged": false,
+     "known_before": 15
+    },
+    "pdfjs": {
+     "judged": false,
+     "known_before": 15
+    },
+    "pdfkit": {
+     "judged": false,
+     "known_before": 15
+    },
+    "pdfminer": {
+     "judged": false,
+     "known_before": 15
+    },
+    "poppler": {
+     "judged": false,
+     "known_before": 15
+    }
+   },
+   "segment_order": {
+    "mupdf": 0,
+    "pdfium": 0,
+    "pdfjs": 0,
+    "pdfkit": 0,
+    "pdfminer": 0,
+    "poppler": 0
+   }
+  },
+  {
+   "label": "case:head-latin",
+   "readers": {
+    "mupdf": {
+     "judged": false,
+     "known_before": 7
+    },
+    "pdfium": {
+     "judged": false,
+     "known_before": 7
+    },
+    "pdfjs": {
+     "judged": false,
+     "known_before": 7
+    },
+    "pdfkit": {
+     "judged": false,
+     "known_before": 7
+    },
+    "pdfminer": {
+     "judged": false,
+     "known_before": 7
+    },
+    "poppler": {
+     "judged": false,
+     "known_before": 7
+    }
+   },
+   "segment_order": {
+    "mupdf": 0,
+    "pdfium": 0,
+    "pdfjs": 0,
+    "pdfkit": 0,
+    "pdfminer": 0,
+    "poppler": 0
+   }
+  },
+  {
+   "label": "case:head-numbered",
+   "readers": {
+    "mupdf": {
+     "judged": false,
+     "known_before": 4
+    },
+    "pdfium": {
+     "judged": false,
+     "known_before": 4
+    },
+    "pdfjs": {
+     "judged": false,
+     "known_before": 4
+    },
+    "pdfkit": {
+     "judged": false,
+     "known_before": 4
+    },
+    "pdfminer": {
+     "judged": false,
+     "known_before": 4
+    },
+    "poppler": {
+     "judged": false,
+     "known_before": 4
+    }
+   },
+   "segment_order": {
+    "mupdf": 0,
+    "pdfium": 0,
+    "pdfjs": 0,
+    "pdfkit": 0,
+    "pdfminer": 0,
+    "poppler": 0
+   }
+  },
+  {
+   "label": "case:kash-explicit",
+   "readers": {
+    "mupdf": {
+     "judged": false,
+     "known_before": 5
+    },
+    "pdfium": {
+     "judged": false,
+     "known_before": 5
+    },
+    "pdfjs": {
+     "judged": false,
+     "known_before": 5
+    },
+    "pdfkit": {
+     "judged": false,
+     "known_before": 5
+    },
+    "pdfminer": {
+     "judged": false,
+     "known_before": 5
+    },
+    "poppler": {
+     "judged": false,
+     "known_before": 5
+    }
+   },
+   "segment_order": {
+    "mupdf": 0,
+    "pdfium": 0,
+    "pdfjs": 0,
+    "pdfkit": 0,
+    "pdfminer": 0,
+    "poppler": 0
+   }
+  },
+  {
+   "label": "case:kash-justify-tatweel",
+   "readers": {
+    "mupdf": {
+     "judged": true,
+     "known_before": 18
+    },
+    "pdfium": {
+     "judged": true,
+     "known_before": 18
+    },
+    "pdfjs": {
+     "judged": true,
+     "known_before": 18
+    },
+    "pdfkit": {
+     "judged": true,
+     "known_before": 18
+    },
+    "pdfminer": {
+     "judged": true,
+     "known_before": 18
+    },
+    "poppler": {
+     "judged": true,
+     "known_before": 18
+    }
+   },
+   "segment_order": {
+    "mupdf": 0,
+    "pdfium": 0,
+    "pdfjs": 0,
+    "pdfkit": 0,
+    "pdfminer": 0,
+    "poppler": 0
+   }
+  },
+  {
+   "label": "case:kash-justify",
+   "readers": {
+    "mupdf": {
+     "judged": true,
+     "known_before": 31
+    },
+    "pdfium": {
+     "judged": true,
+     "known_before": 31
+    },
+    "pdfjs": {
+     "judged": true,
+     "known_before": 31
+    },
+    "pdfkit": {
+     "judged": true,
+     "known_before": 31
+    },
+    "pdfminer": {
+     "judged": true,
+     "known_before": 29
+    },
+    "poppler": {
+     "judged": true,
+     "known_before": 31
+    }
+   },
+   "segment_order": {
+    "mupdf": 0,
+    "pdfium": 0,
+    "pdfjs": 0,
+    "pdfkit": 0,
+    "pdfminer": 0,
+    "poppler": 0
+   }
+  },
+  {
+   "label": "case:lst-bullet",
+   "readers": {
+    "mupdf": {
+     "judged": false,
+     "known_before": 7
+    },
+    "pdfium": {
+     "judged": false,
+     "known_before": 7
+    },
+    "pdfjs": {
+     "judged": false,
+     "known_before": 7
+    },
+    "pdfkit": {
+     "judged": false,
+     "known_before": 7
+    },
+    "pdfminer": {
+     "judged": false,
+     "known_before": 7
+    },
+    "poppler": {
+     "judged": false,
+     "known_before": 7
+    }
+   },
+   "segment_order": {
+    "mupdf": 0,
+    "pdfium": 0,
+    "pdfjs": 0,
+    "pdfkit": 0,
+    "pdfminer": 0,
+    "poppler": 0
+   }
+  },
+  {
+   "label": "case:lst-ordered",
+   "readers": {
+    "mupdf": {
+     "judged": false,
+     "known_before": 10
+    },
+    "pdfium": {
+     "judged": false,
+     "known_before": 10
+    },
+    "pdfjs": {
+     "judged": false,
+     "known_before": 10
+    },
+    "pdfkit": {
+     "judged": false,
+     "known_before": 10
+    },
+    "pdfminer": {
+     "judged": false,
+     "known_before": 10
+    },
+    "poppler": {
+     "judged": false,
+     "known_before": 10
+    }
+   },
+   "segment_order": {
+    "mupdf": 0,
+    "pdfium": 0,
+    "pdfjs": 0,
+    "pdfkit": 0,
+    "pdfminer": 0,
+    "poppler": 0
+   }
+  },
+  {
+   "label": "case:mix-acronym",
+   "readers": {
+    "mupdf": {
+     "judged": false,
+     "known_before": 1
+    },
+    "pdfium": {
+     "judged": false,
+     "known_before": 1
+    },
+    "pdfjs": {
+     "judged": false,
+     "known_before": 1
+    },
+    "pdfkit": {
+     "judged": false,
+     "known_before": 1
+    },
+    "pdfminer": {
+     "judged": false,
+     "known_before": 1
+    },
+    "poppler": {
+     "judged": false,
+     "known_before": 1
+    }
+   },
+   "segment_order": {
+    "mupdf": 0,
+    "pdfium": 0,
+    "pdfjs": 0,
+    "pdfkit": 1,
+    "pdfminer": 0,
+    "poppler": 1
+   }
+  },
+  {
+   "label": "case:mix-email-url",
+   "readers": {
+    "mupdf": {
+     "judged": false,
+     "known_before": 2
+    },
+    "pdfium": {
+     "judged": false,
+     "known_before": 2
+    },
+    "pdfjs": {
+     "judged": false,
+     "known_before": 2
+    },
+    "pdfkit": {
+     "judged": false,
+     "known_before": 2
+    },
+    "pdfminer": {
+     "judged": false,
+     "known_before": 2
+    },
+    "poppler": {
+     "judged": false,
+     "known_before": 2
+    }
+   },
+   "segment_order": {
+    "mupdf": 0,
+    "pdfium": 0,
+    "pdfjs": 0,
+    "pdfkit": 1,
+    "pdfminer": 0,
+    "poppler": 0
+   }
+  },
+  {
+   "label": "case:mix-latin-sentence",
+   "readers": {
+    "mupdf": {
+     "judged": false,
+     "known_before": 7
+    },
+    "pdfium": {
+     "judged": false,
+     "known_before": 7
+    },
+    "pdfjs": {
+     "judged": false,
+     "known_before": 5
+    },
+    "pdfkit": {
+     "judged": false,
+     "known_before": 7
+    },
+    "pdfminer": {
+     "judged": false,
+     "known_before": 7
+    },
+    "poppler": {
+     "judged": false,
+     "known_before": 7
+    }
+   },
+   "segment_order": {
+    "mupdf": 0,
+    "pdfium": 1,
+    "pdfjs": 0,
+    "pdfkit": 0,
+    "pdfminer": 0,
+    "poppler": 0
+   }
+  },
+  {
+   "label": "case:mix-latin-word",
+   "readers": {
+    "mupdf": {
+     "judged": false,
+     "known_before": 7
+    },
+    "pdfium": {
+     "judged": false,
+     "known_before": 7
+    },
+    "pdfjs": {
+     "judged": false,
+     "known_before": 5
+    },
+    "pdfkit": {
+     "judged": false,
+     "known_before": 7
+    },
+    "pdfminer": {
+     "judged": false,
+     "known_before": 7
+    },
+    "poppler": {
+     "judged": false,
+     "known_before": 7
+    }
+   },
+   "segment_order": {
+    "mupdf": 0,
+    "pdfium": 0,
+    "pdfjs": 0,
+    "pdfkit": 0,
+    "pdfminer": 0,
+    "poppler": 0
+   }
+  },
+  {
+   "label": "case:mix-numbers-ltr",
+   "readers": {
+    "mupdf": {
+     "judged": false,
+     "known_before": 7
+    },
+    "pdfium": {
+     "judged": false,
+     "known_before": 7
+    },
+    "pdfjs": {
+     "judged": false,
+     "known_before": 6
+    },
+    "pdfkit": {
+     "judged": false,
+     "known_before": 7
+    },
+    "pdfminer": {
+     "judged": false,
+     "known_before": 7
+    },
+    "poppler": {
+     "judged": false,
+     "known_before": 7
+    }
+   },
+   "segment_order": {
+    "mupdf": 0,
+    "pdfium": 0,
+    "pdfjs": 0,
+    "pdfkit": 0,
+    "pdfminer": 0,
+    "poppler": 0
+   }
+  },
+  {
+   "label": "case:mix-parens",
+   "readers": {
+    "mupdf": {
+     "judged": false,
+     "known_before": 7
+    },
+    "pdfium": {
+     "judged": false,
+     "known_before": 7
+    },
+    "pdfjs": {
+     "judged": false,
+     "known_before": 7
+    },
+    "pdfkit": {
+     "judged": false,
+     "known_before": 7
+    },
+    "pdfminer": {
+     "judged": false,
+     "known_before": 6
+    },
+    "poppler": {
+     "judged": false,
+     "known_before": 7
+    }
+   },
+   "segment_order": {
+    "mupdf": 0,
+    "pdfium": 0,
+    "pdfjs": 0,
+    "pdfkit": 0,
+    "pdfminer": 0,
+    "poppler": 0
+   }
+  },
+  {
+   "label": "case:mix-version",
+   "readers": {
+    "mupdf": {
+     "judged": false,
+     "known_before": 4
+    },
+    "pdfium": {
+     "judged": false,
+     "known_before": 4
+    },
+    "pdfjs": {
+     "judged": false,
+     "known_before": 4
+    },
+    "pdfkit": {
+     "judged": false,
+     "known_before": 4
+    },
+    "pdfminer": {
+     "judged": false,
+     "known_before": 4
+    },
+    "poppler": {
+     "judged": false,
+     "known_before": 4
+    }
+   },
+   "segment_order": {
+    "mupdf": 0,
+    "pdfium": 0,
+    "pdfjs": 1,
+    "pdfkit": 0,
+    "pdfminer": 0,
+    "poppler": 0
+   }
+  },
+  {
+   "label": "case:mon-decimal-table",
+   "readers": {
+    "mupdf": {
+     "judged": false,
+     "known_before": 7
+    },
+    "pdfium": {
+     "judged": false,
+     "known_before": 7
+    },
+    "pdfjs": {
+     "judged": false,
+     "known_before": 5
+    },
+    "pdfkit": {
+     "judged": false,
+     "known_before": 7
+    },
+    "pdfminer": {
+     "judged": false,
+     "known_before": 7
+    },
+    "poppler": {
+     "judged": false,
+     "known_before": 7
+    }
+   },
+   "segment_order": {
+    "mupdf": 0,
+    "pdfium": 0,
+    "pdfjs": 0,
+    "pdfkit": 0,
+    "pdfminer": 0,
+    "poppler": 0
+   }
+  },
+  {
+   "label": "case:mon-iban",
+   "readers": {
+    "mupdf": {
+     "judged": false,
+     "known_before": 0
+    },
+    "pdfium": {
+     "judged": false,
+     "known_before": 0
+    },
+    "pdfjs": {
+     "judged": false,
+     "known_before": 0
+    },
+    "pdfkit": {
+     "judged": false,
+     "known_before": 0
+    },
+    "pdfminer": {
+     "judged": false,
+     "known_before": 0
+    },
+    "poppler": {
+     "judged": false,
+     "known_before": 0
+    }
+   },
+   "segment_order": {
+    "mupdf": 0,
+    "pdfium": 0,
+    "pdfjs": 0,
+    "pdfkit": 0,
+    "pdfminer": 0,
+    "poppler": 0
+   }
+  },
+  {
+   "label": "case:mon-negative-hindi",
+   "readers": {
+    "mupdf": {
+     "judged": false,
+     "known_before": 4
+    },
+    "pdfium": {
+     "judged": false,
+     "known_before": 4
+    },
+    "pdfjs": {
+     "judged": false,
+     "known_before": 4
+    },
+    "pdfkit": {
+     "judged": false,
+     "known_before": 4
+    },
+    "pdfminer": {
+     "judged": false,
+     "known_before": 4
+    },
+    "poppler": {
+     "judged": false,
+     "known_before": 4
+    }
+   },
+   "segment_order": {
+    "mupdf": 0,
+    "pdfium": 0,
+    "pdfjs": 0,
+    "pdfkit": 0,
+    "pdfminer": 0,
+    "poppler": 0
+   }
+  },
+  {
+   "label": "case:mon-negative-line-start",
+   "readers": {
+    "mupdf": {
+     "judged": false,
+     "known_before": 5
+    },
+    "pdfium": {
+     "judged": false,
+     "known_before": 5
+    },
+    "pdfjs": {
+     "judged": false,
+     "known_before": 5
+    },
+    "pdfkit": {
+     "judged": false,
+     "known_before": 5
+    },
+    "pdfminer": {
+     "judged": false,
+     "known_before": 5
+    },
+    "poppler": {
+     "judged": false,
+     "known_before": 5
+    }
+   },
+   "segment_order": {
+    "mupdf": 0,
+    "pdfium": 0,
+    "pdfjs": 0,
+    "pdfkit": 0,
+    "pdfminer": 0,
+    "poppler": 0
+   }
+  },
+  {
+   "label": "case:mon-negative-table",
+   "readers": {
+    "mupdf": {
+     "judged": false,
+     "known_before": 6
+    },
+    "pdfium": {
+     "judged": false,
+     "known_before": 6
+    },
+    "pdfjs": {
+     "judged": false,
+     "known_before": 4
+    },
+    "pdfkit": {
+     "judged": false,
+     "known_before": 6
+    },
+    "pdfminer": {
+     "judged": false,
+     "known_before": 6
+    },
+    "poppler": {
+     "judged": false,
+     "known_before": 6
+    }
+   },
+   "segment_order": {
+    "mupdf": 0,
+    "pdfium": 0,
+    "pdfjs": 0,
+    "pdfkit": 0,
+    "pdfminer": 0,
+    "poppler": 0
+   }
+  },
+  {
+   "label": "case:mon-riyal-sign",
+   "readers": {
+    "mupdf": {
+     "judged": false,
+     "known_before": 3
+    },
+    "pdfium": {
+     "judged": false,
+     "known_before": 3
+    },
+    "pdfjs": {
+     "judged": false,
+     "known_before": 3
+    },
+    "pdfkit": {
+     "judged": false,
+     "known_before": 3
+    },
+    "pdfminer": {
+     "judged": false,
+     "known_before": 3
+    },
+    "poppler": {
+     "judged": false,
+     "known_before": 3
+    }
+   },
+   "segment_order": {
+    "mupdf": 0,
+    "pdfium": 0,
+    "pdfjs": 1,
+    "pdfkit": 0,
+    "pdfminer": 0,
+    "poppler": 0
+   }
+  },
+  {
+   "label": "case:mon-rs-abbrev",
+   "readers": {
+    "mupdf": {
+     "judged": false,
+     "known_before": 4
+    },
+    "pdfium": {
+     "judged": false,
+     "known_before": 4
+    },
+    "pdfjs": {
+     "judged": false,
+     "known_before": 4
+    },
+    "pdfkit": {
+     "judged": false,
+     "known_before": 4
+    },
+    "pdfminer": {
+     "judged": false,
+     "known_before": 4
+    },
+    "poppler": {
+     "judged": false,
+     "known_before": 4
+    }
+   },
+   "segment_order": {
+    "mupdf": 0,
+    "pdfium": 0,
+    "pdfjs": 1,
+    "pdfkit": 0,
+    "pdfminer": 0,
+    "poppler": 0
+   }
+  },
+  {
+   "label": "case:mon-thousands",
+   "readers": {
+    "mupdf": {
+     "judged": false,
+     "known_before": 3
+    },
+    "pdfium": {
+     "judged": false,
+     "known_before": 3
+    },
+    "pdfjs": {
+     "judged": false,
+     "known_before": 3
+    },
+    "pdfkit": {
+     "judged": false,
+     "known_before": 3
+    },
+    "pdfminer": {
+     "judged": false,
+     "known_before": 3
+    },
+    "poppler": {
+     "judged": false,
+     "known_before": 3
+    }
+   },
+   "segment_order": {
+    "mupdf": 0,
+    "pdfium": 0,
+    "pdfjs": 0,
+    "pdfkit": 0,
+    "pdfminer": 0,
+    "poppler": 0
+   }
+  },
+  {
+   "label": "case:num-ids-latn-in-arab",
+   "readers": {
+    "mupdf": {
+     "judged": false,
+     "known_before": 10
+    },
+    "pdfium": {
+     "judged": false,
+     "known_before": 10
+    },
+    "pdfjs": {
+     "judged": false,
+     "known_before": 10
+    },
+    "pdfkit": {
+     "judged": false,
+     "known_before": 10
+    },
+    "pdfminer": {
+     "judged": false,
+     "known_before": 10
+    },
+    "poppler": {
+     "judged": false,
+     "known_before": 10
+    }
+   },
+   "segment_order": {
+    "mupdf": 0,
+    "pdfium": 0,
+    "pdfjs": 1,
+    "pdfkit": 0,
+    "pdfminer": 0,
+    "poppler": 0
+   }
+  },
+  {
+   "label": "case:num-invoice-arab",
+   "readers": {
+    "mupdf": {
+     "judged": false,
+     "known_before": 6
+    },
+    "pdfium": {
+     "judged": false,
+     "known_before": 6
+    },
+    "pdfjs": {
+     "judged": false,
+     "known_before": 6
+    },
+    "pdfkit": {
+     "judged": false,
+     "known_before": 6
+    },
+    "pdfminer": {
+     "judged": false,
+     "known_before": 6
+    },
+    "poppler": {
+     "judged": false,
+     "known_before": 6
+    }
+   },
+   "segment_order": {
+    "mupdf": 0,
+    "pdfium": 0,
+    "pdfjs": 1,
+    "pdfkit": 0,
+    "pdfminer": 0,
+    "poppler": 0
+   }
+  },
+  {
+   "label": "case:num-invoice-kv-table",
+   "readers": {
+    "mupdf": {
+     "judged": false,
+     "known_before": 12
+    },
+    "pdfium": {
+     "judged": false,
+     "known_before": 12
+    },
+    "pdfjs": {
+     "judged": false,
+     "known_before": 10
+    },
+    "pdfkit": {
+     "judged": false,
+     "known_before": 12
+    },
+    "pdfminer": {
+     "judged": false,
+     "known_before": 12
+    },
+    "poppler": {
+     "judged": false,
+     "known_before": 12
+    }
+   },
+   "segment_order": {
+    "mupdf": 1,
+    "pdfium": 0,
+    "pdfjs": 1,
+    "pdfkit": 0,
+    "pdfminer": 0,
+    "poppler": 0
+   }
+  },
+  {
+   "label": "case:num-invoice-latn",
+   "readers": {
+    "mupdf": {
+     "judged": false,
+     "known_before": 10
+    },
+    "pdfium": {
+     "judged": false,
+     "known_before": 10
+    },
+    "pdfjs": {
+     "judged": false,
+     "known_before": 10
+    },
+    "pdfkit": {
+     "judged": false,
+     "known_before": 10
+    },
+    "pdfminer": {
+     "judged": false,
+     "known_before": 10
+    },
+    "poppler": {
+     "judged": false,
+     "known_before": 10
+    }
+   },
+   "segment_order": {
+    "mupdf": 1,
+    "pdfium": 0,
+    "pdfjs": 1,
+    "pdfkit": 0,
+    "pdfminer": 0,
+    "poppler": 0
+   }
+  },
+  {
+   "label": "case:num-negative-arab",
+   "readers": {
+    "mupdf": {
+     "judged": false,
+     "known_before": 7
+    },
+    "pdfium": {
+     "judged": false,
+     "known_before": 7
+    },
+    "pdfjs": {
+     "judged": false,
+     "known_before": 7
+    },
+    "pdfkit": {
+     "judged": false,
+     "known_before": 7
+    },
+    "pdfminer": {
+     "judged": false,
+     "known_before": 7
+    },
+    "poppler": {
+     "judged": false,
+     "known_before": 7
+    }
+   },
+   "segment_order": {
+    "mupdf": 0,
+    "pdfium": 0,
+    "pdfjs": 0,
+    "pdfkit": 0,
+    "pdfminer": 0,
+    "poppler": 0
+   }
+  },
+  {
+   "label": "case:pun-comma",
+   "readers": {
+    "mupdf": {
+     "judged": false,
+     "known_before": 2
+    },
+    "pdfium": {
+     "judged": false,
+     "known_before": 2
+    },
+    "pdfjs": {
+     "judged": false,
+     "known_before": 2
+    },
+    "pdfkit": {
+     "judged": false,
+     "known_before": 2
+    },
+    "pdfminer": {
+     "judged": false,
+     "known_before": 3
+    },
+    "poppler": {
+     "judged": false,
+     "known_before": 2
+    }
+   },
+   "segment_order": {
+    "mupdf": 0,
+    "pdfium": 0,
+    "pdfjs": 0,
+    "pdfkit": 0,
+    "pdfminer": 0,
+    "poppler": 0
+   }
+  },
+  {
+   "label": "case:pun-edge",
+   "readers": {
+    "mupdf": {
+     "judged": true,
+     "known_before": 20
+    },
+    "pdfium": {
+     "judged": true,
+     "known_before": 20
+    },
+    "pdfjs": {
+     "judged": true,
+     "known_before": 20
+    },
+    "pdfkit": {
+     "judged": true,
+     "known_before": 20
+    },
+    "pdfminer": {
+     "judged": true,
+     "known_before": 20
+    },
+    "poppler": {
+     "judged": true,
+     "known_before": 20
+    }
+   },
+   "segment_order": {
+    "mupdf": 0,
+    "pdfium": 0,
+    "pdfjs": 0,
+    "pdfkit": 0,
+    "pdfminer": 0,
+    "poppler": 0
+   }
+  },
+  {
+   "label": "case:pun-quotes",
+   "readers": {
+    "mupdf": {
+     "judged": false,
+     "known_before": 4
+    },
+    "pdfium": {
+     "judged": false,
+     "known_before": 5
+    },
+    "pdfjs": {
+     "judged": false,
+     "known_before": 4
+    },
+    "pdfkit": {
+     "judged": false,
+     "known_before": 5
+    },
+    "pdfminer": {
+     "judged": false,
+     "known_before": 4
+    },
+    "poppler": {
+     "judged": false,
+     "known_before": 4
+    }
+   },
+   "segment_order": {
+    "mupdf": 0,
+    "pdfium": 0,
+    "pdfjs": 0,
+    "pdfkit": 0,
+    "pdfminer": 0,
+    "poppler": 0
+   }
+  },
+  {
+   "label": "case:pun-semicolon-question",
+   "readers": {
+    "mupdf": {
+     "judged": false,
+     "known_before": 4
+    },
+    "pdfium": {
+     "judged": false,
+     "known_before": 4
+    },
+    "pdfjs": {
+     "judged": false,
+     "known_before": 4
+    },
+    "pdfkit": {
+     "judged": false,
+     "known_before": 4
+    },
+    "pdfminer": {
+     "judged": false,
+     "known_before": 4
+    },
+    "poppler": {
+     "judged": false,
+     "known_before": 4
+    }
+   },
+   "segment_order": {
+    "mupdf": 0,
+    "pdfium": 0,
+    "pdfjs": 0,
+    "pdfkit": 0,
+    "pdfminer": 0,
+    "poppler": 0
+   }
+  },
+  {
+   "label": "case:shp-allah-sentence",
+   "readers": {
+    "mupdf": {
+     "judged": false,
+     "known_before": 16
+    },
+    "pdfium": {
+     "judged": false,
+     "known_before": 16
+    },
+    "pdfjs": {
+     "judged": false,
+     "known_before": 16
+    },
+    "pdfkit": {
+     "judged": false,
+     "known_before": 16
+    },
+    "pdfminer": {
+     "judged": false,
+     "known_before": 16
+    },
+    "poppler": {
+     "judged": false,
+     "known_before": 16
+    }
+   },
+   "segment_order": {
+    "mupdf": 0,
+    "pdfium": 0,
+    "pdfjs": 0,
+    "pdfkit": 0,
+    "pdfminer": 0,
+    "poppler": 0
+   }
+  },
+  {
+   "label": "case:shp-allah",
+   "readers": {
+    "mupdf": {
+     "judged": false,
+     "known_before": 8
+    },
+    "pdfium": {
+     "judged": false,
+     "known_before": 8
+    },
+    "pdfjs": {
+     "judged": false,
+     "known_before": 8
+    },
+    "pdfkit": {
+     "judged": false,
+     "known_before": 8
+    },
+    "pdfminer": {
+     "judged": false,
+     "known_before": 8
+    },
+    "poppler": {
+     "judged": false,
+     "known_before": 8
+    }
+   },
+   "segment_order": {
+    "mupdf": 0,
+    "pdfium": 0,
+    "pdfjs": 0,
+    "pdfkit": 0,
+    "pdfminer": 0,
+    "poppler": 0
+   }
+  },
+  {
+   "label": "case:shp-kaf-kitaba",
+   "readers": {
+    "mupdf": {
+     "judged": false,
+     "known_before": 5
+    },
+    "pdfium": {
+     "judged": false,
+     "known_before": 5
+    },
+    "pdfjs": {
+     "judged": false,
+     "known_before": 5
+    },
+    "pdfkit": {
+     "judged": false,
+     "known_before": 5
+    },
+    "pdfminer": {
+     "judged": false,
+     "known_before": 5
+    },
+    "poppler": {
+     "judged": false,
+     "known_before": 5
+    }
+   },
+   "segment_order": {
+    "mupdf": 0,
+    "pdfium": 0,
+    "pdfjs": 0,
+    "pdfkit": 0,
+    "pdfminer": 0,
+    "poppler": 0
+   }
+  },
+  {
+   "label": "case:shp-lam-alef-forms",
+   "readers": {
+    "mupdf": {
+     "judged": false,
+     "known_before": 15
+    },
+    "pdfium": {
+     "judged": false,
+     "known_before": 15
+    },
+    "pdfjs": {
+     "judged": false,
+     "known_before": 15
+    },
+    "pdfkit": {
+     "judged": false,
+     "known_before": 15
+    },
+    "pdfminer": {
+     "judged": false,
+     "known_before": 15
+    },
+    "poppler": {
+     "judged": false,
+     "known_before": 15
+    }
+   },
+   "segment_order": {
+    "mupdf": 0,
+    "pdfium": 0,
+    "pdfjs": 0,
+    "pdfkit": 0,
+    "pdfminer": 0,
+    "poppler": 0
+   }
+  },
+  {
+   "label": "case:shp-nonjoining",
+   "readers": {
+    "mupdf": {
+     "judged": false,
+     "known_before": 11
+    },
+    "pdfium": {
+     "judged": false,
+     "known_before": 11
+    },
+    "pdfjs": {
+     "judged": false,
+     "known_before": 11
+    },
+    "pdfkit": {
+     "judged": false,
+     "known_before": 11
+    },
+    "pdfminer": {
+     "judged": false,
+     "known_before": 11
+    },
+    "poppler": {
+     "judged": false,
+     "known_before": 11
+    }
+   },
+   "segment_order": {
+    "mupdf": 0,
+    "pdfium": 0,
+    "pdfjs": 0,
+    "pdfkit": 0,
+    "pdfminer": 0,
+    "poppler": 0
+   }
+  },
+  {
+   "label": "case:shp-single-letter",
+   "readers": {
+    "mupdf": {
+     "judged": false,
+     "known_before": 5
+    },
+    "pdfium": {
+     "judged": false,
+     "known_before": 5
+    },
+    "pdfjs": {
+     "judged": false,
+     "known_before": 5
+    },
+    "pdfkit": {
+     "judged": false,
+     "known_before": 5
+    },
+    "pdfminer": {
+     "judged": false,
+     "known_before": 5
+    },
+    "poppler": {
+     "judged": false,
+     "known_before": 5
+    }
+   },
+   "segment_order": {
+    "mupdf": 0,
+    "pdfium": 0,
+    "pdfjs": 0,
+    "pdfkit": 0,
+    "pdfminer": 0,
+    "poppler": 0
+   }
+  },
+  {
+   "label": "case:tbl-2col",
+   "readers": {
+    "mupdf": {
+     "judged": false,
+     "known_before": 7
+    },
+    "pdfium": {
+     "judged": false,
+     "known_before": 7
+    },
+    "pdfjs": {
+     "judged": false,
+     "known_before": 5
+    },
+    "pdfkit": {
+     "judged": false,
+     "known_before": 7
+    },
+    "pdfminer": {
+     "judged": false,
+     "known_before": 7
+    },
+    "poppler": {
+     "judged": false,
+     "known_before": 7
+    }
+   },
+   "segment_order": {
+    "mupdf": 0,
+    "pdfium": 0,
+    "pdfjs": 0,
+    "pdfkit": 0,
+    "pdfminer": 0,
+    "poppler": 0
+   }
+  },
+  {
+   "label": "case:tbl-5col",
+   "readers": {
+    "mupdf": {
+     "judged": false,
+     "known_before": 9
+    },
+    "pdfium": {
+     "judged": false,
+     "known_before": 9
+    },
+    "pdfjs": {
+     "judged": false,
+     "known_before": 5
+    },
+    "pdfkit": {
+     "judged": false,
+     "known_before": 9
+    },
+    "pdfminer": {
+     "judged": false,
+     "known_before": 9
+    },
+    "poppler": {
+     "judged": false,
+     "known_before": 9
+    }
+   },
+   "segment_order": {
+    "mupdf": 0,
+    "pdfium": 0,
+    "pdfjs": 0,
+    "pdfkit": 0,
+    "pdfminer": 0,
+    "poppler": 0
+   }
+  },
+  {
+   "label": "case:tbl-empty-cell",
+   "readers": {
+    "mupdf": {
+     "judged": false,
+     "known_before": 7
+    },
+    "pdfium": {
+     "judged": false,
+     "known_before": 7
+    },
+    "pdfjs": {
+     "judged": false,
+     "known_before": 3
+    },
+    "pdfkit": {
+     "judged": false,
+     "known_before": 7
+    },
+    "pdfminer": {
+     "judged": false,
+     "known_before": 7
+    },
+    "poppler": {
+     "judged": false,
+     "known_before": 7
+    }
+   },
+   "segment_order": {
+    "mupdf": 0,
+    "pdfium": 0,
+    "pdfjs": 0,
+    "pdfkit": 0,
+    "pdfminer": 0,
+    "poppler": 0
+   }
+  },
+  {
+   "label": "case:tbl-page-break",
+   "readers": {
+    "mupdf": {
+     "judged": true,
+     "known_before": 84
+    },
+    "pdfium": {
+     "judged": true,
+     "known_before": 84
+    },
+    "pdfjs": {
+     "judged": true,
+     "known_before": 82
+    },
+    "pdfkit": {
+     "judged": true,
+     "known_before": 84
+    },
+    "pdfminer": {
+     "judged": true,
+     "known_before": 84
+    },
+    "poppler": {
+     "judged": true,
+     "known_before": 84
+    }
+   },
+   "segment_order": {
+    "mupdf": 0,
+    "pdfium": 0,
+    "pdfjs": 0,
+    "pdfkit": 0,
+    "pdfminer": 0,
+    "poppler": 0
+   }
+  },
+  {
+   "label": "case:tbl-plain-fragment",
+   "readers": {
+    "mupdf": {
+     "judged": false,
+     "known_before": 8
+    },
+    "pdfium": {
+     "judged": false,
+     "known_before": 8
+    },
+    "pdfjs": {
+     "judged": false,
+     "known_before": 6
+    },
+    "pdfkit": {
+     "judged": false,
+     "known_before": 8
+    },
+    "pdfminer": {
+     "judged": false,
+     "known_before": 8
+    },
+    "poppler": {
+     "judged": false,
+     "known_before": 8
+    }
+   },
+   "segment_order": {
+    "mupdf": 0,
+    "pdfium": 0,
+    "pdfjs": 0,
+    "pdfkit": 0,
+    "pdfminer": 0,
+    "poppler": 0
+   }
+  },
+  {
+   "label": "case:tbl-two-header-rows",
+   "readers": {
+    "mupdf": {
+     "judged": false,
+     "known_before": 8
+    },
+    "pdfium": {
+     "judged": false,
+     "known_before": 8
+    },
+    "pdfjs": {
+     "judged": false,
+     "known_before": 4
+    },
+    "pdfkit": {
+     "judged": false,
+     "known_before": 8
+    },
+    "pdfminer": {
+     "judged": false,
+     "known_before": 8
+    },
+    "poppler": {
+     "judged": false,
+     "known_before": 8
+    }
+   },
+   "segment_order": {
+    "mupdf": 0,
+    "pdfium": 0,
+    "pdfjs": 0,
+    "pdfkit": 0,
+    "pdfminer": 0,
+    "poppler": 0
+   }
+  },
+  {
+   "label": "case:tbl-two-line-cell",
+   "readers": {
+    "mupdf": {
+     "judged": false,
+     "known_before": 8
+    },
+    "pdfium": {
+     "judged": false,
+     "known_before": 8
+    },
+    "pdfjs": {
+     "judged": false,
+     "known_before": 4
+    },
+    "pdfkit": {
+     "judged": false,
+     "known_before": 8
+    },
+    "pdfminer": {
+     "judged": false,
+     "known_before": 7
+    },
+    "poppler": {
+     "judged": false,
+     "known_before": 8
+    }
+   },
+   "segment_order": {
+    "mupdf": 0,
+    "pdfium": 0,
+    "pdfjs": 0,
+    "pdfkit": 0,
+    "pdfminer": 0,
+    "poppler": 0
+   }
+  },
+  {
+   "label": "case:tbl-width-100",
+   "readers": {
+    "mupdf": {
+     "judged": false,
+     "known_before": 7
+    },
+    "pdfium": {
+     "judged": false,
+     "known_before": 7
+    },
+    "pdfjs": {
+     "judged": false,
+     "known_before": 5
+    },
+    "pdfkit": {
+     "judged": false,
+     "known_before": 7
+    },
+    "pdfminer": {
+     "judged": false,
+     "known_before": 7
+    },
+    "poppler": {
+     "judged": false,
+     "known_before": 7
+    }
+   },
+   "segment_order": {
+    "mupdf": 0,
+    "pdfium": 0,
+    "pdfjs": 0,
+    "pdfkit": 0,
+    "pdfminer": 0,
+    "poppler": 0
+   }
+  },
+  {
+   "label": "case:voc-full",
+   "readers": {
+    "mupdf": {
+     "judged": false,
+     "known_before": 4
+    },
+    "pdfium": {
+     "judged": false,
+     "known_before": 4
+    },
+    "pdfjs": {
+     "judged": false,
+     "known_before": 4
+    },
+    "pdfkit": {
+     "judged": false,
+     "known_before": 4
+    },
+    "pdfminer": {
+     "judged": false,
+     "known_before": 2
+    },
+    "poppler": {
+     "judged": false,
+     "known_before": 4
+    }
+   },
+   "segment_order": {
+    "mupdf": 0,
+    "pdfium": 0,
+    "pdfjs": 0,
+    "pdfkit": 0,
+    "pdfminer": 0,
+    "poppler": 0
+   }
+  },
+  {
+   "label": "case:voc-lam-alef-marks",
+   "readers": {
+    "mupdf": {
+     "judged": false,
+     "known_before": 5
+    },
+    "pdfium": {
+     "judged": false,
+     "known_before": 5
+    },
+    "pdfjs": {
+     "judged": false,
+     "known_before": 5
+    },
+    "pdfkit": {
+     "judged": false,
+     "known_before": 5
+    },
+    "pdfminer": {
+     "judged": false,
+     "known_before": 5
+    },
+    "poppler": {
+     "judged": false,
+     "known_before": 5
+    }
+   },
+   "segment_order": {
+    "mupdf": 0,
+    "pdfium": 0,
+    "pdfjs": 0,
+    "pdfkit": 0,
+    "pdfminer": 0,
+    "poppler": 0
+   }
+  },
+  {
+   "label": "case:voc-no-heading",
+   "readers": {
+    "mupdf": {
+     "judged": false,
+     "known_before": 3
+    },
+    "pdfium": {
+     "judged": false,
+     "known_before": 3
+    },
+    "pdfjs": {
+     "judged": false,
+     "known_before": 3
+    },
+    "pdfkit": {
+     "judged": false,
+     "known_before": 3
+    },
+    "pdfminer": {
+     "judged": false,
+     "known_before": 2
+    },
+    "poppler": {
+     "judged": false,
+     "known_before": 3
+    }
+   },
+   "segment_order": {
+    "mupdf": 0,
+    "pdfium": 0,
+    "pdfjs": 0,
+    "pdfkit": 0,
+    "pdfminer": 0,
+    "poppler": 0
+   }
+  },
+  {
+   "label": "case:voc-partial",
+   "readers": {
+    "mupdf": {
+     "judged": false,
+     "known_before": 12
+    },
+    "pdfium": {
+     "judged": false,
+     "known_before": 12
+    },
+    "pdfjs": {
+     "judged": false,
+     "known_before": 12
+    },
+    "pdfkit": {
+     "judged": false,
+     "known_before": 12
+    },
+    "pdfminer": {
+     "judged": false,
+     "known_before": 5
+    },
+    "poppler": {
+     "judged": false,
+     "known_before": 12
+    }
+   },
+   "segment_order": {
+    "mupdf": 0,
+    "pdfium": 0,
+    "pdfjs": 0,
+    "pdfkit": 0,
+    "pdfminer": 0,
+    "poppler": 0
+   }
+  },
+  {
+   "label": "case:voc-shadda-tanween",
+   "readers": {
+    "mupdf": {
+     "judged": false,
+     "known_before": 5
+    },
+    "pdfium": {
+     "judged": false,
+     "known_before": 5
+    },
+    "pdfjs": {
+     "judged": false,
+     "known_before": 5
+    },
+    "pdfkit": {
+     "judged": false,
+     "known_before": 5
+    },
+    "pdfminer": {
+     "judged": false,
+     "known_before": 3
+    },
+    "poppler": {
+     "judged": false,
+     "known_before": 5
+    }
+   },
+   "segment_order": {
+    "mupdf": 0,
+    "pdfium": 0,
+    "pdfjs": 0,
+    "pdfkit": 0,
+    "pdfminer": 0,
+    "poppler": 0
+   }
+  },
+  {
+   "label": "case:voc-shadda",
+   "readers": {
+    "mupdf": {
+     "judged": false,
+     "known_before": 7
+    },
+    "pdfium": {
+     "judged": false,
+     "known_before": 7
+    },
+    "pdfjs": {
+     "judged": false,
+     "known_before": 5
+    },
+    "pdfkit": {
+     "judged": false,
+     "known_before": 7
+    },
+    "pdfminer": {
+     "judged": false,
+     "known_before": 6
+    },
+    "poppler": {
+     "judged": false,
+     "known_before": 7
+    }
+   },
+   "segment_order": {
+    "mupdf": 0,
+    "pdfium": 0,
+    "pdfjs": 0,
+    "pdfkit": 0,
+    "pdfminer": 0,
+    "poppler": 0
+   }
+  },
+  {
+   "label": "case:voc-tanween",
+   "readers": {
+    "mupdf": {
+     "judged": false,
+     "known_before": 4
+    },
+    "pdfium": {
+     "judged": false,
+     "known_before": 4
+    },
+    "pdfjs": {
+     "judged": false,
+     "known_before": 4
+    },
+    "pdfkit": {
+     "judged": false,
+     "known_before": 4
+    },
+    "pdfminer": {
+     "judged": false,
+     "known_before": 2
+    },
+    "poppler": {
+     "judged": false,
+     "known_before": 4
+    }
+   },
+   "segment_order": {
+    "mupdf": 0,
+    "pdfium": 0,
+    "pdfjs": 0,
+    "pdfkit": 0,
+    "pdfminer": 0,
+    "poppler": 0
+   }
+  },
+  {
+   "label": "planted-mupdf-logical",
+   "readers": {
+    "mupdf": {
+     "judged": false,
+     "known_before": 7
+    },
+    "pdfium": {
+     "judged": false,
+     "known_before": 7
+    },
+    "pdfjs": {
+     "judged": false,
+     "known_before": 7
+    },
+    "pdfkit": {
+     "judged": false,
+     "known_before": 7
+    },
+    "pdfminer": {
+     "judged": false,
+     "known_before": 7
+    },
+    "poppler": {
+     "judged": false,
+     "known_before": 7
+    }
+   },
+   "segment_order": {
+    "mupdf": 0,
+    "pdfium": 0,
+    "pdfjs": 0,
+    "pdfkit": 0,
+    "pdfminer": 0,
+    "poppler": 0
+   }
+  },
+  {
+   "label": "planted-chrome-raw",
+   "readers": {
+    "mupdf": {
+     "judged": false,
+     "known_before": 8
+    },
+    "pdfium": {
+     "judged": false,
+     "known_before": 10
+    },
+    "pdfjs": {
+     "judged": false,
+     "known_before": 4
+    },
+    "pdfkit": {
+     "judged": false,
+     "known_before": 10
+    },
+    "pdfminer": {
+     "judged": false,
+     "known_before": 8
+    },
+    "poppler": {
+     "judged": false,
+     "known_before": 8
+    }
+   },
+   "segment_order": {
+    "mupdf": 0,
+    "pdfium": 0,
+    "pdfjs": 0,
+    "pdfkit": 0,
+    "pdfminer": 0,
+    "poppler": 0
+   }
+  },
+  {
+   "label": "planted-presentation-forms",
+   "readers": {
+    "mupdf": {
+     "judged": false,
+     "known_before": 7
+    },
+    "pdfium": {
+     "judged": false,
+     "known_before": 7
+    },
+    "pdfjs": {
+     "judged": false,
+     "known_before": 7
+    },
+    "pdfkit": {
+     "judged": false,
+     "known_before": 7
+    },
+    "pdfminer": {
+     "judged": false,
+     "known_before": 7
+    },
+    "poppler": {
+     "judged": false,
+     "known_before": 7
+    }
+   },
+   "segment_order": {
+    "mupdf": 0,
+    "pdfium": 0,
+    "pdfjs": 0,
+    "pdfkit": 0,
+    "pdfminer": 0,
+    "poppler": 0
+   }
+  },
+  {
+   "label": "planted-no-tounicode",
+   "readers": {
+    "mupdf": {
+     "judged": false,
+     "known_before": 0
+    },
+    "pdfium": {
+     "judged": false,
+     "known_before": 0
+    },
+    "pdfjs": {
+     "judged": false,
+     "known_before": 0
+    },
+    "pdfkit": {
+     "judged": false,
+     "known_before": 0
+    },
+    "pdfminer": {
+     "judged": false,
+     "known_before": 6
+    },
+    "poppler": {
+     "judged": false,
+     "known_before": 0
+    }
+   },
+   "segment_order": {
+    "mupdf": 0,
+    "pdfium": 0,
+    "pdfjs": 0,
+    "pdfkit": 0,
+    "pdfminer": 0,
+    "poppler": 0
+   }
+  },
+  {
+   "label": "planted-letter-swap",
+   "readers": {
+    "mupdf": {
+     "judged": true,
+     "known_before": 0
+    },
+    "pdfium": {
+     "judged": true,
+     "known_before": 0
+    },
+    "pdfjs": {
+     "judged": true,
+     "known_before": 0
+    },
+    "pdfkit": {
+     "judged": true,
+     "known_before": 0
+    },
+    "pdfminer": {
+     "judged": true,
+     "known_before": 0
+    },
+    "poppler": {
+     "judged": true,
+     "known_before": 0
+    }
+   },
+   "segment_order": {
+    "mupdf": 0,
+    "pdfium": 0,
+    "pdfjs": 0,
+    "pdfkit": 0,
+    "pdfminer": 0,
+    "poppler": 0
+   }
+  },
+  {
+   "label": "planted-lam-alef",
+   "readers": {
+    "mupdf": {
+     "judged": true,
+     "known_before": 211
+    },
+    "pdfium": {
+     "judged": true,
+     "known_before": 211
+    },
+    "pdfjs": {
+     "judged": true,
+     "known_before": 211
+    },
+    "pdfkit": {
+     "judged": true,
+     "known_before": 222
+    },
+    "pdfminer": {
+     "judged": true,
+     "known_before": 211
+    },
+    "poppler": {
+     "judged": true,
+     "known_before": 211
+    }
+   },
+   "segment_order": {
+    "mupdf": 0,
+    "pdfium": 0,
+    "pdfjs": 0,
+    "pdfkit": 0,
+    "pdfminer": 0,
+    "poppler": 0
+   }
+  },
+  {
+   "label": "lo-arabic-body.pdf",
+   "readers": {
+    "mupdf": {
+     "judged": true,
+     "known_before": 18
+    },
+    "pdfium": {
+     "judged": true,
+     "known_before": 21
+    },
+    "pdfjs": {
+     "judged": true,
+     "known_before": 14
+    },
+    "pdfkit": {
+     "judged": true,
+     "known_before": 26
+    },
+    "pdfminer": {
+     "judged": true,
+     "known_before": 23
+    },
+    "poppler": {
+     "judged": true,
+     "known_before": 24
+    }
+   },
+   "segment_order": {
+    "mupdf": 0,
+    "pdfium": 0,
+    "pdfjs": 0,
+    "pdfkit": 0,
+    "pdfminer": 0,
+    "poppler": 0
+   }
+  },
+  {
+   "label": "lo-arabic-table.pdf",
+   "readers": {
+    "mupdf": {
+     "judged": false,
+     "known_before": 8
+    },
+    "pdfium": {
+     "judged": false,
+     "known_before": 8
+    },
+    "pdfjs": {
+     "judged": false,
+     "known_before": 6
+    },
+    "pdfkit": {
+     "judged": false,
+     "known_before": 8
+    },
+    "pdfminer": {
+     "judged": false,
+     "known_before": 8
+    },
+    "poppler": {
+     "judged": false,
+     "known_before": 8
+    }
+   },
+   "segment_order": {
+    "mupdf": 0,
+    "pdfium": 0,
+    "pdfjs": 0,
+    "pdfkit": 0,
+    "pdfminer": 0,
+    "poppler": 0
+   }
+  },
+  {
+   "label": "Advance Payment adjustments with foreign currency invoice.pdf",
+   "readers": {
+    "mupdf": {
+     "judged": true,
+     "known_before": 184
+    },
+    "pdfium": {
+     "judged": true,
+     "known_before": 184
+    },
+    "pdfjs": {
+     "judged": true,
+     "known_before": 184
+    },
+    "pdfkit": {
+     "judged": true,
+     "known_before": 184
+    },
+    "pdfminer": {
+     "judged": true,
+     "known_before": 181
+    },
+    "poppler": {
+     "judged": true,
+     "known_before": 184
+    }
+   },
+   "segment_order": {
+    "mupdf": 0,
+    "pdfium": 5,
+    "pdfjs": 0,
+    "pdfkit": 0,
+    "pdfminer": 0,
+    "poppler": 0
+   }
+  },
+  {
+   "label": "Advance Payment adjustments with rate change scenarios.pdf",
+   "readers": {
+    "mupdf": {
+     "judged": true,
+     "known_before": 178
+    },
+    "pdfium": {
+     "judged": true,
+     "known_before": 178
+    },
+    "pdfjs": {
+     "judged": true,
+     "known_before": 178
+    },
+    "pdfkit": {
+     "judged": true,
+     "known_before": 178
+    },
+    "pdfminer": {
+     "judged": true,
+     "known_before": 175
+    },
+    "poppler": {
+     "judged": true,
+     "known_before": 178
+    }
+   },
+   "segment_order": {
+    "mupdf": 0,
+    "pdfium": 5,
+    "pdfjs": 0,
+    "pdfkit": 0,
+    "pdfminer": 0,
+    "poppler": 0
+   }
+  },
+  {
+   "label": "Advance Payment adjustments.pdf",
+   "readers": {
+    "mupdf": {
+     "judged": true,
+     "known_before": 178
+    },
+    "pdfium": {
+     "judged": true,
+     "known_before": 178
+    },
+    "pdfjs": {
+     "judged": true,
+     "known_before": 178
+    },
+    "pdfkit": {
+     "judged": true,
+     "known_before": 178
+    },
+    "pdfminer": {
+     "judged": true,
+     "known_before": 175
+    },
+    "poppler": {
+     "judged": true,
+     "known_before": 178
+    }
+   },
+   "segment_order": {
+    "mupdf": 0,
+    "pdfium": 5,
+    "pdfjs": 0,
+    "pdfkit": 0,
+    "pdfminer": 0,
+    "poppler": 0
+   }
+  },
+  {
+   "label": "Credit Note of a Simplified Tax Invoice.pdf",
+   "readers": {
+    "mupdf": {
+     "judged": true,
+     "known_before": 104
+    },
+    "pdfium": {
+     "judged": true,
+     "known_before": 104
+    },
+    "pdfjs": {
+     "judged": true,
+     "known_before": 104
+    },
+    "pdfkit": {
+     "judged": true,
+     "known_before": 104
+    },
+    "pdfminer": {
+     "judged": true,
+     "known_before": 96
+    },
+    "poppler": {
+     "judged": true,
+     "known_before": 104
+    }
+   },
+   "segment_order": {
+    "mupdf": 0,
+    "pdfium": 2,
+    "pdfjs": 0,
+    "pdfkit": 0,
+    "pdfminer": 0,
+    "poppler": 0
+   }
+  },
+  {
+   "label": "Exempt Tax Invoice.pdf",
+   "readers": {
+    "mupdf": {
+     "judged": true,
+     "known_before": 152
+    },
+    "pdfium": {
+     "judged": true,
+     "known_before": 152
+    },
+    "pdfjs": {
+     "judged": true,
+     "known_before": 152
+    },
+    "pdfkit": {
+     "judged": true,
+     "known_before": 152
+    },
+    "pdfminer": {
+     "judged": true,
+     "known_before": 149
+    },
+    "poppler": {
+     "judged": true,
+     "known_before": 152
+    }
+   },
+   "segment_order": {
+    "mupdf": 1,
+    "pdfium": 6,
+    "pdfjs": 0,
+    "pdfkit": 0,
+    "pdfminer": 0,
+    "poppler": 1
+   }
+  },
+  {
+   "label": "Export invoice.pdf",
+   "readers": {
+    "mupdf": {
+     "judged": true,
+     "known_before": 150
+    },
+    "pdfium": {
+     "judged": true,
+     "known_before": 150
+    },
+    "pdfjs": {
+     "judged": true,
+     "known_before": 148
+    },
+    "pdfkit": {
+     "judged": true,
+     "known_before": 150
+    },
+    "pdfminer": {
+     "judged": true,
+     "known_before": 144
+    },
+    "poppler": {
+     "judged": true,
+     "known_before": 150
+    }
+   },
+   "segment_order": {
+    "mupdf": 0,
+    "pdfium": 6,
+    "pdfjs": 0,
+    "pdfkit": 0,
+    "pdfminer": 0,
+    "poppler": 0
+   }
+  },
+  {
+   "label": "Nominal supply invoice.pdf",
+   "readers": {
+    "mupdf": {
+     "judged": true,
+     "known_before": 83
+    },
+    "pdfium": {
+     "judged": true,
+     "known_before": 83
+    },
+    "pdfjs": {
+     "judged": true,
+     "known_before": 83
+    },
+    "pdfkit": {
+     "judged": true,
+     "known_before": 83
+    },
+    "pdfminer": {
+     "judged": true,
+     "known_before": 80
+    },
+    "poppler": {
+     "judged": true,
+     "known_before": 83
+    }
+   },
+   "segment_order": {
+    "mupdf": 0,
+    "pdfium": 3,
+    "pdfjs": 0,
+    "pdfkit": 0,
+    "pdfminer": 0,
+    "poppler": 0
+   }
+  },
+  {
+   "label": "Out of Scope Standard Tax Invoice.pdf",
+   "readers": {
+    "mupdf": {
+     "judged": true,
+     "known_before": 153
+    },
+    "pdfium": {
+     "judged": true,
+     "known_before": 153
+    },
+    "pdfjs": {
+     "judged": true,
+     "known_before": 153
+    },
+    "pdfkit": {
+     "judged": true,
+     "known_before": 153
+    },
+    "pdfminer": {
+     "judged": true,
+     "known_before": 150
+    },
+    "poppler": {
+     "judged": true,
+     "known_before": 153
+    }
+   },
+   "segment_order": {
+    "mupdf": 0,
+    "pdfium": 6,
+    "pdfjs": 0,
+    "pdfkit": 0,
+    "pdfminer": 0,
+    "poppler": 0
+   }
+  },
+  {
+   "label": "Self-billing invoice.pdf",
+   "readers": {
+    "mupdf": {
+     "judged": true,
+     "known_before": 144
+    },
+    "pdfium": {
+     "judged": true,
+     "known_before": 146
+    },
+    "pdfjs": {
+     "judged": true,
+     "known_before": 117
+    },
+    "pdfkit": {
+     "judged": true,
+     "known_before": 115
+    },
+    "pdfminer": {
+     "judged": true,
+     "known_before": 143
+    },
+    "poppler": {
+     "judged": true,
+     "known_before": 143
+    }
+   },
+   "segment_order": {
+    "mupdf": 0,
+    "pdfium": 0,
+    "pdfjs": 0,
+    "pdfkit": 0,
+    "pdfminer": 0,
+    "poppler": 0
+   }
+  },
+  {
+   "label": "Simplified Tax Invoice with Zero Rated Item.pdf",
+   "readers": {
+    "mupdf": {
+     "judged": true,
+     "known_before": 94
+    },
+    "pdfium": {
+     "judged": true,
+     "known_before": 92
+    },
+    "pdfjs": {
+     "judged": true,
+     "known_before": 94
+    },
+    "pdfkit": {
+     "judged": true,
+     "known_before": 94
+    },
+    "pdfminer": {
+     "judged": true,
+     "known_before": 90
+    },
+    "poppler": {
+     "judged": true,
+     "known_before": 94
+    }
+   },
+   "segment_order": {
+    "mupdf": 0,
+    "pdfium": 4,
+    "pdfjs": 0,
+    "pdfkit": 0,
+    "pdfminer": 0,
+    "poppler": 0
+   }
+  },
+  {
+   "label": "Simplified_Invoice.pdf",
+   "readers": {
+    "mupdf": {
+     "judged": true,
+     "known_before": 94
+    },
+    "pdfium": {
+     "judged": true,
+     "known_before": 93
+    },
+    "pdfjs": {
+     "judged": true,
+     "known_before": 78
+    },
+    "pdfkit": {
+     "judged": true,
+     "known_before": 73
+    },
+    "pdfminer": {
+     "judged": true,
+     "known_before": 93
+    },
+    "poppler": {
+     "judged": true,
+     "known_before": 93
+    }
+   },
+   "segment_order": {
+    "mupdf": 0,
+    "pdfium": 0,
+    "pdfjs": 0,
+    "pdfkit": 0,
+    "pdfminer": 0,
+    "poppler": 0
+   }
+  },
+  {
+   "label": "Standard_Credit_Note.pdf",
+   "readers": {
+    "mupdf": {
+     "judged": true,
+     "known_before": 155
+    },
+    "pdfium": {
+     "judged": true,
+     "known_before": 162
+    },
+    "pdfjs": {
+     "judged": true,
+     "known_before": 124
+    },
+    "pdfkit": {
+     "judged": true,
+     "known_before": 130
+    },
+    "pdfminer": {
+     "judged": true,
+     "known_before": 154
+    },
+    "poppler": {
+     "judged": true,
+     "known_before": 154
+    }
+   },
+   "segment_order": {
+    "mupdf": 0,
+    "pdfium": 0,
+    "pdfjs": 0,
+    "pdfkit": 0,
+    "pdfminer": 0,
+    "poppler": 0
+   }
+  },
+  {
+   "label": "Standard_Debit_Note.pdf",
+   "readers": {
+    "mupdf": {
+     "judged": true,
+     "known_before": 157
+    },
+    "pdfium": {
+     "judged": true,
+     "known_before": 164
+    },
+    "pdfjs": {
+     "judged": true,
+     "known_before": 126
+    },
+    "pdfkit": {
+     "judged": true,
+     "known_before": 132
+    },
+    "pdfminer": {
+     "judged": true,
+     "known_before": 156
+    },
+    "poppler": {
+     "judged": true,
+     "known_before": 156
+    }
+   },
+   "segment_order": {
+    "mupdf": 0,
+    "pdfium": 0,
+    "pdfjs": 0,
+    "pdfkit": 0,
+    "pdfminer": 0,
+    "poppler": 0
+   }
+  },
+  {
+   "label": "Standard_Invoice.pdf",
+   "readers": {
+    "mupdf": {
+     "judged": true,
+     "known_before": 152
+    },
+    "pdfium": {
+     "judged": true,
+     "known_before": 154
+    },
+    "pdfjs": {
+     "judged": true,
+     "known_before": 126
+    },
+    "pdfkit": {
+     "judged": true,
+     "known_before": 121
+    },
+    "pdfminer": {
+     "judged": true,
+     "known_before": 151
+    },
+    "poppler": {
+     "judged": true,
+     "known_before": 151
+    }
+   },
+   "segment_order": {
+    "mupdf": 0,
+    "pdfium": 0,
+    "pdfjs": 0,
+    "pdfkit": 0,
+    "pdfminer": 0,
+    "poppler": 0
+   }
+  },
+  {
+   "label": "Summary Invoice.pdf",
+   "readers": {
+    "mupdf": {
+     "judged": true,
+     "known_before": 146
+    },
+    "pdfium": {
+     "judged": true,
+     "known_before": 146
+    },
+    "pdfjs": {
+     "judged": true,
+     "known_before": 146
+    },
+    "pdfkit": {
+     "judged": true,
+     "known_before": 146
+    },
+    "pdfminer": {
+     "judged": true,
+     "known_before": 142
+    },
+    "poppler": {
+     "judged": true,
+     "known_before": 146
+    }
+   },
+   "segment_order": {
+    "mupdf": 0,
+    "pdfium": 5,
+    "pdfjs": 0,
+    "pdfkit": 0,
+    "pdfminer": 0,
+    "poppler": 0
+   }
+  },
+  {
+   "label": "Third party billing.pdf",
+   "readers": {
+    "mupdf": {
+     "judged": true,
+     "known_before": 139
+    },
+    "pdfium": {
+     "judged": true,
+     "known_before": 139
+    },
+    "pdfjs": {
+     "judged": true,
+     "known_before": 139
+    },
+    "pdfkit": {
+     "judged": true,
+     "known_before": 139
+    },
+    "pdfminer": {
+     "judged": true,
+     "known_before": 136
+    },
+    "poppler": {
+     "judged": true,
+     "known_before": 139
+    }
+   },
+   "segment_order": {
+    "mupdf": 0,
+    "pdfium": 5,
+    "pdfjs": 0,
+    "pdfkit": 0,
+    "pdfminer": 0,
+    "poppler": 0
+   }
+  },
+  {
+   "label": "owner-01",
+   "readers": {
+    "mupdf": {
+     "judged": true,
+     "known_before": 839
+    },
+    "pdfium": {
+     "judged": true,
+     "known_before": 841
+    },
+    "pdfjs": {
+     "judged": true,
+     "known_before": 511
+    },
+    "pdfkit": {
+     "judged": true,
+     "known_before": 948
+    },
+    "pdfminer": {
+     "judged": true,
+     "known_before": 829
+    },
+    "poppler": {
+     "judged": true,
+     "known_before": 843
+    }
+   },
+   "segment_order": {
+    "mupdf": 3,
+    "pdfium": 2,
+    "pdfjs": 4,
+    "pdfkit": 1,
+    "pdfminer": 0,
+    "poppler": 0
+   }
+  },
+  {
+   "label": "owner-02",
+   "readers": {
+    "mupdf": {
+     "judged": true,
+     "known_before": 1406
+    },
+    "pdfium": {
+     "judged": true,
+     "known_before": 1338
+    },
+    "pdfjs": {
+     "judged": true,
+     "known_before": 284
+    },
+    "pdfkit": {
+     "judged": true,
+     "known_before": 1252
+    },
+    "pdfminer": {
+     "judged": true,
+     "known_before": 355
+    },
+    "poppler": {
+     "judged": true,
+     "known_before": 1353
+    }
+   },
+   "segment_order": {
+    "mupdf": 0,
+    "pdfium": 0,
+    "pdfjs": 0,
+    "pdfkit": 0,
+    "pdfminer": 0,
+    "poppler": 0
+   }
+  },
+  {
+   "label": "owner-03",
+   "readers": {
+    "mupdf": {
+     "judged": true,
+     "known_before": 825
+    },
+    "pdfium": {
+     "judged": true,
+     "known_before": 833
+    },
+    "pdfjs": {
+     "judged": true,
+     "known_before": 770
+    },
+    "pdfkit": {
+     "judged": true,
+     "known_before": 825
+    },
+    "pdfminer": {
+     "judged": true,
+     "known_before": 834
+    },
+    "poppler": {
+     "judged": true,
+     "known_before": 826
+    }
+   },
+   "segment_order": {
+    "mupdf": 0,
+    "pdfium": 0,
+    "pdfjs": 3,
+    "pdfkit": 0,
+    "pdfminer": 0,
+    "poppler": 0
+   }
+  },
+  {
+   "label": "owner-04",
+   "readers": {
+    "mupdf": {
+     "judged": true,
+     "known_before": 774
+    },
+    "pdfium": {
+     "judged": true,
+     "known_before": 778
+    },
+    "pdfjs": {
+     "judged": true,
+     "known_before": 772
+    },
+    "pdfkit": {
+     "judged": true,
+     "known_before": 883
+    },
+    "pdfminer": {
+     "judged": true,
+     "known_before": 777
+    },
+    "poppler": {
+     "judged": true,
+     "known_before": 785
+    }
+   },
+   "segment_order": {
+    "mupdf": 0,
+    "pdfium": 9,
+    "pdfjs": 4,
+    "pdfkit": 1,
+    "pdfminer": 0,
+    "poppler": 0
+   }
+  },
+  {
+   "label": "owner-05",
+   "readers": {
+    "mupdf": {
+     "judged": true,
+     "known_before": 652
+    },
+    "pdfium": {
+     "judged": true,
+     "known_before": 654
+    },
+    "pdfjs": {
+     "judged": true,
+     "known_before": 497
+    },
+    "pdfkit": {
+     "judged": true,
+     "known_before": 689
+    },
+    "pdfminer": {
+     "judged": true,
+     "known_before": 654
+    },
+    "poppler": {
+     "judged": true,
+     "known_before": 654
+    }
+   },
+   "segment_order": {
+    "mupdf": 0,
+    "pdfium": 15,
+    "pdfjs": 1,
+    "pdfkit": 1,
+    "pdfminer": 0,
+    "poppler": 3
+   }
+  },
+  {
+   "label": "owner-06",
+   "readers": {
+    "mupdf": {
+     "judged": true,
+     "known_before": 550
+    },
+    "pdfium": {
+     "judged": true,
+     "known_before": 553
+    },
+    "pdfjs": {
+     "judged": true,
+     "known_before": 339
+    },
+    "pdfkit": {
+     "judged": true,
+     "known_before": 595
+    },
+    "pdfminer": {
+     "judged": true,
+     "known_before": 554
+    },
+    "poppler": {
+     "judged": true,
+     "known_before": 559
+    }
+   },
+   "segment_order": {
+    "mupdf": 0,
+    "pdfium": 8,
+    "pdfjs": 0,
+    "pdfkit": 0,
+    "pdfminer": 0,
+    "poppler": 0
+   }
+  },
+  {
+   "label": "owner-07",
+   "readers": {
+    "mupdf": {
+     "judged": true,
+     "known_before": 872
+    },
+    "pdfium": {
+     "judged": true,
+     "known_before": 819
+    },
+    "pdfjs": {
+     "judged": true,
+     "known_before": 148
+    },
+    "pdfkit": {
+     "judged": true,
+     "known_before": 737
+    },
+    "pdfminer": {
+     "judged": true,
+     "known_before": 384
+    },
+    "poppler": {
+     "judged": true,
+     "known_before": 848
+    }
+   },
+   "segment_order": {
+    "mupdf": 0,
+    "pdfium": 0,
+    "pdfjs": 0,
+    "pdfkit": 0,
+    "pdfminer": 0,
+    "poppler": 0
+   }
+  },
+  {
+   "label": "owner-08",
+   "readers": {
+    "mupdf": {
+     "judged": true,
+     "known_before": 897
+    },
+    "pdfium": {
+     "judged": true,
+     "known_before": 873
+    },
+    "pdfjs": {
+     "judged": true,
+     "known_before": 752
+    },
+    "pdfkit": {
+     "judged": true,
+     "known_before": 934
+    },
+    "pdfminer": {
+     "judged": true,
+     "known_before": 899
+    },
+    "poppler": {
+     "judged": true,
+     "known_before": 898
+    }
+   },
+   "segment_order": {
+    "mupdf": 0,
+    "pdfium": 6,
+    "pdfjs": 0,
+    "pdfkit": 0,
+    "pdfminer": 0,
+    "poppler": 0
+   }
+  },
+  {
+   "label": "owner-09",
+   "readers": {
+    "mupdf": {
+     "judged": true,
+     "known_before": 407
+    },
+    "pdfium": {
+     "judged": true,
+     "known_before": 410
+    },
+    "pdfjs": {
+     "judged": true,
+     "known_before": 320
+    },
+    "pdfkit": {
+     "judged": true,
+     "known_before": 433
+    },
+    "pdfminer": {
+     "judged": true,
+     "known_before": 409
+    },
+    "poppler": {
+     "judged": true,
+     "known_before": 410
+    }
+   },
+   "segment_order": {
+    "mupdf": 0,
+    "pdfium": 14,
+    "pdfjs": 0,
+    "pdfkit": 1,
+    "pdfminer": 0,
+    "poppler": 0
+   }
+  },
+  {
+   "label": "owner-10",
+   "readers": {
+    "mupdf": {
+     "judged": true,
+     "known_before": 432
+    },
+    "pdfium": {
+     "judged": true,
+     "known_before": 434
+    },
+    "pdfjs": {
+     "judged": true,
+     "known_before": 220
+    },
+    "pdfkit": {
+     "judged": true,
+     "known_before": 453
+    },
+    "pdfminer": {
+     "judged": true,
+     "known_before": 435
+    },
+    "poppler": {
+     "judged": true,
+     "known_before": 436
+    }
+   },
+   "segment_order": {
+    "mupdf": 0,
+    "pdfium": 1,
+    "pdfjs": 1,
+    "pdfkit": 0,
+    "pdfminer": 0,
+    "poppler": 0
+   }
+  },
+  {
+   "label": "owner-11",
+   "readers": {
+    "mupdf": {
+     "judged": true,
+     "known_before": 1591
+    },
+    "pdfium": {
+     "judged": true,
+     "known_before": 1545
+    },
+    "pdfjs": {
+     "judged": true,
+     "known_before": 261
+    },
+    "pdfkit": {
+     "judged": true,
+     "known_before": 1373
+    },
+    "pdfminer": {
+     "judged": true,
+     "known_before": 510
+    },
+    "poppler": {
+     "judged": true,
+     "known_before": 1569
+    }
+   },
+   "segment_order": {
+    "mupdf": 0,
+    "pdfium": 0,
+    "pdfjs": 0,
+    "pdfkit": 0,
+    "pdfminer": 0,
+    "poppler": 0
+   }
+  },
+  {
+   "label": "calibration-12",
+   "readers": {
+    "mupdf": {
+     "judged": true,
+     "known_before": 407
+    },
+    "pdfium": {
+     "judged": true,
+     "known_before": 403
+    },
+    "pdfjs": {
+     "judged": true,
+     "known_before": 358
+    },
+    "pdfkit": {
+     "judged": true,
+     "known_before": 447
+    },
+    "pdfminer": {
+     "judged": true,
+     "known_before": 366
+    },
+    "poppler": {
+     "judged": true,
+     "known_before": 423
+    }
+   },
+   "segment_order": {
+    "mupdf": 0,
+    "pdfium": 0,
+    "pdfjs": 2,
+    "pdfkit": 0,
+    "pdfminer": 0,
+    "poppler": 0
+   }
+  },
+  {
+   "label": "owner-13",
+   "readers": {
+    "mupdf": {
+     "judged": true,
+     "known_before": 436
+    },
+    "pdfium": {
+     "judged": true,
+     "known_before": 433
+    },
+    "pdfjs": {
+     "judged": true,
+     "known_before": 241
+    },
+    "pdfkit": {
+     "judged": true,
+     "known_before": 431
+    },
+    "pdfminer": {
+     "judged": true,
+     "known_before": 396
+    },
+    "poppler": {
+     "judged": true,
+     "known_before": 442
+    }
+   },
+   "segment_order": {
+    "mupdf": 0,
+    "pdfium": 1,
+    "pdfjs": 9,
+    "pdfkit": 0,
+    "pdfminer": 0,
+    "poppler": 0
+   }
+  },
+  {
+   "label": "owner-14",
+   "readers": {
+    "mupdf": {
+     "judged": true,
+     "known_before": 1300
+    },
+    "pdfium": {
+     "judged": true,
+     "known_before": 1381
+    },
+    "pdfjs": {
+     "judged": true,
+     "known_before": 201
+    },
+    "pdfkit": {
+     "judged": true,
+     "known_before": 1306
+    },
+    "pdfminer": {
+     "judged": true,
+     "known_before": 552
+    },
+    "poppler": {
+     "judged": true,
+     "known_before": 1391
+    }
+   },
+   "segment_order": {
+    "mupdf": 0,
+    "pdfium": 0,
+    "pdfjs": 0,
+    "pdfkit": 0,
+    "pdfminer": 0,
+    "poppler": 0
+   }
+  },
+  {
+   "label": "owner-15",
+   "readers": {
+    "mupdf": {
+     "judged": true,
+     "known_before": 729
+    },
+    "pdfium": {
+     "judged": true,
+     "known_before": 711
+    },
+    "pdfjs": {
+     "judged": true,
+     "known_before": 105
+    },
+    "pdfkit": {
+     "judged": true,
+     "known_before": 649
+    },
+    "pdfminer": {
+     "judged": true,
+     "known_before": 283
+    },
+    "poppler": {
+     "judged": true,
+     "known_before": 762
+    }
+   },
+   "segment_order": {
+    "mupdf": 0,
+    "pdfium": 0,
+    "pdfjs": 0,
+    "pdfkit": 0,
+    "pdfminer": 0,
+    "poppler": 0
+   }
+  },
+  {
+   "label": "owner-16",
+   "readers": {
+    "mupdf": {
+     "judged": true,
+     "known_before": 3530
+    },
+    "pdfium": {
+     "judged": true,
+     "known_before": 3535
+    },
+    "pdfjs": {
+     "judged": true,
+     "known_before": 3463
+    },
+    "pdfkit": {
+     "judged": true,
+     "known_before": 3885
+    },
+    "pdfminer": {
+     "judged": true,
+     "known_before": 3527
+    },
+    "poppler": {
+     "judged": true,
+     "known_before": 3544
+    }
+   },
+   "segment_order": {
+    "mupdf": 0,
+    "pdfium": 26,
+    "pdfjs": 0,
+    "pdfkit": 1,
+    "pdfminer": 0,
+    "poppler": 0
+   }
+  },
+  {
+   "label": "owner-17",
+   "readers": {
+    "mupdf": {
+     "judged": true,
+     "known_before": 1279
+    },
+    "pdfium": {
+     "judged": true,
+     "known_before": 1290
+    },
+    "pdfjs": {
+     "judged": true,
+     "known_before": 374
+    },
+    "pdfkit": {
+     "judged": true,
+     "known_before": 1276
+    },
+    "pdfminer": {
+     "judged": true,
+     "known_before": 1182
+    },
+    "poppler": {
+     "judged": true,
+     "known_before": 1277
+    }
+   },
+   "segment_order": {
+    "mupdf": 0,
+    "pdfium": 1,
+    "pdfjs": 0,
+    "pdfkit": 0,
+    "pdfminer": 0,
+    "poppler": 0
+   }
+  },
+  {
+   "label": "owner-18",
+   "readers": {
+    "mupdf": {
+     "judged": true,
+     "known_before": 1177
+    },
+    "pdfium": {
+     "judged": true,
+     "known_before": 1182
+    },
+    "pdfjs": {
+     "judged": true,
+     "known_before": 423
+    },
+    "pdfkit": {
+     "judged": true,
+     "known_before": 1162
+    },
+    "pdfminer": {
+     "judged": true,
+     "known_before": 1063
+    },
+    "poppler": {
+     "judged": true,
+     "known_before": 1174
+    }
+   },
+   "segment_order": {
+    "mupdf": 0,
+    "pdfium": 5,
+    "pdfjs": 0,
+    "pdfkit": 3,
+    "pdfminer": 0,
+    "poppler": 0
+   }
+  },
+  {
+   "label": "owner-19",
+   "readers": {
+    "mupdf": {
+     "judged": true,
+     "known_before": 1262
+    },
+    "pdfium": {
+     "judged": true,
+     "known_before": 1278
+    },
+    "pdfjs": {
+     "judged": true,
+     "known_before": 532
+    },
+    "pdfkit": {
+     "judged": true,
+     "known_before": 1264
+    },
+    "pdfminer": {
+     "judged": true,
+     "known_before": 1213
+    },
+    "poppler": {
+     "judged": true,
+     "known_before": 1279
+    }
+   },
+   "segment_order": {
+    "mupdf": 0,
+    "pdfium": 0,
+    "pdfjs": 0,
+    "pdfkit": 1,
+    "pdfminer": 0,
+    "poppler": 0
+   }
+  },
+  {
+   "label": "owner-20",
+   "readers": {
+    "mupdf": {
+     "judged": true,
+     "known_before": 3463
+    },
+    "pdfium": {
+     "judged": true,
+     "known_before": 3389
+    },
+    "pdfjs": {
+     "judged": true,
+     "known_before": 3355
+    },
+    "pdfkit": {
+     "judged": true,
+     "known_before": 3662
+    },
+    "pdfminer": {
+     "judged": true,
+     "known_before": 3444
+    },
+    "poppler": {
+     "judged": true,
+     "known_before": 3451
+    }
+   },
+   "segment_order": {
+    "mupdf": 0,
+    "pdfium": 17,
+    "pdfjs": 0,
+    "pdfkit": 0,
+    "pdfminer": 0,
+    "poppler": 0
+   }
+  },
+  {
+   "label": "owner-21",
+   "readers": {
+    "mupdf": {
+     "judged": true,
+     "known_before": 2106
+    },
+    "pdfium": {
+     "judged": true,
+     "known_before": 2095
+    },
+    "pdfjs": {
+     "judged": true,
+     "known_before": 2034
+    },
+    "pdfkit": {
+     "judged": true,
+     "known_before": 2259
+    },
+    "pdfminer": {
+     "judged": true,
+     "known_before": 2110
+    },
+    "poppler": {
+     "judged": true,
+     "known_before": 2103
+    }
+   },
+   "segment_order": {
+    "mupdf": 0,
+    "pdfium": 17,
+    "pdfjs": 0,
+    "pdfkit": 0,
+    "pdfminer": 0,
+    "poppler": 0
+   }
+  },
+  {
+   "label": "owner-22",
+   "readers": {
+    "mupdf": {
+     "judged": true,
+     "known_before": 1022
+    },
+    "pdfium": {
+     "judged": true,
+     "known_before": 1017
+    },
+    "pdfjs": {
+     "judged": true,
+     "known_before": 995
+    },
+    "pdfkit": {
+     "judged": true,
+     "known_before": 1051
+    },
+    "pdfminer": {
+     "judged": true,
+     "known_before": 1020
+    },
+    "poppler": {
+     "judged": true,
+     "known_before": 1023
+    }
+   },
+   "segment_order": {
+    "mupdf": 0,
+    "pdfium": 19,
+    "pdfjs": 2,
+    "pdfkit": 1,
+    "pdfminer": 0,
+    "poppler": 0
+   }
+  },
+  {
+   "label": "owner-23",
+   "readers": {
+    "mupdf": {
+     "judged": true,
+     "known_before": 981
+    },
+    "pdfium": {
+     "judged": true,
+     "known_before": 991
+    },
+    "pdfjs": {
+     "judged": true,
+     "known_before": 487
+    },
+    "pdfkit": {
+     "judged": true,
+     "known_before": 975
+    },
+    "pdfminer": {
+     "judged": true,
+     "known_before": 939
+    },
+    "poppler": {
+     "judged": true,
+     "known_before": 991
+    }
+   },
+   "segment_order": {
+    "mupdf": 0,
+    "pdfium": 2,
+    "pdfjs": 0,
+    "pdfkit": 1,
+    "pdfminer": 0,
+    "poppler": 0
+   }
+  },
+  {
+   "label": "owner-24",
+   "readers": {
+    "mupdf": {
+     "judged": true,
+     "known_before": 1976
+    },
+    "pdfium": {
+     "judged": true,
+     "known_before": 1954
+    },
+    "pdfjs": {
+     "judged": true,
+     "known_before": 1824
+    },
+    "pdfkit": {
+     "judged": true,
+     "known_before": 2133
+    },
+    "pdfminer": {
+     "judged": true,
+     "known_before": 1945
+    },
+    "poppler": {
+     "judged": true,
+     "known_before": 1971
+    }
+   },
+   "segment_order": {
+    "mupdf": 0,
+    "pdfium": 13,
+    "pdfjs": 0,
+    "pdfkit": 0,
+    "pdfminer": 0,
+    "poppler": 0
+   }
+  },
+  {
+   "label": "owner-25",
+   "readers": {
+    "mupdf": {
+     "judged": true,
+     "known_before": 1455
+    },
+    "pdfium": {
+     "judged": true,
+     "known_before": 1445
+    },
+    "pdfjs": {
+     "judged": true,
+     "known_before": 1334
+    },
+    "pdfkit": {
+     "judged": true,
+     "known_before": 1510
+    },
+    "pdfminer": {
+     "judged": true,
+     "known_before": 1452
+    },
+    "poppler": {
+     "judged": true,
+     "known_before": 1456
+    }
+   },
+   "segment_order": {
+    "mupdf": 0,
+    "pdfium": 22,
+    "pdfjs": 2,
+    "pdfkit": 1,
+    "pdfminer": 0,
+    "poppler": 0
+   }
+  },
+  {
+   "label": "owner-26",
+   "readers": {
+    "mupdf": {
+     "judged": true,
+     "known_before": 1669
+    },
+    "pdfium": {
+     "judged": true,
+     "known_before": 1642
+    },
+    "pdfjs": {
+     "judged": true,
+     "known_before": 1565
+    },
+    "pdfkit": {
+     "judged": true,
+     "known_before": 1720
+    },
+    "pdfminer": {
+     "judged": true,
+     "known_before": 1654
+    },
+    "poppler": {
+     "judged": true,
+     "known_before": 1666
+    }
+   },
+   "segment_order": {
+    "mupdf": 0,
+    "pdfium": 7,
+    "pdfjs": 0,
+    "pdfkit": 0,
+    "pdfminer": 0,
+    "poppler": 0
+   }
+  },
+  {
+   "label": "owner-27",
+   "readers": {
+    "mupdf": {
+     "judged": true,
+     "known_before": 2059
+    },
+    "pdfium": {
+     "judged": true,
+     "known_before": 2057
+    },
+    "pdfjs": {
+     "judged": true,
+     "known_before": 2024
+    },
+    "pdfkit": {
+     "judged": true,
+     "known_before": 2197
+    },
+    "pdfminer": {
+     "judged": true,
+     "known_before": 2053
+    },
+    "poppler": {
+     "judged": true,
+     "known_before": 2062
+    }
+   },
+   "segment_order": {
+    "mupdf": 0,
+    "pdfium": 14,
+    "pdfjs": 1,
+    "pdfkit": 0,
+    "pdfminer": 0,
+    "poppler": 0
+   }
+  },
+  {
+   "label": "owner-28",
+   "readers": {
+    "mupdf": {
+     "judged": true,
+     "known_before": 577
+    },
+    "pdfium": {
+     "judged": true,
+     "known_before": 864
+    },
+    "pdfjs": {
+     "judged": true,
+     "known_before": 203
+    },
+    "pdfkit": {
+     "judged": true,
+     "known_before": 823
+    },
+    "pdfminer": {
+     "judged": true,
+     "known_before": 771
+    },
+    "poppler": {
+     "judged": true,
+     "known_before": 923
+    }
+   },
+   "segment_order": {
+    "mupdf": 0,
+    "pdfium": 0,
+    "pdfjs": 0,
+    "pdfkit": 0,
+    "pdfminer": 0,
+    "poppler": 0
+   }
+  },
+  {
+   "label": "owner-29",
+   "readers": {
+    "mupdf": {
+     "judged": true,
+     "known_before": 542
+    },
+    "pdfium": {
+     "judged": true,
+     "known_before": 861
+    },
+    "pdfjs": {
+     "judged": true,
+     "known_before": 194
+    },
+    "pdfkit": {
+     "judged": true,
+     "known_before": 839
+    },
+    "pdfminer": {
+     "judged": true,
+     "known_before": 701
+    },
+    "poppler": {
+     "judged": true,
+     "known_before": 914
+    }
+   },
+   "segment_order": {
+    "mupdf": 0,
+    "pdfium": 0,
+    "pdfjs": 0,
+    "pdfkit": 0,
+    "pdfminer": 0,
+    "poppler": 0
+   }
+  },
+  {
+   "label": "owner-30",
+   "readers": {
+    "mupdf": {
+     "judged": true,
+     "known_before": 1329
+    },
+    "pdfium": {
+     "judged": true,
+     "known_before": 1331
+    },
+    "pdfjs": {
+     "judged": true,
+     "known_before": 554
+    },
+    "pdfkit": {
+     "judged": true,
+     "known_before": 1325
+    },
+    "pdfminer": {
+     "judged": true,
+     "known_before": 1246
+    },
+    "poppler": {
+     "judged": true,
+     "known_before": 1320
+    }
+   },
+   "segment_order": {
+    "mupdf": 0,
+    "pdfium": 2,
+    "pdfjs": 0,
+    "pdfkit": 1,
+    "pdfminer": 0,
+    "poppler": 0
+   }
+  },
+  {
+   "label": "owner-31",
+   "readers": {
+    "mupdf": {
+     "judged": true,
+     "known_before": 1102
+    },
+    "pdfium": {
+     "judged": true,
+     "known_before": 1962
+    },
+    "pdfjs": {
+     "judged": true,
+     "known_before": 377
+    },
+    "pdfkit": {
+     "judged": true,
+     "known_before": 1896
+    },
+    "pdfminer": {
+     "judged": true,
+     "known_before": 1960
+    },
+    "poppler": {
+     "judged": true,
+     "known_before": 2076
+    }
+   },
+   "segment_order": {
+    "mupdf": 0,
+    "pdfium": 2,
+    "pdfjs": 0,
+    "pdfkit": 0,
+    "pdfminer": 0,
+    "poppler": 0
+   }
+  },
+  {
+   "label": "owner-32",
+   "readers": {
+    "mupdf": {
+     "judged": true,
+     "known_before": 799
+    },
+    "pdfium": {
+     "judged": true,
+     "known_before": 1209
+    },
+    "pdfjs": {
+     "judged": true,
+     "known_before": 342
+    },
+    "pdfkit": {
+     "judged": true,
+     "known_before": 1162
+    },
+    "pdfminer": {
+     "judged": true,
+     "known_before": 1105
+    },
+    "poppler": {
+     "judged": true,
+     "known_before": 1279
+    }
+   },
+   "segment_order": {
+    "mupdf": 0,
+    "pdfium": 0,
+    "pdfjs": 0,
+    "pdfkit": 0,
+    "pdfminer": 0,
+    "poppler": 0
+   }
+  },
+  {
+   "label": "owner-33",
+   "readers": {
+    "mupdf": {
+     "judged": true,
+     "known_before": 799
+    },
+    "pdfium": {
+     "judged": true,
+     "known_before": 1176
+    },
+    "pdfjs": {
+     "judged": true,
+     "known_before": 277
+    },
+    "pdfkit": {
+     "judged": true,
+     "known_before": 1144
+    },
+    "pdfminer": {
+     "judged": true,
+     "known_before": 1035
+    },
+    "poppler": {
+     "judged": true,
+     "known_before": 1236
+    }
+   },
+   "segment_order": {
+    "mupdf": 0,
+    "pdfium": 0,
+    "pdfjs": 0,
+    "pdfkit": 0,
+    "pdfminer": 0,
+    "poppler": 0
+   }
+  },
+  {
+   "label": "owner-34",
+   "readers": {
+    "mupdf": {
+     "judged": true,
+     "known_before": 655
+    },
+    "pdfium": {
+     "judged": true,
+     "known_before": 995
+    },
+    "pdfjs": {
+     "judged": true,
+     "known_before": 239
+    },
+    "pdfkit": {
+     "judged": true,
+     "known_before": 959
+    },
+    "pdfminer": {
+     "judged": true,
+     "known_before": 867
+    },
+    "poppler": {
+     "judged": true,
+     "known_before": 1045
+    }
+   },
+   "segment_order": {
+    "mupdf": 0,
+    "pdfium": 0,
+    "pdfjs": 0,
+    "pdfkit": 0,
+    "pdfminer": 0,
+    "poppler": 0
+   }
+  },
+  {
+   "label": "owner-35",
+   "readers": {
+    "mupdf": {
+     "judged": true,
+     "known_before": 2192
+    },
+    "pdfium": {
+     "judged": true,
+     "known_before": 2174
+    },
+    "pdfjs": {
+     "judged": true,
+     "known_before": 2025
+    },
+    "pdfkit": {
+     "judged": true,
+     "known_before": 2318
+    },
+    "pdfminer": {
+     "judged": true,
+     "known_before": 2158
+    },
+    "poppler": {
+     "judged": true,
+     "known_before": 2182
+    }
+   },
+   "segment_order": {
+    "mupdf": 0,
+    "pdfium": 6,
+    "pdfjs": 0,
+    "pdfkit": 0,
+    "pdfminer": 0,
+    "poppler": 1
+   }
+  },
+  {
+   "label": "owner-36",
+   "readers": {
+    "mupdf": {
+     "judged": true,
+     "known_before": 1977
+    },
+    "pdfium": {
+     "judged": true,
+     "known_before": 1989
+    },
+    "pdfjs": {
+     "judged": true,
+     "known_before": 419
+    },
+    "pdfkit": {
+     "judged": true,
+     "known_before": 1829
+    },
+    "pdfminer": {
+     "judged": true,
+     "known_before": 827
+    },
+    "poppler": {
+     "judged": true,
+     "known_before": 2073
+    }
+   },
+   "segment_order": {
+    "mupdf": 0,
+    "pdfium": 0,
+    "pdfjs": 0,
+    "pdfkit": 0,
+    "pdfminer": 0,
+    "poppler": 1
+   }
+  },
+  {
+   "label": "owner-37",
+   "readers": {
+    "mupdf": {
+     "judged": false,
+     "known_before": 7
+    },
+    "pdfium": {
+     "judged": false,
+     "known_before": 7
+    },
+    "pdfjs": {
+     "judged": false,
+     "known_before": 7
+    },
+    "pdfkit": {
+     "judged": false,
+     "known_before": 7
+    },
+    "pdfminer": {
+     "judged": false,
+     "known_before": 7
+    },
+    "poppler": {
+     "judged": false,
+     "known_before": 7
+    }
+   },
+   "segment_order": {
+    "mupdf": 0,
+    "pdfium": 0,
+    "pdfjs": 2,
+    "pdfkit": 0,
+    "pdfminer": 0,
+    "poppler": 0
+   }
+  },
+  {
+   "label": "owner-38",
+   "readers": {
+    "mupdf": {
+     "judged": false,
+     "known_before": 1
+    },
+    "pdfium": {
+     "judged": false,
+     "known_before": 1
+    },
+    "pdfjs": {
+     "judged": false,
+     "known_before": 1
+    },
+    "pdfkit": {
+     "judged": false,
+     "known_before": 3
+    },
+    "pdfminer": {
+     "judged": false,
+     "known_before": 1
+    },
+    "poppler": {
+     "judged": false,
+     "known_before": 1
+    }
+   },
+   "segment_order": {
+    "mupdf": 0,
+    "pdfium": 0,
+    "pdfjs": 0,
+    "pdfkit": 0,
+    "pdfminer": 0,
+    "poppler": 0
+   }
+  },
+  {
+   "label": "owner-39",
+   "readers": {
+    "mupdf": {
+     "judged": true,
+     "known_before": 1905
+    },
+    "pdfium": {
+     "judged": true,
+     "known_before": 1912
+    },
+    "pdfjs": {
+     "judged": true,
+     "known_before": 1895
+    },
+    "pdfkit": {
+     "judged": true,
+     "known_before": 1903
+    },
+    "pdfminer": {
+     "judged": true,
+     "known_before": 1719
+    },
+    "poppler": {
+     "judged": true,
+     "known_before": 1898
+    }
+   },
+   "segment_order": {
+    "mupdf": 4,
+    "pdfium": 4,
+    "pdfjs": 0,
+    "pdfkit": 0,
+    "pdfminer": 0,
+    "poppler": 0
+   }
+  },
+  {
+   "label": "owner-40",
+   "readers": {
+    "mupdf": {
+     "judged": true,
+     "known_before": 732
+    },
+    "pdfium": {
+     "judged": true,
+     "known_before": 678
+    },
+    "pdfjs": {
+     "judged": true,
+     "known_before": 732
+    },
+    "pdfkit": {
+     "judged": true,
+     "known_before": 732
+    },
+    "pdfminer": {
+     "judged": true,
+     "known_before": 695
+    },
+    "poppler": {
+     "judged": true,
+     "known_before": 732
+    }
+   },
+   "segment_order": {
+    "mupdf": 9,
+    "pdfium": 0,
+    "pdfjs": 9,
+    "pdfkit": 0,
+    "pdfminer": 0,
+    "poppler": 0
+   }
+  },
+  {
+   "label": "owner-41",
+   "readers": {
+    "mupdf": {
+     "judged": true,
+     "known_before": 5548
+    },
+    "pdfium": {
+     "judged": true,
+     "known_before": 5543
+    },
+    "pdfjs": {
+     "judged": true,
+     "known_before": 4340
+    },
+    "pdfkit": {
+     "judged": true,
+     "known_before": 5328
+    },
+    "pdfminer": {
+     "judged": true,
+     "known_before": 4876
+    },
+    "poppler": {
+     "judged": true,
+     "known_before": 6040
+    }
+   },
+   "segment_order": {
+    "mupdf": 1,
+    "pdfium": 0,
+    "pdfjs": 55,
+    "pdfkit": 2,
+    "pdfminer": 2,
+    "poppler": 1
+   }
+  },
+  {
+   "label": "owner-42",
+   "readers": {
+    "mupdf": {
+     "judged": true,
+     "known_before": 1777
+    },
+    "pdfium": {
+     "judged": true,
+     "known_before": 1507
+    },
+    "pdfjs": {
+     "judged": true,
+     "known_before": 1775
+    },
+    "pdfkit": {
+     "judged": true,
+     "known_before": 1776
+    },
+    "pdfminer": {
+     "judged": true,
+     "known_before": 1742
+    },
+    "poppler": {
+     "judged": true,
+     "known_before": 1767
+    }
+   },
+   "segment_order": {
+    "mupdf": 2,
+    "pdfium": 6,
+    "pdfjs": 9,
+    "pdfkit": 0,
+    "pdfminer": 0,
+    "poppler": 0
+   }
+  },
+  {
+   "label": "owner-43",
+   "readers": {
+    "mupdf": {
+     "judged": true,
+     "known_before": 2409
+    },
+    "pdfium": {
+     "judged": true,
+     "known_before": 2418
+    },
+    "pdfjs": {
+     "judged": true,
+     "known_before": 2242
+    },
+    "pdfkit": {
+     "judged": true,
+     "known_before": 2380
+    },
+    "pdfminer": {
+     "judged": true,
+     "known_before": 2144
+    },
+    "poppler": {
+     "judged": true,
+     "known_before": 2393
+    }
+   },
+   "segment_order": {
+    "mupdf": 0,
+    "pdfium": 12,
+    "pdfjs": 0,
+    "pdfkit": 1,
+    "pdfminer": 0,
+    "poppler": 0
+   }
+  },
+  {
+   "label": "owner-44",
+   "readers": {
+    "mupdf": {
+     "judged": true,
+     "known_before": 1642
+    },
+    "pdfium": {
+     "judged": true,
+     "known_before": 1661
+    },
+    "pdfjs": {
+     "judged": true,
+     "known_before": 1644
+    },
+    "pdfkit": {
+     "judged": true,
+     "known_before": 1837
+    },
+    "pdfminer": {
+     "judged": true,
+     "known_before": 1643
+    },
+    "poppler": {
+     "judged": true,
+     "known_before": 1665
+    }
+   },
+   "segment_order": {
+    "mupdf": 0,
+    "pdfium": 1,
+    "pdfjs": 1,
+    "pdfkit": 0,
+    "pdfminer": 0,
+    "poppler": 0
+   }
+  },
+  {
+   "label": "owner-45",
+   "readers": {
+    "mupdf": {
+     "judged": true,
+     "known_before": 3036
+    },
+    "pdfium": {
+     "judged": true,
+     "known_before": 3035
+    },
+    "pdfjs": {
+     "judged": true,
+     "known_before": 2893
+    },
+    "pdfkit": {
+     "judged": true,
+     "known_before": 2986
+    },
+    "pdfminer": {
+     "judged": true,
+     "known_before": 2741
+    },
+    "poppler": {
+     "judged": true,
+     "known_before": 3020
+    }
+   },
+   "segment_order": {
+    "mupdf": 0,
+    "pdfium": 10,
+    "pdfjs": 0,
+    "pdfkit": 0,
+    "pdfminer": 0,
+    "poppler": 0
+   }
+  },
+  {
+   "label": "owner-46",
+   "readers": {
+    "mupdf": {
+     "judged": true,
+     "known_before": 1687
+    },
+    "pdfium": {
+     "judged": true,
+     "known_before": 1696
+    },
+    "pdfjs": {
+     "judged": true,
+     "known_before": 534
+    },
+    "pdfkit": {
+     "judged": true,
+     "known_before": 1782
+    },
+    "pdfminer": {
+     "judged": true,
+     "known_before": 1685
+    },
+    "poppler": {
+     "judged": true,
+     "known_before": 1695
+    }
+   },
+   "segment_order": {
+    "mupdf": 0,
+    "pdfium": 0,
+    "pdfjs": 0,
+    "pdfkit": 0,
+    "pdfminer": 0,
+    "poppler": 0
+   }
+  },
+  {
+   "label": "owner-47",
+   "readers": {
+    "mupdf": {
+     "judged": true,
+     "known_before": 167
+    },
+    "pdfium": {
+     "judged": true,
+     "known_before": 145
+    },
+    "pdfjs": {
+     "judged": true,
+     "known_before": 167
+    },
+    "pdfkit": {
+     "judged": true,
+     "known_before": 166
+    },
+    "pdfminer": {
+     "judged": true,
+     "known_before": 153
+    },
+    "poppler": {
+     "judged": true,
+     "known_before": 159
+    }
+   },
+   "segment_order": {
+    "mupdf": 1,
+    "pdfium": 0,
+    "pdfjs": 1,
+    "pdfkit": 0,
+    "pdfminer": 0,
+    "poppler": 0
+   }
+  },
+  {
+   "label": "owner-48",
+   "readers": {
+    "mupdf": {
+     "judged": true,
+     "known_before": 708
+    },
+    "pdfium": {
+     "judged": true,
+     "known_before": 679
+    },
+    "pdfjs": {
+     "judged": true,
+     "known_before": 708
+    },
+    "pdfkit": {
+     "judged": true,
+     "known_before": 700
+    },
+    "pdfminer": {
+     "judged": true,
+     "known_before": 670
+    },
+    "poppler": {
+     "judged": true,
+     "known_before": 706
+    }
+   },
+   "segment_order": {
+    "mupdf": 0,
+    "pdfium": 0,
+    "pdfjs": 0,
+    "pdfkit": 0,
+    "pdfminer": 0,
+    "poppler": 0
+   }
+  },
+  {
+   "label": "owner-49",
+   "readers": {
+    "mupdf": {
+     "judged": true,
+     "known_before": 4833
+    },
+    "pdfium": {
+     "judged": true,
+     "known_before": 4813
+    },
+    "pdfjs": {
+     "judged": true,
+     "known_before": 4832
+    },
+    "pdfkit": {
+     "judged": true,
+     "known_before": 4848
+    },
+    "pdfminer": {
+     "judged": true,
+     "known_before": 4315
+    },
+    "poppler": {
+     "judged": true,
+     "known_before": 4810
+    }
+   },
+   "segment_order": {
+    "mupdf": 0,
+    "pdfium": 1,
+    "pdfjs": 2,
+    "pdfkit": 0,
+    "pdfminer": 0,
+    "poppler": 0
+   }
+  },
+  {
+   "label": "owner-50",
+   "readers": {
+    "mupdf": {
+     "judged": true,
+     "known_before": 242
+    },
+    "pdfium": {
+     "judged": true,
+     "known_before": 243
+    },
+    "pdfjs": {
+     "judged": true,
+     "known_before": 240
+    },
+    "pdfkit": {
+     "judged": true,
+     "known_before": 240
+    },
+    "pdfminer": {
+     "judged": true,
+     "known_before": 240
+    },
+    "poppler": {
+     "judged": true,
+     "known_before": 240
+    }
+   },
+   "segment_order": {
+    "mupdf": 1,
+    "pdfium": 0,
+    "pdfjs": 1,
+    "pdfkit": 0,
+    "pdfminer": 0,
+    "poppler": 0
+   }
+  },
+  {
+   "label": "calibration-51",
+   "readers": {
+    "mupdf": {
+     "judged": true,
+     "known_before": 14732
+    },
+    "pdfium": {
+     "judged": true,
+     "known_before": 8250
+    },
+    "pdfjs": {
+     "judged": true,
+     "known_before": 13418
+    },
+    "pdfkit": {
+     "judged": true,
+     "known_before": 17477
+    },
+    "pdfminer": {
+     "judged": true,
+     "known_before": 14789
+    },
+    "poppler": {
+     "judged": true,
+     "known_before": 14840
+    }
+   },
+   "segment_order": {
+    "mupdf": 0,
+    "pdfium": 0,
+    "pdfjs": 0,
+    "pdfkit": 0,
+    "pdfminer": 0,
+    "poppler": 0
+   }
+  },
+  {
+   "label": "owner-52",
+   "readers": {
+    "mupdf": {
+     "judged": true,
+     "known_before": 2241
+    },
+    "pdfium": {
+     "judged": true,
+     "known_before": 2275
+    },
+    "pdfjs": {
+     "judged": true,
+     "known_before": 2237
+    },
+    "pdfkit": {
+     "judged": true,
+     "known_before": 2238
+    },
+    "pdfminer": {
+     "judged": true,
+     "known_before": 2111
+    },
+    "poppler": {
+     "judged": true,
+     "known_before": 2243
+    }
+   },
+   "segment_order": {
+    "mupdf": 0,
+    "pdfium": 0,
+    "pdfjs": 0,
+    "pdfkit": 0,
+    "pdfminer": 0,
+    "poppler": 0
+   }
+  },
+  {
+   "label": "owner-53",
+   "readers": {
+    "mupdf": {
+     "judged": true,
+     "known_before": 1770
+    },
+    "pdfium": {
+     "judged": true,
+     "known_before": 1681
+    },
+    "pdfjs": {
+     "judged": true,
+     "known_before": 294
+    },
+    "pdfkit": {
+     "judged": true,
+     "known_before": 1559
+    },
+    "pdfminer": {
+     "judged": true,
+     "known_before": 431
+    },
+    "poppler": {
+     "judged": true,
+     "known_before": 1785
+    }
+   },
+   "segment_order": {
+    "mupdf": 0,
+    "pdfium": 0,
+    "pdfjs": 0,
+    "pdfkit": 0,
+    "pdfminer": 0,
+    "poppler": 0
+   }
+  },
+  {
+   "label": "owner-54",
+   "readers": {
+    "mupdf": {
+     "judged": true,
+     "known_before": 795
+    },
+    "pdfium": {
+     "judged": true,
+     "known_before": 727
+    },
+    "pdfjs": {
+     "judged": true,
+     "known_before": 152
+    },
+    "pdfkit": {
+     "judged": true,
+     "known_before": 688
+    },
+    "pdfminer": {
+     "judged": true,
+     "known_before": 209
+    },
+    "poppler": {
+     "judged": true,
+     "known_before": 754
+    }
+   },
+   "segment_order": {
+    "mupdf": 0,
+    "pdfium": 0,
+    "pdfjs": 0,
+    "pdfkit": 0,
+    "pdfminer": 0,
+    "poppler": 0
+   }
+  },
+  {
+   "label": "calibration-55",
+   "readers": {
+    "mupdf": {
+     "judged": true,
+     "known_before": 329
+    },
+    "pdfium": {
+     "judged": true,
+     "known_before": 320
+    },
+    "pdfjs": {
+     "judged": true,
+     "known_before": 263
+    },
+    "pdfkit": {
+     "judged": true,
+     "known_before": 345
+    },
+    "pdfminer": {
+     "judged": true,
+     "known_before": 314
+    },
+    "poppler": {
+     "judged": true,
+     "known_before": 335
+    }
+   },
+   "segment_order": {
+    "mupdf": 0,
+    "pdfium": 2,
+    "pdfjs": 1,
+    "pdfkit": 0,
+    "pdfminer": 0,
+    "poppler": 0
+   }
+  }
+ ],
+ "generated_at": "2026-11-29T19:46:39Z",
+ "source": "../../../../tmp/pr7-before/lexical-before-after.json",
+ "source_head": "39233c7c933b84a97cc33f6009184adb33c53c39",
+ "source_threshold": 0.67,
+ "why": "the `before` side of PR-7, measured in an origin/main worktree by the same script; only the two columns pr7_verify compares are kept here so a clone can re-run the conditions without the private corpus"
+}

@@ -74,11 +74,14 @@ measured = json.load(open(MEASUREMENTS, encoding="utf-8")) if os.path.exists(MEA
 # The snapshot may be declared superseded — the same escape the loop below has always honoured, applied to the
 # named file too: otherwise the ONE snapshot this check names could never be retired, and a rule change would
 # have to edit a historical artifact to pass. An unmarked stale snapshot still fails (both here and below).
-superseded = bool(measured and measured.get("superseded_by"))
+# A pointer, not a string: the file it names must exist in this tree. A dangling pointer is exactly the way a
+# staleness guard gets silenced without a superseding measurement, so it fails here.
+superseded_by = (measured or {}).get("superseded_by") or ""
+superseded = bool(superseded_by) and os.path.exists(os.path.join(REPO, superseded_by))
 matches = bool(measured) and measured["values"] == th["values"] and measured["observed"] == observed
 check("committed-measurement-matches", superseded or matches,
-      "docs/checker-v0/measurements/pr2/thresholds.json is stale and carries no superseded_by — re-run "
-      "scripts/checker_measure.py or declare what supersedes it")
+      "docs/checker-v0/measurements/pr2/thresholds.json is stale and carries no superseded_by that exists — "
+      "re-run scripts/checker_measure.py or name the file that supersedes it")
 for p in glob.glob(os.path.join(REPO, "docs", "checker-v0", "measurements", "**", "thresholds.json"),
                    recursive=True):
     d = json.load(open(p, encoding="utf-8"))

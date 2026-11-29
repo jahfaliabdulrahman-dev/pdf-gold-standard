@@ -25,6 +25,8 @@ import hashlib
 import json
 import os
 import sys
+import shlex
+import subprocess
 import time
 
 REPO = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
@@ -118,6 +120,7 @@ def measure(path: str, vocab: frozenset[str], min_runs: int, shapes: bool = Fals
         texts[name] = text
         runs = lexical.words(text)
         known_b = known_a = clitic = back_b = back_a = overlap = restored = stemmed_hit = 0
+        fallback = 0
         local_shapes: dict[str, int] = {}
         for w in runs:
             key = lexical.normalize(w)
@@ -132,6 +135,11 @@ def measure(path: str, vocab: frozenset[str], min_runs: int, shapes: bool = Fals
                 overlap += 1
             if restore:
                 restored += (found_a or _restored(key, vocab) or _restored(key[::-1], vocab))
+            # the docstring's claim, counted: a run reachable ONLY through a prefix shorter than a longer one
+            if not found_b:
+                cuts = lexical.prefix_cuts(key) if key not in vocab and key[::-1] not in vocab else []
+                first = next((i for i, stem in enumerate(cuts) if stem in vocab), None)
+                fallback += first is not None and first > 0
             if snowball is not None:
                 stem, stemmed = snowball
                 stemmed_hit += (key in vocab or key[::-1] in vocab
@@ -153,6 +161,7 @@ def measure(path: str, vocab: frozenset[str], min_runs: int, shapes: bool = Fals
             per_reader[name]["ratio_restored"] = round(restored / n, 4) if n else 0.0
         if snowball is not None:
             per_reader[name]["ratio_snowball"] = round(stemmed_hit / n, 4) if n else 0.0
+        per_reader[name]["fallback_prefix_runs"] = fallback
     seg = segment_order.findings(texts, vocab)
     out = {"readers": per_reader, "segment_order": {n: len(seg.get(n, [])) for n in per_reader},
            "judged_readers": [n for n, r in per_reader.items() if r["judged"]]}
@@ -240,6 +249,46 @@ def _snowball_summary(rows: list[dict], threshold_before: float, threshold_after
     return out
 
 
+def _tree_state(out_path: str | None) -> dict:
+    """Was the tree clean apart from the artifact being written? A number that claims a head must say so."""
+    lines = subprocess.run(["git", "-C", REPO, "status", "--porcelain"],
+                           capture_output=True, text=True).stdout.splitlines()
+    out_rel = os.path.relpath(os.path.abspath(out_path), REPO) if out_path else None
+    others = sorted(line.split()[-1] for line in lines
+                    if not (out_rel and out_rel in line))
+    return {"dirty": bool(others), "paths": others}
+
+
+def timing(vocab: frozenset[str], reps: int = 5) -> dict:
+    """What the rule costs, measured: milliseconds per 1000 runs, before vs after, on real text.
+
+    The added work is two `via_clitic` traversals for every run that is not exact and not reversed. PR-5b timed
+    the reader matrix; this is the one number that changed inside the checker.
+    """
+    import statistics
+    ok, _missing = available()
+    name = "mupdf" if "mupdf" in ok else sorted(ok)[0]
+    text = text_many(name, [os.path.join(REPO, "guide-v2-ar.pdf")])[0] or ""
+    runs = [lexical.normalize(w) for w in lexical.words(text)]
+    if not runs:
+        return {"measured": False, "why": "no runs on guide-v2-ar.pdf"}
+    before, after = [], []
+    for _ in range(reps):
+        t0 = time.perf_counter()
+        for key in runs:
+            before_rule(key, vocab)
+        before.append((time.perf_counter() - t0) * 1000.0)
+        t0 = time.perf_counter()
+        for key in runs:
+            AFTER(key, vocab)
+        after.append((time.perf_counter() - t0) * 1000.0)
+    per1000 = lambda ms: round(ms / len(runs) * 1000.0, 3)  # noqa: E731 - one line, named at the call
+    return {"measured": True, "reader": name, "runs": len(runs), "reps": reps,
+            "before_ms_per_1000": per1000(statistics.median(before)),
+            "after_ms_per_1000": per1000(statistics.median(after)),
+            "note": "single reader text, in-process, no extraction; the added cost is the clitic route only"}
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--owner-dir", default=os.path.expanduser(
@@ -252,10 +301,36 @@ def main() -> int:
     ap.add_argument("--threshold-before", type=float, default=None,
                     help="the threshold origin/main ships (default: read from git show origin/main:…)")
     ap.add_argument("--skip-owner", action="store_true")
+    ap.add_argument("--extract-before", default=None, metavar="ARTIFACT",
+                    help="read a before-artifact produced in the origin/main worktree and write the compact "
+                         "column (known_before + segment_order per file and reader) that pr7_verify compares")
     ap.add_argument("--snowball", action="store_true",
                     help="also measure the vendor alternative (Snowball) on the same runs — needs "
                          "`snowballstemmer` installed; recorded under `snowball_fair`")
     a = ap.parse_args()
+
+    if a.extract_before:
+        src = json.load(open(a.extract_before, encoding="utf-8"))
+        files = [{"label": row["label"],
+                  "readers": {n: {"known_before": v["known_before"], "judged": v["judged"]}
+                              for n, v in row["readers"].items()},
+                  "segment_order": row.get("segment_order") or {}}
+                 for row in src["files"]]
+        out = {"generated_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+               "source": os.path.relpath(os.path.abspath(a.extract_before), REPO),
+               "source_head": src.get("head"), "source_threshold": src.get("threshold_before"),
+               "why": "the `before` side of PR-7, measured in an origin/main worktree by the same script; only "
+                      "the two columns pr7_verify compares are kept here so a clone can re-run the conditions "
+                      "without the private corpus",
+               "command": shlex.join(["python3", os.path.relpath(os.path.abspath(__file__), REPO)]
+                                     + sys.argv[1:]),
+               "files": files}
+        text = json.dumps(out, ensure_ascii=False, indent=1, sort_keys=True) + "\n"
+        if a.out:
+            os.makedirs(os.path.dirname(os.path.abspath(a.out)), exist_ok=True)
+            open(a.out, "w", encoding="utf-8").write(text)
+            print(f"written: {a.out} ({len(files)} files)")
+        return 0
 
     values = thresholds()
     min_runs = int(values["lexical_min_runs"]["value"])
@@ -263,7 +338,6 @@ def main() -> int:
     if a.threshold_before is not None:
         threshold_before = a.threshold_before
     else:
-        import subprocess
         raw = subprocess.run(["git", "-C", REPO, "show", "origin/main:arabic_pdf_check/thresholds.json"],
                              capture_output=True, text=True, check=True).stdout
         threshold_before = float(json.loads(raw)["values"]["lexical_validity"]["value"])
@@ -352,12 +426,15 @@ def main() -> int:
         "note": "counts only: no text, no file names. before = the rule origin/main ships (exact, then the "
                 "reversed key); after = lexical.is_known with the declared clitic rule. Both columns come from "
                 "the SAME reading of the same file in this one run.",
-        "command": "python3 scripts/pr7_measure.py --out docs/checker-v0/measurements/pr7/lexical-before-after.json",
+        "command": shlex.join(["python3", os.path.relpath(os.path.abspath(__file__), REPO)] + sys.argv[1:]),
+        "thresholds_sha256": hashlib.sha256(
+            open(os.path.join(REPO, "arabic_pdf_check", "thresholds.json"), "rb").read()).hexdigest(),
+        "tree_dirty": _tree_state(a.out)["dirty"], "tree_dirty_paths": _tree_state(a.out)["paths"],
         "threshold_before": threshold_before, "threshold_after": threshold_after,
         "clean_min_before": round(clean_min_b, 4), "clean_min_after": round(clean_min_a, 4),
         "derivation": "derive_lexical_threshold(clean_min) = round(clean_min - 0.20, 2)",
         "files": rows, "separation": separation, "calibration": calibration,
-        "overlap": overlap, "article_restoration": restoration,
+        "overlap": overlap, "article_restoration": restoration, "timing": timing(vocab),
     }
     if a.snowball:
         payload["snowball_fair"] = _snowball_summary(rows, threshold_before, threshold_after)
