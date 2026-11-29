@@ -316,6 +316,9 @@ def main() -> int:
     ap.add_argument("--owner-tmp", default=None, metavar="DIR",
                     help="level table for a small owner directory (labels owner-NN, numbers only) — the evidence "
                          "condition و asks for on the directory it names")
+    ap.add_argument("--merge-owner-tmp", nargs=2, default=None, metavar=("BEFORE", "AFTER"),
+                    help="merge two --owner-tmp runs (the origin/main worktree and this tree) into one table with "
+                         "the before and after level of every file")
     ap.add_argument("--extract-before", default=None, metavar="ARTIFACT",
                     help="read a before-artifact produced in the origin/main worktree and write the compact "
                          "column (known_before + segment_order per file and reader) that pr7_verify compares")
@@ -324,6 +327,31 @@ def main() -> int:
                     help="also measure the vendor alternative (Snowball) on the same runs — needs "
                          "`snowballstemmer` installed; recorded under `snowball_fair`")
     a = ap.parse_args()
+
+    if a.merge_owner_tmp:
+        before_doc, after_doc = (json.load(open(path, encoding="utf-8")) for path in a.merge_owner_tmp)
+        files, moved = {}, []
+        for label, row in sorted(after_doc["files"].items()):
+            old = before_doc["files"].get(label) or {}
+            files[label] = {"before": {k: old.get(k) for k in ("file_level", "overall_level", "signals")},
+                            "after": {k: row.get(k) for k in ("file_level", "overall_level", "signals")},
+                            "reader_levels": row.get("reader_levels")}
+            if old.get("file_level") != row.get("file_level") or old.get("signals") != row.get("signals"):
+                moved.append(label)
+        payload = {"generated_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+                   "command": shlex.join(["python3", os.path.relpath(os.path.abspath(__file__), REPO)]
+                                         + sys.argv[1:]),
+                   "why": "condition و on the directory the assignment names: the same 14 files read in an "
+                          "origin/main worktree (before) and here (after). Labels positional (owner-NN), levels "
+                          "and signals only — no file names, no text.",
+                   "manifests": {"before": before_doc.get("manifest"), "after": after_doc.get("manifest")},
+                   "files_moved": moved, "files": files}
+        out = json.dumps(payload, ensure_ascii=False, indent=1, sort_keys=True) + "\n"
+        if a.out:
+            os.makedirs(os.path.dirname(os.path.abspath(a.out)), exist_ok=True)
+            open(a.out, "w", encoding="utf-8").write(out)
+            print(f"written: {a.out} ({len(files)} files, {len(moved)} moved)")
+        return 0
 
     if a.owner_tmp:
         manifest = json.load(open(os.path.join(REPO, "arabic_pdf_check", "thresholds.json"), encoding="utf-8"))
@@ -343,6 +371,7 @@ def main() -> int:
         payload = {"generated_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
                    "command": shlex.join(["python3", os.path.relpath(os.path.abspath(__file__), REPO)]
                                          + sys.argv[1:]),
+                   "manifest": {"lexical_validity": manifest["values"]["lexical_validity"]["value"]},
                    "why": "condition و on the directory the assignment names; labels are positional "
                           "(owner-NN), numbers only, no file names and no text",
                    "files": rows}

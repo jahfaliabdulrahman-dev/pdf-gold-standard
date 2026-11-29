@@ -98,8 +98,10 @@
   pdfjs `medium`) — لم تتغيّر لا هي ولا إشاراتها.
 - **رقم `owner-06` في هذا المجلد ليس ملف Pages**، فترقيم التكليف لا يطابق أيًّا من الدليلين الحاضرين — §١٢.
 
-الأثر الملتزَم للـ١٤ ملفًا: **`owner-tmp-levels.json`** (مفاتيح `owner-NN` بحسب الترتيب، `file_level` و`overall_level`
-و`reader_levels` لكل ملف، وأمر توليده في الملف نفسه) — حتى تُقرأ الشهادة من المستودع لا من وصفها.
+الأثر الملتزَم للـ١٤ ملفًا: **`owner-tmp-levels.json`** — قراءة الشجرة القديمة (`origin/main`, عتبة 0.67) وقراءة هذه
+الشجرة (0.73) لنفس الملفات، ولكل ملف `before` و`after` (`file_level`, `overall_level`, `signals`) و`reader_levels`،
+وحقل `files_moved` **فارغ**. مفاتيح `owner-NN` بحسب الترتيب، وأمر التوليد (ثلاثة أوامر: قبل، بعد، دمج) في الملف
+نفسه — حتى تُقرأ الشهادة من المستودع لا من وصفها.
 
 **ب) مجموعة الـ٥٥ ملفًا (مجموعة PR-6 نفسها، `owner-tmp` ≠ `PDF_for_PDF`): ملف واحد يرتفع — الشرط و يفشل.**
 
@@ -164,7 +166,7 @@
 | زمن `is_known` لكل 1000 مقطع (قبل القاعدة) | 0.047 ms |
 | زمن `is_known` لكل 1000 مقطع (بعد القاعدة) | **0.396 ms** |
 | مقاطع في المستند المرجعي (mupdf) | 615 |
-| مقاطع لزمها **سابقة أقصر** من أطول سابقة مطابقة | **5** في `doc:guide` و**5** في `doc:najd` (كل واحد يراها خمسة من ستة قرّاء) · صفر في `doc:report` و`doc:print` |
+| مقاطع لزمها **سابقة أقصر** من أطول سابقة مطابقة | **مقطع واحد** في `doc:guide` ومقطع واحد في `doc:najd` (يراه في كل منهما خمسة من ستة قرّاء: 1 لكل قارئ · 0 عند pdfminer) · صفر في `doc:report` و`doc:print` |
 
 الزمن مقيس داخل العملية على نصّ قارئ واحد، خمس تكرارات، الوسيط — لا يشمل استخراج النصّ من الملف (وهو المهيمن
 بأضعاف). التكلفة المضافة 0.34 ms لكل 1000 كلمة: غير مرئية أمام زمن القارئ، ومسجّلة لئلا تُدَّعى.
@@ -225,7 +227,11 @@ python3 scripts/pr7_measure.py --extract-before /tmp/pr7-before/lexical-before-a
 # 5) لقطة العتبة المشحونة (تبقى «حية» في test_thresholds بعد تقاعد pr2) + جدول owner-tmp
 python3 scripts/checker_measure.py --owner-dir "$OWNER_CORPUS_DIR" --clean-dir "$CASES_DIR" --write \
   --out docs/checker-v0/measurements/pr7
-python3 scripts/pr7_measure.py --owner-tmp <المجلد> --out docs/checker-v0/measurements/pr7/owner-tmp-levels.json
+#    (في شجرة «قبل» أولًا ثم هنا، ثم الدمج — هو ما ينتج before/after في الملف الملتزَم)
+(cd ~/Projects/.pr7-before && python3 scripts/pr7_measure.py --owner-tmp <المجلد> --out /tmp/owner-before.json)
+python3 scripts/pr7_measure.py --owner-tmp <المجلد> --out /tmp/owner-after.json
+python3 scripts/pr7_measure.py --merge-owner-tmp /tmp/owner-before.json /tmp/owner-after.json \
+  --out docs/checker-v0/measurements/pr7/owner-tmp-levels.json
 
 # 6) الشروط
 python3 scripts/pr7_verify.py

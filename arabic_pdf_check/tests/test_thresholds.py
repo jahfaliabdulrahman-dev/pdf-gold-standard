@@ -88,11 +88,39 @@ check("committed-measurement-matches", superseded or matches,
 # least one live record, and that record must be the newest word on the subject.
 snapshots = sorted(glob.glob(os.path.join(REPO, "docs", "checker-v0", "measurements", "**", "thresholds.json"),
                              recursive=True))
-live = [p for p in snapshots
-        if not json.load(open(p, encoding="utf-8")).get("superseded_by")]
+
+
+def _ends_at_the_shipped_values(path: str, seen: set[str] | None = None) -> bool:
+    """Follow superseded_by to the end of the chain; the last snapshot must match what ships.
+
+    A pointer that resolves is not enough: it can point at another retired snapshot, or at a file whose values
+    are three keys out of date. Only the chain's TERMINUS decides whether the manifest is backed.
+    """
+    seen = seen or set()
+    if path in seen:
+        return False
+    seen.add(path)
+    try:
+        d = json.load(open(path, encoding="utf-8"))
+    except (OSError, ValueError):
+        return False          # prose is not a pointer: a chain that ends in a README backs nothing
+    if "values" not in d:
+        return False
+    nxt = d.get("superseded_by")
+    if not nxt:
+        return d["values"] == th["values"]
+    return _ends_at_the_shipped_values(os.path.join(REPO, nxt), seen)
+
+
+live = [p for p in snapshots if not json.load(open(p, encoding="utf-8")).get("superseded_by")]
 check("the shipped values are still backed by a live snapshot", bool(live),
       "every committed snapshot is marked superseded_by — nothing then compares the manifest to a measurement, "
       "so a hand-edited thresholds.json would pass")
+for p in snapshots:
+    if json.load(open(p, encoding="utf-8")).get("superseded_by"):
+        check(f"superseded-chain-{os.path.relpath(p, REPO)}", _ends_at_the_shipped_values(p),
+              f"{os.path.relpath(p, REPO)} is retired, and following superseded_by does not end at the shipped "
+              f"values — a pointer to a retired or out-of-date snapshot proves nothing")
 for p in snapshots:
     d = json.load(open(p, encoding="utf-8"))
     if d.get("superseded_by"):
