@@ -9,7 +9,8 @@ Method, deterministic and declared:
   · each reader's text is split into Arabic-letter runs of ≥3 letters (digits and Arabic punctuation are not
     letters, so «٢٠٢٦» is not a word);
   · a run counts as known when it is in the lexicon, or when its reverse is (a visual-order run reads
-    backwards, and that is a different signal's finding — here it is evidence the letters are real);
+    backwards, and that is a different signal's finding — here it is evidence the letters are real), or when
+    clitic stripping reaches a lexicon word (PR-7, below);
   · normalization: arafix's presentation-form fold, then diacritics/tatweel removed and the hamza/alef,
     ya, ta-marbuta and waw/ya-hamza variants folded;
   · the ratio is `known / runs` — never printed as a percentage in a report (the assignment's rule), only
@@ -25,6 +26,41 @@ baseline (`BASELINE_DATA`) so the comparison can be re-run; the decision and the
 This is a LEXICON, not a language model: a correct document full of proper nouns and dialect will score lower,
 which is why the threshold is derived from measured sets and why a failing majority — never one reader — is
 what raises the file.
+
+CLITIC STRIPPING (PR-7) — declared before it was measured, and NOT tuned after:
+
+  An Arabic word token carries up to three proclitics and one pronominal enclitic (CAMeL's `prc2` conjunction +
+  `prc1` preposition + `prc0` article + `enc0`). The lexicon holds free forms, so «وبمدرستهم» is not a
+  dictionary entry even though every one of its parts is real. The rule below is the light-stemming family
+  (Larkey/Lucene, Snowball, BAMA — BAMA's own description is «all possible prefix-stem-suffix segmentations»:
+  stripping GENERATES candidates, and the lexicon is the judge).
+
+  · PROCLITICS — one prefix, generated as `base` and `base + «ال»`, from
+      bases {و, ف, ب, ك, ل} ∪ {وب, ول, وك, فب, فل, فك}.
+    «ال» is written with the lam-elision when the base ends in lam: ل+ال → «لل», ول+ال → «ولل», فل+ال → «فلل».
+    Bare «ال» is NOT a candidate: the lexicon already holds the definite forms.
+  · ENCLITICS — at most ONE, from {ه, ها, هم, هما, هن, ك, كم, كن, نا, ي}.
+  · ACCEPTANCE — the candidate stem is at least `MIN_LETTERS` (3) letters AND present in the lexicon as is.
+    No repeated stripping; no two-letter stem. «The longest possible prefix» means the longest one that yields
+    an acceptable stem: a failed longer prefix does not abandon the word (measured need: 10 runs in two of the
+    four clean documents are reachable only through the shorter prefix).
+  · ATTEMPT ORDER — exact → reversed → prefix only → suffix only → prefix + one suffix, all longest-first, then
+    the same rule on the reversed key (`reversed_clitic`). Order cannot change `known` (acceptance is yes/no);
+    it can change the LABEL, and the label is published, so the overlap is measured and recorded in
+    `docs/checker-v0/measurements/pr7/README.md`.
+  · The rule runs on the key AFTER `normalize`, so «ة» has already become «ه»: a final «ه» is stripped only when
+    what remains is a ≥3-letter lexicon word, the same condition as every other clitic. Consequence, declared:
+    «مدرسه» could reach «مدرس», which is why `exact` is tried before any stripping (measured: the overlap
+    between the two routes is published, not assumed).
+
+  LIMITS, declared and not papered over: no future «س», no interrogative «أ» (it collides with the root hamza),
+  and the enclitic list is the assignment's ten — «ني» and «كما» are absent from it. The rule is one prefix and
+  one suffix by construction, so a word carrying two enclitics stays unknown.
+
+  This rule is hand-built because the assignment declares it verbatim; the vendor alternative (Snowball's Arabic
+  stemmer, kept alongside the reversed route) is MEASURED in `docs/checker-v0/measurements/pr7/README.md` and is
+  a decision for the owner, not a mid-PR swap: measured on the same runs it scores higher on calibration-55 and
+  lower on separation, and the two rules give the same derived threshold.
 """
 from __future__ import annotations
 
@@ -47,6 +83,27 @@ DIACRITICS = re.compile(r"[\u064B-\u065F\u0670\u06D6-\u06ED\u0640]")
 
 VARIANT_FOLDS = (("أ", "ا"), ("إ", "ا"), ("آ", "ا"), ("ٱ", "ا"), ("ى", "ي"), ("ة", "ه"),
                  ("ؤ", "و"), ("ئ", "ي"))
+
+# ---- PR-7: the declared clitic rule ---------------------------------------------------------------
+# The bases are the assignment's two lists; the article is a suffix of the prefix, not a second prefix.
+PREFIX_BASES = ("و", "ف", "ب", "ك", "ل", "وب", "ول", "وك", "فب", "فل", "فك")
+SUFFIXES = ("ه", "ها", "هم", "هما", "هن", "ك", "كم", "كن", "نا", "ي")
+ARTICLE = "ال"
+
+
+def with_article(base: str) -> str:
+    """`base + «ال»` — with the lam-elision when the base ends in lam: ل→لل, ول→ولل, فل→فلل."""
+    return base + "ل" if base.endswith("ل") else base + ARTICLE
+
+
+#: Longest first, then lexicographic — a deterministic order over a generated set. `provenance` in the test
+#: proves this set equals the assignment's literal list in BOTH directions, so generation cannot drift from it.
+PREFIXES: tuple[str, ...] = tuple(sorted({p for base in PREFIX_BASES for p in (base, with_article(base))},
+                                         key=lambda p: (-len(p), p)))
+#: Longest first, the declared tie-break (the assignment fixed the prefix order and left this one open).
+SUFFIX_ORDER: tuple[str, ...] = tuple(sorted(SUFFIXES, key=lambda s: (-len(s), s)))
+
+PATHS = ("exact", "reversed", "clitic", "reversed_clitic")
 
 
 def _fold_letters(word: str) -> str:
@@ -96,8 +153,56 @@ def words(text: str) -> list[str]:
     return [key for _raw, key in tokens(text)]
 
 
+def prefix_cuts(key: str) -> list[str]:
+    """Every declared proclitic the key starts with, longest first, that leaves at least MIN_LETTERS.
+
+    A failed longer prefix does not abandon the word: «the longest POSSIBLE prefix» is the longest one that
+    yields an acceptable stem, and the caller tries each candidate against the lexicon.
+    """
+    return [key[len(p):] for p in PREFIXES if key.startswith(p) and len(key) - len(p) >= MIN_LETTERS]
+
+
+def suffix_cuts(key: str) -> list[str]:
+    """Every declared enclitic the key ends with, longest first, that leaves at least MIN_LETTERS."""
+    return [key[: len(key) - len(s)] for s in SUFFIX_ORDER
+            if key.endswith(s) and len(key) - len(s) >= MIN_LETTERS]
+
+
+def via_clitic(key: str, vocab: frozenset[str]) -> bool:
+    """prefix only, then suffix only, then prefix + one suffix — the declared attempt order, one route."""
+    if any(stem in vocab for stem in prefix_cuts(key)):
+        return True
+    if any(stem in vocab for stem in suffix_cuts(key)):
+        return True
+    return any(stem in vocab for mid in prefix_cuts(key) for stem in suffix_cuts(mid))
+
+
+def is_known(key: str, vocab: frozenset[str]) -> tuple[bool, str]:
+    """(known?, path) — path is `exact` | `reversed` | `clitic` | `reversed_clitic` | `none`.
+
+    `key` is the normalised word. The path is what `validity()` counts, so every published number can be traced
+    to the route that produced it; `none` is returned with False and is never counted.
+    """
+    if key in vocab:
+        return True, "exact"
+    if key[::-1] in vocab:
+        return True, "reversed"
+    if via_clitic(key, vocab):
+        return True, "clitic"
+    if via_clitic(key[::-1], vocab):
+        return True, "reversed_clitic"
+    return False, "none"
+
+
 def validity(text: str, vocab: frozenset[str] | None = None) -> dict:
-    """{'runs', 'known', 'ratio', 'reversed', 'lam_alef'} for one reader's text; ratio is a count, not a claim.
+    """{'runs', 'known', 'ratio', 'reversed', 'known_clitic', 'lam_alef'} for one reader's text.
+
+    `ratio` is a count, not a claim. `known` counts each run once, on the first route that accepts it:
+    known = exact + reversed + clitic + reversed_clitic. `reversed` counts every run known through the
+    reversed key, with or without stripping (the assignment's definition), and `known_clitic` counts every
+    run known through stripping, with or without the reversed key — the two overlap on `reversed_clitic`, and
+    `known` never double-counts. `known_clitic` is a measurement field: it does not enter the client report
+    or its schema.
 
     `vocab` is the measurement's one seam: the checker calls it with the shipped lexicon, and the PR-2
     comparison passes the baseline or the candidate set to the same function — one metric, not two.
@@ -105,15 +210,14 @@ def validity(text: str, vocab: frozenset[str] | None = None) -> dict:
     runs = words(text)
     n_sure, _n_maybe = lam_alef(text or "")
     if not runs:
-        return {"runs": 0, "known": 0, "ratio": 0.0, "reversed": 0, "lam_alef": int(n_sure)}
+        return {"runs": 0, "known": 0, "ratio": 0.0, "reversed": 0, "known_clitic": 0, "lam_alef": int(n_sure)}
     vocab = lexicon() if vocab is None else vocab
-    known = back = 0
+    known = back = clitic = 0
     for w in runs:
-        n = normalize(w)
-        if n in vocab:
+        found, path = is_known(normalize(w), vocab)
+        if found:
             known += 1
-        elif n[::-1] in vocab:
-            known += 1
-            back += 1
+            back += path in ("reversed", "reversed_clitic")
+            clitic += path in ("clitic", "reversed_clitic")
     return {"runs": len(runs), "known": known, "ratio": round(known / len(runs), 4), "reversed": back,
-            "lam_alef": int(n_sure)}
+            "known_clitic": clitic, "lam_alef": int(n_sure)}

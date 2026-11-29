@@ -212,6 +212,8 @@ jobs:
           # refusal with a reason where pikepdf would have silently truncated or invented an entry.
           python3 conformance/tests/test_outline.py
           python3 conformance/tests/test_lexical.py
+          # PR-7: the declared clitic rule, and the generated prefix set proved equal to the literal list
+          python3 conformance/tests/test_lexical_clitics.py
           python3 conformance/tests/test_lcs.py
           python3 conformance/tests/test_parse_tu.py
           python3 conformance/tests/test_pdfium_close.py
@@ -338,6 +340,7 @@ jobs:
         run: |
           python3 conformance/tests/test_hashing.py
           python3 conformance/tests/test_lexical.py
+          python3 conformance/tests/test_lexical_clitics.py
           python3 conformance/tests/test_lcs.py
           python3 conformance/tests/test_parse_tu.py
           python3 conformance/tests/test_pdfium_close.py
