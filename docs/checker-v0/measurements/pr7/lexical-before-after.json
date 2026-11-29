@@ -15966,8 +15966,8 @@
    }
   }
  ],
- "generated_at": "2026-11-29T19:57:33Z",
- "head": "56b62fae4382fd81240b75125ab1d2c7162ce393",
+ "generated_at": "2026-11-29T20:05:54Z",
+ "head": "8df0afe9d451d298b8565c1ed6191aab8a8b94ac",
  "note": "counts only: no text, no file names. before = the rule origin/main ships (exact, then the reversed key); after = lexical.is_known with the declared clitic rule. Both columns come from the SAME reading of the same file in this one run.",
  "overlap": {
   "files_with_overlap": {
@@ -17362,18 +17362,16 @@
  "threshold_before": 0.67,
  "thresholds_sha256": "b310b3d2b000e1ac4261866e391fd6080e0f5b1b42e6e23a4acb7d8f7dcca8c1",
  "timing": {
-  "after_ms_per_1000": 0.386,
-  "before_ms_per_1000": 0.046,
+  "after_ms_per_1000": 0.388,
+  "before_ms_per_1000": 0.045,
   "measured": true,
   "note": "single reader text, in-process, no extraction; the added cost is the clitic route only",
   "reader": "mupdf",
   "reps": 5,
   "runs": 615
  },
- "tree_dirty": true,
- "tree_dirty_paths": [
-  "scripts/pr7_measure.py"
- ],
+ "tree_dirty": false,
+ "tree_dirty_paths": [],
  "tree_untracked": [
   "IDEA.md"
  ]
