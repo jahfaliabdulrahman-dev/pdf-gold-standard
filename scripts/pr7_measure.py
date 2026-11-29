@@ -251,12 +251,15 @@ def _snowball_summary(rows: list[dict], threshold_before: float, threshold_after
 
 def _tree_state(out_path: str | None) -> dict:
     """Was the tree clean apart from the artifact being written? A number that claims a head must say so."""
-    lines = subprocess.run(["git", "-C", REPO, "status", "--porcelain"],
-                           capture_output=True, text=True).stdout.splitlines()
-    out_rel = os.path.relpath(os.path.abspath(out_path), REPO) if out_path else None
-    others = sorted(line.split()[-1] for line in lines
-                    if not (out_rel and out_rel in line))
-    return {"dirty": bool(others), "paths": others}
+    def paths(untracked: str) -> list[str]:
+        lines = subprocess.run(["git", "-C", REPO, "status", "--porcelain", f"--untracked-files={untracked}"],
+                               capture_output=True, text=True).stdout.splitlines()
+        out_rel = os.path.relpath(os.path.abspath(out_path), REPO) if out_path else None
+        return sorted(line.split()[-1] for line in lines if not (out_rel and out_rel in line))
+    tracked = paths("no")          # uncommitted changes to TRACKED files: the thing that moves a number
+    untracked = paths("all")
+    untracked = [p for p in untracked if p not in tracked]
+    return {"dirty": bool(tracked), "paths": tracked, "untracked": untracked}
 
 
 def timing(vocab: frozenset[str], reps: int = 5) -> dict:
@@ -429,7 +432,8 @@ def main() -> int:
         "command": shlex.join(["python3", os.path.relpath(os.path.abspath(__file__), REPO)] + sys.argv[1:]),
         "thresholds_sha256": hashlib.sha256(
             open(os.path.join(REPO, "arabic_pdf_check", "thresholds.json"), "rb").read()).hexdigest(),
-        "tree_dirty": _tree_state(a.out)["dirty"], "tree_dirty_paths": _tree_state(a.out)["paths"],
+        "tree_dirty": (_state := _tree_state(a.out))["dirty"], "tree_dirty_paths": _state["paths"],
+        "tree_untracked": _state["untracked"],
         "threshold_before": threshold_before, "threshold_after": threshold_after,
         "clean_min_before": round(clean_min_b, 4), "clean_min_after": round(clean_min_a, 4),
         "derivation": "derive_lexical_threshold(clean_min) = round(clean_min - 0.20, 2)",
