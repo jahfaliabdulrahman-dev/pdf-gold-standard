@@ -46,8 +46,16 @@ check("no-write-during-check", not WRITES, str(WRITES[:4]))
 check("no-path-in-report", PDF not in blob and os.path.basename(PDF) not in blob, "the report names the file")
 check("report-keys-exact", set(report) == {"schema_version", "mode", "file", "tool", "readers",
                                            "missing_readers", "missing_reasons", "failed_readers", "majority", "fonts",
-                                           "signals", "risk", "known_limits", "not_judged"},
+                                           "copy_order", "signals", "risk", "known_limits", "not_judged"},
       str(sorted(report)))
+# `copy_order` (PR-6) is per-reader DATA: reader names, an order class, a score and a missing-reader CLASS. It must
+# carry no document text and no reason string (a reason can hold a local path) — only what the schema names.
+_order_blob = json.dumps(report["copy_order"], ensure_ascii=False)
+check("copy-order-carries-no-text",
+      not blind.ARABIC.search(_order_blob)
+      and all(set(r) <= {"reader", "order", "score", "confidence"} for r in report["copy_order"]["rows"])
+      and all("/" not in str(v) and "\\" not in str(v) for v in report["copy_order"]["missing"].values()),
+      _order_blob[:200])
 check("file-block-is-hash-only", set(report["file"]) == {"sha256", "bytes", "pages"}, str(report["file"]))
 
 examples = [e for r in report["readers"].values() for e in r["examples"]]
