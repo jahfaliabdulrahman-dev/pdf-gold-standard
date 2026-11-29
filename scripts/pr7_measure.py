@@ -1,0 +1,383 @@
+#!/usr/bin/env python3
+"""PR-7 measurement: `lexical-validity` before and after clitic stripping, on one pass over every file.
+
+One pass, two definitions measured on the SAME reading of the SAME file:
+  · before — `exact` then `reversed` only (the rule `origin/main` ships);
+  · after  — `lexical.is_known` (the declared clitic rule).
+
+Why both in one run: comparing a fresh artifact against a committed one mixes the environment's change with
+the rule's change. Here the two columns differ by nothing but the rule.
+
+What it writes (no text, no file names — `owner-NN` / `calibration-NN` only):
+  · per file and reader: runs, known before/after, known_clitic, ratio before/after, reversed before/after,
+    and the overlap (runs both the forward and the reversed clitic route accept);
+  · the planted letter-swap, per reader, both sides — the separation the threshold must keep;
+  · calibration-55 per reader against both thresholds and both juries;
+  · calibration-55's still-unknown runs by SHAPE (counts only: clitic-shaped with a stem absent from the
+    lexicon, reversed-and-unknown, neither);
+  · the per-file `segment-order` counts (a signal that must not move, condition ز).
+
+Owner text never leaves the process: every path is read once and only counts are stored.
+"""
+import argparse
+import glob
+import hashlib
+import json
+import os
+import sys
+import time
+
+REPO = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+sys.path.insert(0, REPO)
+sys.path.insert(0, os.path.join(REPO, "scripts"))
+
+from conformance.checks import lexical, segment_order          # noqa: E402
+from conformance.readers import available, text_many           # noqa: E402
+from conformance.corpus import cases as corpus_cases           # noqa: E402
+import checker_fixtures                                        # noqa: E402
+
+DOCS = {"guide": "guide-v2-ar.pdf", "report": "report.pdf", "najd": "najd.pdf", "print": "report-print.pdf"}
+ZATCA_GLOB = os.path.expanduser("~/.cache/zatca-sdk/**/Data/Samples/PDF-A3/*.pdf")
+JURIES = {"mac6": ("pdfium", "pdfkit", "mupdf", "poppler", "pdfminer", "pdfjs"),
+          "linux4": ("pdfium", "poppler", "pdfminer", "pdfjs"),
+          "mac5": ("pdfium", "pdfkit", "mupdf", "poppler", "pdfminer"),
+          "linux5": ("pdfium", "mupdf", "poppler", "pdfminer")}
+MIN_RUNS = 20           # read from the manifest at run time; this is the fallback for a document-less run
+
+
+def before_rule(key: str, vocab: frozenset[str]) -> tuple[bool, str]:
+    """The rule `origin/main` ships: exact, then the reversed key. No stripping."""
+    if key in vocab:
+        return True, "exact"
+    if key[::-1] in vocab:
+        return True, "reversed"
+    return False, "none"
+
+
+# The same script is run in the `origin/main` worktree to produce the "before" column and the segment-order
+# counts from a tree that has no clitic rule at all. There `is_known` does not exist, and the honest reading of
+# that tree is `before_rule` — which is what makes the two runs comparable instead of two different scripts.
+AFTER = getattr(lexical, "is_known", before_rule)
+VIA = getattr(lexical, "via_clitic", lambda key, vocab: False)
+
+
+def thresholds() -> dict:
+    with open(os.path.join(REPO, "arabic_pdf_check", "thresholds.json"), encoding="utf-8") as fh:
+        return json.load(fh)["values"]
+
+
+def _shape(key: str) -> str:
+    """Which declared route the word LOOKS like it needs — a shape, not a claim about the word."""
+    cuts = getattr(lexical, "prefix_cuts", None)
+    sufs = getattr(lexical, "suffix_cuts", None)
+    if cuts is None or sufs is None:
+        return "neither"
+    if cuts(key) or sufs(key):
+        return "clitic-shaped"
+    if cuts(key[::-1]) or sufs(key[::-1]):
+        return "reversed-clitic-shaped"
+    return "neither"
+
+
+def _restored(key: str, vocab: frozenset[str]) -> bool:
+    """Counterfactual, measurement only: also accept «ال» + stem when the stripped prefix carried the article.
+
+    Not shipped: the rule always strips the article and never restores it, and the lexicon holds both the bare
+    and the definite form in most cases. The number this produces is recorded so the decision to leave it out is
+    evidenced (docs/checker-v0/measurements/pr7/README.md).
+    """
+    def ok(rest: str) -> bool:
+        return rest in vocab or (ARTICLE + rest) in vocab
+
+    for p in getattr(lexical, "PREFIXES", ()):
+        if key.startswith(p) and len(key) - len(p) >= lexical.MIN_LETTERS and ok(key[len(p):]):
+            return True
+    for s in getattr(lexical, "SUFFIX_ORDER", ()):
+        if key.endswith(s) and len(key) - len(s) >= lexical.MIN_LETTERS and ok(key[: len(key) - len(s)]):
+            return True
+    for p in getattr(lexical, "PREFIXES", ()):
+        if not (key.startswith(p) and len(key) - len(p) >= lexical.MIN_LETTERS):
+            continue
+        mid = key[len(p):]
+        for s in getattr(lexical, "SUFFIX_ORDER", ()):
+            if mid.endswith(s) and len(mid) - len(s) >= lexical.MIN_LETTERS and ok(mid[: len(mid) - len(s)]):
+                return True
+    return False
+
+
+ARTICLE = "ال"
+
+
+def measure(path: str, vocab: frozenset[str], min_runs: int, shapes: bool = False,
+            restore: bool = False, snowball=None) -> dict:
+    ok, _missing = available()
+    per_reader, texts = {}, {}
+    shape_counts: dict[str, int] = {}
+    for name in ok:
+        text = text_many(name, [path])[0] or ""
+        texts[name] = text
+        runs = lexical.words(text)
+        known_b = known_a = clitic = back_b = back_a = overlap = restored = stemmed_hit = 0
+        local_shapes: dict[str, int] = {}
+        for w in runs:
+            key = lexical.normalize(w)
+            found_b, path_b = before_rule(key, vocab)
+            found_a, path_a = AFTER(key, vocab)
+            known_b += found_b
+            known_a += found_a
+            back_b += found_b and path_b == "reversed"
+            back_a += path_a in ("reversed", "reversed_clitic")
+            clitic += path_a in ("clitic", "reversed_clitic")
+            if not found_b and VIA(key, vocab) and VIA(key[::-1], vocab):
+                overlap += 1
+            if restore:
+                restored += (found_a or _restored(key, vocab) or _restored(key[::-1], vocab))
+            if snowball is not None:
+                stem, stemmed = snowball
+                stemmed_hit += (key in vocab or key[::-1] in vocab
+                                or stem(key) in stemmed or stem(key[::-1]) in stemmed)
+            if shapes and not found_a:
+                shape = _shape(key)
+                local_shapes[shape] = local_shapes.get(shape, 0) + 1
+        if shapes:
+            for shape, count in local_shapes.items():
+                shape_counts[shape] = shape_counts.get(shape, 0) + count
+        n = len(runs)
+        per_reader[name] = {"runs": n, "known_before": known_b, "known_after": known_a,
+                            "known_clitic": clitic, "reversed_before": back_b, "reversed_after": back_a,
+                            "ratio_before": round(known_b / n, 4) if n else 0.0,
+                            "ratio_after": round(known_a / n, 4) if n else 0.0,
+                            "overlap": overlap, "judged": n >= min_runs}
+        if restore:
+            per_reader[name]["known_restored"] = restored
+            per_reader[name]["ratio_restored"] = round(restored / n, 4) if n else 0.0
+        if snowball is not None:
+            per_reader[name]["ratio_snowball"] = round(stemmed_hit / n, 4) if n else 0.0
+    seg = segment_order.findings(texts, vocab)
+    out = {"readers": per_reader, "segment_order": {n: len(seg.get(n, [])) for n in per_reader},
+           "judged_readers": [n for n, r in per_reader.items() if r["judged"]]}
+    if shapes:
+        out["unknown_shapes"] = shape_counts
+    return out
+
+
+def population(owner_dir: str | None, cases_dir: str, docs_dir: str | None = None) -> list[tuple[str, str, str]]:
+    """(group, label, path) — labels are the only identity that leaves this function."""
+    out = []
+    docs_root = docs_dir or REPO
+    for label, rel in DOCS.items():
+        path = os.path.join(docs_root, rel)
+        if os.path.exists(path):
+            out.append(("clean", f"doc:{label}", path))
+    for case in corpus_cases.load_all():
+        path = os.path.join(cases_dir, f"{case['id']}.pdf")
+        if os.path.exists(path):
+            out.append(("clean", f"case:{case['id']}", path))
+    built = checker_fixtures.build_all()
+    for name, path in built["planted"].items():
+        out.append(("planted", name, path))
+    foreign = os.environ.get("FOREIGN_DIR")
+    if foreign and os.path.isdir(foreign):
+        for path in sorted(glob.glob(os.path.join(foreign, "*.pdf"))):
+            out.append(("foreign", os.path.basename(path), path))
+    for path in sorted(glob.glob(ZATCA_GLOB, recursive=True)):
+        out.append(("zatca", os.path.basename(path), path))
+    if owner_dir and os.path.isdir(owner_dir):
+        with open(os.path.join(REPO, "docs", "checker-v0", "measurements", "calibration.json"),
+                  encoding="utf-8") as fh:
+            cal = {f["sha256"] for f in json.load(fh)["files"]}
+        files = sorted(glob.glob(os.path.join(owner_dir, "*.pdf")), key=os.path.basename)
+        for i, path in enumerate(files, 1):
+            sha = hashlib.sha256(open(path, "rb").read()).hexdigest()
+            group = "calibration" if sha in cal else "owner"
+            out.append((group, f"{group}-{i:02d}", path))
+    return out
+
+
+def failing_at(reader_rows: dict, threshold: float, side: str, jury: tuple[str, ...]) -> dict:
+    """{jury: (failing readers, judged readers, is a file-level finding)} at one threshold."""
+    judged = [n for n in jury if n in reader_rows and reader_rows[n]["judged"]]
+    failing = [n for n in judged if reader_rows[n][f"ratio_{side}"] < threshold]
+    if not judged:
+        return {"judged": [], "failing": [], "needed": None, "file_level": False}
+    need = len(judged) // 2 + 1
+    return {"judged": judged, "failing": failing, "needed": need, "file_level": len(failing) >= need}
+
+
+def _snowball_summary(rows: list[dict], threshold_before: float, threshold_after: float) -> dict:
+    """The vendor alternative, measured FAIRLY on the same runs: exact → reversed kept, only the clitic step
+    swapped (`stem(key)` / `stem(reverse)` against the stemmed lexicon). Snowball has no reversed route of its
+    own, so a comparison without `exact → reversed` measures "no reversed route", not "a stemmer".
+
+    Measurement only: `snowballstemmer` is not a shipped dependency and CI never runs this flag.
+    """
+    out = {"version": "snowballstemmer, arabic algorithm, BSD-3-Clause",
+           "note": "exact → reversed kept; only the clitic step is Snowball's", "files": {}}
+    for r in rows:
+        per = {n: v["ratio_snowball"] for n, v in r["readers"].items()
+               if v.get("judged") and "ratio_snowball" in v}
+        if not per:
+            continue
+        out["files"][r["label"]] = {"min": min(per.values()), "max": max(per.values()), "per_reader": per}
+    docs = [v for k, v in out["files"].items() if k.startswith("doc:")]
+    if docs:
+        out["clean_min"] = min(v["min"] for v in docs)
+        out["threshold"] = round(out["clean_min"] - 0.20, 2)
+    swap = out["files"].get("planted-letter-swap") or {}
+    out["separation"] = {"max": swap.get("max"), "threshold": out.get("threshold"),
+                         "margin": (round(out["threshold"] - swap["max"], 4)
+                                    if swap.get("max") is not None and out.get("threshold") is not None else None)}
+    cal = out["files"].get("calibration-55")
+    if cal:
+        for jury, names in JURIES.items():
+            judged = [n for n in names if n in cal["per_reader"]]
+            failing = [n for n in judged if cal["per_reader"][n] < out["threshold"]]
+            out.setdefault("calibration_55", {})[jury] = {
+                "judged": judged, "failing": failing,
+                "needed": (len(judged) // 2 + 1) if judged else None,
+                "file_level": bool(judged) and len(failing) >= len(judged) // 2 + 1,
+                "ratios": {n: cal["per_reader"][n] for n in judged}}
+    return out
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--owner-dir", default=os.path.expanduser(
+        os.environ.get("OWNER_CORPUS_DIR", "~/Projects/.owner-corpus-55")))
+    ap.add_argument("--cases-dir", default=os.environ.get("CASES_DIR", "/tmp/cases-a"))
+    ap.add_argument("--docs-dir", default=os.environ.get("DOCS_DIR", REPO),
+                    help="where the four built documents live (a worktree of origin/main does not build them, "
+                         "so the before-run reads the same PDFs from the main checkout)")
+    ap.add_argument("--out", default=None, help="where the JSON goes (default: stdout only)")
+    ap.add_argument("--threshold-before", type=float, default=None,
+                    help="the threshold origin/main ships (default: read from git show origin/main:…)")
+    ap.add_argument("--skip-owner", action="store_true")
+    ap.add_argument("--snowball", action="store_true",
+                    help="also measure the vendor alternative (Snowball) on the same runs — needs "
+                         "`snowballstemmer` installed; recorded under `snowball_fair`")
+    a = ap.parse_args()
+
+    values = thresholds()
+    min_runs = int(values["lexical_min_runs"]["value"])
+    threshold_after = float(values["lexical_validity"]["value"])
+    if a.threshold_before is not None:
+        threshold_before = a.threshold_before
+    else:
+        import subprocess
+        raw = subprocess.run(["git", "-C", REPO, "show", "origin/main:arabic_pdf_check/thresholds.json"],
+                             capture_output=True, text=True, check=True).stdout
+        threshold_before = float(json.loads(raw)["values"]["lexical_validity"]["value"])
+
+    vocab = lexical.lexicon()
+    hook = None
+    if a.snowball:
+        try:
+            import snowballstemmer
+        except ImportError:
+            raise SystemExit("REFUSED — --snowball needs `snowballstemmer` (pip install snowballstemmer); it is a "
+                             "measurement-only dependency and is never shipped with the checker") from None
+        stem_fn = snowballstemmer.stemmer("arabic").stemWord
+        hook = (stem_fn, {stem_fn(w) for w in vocab})
+        print(f"snowball: lexicon {len(vocab)} -> {len(hook[1])} stems")
+    owner = None if a.skip_owner else a.owner_dir
+    files = population(owner, a.cases_dir, a.docs_dir)
+    print(f"{len(files)} file(s); threshold {threshold_before} -> {threshold_after}; min_runs {min_runs}")
+
+    rows, categorised = [], None
+    for i, (group, label, path) in enumerate(files, 1):
+        got = measure(path, vocab, min_runs, shapes=label.startswith("calibration-"),
+                      restore=label.startswith("doc:") or label == "calibration-55", snowball=hook)
+        row = {"group": group, "label": label, **got}
+        rows.append(row)
+        print(f"  {i:3}/{len(files)} {group:11} {label:22} judged={len(got['judged_readers'])}", flush=True)
+
+    by_label = {r["label"]: r for r in rows}
+    clean_docs = [r for r in rows if r["label"].startswith("doc:") and r["judged_readers"]]
+    clean_min_b = min(min(v["ratio_before"] for v in r["readers"].values() if v["judged"]) for r in clean_docs)
+    clean_min_a = min(min(v["ratio_after"] for v in r["readers"].values() if v["judged"]) for r in clean_docs)
+
+    swap = by_label.get("planted-letter-swap")
+    separation = None
+    if swap:
+        judged = [v for v in swap["readers"].values() if v["judged"]]
+        separation = {"readers": len(judged),
+                      "max_before": max((v["ratio_before"] for v in judged), default=None),
+                      "max_after": max((v["ratio_after"] for v in judged), default=None),
+                      "threshold_after": threshold_after,
+                      "margin_after": (round(threshold_after - max(v["ratio_after"] for v in judged), 4)
+                                       if judged else None),
+                      "per_reader": {n: {"before": v["ratio_before"], "after": v["ratio_after"]}
+                                     for n, v in swap["readers"].items()}}
+
+    calibration = {}
+    for label, row in by_label.items():
+        if not label.startswith("calibration-"):
+            continue
+        calibration[label] = {}
+        for jury, names in JURIES.items():
+            calibration[label][jury] = {
+                "before": failing_at(row["readers"], threshold_before, "before", names),
+                "after": failing_at(row["readers"], threshold_after, "after", names),
+                "ratios_before": {n: row["readers"][n]["ratio_before"] for n in names if n in row["readers"]},
+                "ratios_after": {n: row["readers"][n]["ratio_after"] for n in names if n in row["readers"]},
+            }
+
+    # how far the clean minimum would rise if the article were restored — the counterfactual, as a number
+    restored_doc_min = min(min(v["ratio_restored"] for v in r["readers"].values() if v["judged"])
+                           for r in clean_docs)
+    cal55 = by_label.get("calibration-55")
+    restoration = {
+        "clean_min_before": round(clean_min_b, 4),
+        "clean_min_after": round(clean_min_a, 4),
+        "clean_min_if_restored": round(restored_doc_min, 4),
+        "threshold_if_restored": round(restored_doc_min - 0.20, 2),
+        "calibration_55_min_if_restored": (
+            round(min(v["ratio_restored"] for v in cal55["readers"].values() if v["judged"]), 4)
+            if cal55 else None),
+        "verdict": "not shipped: the rule always strips the article and never restores it, and restoring would "
+                   "be a one-case exception for «لل». Recorded here as a consequence, not as a reason.",
+    }
+
+    overlap = {"files_with_overlap": {}, "total": 0}
+    for r in rows:
+        hits = {n: v["overlap"] for n, v in r["readers"].items() if v["overlap"]}
+        if hits:
+            overlap["files_with_overlap"][r["label"]] = hits
+            overlap["total"] += sum(hits.values())
+
+    payload = {
+        "generated_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+        "head": os.popen(f"git -C {REPO} rev-parse HEAD").read().strip(),
+        "file": "docs/checker-v0/measurements/pr7/lexical-before-after.json",
+        "note": "counts only: no text, no file names. before = the rule origin/main ships (exact, then the "
+                "reversed key); after = lexical.is_known with the declared clitic rule. Both columns come from "
+                "the SAME reading of the same file in this one run.",
+        "command": "python3 scripts/pr7_measure.py --out docs/checker-v0/measurements/pr7/lexical-before-after.json",
+        "threshold_before": threshold_before, "threshold_after": threshold_after,
+        "clean_min_before": round(clean_min_b, 4), "clean_min_after": round(clean_min_a, 4),
+        "derivation": "derive_lexical_threshold(clean_min) = round(clean_min - 0.20, 2)",
+        "files": rows, "separation": separation, "calibration": calibration,
+        "overlap": overlap, "article_restoration": restoration,
+    }
+    if a.snowball:
+        payload["snowball_fair"] = _snowball_summary(rows, threshold_before, threshold_after)
+    text = json.dumps(payload, ensure_ascii=False, indent=1, sort_keys=True) + "\n"
+    if a.out:
+        os.makedirs(os.path.dirname(os.path.abspath(a.out)), exist_ok=True)
+        with open(a.out, "w", encoding="utf-8") as fh:
+            fh.write(text)
+        print(f"written: {a.out}")
+    print(f"clean minimum {clean_min_b:.4f} -> {clean_min_a:.4f}; "
+          f"threshold {threshold_before} -> {threshold_after}")
+    if separation:
+        print(f"letter-swap max {separation['max_before']} -> {separation['max_after']} "
+              f"(margin under {threshold_after}: {separation['margin_after']})")
+    for label, juries in calibration.items():
+        for jury, sides in juries.items():
+            print(f"  {label:16} {jury:7} before={sides['before']['failing']} "
+                  f"after={sides['after']['failing']}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
