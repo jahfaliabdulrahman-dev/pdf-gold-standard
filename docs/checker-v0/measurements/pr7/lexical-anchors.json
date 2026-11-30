@@ -1,6 +1,6 @@
 {
  "artifact": "docs/checker-v0/measurements/pr7/lexical-before-after.json",
- "artifact_head": "0a75db64cbab032270ba10f9c3b34a5638588c02",
+ "artifact_head": "83892a9762f467e022d7ebd219cd2b9d216bb226",
  "excluded": {
   "calibration-55": {
    "by_reader": {
