@@ -58,6 +58,19 @@ check("copy-order-carries-no-text",
       _order_blob[:200])
 check("file-block-is-hash-only", set(report["file"]) == {"sha256", "bytes", "pages"}, str(report["file"]))
 
+# `segment-order` (PR-8) carries NUMBERS beside its bounded example: the reference tag, the page and the
+# segment number. The schema is the guard, so the guard is read here — a widened evidence object is how a
+# reader's words (or a path) would enter a field that promises a place, not a quote.
+_schema = json.load(open(os.path.join(REPO, "arabic_pdf_check", "schema", "report.v1.json"), encoding="utf-8"))
+_seg = next(b for b in _schema["$defs"]["signal"]["allOf"]
+            if b["if"]["properties"]["id"].get("const") == "segment-order")["then"]["properties"]["evidence"]
+check("segment-order-evidence-is-closed",
+      _seg.get("additionalProperties") is False
+      and set(_seg["properties"]) == {"reference", "line", "page", "lines", "threshold", "example"},
+      str(sorted(_seg["properties"])))
+check("segment-order-evidence-has-no-vote-fields", not ({"voters", "agree"} & set(_seg["properties"])),
+      str(sorted(_seg["properties"])))
+
 examples = [e for r in report["readers"].values() for e in r["examples"]]
 check("examples-bounded", all(len(e["text"]) <= 80 for e in examples) and
       all(len(r["examples"]) <= 5 for r in report["readers"].values()), f"{len(examples)} example(s)")

@@ -1,0 +1,227 @@
+#!/usr/bin/env python3
+"""PR-8 verification — the nine conditions of the assignment, read from the artifacts, not from memory.
+
+    python3 scripts/pr8_verify.py            # exit 0 only when every condition passes
+
+The rule being verified: `segment-order` is judged by the PAGE (pdfminer.six glyph positions), not by a
+majority of readers. Every input is committed and named here, so a clone of the branch runs the whole file
+(the corpora are not: conditions that need them say so and are read from the committed artifact instead).
+
+أ  the rule and its synthetic tests were in the FIRST commit of the cycle, with no measurement file;
+   the module docstring and SPEC.md state the rule before any number exists.
+ب  the 11 ZATCA SDK files keep pdfium's positions: at most two may be lost against the retired rule,
+   measured on the same reading.
+ج  the owner's real invoice (`tmp-NN`): pdfium has NO `segment-order`, and the accused readers are named.
+د  the house documents: pdf.js keeps its positions (the Firefox gate's), and no other reader gains one.
+هـ a reader's positions do not depend on the jury: the same file read by mac6 and linux4 gives the same
+   numbers for every reader that read in BOTH — a reader that failed on one side is reported "not compared",
+   never counted as identical.
+و  coverage: the geometry judged at least 80 % of the lines the majority judged, on SDK + house.
+ز  `risk.file.level` cannot move: `segment-order` is never a file signal, and the level equals the top of the
+   file signals on a live report.
+ح  the manual page check: five `new` and five `dropped` positions, each photographed and compared with the
+   rendered page (recorded in the README; this script asserts the record exists and is complete).
+ط  labels and numbers only: no Arabic character in the artifact, and the private sets carry `owner-NN` /
+   `tmp-NN` labels with no text.
+"""
+import json
+import os
+import re
+import subprocess
+import sys
+
+REPO = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+sys.path.insert(0, REPO)
+sys.path.insert(0, os.path.join(REPO, "scripts"))
+
+MEAS = os.path.join(REPO, "docs", "checker-v0", "measurements", "pr8")
+ART = os.path.join(MEAS, "segment-order-before-after.json")
+README = os.path.join(MEAS, "README.md")
+ARABIC = re.compile(r"[\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF]")
+
+fails, notes = [], []
+
+
+def check(name: str, ok: bool, detail: str = "") -> None:
+    print(("PASS " if ok else "FAIL ") + name + (f" — {detail}" if detail and not ok else ""))
+    if not ok:
+        fails.append(name)
+
+
+def artifact() -> dict:
+    with open(ART, encoding="utf-8") as fh:
+        return json.load(fh)
+
+
+def rows(art: dict, *groups: str) -> list[dict]:
+    return [r for r in art["files"] if r["group"] in groups]
+
+
+def main() -> int:
+    art = artifact()
+
+    # ---- أ: the rule first, the measurement after ------------------------------------------------------
+    first = subprocess.run(["git", "-C", REPO, "log", "--reverse", "--format=%H", "main..HEAD"],
+                           capture_output=True, text=True).stdout.split()
+    if not first:
+        check("أ rule commit exists", False, "no commit on this branch above main")
+    else:
+        files = subprocess.run(["git", "-C", REPO, "show", "--name-only", "--format=", first[0]],
+                               capture_output=True, text=True).stdout.split()
+        check("أ the first commit carries the rule, its tests and the SPEC",
+              {"conformance/checks/segment_order.py", "arabic_pdf_check/tests/test_segment_order.py",
+               "docs/checker-v0/SPEC.md"} <= set(files), str(sorted(files)))
+        check("أ the first commit carries no measurement file",
+              not any("measurements/" in f for f in files), str([f for f in files if "measurements/" in f]))
+    doc = open(os.path.join(REPO, "conformance", "checks", "segment_order.py"), encoding="utf-8").read()
+    spec = open(os.path.join(REPO, "docs", "checker-v0", "SPEC.md"), encoding="utf-8").read()
+    check("أ the rule is declared in the module docstring before the numbers",
+          "DESCENDING x" in doc and "no majority" in doc.lower())
+    check("أ the rule is declared in SPEC.md", "segment-order" in spec and "UAX #9" in spec)
+    run = subprocess.run([sys.executable, os.path.join(REPO, "arabic_pdf_check/tests/test_segment_order.py")],
+                         capture_output=True, text=True, cwd=REPO)
+    check("أ the synthetic rule tests pass", run.returncode == 0, (run.stdout or run.stderr).strip()[-400:])
+
+    # ---- ب: the SDK positions stay --------------------------------------------------------------------
+    sdk = [r for r in rows(art, "zatca")]
+    before = sum((r["readers"].get("pdfium") or {}).get("before", 0) for r in sdk)
+    after = sum((r["readers"].get("pdfium") or {}).get("after", 0) for r in sdk)
+    check("ب the SDK pdfium positions are kept (at most two lost)", after >= before - 2,
+          f"before {before}, after {after}")
+    other = {k: sum((r["readers"].get(k) or {}).get("after", 0) for r in sdk)
+             for r in sdk for k in (r["readers"] or {}) if k != "pdfium"}
+    check("ب no other reader is accused on the SDK samples", not any(other.values()),
+          str({k: v for k, v in other.items() if v}))
+
+    # ---- ج: the owner's invoice ------------------------------------------------------------------------
+    invoice = next((r for r in rows(art, "owner-tmp") if (r["readers"].get("pdfium") or {}).get("before")), None)
+    check("ج the invoice is in the artifact", invoice is not None, "no owner-tmp file had a pdfium position")
+    if invoice is not None:
+        accused = {k: v["after"] for k, v in invoice["readers"].items() if v["after"]}
+        check("ج pdfium has no segment-order on the invoice", (invoice["readers"]["pdfium"]["after"]) == 0,
+              str(invoice["readers"]["pdfium"]))
+        check("ج the readers that reverse the page are named (not nobody)",
+              bool(accused) and "pdfium" not in accused, str(accused))
+        notes.append(f"invoice {invoice['label']}: pdfium {invoice['readers']['pdfium']['before']} → 0; "
+                     f"accused {sorted(accused)}")
+
+    # ---- د: the house documents ------------------------------------------------------------------------
+    house = rows(art, "clean")
+    check("د the four house documents are in the artifact",
+          {"doc:guide", "doc:report", "doc:najd", "doc:print"} <= {r["label"] for r in house},
+          str(sorted(r["label"] for r in house)))
+    pdfjs_before = sum((r["readers"].get("pdfjs") or {}).get("before", 0) for r in house)
+    pdfjs_after = sum((r["readers"].get("pdfjs") or {}).get("after", 0) for r in house)
+    check("د pdf.js keeps its house positions", pdfjs_after >= pdfjs_before,
+          f"before {pdfjs_before}, after {pdfjs_after}")
+    gained = {r["label"]: {k: v["after"] for k, v in r["readers"].items() if k != "pdfjs" and v["after"]}
+              for r in house}
+    check("د no other reader gains a position on a house document", not any(gained.values()),
+          str({k: v for k, v in gained.items() if v}))
+
+    # ---- هـ: the jury cannot move a reader's numbers ---------------------------------------------------
+    # The structural proof is in the unit tests (a reader alone and among three is judged the same). The
+    # empirical one: the SAME file, read by each jury, on the files that carry positions.
+    from arabic_pdf_check import blind                                    # noqa: E402
+    from conformance.readers import isolate                               # noqa: E402
+    thresholds = json.load(open(os.path.join(REPO, "arabic_pdf_check", "thresholds.json"), encoding="utf-8"))
+
+    def positions_with(path: str, names: tuple[str, ...]) -> tuple[dict, list]:
+        ok_all, missing = blind.available()
+        ok = {n: m for n, m in ok_all.items() if n in names}
+        dropped = {n: why for n, why in missing.items() if n not in names}
+        dropped.update({n: "not installed" for n in ok_all if n not in names})
+        real = blind.available
+        blind.available = lambda: (ok, dropped)
+        try:
+            rep = blind.check(path, thresholds)
+        finally:
+            blind.available = real
+        out = {}
+        for name, row in rep["readers"].items():
+            sig = next((s for s in row["signals"] if s["id"] == "segment-order"), None)
+            out[name] = (sig["evidence"]["lines"] if sig else 0, sig["evidence"]["line"] if sig else None)
+        return out, sorted(rep.get("failed_readers") or {})
+
+    import glob                                                           # noqa: E402
+    zatca = sorted(glob.glob(os.path.expanduser("~/.cache/zatca-sdk/**/Data/Samples/PDF-A3/*.pdf"),
+                             recursive=True))[:2]
+    checks_done, mismatches, uncompared = 0, [], []
+    for path in zatca + [os.path.join(REPO, "report.pdf")]:
+        mac, failed_mac = positions_with(path, ("pdfium", "pdfkit", "mupdf", "poppler", "pdfminer", "pdfjs"))
+        linux, failed_linux = positions_with(path, ("pdfium", "poppler", "pdfminer", "pdfjs"))
+        for name in mac:
+            if name in failed_mac or name in failed_linux or name not in linux:
+                uncompared.append(f"{os.path.basename(path)}:{name}")
+                continue
+            checks_done += 1
+            if mac[name][0] != linux[name][0]:
+                mismatches.append(f"{os.path.basename(path)}:{name} mac={mac[name][0]} linux={linux[name][0]}")
+    check("هـ the same reader, the same file, two juries — identical counts", not mismatches,
+          "; ".join(mismatches[:4]))
+    notes.append(f"هـ compared {checks_done} reader/file pairs; not compared (failed or absent): {uncompared}")
+    # The negative control: the RETIRED rule must FAIL the same test, or the gate cannot bite.
+    from pr8_measure import majority_rule                                 # noqa: E402
+    from conformance.checks import lexical                                # noqa: E402
+    from conformance.readers import pages_many, text_many                 # noqa: E402
+    control_differed = False
+    for path in zatca:
+        texts = {n: text_many(n, [path])[0] for n in ("pdfium", "poppler", "pdfminer", "pdfjs")}
+        pages = {n: pages_many(n, [path])[0] for n in texts}
+        four, _ = majority_rule(texts, lexical.lexicon(), pages)
+        texts6 = dict(texts, mupdf=text_many("mupdf", [path])[0], pdfkit=text_many("pdfkit", [path])[0])
+        pages6 = dict(pages, mupdf=pages_many("mupdf", [path])[0], pdfkit=pages_many("pdfkit", [path])[0])
+        six, _ = majority_rule(texts6, lexical.lexicon(), pages6)
+        if any(len(four.get(n) or []) != len(six.get(n) or []) for n in four):
+            control_differed = True
+            break
+    check("هـ negative control: the retired rule DOES move with the jury", control_differed,
+          "the majority rule gave the same answers on both juries — the gate would be blind")
+
+    # ---- و: coverage -----------------------------------------------------------------------------------
+    population = rows(art, "zatca", "clean")
+    matched = sum(r["coverage"]["geometry_matched"] for r in population)
+    judged = sum(r["coverage"]["majority_judged"] for r in population)
+    ratio = matched / judged if judged else 0.0
+    check("و coverage ≥ 80 % of the lines the majority judged (SDK + house)", ratio >= 0.80,
+          f"{matched}/{judged} = {ratio:.3f}")
+
+    # ---- ز: the file level cannot move -----------------------------------------------------------------
+    check("ز no file in the artifact carries `segment-order` as a file signal",
+          all("segment-order" not in r["file_signals"] for r in art["files"]),
+          str([r["label"] for r in art["files"] if "segment-order" in r["file_signals"]]))
+    probe = blind.check(os.path.join(REPO, "report.pdf"), thresholds)
+    check("ز the file level is the top of the file signals, live",
+          probe["risk"]["file"]["level"] == blind._top(probe["signals"]),
+          f"{probe['risk']['file']['level']} vs {blind._top(probe['signals'])}")
+
+    # ---- ح: the manual page check is recorded ----------------------------------------------------------
+    readme = open(README, encoding="utf-8").read() if os.path.exists(README) else ""
+    check("ح the README records the manual check", "الفحص اليدوي" in readme, "no manual-check section")
+    new_rows = len(re.findall(r"^\|\s*`?new`?\s*\|", readme, flags=re.M))
+    dropped_rows = len(re.findall(r"^\|\s*`?dropped`?\s*\|", readme, flags=re.M))
+    verdicts = len(re.findall(r"^\|\s*`?(new|dropped)`?\s*\|.*\|\s*(✔|✘)\s*\|\s*$", readme, flags=re.M))
+    check("ح five `new` and five `dropped` positions are recorded with a verdict",
+          new_rows >= 5 and dropped_rows >= 5 and verdicts >= 10,
+          f"new {new_rows}, dropped {dropped_rows}, with a verdict {verdicts}")
+
+    # ---- ط: numbers and labels only --------------------------------------------------------------------
+    blob = json.dumps(art, ensure_ascii=False)
+    check("ط no Arabic character in the artifact", not ARABIC.search(blob),
+          (ARABIC.search(blob).group(0) if ARABIC.search(blob) else ""))
+    private = [r["label"] for r in rows(art, "owner", "owner-tmp", "calibration")]
+    check("ط the private sets are labelled, never named",
+          all(re.fullmatch(r"(owner|tmp|calibration)-\d{2}", label) for label in private), str(private[:6]))
+
+    print()
+    for note in notes:
+        print("NOTE", note)
+    if fails:
+        print(f"PR-8 VERIFY FAILED — {len(fails)}: {', '.join(fails)}")
+        return 1
+    print("PR-8 VERIFY PASSED — the page judges, the jury does not, and every condition is read from an artifact")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

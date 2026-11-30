@@ -9,20 +9,26 @@ import json
 import os
 import sys
 
-from conformance.readers import pages_many, text_many
+from conformance.readers import boxes_many, pages_many, text_many
 
 
 def main() -> int:
-    if len(sys.argv) != 4:
+    if len(sys.argv) not in (4, 5):
         return 2
     name, path, fd = sys.argv[1], sys.argv[2], int(sys.argv[3])
+    mode = sys.argv[4] if len(sys.argv) == 5 else "text"
     try:
-        got = pages_many(name, [path])
-        if got is None or got[0] is None:
-            text = text_many(name, [path])[0]
-            payload = {"ok": True, "pages": None, "text": text}
+        if mode == "boxes":
+            # Glyph positions for `segment-order`. Same reader, same child, same timeout: a parser that hangs
+            # on the geometry pass must fail like any other read, not take the report down.
+            payload = {"ok": True, "boxes": boxes_many(name, [path])[0]}
         else:
-            payload = {"ok": True, "pages": got[0], "text": "\n".join(got[0])}
+            got = pages_many(name, [path])
+            if got is None or got[0] is None:
+                text = text_many(name, [path])[0]
+                payload = {"ok": True, "pages": None, "text": text}
+            else:
+                payload = {"ok": True, "pages": got[0], "text": "\n".join(got[0])}
     except BaseException as exc:                     # noqa: BLE001 — the child must always write a result
         payload = {"ok": False, "error": f"{type(exc).__name__}: {exc}"}
     with os.fdopen(fd, "w", encoding="utf-8") as fh:

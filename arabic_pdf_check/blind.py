@@ -277,6 +277,31 @@ def why_reason(why) -> str:
     return readers.why_reason(why)
 
 
+def geometry_reference(pdf_path: str, ok: dict) -> tuple[list[dict] | None, str | None]:
+    """(per-page reference, why it is absent) — glyph positions from ONE reader, never a vote.
+
+    `segment-order` is judged against where the glyphs are, so the reference comes from the one installed
+    reader that DRAWS its characters (pdfminer.six, MIT, a core dependency). It is a REFERENCE, not a voter:
+    its own text order is never read (it returns Arabic letter-reversed), only its boxes. A failure here is
+    named — the signal goes silent with that reason instead of falling back to a majority.
+    """
+    if "pdfminer" not in ok:
+        return None, "pdfminer did not read this file"
+    try:
+        boxes = isolate.boxes("pdfminer", pdf_path)
+    except Exception as exc:                       # noqa: BLE001 — a named silence, never a crash
+        reason = why_reason(exc)
+        return None, f"{why_class(exc)}" + (f": {reason}" if reason else "")
+    try:
+        reference = segment_order.reference_pages(boxes)
+    except Exception as exc:                       # noqa: BLE001
+        return None, f"ReferenceFailed: {why_class(exc)}"
+    if not any(page.get("segments") for page in reference):
+        rotated = sum(1 for page in reference if page.get("rotate"))
+        return None, (f"{rotated} rotated page(s)" if rotated else "no Arabic glyph positions")
+    return reference, None
+
+
 def check(pdf_path: str, thresholds: dict, lexicon_path: str = lexical.SHIPPED_DATA) -> dict:
     # ABSOLUTE before anything touches it. Every reader runs in a child process started with `cwd=REPO`
     # (`readers/isolate.py`), so `check invoice.pdf` from the customer's own directory had four readers open
@@ -319,7 +344,11 @@ def check(pdf_path: str, thresholds: dict, lexicon_path: str = lexical.SHIPPED_D
     lexical_th = th["lexical_validity"]["value"]
     lexical_min_runs = th["lexical_min_runs"]["value"]
     lexicon = lexical.lexicon(lexicon_path)
-    seg_findings = segment_order.findings({n: texts[n] for n in ok}, lexicon, pages)
+    # `segment-order` is judged by the page, not by a jury: one reference from glyph positions, and each
+    # reader compared with it alone. `geometry_why` is the reason the reference is absent, printed in
+    # `not_judged` — a silent signal with no reason would read as «nothing reversed».
+    geometry, geometry_why = geometry_reference(pdf_path, ok)
+    seg_findings, seg_stats = segment_order.evaluate({n: texts[n] for n in ok}, lexicon, geometry, pages)
     lex = {name: lexical.validity(text, lexicon) for name, text in texts.items()}
     # A short reading is not judged: 20 runs is the declared floor, below it a report about words is not
     # about this file. The map-recovery question is answered only by the readers that can judge words.
@@ -438,10 +467,11 @@ def check(pdf_path: str, thresholds: dict, lexicon_path: str = lexical.SHIPPED_D
             shown = reference.sanitize_line(" ".join(sample["display"]))[:80]
             signals.append(_finding(
                 "segment-order", "medium", "reader", "high",
-                f"{len(seg)} line(s) whose Arabic segment is the exact reverse of the order {sample['agree']} of "
-                f"{sample['voters']} voting readers agree on — the letters are logical and the words are not "
-                f"(كما يعرضها القارئ، بأشكال العرض مطويّة إلى حروفه): «{shown}»",
-                lines=len(seg), voters=sample["voters"], agree=sample["agree"], page=sample["page"],
+                f"{len(seg)} line(s) whose Arabic segment is the exact reverse of the order the page shows "
+                f"(reference: glyph positions, page {sample['page']}, line {sample['line']} — no reader voted) "
+                f"— the letters are logical and the words are not (كما يعرضها القارئ، بأشكال العرض مطويّة إلى "
+                f"حروفه): «{shown}»",
+                lines=len(seg), reference="geometry", line=sample["line"], page=sample["page"],
                 example={"words": sample["words"][:6], "display": sample["display"][:6],
                          "reversed_of": sample["reversed_of"][:6]},
                 threshold=th["segment_order_min"]["value"]))
@@ -619,8 +649,13 @@ def check(pdf_path: str, thresholds: dict, lexicon_path: str = lexical.SHIPPED_D
             "مرورًا ولا فشلًا)",
             (f"كثافة انقلاب لام-ألف (لكل 1000 تشكيلة) تُحكم على قراءة تحمل {th['lam_alef_min_runs']['value']} "
              f"تشكيلة على الأقل وبأغلبية القرّاء؛ الانقلاب المفرد (مستند يقتبس العيب) يُسجَّل ولا يُرفع"),
-            "ترتيب المقاطع يُحكم بأغلبية القرّاء: ملف يخزّن الترتيب البصري حقّ لا عيب، وقارئ يعيد ترتيب الكلمات "
-            "عكس الأغلبية هو الإشارة؛ فإن عكس القرّاء كلهم الترتيب نفسه فلا ناخب يخالف ولا ترفع الإشارة (حدّ معلن)",
+            "ترتيب المقاطع يُحكم بموضع الحروف على الصفحة (هندسة pdfminer) لا بأغلبية القرّاء: ملف يخزّن الترتيب "
+            "البصري حقّ لا عيب، وقارئ يعيد الكلمات عكس ما تُظهره الصفحة هو الإشارة؛ وسطر لا يجد مطابقًا هندسيًا "
+            "لا يُحكم عليه ولا يُتّهم به أحد، ولا رجوع إلى الأغلبية (حدّ معلن)",
+            (f"ترتيب المقاطع صامت على هذا الملف: {geometry_why} — لا مرجع هندسي، فلم يُحكم على قارئ "
+             f"ولم يُتّهم أحد" if geometry_why else ""),
+            (f"{seg_stats['unmatched']} سطرًا لم تجد مطابقًا هندسيًا فلم تُحكم؛ حُكم على {seg_stats['judged']} "
+             f"سطرًا ({seg_stats['correct']} منها بترتيب الصفحة نفسه)" if seg_stats["unmatched"] else ""),
             "الكلمة الموصولة بجاراتها في نصّ القارئ تُعدّ تشكيلة واحدة (لا تُجزَّأ بالمعجم)؛ نصّ كثير الوصل قد "
             "يخفض النسبة — لذلك العتبة مشتقة بهامش 0.20 ولا يرفع الحكم إلا فشل الأغلبية",
             f"الأغلبية تُحسب على القرّاء الذين قرؤوا: {len(ok)} من {len(MATRIX)} للاتجاه، و{len(judged)} "

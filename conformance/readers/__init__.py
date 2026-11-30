@@ -78,5 +78,17 @@ def pages_many(name: str, paths: list[str]) -> list[list[str]] | None:
     return None
 
 
+def boxes_many(name: str, paths: list[str]) -> list[list[list[dict]]] | None:
+    """Glyph boxes per file and page — the geometry reference `segment-order` reads.
+
+    Only a reader that DRAWS its characters can answer; one that does not says `None`, and the signal is
+    declared silent rather than judged against a reference that does not exist.
+    """
+    mod = load(name)
+    if hasattr(mod, "boxes_many"):
+        return mod.boxes_many(paths)
+    return None
+
+
 def version_of(name: str) -> str:
     return load(name).version()

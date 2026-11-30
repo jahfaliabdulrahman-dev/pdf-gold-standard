@@ -677,9 +677,66 @@
           "minLength": 1
         },
         "evidence": {
-          "type": "object"
+          "type": "object",
+          "description": "The numbers behind the claim. A signal may carry any fields here, but `segment-order` is constrained below: its evidence names the geometric reference and the place on the page, never a vote."
         }
-      }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "id": {
+                "const": "segment-order"
+              }
+            },
+            "required": [
+              "id"
+            ]
+          },
+          "then": {
+            "properties": {
+              "evidence": {
+                "additionalProperties": false,
+                "required": [
+                  "reference",
+                  "line",
+                  "page",
+                  "lines",
+                  "example",
+                  "threshold"
+                ],
+                "properties": {
+                  "reference": {
+                    "const": "geometry",
+                    "description": "The order is the one the page shows, read from glyph positions — not the order a majority of readers agreed on. This field replaces `voters`/`agree`, which a report may no longer carry."
+                  },
+                  "line": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "description": "The reference segment's number inside its band on the page."
+                  },
+                  "page": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "description": "The page the reference segment sits on — always known, because the reference is the page."
+                  },
+                  "lines": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "threshold": {
+                    "type": "number"
+                  },
+                  "example": {
+                    "type": "object",
+                    "description": "The reader's words as displayed (bounded), the reference order they reverse, and the comparison keys — the same shape every other signal's example has."
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
     }
   }
 }

@@ -72,6 +72,13 @@ def _statement(sig: dict) -> str:
         shown = "—" if score is None else f"{score:+.2f}"
         return (f"يعيد النص معكوسًا عند النسخ (الدرجة {shown}؛ +1 معكوس، −1 منطقي) — "
                 f"صفّ هذا القارئ في جدول «ترتيب النص عند النسخ»")
+    if sig["id"] == "segment-order":
+        # The judge is the page, so the sentence says so: a reader whose line reverses what the page shows.
+        # The page and the segment number are numbers only — the place a human can look at.
+        ev = sig.get("evidence") or {}
+        return (f"{ev.get('lines', '؟')} سطرًا يخرج فيه ترتيب الكلمات معكوسًا عمّا يظهر على الصفحة "
+                f"(المرجع: مواضع الحروف على الصفحة، لا تصويت قرّاء؛ أوّلها ص {ev.get('page', '؟')}، "
+                f"سطر {ev.get('line', '؟')})")
     return sig["detail"]
 
 
