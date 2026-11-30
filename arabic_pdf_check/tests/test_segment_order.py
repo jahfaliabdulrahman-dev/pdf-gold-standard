@@ -35,19 +35,26 @@ ARTIFACT = os.path.join(REPO, "docs", "checker-v0", "measurements", "segment-ord
 passed = 0
 
 
-def _rotated_copy() -> str | None:
-    """A one-page copy of `report.pdf` with /Rotate 90 — the only fixture that can prove the reader reports it."""
+# A COMMITTED text-bearing PDF, not a build output: `report.pdf` exists only after the macOS build job, so the
+# Linux checker job (which runs this test before any artifact is downloaded) never had it, and the fixture
+# silently returned None under a message that blamed pikepdf (CI run 46459715467, checker-linux).
+ROTATE_SOURCE = os.path.join(REPO, "conformance", "readers", "controls", "poppler-bidi-fixture.pdf")
+
+
+def _rotated_copy() -> tuple[str | None, str]:
+    """(path, why) — a one-page copy of a committed PDF with /Rotate 90, the only fixture that proves the reader
+    reports it. On failure the path is None and `why` names the real cause; nothing is swallowed silently."""
     try:
         import pikepdf
-        src = pikepdf.open(os.path.join(REPO, "report.pdf"))
+        src = pikepdf.open(ROTATE_SOURCE)
         out = pikepdf.new()
         out.pages.extend(src.pages[:1])
         out.pages[0].Rotate = 90
         path = os.path.join(os.environ.get("TMPDIR", "/tmp"), "segment-order-rot90.pdf")
         out.save(path)
-        return path
-    except Exception:                                                     # noqa: BLE001 — fixture, not a rule
-        return None
+        return path, ""
+    except Exception as exc:                                              # noqa: BLE001 — reported, not hidden
+        return None, f"{type(exc).__name__}: {exc}"
 
 
 def check(name: str, condition: bool, detail: str = "") -> None:
@@ -189,7 +196,7 @@ def main() -> int:
     # first version of this guard read `LTPage.rotate`, which pdfminer always sets to 0 (measured in
     # 20260107: `PDFPageAggregator.begin_page` passes no rotate), so the guard could never fire. This one goes
     # through the real extraction on a real /Rotate 90 page.
-    rotated_pdf = _rotated_copy()
+    rotated_pdf, why = _rotated_copy()
     if rotated_pdf:
         got = segment_order.reference_pages(blind.isolate.boxes(GEOMETRY_READER, rotated_pdf))
         check("rotation: the reader reports /Rotate, so the guard can fire",
@@ -197,7 +204,7 @@ def main() -> int:
         os.unlink(rotated_pdf)
     else:
         check("rotation: the reader reports /Rotate, so the guard can fire", False,
-              "could not build the /Rotate 90 fixture (pikepdf missing)")
+              f"could not build the /Rotate 90 fixture from {os.path.relpath(ROTATE_SOURCE, REPO)}: {why}")
     _found, stats = segment_order.evaluate({"r": f"{B} {A}"}, VOCAB, rotated_page)
     check("rotation: counted, not silently clean", stats["rotated_pages"] == 1, str(stats))
 
