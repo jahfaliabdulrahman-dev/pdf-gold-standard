@@ -115,7 +115,10 @@ def raw(path: str) -> dict:
     # a threshold from a non-defect.
     gap_max = max((v["gap_ratio"] for v in structure.font_verdicts(scan, 1.0) if v["tounicode"]), default=0.0)
     empty_pages = {n: v for n, v in blind.empty_pages_for(pages, list(ok)).items() if v}
-    seg = segment_order.findings(texts, lexical.lexicon())
+    # The geometric judge (PR-8): the same reference the checker uses, from this file's glyph positions. A
+    # file whose positions cannot be read contributes zeros — and says so in the artifact, never a vote.
+    geometry, _why = blind.geometry_reference(path, ok)
+    seg = segment_order.findings(texts, lexical.lexicon(), geometry, pages)
     return {
         "pf_ratio": metrics.pf_share(file_text),
         "gap_ratio_max": gap_max,

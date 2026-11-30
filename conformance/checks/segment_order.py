@@ -1,123 +1,464 @@
-"""Segment order — a reader that returns a mixed line's Arabic segment as the exact reverse of every other reader.
+"""Segment order — judged by where the glyphs are on the page, never by how many readers agree.
 
-The gap this closes (audit of 2026-11-25, item 10; first measured by PR-3): PDFium returns 11 of the 16 ZATCA
-PDF/A-3 samples with correct letters and REVERSED word order inside the Arabic segment («ضريبية فاتورة» for
-«فاتورة ضريبية»). `arafix` scores each reader's letters, so it returns −1.00 («logical») and the report says
-nothing — the reversed segments were invisible.
+WHY THE VOTE WAS REMOVED (measured 2026-11-29, owner's real invoice)
+PDFium returns the correct word order of the owner's Qoyod invoice («فاتورة مبيعات»), and mupdf and pdf.js
+return the order the file stores («مبيعات فاتورة»). A majority of readers therefore called the CORRECT
+reader the outlier and accused it of five lines. That is the defect PR-6 removed from `visual-order`: a vote
+on a property of the reader rewards whoever copies the producer's stored order, and the verdict moves when
+only the jury changes. The judge that cannot be outvoted is the page itself: where each glyph sits.
 
-The mechanism, and why it is a consensus:
+THE RULE (declared before it was measured; not re-interpreted after the numbers)
+  · ONE reference, from pdfminer.six character boxes (`LTChar`: x0, x1, y0, y1, size, upright). Its TEXT order
+    is irrelevant — on Arabic it is letter-reversed — because only the POSITIONS are read here.
+  · A LINE is a band of glyphs whose vertical spans overlap by at least `LINE_OVERLAP` of the shorter one.
+    The band is built here, not taken from pdfminer's own box grouping: on wkhtmltopdf/Qt output pdfminer
+    emits one box per WORD (measured: 84 boxes for 84 words on the owner's invoice), so its grouping cannot
+    be the line unit.
+  · A band is cut into SEGMENTS at a horizontal gap wider than `COLUMN_GAP` em (a gutter must not become one
+    line: merging two columns would invent an order and accuse a correct reader), and a segment into WORDS
+    at a gap wider than `WORD_GAP` em, or where a whitespace glyph is drawn. Rotated glyphs are excluded.
+  · A word's text is its glyphs in DESCENDING x order (right to left), concatenated and normalised through
+    `lexical.tokens` — the checker's one tokenisation. A glyph run that does not tokenise to exactly one
+    Arabic run is not a reference word.
+  · A SEGMENT is the longest run of >= 2 Arabic words that are consecutive right-to-left. A LATIN word ends
+    the run (in an LTR paragraph two Arabic runs are laid out in logical order, so ordering them as one run
+    would read them backwards); digits and punctuation are transparent, because UAX #9 keeps the Arabic
+    words' order across them (W2/N1) — measured: making digits a boundary cost five real pdf.js positions on
+    the report's own footer.
+  · The REFERENCE ORDER of a segment is its words by DESCENDING x0. Why that is the logical order and not a
+    convention: UAX #9 §3.4 rule L2 reverses every contiguous run at or above each level from the highest down
+    to the lowest odd level, and a run of Arabic is ALWAYS resolved at an odd level ("Right-to-left text will
+    always end up with an odd level"; an even level is reachable only under an explicit LRO override, X6), so
+    the run is DISPLAYED as the exact reverse of the order it is stored in. Reading it right-to-left on the
+    page therefore recovers the stored (logical) order.
+  · A READER is judged per RUN, not per jury: its run and a reference segment of the SAME page are compared
+    by multiset of normalised words (the existing rule, unchanged). Equal order => correct; exactly
+    `reference[::-1]` => a `segment-order` position for that reader. Nothing else is a position. The reader's
+    runs are cut by the SAME definition as the reference's (`runs()`): cutting only one side turned every
+    bilingual line into "not judged", and the coverage loss was measured before it was fixed.
+  · NO MAJORITY ANYWHERE. A reader's verdict depends only on its own text and the page; `voters` and `agree`
+    are gone from the evidence, replaced by `reference: "geometry"`, the page and the line.
+  · NOT JUDGED, and declared: a run with no matching segment (an ambiguous multiset that disagrees counts as
+    no match) is counted, never accused — and there is no fallback to the old vote. A file whose glyph
+    positions cannot be read (the geometry pass failed, zero Arabic letters, a rotated page) leaves
+    `segment-order` silent with the reason recorded in `not_judged`.
+  · A reader whose words are LETTER-reversed stays outside this judgement (`visual-order` and `copy_order`
+    are its finding); counting it here would report one defect twice.
 
-  · UAX #9 §3.4 rule L2 defines the displayed order as the per-level reversal of the stored order, so two
-    readers of one line differ by a reversal of the LTR/RTL runs, never by an arbitrary permutation. The
-    segment this module compares is the maximal Arabic run of ≥2 words on a line; the reversal it detects is
-    the exact reverse of that word sequence (`words[::-1]`), which is what a run-level reordering produces.
-  · The blind mode has no source text, so the only ground truth is the readers themselves: a strict majority
-    of the readers that produced the same multiset of words on the same line defines the order, and a reader
-    whose order is its exact reverse is the outlier. That is the same voting rule the checker already uses for
-    orientation and lexical validity.
-  · A reader whose words are letter-reversed is NOT a voter: a visual reading is `visual-order`'s finding, and
-    counting it here would report one defect twice.
-
-The comparison is on NORMALISED words (the checker's one normalisation, through `lexical.tokens`), and the
-evidence carries each word AS DISPLAYED — presentation forms folded to base letters, marks stripped — which is
-not a byte quote and is never called one: `display`, never `raw`. A customer comparing «مدرسه» against their
-«مدرسة» would be right to distrust a report that printed the comparison key, so the key and the display are two
-fields and the report prints the second.
-
-It is a READER signal, never a file one: the file is allowed to store text in visual order (most producers
-do), so «this file stores visual order» is a fact, not a defect — only a reader that fails to reconstruct the
-order is. Declared limit (in the report's `not_judged`): when every installed reader returns the same reversed
-order, there is no voter to disagree and the signal is silent; the file-level arm needs the source text
-(reference mode) or per-glyph geometry, and neither is this module. A second declared limit: two readers are
-compared only when their word multisets agree, so a reader that merges or splits lines is not in the group it
-does not match — its silence there is not a clean reading.
+DECLARED LIMITS (not papered over)
+  · The reference assumes each segment is one right-to-left run. An Arabic run inside an explicit LRO override
+    is drawn left-to-right and would be read backwards here; no such line is in the measured populations.
+  · The reference is the PAGE. On a page whose own word order is broken (a producer that shaped each word but
+    skipped line-level bidi) the reference equals the broken display, and a reader that recovers the language
+    would be accused. That is why the manual page check is a condition of this change, not a formality.
+  · A glyph the reader drops or renames (a PUA spacer inside a word, a ligature the reader splits) makes the
+    word differ from the reference word: the run then has no match and is counted as not judged. That
+    direction is deliberate — silence is a smaller failure than a false accusation.
+  · An overlapping word (a negative gap, measured under 1% of word boundaries) cannot be separated from its
+    neighbour; the merged run is tokenised as one word and the run loses its match.
+  · Two Arabic cells closer than `COLUMN_GAP` merge into one segment: a row read right-to-left, which is a
+    reading of that row — declared, and the manual check is what would catch a wrong one.
+  · `segment_order_min` stays 2 and `segment-order` stays a READER signal: the file is allowed to store text
+    in visual order, so only a reader that fails to reconstruct the order is a finding.
 """
 from __future__ import annotations
 
-from conformance.checks import lexical
+from conformance.checks import lexical, metrics
+
+#: Vertical overlap (share of the shorter span) that keeps two glyphs on one line. pdfminer's own default
+#: `line_overlap` is 0.5 and this is the same rule applied to boxes it failed to group.
+LINE_OVERLAP = 0.5
+#: Word boundary, in em (share of the taller glyph's size). FROZEN before the measurement, as the SPEC
+#: requires. The sweep in `measurements/pr8/` shows the SDK positions are flat across 0.08–0.16 em and the
+#: house set is NOT: pdf.js 23 → 32 and the other readers 0 → 5 between 0.08 and 0.12 (the artifact's
+#: `sensitivity` block). So this is a coverage parameter for the SDK and a decision on the house set — the
+#: value was declared first and is reported with the movement, not chosen by it. The agreement measured
+#: against pdfminer's own splits (max 0.097 em inside a word, 1st percentile 0.157 em across one) is NOT
+#: offered as proof: those splits are pdfminer's own 0.1 em rule and only fire left-to-right, so the
+#: measurement is circular by construction and is recorded as such rather than as evidence.
+WORD_GAP = 0.12
+#: Segment boundary, in em. Split is the SAFE direction — a wrong split costs coverage (the run finds no
+#: match), a wrong merge costs an accusation (two columns read as one line). Measured: 0.6 and 1.0 give
+#: identical counts on every population, so 1.0 is chosen as the looser of two equal options; 2.0 and 3.0
+#: visibly merge cells (the sensitivity table records the deltas).
+COLUMN_GAP = 1.0
+
+#: Share of the shorter vertical span two boxes share — the one definition, used by the banding.
+_OVERLAP_EPS = 1e-9
 
 
-def segments(text: str, vocab: frozenset[str]) -> list[dict]:
-    """One row per line with ≥2 Arabic words: canonical words, the words as displayed, and the letter-reversed count.
+def _height(box: dict) -> float:
+    return max(float(box["y1"]) - float(box["y0"]), _OVERLAP_EPS)
 
-    The tokenizer is `lexical.words` — the checker's one definition of an Arabic run (≥3 letters, normalized).
-    A word that is absent from the lexicon but whose reverse is present is canonicalised to its reverse and
-    counted as letter-reversed: that reading is a visual one, and it does not vote here.
+
+def _size(box: dict) -> float:
+    size = float(box.get("size") or 0.0)
+    return size if size > 0 else _height(box)
+
+
+def _vertical_overlap(a: dict, b: dict) -> float:
+    """Shared vertical span over the shorter box's height — 1.0 when one box sits inside the other."""
+    lo = max(float(a["y0"]), float(b["y0"]))
+    hi = min(float(a["y1"]), float(b["y1"]))
+    return max(hi - lo, 0.0) / min(_height(a), _height(b))
+
+
+def _is_arabic_glyph(text: str) -> bool:
+    """A single glyph the tokenizer will read as Arabic: a base letter or an Arabic presentation form.
+
+    Both definitions are IMPORTED, never re-typed: the base ranges are `lexical.ARABIC_RUN` — the tokenizer's
+    own class, so this file cannot accept a character that the one pipeline then refuses — and the predicate
+    for the forms is `metrics.is_presentation_form` (that module owns `PRESENTATION_FORM`; re-typing its four
+    bounds here was a second source of truth).
+    A glyph whose text is not exactly one character is refused, and that is a DECLARED cost: measured on the
+    report, «حروفًا» reached the reference as «حرو» (the tail was split into a two-letter group the tokenizer
+    drops), the line found no match, and a true pdf.js position was lost. Accepting multi-character glyphs was
+    tried and measured worse overall (coverage 0.93 → 0.82), so the narrow class ships and the loss is named.
+    """
+    if not text or len(text) != 1:
+        return False
+    return bool(lexical.ARABIC_RUN.fullmatch(text)) or metrics.is_presentation_form(text)
+
+
+def _bands(chars: list[dict]) -> list[list[dict]]:
+    """Group glyphs by vertical overlap, top to bottom. Sorted by vertical centre, so a band stays contiguous."""
+    ordered = sorted(chars, key=lambda b: (-(float(b["y0"]) + float(b["y1"])) / 2.0, float(b["x0"])))
+    bands: list[list[dict]] = []
+    span: dict | None = None
+    for box in ordered:
+        if span is not None and _vertical_overlap(box, span) >= LINE_OVERLAP:
+            bands[-1].append(box)
+            span = {"y0": min(float(span["y0"]), float(box["y0"])),
+                    "y1": max(float(span["y1"]), float(box["y1"]))}
+        else:
+            bands.append([box])
+            span = {"y0": box["y0"], "y1": box["y1"]}
+    return bands
+
+
+def _cuts(row: list[dict], gap_em: float) -> list[list[dict]]:
+    """Split a row sorted by x into groups separated by a gap of at least `gap_em` of the taller neighbour.
+
+    Called twice, with the two declared constants: `COLUMN_GAP` separates segments (a gutter is not a
+    sentence) and `WORD_GAP` separates words inside a segment. A new group also starts when the incoming glyph
+    IS whitespace, or when the previous one was: a producer that draws a space glyph must not have two words
+    glued into one run.
+    """
+    groups: list[list[dict]] = []
+    for box in row:
+        text = str(box.get("text") or "")
+        if not groups:
+            if not text.isspace():
+                groups.append([box])
+            continue
+        prev = groups[-1][-1]
+        gap = float(box["x0"]) - float(prev["x1"])
+        prev_space = str(prev.get("text") or "").isspace()
+        if prev_space or text.isspace() or gap > gap_em * max(_size(box), _size(prev)):
+            if not text.isspace():
+                groups.append([box])
+        else:
+            groups[-1].append(box)
+    return groups
+
+
+def _glyph_text(group: list[dict]) -> str:
+    """A group's glyph text in READING order: descending x, so the first letter of an RTL word comes first.
+
+    One definition, used by both sides of the rule (`page_reference` classifies a glyph group with it; the
+    reader side tokenises its own words). Two copies of this sort key was two definitions of "which letter is
+    first" — the one thing this whole check exists to decide.
+    """
+    return "".join(str(box.get("text") or "") for box in sorted(group, key=lambda b: -float(b["x0"])))
+
+
+def _kind(text: str) -> tuple[str, str]:
+    """(class, text) for one word's text. class is `arabic`, `latin`, `digit` or `other`.
+
+    ONE four-class definition for both sides of the rule: the reference calls it on a glyph group's text and
+    the reader side calls it on one of its whitespace tokens, so the two cut runs identically by construction.
+
+    Only a LATIN word ends an Arabic run. A numeric run does not: UAX #9 keeps the Arabic words' relative
+    order across digits (W2 turns the number into AN after an AL, N1 resolves the neutrals around it), so
+    digits are transparent — measured on the report's own footer, where making them a boundary cost five
+    pdf.js positions that the Firefox gate proves are real. Punctuation is transparent for the same reason.
+    """
+    arabic = any(_is_arabic_glyph(ch) for ch in text)
+    latin = any(ch.isalpha() and not _is_arabic_glyph(ch) for ch in text)
+    if arabic and not latin:
+        return "arabic", text
+    if latin:
+        return "latin", text
+    if any(ch.isdigit() for ch in text):
+        return "digit", text
+    return "other", text
+
+
+def _word(group: list[dict]) -> tuple[list[tuple[str, str]], str, float, float]:
+    """(tokens, display, x0, x1) for one glyph group.
+
+    The glyphs are concatenated RIGHT TO LEFT (`_glyph_text`): the first logical letter of an RTL word is its
+    rightmost glyph, so descending x is the reading order — the same fact UAX #9 L2 states for the display of
+    an odd level run, read backwards. The caller decides what a group with ZERO tokens means (a two-letter
+    word the tokenizer drops: transparent, exactly as the reader side treats it) and what more than one means
+    (a run we cannot name: it ends the segment).
+    """
+    text = _glyph_text(group)
+    return (lexical.tokens(text), text,
+            min(float(b["x0"]) for b in group), max(float(b["x1"]) for b in group))
+
+
+def page_reference(boxes: list[dict]) -> list[dict]:
+    """[{words, display, x0, line, band, run}] for one page's glyph boxes — the geometric reference.
+
+    A SEGMENT is the longest run of >= 2 Arabic words that are consecutive right-to-left with no LATIN word
+    between them; digits and punctuation are transparent, because UAX #9 keeps the Arabic words' order across
+    a number (W2/N1). Its order is descending x, i.e. the order a reader of that run follows.
+
+    `band` and `run` name the place: the band is the visual line (1-based, top of the page first) and `run` is
+    the segment's index inside it. `line` is their ENCODING, `band * 100 + run`, kept as one sortable integer
+    for the artifact; a consumer that wants to look at the page must use `band`, not `line` — the manual check
+    did not, and read a reference number as a text line.
+    """
+    # Rotated glyphs live in their own frame: their x means nothing on this page, so they are excluded. A
+    # vertically-set line is not what this signal is about, and mixing it in would invent an order.
+    chars = [box for box in (boxes or []) if box.get("upright", True)]
+    out: list[dict] = []
+    for band_no, band in enumerate(_bands(chars), 1):
+        row = sorted(band, key=lambda b: float(b["x0"]))
+        run: list[tuple[str, str, float, float]] = []
+        run_no = 0
+
+        def close() -> None:
+            """Emit the run that just ended — ONE segment per maximal run, never its prefixes.
+
+            A run of three words is one segment of three; emitting its two-word prefix as well would let a
+            reader that split the line match a fragment we invented, and two segments would then describe
+            the same place.
+            """
+            nonlocal run, run_no
+            if len(run) >= 2:
+                run_no += 1
+                ordered = list(reversed(run))      # `run` is in ascending x (display); logical is descending
+                heights = [float(b["y0"]) for b in band]
+                out.append({"words": tuple(w[1] for w in ordered),
+                            "display": tuple(w[0] for w in ordered),
+                            "x0": ordered[0][2], "band": band_no, "run": run_no,
+                            "line": band_no * 100 + run_no,
+                            # The band's vertical extent (pt, y up): a number the manual page check crops with,
+                            # and the only geometry that is not already implied by the page and the line.
+                            "y0": round(min(heights), 2), "y1": round(max(float(b["y1"]) for b in band), 2)})
+            run = []
+
+        for piece in _cuts(row, COLUMN_GAP):
+            close()                                # a gutter ends the run: two columns are not one sentence
+            for group in _cuts(piece, WORD_GAP):
+                kind, _display = _kind(_glyph_text(group))
+                if kind not in ("arabic", "latin"):
+                    continue                       # punctuation and digits: transparent, never a boundary
+                if kind == "latin":
+                    close()                        # a Latin word ends the Arabic run
+                    continue
+                tokens, _text, gx0, gx1 = _word(group)
+                if not tokens:
+                    continue                       # a two-letter word: transparent, exactly as on the reader side
+                if len(tokens) > 1:
+                    close()                        # a glyph run we cannot name as one word ends the segment
+                    continue
+                run.append((tokens[0][0], tokens[0][1], gx0, gx1))
+        close()
+    return out
+
+
+def reference_pages(pages_boxes: list[dict] | None) -> list[dict]:
+    """[{rotate, segments}] per page — the only input of the judgement besides the readers.
+
+    ONE shape: each page is `{"rotate": int, "boxes": [...]}` (what `pdfminer.boxes_many` returns). The old
+    second branch accepted a bare list of boxes and treated it as a page with no rotation — a shape no caller
+    in the tree produces, and a dict missing `boxes` fell into it and was iterated as if it were boxes.
+    A page with `rotate != 0` carries NO segments: its boxes are in the page's own frame, and comparing them
+    with a reader's text would compare two coordinate systems. The rotation is reported, never ignored.
+    """
+    pages = []
+    for index, entry in enumerate(pages_boxes or [], 1):
+        if not isinstance(entry, dict) or "boxes" not in entry:
+            raise ValueError(f"page {index}: expected {{'rotate', 'boxes'}}, got {type(entry).__name__}")
+        rotate, boxes = int(entry.get("rotate") or 0), entry.get("boxes") or []
+        pages.append({"rotate": rotate, "segments": [] if rotate else page_reference(boxes)})
+    return pages
+
+
+def _token_class(token: str) -> str:
+    """`arabic` | `latin` | `digit` | `other` for one of a reader's whitespace tokens — `_kind`, without the text.
+
+    Kept as a one-line adapter so the reader side and the reference call THE SAME four-class definition; the
+    docstring of `_kind` is the rule, and this function has no second copy of it.
+    """
+    return _kind(token)[0]
+
+
+def runs(text: str, vocab: frozenset[str]) -> list[dict]:
+    """One row per maximal Arabic run of >= 2 words — the reader-side twin of a reference segment.
+
+    A run is cut where the reader's own line carries a Latin or a numeric word, exactly as the reference cuts
+    a page's run, so the two sides compare the same object. Cutting only one side is what made a bilingual
+    line "not judged" (measured: the pdf.js positions on the house documents fell 16 -> 2 before this).
     """
     out = []
-    for line in (text or "").splitlines():
-        # ONE tokenisation pipeline: `lexical.tokens` returns each word DISPLAYED (presentation forms folded
-        # to base letters, marks stripped — the report calls this `display`, not a quote of the file's bytes)
-        # and its normalised form (the comparison key). A second
-        # tokeniser here would be a second definition of an Arabic run, free to drift from `lexical.words`.
-        pairs = lexical.tokens(line)
-        if len(pairs) < 2:
-            continue
-        canonical, raw, reversed_count = [], [], 0
-        for word, n in pairs:
-            if n in vocab:
-                canonical.append(n)
-            elif n[::-1] in vocab:
-                canonical.append(n[::-1])
-                reversed_count += 1
-            else:
-                canonical.append(n)
-            raw.append(word)
-        out.append({"words": tuple(canonical), "display": tuple(raw), "letter_reversed": reversed_count})
+    for line_no, line in enumerate((text or "").splitlines(), 1):
+        run: list[tuple[str, str]] = []
+        reversed_count = 0
+
+        def close() -> None:
+            nonlocal run, reversed_count
+            if len(run) >= 2:
+                out.append({"words": tuple(n for _w, n in run), "display": tuple(w for w, _n in run),
+                            "letter_reversed": reversed_count, "line": line_no})
+            run, reversed_count = [], 0
+
+        for token in line.split():
+            kind = _token_class(token)
+            if kind in ("other", "digit"):
+                continue                              # punctuation and digits: transparent on both sides
+            if kind == "latin":
+                close()                               # a Latin word ends the run
+                continue
+            pairs = lexical.tokens(token)
+            if not pairs:
+                continue                              # a 2-letter word: keeps the run open, adds no key
+            for word, n in pairs:
+                if n in vocab:
+                    run.append((word, n))
+                elif n[::-1] in vocab:
+                    run.append((word, n[::-1]))
+                    reversed_count += 1
+                else:
+                    run.append((word, n))
+        close()
     return out
 
 
-def findings(texts: dict[str, str], vocab: frozenset[str],
-             pages: dict[str, list[str]] | None = None) -> dict[str, list[dict]]:
-    """{reader: [{words, raw, reversed_of, voters, page}]} — readers whose segment order is a majority's reverse.
+def _same_multiset(a: tuple[str, ...], b: tuple[str, ...]) -> bool:
+    return len(a) == len(b) and sorted(a) == sorted(b)
 
-    The vote is ONE PER READER, not one per line: the rows are grouped by the word multiset, and inside a group
-    each reader casts a single vote — only if all of its readings of that multiset agree. A reader that returns
-    «A B» on one page and «B A» on another is ambiguous on that multiset and does not vote; a reader that
-    repeats the same line three times is still one voter, because a majority of one reader is not a majority.
-    `voters` counts the readers that voted — including the outlier — so it is NOT the number that agrees with the
-    majority; `agree` is, and the report prints `agree` of `voters`. `pages` is the checker's per-page reading, used only to name the page of an example.
+
+def verdict(run: tuple[str, ...], seg: tuple[str, ...]) -> str | None:
+    """`same` | `reverse` | `other` | None — how a reader's run sits against one reference segment.
+
+    Equal lengths: multiset equality, then the order. Different lengths: a reader that reflows lines (merges
+    two page lines, or splits one) is aligned by the SHORTER sequence appearing as a contiguous BLOCK in the
+    longer — the order of those words is then read from the reader and compared with the page's order for the
+    same block. Every alignment window must give the same verdict, or the pair abstains: an ambiguous
+    alignment is not evidence. This is the only alignment the rule allows; it never invents an order.
     """
-    per_reader = {name: segments(text, vocab) for name, text in (texts or {}).items()}
-    groups: dict[tuple[str, ...], dict[str, list[dict]]] = {}
-    for name, rows in per_reader.items():
-        for row in rows:
-            if row["letter_reversed"]:
-                continue                      # a visual reading is `visual-order`'s finding, not a voter here
-            groups.setdefault(tuple(sorted(row["words"])), {}).setdefault(name, []).append(row)
+    if len(run) == len(seg):
+        if not _same_multiset(run, seg):
+            return None
+        return "same" if run == seg else ("reverse" if run == seg[::-1] else "other")
+    short, long_ = (run, seg) if len(run) < len(seg) else (seg, run)
+    verdicts = set()
+    for i in range(len(long_) - len(short) + 1):
+        window = long_[i:i + len(short)]
+        if sorted(window) != sorted(short):
+            continue
+        if len(run) < len(seg):                      # the run is inside a segment: compare it with the window
+            verdicts.add("same" if run == window else ("reverse" if run == window[::-1] else "other"))
+        else:                                        # the segment is inside the run: compare the window with it
+            verdicts.add("same" if window == seg else ("reverse" if window == seg[::-1] else "other"))
+    return verdicts.pop() if len(verdicts) == 1 else None
+
+
+def evaluate(texts: dict[str, str], vocab: frozenset[str], reference: list[dict] | None = None,
+             pages: dict[str, list[str]] | None = None) -> tuple[dict, dict]:
+    """({reader: [positions]}, stats) — one pass, one rule.
+
+    `reference` is `reference_pages(...)`: per page, that page's segments. A reader line is compared with the
+    segments of the page it was read from (the reader's own page view when it has one); without a page view
+    the whole document is searched and an ambiguous multiset is not judged. Every reader is judged on its own
+    text and the page alone — the set of readers that happened to run cannot change anybody's verdict, which
+    is the property condition هـ asks for and the reason no vote survives anywhere in this module.
+
+    The argument order is `(texts, vocab, reference, pages)` — the SAME in `findings()`. They used to differ,
+    so a positional call bound a page list to `reference` and returned silence with no error.
+    """
+    stats = {"reference": "absent", "judged": 0, "unmatched": 0, "correct": 0, "letter_reversed": 0,
+             "rotated_pages": 0, "palindrome": 0}
+    if reference is None:
+        return {}, stats
+    pages_ref = [page.get("segments") or [] for page in reference]
+    stats["rotated_pages"] = sum(1 for page in reference if page.get("rotate"))
+    known = [seg for page in pages_ref for seg in page]
+    stats["reference"] = "geometry" if known else "empty"
+    if not known:
+        return {}, stats
+
     out: dict[str, list[dict]] = {}
-    for by_reader in groups.values():
-        votes: dict[str, dict] = {}
-        for name, rows in by_reader.items():
-            sequences = {row["words"] for row in rows}
-            if len(sequences) != 1:
-                continue                      # this reader is ambiguous on this multiset: no vote, not a tie
-            votes[name] = rows[0]
-        if len(votes) < 3:
-            continue                          # one or two readers are not a majority of anything
-        counts: dict[tuple[str, ...], int] = {}
-        for row in votes.values():
-            counts[row["words"]] = counts.get(row["words"], 0) + 1
-        majority = max(counts, key=lambda seq: counts[seq])
-        if counts[majority] < len(votes) // 2 + 1:
-            continue                          # a split has no ground truth, so it raises nothing
-        if majority == majority[::-1]:
-            continue                          # a palindrome cannot be told apart from its reverse
-        for name, row in votes.items():
-            if row["words"] == majority[::-1]:
-                out.setdefault(name, []).append({
-                    "words": list(row["words"]), "display": list(row["display"]),
-                    "reversed_of": list(majority), "voters": len(votes), "agree": counts[majority],
-                    "page": _page_of(pages, name, row["display"])})
-    return out
+    for name, text in (texts or {}).items():
+        rows = runs(text, vocab)
+        if not rows:
+            continue
+        reader_pages = (pages or {}).get(name) or []
+        used: set[tuple[int, int]] = set()
+        # (run rows, page number or None) — the reader's own page view when its page count matches the
+        # reference's; otherwise the whole document, with an ambiguity rule that refuses to guess.
+        if reader_pages and len(reader_pages) == len(pages_ref):
+            per_run = [(row, no) for no, page in enumerate(reader_pages, 1)
+                       for row in runs(page, vocab)]
+        else:
+            per_run = [(row, None) for row in rows]
+        for row, page_no in per_run:
+            if row["letter_reversed"]:
+                stats["letter_reversed"] += 1
+                continue
+            if row["words"] == row["words"][::-1]:
+                stats["palindrome"] += 1                  # counted, never accused: its reverse IS itself
+                continue
+            candidates = ([(page_no, i, seg) for i, seg in enumerate(pages_ref[page_no - 1])] if page_no is not None
+                          else [(no, i, seg) for no, page in enumerate(pages_ref, 1)
+                                for i, seg in enumerate(page)])
+            # Exact-multiset matches win over block alignments: a long run that contains two segments must not
+            # be judged twice, and the exact match is the stronger evidence.
+            exact = [(no, i, seg) for no, i, seg in candidates if _same_multiset(seg["words"], row["words"])]
+            pool = exact or [(no, i, seg) for no, i, seg in candidates
+                             if verdict(row["words"], seg["words"]) is not None]
+            if not pool:
+                stats["unmatched"] += 1                   # no match: the reference does not cover this run
+                continue
+            verdicts = {}
+            for no, i, seg in pool:
+                verdicts.setdefault(verdict(row["words"], seg["words"]), []).append((no, i, seg))
+            if len(verdicts) != 1:
+                stats["unmatched"] += 1                   # candidates (or alignments) that disagree
+                continue
+            answer, hits = next(iter(verdicts.items()))
+            stats["judged"] += 1
+            if answer == "other":
+                continue                                  # a permutation that is not a reversal is not this signal
+            # Pair each reader run with a DISTINCT reference segment when several agree, so two runs that
+            # repeat the same words do not both cite the first place on the page.
+            ref_page, ref_idx, seg = next(((no, i, s) for no, i, s in hits if (no, i) not in used),
+                                          hits[0])
+            used.add((ref_page, ref_idx))
+            if answer == "same":
+                stats["correct"] += 1
+                continue
+            out.setdefault(name, []).append({
+                "words": list(row["words"]), "display": list(row["display"]),
+                "reversed_of": list(seg["words"]), "reference": "geometry",
+                "line": seg["line"], "page": ref_page,
+                # Where to LOOK: the visual band and the run inside it, and the reader's own line number —
+                # `line` is the encoded band*100+run and is not a text line (a probe indexed text with it and
+                # answered "no" by construction).
+                "band": seg.get("band"), "run": seg.get("run"), "reader_line": row["line"]})
+    return out, stats
 
 
-def _page_of(pages: dict[str, list[str]] | None, reader: str, raw: tuple[str, ...]) -> int | None:
-    """The page whose text contains the line's raw words, in order — `None` when the reader has no page view."""
-    if not pages or not pages.get(reader):
-        return None
-    line = " ".join(raw)
-    for i, page in enumerate(pages[reader], 1):
-        if line and line in (page or ""):
-            return i
-    return None
+def findings(texts: dict[str, str], vocab: frozenset[str], reference: list[dict],
+             pages: dict[str, list[str]] | None = None) -> dict[str, list[dict]]:
+    """The positions only — `evaluate(...)[0]`, with the reference REQUIRED and in the same position.
+
+    A default of `None` here made "no geometry" indistinguishable from "clean": the PR-7 measurement called
+    this with no reference and wrote zeros for every reader, with no error and no `not_judged` reason. The
+    reference is now mandatory, so a caller that cannot supply one fails loudly instead of publishing silence.
+    """
+    return evaluate(texts, vocab, reference=reference, pages=pages)[0]

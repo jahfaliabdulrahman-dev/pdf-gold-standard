@@ -677,9 +677,73 @@
           "minLength": 1
         },
         "evidence": {
-          "type": "object"
+          "type": "object",
+          "description": "The numbers behind the claim. A signal may carry any fields here, but `segment-order` is constrained below: its evidence names the geometric reference and the place on the page, never a vote."
         }
-      }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "id": {
+                "const": "segment-order"
+              }
+            },
+            "required": [
+              "id"
+            ]
+          },
+          "then": {
+            "properties": {
+              "evidence": {
+                "additionalProperties": false,
+                "required": [
+                  "reference",
+                  "line",
+                  "page",
+                  "runs",
+                  "band",
+                  "example",
+                  "threshold"
+                ],
+                "properties": {
+                  "reference": {
+                    "const": "geometry",
+                    "description": "The order is the one the page shows, read from glyph positions — not the order a majority of readers agreed on. This field replaces `voters`/`agree`, which a report may no longer carry."
+                  },
+                  "line": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "description": "The reference segment's encoded position on the page: band * 100 + run. It is NOT a text line; use `band` to look at the page."
+                  },
+                  "page": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "description": "The page the reference segment sits on — always known, because the reference is the page."
+                  },
+                  "runs": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "description": "The number of reader RUNS that carry the position. A run is one contiguous Arabic sequence: a line with a Latin word between two Arabic runs contributes two, so this is not a count of text lines."
+                  },
+                  "band": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "description": "The visual band (line) of the page the reference segment sits on, counted from the top of the page. Use this to look at the page; `line` is the encoded band*100+run and is not a text line."
+                  },
+                  "threshold": {
+                    "type": "number"
+                  },
+                  "example": {
+                    "type": "object",
+                    "description": "The reader's words as displayed (bounded), the reference order they reverse, and the comparison keys — the same shape every other signal's example has."
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
     }
   }
 }

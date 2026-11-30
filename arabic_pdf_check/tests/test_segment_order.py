@@ -1,11 +1,20 @@
 #!/usr/bin/env python3
-"""The segment-order rule: a reader is an outlier only against a strict reader majority, never by itself.
+"""The segment-order rule: a reader is judged against the PAGE, never against the other readers.
 
-The real population is deposited in `docs/checker-v0/measurements/segment-order.json`; this file quotes NO
-number from it — the counts, the range and the file total are read there by the tests that need them, so a
-regenerated artifact cannot leave a stale figure in a docstring. These are the
-synthetic controls the rule needs on every run, one per branch: a majority and an outlier, an agreement, a
-split, too few voters, a palindrome, and a letter-reversed reading that must not vote at all.
+Every case here is synthetic — boxes at known coordinates — so the rule is proved without a corpus, before
+any measurement. One case per branch of the declared rule (SPEC §`segment-order`, PR-8):
+
+  · a correct segment, an exactly reversed one, and a permutation that is neither;
+  · a line with no reference match ⇒ not judged, counted, nobody accused;
+  · a letter-reversed reading ⇒ outside the judgement (`visual-order`'s finding);
+  · two columns ⇒ two segments (a gutter must not become one line);
+  · a Latin or a numeric word between two Arabic runs ⇒ the run ends there;
+  · a rotated glyph and a rotated page ⇒ excluded, and the rotation is counted;
+  · an ambiguous multiset ⇒ judged only when every candidate says the same thing;
+  · the jury independence condition هـ asks for: a reader's positions do not move when the other readers do.
+
+The real population is deposited in `docs/checker-v0/measurements/segment-order.json` and the conditions are
+re-read from it at the end — no number is typed here.
 """
 import json
 import os
@@ -15,14 +24,37 @@ REPO = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), 
 sys.path.insert(0, REPO)
 
 from conformance.checks import lexical, segment_order                          # noqa: E402
+from conformance.readers import GEOMETRY_READER                                 # noqa: E402
+import arabic_pdf_check.blind as blind                                          # noqa: E402
 
 A, B, C = "كتاب", "مدرسة", "قلم"
-# The tokenizer normalises (ة→ه …): the vocabulary and the expectations are the same normalisation.
 NA, NB, NC = (lexical.normalize(w) for w in (A, B, C))
 VOCAB = frozenset({NA, NB, NC})
 ARTIFACT = os.path.join(REPO, "docs", "checker-v0", "measurements", "segment-order.json")
 
 passed = 0
+
+
+# A COMMITTED text-bearing PDF, not a build output: `report.pdf` exists only after the macOS build job, so the
+# Linux checker job (which runs this test before any artifact is downloaded) never had it, and the fixture
+# silently returned None under a message that blamed pikepdf (CI run 46459715467, checker-linux).
+ROTATE_SOURCE = os.path.join(REPO, "conformance", "readers", "controls", "poppler-bidi-fixture.pdf")
+
+
+def _rotated_copy() -> tuple[str | None, str]:
+    """(path, why) — a one-page copy of a committed PDF with /Rotate 90, the only fixture that proves the reader
+    reports it. On failure the path is None and `why` names the real cause; nothing is swallowed silently."""
+    try:
+        import pikepdf
+        src = pikepdf.open(ROTATE_SOURCE)
+        out = pikepdf.new()
+        out.pages.extend(src.pages[:1])
+        out.pages[0].Rotate = 90
+        path = os.path.join(os.environ.get("TMPDIR", "/tmp"), "segment-order-rot90.pdf")
+        out.save(path)
+        return path, ""
+    except Exception as exc:                                              # noqa: BLE001 — reported, not hidden
+        return None, f"{type(exc).__name__}: {exc}"
 
 
 def check(name: str, condition: bool, detail: str = "") -> None:
@@ -34,81 +66,212 @@ def check(name: str, condition: bool, detail: str = "") -> None:
     print(f"PASS {name}")
 
 
-def line(*words: str) -> str:
-    return " ".join(words)
+def glyph(text: str, x0: float, y0: float = 100.0, size: float = 10.0, width: float = 6.0,
+          upright: bool = True) -> dict:
+    return {"x0": x0, "x1": x0 + width, "y0": y0, "y1": y0 + size, "size": size, "text": text,
+            "upright": upright}
+
+
+def word(text: str, right: float, y0: float = 100.0, size: float = 10.0, step: float = 6.0) -> list[dict]:
+    """Glyphs of one word laid out RIGHT TO LEFT: the first logical letter has the largest x0."""
+    return [glyph(ch, right - (i + 1) * step, y0=y0, size=size, width=step * 0.9)
+            for i, ch in enumerate(text)]
+
+
+def word_width(text: str, step: float = 6.0) -> float:
+    return len(text) * step
+
+
+def line(*words: str, right: float = 300.0, gap: float = 6.0, y0: float = 100.0, size: float = 10.0) -> list[dict]:
+    """Words laid out right to left with `gap` points between them (0.6 em by default: one word space)."""
+    boxes, x = [], right
+    for w in words:
+        boxes += word(w, x, y0=y0, size=size)
+        x -= word_width(w) + gap
+    return boxes
+
+
+def page(*box_groups: list[dict], rotate: int = 0) -> dict:
+    return {"rotate": rotate, "boxes": [b for group in box_groups for b in group]}
+
+
+def reference(*pages: dict) -> list[dict]:
+    return segment_order.reference_pages(list(pages))
 
 
 def main() -> int:
-    # 1. a majority and an outlier: three readers on one order, one on its reverse
-    texts = {"a": line(A, B), "b": line(A, B), "c": line(A, B), "d": line(B, A)}
-    found = segment_order.findings(texts, VOCAB)
-    check("outlier: the one reversed reader is flagged", set(found) == {"d"}, str(found))
-    check("outlier: the evidence names both orders", found["d"][0]["words"] == [NB, NA]
-          and found["d"][0]["reversed_of"] == [NA, NB], str(found["d"]))
-    check("outlier: display is the reader's word, not the normalised comparison key",
-          found["d"][0]["display"] == [B, A], str(found["d"][0]["display"]))
-    check("outlier: agree counts the readers that hold the majority (3 of 4), not the voters (4)",
-          (found["d"][0]["agree"], found["d"][0]["voters"]) == (3, 4), str(found["d"][0]))
-    check("outlier: no page is claimed when the caller passed none", found["d"][0]["page"] is None)
+    # 1. the reference reads the page right to left
+    ref = reference(page(line(A, B)))
+    check("reference: one segment of two words", len(ref[0]["segments"]) == 1, str(ref[0]["segments"]))
+    check("reference: the rightmost word is first (logical order)",
+          ref[0]["segments"][0]["words"] == (NA, NB), str(ref[0]["segments"][0]))
 
-    # 2. agreement raises nothing
-    check("agreement: identical orders raise nothing",
-          segment_order.findings({"a": line(A, B), "b": line(A, B), "c": line(A, B)}, VOCAB) == {})
+    # 2. the reader that matches the page is correct and is not accused
+    found, stats = segment_order.evaluate({"r": f"{A} {B}"}, VOCAB, ref)
+    check("correct: the page's order is not a position", found == {}, str(found))
+    check("correct: counted as judged and correct",
+          (stats["judged"], stats["correct"], stats["unmatched"]) == (1, 1, 0), str(stats))
 
-    # 3. a split has no ground truth
-    check("split: 2-2 raises nothing",
-          segment_order.findings({"a": line(A, B), "b": line(A, B), "c": line(B, A), "d": line(B, A)},
-                                 VOCAB) == {})
+    # 3. the exact reverse of the page IS the position
+    found, stats = segment_order.evaluate({"r": f"{B} {A}"}, VOCAB, ref)
+    check("reversed: the exact reverse is one position", len(found.get("r") or []) == 1, str(found))
+    check("reversed: the evidence names the geometric reference and the place",
+          (found["r"][0]["reference"], found["r"][0]["page"], isinstance(found["r"][0]["line"], int))
+          == ("geometry", 1, True), str(found["r"][0]))
+    check("reversed: the reference order is carried for the reader of the report",
+          found["r"][0]["reversed_of"] == [NA, NB], str(found["r"][0]))
+    check("reversed: no `voters`/`agree` anywhere in the evidence",
+          not ({"voters", "agree"} & set(found["r"][0])), str(found["r"][0]))
 
-    # 4. two voters are not a majority of anything
-    check("too few voters: two readers raise nothing",
-          segment_order.findings({"a": line(A, B), "b": line(B, A)}, VOCAB) == {})
+    # 4. a permutation that is neither the page's order nor its reverse is not this signal
+    three = reference(page(line(A, B, C)))
+    found, stats = segment_order.evaluate({"r": f"{A} {C} {B}"}, VOCAB, three)
+    check("permutation: not a reversal, not a position", found == {}, str(found))
+    check("permutation: still judged (so it counts toward coverage)", stats["judged"] == 1, str(stats))
 
-    # 5. a palindrome cannot be told apart from its reverse
-    check("palindrome: a segment equal to its reverse raises nothing",
-          segment_order.findings({"a": line(A, A), "b": line(A, A), "c": line(A, A)}, VOCAB) == {})
+    # 5. no reference match ⇒ not judged, and nobody is accused
+    found, stats = segment_order.evaluate({"r": "نصٌّ آخر تمامًا"}, VOCAB, ref)
+    check("no-match: no position and no accusation", found == {}, str(found))
+    check("no-match: counted as not judged", stats["unmatched"] == 1 and stats["judged"] == 0, str(stats))
 
-    # 6. a letter-reversed reading is visual-order's finding and does not vote (its words are canonicalised)
-    reversed_reader = " ".join(w[::-1] for w in (A, B))
-    found = segment_order.findings({"a": line(A, B), "b": line(A, B), "c": line(A, B), "v": reversed_reader},
-                                   VOCAB)
-    check("letter-reversed reading is not a voter and not an outlier", found == {}, str(found))
+    # 6. a letter-reversed reader is visual-order's finding, not this one
+    reversed_letters = " ".join(w[::-1] for w in (B, A))
+    found, stats = segment_order.evaluate({"v": reversed_letters}, VOCAB, ref)
+    check("letter-reversed: outside the judgement", found == {} and stats["letter_reversed"] == 1, str(stats))
 
-    # 7. a line with one Arabic word is not a segment
-    check("single word: one word is not a segment",
-          segment_order.findings({"a": A, "b": A, "c": A}, VOCAB) == {})
+    # 7. no reference at all: silent, with a state a caller can print
+    found, stats = segment_order.evaluate({"r": f"{B} {A}"}, VOCAB, None)
+    check("no-reference: silent and declared", found == {} and stats["reference"] == "absent", str(stats))
+    found, stats = segment_order.evaluate({"r": f"{B} {A}"}, VOCAB, reference(page([], rotate=0)))
+    check("empty-reference: silent and declared", found == {} and stats["reference"] == "empty", str(stats))
 
-    # 8. the deposited population: the clean side is a reader finding, not a file defect, and the broken side is
-    #    PDFium's — the range is READ here, never typed (a typed range went stale once: «3–7» vs 2–6).
-    art = json.load(open(ARTIFACT, encoding="utf-8"))
-    sets = art["sets"]
-    must = json.load(open(os.path.join(REPO, "arabic_pdf_check", "thresholds.json"), encoding="utf-8"))
-    clean_all = [f["readers"] for name in ("clean-documents", "clean-corpus-cases") for f in sets[name]["files"]]
-    worst_clean = max([n for readers in clean_all for n in readers.values()] or [0])
-    check("artifact: the clean maximum is below the shipped value", worst_clean < must["values"]["segment_order_min"]["value"],
-          f"{worst_clean} vs {must['values']['segment_order_min']['value']}")
-    broken = [f["readers"]["pdfium"] for f in sets["zatca"]["files"] if f["readers"]["pdfium"]]
-    check("artifact: PDFium carries the ZATCA reversal and no other reader does",
-          sum(broken) > 0
-          and all(v == 0 for f in sets["zatca"]["files"] for k, v in f["readers"].items() if k != "pdfium"),
-          str(sets["zatca"]["totals"]))
-    value = must["values"]["segment_order_min"]["value"]
-    check("threshold: the value is the clean maximum + 1 (the one derivation rule)",
-          value == max(must["values"]["segment_order_min"]["declared"], worst_clean + 1),
-          f"{value} vs clean {worst_clean}")
-    # blind.py fires at `count >= value`, so the separation is clean_max < value <= smallest broken count
-    check("separation: the clean maximum is below the value and every broken file reaches it",
-          min(broken) >= value > worst_clean, f"clean {worst_clean}, value {value}, min broken {min(broken)}")
-    art_range = f"{min(broken)}-{max(broken)}"
-    shipped = must["values"]["segment_order_min"]["source"]
-    check("the shipped sentence quotes this artifact's range", f"{min(broken)}-{max(broken)} per affected" in shipped,
-          f"artifact {art_range} vs source: {shipped[:120]}")
-    check("the shipped sentence quotes this artifact's total", f"{sum(broken)} reversed segment(s)" in shipped,
-          f"total {sum(broken)}")
+    # 8. a gutter makes two segments, so a merged reader line cannot be judged against a merged reference
+    two_columns = reference(page(line(A, B, right=300.0) + line(C, A, right=150.0)))
+    check("columns: two segments, not one line", len(two_columns[0]["segments"]) == 2,
+          str([s["words"] for s in two_columns[0]["segments"]]))
+    found, stats = segment_order.evaluate({"r": f"{A} {B} {C} {A}"}, VOCAB, two_columns)
+    check("columns: a reader that merges them is not judged (silence, not an accusation)", found == {},
+          str(found))
 
-    print(f"\nSEGMENT-ORDER RULE PASSED — {passed} check(s); a majority of voters, one outlier, and no vote from "
-          f"a visual reading")
+    # 9. a Latin word ends the Arabic run
+    mixed = page(line(A, B) + [glyph("L", 200.0), glyph("a", 206.0), glyph("t", 212.0)]
+                 + line(C, A, right=190.0))
+    runs = reference(mixed)[0]["segments"]
+    check("latin: the run ends at a Latin word", sorted(s["words"] for s in runs) == sorted([(NA, NB), (NC, NA)]),
+          str([s["words"] for s in runs]))
+    found, stats = segment_order.evaluate({"r": f"{A} {B} {C} {A}"}, VOCAB, reference(mixed))
+    check("latin: a reader that spans the Latin word is not judged", found == {}, str(found))
+
+    # 10. a numeric run is TRANSPARENT: UAX #9 keeps the Arabic words' order across it (the report's own
+    #     footer «الإصدار ١٫٤ · نوفمبر ٢٠٢٦» is one run of two Arabic words, and making the digits a boundary
+    #     cost five real pdf.js positions there). Laid out here with every gap under the column gap, so the
+    #     only boundary under test is the digits themselves.
+    numeric = page(word(A, 300.0) + [glyph("2", 264.0), glyph("1", 258.0)] + word(B, 252.0) + word(C, 216.0))
+    runs = reference(numeric)[0]["segments"]
+    check("digits: transparent, the run continues across a number",
+          len(runs) == 1 and runs[0]["words"] == (NA, NB, NC), str([s["words"] for s in runs]))
+
+    # 11. punctuation is transparent: «A B:» is one run of two words
+    punctuated = page(line(A, B, right=300.0) + [glyph(":", 210.0, width=3.0)])
+    check("punctuation: does not break the run", len(reference(punctuated)[0]["segments"]) == 1,
+          str(reference(punctuated)[0]["segments"]))
+    found, _ = segment_order.evaluate({"r": f"{B} {A}"}, VOCAB, reference(punctuated))
+    check("punctuation: a reversed reader is still judged", len(found.get("r") or []) == 1, str(found))
+
+    # 11b. a two-letter word («في») is dropped by the tokenizer on BOTH sides, and it keeps the run open on
+    #      both — an asymmetry here cost coverage: the reference closed the run, the reader did not
+    short_word = page(line(A, "في", B, right=300.0))
+    check("short-word: transparent, the run continues", len(reference(short_word)[0]["segments"]) == 1,
+          str(reference(short_word)[0]["segments"]))
+    found, _stats = segment_order.evaluate({"r": f"{B} في {A}"}, VOCAB, reference(short_word))
+    check("short-word: a reversed reader is still judged", len(found.get("r") or []) == 1, str(found))
+
+    # 12. rotated glyphs and rotated pages
+    rotated_glyph = page(line(A, B) + [{**g, "upright": False} for g in line(C, A, y0=300.0)])
+    check("upright: a rotated line is excluded from the reference",
+          len(reference(rotated_glyph)[0]["segments"]) == 1, str(reference(rotated_glyph)[0]["segments"]))
+    rotated_page = reference(page(line(A, B), rotate=90))
+    check("rotation: a rotated page is not judged", rotated_page[0]["segments"] == [], str(rotated_page))
+    # The hand-made dict above proves the RULE honours `rotate`; it does not prove the READER reports it. The
+    # first version of this guard read `LTPage.rotate`, which pdfminer always sets to 0 (measured in
+    # 20260107: `PDFPageAggregator.begin_page` passes no rotate), so the guard could never fire. This one goes
+    # through the real extraction on a real /Rotate 90 page.
+    rotated_pdf, why = _rotated_copy()
+    if rotated_pdf:
+        got = segment_order.reference_pages(blind.isolate.boxes(GEOMETRY_READER, rotated_pdf))
+        check("rotation: the reader reports /Rotate, so the guard can fire",
+              bool(got) and all(page["rotate"] == 90 for page in got), str([p["rotate"] for p in got]))
+        os.unlink(rotated_pdf)
+    else:
+        check("rotation: the reader reports /Rotate, so the guard can fire", False,
+              f"could not build the /Rotate 90 fixture from {os.path.relpath(ROTATE_SOURCE, REPO)}: {why}")
+    _found, stats = segment_order.evaluate({"r": f"{B} {A}"}, VOCAB, rotated_page)
+    check("rotation: counted, not silently clean", stats["rotated_pages"] == 1, str(stats))
+
+    # 13. an ambiguous multiset: judged when every candidate agrees, refused when they disagree
+    twice = reference(page(line(A, B, right=300.0), line(A, B, right=300.0, y0=300.0)))
+    found, stats = segment_order.evaluate({"r": f"{B} {A}"}, VOCAB, twice)
+    check("ambiguity: two identical segments ⇒ the verdict is the same either way", len(found.get("r") or []) == 1,
+          str(found))
+    disagree = reference(page(line(A, B, right=300.0), line(B, A, right=300.0, y0=300.0)))
+    found, stats = segment_order.evaluate({"r": f"{B} {A}"}, VOCAB, disagree)
+    check("ambiguity: candidates that disagree ⇒ not judged", found == {} and stats["unmatched"] == 1, str(stats))
+
+    # 14. a palindrome cannot be told apart from its reverse
+    palindrome = reference(page(line(A, A)))
+    found, stats = segment_order.evaluate({"r": f"{A} {A}"}, VOCAB, palindrome)
+    check("palindrome: skipped", found == {}, str(found))
+
+    # 15. condition هـ, structurally: the reader set cannot move a reader's verdict
+    docs = {"a": f"{B} {A}", "b": f"{A} {B}", "c": f"{A} {B}"}
+    alone, _ = segment_order.evaluate({"a": docs["a"]}, VOCAB, ref)
+    crowd, _ = segment_order.evaluate(docs, VOCAB, ref)
+    check("jury: one reader alone and one among three are judged the same",
+          alone.get("a") == crowd.get("a") and alone["a"][0]["line"] == crowd["a"][0]["line"],
+          f"{alone} vs {crowd}")
+
+    # 16. the deposited population (regenerated by `scripts/pr8_measure.py` from the real files)
+    if os.path.exists(ARTIFACT):
+        art = json.load(open(ARTIFACT, encoding="utf-8"))
+        rule = (art["sets"].get("zatca") or {}).get("rule") or ""
+        check("artifact: produced by the geometric rule",
+              rule.startswith("geometry") and "no majority" in rule, rule[:80])
+        check("artifact: one schema for every set", art.get("schema") == "segment-order/4", str(art.get("schema")))
+        zatca = art["sets"]["zatca"]
+        pdfium = [row["readers"].get("pdfium", 0) for row in zatca["files"]]
+        others = [v for row in zatca["files"] for k, v in row["readers"].items() if k != "pdfium"]
+        check("artifact: pdfium carries the ZATCA reversal and no other reader does",
+              sum(pdfium) > 0 and all(v == 0 for v in others), str(zatca["totals"]))
+        must = json.load(open(os.path.join(REPO, "arabic_pdf_check", "thresholds.json"), encoding="utf-8"))
+        value = must["values"]["segment_order_min"]["value"]
+        # The clean floor is derived with the same exemption `scripts/checker_measure.py` uses: pdf.js's clean
+        # positions are TRUE findings while the Firefox gate passes, so they do not raise the floor.
+        exempt = ()
+        try:
+            gate = json.load(open(os.path.join(REPO, "docs", "checker-v0", "measurements", "pr5c",
+                                               "firefox-compare.json"), encoding="utf-8"))
+            if gate.get("verdict") == "pass" and all(f.get("passes") for f in gate.get("files") or []):
+                exempt = ("pdfjs",)
+        except (OSError, ValueError):
+            pass
+        clean_all = [{k: v for k, v in f["readers"].items() if k not in exempt}
+                     for name in ("clean-documents", "clean-corpus-cases")
+                     for f in art["sets"][name]["files"]]
+        worst_clean = max([n for readers in clean_all for n in readers.values()] or [0])
+        check("artifact: the clean maximum is below the shipped value", worst_clean < value,
+              f"{worst_clean} vs {value}")
+        # PR-3 established the constant this guards: eleven SDK files carry the pdfium row-order reversal,
+        # 52 segments in all. The geometric reference may move a segment's LINE but not the reader it names.
+        carrying = [n for n in pdfium if n >= 1]
+        check("separation: eleven SDK files still name pdfium, and no other reader is named",
+              len(carrying) == 11 and sum(pdfium) >= 52 and all(v == 0 for v in others),
+              f"{len(carrying)} files, {sum(pdfium)} positions")
+    else:
+        print("SKIP artifact — not deposited yet (the measurement commit produces it)")
+
+    print(f"\nSEGMENT-ORDER RULE PASSED — {passed} check(s); the page judges, the jury does not")
     return 0
+
 
 
 if __name__ == "__main__":

@@ -1,13 +1,13 @@
 {
- "schema": "segment-order/2",
- "generated_at": "2026-11-25T16:36:12Z",
+ "schema": "segment-order/4",
+ "generated_at": "2026-11-30T09:44:48Z",
  "sets": {
   "zatca": {
    "dir": "PDF-A3",
-   "command": "python3 scripts/segment_order_measure.py --dir /Users/abdurrahmanjahfali/.cache/zatca-sdk/238-R3.4.8/zatca-einvoicing-sdk-Java-238-R3.4.8/Data/Samples/PDF-A3 --set zatca --out /tmp/seg-final.json",
-   "head": "2d416362de1b90b755456794750e4e73228e483d",
+   "command": "python3 scripts/segment_order_measure.py --dir /Users/abdurrahmanjahfali/.cache/zatca-sdk/238-R3.4.8/zatca-einvoicing-sdk-Java-238-R3.4.8/Data/Samples/PDF-A3 --set zatca --out docs/checker-v0/measurements/segment-order.json",
+   "head": "bc6573626fec35cd676c9413fe0e6c7647c8311c",
    "dirty": false,
-   "measured_at": "2026-11-25T16:35:31Z",
+   "measured_at": "2026-11-30T09:43:16Z",
    "files": [
     {
      "label": "zatca-01",
@@ -18,9 +18,11 @@
       "pdfkit": 0,
       "mupdf": 0,
       "poppler": 0,
-      "pdfminer": 0
+      "pdfminer": 0,
+      "pdfjs": 0
      },
-     "voters": 5,
+     "reference": "geometry",
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -32,9 +34,11 @@
       "pdfkit": 0,
       "mupdf": 0,
       "poppler": 0,
-      "pdfminer": 0
+      "pdfminer": 0,
+      "pdfjs": 0
      },
-     "voters": 5,
+     "reference": "geometry",
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -46,9 +50,11 @@
       "pdfkit": 0,
       "mupdf": 0,
       "poppler": 0,
-      "pdfminer": 0
+      "pdfminer": 0,
+      "pdfjs": 0
      },
-     "voters": 5,
+     "reference": "geometry",
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -56,13 +62,15 @@
      "sha256": "9c6422699b841738c4f6e5b22b3183020a13f62ae660662c6dbf85df0e5711ad",
      "bytes": 1356419,
      "readers": {
-      "pdfium": 2,
+      "pdfium": 3,
       "pdfkit": 0,
       "mupdf": 0,
       "poppler": 0,
-      "pdfminer": 0
+      "pdfminer": 0,
+      "pdfjs": 0
      },
-     "voters": 5,
+     "reference": "geometry",
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -70,13 +78,15 @@
      "sha256": "9065cb2d2b32d6ffb0034ccc3c497c9fbf4a12e18d07790d113ede63a2bbf830",
      "bytes": 2125435,
      "readers": {
-      "pdfium": 6,
+      "pdfium": 7,
       "pdfkit": 0,
       "mupdf": 0,
       "poppler": 0,
-      "pdfminer": 0
+      "pdfminer": 0,
+      "pdfjs": 0
      },
-     "voters": 5,
+     "reference": "geometry",
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -88,9 +98,11 @@
       "pdfkit": 0,
       "mupdf": 0,
       "poppler": 0,
-      "pdfminer": 0
+      "pdfminer": 0,
+      "pdfjs": 0
      },
-     "voters": 5,
+     "reference": "geometry",
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -102,9 +114,11 @@
       "pdfkit": 0,
       "mupdf": 0,
       "poppler": 0,
-      "pdfminer": 0
+      "pdfminer": 0,
+      "pdfjs": 0
      },
-     "voters": 5,
+     "reference": "geometry",
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -116,9 +130,11 @@
       "pdfkit": 0,
       "mupdf": 0,
       "poppler": 0,
-      "pdfminer": 0
+      "pdfminer": 0,
+      "pdfjs": 0
      },
-     "voters": 5,
+     "reference": "geometry",
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -130,9 +146,11 @@
       "pdfkit": 0,
       "mupdf": 0,
       "poppler": 0,
-      "pdfminer": 0
+      "pdfminer": 0,
+      "pdfjs": 0
      },
-     "voters": 5,
+     "reference": "geometry",
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -144,9 +162,11 @@
       "pdfkit": 0,
       "mupdf": 0,
       "poppler": 0,
-      "pdfminer": 0
+      "pdfminer": 0,
+      "pdfjs": 0
      },
-     "voters": 5,
+     "reference": "geometry",
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -158,9 +178,11 @@
       "pdfkit": 0,
       "mupdf": 0,
       "poppler": 0,
-      "pdfminer": 0
+      "pdfminer": 0,
+      "pdfjs": 0
      },
-     "voters": 5,
+     "reference": "geometry",
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -172,9 +194,11 @@
       "pdfkit": 0,
       "mupdf": 0,
       "poppler": 0,
-      "pdfminer": 0
+      "pdfminer": 0,
+      "pdfjs": 0
      },
-     "voters": 5,
+     "reference": "geometry",
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -186,9 +210,11 @@
       "pdfkit": 0,
       "mupdf": 0,
       "poppler": 0,
-      "pdfminer": 0
+      "pdfminer": 0,
+      "pdfjs": 0
      },
-     "voters": 5,
+     "reference": "geometry",
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -200,9 +226,11 @@
       "pdfkit": 0,
       "mupdf": 0,
       "poppler": 0,
-      "pdfminer": 0
+      "pdfminer": 0,
+      "pdfjs": 0
      },
-     "voters": 5,
+     "reference": "geometry",
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -210,13 +238,15 @@
      "sha256": "d17f1ff19629fa159a1e101fb6b3de71dae6a5a193feb1119a9e6ded3ad38689",
      "bytes": 2134647,
      "readers": {
-      "pdfium": 5,
+      "pdfium": 6,
       "pdfkit": 0,
       "mupdf": 0,
       "poppler": 0,
-      "pdfminer": 0
+      "pdfminer": 0,
+      "pdfjs": 0
      },
-     "voters": 5,
+     "reference": "geometry",
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -228,27 +258,30 @@
       "pdfkit": 0,
       "mupdf": 0,
       "poppler": 0,
-      "pdfminer": 0
+      "pdfminer": 0,
+      "pdfjs": 0
      },
-     "voters": 5,
+     "reference": "geometry",
+     "readers_read": 6,
      "missing_readers": []
     }
    ],
    "totals": {
-    "pdfium": 52,
+    "pdfium": 55,
     "pdfkit": 0,
     "mupdf": 0,
     "poppler": 0,
-    "pdfminer": 0
+    "pdfminer": 0,
+    "pdfjs": 0
    },
-   "rule": "a reader is counted when a line's Arabic segment (>=2 words) is the exact reverse of a strict majority of the readers' order; one vote per reader per multiset; letter-reversed readings do not vote"
+   "rule": "geometry (PR-8): a reader is counted when a run of >=2 Arabic words is the exact reverse of the order the page shows, read from pdfminer.six glyph boxes; matched by multiset on the same page; no majority and no fallback; letter-reversed runs do not vote"
   },
   "clean-documents": {
    "dir": "clean-docs",
-   "command": "python3 scripts/segment_order_measure.py --dir /tmp/clean-docs --set clean-documents --out /tmp/seg-final.json",
-   "head": "2d416362de1b90b755456794750e4e73228e483d",
-   "dirty": false,
-   "measured_at": "2026-11-25T16:35:36Z",
+   "command": "python3 scripts/segment_order_measure.py --dir /tmp/clean-docs --set clean-documents --out docs/checker-v0/measurements/segment-order.json",
+   "head": "bc6573626fec35cd676c9413fe0e6c7647c8311c",
+   "dirty": true,
+   "measured_at": "2026-11-30T09:43:28Z",
    "files": [
     {
      "label": "clean-documents-01",
@@ -259,9 +292,11 @@
       "pdfkit": 0,
       "mupdf": 0,
       "poppler": 0,
-      "pdfminer": 0
+      "pdfminer": 0,
+      "pdfjs": 2
      },
-     "voters": 5,
+     "reference": "geometry",
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -271,11 +306,13 @@
      "readers": {
       "pdfium": 0,
       "pdfkit": 0,
-      "mupdf": 1,
+      "mupdf": 0,
       "poppler": 0,
-      "pdfminer": 0
+      "pdfminer": 0,
+      "pdfjs": 1
      },
-     "voters": 5,
+     "reference": "geometry",
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -287,9 +324,11 @@
       "pdfkit": 0,
       "mupdf": 0,
       "poppler": 0,
-      "pdfminer": 0
+      "pdfminer": 0,
+      "pdfjs": 9
      },
-     "voters": 5,
+     "reference": "geometry",
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -301,27 +340,30 @@
       "pdfkit": 0,
       "mupdf": 0,
       "poppler": 0,
-      "pdfminer": 0
+      "pdfminer": 0,
+      "pdfjs": 9
      },
-     "voters": 5,
+     "reference": "geometry",
+     "readers_read": 6,
      "missing_readers": []
     }
    ],
    "totals": {
     "pdfium": 0,
     "pdfkit": 0,
-    "mupdf": 1,
+    "mupdf": 0,
     "poppler": 0,
-    "pdfminer": 0
+    "pdfminer": 0,
+    "pdfjs": 21
    },
-   "rule": "a reader is counted when a line's Arabic segment (>=2 words) is the exact reverse of a strict majority of the readers' order; one vote per reader per multiset; letter-reversed readings do not vote"
+   "rule": "geometry (PR-8): a reader is counted when a run of >=2 Arabic words is the exact reverse of the order the page shows, read from pdfminer.six glyph boxes; matched by multiset on the same page; no majority and no fallback; letter-reversed runs do not vote"
   },
   "clean-corpus-cases": {
    "dir": "cases-a",
-   "command": "python3 scripts/segment_order_measure.py --dir /tmp/cases-a --set clean-corpus-cases --out /tmp/seg-final.json",
-   "head": "2d416362de1b90b755456794750e4e73228e483d",
-   "dirty": false,
-   "measured_at": "2026-11-25T16:36:12Z",
+   "command": "python3 scripts/segment_order_measure.py --dir /tmp/cases-a --set clean-corpus-cases --out docs/checker-v0/measurements/segment-order.json",
+   "head": "bc6573626fec35cd676c9413fe0e6c7647c8311c",
+   "dirty": true,
+   "measured_at": "2026-11-30T09:44:48Z",
    "files": [
     {
      "label": "clean-corpus-cases-01",
@@ -332,9 +374,11 @@
       "pdfkit": 0,
       "mupdf": 0,
       "poppler": 0,
-      "pdfminer": 0
+      "pdfminer": 0,
+      "pdfjs": 0
      },
-     "voters": 5,
+     "reference": "geometry",
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -346,9 +390,11 @@
       "pdfkit": 0,
       "mupdf": 0,
       "poppler": 0,
-      "pdfminer": 0
+      "pdfminer": 0,
+      "pdfjs": 0
      },
-     "voters": 5,
+     "reference": "geometry",
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -360,9 +406,11 @@
       "pdfkit": 0,
       "mupdf": 0,
       "poppler": 0,
-      "pdfminer": 0
+      "pdfminer": 0,
+      "pdfjs": 0
      },
-     "voters": 5,
+     "reference": "geometry",
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -374,9 +422,11 @@
       "pdfkit": 0,
       "mupdf": 0,
       "poppler": 0,
-      "pdfminer": 0
+      "pdfminer": 0,
+      "pdfjs": 0
      },
-     "voters": 5,
+     "reference": "geometry",
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -388,9 +438,11 @@
       "pdfkit": 0,
       "mupdf": 0,
       "poppler": 0,
-      "pdfminer": 0
+      "pdfminer": 0,
+      "pdfjs": 1
      },
-     "voters": 5,
+     "reference": "geometry",
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -402,9 +454,11 @@
       "pdfkit": 0,
       "mupdf": 0,
       "poppler": 0,
-      "pdfminer": 0
+      "pdfminer": 0,
+      "pdfjs": 0
      },
-     "voters": 5,
+     "reference": "geometry",
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -416,9 +470,11 @@
       "pdfkit": 0,
       "mupdf": 0,
       "poppler": 0,
-      "pdfminer": 0
+      "pdfminer": 0,
+      "pdfjs": 0
      },
-     "voters": 5,
+     "reference": "geometry",
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -430,9 +486,11 @@
       "pdfkit": 0,
       "mupdf": 0,
       "poppler": 0,
-      "pdfminer": 0
+      "pdfminer": 0,
+      "pdfjs": 0
      },
-     "voters": 5,
+     "reference": "geometry",
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -444,9 +502,11 @@
       "pdfkit": 0,
       "mupdf": 0,
       "poppler": 0,
-      "pdfminer": 0
+      "pdfminer": 0,
+      "pdfjs": 0
      },
-     "voters": 5,
+     "reference": "geometry",
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -458,9 +518,11 @@
       "pdfkit": 0,
       "mupdf": 0,
       "poppler": 0,
-      "pdfminer": 0
+      "pdfminer": 0,
+      "pdfjs": 0
      },
-     "voters": 5,
+     "reference": "geometry",
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -472,9 +534,11 @@
       "pdfkit": 0,
       "mupdf": 0,
       "poppler": 0,
-      "pdfminer": 0
+      "pdfminer": 0,
+      "pdfjs": 1
      },
-     "voters": 5,
+     "reference": "geometry",
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -486,9 +550,11 @@
       "pdfkit": 0,
       "mupdf": 0,
       "poppler": 0,
-      "pdfminer": 0
+      "pdfminer": 0,
+      "pdfjs": 0
      },
-     "voters": 5,
+     "reference": "geometry",
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -500,9 +566,11 @@
       "pdfkit": 0,
       "mupdf": 0,
       "poppler": 0,
-      "pdfminer": 0
+      "pdfminer": 0,
+      "pdfjs": 0
      },
-     "voters": 5,
+     "reference": "geometry",
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -514,9 +582,11 @@
       "pdfkit": 0,
       "mupdf": 0,
       "poppler": 0,
-      "pdfminer": 0
+      "pdfminer": 0,
+      "pdfjs": 0
      },
-     "voters": 5,
+     "reference": "geometry",
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -528,9 +598,11 @@
       "pdfkit": 0,
       "mupdf": 0,
       "poppler": 0,
-      "pdfminer": 0
+      "pdfminer": 0,
+      "pdfjs": 0
      },
-     "voters": 5,
+     "reference": "geometry",
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -542,9 +614,11 @@
       "pdfkit": 0,
       "mupdf": 0,
       "poppler": 0,
-      "pdfminer": 0
+      "pdfminer": 0,
+      "pdfjs": 0
      },
-     "voters": 5,
+     "reference": "no Arabic glyph positions",
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -556,9 +630,11 @@
       "pdfkit": 0,
       "mupdf": 0,
       "poppler": 0,
-      "pdfminer": 0
+      "pdfminer": 0,
+      "pdfjs": 0
      },
-     "voters": 5,
+     "reference": "geometry",
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -570,9 +646,11 @@
       "pdfkit": 0,
       "mupdf": 0,
       "poppler": 0,
-      "pdfminer": 0
+      "pdfminer": 0,
+      "pdfjs": 0
      },
-     "voters": 5,
+     "reference": "geometry",
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -584,9 +662,11 @@
       "pdfkit": 0,
       "mupdf": 0,
       "poppler": 0,
-      "pdfminer": 0
+      "pdfminer": 0,
+      "pdfjs": 0
      },
-     "voters": 5,
+     "reference": "geometry",
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -598,9 +678,11 @@
       "pdfkit": 0,
       "mupdf": 0,
       "poppler": 0,
-      "pdfminer": 0
+      "pdfminer": 0,
+      "pdfjs": 0
      },
-     "voters": 5,
+     "reference": "geometry",
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -612,9 +694,11 @@
       "pdfkit": 0,
       "mupdf": 0,
       "poppler": 0,
-      "pdfminer": 0
+      "pdfminer": 0,
+      "pdfjs": 0
      },
-     "voters": 5,
+     "reference": "geometry",
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -626,9 +710,11 @@
       "pdfkit": 0,
       "mupdf": 0,
       "poppler": 0,
-      "pdfminer": 0
+      "pdfminer": 0,
+      "pdfjs": 0
      },
-     "voters": 5,
+     "reference": "no Arabic glyph positions",
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -637,12 +723,14 @@
      "bytes": 16794,
      "readers": {
       "pdfium": 0,
-      "pdfkit": 1,
+      "pdfkit": 0,
       "mupdf": 0,
       "poppler": 0,
-      "pdfminer": 0
+      "pdfminer": 0,
+      "pdfjs": 0
      },
-     "voters": 5,
+     "reference": "geometry",
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -654,9 +742,11 @@
       "pdfkit": 0,
       "mupdf": 0,
       "poppler": 0,
-      "pdfminer": 0
+      "pdfminer": 0,
+      "pdfjs": 0
      },
-     "voters": 5,
+     "reference": "geometry",
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -668,9 +758,11 @@
       "pdfkit": 0,
       "mupdf": 0,
       "poppler": 0,
-      "pdfminer": 0
+      "pdfminer": 0,
+      "pdfjs": 0
      },
-     "voters": 5,
+     "reference": "geometry",
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -682,9 +774,11 @@
       "pdfkit": 0,
       "mupdf": 0,
       "poppler": 0,
-      "pdfminer": 0
+      "pdfminer": 0,
+      "pdfjs": 0
      },
-     "voters": 5,
+     "reference": "geometry",
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -696,9 +790,11 @@
       "pdfkit": 0,
       "mupdf": 0,
       "poppler": 0,
-      "pdfminer": 0
+      "pdfminer": 0,
+      "pdfjs": 0
      },
-     "voters": 5,
+     "reference": "geometry",
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -710,9 +806,11 @@
       "pdfkit": 0,
       "mupdf": 0,
       "poppler": 0,
-      "pdfminer": 0
+      "pdfminer": 0,
+      "pdfjs": 1
      },
-     "voters": 5,
+     "reference": "geometry",
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -724,9 +822,11 @@
       "pdfkit": 0,
       "mupdf": 0,
       "poppler": 0,
-      "pdfminer": 0
+      "pdfminer": 0,
+      "pdfjs": 0
      },
-     "voters": 5,
+     "reference": "geometry",
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -738,9 +838,11 @@
       "pdfkit": 0,
       "mupdf": 0,
       "poppler": 0,
-      "pdfminer": 0
+      "pdfminer": 0,
+      "pdfjs": 0
      },
-     "voters": 5,
+     "reference": "no Arabic glyph positions",
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -752,9 +854,11 @@
       "pdfkit": 0,
       "mupdf": 1,
       "poppler": 0,
-      "pdfminer": 0
+      "pdfminer": 0,
+      "pdfjs": 1
      },
-     "voters": 5,
+     "reference": "geometry",
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -766,9 +870,11 @@
       "pdfkit": 0,
       "mupdf": 0,
       "poppler": 0,
-      "pdfminer": 0
+      "pdfminer": 0,
+      "pdfjs": 0
      },
-     "voters": 5,
+     "reference": "geometry",
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -780,9 +886,11 @@
       "pdfkit": 0,
       "mupdf": 0,
       "poppler": 0,
-      "pdfminer": 0
+      "pdfminer": 0,
+      "pdfjs": 0
      },
-     "voters": 5,
+     "reference": "geometry",
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -794,9 +902,11 @@
       "pdfkit": 0,
       "mupdf": 0,
       "poppler": 0,
-      "pdfminer": 0
+      "pdfminer": 0,
+      "pdfjs": 1
      },
-     "voters": 5,
+     "reference": "geometry",
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -808,9 +918,11 @@
       "pdfkit": 0,
       "mupdf": 0,
       "poppler": 0,
-      "pdfminer": 0
+      "pdfminer": 0,
+      "pdfjs": 1
      },
-     "voters": 5,
+     "reference": "geometry",
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -822,9 +934,11 @@
       "pdfkit": 0,
       "mupdf": 0,
       "poppler": 0,
-      "pdfminer": 0
+      "pdfminer": 0,
+      "pdfjs": 0
      },
-     "voters": 5,
+     "reference": "geometry",
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -836,9 +950,11 @@
       "pdfkit": 0,
       "mupdf": 0,
       "poppler": 0,
-      "pdfminer": 0
+      "pdfminer": 0,
+      "pdfjs": 1
      },
-     "voters": 5,
+     "reference": "geometry",
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -850,9 +966,11 @@
       "pdfkit": 0,
       "mupdf": 0,
       "poppler": 0,
-      "pdfminer": 0
+      "pdfminer": 0,
+      "pdfjs": 1
      },
-     "voters": 5,
+     "reference": "geometry",
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -864,9 +982,11 @@
       "pdfkit": 0,
       "mupdf": 1,
       "poppler": 0,
-      "pdfminer": 0
+      "pdfminer": 0,
+      "pdfjs": 1
      },
-     "voters": 5,
+     "reference": "geometry",
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -878,9 +998,11 @@
       "pdfkit": 0,
       "mupdf": 1,
       "poppler": 0,
-      "pdfminer": 0
+      "pdfminer": 0,
+      "pdfjs": 1
      },
-     "voters": 5,
+     "reference": "geometry",
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -892,9 +1014,11 @@
       "pdfkit": 0,
       "mupdf": 1,
       "poppler": 0,
-      "pdfminer": 0
+      "pdfminer": 0,
+      "pdfjs": 1
      },
-     "voters": 5,
+     "reference": "geometry",
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -906,9 +1030,11 @@
       "pdfkit": 0,
       "mupdf": 0,
       "poppler": 0,
-      "pdfminer": 0
+      "pdfminer": 0,
+      "pdfjs": 0
      },
-     "voters": 5,
+     "reference": "geometry",
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -920,9 +1046,11 @@
       "pdfkit": 0,
       "mupdf": 0,
       "poppler": 0,
-      "pdfminer": 0
+      "pdfminer": 0,
+      "pdfjs": 0
      },
-     "voters": 5,
+     "reference": "geometry",
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -934,9 +1062,11 @@
       "pdfkit": 0,
       "mupdf": 0,
       "poppler": 0,
-      "pdfminer": 0
+      "pdfminer": 0,
+      "pdfjs": 0
      },
-     "voters": 5,
+     "reference": "geometry",
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -948,9 +1078,11 @@
       "pdfkit": 0,
       "mupdf": 0,
       "poppler": 0,
-      "pdfminer": 0
+      "pdfminer": 0,
+      "pdfjs": 0
      },
-     "voters": 5,
+     "reference": "geometry",
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -962,9 +1094,11 @@
       "pdfkit": 0,
       "mupdf": 0,
       "poppler": 0,
-      "pdfminer": 0
+      "pdfminer": 0,
+      "pdfjs": 0
      },
-     "voters": 5,
+     "reference": "geometry",
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -976,9 +1110,11 @@
       "pdfkit": 0,
       "mupdf": 0,
       "poppler": 0,
-      "pdfminer": 0
+      "pdfminer": 0,
+      "pdfjs": 0
      },
-     "voters": 5,
+     "reference": "geometry",
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -990,9 +1126,11 @@
       "pdfkit": 0,
       "mupdf": 0,
       "poppler": 0,
-      "pdfminer": 0
+      "pdfminer": 0,
+      "pdfjs": 0
      },
-     "voters": 5,
+     "reference": "geometry",
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -1004,9 +1142,11 @@
       "pdfkit": 0,
       "mupdf": 0,
       "poppler": 0,
-      "pdfminer": 0
+      "pdfminer": 0,
+      "pdfjs": 0
      },
-     "voters": 5,
+     "reference": "geometry",
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -1018,9 +1158,11 @@
       "pdfkit": 0,
       "mupdf": 0,
       "poppler": 0,
-      "pdfminer": 0
+      "pdfminer": 0,
+      "pdfjs": 0
      },
-     "voters": 5,
+     "reference": "geometry",
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -1032,9 +1174,11 @@
       "pdfkit": 0,
       "mupdf": 0,
       "poppler": 0,
-      "pdfminer": 0
+      "pdfminer": 0,
+      "pdfjs": 0
      },
-     "voters": 5,
+     "reference": "geometry",
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -1046,9 +1190,11 @@
       "pdfkit": 0,
       "mupdf": 0,
       "poppler": 0,
-      "pdfminer": 0
+      "pdfminer": 0,
+      "pdfjs": 0
      },
-     "voters": 5,
+     "reference": "geometry",
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -1060,9 +1206,11 @@
       "pdfkit": 0,
       "mupdf": 0,
       "poppler": 0,
-      "pdfminer": 0
+      "pdfminer": 0,
+      "pdfjs": 0
      },
-     "voters": 5,
+     "reference": "geometry",
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -1074,9 +1222,11 @@
       "pdfkit": 0,
       "mupdf": 0,
       "poppler": 0,
-      "pdfminer": 0
+      "pdfminer": 0,
+      "pdfjs": 0
      },
-     "voters": 5,
+     "reference": "geometry",
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -1088,9 +1238,11 @@
       "pdfkit": 0,
       "mupdf": 0,
       "poppler": 0,
-      "pdfminer": 0
+      "pdfminer": 0,
+      "pdfjs": 0
      },
-     "voters": 5,
+     "reference": "geometry",
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -1102,9 +1254,11 @@
       "pdfkit": 0,
       "mupdf": 0,
       "poppler": 0,
-      "pdfminer": 0
+      "pdfminer": 0,
+      "pdfjs": 0
      },
-     "voters": 5,
+     "reference": "geometry",
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -1116,9 +1270,11 @@
       "pdfkit": 0,
       "mupdf": 0,
       "poppler": 0,
-      "pdfminer": 0
+      "pdfminer": 0,
+      "pdfjs": 0
      },
-     "voters": 5,
+     "reference": "geometry",
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -1130,9 +1286,11 @@
       "pdfkit": 0,
       "mupdf": 0,
       "poppler": 0,
-      "pdfminer": 0
+      "pdfminer": 0,
+      "pdfjs": 0
      },
-     "voters": 5,
+     "reference": "geometry",
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -1144,9 +1302,11 @@
       "pdfkit": 0,
       "mupdf": 0,
       "poppler": 0,
-      "pdfminer": 0
+      "pdfminer": 0,
+      "pdfjs": 0
      },
-     "voters": 5,
+     "reference": "geometry",
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -1158,9 +1318,11 @@
       "pdfkit": 0,
       "mupdf": 0,
       "poppler": 0,
-      "pdfminer": 0
+      "pdfminer": 0,
+      "pdfjs": 0
      },
-     "voters": 5,
+     "reference": "geometry",
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -1172,9 +1334,11 @@
       "pdfkit": 0,
       "mupdf": 0,
       "poppler": 0,
-      "pdfminer": 0
+      "pdfminer": 0,
+      "pdfjs": 0
      },
-     "voters": 5,
+     "reference": "geometry",
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -1186,9 +1350,11 @@
       "pdfkit": 0,
       "mupdf": 0,
       "poppler": 0,
-      "pdfminer": 0
+      "pdfminer": 0,
+      "pdfjs": 0
      },
-     "voters": 5,
+     "reference": "no Arabic glyph positions",
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -1200,9 +1366,11 @@
       "pdfkit": 0,
       "mupdf": 0,
       "poppler": 0,
-      "pdfminer": 0
+      "pdfminer": 0,
+      "pdfjs": 0
      },
-     "voters": 5,
+     "reference": "geometry",
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -1214,9 +1382,11 @@
       "pdfkit": 0,
       "mupdf": 0,
       "poppler": 0,
-      "pdfminer": 0
+      "pdfminer": 0,
+      "pdfjs": 0
      },
-     "voters": 5,
+     "reference": "geometry",
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -1228,9 +1398,11 @@
       "pdfkit": 0,
       "mupdf": 0,
       "poppler": 0,
-      "pdfminer": 0
+      "pdfminer": 0,
+      "pdfjs": 0
      },
-     "voters": 5,
+     "reference": "geometry",
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -1242,20 +1414,23 @@
       "pdfkit": 0,
       "mupdf": 0,
       "poppler": 0,
-      "pdfminer": 0
+      "pdfminer": 0,
+      "pdfjs": 0
      },
-     "voters": 5,
+     "reference": "geometry",
+     "readers_read": 6,
      "missing_readers": []
     }
    ],
    "totals": {
     "pdfium": 1,
-    "pdfkit": 1,
+    "pdfkit": 0,
     "mupdf": 4,
     "poppler": 0,
-    "pdfminer": 0
+    "pdfminer": 0,
+    "pdfjs": 11
    },
-   "rule": "a reader is counted when a line's Arabic segment (>=2 words) is the exact reverse of a strict majority of the readers' order; one vote per reader per multiset; letter-reversed readings do not vote"
+   "rule": "geometry (PR-8): a reader is counted when a run of >=2 Arabic words is the exact reverse of the order the page shows, read from pdfminer.six glyph boxes; matched by multiset on the same page; no majority and no fallback; letter-reversed runs do not vote"
   }
  }
 }

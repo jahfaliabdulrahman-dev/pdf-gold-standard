@@ -26,18 +26,25 @@ sys.path.insert(0, REPO)
 from conformance import certificate as cert_mod                                  # noqa: E402
 from conformance.checks import lexical, segment_order                            # noqa: E402
 from conformance.hashing import sha256_file                                      # noqa: E402
-from conformance.readers import available, text_many                             # noqa: E402
+from conformance.readers import available, pages_many, text_many                 # noqa: E402
+from arabic_pdf_check import blind                                               # noqa: E402
 
 
 def measure(path: str, vocab) -> dict:
     ok, missing = available()
-    texts = {}
+    texts, pages = {}, {}
     for name in ok:
+        got = pages_many(name, [path])
+        pages[name] = [] if got is None or got[0] is None else got[0]
         texts[name] = text_many(name, [path])[0]      # a string; joining it again would insert \n between characters
-    found = segment_order.findings(texts, vocab)
+    geometry, why = blind.geometry_reference(path, ok)
+    found = segment_order.findings(texts, vocab, geometry, pages)
     return {"sha256": sha256_file(path), "bytes": os.path.getsize(path),
             "readers": {n: len(found.get(n, [])) for n in texts},
-            "voters": len(texts), "missing_readers": sorted(missing)}
+            "reference": "geometry" if geometry is not None else (why or "absent"),
+            # `voters` is GONE: nothing votes any more, and a field named for the retired jury in a
+            # post-majority artifact is a trap for the next reader. `readers_read` says what it measures.
+            "readers_read": len(texts), "missing_readers": sorted(missing)}
 
 
 def main() -> int:
@@ -62,22 +69,22 @@ def main() -> int:
         commit, dirty = cert_mod.pipeline_commit()
     except cert_mod.CertError:
         commit, dirty = "unknown", None
-    payload = {"schema": "segment-order/2", "generated_at": _now(), "sets": {}}
+    payload = {"schema": "segment-order/4", "generated_at": _now(), "sets": {}}
     if os.path.exists(a.out):
         with open(a.out, encoding="utf-8") as fh:
             payload = json.load(fh)
         # Rebuild from `sets` only: an earlier schema kept `set`/`files`/`totals` at the top level, and a merge
         # that leaves them beside `sets` publishes two copies of one measurement, only one of which is fresh.
-        payload = {"schema": "segment-order/2", "generated_at": _now(),
+        payload = {"schema": "segment-order/4", "generated_at": _now(),
                    "sets": payload.get("sets") or {}}
     payload["sets"][a.set] = {
         "dir": os.path.basename(os.path.normpath(a.dir)),
         "command": shlex.join(["python3", os.path.relpath(__file__, REPO)] + sys.argv[1:]),
         "head": commit, "dirty": dirty, "measured_at": _now(),
         "files": rows, "totals": totals,
-        "rule": "a reader is counted when a line's Arabic segment (>=2 words) is the exact reverse of a strict "
-                "majority of the readers' order; one vote per reader per multiset; letter-reversed readings do "
-                "not vote"}
+        "rule": "geometry (PR-8): a reader is counted when a run of >=2 Arabic words is the exact reverse of "
+                "the order the page shows, read from pdfminer.six glyph boxes; matched by multiset on the same "
+                "page; no majority and no fallback; letter-reversed runs do not vote"}
     os.makedirs(os.path.dirname(os.path.abspath(a.out)), exist_ok=True)
     with open(a.out, "w", encoding="utf-8") as fh:
         json.dump(payload, fh, ensure_ascii=False, indent=1)

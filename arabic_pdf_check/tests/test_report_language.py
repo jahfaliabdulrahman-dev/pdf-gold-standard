@@ -126,6 +126,29 @@ check("copy-order-sits-near-the-header",
       md.index("## ترتيب النص عند النسخ") < md.index("## القرّاء"),
       "the table must precede the reader list, not sit in the tail")
 
+# ---------------------------------------------------------------- 4. segment-order says the PAGE judged it
+# PR-8: the sentence a customer reads must not cite a jury. It names the page and the place on it, and the
+# declared limits must say the geometry is the judge (a report that kept the old sentence would be describing
+# a rule the code no longer runs).
+SEG_SIGNAL = {"id": "segment-order", "level": "medium", "cause": "reader", "confidence": "high",
+              "detail": "line(s) whose Arabic segment is the exact reverse of the order the page shows",
+              "evidence": {"runs": 4, "reference": "geometry", "line": 302, "page": 3, "band": 3,
+                           "example": {"words": ["ب", "أ"], "display": ["ب", "أ"], "reversed_of": ["أ", "ب"]},
+                           "threshold": 2}}
+seg_statement = markdown._statement(SEG_SIGNAL)
+check("segment-order-sentence-says-the-page-is-the-judge",
+      "عمّا يظهر على الصفحة" in seg_statement and "تصويت" in seg_statement, seg_statement)
+check("segment-order-sentence-cites-no-majority",
+      "أغلبية" not in seg_statement and "قرّاء" in seg_statement, seg_statement)
+check("segment-order-sentence-names-the-place",
+      re.search(r"أوّلها ص \d+، شريط \d+", seg_statement) is not None, seg_statement)
+check("not-judged-declares-the-geometric-judge",
+      any("هندسة pdfminer" in sentence for sentence in BARE["not_judged"]),
+      "\n".join(BARE["not_judged"]))
+check("not-judged-drops-the-old-majority-rule",
+      not any("ترتيب المقاطع يُحكم بأغلبية" in sentence for sentence in BARE["not_judged"]),
+      "\n".join(s for s in BARE["not_judged"] if "ترتيب المقاطع" in s))
+
 print()
 if fails:
     print(f"REPORT LANGUAGE FAILED — {len(fails)}: {', '.join(fails)}")

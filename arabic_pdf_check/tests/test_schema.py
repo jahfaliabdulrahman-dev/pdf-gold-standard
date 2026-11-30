@@ -58,6 +58,42 @@ check("signal-ids-are-read-from-source", len(emitted) >= 10, f"{sorted(emitted)}
 check("blind-mode-is-blind", report["mode"] == "blind" and "verdict" not in report, str(report.get("mode")))
 check("blind-no-percentage-key", not any(k in report for k in ("score", "ratio", "percentage", "pass")), "")
 
+# ---- `segment-order` evidence is a CONTRACT, proved in BOTH directions (PR-8) ------------------------
+# The geometry reference and a place on the page replace `voters`/`agree`: the order must be the one the page
+# shows, so a report may not cite a jury at all. The shape is injected into a real report because this sample
+# does not trip the signal — the claim under test is the schema's, not the sample's.
+SEG = {"id": "segment-order", "level": "medium", "cause": "reader", "confidence": "high",
+       "detail": "line(s) whose Arabic segment reverses the order the page shows",
+       "evidence": {"runs": 3, "reference": "geometry", "line": 102, "page": 2, "band": 2,
+                    "example": {"words": ["المبلغ"], "display": ["المبلغ"], "reversed_of": ["المستحق"]},
+                    "threshold": 2}}
+with_seg = json.loads(json.dumps(report))
+first_reader = next(iter(with_seg["readers"]))
+with_seg["readers"][first_reader]["signals"].append(SEG)
+try:
+    jsonschema.validate(with_seg, schema)
+    check("segment-order-evidence: the geometric shape validates", True)
+except jsonschema.ValidationError as exc:
+    check("segment-order-evidence: the geometric shape validates", False, f"{exc.message} at {list(exc.absolute_path)}")
+voted = json.loads(json.dumps(with_seg))
+# `reference` is KEPT: popping it too would let the validation fail on a missing required key, and the test
+# would pass while a vote-shaped evidence silently validated. The only change is the two vote keys.
+voted["readers"][first_reader]["signals"][-1]["evidence"].update({"voters": 3, "agree": 2})
+try:
+    jsonschema.validate(voted, schema)
+    check("segment-order-evidence: a vote-shaped evidence is refused", False,
+          "a report still citing voters/agree validated — the old shape must not be legal")
+except jsonschema.ValidationError as exc:
+    check("segment-order-evidence: a vote-shaped evidence is refused",
+          "additionalProperties" in str(exc.message) or "voters" in str(exc.message), exc.message)
+missing_page = json.loads(json.dumps(with_seg))
+missing_page["readers"][first_reader]["signals"][-1]["evidence"].pop("page")
+try:
+    jsonschema.validate(missing_page, schema)
+    check("segment-order-evidence: the page is required", False, "evidence without a page validated")
+except jsonschema.ValidationError:
+    check("segment-order-evidence: the page is required", True)
+
 cert = certificate.certify(PDF, truth_text=TRUTH, truth_name="vocalised.txt")
 cert_schema = json.load(open(os.path.join(REPO, "conformance", "schema", "certificate.v2.json")))
 try:

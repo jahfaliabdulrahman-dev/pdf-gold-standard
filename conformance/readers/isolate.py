@@ -52,17 +52,19 @@ def _run_child(command: list[str], timeout: float) -> subprocess.CompletedProces
     return subprocess.CompletedProcess(command, proc.returncode, out, err)
 
 
-def read(name: str, path: str, timeout: float = TIMEOUT) -> tuple[list[str] | None, str]:
-    """(pages or None, text) from a fresh process. Raises `ReaderFailed` with a one-line reason.
+def _extract(name: str, path: str, mode: str, timeout: float) -> dict:
+    """Run the child in `mode` ("text" or "boxes") and return its decoded payload.
 
-    The path is made absolute HERE, not trusted from the caller: the child starts with `cwd=REPO`, so a
-    relative path would be resolved against the repository and the reader would report a file that exists as
-    missing — with a message that blames the reader.
+    One boundary for both questions: the geometry pass is a second QUESTION to the same reader, not a second
+    reader — same interpreter, same timeout, same kill-the-group rule, same pipe.
     """
     path = os.path.abspath(path)
     r_fd, w_fd = os.pipe()
+    command = [sys.executable, "-m", CHILD, name, path, str(w_fd)]
+    if mode != "text":
+        command.append(mode)
     try:
-        proc = subprocess.Popen([sys.executable, "-m", CHILD, name, path, str(w_fd)], cwd=REPO,
+        proc = subprocess.Popen(command, cwd=REPO,
                                 env={**os.environ, "PYTHONPATH": REPO}, stdout=subprocess.PIPE,
                                 stderr=subprocess.PIPE, text=True, start_new_session=True, pass_fds=(w_fd,))
     finally:
@@ -91,4 +93,21 @@ def read(name: str, path: str, timeout: float = TIMEOUT) -> tuple[list[str] | No
         raise ReaderFailed(f"no result ({type(exc).__name__})") from None
     if not payload.get("ok"):
         raise ReaderFailed(" ".join(str(payload.get("error") or "unknown reader error").split())[:TAIL])
+    return payload
+
+
+def read(name: str, path: str, timeout: float = TIMEOUT) -> tuple[list[str] | None, str]:
+    """(pages or None, text) from a fresh process. Raises `ReaderFailed` with a one-line reason.
+
+    The path is made absolute HERE, not trusted from the caller: the child starts with `cwd=REPO`, so a
+    relative path would be resolved against the repository and the reader would report a file that exists as
+    missing — with a message that blames the reader.
+    """
+    payload = _extract(name, path, "text", timeout)
     return payload.get("pages"), payload.get("text", "")
+
+
+def boxes(name: str, path: str, timeout: float = TIMEOUT) -> list[list[dict]]:
+    """Per page, this reader's glyph boxes. Raises `ReaderFailed` with a one-line reason."""
+    payload = _extract(name, path, "boxes", timeout)
+    return payload.get("boxes") or []
