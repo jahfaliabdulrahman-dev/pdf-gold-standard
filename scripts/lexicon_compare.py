@@ -295,7 +295,16 @@ def main() -> int:
 
     summary = {k: summarize(records, k, min_runs) for k in ("current", "wiki")}
     owner_agg = {k: owner_summary(records, k, min_runs) for k in ("current", "wiki")}
-    candidate_threshold = checker_measure.derive_lexical_threshold(summary["wiki"]["clean_docs_min"])
+    # The two-sided rule needs an upper end too; `separation_all` is defined as (clean min - worst deceptive max),
+    # so the deceptive max is recoverable from it — no second arithmetic, and no silently different candidate.
+    _wiki_clean = summary["wiki"]["clean_docs_min"]
+    _wiki_neg = round(_wiki_clean - summary["wiki"]["separation_all"], 4) if summary["wiki"].get("separation_all") is not None else None
+    try:
+        candidate_threshold = (checker_measure.derive_lexical_threshold(_wiki_neg, _wiki_clean)
+                               if _wiki_neg is not None else None)
+    except SystemExit as exc:
+        candidate_threshold = None
+        summary["wiki"]["refused"] = str(exc)
     shipped_threshold = base["values"]["lexical_validity"]["value"]
     decision = {
         "rule": "candidate is accepted only when its literal separation is not lower than the current lexicon's",

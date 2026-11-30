@@ -34,7 +34,18 @@ N = lexical.normalize
 
 
 def known(word):
-    return lexical.is_known(N(word), V)
+    """The rule as MEASURED — `allow_clitics=True`. The shipped judgement is the other variant, tested below."""
+    return lexical.is_known(N(word), V, allow_clitics=True)
+
+
+# ---- the shipped decision: the route exists, is tested, and is OFF in the judgement -------------------
+check("shipped-default-route", lexical.is_known(N("وبمدرسه"), V) == (False, "none"),
+      str(lexical.is_known(N("وبمدرسه"), V)))
+check("shipped-default-constant", lexical.CLITIC_ROUTE is False, str(lexical.CLITIC_ROUTE))
+check("shipped-validity-ignores-clitics", lexical.validity("وبمدرسه", V)["known_clitic"] == 0,
+      str(lexical.validity("وبمدرسه", V)))
+check("measured-variant-counts-clitics",
+      lexical.validity("وبمدرسه", V, allow_clitics=True)["known_clitic"] == 1)
 
 
 # ---- the fixture words are real lexicon entries (asserted here, not assumed) --------------------------

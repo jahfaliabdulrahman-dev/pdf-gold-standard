@@ -27,7 +27,11 @@ This is a LEXICON, not a language model: a correct document full of proper nouns
 which is why the threshold is derived from measured sets and why a failing majority — never one reader — is
 what raises the file.
 
-CLITIC STRIPPING (PR-7) — declared before it was measured, and NOT tuned after:
+CLITIC STRIPPING (PR-7) — declared before it was measured, and NOT tuned after.
+It is also NOT the shipped judgement: the two-sided gap (worst graded deceptive reader vs best graded sound
+reader) is 0.142 without the route and 0.106 with it, so the wider gap ships and `CLITIC_ROUTE` is False. The
+route stays here, tested, callable as `is_known(..., allow_clitics=True)` for measurement — and the numbers that
+keep it off are in `docs/checker-v0/measurements/pr7/README.md`.
 
   An Arabic word token carries up to three proclitics and one pronominal enclitic (CAMeL's `prc2` conjunction +
   `prc1` preposition + `prc0` article + `enc0`). The lexicon holds free forms, so «وبمدرستهم» is not a
@@ -76,6 +80,13 @@ from conformance.checks.visual_order import fold, lam_alef
 _DATA_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data")
 SHIPPED_DATA = os.path.join(_DATA_DIR, "ar_words_wiki50k.txt.gz")
 BASELINE_DATA = os.path.join(_DATA_DIR, "ar_words_50k.txt.gz")
+#: Does the judgement USE the clitic route? Decided by measurement, not by preference, and declared before the
+#: measurement that decided it (2026-11-30): the two-sided gap — the worst graded deceptive reader against the
+#: best graded sound reader — is 0.142 without stripping and 0.106 with it, so the wider gap ships: the route
+#: stays in this module, tested and callable for measurement, and is OFF in the judgement. Turning it on is one
+#: constant, and measurements/pr7/README.md §١٢ records the numbers that keep it off.
+CLITIC_ROUTE = False
+
 MIN_LETTERS = 3
 
 ARABIC_RUN = re.compile(r"[\u0621-\u063A\u0641-\u064A\u066E-\u06D3\u06FA-\u06FF]+")
@@ -184,7 +195,7 @@ def via_clitic(key: str, vocab: frozenset[str]) -> bool:
     return any(stem in vocab for mid in prefixes for stem in suffix_cuts(mid))
 
 
-def is_known(key: str, vocab: frozenset[str]) -> tuple[bool, str]:
+def is_known(key: str, vocab: frozenset[str], allow_clitics: bool = CLITIC_ROUTE) -> tuple[bool, str]:
     """(known?, path) — path is `exact` | `reversed` | `clitic` | `reversed_clitic` | `none`.
 
     `key` is the normalised word. The path is what `validity()` counts, so every published number can be traced
@@ -194,14 +205,16 @@ def is_known(key: str, vocab: frozenset[str]) -> tuple[bool, str]:
         return True, EXACT
     if key[::-1] in vocab:
         return True, REVERSED
-    if via_clitic(key, vocab):
-        return True, CLITIC
-    if via_clitic(key[::-1], vocab):
-        return True, REVERSED_CLITIC
+    if allow_clitics:
+        if via_clitic(key, vocab):
+            return True, CLITIC
+        if via_clitic(key[::-1], vocab):
+            return True, REVERSED_CLITIC
     return False, "none"
 
 
-def validity(text: str, vocab: frozenset[str] | None = None) -> dict:
+def validity(text: str, vocab: frozenset[str] | None = None,
+             allow_clitics: bool = CLITIC_ROUTE) -> dict:
     """{'runs', 'known', 'ratio', 'reversed', 'known_clitic', 'lam_alef'} for one reader's text.
 
     `ratio` is a count, not a claim. `known` counts each run once, on the first route that accepts it:
@@ -221,7 +234,7 @@ def validity(text: str, vocab: frozenset[str] | None = None) -> dict:
     vocab = lexicon() if vocab is None else vocab
     known = back = clitic = 0
     for w in runs:
-        found, path = is_known(normalize(w), vocab)
+        found, path = is_known(normalize(w), vocab, allow_clitics)
         if found:
             known += 1
             back += path in (REVERSED, REVERSED_CLITIC)

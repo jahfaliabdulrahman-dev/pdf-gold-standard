@@ -60,7 +60,11 @@ def before_rule(key: str, vocab: frozenset[str]) -> tuple[bool, str]:
 # The same script is run in the `origin/main` worktree to produce the "before" column and the segment-order
 # counts from a tree that has no clitic rule at all. There `is_known` does not exist, and the honest reading of
 # that tree is `before_rule` — which is what makes the two runs comparable instead of two different scripts.
-AFTER = getattr(lexical, "is_known", before_rule)
+#: The `after` column is the MEASURED variant: `allow_clitics=True`. The shipped judgement is
+#: `lexical.CLITIC_ROUTE` (False, decided by the same measurement), so this call must be explicit — a default
+#: would silently measure the shipped rule and report a gap of zero.
+AFTER = ((lambda key, vocab: lexical.is_known(key, vocab, allow_clitics=True))
+         if hasattr(lexical, "is_known") else before_rule)
 VIA = getattr(lexical, "via_clitic", lambda key, vocab: False)
 
 
@@ -222,6 +226,38 @@ def failing_at(reader_rows: dict, threshold: float, side: str, jury: tuple[str, 
     return {"judged": judged, "failing": failing, "needed": need, "file_level": len(failing) >= need}
 
 
+def _two_ends(files: dict, clean_min: float | None, spread: str) -> dict:
+    """The two graded ends from a set of {label: {min, max}} rows, by the same rule as `checker_measure.derive`.
+
+    The calibration files are the population CI cannot measure, and they are also the population a variant has to
+    carry on its own: a Snowball projection is only comparable if it uses the same two-sided rule.
+    """
+    neg = [v[spread] for k, v in files.items() if k in ("planted-letter-swap", "calibration-12")]
+    pos_cal = (files.get("calibration-51") or {}).get("min")
+    pos = [x for x in (clean_min, pos_cal) if x is not None]
+    return {"neg_max": round(max(neg), 4) if neg else None, "pos_min": round(min(pos), 4) if pos else None}
+
+
+def _restored_threshold(by_label: dict, restored_doc_min: float) -> dict:
+    """The same two-sided rule applied to the restored variant's own rows — a projection, refused if it narrows."""
+    per = {}
+    for label in ("planted-letter-swap", "calibration-12", "calibration-51"):
+        row = by_label.get(label) or {}
+        ratios = [v["ratio_restored"] for v in row.get("readers", {}).values()
+                  if v.get("judged") and "ratio_restored" in v]
+        if ratios:
+            per[label] = {"min": min(ratios), "max": max(ratios)}
+    neg = [v["max"] for k, v in per.items() if k in ("planted-letter-swap", "calibration-12")]
+    pos = [x for x in (restored_doc_min, (per.get("calibration-51") or {}).get("min")) if x is not None]
+    if not neg or not pos:
+        return {"value": None, "why": "no restored reading for both ends"}
+    try:
+        return {"value": derive_lexical_threshold(max(neg), min(pos)),
+                "neg_max": round(max(neg), 4), "pos_min": round(min(pos), 4)}
+    except SystemExit as exc:
+        return {"value": None, "refused": str(exc), "neg_max": round(max(neg), 4), "pos_min": round(min(pos), 4)}
+
+
 def _snowball_summary(rows: list[dict], threshold_before: float, threshold_after: float) -> dict:
     """The vendor alternative, measured FAIRLY on the same runs: exact → reversed kept, only the clitic step
     swapped (`stem(key)` / `stem(reverse)` against the stemmed lexicon). Snowball has no reversed route of its
@@ -240,7 +276,12 @@ def _snowball_summary(rows: list[dict], threshold_before: float, threshold_after
     docs = [v for k, v in out["files"].items() if k.startswith("doc:")]
     if docs:
         out["clean_min"] = min(v["min"] for v in docs)
-        out["threshold"] = derive_lexical_threshold(out["clean_min"])
+        out["ends"] = _two_ends({k: v for k, v in out["files"].items()}, out["clean_min"], "max")
+        try:
+            out["threshold"] = derive_lexical_threshold(out["ends"]["neg_max"], out["ends"]["pos_min"])
+        except SystemExit as exc:
+            out["threshold"] = None
+            out["refused"] = str(exc)
     swap = out["files"].get("planted-letter-swap") or {}
     out["separation"] = {"max": swap.get("max"), "threshold": out.get("threshold"),
                          "margin": (round(out["threshold"] - swap["max"], 4)
@@ -486,7 +527,7 @@ def main() -> int:
         "clean_min_before": round(clean_min_b, 4),
         "clean_min_after": round(clean_min_a, 4),
         "clean_min_if_restored": round(restored_doc_min, 4),
-        "threshold_if_restored": derive_lexical_threshold(restored_doc_min),
+        "threshold_if_restored": _restored_threshold(by_label, restored_doc_min),
         "calibration_55_min_if_restored": (
             round(min(v["ratio_restored"] for v in cal55["readers"].values() if v["judged"]), 4)
             if cal55 else None),
