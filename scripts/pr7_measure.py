@@ -525,13 +525,10 @@ def main() -> int:
                       # (no clitic route), `ratio_after` is the declared clitic rule. Since 2026-11-30 the shipped
                       # judgement is variant (a), so the shipped per-reader ratio is the `before` column — named
                       # here so no reader has to infer it.
-                      "shipped_variant": SHIPPED_VARIANT,
-                      "shipped_column": SHIPPED_COLUMN,
                       "threshold_after": threshold_after,
-        "shipped_variant": SHIPPED_VARIANT,
-        "shipped_column": SHIPPED_COLUMN,
                       "margin_after": (round(threshold_after - max(v["ratio_after"] for v in judged), 4)
                                        if judged else None),
+                      "shipped_variant": SHIPPED_VARIANT, "shipped_column": SHIPPED_COLUMN,
                       "per_reader": {n: {"before": v["ratio_before"], "after": v["ratio_after"]}
                                      for n, v in swap["readers"].items()}}
 
@@ -587,8 +584,10 @@ def main() -> int:
         "tree_dirty": (_state := _tree_state(a.out))["dirty"], "tree_dirty_paths": _state["paths"],
         "tree_untracked": _state["untracked"],
         "threshold_before": threshold_before, "threshold_after": threshold_after,
+        "shipped_variant": SHIPPED_VARIANT, "shipped_column": SHIPPED_COLUMN,
         "clean_min_before": round(clean_min_b, 4), "clean_min_after": round(clean_min_a, 4),
-        "derivation": "derive_lexical_threshold(clean_min) = round(clean_min - 0.20, 2)",
+        "derivation": "derive_lexical_threshold(neg_max, pos_min) = round((pos_min + neg_max) / 2, 2) — the "
+                      "midpoint of the two graded ends, refused below a 0.10 gap (checker_measure.py)",
         "files": rows, "separation": separation, "calibration": calibration,
         "overlap": overlap, "article_restoration": restoration, "timing": timing(vocab),
     }
