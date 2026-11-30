@@ -17,20 +17,28 @@ THE RULE (declared before it was measured; not re-interpreted after the numbers)
   · A band is cut into SEGMENTS at a horizontal gap wider than `COLUMN_GAP` em (a gutter must not become one
     line: merging two columns would invent an order and accuse a correct reader), and a segment into WORDS
     at a gap wider than `WORD_GAP` em, or where a whitespace glyph is drawn. Rotated glyphs are excluded.
-  · A GAP IS NOT ALWAYS A WORD BOUNDARY (PR-9). A TANWEEN TAIL is a fragment: a glyph group with NO drawn
-    space before it whose text, marks and tatweel removed, is EMPTY or exactly «ا» — the alef that carries the
-    fatHatayn (ً) — and which carries a mark. It joins its RIGHT neighbour (in RTL a word's tail lies to its
-    left), failing that its left one, and the join is kept only when the joined text tokenises to exactly ONE
-    word. Why: «حروفًا» reached the reference as «حرو» because its tail sat past `WORD_GAP`, the tail became a
-    two-letter group the tokenizer drops, and the reader's own «حروفًا» then had no multiset match — two true
-    pdf.js positions lost to silence, not to a finding.
-    The definition is deliberately NARROW. A first version called ANY mark-bearing unreadable group a fragment
-    and merged it; measured, it glued the vocalised letters of the report and najd («رَّ», «نِ», «حْ») into
-    different words and coverage FELL in three populations (calibration 0.557 -> 0.314, owner-tmp 0.810 ->
-    0.777, owner 0.752 -> 0.743), so it was rejected on measurement, not on taste — the whole point is silence
-    that shrinks without a single word moving. A fragment without a mark, a short word («في», «من») or a
-    vocalised letter is never joined: the tokenizer drops words under three letters on BOTH sides, so they never
-    enter a comparison.
+  · A GAP IS NOT ALWAYS A WORD BOUNDARY (PR-9). Two rules, declared before each was measured:
+    (a) A FORMAT GLYPH IS TRANSPARENT. A glyph whose whole text is Unicode category `Cf` (U+200B — what our own
+    text layer writes for every drawn mark — U+200C/D, U+200E/F, U+2060, U+061C) opens no group, closes none,
+    and NEVER moves the anchor: the gap is measured from the right edge of the group's LETTERS (`_edge`), not
+    from the last box seen. Measured cause: in the report the boxes of «حروفًا» read ح(436.46) ر(432.95)
+    و(427.95) U+200B(424.11, zero width) ف(422.99) ً(422.77) ا(420.03) — «و» and «ف» touch (427.95 vs 427.95,
+    gap 0), but the gap was read from the zero-width box's x1: 3.84 pt, past `WORD_GAP`. The word reached the
+    reference as «حرو» and two true pdf.js positions went silent. Measured after (a), on the report alone:
+    segments 192 -> 195, words 1064 -> 1090, and the 26 words that changed are all fragments becoming whole
+    («حرو→حروفا»، «تغي→تغير»، «موض→موضعا») — not one pair glued.
+    (b) A TANWEEN TAIL is a fragment: a group with NO drawn space before it whose text, marks and tatweel
+    removed, is EMPTY or exactly «ا» — the alef that carries the fatHatayn (ً) — and which carries a mark. It
+    joins its RIGHT neighbour (in RTL a word's tail lies to its left), failing that its left one, and the join
+    is kept only when the joined text tokenises to exactly ONE word. Kept on measurement, not on intent: (b)
+    survives only while it turns at least one otherwise-unjudged line into a judged one with zero positions
+    dropped (SPEC carries both runs); a rule that no longer earns its line is removed with its tests.
+    A first version called ANY mark-bearing unreadable group a fragment and merged it. Measured, it DROPPED
+    THREE TRUE POSITIONS (owner-25 and owner-26 for pdfium, calibration-51 for pdfkit) — that is why it was
+    rejected. An earlier note here claimed it was rejected for falling coverage; that was a misreading of a
+    baseline measured without pdf.js, corrected in the PR-9 artifact, and the drop is the reason that stands.
+    A fragment without a mark, a short word («في», «من») or a vocalised letter is never joined: the tokenizer
+    drops words under three letters on BOTH sides, so they never enter a comparison.
   · A word's text is its glyphs in DESCENDING x order (right to left), concatenated and normalised through
     `lexical.tokens` — the checker's one tokenisation. A glyph run that does not tokenise to exactly one
     Arabic run is not a reference word.
@@ -76,6 +84,8 @@ DECLARED LIMITS (not papered over)
     in visual order, so only a reader that fails to reconstruct the order is a finding.
 """
 from __future__ import annotations
+
+import unicodedata
 
 from conformance.checks import lexical, metrics
 
@@ -150,6 +160,36 @@ def _bands(chars: list[dict]) -> list[list[dict]]:
     return bands
 
 
+def _is_transparent(text: str) -> bool:
+    """True when a glyph draws no letter: its whole text is Unicode general category `Cf` (format).
+
+    U+200B (the zero width space our own text-layer rebuild writes for every drawn mark), U+200C, U+200D,
+    U+200E, U+200F, U+2060, U+061C — all of them are `Cf`. A glyph that draws nothing must not be able to
+    open a group, close one, or move the gap anchor; the category decides, not a hand-typed list.
+    """
+    return bool(text) and all(unicodedata.category(ch) == "Cf" for ch in text)
+
+
+def _edge(group: list[dict]) -> float:
+    """The right edge of a group's LETTERS — the anchor the next gap is measured from (PR-9 round 2).
+
+    Measured cause of the false boundary: the reference carried a zero-width U+200B in the middle of «حروفًا»;
+    the gap was read from THAT box's x1 (424.11) to the next letter's x0 (427.95) — 3.84 pt, past WORD_GAP —
+    while the real letters «و» and «ف» touch (427.95 vs 427.95, gap 0). A glyph that draws nothing can never
+    be the edge of anything.
+    """
+    edges = [float(b["x1"]) for b in group if not _is_transparent(str(b.get("text") or ""))]
+    return max(edges) if edges else max(float(b["x1"]) for b in group)
+
+
+def _last_letter(group: list[dict]) -> dict:
+    """The last glyph of a group that actually drew something (used for the size of the gap's scale)."""
+    for box in reversed(group):
+        if not _is_transparent(str(box.get("text") or "")):
+            return box
+    return group[-1]
+
+
 def _cuts(row: list[dict], gap_em: float) -> list[list[dict]]:
     """Split a row sorted by x into groups separated by a gap of at least `gap_em` of the taller neighbour.
 
@@ -157,22 +197,39 @@ def _cuts(row: list[dict], gap_em: float) -> list[list[dict]]:
     `_word_groups`, which splits the same way and then repairs the splits that fell inside a word. A new group
     also starts when the incoming glyph IS whitespace, or when the previous one was: a producer that draws a
     space glyph must not have two words glued into one run.
+
+    A cheap trick, and the read is exact: a glyph whose text is all `Cf` (a format character — our own text
+    layer writes U+200B for every drawn mark) opens nothing, closes nothing, and never moves the anchor; the
+    gap is measured from the right edge of the group's LETTERS. See `_edge`.
+
+    A DRAWN SPACE IS NOT A SEGMENT BOUNDARY: it separates WORDS (`_word_groups`), and a segment is judged only
+    with >= 2 words, so cutting a segment at a space would turn a normal line into two one-word segments and
+    deafen the check. Only the gutter (`COLUMN_GAP`) cuts here. A space glyph is skipped and never anchors.
     """
     groups: list[list[dict]] = []
+    pending: list[dict] = []                    # format glyphs seen, waiting for the word they belong to
     for box in row:
         text = str(box.get("text") or "")
-        if not groups:
-            if not text.isspace():
-                groups.append([box])
+        if text.isspace():
+            pending = []                        # skipped: a word boundary, not a segment boundary
             continue
-        prev = groups[-1][-1]
-        gap = float(box["x0"]) - float(prev["x1"])
-        prev_space = str(prev.get("text") or "").isspace()
-        if prev_space or text.isspace() or gap > gap_em * max(_size(box), _size(prev)):
-            if not text.isspace():
-                groups.append([box])
+        if _is_transparent(text):
+            if groups:
+                groups[-1].append(box)           # a format glyph rides with the letters before it
+            else:
+                pending.append(box)              # or waits for the first letters of the row
+            continue
+        if not groups:
+            groups.append(pending + [box])
+            pending = []
+            continue
+        prev = _last_letter(groups[-1])
+        gap = float(box["x0"]) - _edge(groups[-1])
+        if gap > gap_em * max(_size(box), _size(prev)):
+            groups.append(pending + [box])
         else:
-            groups[-1].append(box)
+            groups[-1].extend(pending + [box])
+        pending = []
     return groups
 
 
@@ -185,8 +242,9 @@ def _is_word_fragment(group: list[dict]) -> bool:
     measurement found at the two lost positions («حروفًا», where the tail «ً ا» sat past `WORD_GAP`).
 
     Wider definitions were measured and refused: "any mark-bearing unreadable group" also matches the vocalised
-    LETTERS of the report and najd («رَّ», «نِ», «حْ»), and merging them moved words and cost coverage in three
-    populations (SPEC §`segment-order` PR-9 carries the before/after table). A plain two-letter word («في»,
+    LETTERS of the report and najd («رَّ», «نِ», «حْ»), and — measured on the full population — it DROPPED three
+    true positions (owner-25 and owner-26 for pdfium, calibration-51 for pdfkit). That drop, not coverage, is
+    why it was refused (SPEC §`segment-order` PR-9 carries both runs). A plain two-letter word («في»,
     «من») has no mark at all, so it is never a fragment here.
     """
     text = _glyph_text(group)
@@ -207,26 +265,44 @@ def _word_groups(row: list[dict]) -> list[list[dict]]:
     join is kept only if the joined text tokenises to exactly ONE word. The left neighbour is tried second, and
     a join that would produce two words is refused: the repair can only turn a fragment into the word it
     belongs to, never glue two words.
+
+    Round 2, and the cause it removes: a glyph whose text is all `Cf` (a format character) opens nothing and
+    never moves the anchor — the gap is measured from the right edge of the group's LETTERS (`_edge`), not from
+    the last box seen. Our own text layer writes U+200B for every drawn mark, so a zero-width box sat inside
+    «حروفًا» and its x1 was read as the word's edge: gap 3.84 pt instead of 0. The format glyph still rides in
+    the group and is dropped when the group's text is read (`_glyph_text`).
     """
     groups: list[list[dict]] = []
     kinds: list[str] = []                       # kinds[i]: boundary between groups[i] and groups[i+1]
     prev: dict | None = None
     pending_space = False
+    pending: list[dict] = []                    # format glyphs, waiting for the word they belong to
     for box in row:
         text = str(box.get("text") or "")
         if text.isspace():
             pending_space = bool(groups)        # a drawn space opens a boundary; it is never a glyph itself
+            pending = []
+            continue
+        if _is_transparent(text):
+            if groups and not pending_space:
+                groups[-1].append(box)          # rides with the letters before it
+            else:
+                pending.append(box)             # waits for the letters that follow the boundary
             continue
         if not groups:
-            groups.append([box])
+            groups.append(pending + [box])
+            pending = []
+            prev = box
+            pending_space = False
+            continue
+        assert prev is not None
+        gap = float(box["x0"]) - _edge(groups[-1])
+        if pending_space or gap > WORD_GAP * max(_size(box), _size(prev)):
+            groups.append(pending + [box])
+            kinds.append("space" if pending_space else "gap")
         else:
-            assert prev is not None
-            gap = float(box["x0"]) - float(prev["x1"])
-            if pending_space or gap > WORD_GAP * max(_size(box), _size(prev)):
-                groups.append([box])
-                kinds.append("space" if pending_space else "gap")
-            else:
-                groups[-1].append(box)
+            groups[-1].extend(pending + [box])
+        pending = []
         prev = box
         pending_space = False
 
@@ -258,8 +334,14 @@ def _glyph_text(group: list[dict]) -> str:
     One definition, used by both sides of the rule (`page_reference` classifies a glyph group with it; the
     reader side tokenises its own words). Two copies of this sort key was two definitions of "which letter is
     first" — the one thing this whole check exists to decide.
+
+    A FORMAT GLYPH IS NOT A LETTER (PR-9 round 2): every `Cf` glyph is dropped here, before the text is handed
+    to `lexical.tokens`. Measured: `lexical.tokens('العري\\u2060يض')` returns «العري» — the word joiner cuts the
+    word inside the tokenizer too, on top of the geometry cut. Dropping the category, not a list of codepoints,
+    makes «العريض» one word again on the reference side.
     """
-    return "".join(str(box.get("text") or "") for box in sorted(group, key=lambda b: -float(b["x0"])))
+    return "".join(str(box.get("text") or "") for box in sorted(group, key=lambda b: -float(b["x0"]))
+                   if not _is_transparent(str(box.get("text") or "")))
 
 
 def _kind(text: str) -> tuple[str, str]:

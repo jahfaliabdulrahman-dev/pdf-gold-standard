@@ -138,13 +138,65 @@ def main() -> int:
     groups = segment_order._word_groups(row)
     check("boundary: a mark-free short word is not joined", len(groups) == 2, f"{len(groups)} group(s)")
 
-    # 1f. the WIDER rule was rejected on measurement: a vocalised letter («رَّ») is not a tail. Merging that class
-    # moved words on the report and najd and cost coverage in three populations (SPEC §segment-order PR-9).
+    # 1f. the WIDER rule was rejected on measurement: a vocalised letter («رَّ») is not a tail. Measured on the
+    # full population it DROPPED three true positions (owner-25, owner-26 for pdfium, calibration-51 for pdfkit)
+    # — that drop is why it was refused (SPEC §segment-order PR-9). Coverage was not the reason.
     marked_letter = word("ر", 300.0) + [glyph("\u0651", 294.0), glyph("\u064e", 291.0)]
     row = sorted(marked_letter + word(A, 270.0), key=lambda b: float(b["x0"]))
     groups = segment_order._word_groups(row)
     check("boundary: a vocalised letter is not a tail and keeps its boundary", len(groups) == 2,
           f"{len(groups)} group(s)")
+
+    # 1g. PR-9 round 2: a FORMAT glyph (category Cf) is transparent. Rebuilt from the measured boxes of report
+    # page 6: «و» ends at 427.95, a zero-width U+200B sits at 424.11, «ف» starts at 422.99. Reading the gap from
+    # the zero-width box's x1 gave 3.84 pt (past WORD_GAP = 1.2 pt at size 10) and split «حروفًا» into «حرو» +
+    # «‏فًا». The anchor is the right edge of the group's LETTERS, so the gap is 0.
+    def literal(text_x: list[tuple[str, float, float]]) -> list[dict]:
+        return [{"x0": x0, "x1": x0 + w, "y0": 100.0, "y1": 110.0, "size": 10.0, "text": t, "upright": True}
+                for t, x0, w in text_x]
+
+    measured = literal([("ح", 436.46, 6.97), ("ر", 432.95, 3.51), ("و", 427.95, 4.96),
+                        ("\u200b", 424.11, 0.0), ("ف", 422.99, 4.96), ("ً", 422.77, 0.22), ("ا", 420.03, 2.97)])
+    row = sorted(measured, key=lambda b: float(b["x0"]))
+    groups = segment_order._word_groups(row)
+    check("transparent: a zero-width format box inside a word does not split it",
+          len(groups) == 1, f"{len(groups)} group(s): {[segment_order._glyph_text(g) for g in groups]}")
+    check("transparent: the joined word is the whole word «حروفًا»",
+          lexical.tokens(segment_order._glyph_text(groups[0])) == [(lexical.normalize("حروفًا"),
+                                                                   lexical.normalize("حروفًا"))],
+          str(lexical.tokens(segment_order._glyph_text(groups[0]))))
+
+    # 1h. a REAL gap with a format glyph in it stays a boundary: transparency must not glue two words
+    first = word(A, 300.0)
+    left_edge = min(float(b["x0"]) for b in first)         # 276.0
+    cf_in_gap = glyph("\u200b", left_edge - 1.5, width=0.0)
+    second = word(B, left_edge - 3.0)                      # a 3 pt gap, past WORD_GAP (1.2 pt at size 10)
+    row = sorted(first + [cf_in_gap] + second, key=lambda b: float(b["x0"]))
+    groups = segment_order._word_groups(row)
+    check("transparent: a real gap with a format glyph in it is still a boundary",
+          len(groups) == 2, f"{len(groups)} group(s): {[segment_order._glyph_text(g) for g in groups]}")
+
+    # 1i. RLM at the START of a line opens no empty group and adds no boundary
+    first = word(A, 300.0)
+    rlm = glyph("\u200f", 312.0, width=0.0)
+    row = sorted([rlm] + first, key=lambda b: float(b["x0"]))
+    groups = segment_order._word_groups(row)
+    check("transparent: RLM at the line start opens no group", len(groups) == 1 and all(groups),
+          f"{len(groups)} group(s)")
+    check("transparent: RLM at the line start leaves the word intact",
+          [segment_order._glyph_text(g) for g in groups] == [lexical.normalize(A)],
+          str([segment_order._glyph_text(g) for g in groups]))
+
+    # 1j. the anchor being the MAX edge does not erase a gap that exists: a wide (bold) letter that reaches past
+    # the letter after it joins THAT letter, and the word beyond the real gap keeps its own boundary
+    wide = glyph("ك", 300.0, width=14.0)                   # x1 = 314: reaches past the next letter's x0
+    touching = glyph("ت", 306.0, width=6.0)                # inside the wide letter's span
+    far = [glyph("م", 322.0, width=6.0)]                   # x0 322: an 8 pt gap past the group's edge (314)
+    row = sorted([wide, touching] + far, key=lambda b: float(b["x0"]))
+    groups = segment_order._word_groups(row)
+    check("anchor: an overlapping wide letter does not swallow the word after a real gap",
+          len(groups) == 2 and len(groups[0]) == 2,
+          f"{len(groups)} group(s), first has {len(groups[0]) if groups else 0} glyph(s)")
 
     # 2. the reader that matches the page is correct and is not accused
     found, stats = segment_order.evaluate({"r": f"{A} {B}"}, VOCAB, ref)
