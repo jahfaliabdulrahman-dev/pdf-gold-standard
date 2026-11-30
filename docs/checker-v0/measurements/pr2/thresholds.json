@@ -309,6 +309,8 @@
  },
  "rule": "value = max(declared floor, clean-set maximum); a separation of at least 0.20 between the clean set and the planted set is required, and a signal that does not separate is refused and not shipped",
  "schema_version": "arabic-pdf-check-thresholds/1",
+ "superseded_by": "docs/checker-v0/measurements/pr7/thresholds.json",
+ "superseded_reason": "PR-7 changed the lexical-validity rule (clitic stripping) and re-derived the threshold 0.67 -> 0.73; measurements/pr7/thresholds.json is the derivation that now backs the shipped manifest, and measurements/pr7/README.md is the record. This file stays what PR-2 measured.",
  "values": {
   "lam_alef_min_runs": {
    "declared": 200,

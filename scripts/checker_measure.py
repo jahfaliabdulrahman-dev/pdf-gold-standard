@@ -25,6 +25,7 @@ The owner's corpus is measured aggregate-only: no file names, no per-file rows, 
 input directory is read, never written.
 """
 import argparse
+import hashlib
 import json
 import os
 import shlex
@@ -226,13 +227,78 @@ def _segment_order_artifact() -> dict:
             "population": len(counts), "artifact": "present"}
 
 
-def derive_lexical_threshold(clean_min: float) -> float:
-    """The one formula for the lexical floor: a clean reading must sit 0.20 above the floor.
+def _portable_command() -> str:
+    """argv as a command a second machine can run: no home path, no scratch path, no absolute repo path.
 
-    `checker_measure --write` and the PR-2 comparison both call this function; a second copy of the
-    arithmetic would certify a threshold that is not shipped.
+    The manifest is published and cited; a provenance line that only resolves on the machine that wrote it is
+    not provenance. A directory argument is replaced by the variable this repo already uses for it (quoted so the
+    shell expands it), and a path inside the repo becomes repo-relative.
     """
-    return round(clean_min - 0.20, 2)
+    parts = ["python3", shlex.quote(os.path.relpath(__file__, REPO))]
+    for token in sys.argv[1:]:
+        for var in ("OWNER_CORPUS_DIR", "CASES_DIR", "FOREIGN_DIR"):
+            value = os.environ.get(var)
+            if value and os.path.abspath(token) == os.path.abspath(value):
+                parts.append(f'"${var}"')
+                break
+        else:
+            if os.path.isabs(token):
+                token = os.path.relpath(token, REPO) if token.startswith(REPO) else token
+            parts.append(shlex.quote(token))
+    return " ".join(parts)
+
+
+#: The two-sided rule needs a population CI cannot see: the owner's three calibration files, adjudicated by name.
+#: Their per-reader ratios are committed as NUMBERS with `owner-NN`-style labels and no text, beside the lexicons
+#: and rule that produced them — a ratio measured with a different lexicon, or with the clitic route on, is not
+#: the same measurement wearing an old date.
+ANCHORS = os.path.join(REPO, "docs", "checker-v0", "measurements", "pr7", "lexical-anchors.json")
+LEXICAL_PY = os.path.join(REPO, "conformance", "checks", "lexical.py")
+MIN_GAP = 0.10          # declared policy, not a measured value: a signal narrower than this is not shipped
+
+
+def _sha256(path: str) -> str:
+    with open(path, "rb") as fh:
+        return hashlib.sha256(fh.read()).hexdigest()
+
+
+def load_anchors(path: str | None = None) -> dict:
+    """The committed calibration readings, refused the moment the rule or the lexicon they were measured with moves.
+
+    Silently reading a stale anchor is the failure this guard exists to stop: the derivation would print a source
+    naming a measurement that no longer describes what ships.
+    """
+    where = path or ANCHORS
+    try:
+        data = json.load(open(where, encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        raise SystemExit(f"REFUSED — the lexical anchors are unreadable ({where}): {exc}")
+    stale = [f"{key} records {str(data.get(key))[:12]} but the file hashes to {_sha256(target)[:12]}"
+             for key, target in (("lexicon_sha256", lexical.SHIPPED_DATA), ("lexical_py_sha256", LEXICAL_PY))
+             if data.get(key) != _sha256(target)]
+    if stale:
+        raise SystemExit("REFUSED — the lexical anchors are stale: " + "; ".join(stale) +
+                         ". Regenerate with `python3 scripts/pr7_anchors.py` and commit the result.")
+    return data
+
+
+def derive_lexical_threshold(neg_max: float, pos_min: float) -> float:
+    """The one formula for the lexical floor: the MIDPOINT of the two graded ends.
+
+    One-sided (`clean_min - 0.20`) let every gain in recognition raise the floor with it, until the floor sat
+    inside the real sound-prose range (PR-7: 0.73, with a sound owner file rising to `high`). The floor now sits
+    halfway between the worst graded deceptive reading and the best graded sound reading, so improving the
+    recogniser moves both ends and the midpoint only if one end moves faster.
+
+    Below `MIN_GAP` the two populations overlap and the signal is refused, not shipped with a narrow margin.
+    """
+    gap = round(pos_min - neg_max, 4)      # the ratios carry four decimals; binary subtraction does not
+    if gap < MIN_GAP:
+        raise SystemExit(
+            f"REFUSED — lexical-validity does not separate: the worst graded deceptive reading is {neg_max:.4f} "
+            f"and the best graded sound reading is {pos_min:.4f}, a gap of {gap:.4f} against the declared "
+            f"{MIN_GAP:.2f}. The signal is not shipped with a narrower gap.")
+    return round((pos_min + neg_max) / 2, 2)
 
 
 def _pairs(items, what: str) -> dict[str, str]:
@@ -299,6 +365,7 @@ def derive(clean_rows: list[dict], planted_rows: dict, thresholds: dict) -> tupl
         th["values"]["tounicode_gap_ratio"]["declared"], clean_gap), 4)
     swap = planted_rows.get("planted-letter-swap") or {}
     broken_lex = swap.get("lexical_max")
+    pos_min = neg_max = pos_case = neg_case = variant = None   # named ends, filled in the branch that separates
     if clean_lex is None or broken_lex is None:
         failures.append("lexical-validity: no judgeable reading in the clean set or the letter-swap fixture")
     elif clean_lex - broken_lex < 0.20:
@@ -308,22 +375,58 @@ def derive(clean_rows: list[dict], planted_rows: dict, thresholds: dict) -> tupl
         # Higher is better, so the rule mirrors the other signals: a clean reading must sit at least the
         # declared 0.20 SEPARATION above the floor. The planted letter-swap is the negative side; the
         # PR-2 calibration files are measured separately (docs/checker-v0/08-pr2-evidence-2026-11-24.md).
-        th["values"]["lexical_validity"]["value"] = derive_lexical_threshold(clean_lex)
+        anchors = load_anchors()
+        variant = anchors.get("shipped_variant", "a")
+        neg_cal = anchors["negatives"]["calibration-12"]["by_reader"][variant]
+        pos_cal = anchors["positives"]["calibration-51"]["by_reader"][variant]
+        neg_reader, neg_reader_ratio = max(neg_cal.items(), key=lambda kv: kv[1])
+        pos_reader, pos_reader_ratio = min(pos_cal.items(), key=lambda kv: kv[1])
+        planted_by_reader = {n: v["ratio"] for n, v in (swap.get("lexical_by_reader") or {}).items()
+                             if v["runs"] >= int(th["values"]["lexical_min_runs"]["value"])}
+        planted_reader, planted_ratio = max(planted_by_reader.items(), key=lambda kv: kv[1])
+        clean_worst = min(threshold_clean, key=lambda r: r["lexical_min"])
+        clean_by_reader = {n: v["ratio"] for n, v in (clean_worst.get("lexical_by_reader") or {}).items()
+                           if v["runs"] >= int(th["values"]["lexical_min_runs"]["value"])}
+        clean_reader, clean_ratio = min(clean_by_reader.items(), key=lambda kv: kv[1])
+        if planted_ratio >= neg_reader_ratio:
+            neg_case, neg_max = f"planted-letter-swap/{planted_reader}", planted_ratio
+            neg_label = "planted letter-swap"
+        else:
+            neg_case, neg_max = f"calibration-12/{neg_reader}", neg_reader_ratio
+            neg_label = "calibration-12 (owner verdict: garbled words; all five readers below)"
+        if clean_ratio <= pos_reader_ratio:
+            pos_case, pos_min = f"{clean_worst['label']}/{clean_reader}", clean_ratio
+            pos_label = "the clean house documents"
+        else:
+            pos_case, pos_min = f"calibration-51/{pos_reader}", pos_reader_ratio
+            pos_label = "calibration-51 (owner verdict: the text is lexically valid)"
+        th["values"]["lexical_validity"]["value"] = derive_lexical_threshold(neg_max, pos_min)
         # Every count in this sentence is computed HERE: a manifest that prints a literal where a measurement
         # belongs reads the same on a runner where the population is 69 files and 3 documents.
         th["values"]["lexical_validity"]["source"] = (
-            f"derived: clean_set_minimum - 0.20 (higher = better); clean minimum "
-            f"{clean_lex:.4f} (governing {clean_min_case}); {len(threshold_clean)} document(s) of "
-            f"{len(judged_clean)} judged clean files (the other {len(clean_rows) - len(judged_clean)} are below "
-            f"the {int(th['values']['lexical_min_runs']['value'])}-run floor; all judged minimum "
-            f"{clean_lex_all:.4f}). The planted letter-swap is the negative side. The calibration lesson's "
-            f"defect is a measured lam-alef transposition, not lexical-only "
-            f"(measurements/lam-alef-separation.json); its lexical ratio is above this floor and is NOT "
-            f"repaired by lowering the threshold.")
+            f"derived: round((pos_min + neg_max) / 2, 2) — the midpoint of the two graded ends (higher = better; a "
+            f"reading BELOW the floor is what the signal claims). Deceptive end {neg_max:.4f} ({neg_case}; "
+            f"{neg_label}). Sound end {pos_min:.4f} ({pos_case}; {pos_label}). Gap {(pos_min - neg_max):.4f} "
+            f"against the declared {MIN_GAP:.2f}. Rule variant {variant}: "
+            f"{'no clitic route in the judgement' if variant == 'a' else 'the clitic route in the judgement'} — "
+            f"the wider of the two measured gaps (measurements/pr7/README.md §١٢). Clean house minimum "
+            f"{clean_lex:.4f} over {len(threshold_clean)} document(s) of {len(judged_clean)} judged clean files "
+            f"(the other {len(clean_rows) - len(judged_clean)} are below the "
+            f"{int(th['values']['lexical_min_runs']['value'])}-run floor; all judged minimum {clean_lex_all:.4f}), "
+            f"and the one-sided 0.20 clean-versus-planted rule still holds ({clean_lex:.4f} - {broken_lex:.4f}). "
+            f"calibration-55 is EXCLUDED from both ends: its defect is a measured lam-alef transposition and its "
+            f"lexical ratio is a symptom, so it is neither a sound end nor a deceptive one "
+            f"(measurements/lam-alef-separation.json).")
     th["observed"] = {"clean_max_presentation_forms": round(clean_pf, 4),
                       "clean_min_lexical_validity": None if clean_lex is None else round(clean_lex, 4),
                       "clean_min_lexical_all": None if clean_lex_all is None else round(clean_lex_all, 4),
                       "clean_min_lexical_case": clean_min_case,
+                      "lexical_pos_min": None if pos_min is None else round(pos_min, 4),
+                      "lexical_neg_max": None if neg_max is None else round(neg_max, 4),
+                      "lexical_gap": None if (pos_min is None or neg_max is None) else round(pos_min - neg_max, 4),
+                      "lexical_pos_case": pos_case,
+                      "lexical_neg_case": neg_case,
+                      "lexical_variant": variant,
                       "clean_judged_files": len(judged_clean),
                       "clean_threshold_files": len(threshold_clean),
                       "clean_docs": {r["label"]: r.get("lexical_by_reader") for r in clean_rows
@@ -498,7 +601,7 @@ def main() -> int:
     with open(THRESHOLDS, encoding="utf-8") as fh:
         base = json.load(fh)
     derived, failures = derive(clean_rows, planted_raw, base)
-    derived["command"] = shlex.join(["python3", os.path.relpath(__file__, REPO)] + sys.argv[1:])
+    derived["command"] = _portable_command()
     derived["missing_docs"] = missing_docs
     unknown = unknown_tolerance_keys(tolerance, base["values"])
     if unknown:

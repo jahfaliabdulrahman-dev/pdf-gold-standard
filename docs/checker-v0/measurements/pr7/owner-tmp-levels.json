@@ -1,0 +1,359 @@
+{
+ "command": "python3 scripts/pr7_measure.py --merge-owner-tmp /tmp/owner-tmp-before50.json /tmp/owner-tmp-after50.json --out docs/checker-v0/measurements/pr7/owner-tmp-levels.json",
+ "files": {
+  "owner-01": {
+   "after": {
+    "file_level": "high",
+    "overall_level": "high",
+    "signals": [
+     "presentation-forms"
+    ]
+   },
+   "before": {
+    "file_level": "high",
+    "overall_level": "high",
+    "signals": [
+     "presentation-forms"
+    ]
+   },
+   "reader_levels": {
+    "mupdf": "low",
+    "pdfium": "high",
+    "pdfjs": "high",
+    "pdfkit": "low",
+    "pdfminer": "high",
+    "poppler": "low"
+   }
+  },
+  "owner-02": {
+   "after": {
+    "file_level": "low",
+    "overall_level": "high",
+    "signals": []
+   },
+   "before": {
+    "file_level": "low",
+    "overall_level": "high",
+    "signals": []
+   },
+   "reader_levels": {
+    "mupdf": "low",
+    "pdfium": "low",
+    "pdfjs": "medium",
+    "pdfkit": "low",
+    "pdfminer": "high",
+    "poppler": "low"
+   }
+  },
+  "owner-03": {
+   "after": {
+    "file_level": "medium",
+    "overall_level": "high",
+    "signals": [
+     "lam-alef-transposition"
+    ]
+   },
+   "before": {
+    "file_level": "medium",
+    "overall_level": "high",
+    "signals": [
+     "lam-alef-transposition"
+    ]
+   },
+   "reader_levels": {
+    "mupdf": "low",
+    "pdfium": "low",
+    "pdfjs": "medium",
+    "pdfkit": "low",
+    "pdfminer": "high",
+    "poppler": "low"
+   }
+  },
+  "owner-04": {
+   "after": {
+    "file_level": "low",
+    "overall_level": "high",
+    "signals": []
+   },
+   "before": {
+    "file_level": "low",
+    "overall_level": "high",
+    "signals": []
+   },
+   "reader_levels": {
+    "mupdf": "low",
+    "pdfium": "low",
+    "pdfjs": "low",
+    "pdfkit": "low",
+    "pdfminer": "high",
+    "poppler": "low"
+   }
+  },
+  "owner-05": {
+   "after": {
+    "file_level": "high",
+    "overall_level": "high",
+    "signals": [
+     "presentation-forms",
+     "tounicode-gaps",
+     "tounicode-gaps"
+    ]
+   },
+   "before": {
+    "file_level": "high",
+    "overall_level": "high",
+    "signals": [
+     "presentation-forms",
+     "tounicode-gaps",
+     "tounicode-gaps"
+    ]
+   },
+   "reader_levels": {
+    "mupdf": "high",
+    "pdfium": "low",
+    "pdfjs": "high",
+    "pdfkit": "high",
+    "pdfminer": "high",
+    "poppler": "high"
+   }
+  },
+  "owner-06": {
+   "after": {
+    "file_level": "high",
+    "overall_level": "high",
+    "signals": [
+     "presentation-forms"
+    ]
+   },
+   "before": {
+    "file_level": "high",
+    "overall_level": "high",
+    "signals": [
+     "presentation-forms"
+    ]
+   },
+   "reader_levels": {
+    "mupdf": "high",
+    "pdfium": "high",
+    "pdfjs": "high",
+    "pdfkit": "high",
+    "pdfminer": "high",
+    "poppler": "high"
+   }
+  },
+  "owner-07": {
+   "after": {
+    "file_level": "medium",
+    "overall_level": "high",
+    "signals": [
+     "lam-alef-transposition"
+    ]
+   },
+   "before": {
+    "file_level": "medium",
+    "overall_level": "high",
+    "signals": [
+     "lam-alef-transposition"
+    ]
+   },
+   "reader_levels": {
+    "mupdf": "low",
+    "pdfium": "medium",
+    "pdfjs": "medium",
+    "pdfkit": "low",
+    "pdfminer": "high",
+    "poppler": "medium"
+   }
+  },
+  "owner-08": {
+   "after": {
+    "file_level": "high",
+    "overall_level": "high",
+    "signals": [
+     "presentation-forms"
+    ]
+   },
+   "before": {
+    "file_level": "high",
+    "overall_level": "high",
+    "signals": [
+     "presentation-forms"
+    ]
+   },
+   "reader_levels": {
+    "mupdf": "high",
+    "pdfium": "high",
+    "pdfjs": "high",
+    "pdfkit": "high",
+    "pdfminer": "high",
+    "poppler": "high"
+   }
+  },
+  "owner-09": {
+   "after": {
+    "file_level": "high",
+    "overall_level": "high",
+    "signals": [
+     "presentation-forms"
+    ]
+   },
+   "before": {
+    "file_level": "high",
+    "overall_level": "high",
+    "signals": [
+     "presentation-forms"
+    ]
+   },
+   "reader_levels": {
+    "mupdf": "high",
+    "pdfium": "medium",
+    "pdfjs": "high",
+    "pdfkit": "high",
+    "pdfminer": "high",
+    "poppler": "high"
+   }
+  },
+  "owner-10": {
+   "after": {
+    "file_level": "high",
+    "overall_level": "high",
+    "signals": [
+     "lam-alef-transposition",
+     "presentation-forms",
+     "tounicode-gaps",
+     "tounicode-gaps"
+    ]
+   },
+   "before": {
+    "file_level": "high",
+    "overall_level": "high",
+    "signals": [
+     "lam-alef-transposition",
+     "lexical-validity",
+     "presentation-forms",
+     "tounicode-gaps",
+     "tounicode-gaps"
+    ]
+   },
+   "reader_levels": {
+    "mupdf": "low",
+    "pdfium": "high",
+    "pdfjs": "high",
+    "pdfkit": "high",
+    "pdfminer": "high",
+    "poppler": "low"
+   }
+  },
+  "owner-11": {
+   "after": {
+    "file_level": "high",
+    "overall_level": "high",
+    "signals": [
+     "no-text-layer"
+    ]
+   },
+   "before": {
+    "file_level": "high",
+    "overall_level": "high",
+    "signals": [
+     "no-text-layer"
+    ]
+   },
+   "reader_levels": {
+    "mupdf": "low",
+    "pdfium": "low",
+    "pdfjs": "low",
+    "pdfkit": "low",
+    "pdfminer": "low",
+    "poppler": "low"
+   }
+  },
+  "owner-12": {
+   "after": {
+    "file_level": "high",
+    "overall_level": "high",
+    "signals": [
+     "presentation-forms",
+     "tounicode-gaps",
+     "tounicode-gaps",
+     "tounicode-gaps"
+    ]
+   },
+   "before": {
+    "file_level": "high",
+    "overall_level": "high",
+    "signals": [
+     "presentation-forms",
+     "tounicode-gaps",
+     "tounicode-gaps",
+     "tounicode-gaps"
+    ]
+   },
+   "reader_levels": {
+    "mupdf": "low",
+    "pdfium": "high",
+    "pdfjs": "high",
+    "pdfkit": "low",
+    "pdfminer": "high",
+    "poppler": "low"
+   }
+  },
+  "owner-13": {
+   "after": {
+    "file_level": "low",
+    "overall_level": "high",
+    "signals": []
+   },
+   "before": {
+    "file_level": "low",
+    "overall_level": "high",
+    "signals": []
+   },
+   "reader_levels": {
+    "mupdf": "low",
+    "pdfium": "low",
+    "pdfjs": "low",
+    "pdfkit": "low",
+    "pdfminer": "high",
+    "poppler": "low"
+   }
+  },
+  "owner-14": {
+   "after": {
+    "file_level": "low",
+    "overall_level": "high",
+    "signals": []
+   },
+   "before": {
+    "file_level": "low",
+    "overall_level": "high",
+    "signals": []
+   },
+   "reader_levels": {
+    "mupdf": "low",
+    "pdfium": "low",
+    "pdfjs": "medium",
+    "pdfkit": "low",
+    "pdfminer": "high",
+    "poppler": "low"
+   }
+  }
+ },
+ "files_moved": [
+  "owner-10"
+ ],
+ "generated_at": "2026-11-30T04:03:25Z",
+ "google_docs_file": {
+  "label": "owner-10",
+  "producer": "Skia/PDF m160 Google Docs Renderer"
+ },
+ "manifests": {
+  "after": {
+   "lexical_validity": 0.5
+  },
+  "before": {
+   "lexical_validity": 0.67
+  }
+ },
+ "why": "condition و on the directory the assignment names: the same 14 files read in an origin/main worktree (before) and here (after). Labels positional (owner-NN), levels and signals only — no file names, no text."
+}

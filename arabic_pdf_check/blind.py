@@ -393,7 +393,8 @@ def check(pdf_path: str, thresholds: dict, lexicon_path: str = lexical.SHIPPED_D
         file_signals.append(_finding(
             "lexical-validity", "high", "file", "high",
             f"{len(lexical_failing)} of {len(judged)} judged readers return Arabic runs that are not Arabic "
-            f"words ({shown} runs are in the lexicon) — the letters are shaped, the words do not exist",
+            f"words ({shown}; a run counts as a word when it is in the lexicon, or when one prefix and at most "
+            f"one pronoun are stripped and the rest is in it) — the letters are shaped, the words do not exist",
             readers=lexical_failing,
             counts={n: {"runs": judged[n]["runs"], "known": judged[n]["known"]} for n in lexical_failing},
             threshold=lexical_th, min_runs=lexical_min_runs))
@@ -447,8 +448,9 @@ def check(pdf_path: str, thresholds: dict, lexicon_path: str = lexical.SHIPPED_D
         if name in judged and judged[name]["ratio"] < lexical_th:
             signals.append(_finding(
                 "lexical-validity", "high", "file" if lexical_file_high else "reader", "high",
-                f"{judged[name]['known']} of {judged[name]['runs']} Arabic run(s) in this reader's text are in "
-                f"the lexicon — the remaining runs are shaped letters that do not make Arabic words",
+                f"{judged[name]['known']} of {judged[name]['runs']} Arabic run(s) in this reader's text are "
+                f"words — in the lexicon as they stand, or once one prefix and at most one pronoun are stripped "
+                f"— the remaining runs are shaped letters that do not make Arabic words",
                 runs=judged[name]["runs"], known=judged[name]["known"],
                 reversed_known=judged[name]["reversed"], threshold=lexical_th))
         elif name in judged and judged[name].get("lam_alef") and name in lam_rates \

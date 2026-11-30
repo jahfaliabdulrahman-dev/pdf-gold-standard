@@ -9,6 +9,7 @@
 
 Every check below drives the function the script actually uses; none of them re-implements the rule.
 """
+import json
 import os
 import sys
 import tempfile
@@ -19,6 +20,7 @@ sys.path.insert(0, REPO)
 sys.path.insert(0, HERE)
 
 import checker_measure as cm                                                     # noqa: E402
+from conformance.checks import lexical                                           # noqa: E402
 
 passed = 0
 
@@ -85,8 +87,55 @@ def main() -> int:
     finally:
         cm.REPO, cm.DOCS, cm.corpus_cases.load_all = real_repo, real_docs, real_load
 
+    # ---- the two-sided lexical floor (2026-11-30): both ends move the value, and a narrow gap is refused -------
+    check("threshold: the midpoint of the two graded ends",
+          cm.derive_lexical_threshold(0.429, 0.5713) == 0.5, str(cm.derive_lexical_threshold(0.429, 0.5713)))
+    check("threshold: the deceptive end is READ, not decorative",
+          cm.derive_lexical_threshold(0.30, 0.5713) == 0.44, str(cm.derive_lexical_threshold(0.30, 0.5713)))
+    check("threshold: the sound end is READ too",
+          cm.derive_lexical_threshold(0.429, 0.70) == 0.56, str(cm.derive_lexical_threshold(0.429, 0.70)))
+    check("threshold: a gap of exactly 0.10 passes",
+          cm.derive_lexical_threshold(0.40, 0.50) == 0.45, str(cm.derive_lexical_threshold(0.40, 0.50)))
+    check("threshold: a gap of 0.099 is REFUSED", _raises(lambda: cm.derive_lexical_threshold(0.40, 0.499)))
+    check("threshold: the refusal names the gap",
+          "does not separate" in _message(lambda: cm.derive_lexical_threshold(0.40, 0.499)))
+    check("threshold: 0.00 vs 0.00 is refused (an unmeasured end)",
+          _raises(lambda: cm.derive_lexical_threshold(0.0, 0.0)))
+
+    # ---- the committed anchors: readable, current, and stale the moment the rule or the lexicon moves ----------
+    anchors = cm.load_anchors()
+    check("anchors: the committed file matches the lexicon and the rule",
+          anchors["lexicon_sha256"] == cm._sha256(lexical.SHIPPED_DATA)
+          and anchors["lexical_py_sha256"] == cm._sha256(cm.LEXICAL_PY))
+    check("anchors: the shipped variant is one of the measured ones", anchors["shipped_variant"] in ("a", "b"))
+    for end in ("negatives", "positives"):
+        for label, row in anchors[end].items():
+            check(f"anchors: {label} carries both variants",
+                  set(row["by_reader"]) == {"a", "b"} and row["by_reader"]["a"] and row["by_reader"]["b"],
+                  str(row.keys()))
+    check("anchors: calibration-55 is excluded, with a reason",
+          "calibration-55" in anchors["excluded"] and "symptom" in anchors["excluded"]["calibration-55"]["owner_verdict"],
+          str(list(anchors["excluded"])))
+    stale = json.loads(json.dumps(anchors))
+    stale["lexical_py_sha256"] = "0" * 64
+    with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as fh:
+        json.dump(stale, fh)
+        stale_path = fh.name
+    check("anchors: a stale hash is REFUSED by name",
+          "stale" in _message(lambda: cm.load_anchors(stale_path)))
+    os.unlink(stale_path)
+
     print(f"\nMEASURE GUARDS PASSED — {passed} check(s); the tolerance is per key and a missing document is a refusal")
     return 0
+
+
+def _message(fn) -> str:
+    """The refusal's own words: a guard that only fails is half a guard — it must say which end, which file."""
+    try:
+        fn()
+    except SystemExit as exc:
+        return str(exc)
+    return ""
 
 
 def _raises(fn) -> bool:
