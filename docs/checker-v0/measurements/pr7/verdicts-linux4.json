@@ -5909,7 +5909,7 @@
    "failed": {},
    "group": "owner",
    "label": "owner-22",
-   "level": "high",
+   "level": "medium",
    "readers": [
     "pdfium",
     "pdfjs",
@@ -5917,12 +5917,10 @@
     "poppler"
    ],
    "signal_levels": {
-    "lam-alef-transposition": "medium",
-    "lexical-validity": "high"
+    "lam-alef-transposition": "medium"
    },
    "signals": [
-    "lam-alef-transposition",
-    "lexical-validity"
+    "lam-alef-transposition"
    ],
    "voters": 4,
    "withheld": null
@@ -8064,7 +8062,7 @@
    "failed": {},
    "group": "calibration",
    "label": "calibration-55",
-   "level": "high",
+   "level": "medium",
    "readers": [
     "pdfium",
     "pdfjs",
@@ -8072,12 +8070,10 @@
     "poppler"
    ],
    "signal_levels": {
-    "lam-alef-transposition": "medium",
-    "lexical-validity": "high"
+    "lam-alef-transposition": "medium"
    },
    "signals": [
-    "lam-alef-transposition",
-    "lexical-validity"
+    "lam-alef-transposition"
    ],
    "voters": 4,
    "withheld": null
@@ -9214,7 +9210,7 @@
    "withheld": null
   }
  ],
- "generated_at": "2026-11-29T19:10:57Z",
+ "generated_at": "2026-11-30T04:33:41Z",
  "jury": "linux4",
  "readers": [
   "pdfium",

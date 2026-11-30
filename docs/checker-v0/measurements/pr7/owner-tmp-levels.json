@@ -1,5 +1,5 @@
 {
- "command": "python3 scripts/pr7_measure.py --merge-owner-tmp /tmp/owner-tmp-before.json /tmp/owner-tmp-after.json --out docs/checker-v0/measurements/pr7/owner-tmp-levels.json",
+ "command": "python3 scripts/pr7_measure.py --merge-owner-tmp /tmp/owner-tmp-before50.json /tmp/owner-tmp-after50.json --out docs/checker-v0/measurements/pr7/owner-tmp-levels.json",
  "files": {
   "owner-01": {
    "after": {
@@ -63,7 +63,7 @@
    "reader_levels": {
     "mupdf": "low",
     "pdfium": "low",
-    "pdfjs": "high",
+    "pdfjs": "medium",
     "pdfkit": "low",
     "pdfminer": "high",
     "poppler": "low"
@@ -219,7 +219,6 @@
     "overall_level": "high",
     "signals": [
      "lam-alef-transposition",
-     "lexical-validity",
      "presentation-forms",
      "tounicode-gaps",
      "tounicode-gaps"
@@ -237,7 +236,7 @@
     ]
    },
    "reader_levels": {
-    "mupdf": "high",
+    "mupdf": "low",
     "pdfium": "high",
     "pdfjs": "high",
     "pdfkit": "high",
@@ -340,11 +339,17 @@
    }
   }
  },
- "files_moved": [],
- "generated_at": "2026-11-29T20:43:17Z",
+ "files_moved": [
+  "owner-10"
+ ],
+ "generated_at": "2026-11-30T04:03:25Z",
+ "google_docs_file": {
+  "label": "owner-10",
+  "producer": "Skia/PDF m160 Google Docs Renderer"
+ },
  "manifests": {
   "after": {
-   "lexical_validity": 0.73
+   "lexical_validity": 0.5
   },
   "before": {
    "lexical_validity": 0.67
