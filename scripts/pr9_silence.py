@@ -195,6 +195,56 @@ def unjudged(texts: dict, pages: dict, geometry: list[dict] | None, vocab: froze
     return out, stats
 
 
+def read_one(path: str) -> tuple[dict, dict, list | None]:
+    """({reader: text}, {reader: [page text]}, page boxes) — the readers directly, without `blind.check`.
+
+    `blind.check` builds the report, which needs the pinned Chrome; the POSITION SET does not: it is
+    `reference_pages` on the geometry reader's boxes plus `evaluate` on each reader's text. A Linux host without
+    Chrome can therefore produce the identical positions, which is what condition ز compares.
+    """
+    from conformance.readers import GEOMETRY_READER, available, isolate
+    ok, _ = available()
+    texts: dict[str, str] = {}
+    pages: dict[str, list[str]] = {}
+    for name in ok:
+        got_pages, text = isolate.read(name, path)
+        if got_pages is None:
+            texts[name], pages[name] = text, []
+        else:
+            texts[name], pages[name] = "\n".join(got_pages), got_pages
+    boxes = isolate.boxes(GEOMETRY_READER, path) if GEOMETRY_READER in ok else None
+    return texts, pages, boxes
+
+
+def readers_only(files, owner_tmp, thresholds, vocab, a) -> int:
+    """The position set per (file, reader), on a host with no Chrome. Writes `--positions` and exits."""
+    positions: list[dict] = []
+    zatca_no = 0
+    rows = []
+    for group, label, path in files:
+        if group == "zatca":
+            zatca_no += 1
+            label = f"zatca-{zatca_no:02d}"
+        rows.append((group, label, path))
+    for i, path in enumerate(owner_tmp, 1):
+        rows.append(("owner-tmp", f"tmp-{i:02d}", path))
+    for n, (group, label, path) in enumerate(rows, 1):
+        texts, pages, boxes = read_one(path)
+        geometry = segment_order.reference_pages(boxes) if boxes else None
+        found, _stats = segment_order.evaluate(texts, vocab, geometry, pages)
+        for name, got in found.items():
+            positions.append({"group": group, "label": label, "reader": name,
+                              "positions": [{"page": r["page"], "words": list(r["words"]),
+                                             "line": r["line"], "band": r.get("band")} for r in got]})
+        print(f"  {n:3}/{len(rows)} {group:12} {label:14} positions="
+              + ",".join(f"{k}:{len(v)}" for k, v in sorted(found.items())), flush=True)
+    if a.positions:
+        with open(a.positions, "w", encoding="utf-8") as handle:
+            json.dump(positions, handle, ensure_ascii=False, indent=1)
+    print(f"{len(positions)} reader row(s) written to {a.positions}")
+    return 0
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--owner-dir", default=os.path.expanduser(os.environ.get("OWNER_CORPUS_DIR",
@@ -203,17 +253,31 @@ def main() -> int:
     ap.add_argument("--docs-dir", default=os.environ.get("DOCS_DIR", REPO))
     ap.add_argument("--owner-tmp", default=os.path.join(REPO, "owner-tmp"))
     ap.add_argument("--skip-owner", action="store_true")
+    ap.add_argument("--manifest", default=None,
+                    help="read the files from a JSON [[group, label, path], ...] instead of building the "
+                         "population (a bare Linux host has no Chrome to render the planted fixtures)")
     ap.add_argument("--out", default=None, help="write the tally here (JSON); omit to print only")
     ap.add_argument("--detail", default=None, help="write the unjudged runs here (LABELS + words, no file names)")
+    ap.add_argument("--readers-only", action="store_true",
+                    help="read the readers directly instead of blind.check (no Chrome, no report build): the "
+                         "position set is the same and this is what a bare Linux host can run")
     ap.add_argument("--positions", default=None,
                     help="write every reader's positions (page + words) here, for a before/after diff by key")
     a = ap.parse_args()
 
     thresholds = json.load(open(os.path.join(REPO, "arabic_pdf_check", "thresholds.json"), encoding="utf-8"))
     vocab = lexical.lexicon()
-    files = M.population(None if a.skip_owner else a.owner_dir, a.cases_dir, a.docs_dir, [])
-    owner_tmp = sorted(glob.glob(os.path.join(os.path.abspath(a.owner_tmp), "*.pdf")), key=os.path.basename)
+    if a.manifest:
+        rows = json.load(open(a.manifest, encoding="utf-8"))
+        files = [(g, l, p) for g, l, p in rows if g != "owner-tmp"]
+        owner_tmp = [p for g, _l, p in rows if g == "owner-tmp"]
+    else:
+        files = M.population(None if a.skip_owner else a.owner_dir, a.cases_dir, a.docs_dir, [])
+        owner_tmp = sorted(glob.glob(os.path.join(os.path.abspath(a.owner_tmp), "*.pdf")), key=os.path.basename)
     print(f"{len(files)} declared file(s) + {len(owner_tmp)} owner-tmp file(s)", flush=True)
+
+    if a.readers_only:
+        return readers_only(files, owner_tmp, thresholds, vocab, a)
 
     groups: dict[str, dict] = {}
     detail: list[dict] = []
