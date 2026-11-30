@@ -270,18 +270,20 @@ def page_reference(boxes: list[dict]) -> list[dict]:
     return out
 
 
-def reference_pages(pages_boxes: list[list[dict]] | list[dict] | None) -> list[dict]:
+def reference_pages(pages_boxes: list[dict] | None) -> list[dict]:
     """[{rotate, segments}] per page — the only input of the judgement besides the readers.
 
+    ONE shape: each page is `{"rotate": int, "boxes": [...]}` (what `pdfminer.boxes_many` returns). The old
+    second branch accepted a bare list of boxes and treated it as a page with no rotation — a shape no caller
+    in the tree produces, and a dict missing `boxes` fell into it and was iterated as if it were boxes.
     A page with `rotate != 0` carries NO segments: its boxes are in the page's own frame, and comparing them
     with a reader's text would compare two coordinate systems. The rotation is reported, never ignored.
     """
     pages = []
-    for entry in (pages_boxes or []):
-        if isinstance(entry, dict) and "boxes" in entry:
-            rotate, boxes = int(entry.get("rotate") or 0), entry.get("boxes") or []
-        else:
-            rotate, boxes = 0, entry or []
+    for index, entry in enumerate(pages_boxes or [], 1):
+        if not isinstance(entry, dict) or "boxes" not in entry:
+            raise ValueError(f"page {index}: expected {{'rotate', 'boxes'}}, got {type(entry).__name__}")
+        rotate, boxes = int(entry.get("rotate") or 0), entry.get("boxes") or []
         pages.append({"rotate": rotate, "segments": [] if rotate else page_reference(boxes)})
     return pages
 

@@ -147,7 +147,7 @@ def main() -> int:
           str(found))
 
     # 9. a Latin word ends the Arabic run
-    mixed = page(punctuation_free(line(A, B)) + [glyph("L", 200.0), glyph("a", 206.0), glyph("t", 212.0)]
+    mixed = page(line(A, B) + [glyph("L", 200.0), glyph("a", 206.0), glyph("t", 212.0)]
                  + line(C, A, right=190.0))
     runs = reference(mixed)[0]["segments"]
     check("latin: the run ends at a Latin word", sorted(s["words"] for s in runs) == sorted([(NA, NB), (NC, NA)]),
@@ -265,10 +265,6 @@ def main() -> int:
     print(f"\nSEGMENT-ORDER RULE PASSED — {passed} check(s); the page judges, the jury does not")
     return 0
 
-
-def punctuation_free(boxes: list[dict]) -> list[dict]:
-    """The line unchanged — named so the mixed-script case reads as what it is (no colon in it)."""
-    return boxes
 
 
 if __name__ == "__main__":
