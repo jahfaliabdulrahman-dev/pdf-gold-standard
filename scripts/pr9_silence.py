@@ -216,9 +216,73 @@ def read_one(path: str) -> tuple[dict, dict, list | None]:
     return texts, pages, boxes
 
 
+def record(groups: dict, detail: list, positions: list, group: str, label: str,
+           texts: dict, pages: dict, boxes, vocab: frozenset[str]) -> tuple[dict, collections.Counter]:
+    """One file into the tally: geometry, silence causes, coverage, and the reader's positions.
+
+    ONE recorder for both paths (`blind.check` and the readers read directly). They were two copies before, and
+    the copy in `readers_only` forgot the tally — so the Linux run produced positions and no numbers, and a
+    condition that reads a number could not be answered from it. A measurement instrument that reports a
+    different set of facts depending on which door you came in by is not an instrument.
+    """
+    from retired_segment_order import majority_rule
+
+    geometry = segment_order.reference_pages(boxes) if boxes else None
+    runs_unjudged, stats = unjudged(texts, pages, geometry, vocab, boxes, label)
+    tally = collections.Counter(cause for _n, _p, _w, cause in runs_unjudged)
+    bucket = groups.setdefault(group, {"files": 0, "judged": 0, "unmatched": 0,
+                                       "letter_reversed": 0, "palindrome": 0,
+                                       "matched": 0, "majority_judged": 0,
+                                       "causes": collections.Counter()})
+    bucket["files"] += 1
+    bucket["judged"] += stats["judged"]
+    bucket["unmatched"] += stats["unmatched"]
+    bucket["letter_reversed"] += stats["letter_reversed"]
+    bucket["palindrome"] += stats["palindrome"]
+    _before, judged_readings = majority_rule(texts, vocab, pages)
+    coverage = M._coverage(texts, vocab, geometry, pages, judged_readings)
+    bucket["matched"] += int(coverage.get("geometry_matched") or 0)
+    bucket["majority_judged"] += int(coverage.get("majority_judged") or 0)
+    bucket["causes"].update(tally)
+    for name, page_no, words, cause in runs_unjudged:
+        detail.append({"group": group, "label": label, "reader": name, "page": page_no,
+                       "cause": cause, "words": list(words)})
+    found, _ = segment_order.evaluate(texts, vocab, geometry, pages)
+    for name, rows in found.items():
+        positions.append({"group": group, "label": label, "reader": name,
+                          "positions": [{"page": r["page"], "words": list(r["words"]),
+                                         "line": r["line"], "band": r.get("band"), "run": r.get("run")}
+                                        for r in rows]})
+    return stats, tally
+
+
+def payload_of(groups: dict) -> dict:
+    """The deposited shape: counts, causes per group, and the coverage ratio computed from the sums."""
+    payload = {
+        "head": os.popen(f"git -C {REPO} rev-parse HEAD").read().strip(),
+        "causes": list(CAUSES),
+        "note": "counts only; labels are the deposit's own (no file names, no text in the tally).",
+        "groups": {g: {**v, "causes": {c: v["causes"].get(c, 0) for c in CAUSES},
+                       "coverage": (round(v["matched"] / v["majority_judged"], 4)
+                                    if v["majority_judged"] else None)}
+                   for g, v in sorted(groups.items())},
+    }
+    total = collections.Counter()
+    for g in payload["groups"].values():
+        total.update(g["causes"])
+    payload["total"] = {c: total[c] for c in CAUSES}
+    return payload
+
+
 def readers_only(files, owner_tmp, thresholds, vocab, a) -> int:
-    """The position set per (file, reader), on a host with no Chrome. Writes `--positions` and exits."""
+    """The tally and the position set per (file, reader), on a host with no Chrome.
+
+    Same recorder as the `blind.check` path, so the numbers are comparable by construction; that is what the
+    Linux parity run and the coverage condition read.
+    """
     positions: list[dict] = []
+    groups: dict[str, dict] = {}
+    detail: list[dict] = []
     zatca_no = 0
     rows = []
     for group, label, path in files:
@@ -230,17 +294,24 @@ def readers_only(files, owner_tmp, thresholds, vocab, a) -> int:
         rows.append(("owner-tmp", f"tmp-{i:02d}", path))
     for n, (group, label, path) in enumerate(rows, 1):
         texts, pages, boxes = read_one(path)
-        geometry = segment_order.reference_pages(boxes) if boxes else None
-        found, _stats = segment_order.evaluate(texts, vocab, geometry, pages)
-        for name, got in found.items():
-            positions.append({"group": group, "label": label, "reader": name,
-                              "positions": [{"page": r["page"], "words": list(r["words"]),
-                                             "line": r["line"], "band": r.get("band")} for r in got]})
-        print(f"  {n:3}/{len(rows)} {group:12} {label:14} positions="
-              + ",".join(f"{k}:{len(v)}" for k, v in sorted(found.items())), flush=True)
+        stats, tally = record(groups, detail, positions, group, label, texts, pages, boxes, vocab)
+        print(f"  {n:3}/{len(rows)} {group:12} {label:14} judged={stats['judged']:5} "
+              f"unm={stats['unmatched']:4} " + " ".join(f"{c}={tally[c]}" for c in CAUSES if tally[c]),
+              flush=True)
+    payload = payload_of(groups)
+    if a.out:
+        with open(a.out, "w", encoding="utf-8") as handle:
+            handle.write(json.dumps(payload, ensure_ascii=False, indent=2) + "\n")
+    if a.detail:
+        with open(a.detail, "w", encoding="utf-8") as handle:
+            json.dump(detail, handle, ensure_ascii=False, indent=1)
     if a.positions:
         with open(a.positions, "w", encoding="utf-8") as handle:
             json.dump(positions, handle, ensure_ascii=False, indent=1)
+    print(json.dumps(payload["total"], ensure_ascii=False))
+    for group, row in payload["groups"].items():
+        print(f"{group:12} files={row['files']:3} judged={row['judged']:6} unmatched={row['unmatched']:5} "
+              + " ".join(f"{c}={row['causes'][c]}" for c in CAUSES if row["causes"][c]))
     print(f"{len(positions)} reader row(s) written to {a.positions}")
     return 0
 
@@ -288,77 +359,22 @@ def main() -> int:
             zatca_no += 1
             label = f"zatca-{zatca_no:02d}"
         got = M.measure(path, thresholds, vocab, keep=True)
-        geometry = segment_order.reference_pages(got["_boxes"]) if got["_boxes"] else None
-        runs_unjudged, stats = unjudged(got["_texts"], got["_pages"], geometry, vocab, got["_boxes"], label)
-        tally = collections.Counter(cause for _n, _p, _w, cause in runs_unjudged)
-        bucket = groups.setdefault(group, {"files": 0, "judged": 0, "unmatched": 0,
-                                           "letter_reversed": 0, "palindrome": 0,
-                                           "matched": 0, "majority_judged": 0,
-                                           "causes": collections.Counter()})
-        bucket["files"] += 1
-        bucket["judged"] += stats["judged"]
-        bucket["unmatched"] += stats["unmatched"]
-        bucket["letter_reversed"] += stats["letter_reversed"]
-        bucket["palindrome"] += stats["palindrome"]
-        bucket["matched"] += int((got.get("coverage") or {}).get("geometry_matched") or 0)
-        bucket["majority_judged"] += int((got.get("coverage") or {}).get("majority_judged") or 0)
-        bucket["causes"].update(tally)
-        for name, page_no, words, cause in runs_unjudged:
-            detail.append({"group": group, "label": label, "reader": name, "page": page_no,
-                           "cause": cause, "words": list(words)})
-        found, _ = segment_order.evaluate(got["_texts"], vocab, geometry, got["_pages"])
-        for name, rows in found.items():
-            positions.append({"group": group, "label": label, "reader": name,
-                              "positions": [{"page": r["page"], "words": list(r["words"]),
-                                             "line": r["line"], "band": r.get("band")} for r in rows]})
+        stats, tally = record(groups, detail, positions, group, label,
+                              got["_texts"], got["_pages"], got["_boxes"], vocab)
         print(f"  {i:3}/{len(files)} {group:12} {label:14} judged={stats['judged']:5} "
               f"unm={stats['unmatched']:4} " + " ".join(f"{c}={tally[c]}" for c in CAUSES if tally[c]), flush=True)
 
     for i, path in enumerate(owner_tmp, 1):
         got = M.measure(path, thresholds, vocab, keep=True)
-        geometry = segment_order.reference_pages(got["_boxes"]) if got["_boxes"] else None
-        runs_unjudged, stats = unjudged(got["_texts"], got["_pages"], geometry, vocab, got["_boxes"], label)
-        tally = collections.Counter(cause for _n, _p, _w, cause in runs_unjudged)
-        bucket = groups.setdefault("owner-tmp", {"files": 0, "judged": 0, "unmatched": 0,
-                                                 "letter_reversed": 0, "palindrome": 0,
-                                                 "matched": 0, "majority_judged": 0,
-                                                 "causes": collections.Counter()})
-        bucket["files"] += 1
-        bucket["judged"] += stats["judged"]
-        bucket["unmatched"] += stats["unmatched"]
-        bucket["letter_reversed"] += stats["letter_reversed"]
-        bucket["palindrome"] += stats["palindrome"]
-        bucket["matched"] += int((got.get("coverage") or {}).get("geometry_matched") or 0)
-        bucket["majority_judged"] += int((got.get("coverage") or {}).get("majority_judged") or 0)
-        bucket["causes"].update(tally)
-        for name, page_no, words, cause in runs_unjudged:
-            detail.append({"group": "owner-tmp", "label": f"tmp-{i:02d}", "reader": name, "page": page_no,
-                           "cause": cause, "words": list(words)})
-        found, _ = segment_order.evaluate(got["_texts"], vocab, geometry, got["_pages"])
-        for name, rows in found.items():
-            positions.append({"group": "owner-tmp", "label": f"tmp-{i:02d}", "reader": name,
-                              "positions": [{"page": r["page"], "words": list(r["words"]),
-                                             "line": r["line"], "band": r.get("band")} for r in rows]})
+        stats, tally = record(groups, detail, positions, "owner-tmp", f"tmp-{i:02d}",
+                              got["_texts"], got["_pages"], got["_boxes"], vocab)
         print(f"  tmp {i:3}/{len(owner_tmp)} tmp-{i:02d} judged={stats['judged']:5} unm={stats['unmatched']:4} "
               + " ".join(f"{c}={tally[c]}" for c in CAUSES if tally[c]), flush=True)
 
-    payload = {
-        "head": os.popen(f"git -C {REPO} rev-parse HEAD").read().strip(),
-        "causes": list(CAUSES),
-        "note": "counts only; labels are the deposit's own (no file names, no text in the tally).",
-        "groups": {g: {**v, "causes": {c: v["causes"].get(c, 0) for c in CAUSES},
-                       "coverage": (round(v["matched"] / v["majority_judged"], 4)
-                                    if v["majority_judged"] else None)}
-                   for g, v in sorted(groups.items())},
-    }
-    total = collections.Counter()
-    for g in payload["groups"].values():
-        total.update(g["causes"])
-    payload["total"] = {c: total[c] for c in CAUSES}
-    text = json.dumps(payload, ensure_ascii=False, indent=2)
+    payload = payload_of(groups)
     if a.out:
         with open(a.out, "w", encoding="utf-8") as handle:
-            handle.write(text + "\n")
+            handle.write(json.dumps(payload, ensure_ascii=False, indent=2) + "\n")
     if a.detail:
         with open(a.detail, "w", encoding="utf-8") as handle:
             json.dump(detail, handle, ensure_ascii=False, indent=1)

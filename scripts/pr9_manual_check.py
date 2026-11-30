@@ -95,9 +95,12 @@ def main() -> int:
     os.makedirs(OUT, exist_ok=True)
     report = []
     for kind, group, label, reader, page, _line in picked:
-        # (page, words) is the key; the line is carried for the crop only
-        key = next((k for k in after if k[0] == group and k[1] == label and k[2] == reader and k[3] == page
-                    and (after[k].get("line") == _line)), None)
+        # KEY = (page, band, run). The encoded `line` is band*100+run, so two positions in the SAME band share
+        # a line and a line-keyed lookup hands both of them the same crop — measured on tmp-06 page 15, where
+        # «الاحتمالية المخاطرة» and «متوسط منخفضة» sit in one band and shared one picture.
+        pos_key = next((k for k in after if k[0] == group and k[1] == label and k[2] == reader and k[3] == page
+                        and (after[k].get("line") == _line)), None)
+        key = pos_key
         path = paths_by_label().get((group, label))
         if not path or key is None:
             print(f"MISSING {group}/{label}/{reader}")
@@ -107,9 +110,22 @@ def main() -> int:
         text = text_many(reader, [path])[0]
         page_text = (pages_many(reader, [path])[0] or [])
         found, _stats = segment_order.evaluate({reader: text}, vocab, ref, {reader: page_text})
-        pos = next((p for p in (found.get(reader) or []) if p["page"] == page and p["line"] == after[key].get("line")),
-                   None)
-        seg = next((s for s in ref[page - 1]["segments"] if s["line"] == after[key].get("line")), None)
+        pos = next((p for p in (found.get(reader) or [])
+                    if p["page"] == page and tuple(p.get("words") or ()) == tuple(after[key]["words"])
+                    and (p.get("band") is None or after[key].get("band") is None
+                         or p.get("band") == after[key].get("band"))), None)
+        # The segment is found by its WORDS first: they are the reference's own content and two positions that
+        # share a band never share a multiset. (band, run) is the tie-break for a multiset that repeats, and an
+        # older positions file carries no `run`, so the words decide there.
+        want = tuple(after[key]["words"])
+        # A POSITION is the reverse of the reference segment by definition, so the words are compared both ways:
+        # matching only the forward order would find nothing on exactly the rows this check exists for.
+        seg = next((s for s in ref[page - 1]["segments"]
+                    if tuple(s["words"]) in (want, want[::-1])), None)
+        if seg is None:
+            seg = next((s for s in ref[page - 1]["segments"]
+                        if s.get("band") == after[key].get("band")
+                        and (after[key].get("run") is None or s.get("run") == after[key].get("run"))), None)
         entry = {"kind": kind, "group": group, "label": label, "reader": reader, "page": page,
                  "line": after[key].get("line"), "band": after[key].get("band"),
                  "page_words": list(seg["display"]) if seg else None,
@@ -125,7 +141,8 @@ def main() -> int:
         else:
             clip = doc_page.rect                         # no band: the whole page is the evidence
         pix = doc_page.get_pixmap(dpi=300, clip=clip)
-        name = f"{kind}-{group}-{label}-{reader}-p{page}.png".replace(" ", "_")
+        name = (f"{kind}-{group}-{label}-{reader}-p{page}-b{after[key].get('band')}-r{after[key].get('run')}.png"
+                .replace(" ", "_"))
         pix.save(os.path.join(OUT, name))
         entry["crop"] = os.path.join(OUT, name)
         doc.close()

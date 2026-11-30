@@ -20,8 +20,8 @@ THE RULE (declared before it was measured; not re-interpreted after the numbers)
   · A GAP IS NOT ALWAYS A WORD BOUNDARY (PR-9). Two rules, declared before each was measured:
     (a) A FORMAT GLYPH IS TRANSPARENT. A glyph whose whole text is Unicode category `Cf` (U+200B — what our own
     text layer writes for every drawn mark — U+200C/D, U+200E/F, U+2060, U+061C) opens no group, closes none,
-    and NEVER moves the anchor: the gap is measured from the right edge of the group's LETTERS (`_edge`), not
-    from the last box seen. Measured cause: in the report the boxes of «حروفًا» read ح(436.46) ر(432.95)
+    and NEVER moves the anchor: the gap is measured from the right edge of the LAST LETTER (`_edge`), never from
+    a zero-width box. Measured cause: in the report the boxes of «حروفًا» read ح(436.46) ر(432.95)
     و(427.95) U+200B(424.11, zero width) ف(422.99) ً(422.77) ا(420.03) — «و» and «ف» touch (427.95 vs 427.95,
     gap 0), but the gap was read from the zero-width box's x1: 3.84 pt, past `WORD_GAP`. The word reached the
     reference as «حرو» and two true pdf.js positions went silent. Measured after (a), on the report alone:
@@ -171,15 +171,21 @@ def _is_transparent(text: str) -> bool:
 
 
 def _edge(group: list[dict]) -> float:
-    """The right edge of a group's LETTERS — the anchor the next gap is measured from (PR-9 round 2).
+    """The right edge the next gap is measured from: the x1 of the LAST LETTER, with format glyphs skipped.
 
     Measured cause of the false boundary: the reference carried a zero-width U+200B in the middle of «حروفًا»;
     the gap was read from THAT box's x1 (424.11) to the next letter's x0 (427.95) — 3.84 pt, past WORD_GAP —
     while the real letters «و» and «ف» touch (427.95 vs 427.95, gap 0). A glyph that draws nothing can never
-    be the edge of anything.
+    be the edge of anything, so the edge is the last glyph that DID draw.
+
+    Why the maximum of the group's x1 is NOT the anchor, measured and not argued: `owner-31` page 19 put the
+    heading «لغت متوازي» in one row whose boxes OVERHANG (kerning and negative bearings), so max(x1) reached
+    past the second word and glued «لغتمتوازي» into one word — the reader's two-word run then had no match and
+    a true pdfium position was lost. The gap must be read from the letter that is actually adjacent to the
+    incoming box, which in an x-sorted row is the last letter added. A `Cf` glyph may sit between them; it is
+    skipped, not measured.
     """
-    edges = [float(b["x1"]) for b in group if not _is_transparent(str(b.get("text") or ""))]
-    return max(edges) if edges else max(float(b["x1"]) for b in group)
+    return float(_last_letter(group)["x1"])
 
 
 def _last_letter(group: list[dict]) -> dict:
@@ -267,8 +273,7 @@ def _word_groups(row: list[dict]) -> list[list[dict]]:
     belongs to, never glue two words.
 
     Round 2, and the cause it removes: a glyph whose text is all `Cf` (a format character) opens nothing and
-    never moves the anchor — the gap is measured from the right edge of the group's LETTERS (`_edge`), not from
-    the last box seen. Our own text layer writes U+200B for every drawn mark, so a zero-width box sat inside
+    never moves the anchor — the gap is measured from the right edge of the LAST LETTER (`_edge`). Our own text layer writes U+200B for every drawn mark, so a zero-width box sat inside
     «حروفًا» and its x1 was read as the word's edge: gap 3.84 pt instead of 0. The format glyph still rides in
     the group and is dropped when the group's text is read (`_glyph_text`).
     """

@@ -1,7 +1,7 @@
 {
- "head": "2e96a2b7dd13194ed3d4503f31d3100cae0ec7a5",
- "note": "counts only: no text, no file names. before = main (ab7cfbd), after = this branch, same instrument.",
- "rule": "segment-order v2: a tanween tail joins its word across a gap; the seven silence causes are declared in SPEC",
+ "head": "0ca2dd9e1fe6f220e4d5c5c76412eef17db43d2b",
+ "note": "counts only: no text, no file names. before = 4f64f01 (rule v2), after = this branch (rule v3), same recorder on both sides.",
+ "rule": "segment-order v3: a glyph whose text is category Cf is transparent and never anchors; the gap is read from the last letter's x1. v2 (tanween tail) measured on top of v3.",
  "causes": [
   "ambiguous",
   "split-word",
@@ -15,17 +15,17 @@
   "calibration": {
    "files": 3,
    "before": {
-    "judged": 4342,
-    "unmatched": 8196,
-    "coverage": 0.3089,
+    "judged": 4356,
+    "unmatched": 8182,
+    "coverage": 0.3095,
     "causes": {
      "ambiguous": 7,
-     "split-word": 85,
+     "split-word": 83,
      "merged-words": 34,
      "pua-or-form": 0,
      "column-merge": 0,
-     "reader-reflow": 61,
-     "other": 8009
+     "reader-reflow": 60,
+     "other": 7998
     }
    },
    "after": {
@@ -48,9 +48,7 @@
     "kept": 13,
     "dropped": 0,
     "new": 0
-   },
-   "dropped_by_reader": {},
-   "new_by_reader": {}
+   }
   },
   "clean": {
    "files": 70,
@@ -69,43 +67,41 @@
     }
    },
    "after": {
-    "judged": 3258,
-    "unmatched": 676,
-    "coverage": 0.8454,
+    "judged": 3751,
+    "unmatched": 188,
+    "coverage": 0.9591,
     "causes": {
      "ambiguous": 1,
-     "split-word": 139,
-     "merged-words": 0,
-     "pua-or-form": 53,
+     "split-word": 2,
+     "merged-words": 5,
+     "pua-or-form": 0,
      "column-merge": 0,
-     "reader-reflow": 33,
-     "other": 450
+     "reader-reflow": 26,
+     "other": 154
     }
    },
    "positions": {
     "before": 37,
-    "after": 37,
+    "after": 39,
     "kept": 37,
     "dropped": 0,
-    "new": 0
-   },
-   "dropped_by_reader": {},
-   "new_by_reader": {}
+    "new": 2
+   }
   },
   "owner": {
    "files": 52,
    "before": {
-    "judged": 40681,
-    "unmatched": 29721,
-    "coverage": 0.7118,
+    "judged": 40934,
+    "unmatched": 29468,
+    "coverage": 0.7143,
     "causes": {
      "ambiguous": 92,
-     "split-word": 1419,
-     "merged-words": 491,
+     "split-word": 1363,
+     "merged-words": 492,
      "pua-or-form": 0,
      "column-merge": 2,
-     "reader-reflow": 665,
-     "other": 27052
+     "reader-reflow": 669,
+     "other": 26850
     }
    },
    "after": {
@@ -123,35 +119,16 @@
     }
    },
    "positions": {
-    "before": 490,
+    "before": 519,
     "after": 519,
-    "kept": 490,
+    "kept": 519,
     "dropped": 0,
-    "new": 29
-   },
-   "dropped_by_reader": {},
-   "new_by_reader": {
-    "pdfium": 1,
-    "pdfkit": 28
+    "new": 0
    }
   },
   "owner-tmp": {
    "files": 14,
    "before": {
-    "judged": 4545,
-    "unmatched": 1597,
-    "coverage": 0.7694,
-    "causes": {
-     "ambiguous": 4,
-     "split-word": 21,
-     "merged-words": 33,
-     "pua-or-form": 4,
-     "column-merge": 0,
-     "reader-reflow": 13,
-     "other": 1522
-    }
-   },
-   "after": {
     "judged": 4547,
     "unmatched": 1595,
     "coverage": 0.7694,
@@ -165,15 +142,27 @@
      "other": 1522
     }
    },
+   "after": {
+    "judged": 4550,
+    "unmatched": 1592,
+    "coverage": 0.7701,
+    "causes": {
+     "ambiguous": 4,
+     "split-word": 18,
+     "merged-words": 33,
+     "pua-or-form": 0,
+     "column-merge": 0,
+     "reader-reflow": 13,
+     "other": 1524
+    }
+   },
    "positions": {
     "before": 133,
     "after": 133,
     "kept": 133,
     "dropped": 0,
     "new": 0
-   },
-   "dropped_by_reader": {},
-   "new_by_reader": {}
+   }
   },
   "planted": {
    "files": 6,
@@ -211,9 +200,7 @@
     "kept": 0,
     "dropped": 0,
     "new": 0
-   },
-   "dropped_by_reader": {},
-   "new_by_reader": {}
+   }
   },
   "zatca": {
    "files": 16,
@@ -251,9 +238,7 @@
     "kept": 55,
     "dropped": 0,
     "new": 0
-   },
-   "dropped_by_reader": {},
-   "new_by_reader": {}
+   }
   }
  },
  "cross_host": {
@@ -265,6 +250,7 @@
   ],
   "pairs_identical": 292,
   "pairs_different": 0,
+  "files": 73,
   "not_on_linux": [
    "pdfjs",
    "pdfkit"
@@ -272,14 +258,38 @@
  },
  "house_pdfjs_against_retired": {
   "before": 16,
-  "after": 21,
-  "dropped": 5,
+  "after": 23,
+  "dropped": 3,
   "new": 10,
-  "kept": 11
+  "kept": 13
  },
- "linux_tests": {
-  "list": 21,
-  "passed": 21,
-  "host": "python:3.12-slim + poppler-utils + git, docker, clean clone"
+ "house_drops": {
+  "doc:report": [
+   {
+    "reader": "pdfjs",
+    "page": 8,
+    "words": 6
+   }
+  ],
+  "doc:print": [
+   {
+    "reader": "pdfjs",
+    "page": 8,
+    "words": 6
+   }
+  ],
+  "doc:najd": [
+   {
+    "reader": "mupdf",
+    "page": 8,
+    "words": 2
+   },
+   {
+    "reader": "pdfjs",
+    "page": 8,
+    "words": 2
+   }
+  ],
+  "doc:guide": []
  }
 }
