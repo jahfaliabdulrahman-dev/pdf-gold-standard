@@ -106,6 +106,38 @@ def main() -> int:
     check("reference: the rightmost word is first (logical order)",
           ref[0]["segments"][0]["words"] == (NA, NB), str(ref[0]["segments"][0]))
 
+    # 1b. PR-9: a gap inside a word is NOT a word boundary. «حروفًا» with its tanween tail past WORD_GAP: before
+    # the repair the reference held «حرو», the reader's «حروفًا» had no multiset match, and two true pdf.js
+    # positions were lost (report page 6, PR-8 condition د). The rule is declared in the module docstring.
+    letters = word("حروف", 300.0)
+    tail_x = min(float(b["x0"]) for b in letters) - (segment_order.WORD_GAP * 10.0 + 1.0)
+    tail = [glyph("\u064b", tail_x), glyph("ا", tail_x - 5.4)]
+    marked = letters + tail
+    leftmost = min(float(b["x0"]) for b in marked)
+    ref = reference(page(marked + word(B, leftmost - 6.0)))
+    words = ref[0]["segments"][0]["words"]
+    check("boundary: a tanween tail past WORD_GAP joins its word (one word, not a fragment)",
+          words == (lexical.normalize("حروفًا"), NB), str(words))
+
+    # 1c. two words with a real gap stay two words: the repair never glues a segment into one word
+    ref = reference(page(line(A, B)))
+    words = ref[0]["segments"][0]["words"]
+    check("boundary: a real inter-word gap is still a boundary", words == (NA, NB), str(words))
+
+    # 1d. a DRAWN space is a boundary even when the boxes overlap: only the glyph can separate these two
+    first = word(A, 300.0)
+    after = min(float(b["x0"]) for b in first)
+    space = glyph(" ", after - 1.5, width=1.0)
+    second = word(B, float(space["x0"]) - 0.1)
+    ref = reference(page(first + [space] + second))
+    words = ref[0]["segments"][0]["words"]
+    check("boundary: a drawn space separates two words with no gap at all", words == (NA, NB), str(words))
+
+    # 1e. the repair must NOT glue a two-letter word: «في» carries no mark, so it keeps its own boundary
+    row = sorted(line("في", A), key=lambda b: float(b["x0"]))
+    groups = segment_order._word_groups(row)
+    check("boundary: a mark-free short word is not joined", len(groups) == 2, f"{len(groups)} group(s)")
+
     # 2. the reader that matches the page is correct and is not accused
     found, stats = segment_order.evaluate({"r": f"{A} {B}"}, VOCAB, ref)
     check("correct: the page's order is not a position", found == {}, str(found))

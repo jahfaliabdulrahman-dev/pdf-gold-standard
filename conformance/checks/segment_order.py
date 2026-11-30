@@ -17,6 +17,14 @@ THE RULE (declared before it was measured; not re-interpreted after the numbers)
   · A band is cut into SEGMENTS at a horizontal gap wider than `COLUMN_GAP` em (a gutter must not become one
     line: merging two columns would invent an order and accuse a correct reader), and a segment into WORDS
     at a gap wider than `WORD_GAP` em, or where a whitespace glyph is drawn. Rotated glyphs are excluded.
+  · A GAP IS NOT ALWAYS A WORD BOUNDARY (PR-9). A group of glyphs with NO drawn space before it that
+    tokenises to zero Arabic words AND carries a diacritic, a tatweel or an Arabic mark is a FRAGMENT of the
+    word beside it, not a word: it joins its RIGHT neighbour (in RTL a word's tail lies to its left), and
+    failing that its left one, and the join is kept only when the joined text tokenises to exactly ONE word.
+    Why: «حروفًا» reached the reference as «حرو» because the tanween tail («ً ا») sat past `WORD_GAP`; the
+    reader's «حروفًا» then had no multiset match and two true pdf.js positions were lost — silence, not a
+    finding. A fragment WITHOUT a mark is never joined, so a two-letter word («في», «من») keeps its own
+    boundary; the tokenizer drops words under 3 letters on BOTH sides, so they never enter a comparison.
   · A word's text is its glyphs in DESCENDING x order (right to left), concatenated and normalised through
     `lexical.tokens` — the checker's one tokenisation. A glyph run that does not tokenise to exactly one
     Arabic run is not a reference word.
@@ -139,10 +147,10 @@ def _bands(chars: list[dict]) -> list[list[dict]]:
 def _cuts(row: list[dict], gap_em: float) -> list[list[dict]]:
     """Split a row sorted by x into groups separated by a gap of at least `gap_em` of the taller neighbour.
 
-    Called twice, with the two declared constants: `COLUMN_GAP` separates segments (a gutter is not a
-    sentence) and `WORD_GAP` separates words inside a segment. A new group also starts when the incoming glyph
-    IS whitespace, or when the previous one was: a producer that draws a space glyph must not have two words
-    glued into one run.
+    Used ONCE now, with `COLUMN_GAP`, to separate segments (a gutter is not a sentence). Word boundaries are
+    `_word_groups`, which splits the same way and then repairs the splits that fell inside a word. A new group
+    also starts when the incoming glyph IS whitespace, or when the previous one was: a producer that draws a
+    space glyph must not have two words glued into one run.
     """
     groups: list[list[dict]] = []
     for box in row:
@@ -159,6 +167,76 @@ def _cuts(row: list[dict], gap_em: float) -> list[list[dict]]:
                 groups.append([box])
         else:
             groups[-1].append(box)
+    return groups
+
+
+def _is_word_fragment(group: list[dict]) -> bool:
+    """True when a glyph group is the TAIL of a word, not a word: no tokens, but marks inside it.
+
+    Two conditions, both mechanical: the group's text tokenises to ZERO Arabic words (the tokenizer refuses it
+    as a word on its own) and it carries a diacritic, a tatweel or an Arabic mark (`lexical.DIACRITICS`, the
+    tokenizer's own class — imported, never re-typed). A group of plain letters that is too short to tokenise
+    («في», «من») is NOT a fragment: joining it would destroy a real word, and both sides of the rule drop it
+    anyway.
+    """
+    text = _glyph_text(group)
+    if lexical.tokens(text):
+        return False
+    return bool(lexical.DIACRITICS.search(text))
+
+
+def _word_groups(row: list[dict]) -> list[list[dict]]:
+    """Split one segment's row into words, then REPAIR the split where it cut inside a word (PR-9).
+
+    Boundary rule, declared before it was measured: a drawn whitespace glyph is always a boundary; a gap wider
+    than `WORD_GAP` em is a boundary UNLESS one side is a fragment (`_is_word_fragment`) that was not separated
+    by a drawn space — then the fragment joins its RIGHT neighbour (the word it was cut from, since an RTL
+    word's tail lies to its left; groups are sorted by x0, so the right neighbour is the next index) and the
+    join is kept only if the joined text tokenises to exactly ONE word. The left neighbour is tried second, and
+    a join that would produce two words is refused: the repair can only turn a fragment into the word it
+    belongs to, never glue two words.
+    """
+    groups: list[list[dict]] = []
+    kinds: list[str] = []                       # kinds[i]: boundary between groups[i] and groups[i+1]
+    prev: dict | None = None
+    pending_space = False
+    for box in row:
+        text = str(box.get("text") or "")
+        if text.isspace():
+            pending_space = bool(groups)        # a drawn space opens a boundary; it is never a glyph itself
+            continue
+        if not groups:
+            groups.append([box])
+        else:
+            assert prev is not None
+            gap = float(box["x0"]) - float(prev["x1"])
+            if pending_space or gap > WORD_GAP * max(_size(box), _size(prev)):
+                groups.append([box])
+                kinds.append("space" if pending_space else "gap")
+            else:
+                groups[-1].append(box)
+        prev = box
+        pending_space = False
+
+    i = 0
+    while i < len(groups):
+        if not _is_word_fragment(groups[i]):
+            i += 1
+            continue
+        joined = False
+        for j, boundary in ((i + 1, i), (i - 1, i - 1)):         # right neighbour first, then left
+            if not 0 <= j < len(groups) or kinds[boundary] == "space":
+                continue
+            merged = (groups[i] + groups[j]) if j > i else (groups[j] + groups[i])
+            if len(lexical.tokens(_glyph_text(merged))) != 1:
+                continue                                          # the join would make two words: refused
+            groups[min(i, j):max(i, j) + 1] = [merged]
+            kinds.pop(boundary)
+            i = min(i, j)
+            joined = True
+            break
+        if not joined:
+            i += 1
     return groups
 
 
@@ -252,7 +330,7 @@ def page_reference(boxes: list[dict]) -> list[dict]:
 
         for piece in _cuts(row, COLUMN_GAP):
             close()                                # a gutter ends the run: two columns are not one sentence
-            for group in _cuts(piece, WORD_GAP):
+            for group in _word_groups(piece):
                 kind, _display = _kind(_glyph_text(group))
                 if kind not in ("arabic", "latin"):
                     continue                       # punctuation and digits: transparent, never a boundary
