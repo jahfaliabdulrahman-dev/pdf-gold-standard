@@ -17,14 +17,20 @@ THE RULE (declared before it was measured; not re-interpreted after the numbers)
   · A band is cut into SEGMENTS at a horizontal gap wider than `COLUMN_GAP` em (a gutter must not become one
     line: merging two columns would invent an order and accuse a correct reader), and a segment into WORDS
     at a gap wider than `WORD_GAP` em, or where a whitespace glyph is drawn. Rotated glyphs are excluded.
-  · A GAP IS NOT ALWAYS A WORD BOUNDARY (PR-9). A group of glyphs with NO drawn space before it that
-    tokenises to zero Arabic words AND carries a diacritic, a tatweel or an Arabic mark is a FRAGMENT of the
-    word beside it, not a word: it joins its RIGHT neighbour (in RTL a word's tail lies to its left), and
-    failing that its left one, and the join is kept only when the joined text tokenises to exactly ONE word.
-    Why: «حروفًا» reached the reference as «حرو» because the tanween tail («ً ا») sat past `WORD_GAP`; the
-    reader's «حروفًا» then had no multiset match and two true pdf.js positions were lost — silence, not a
-    finding. A fragment WITHOUT a mark is never joined, so a two-letter word («في», «من») keeps its own
-    boundary; the tokenizer drops words under 3 letters on BOTH sides, so they never enter a comparison.
+  · A GAP IS NOT ALWAYS A WORD BOUNDARY (PR-9). A TANWEEN TAIL is a fragment: a glyph group with NO drawn
+    space before it whose text, marks and tatweel removed, is EMPTY or exactly «ا» — the alef that carries the
+    fatHatayn (ً) — and which carries a mark. It joins its RIGHT neighbour (in RTL a word's tail lies to its
+    left), failing that its left one, and the join is kept only when the joined text tokenises to exactly ONE
+    word. Why: «حروفًا» reached the reference as «حرو» because its tail sat past `WORD_GAP`, the tail became a
+    two-letter group the tokenizer drops, and the reader's own «حروفًا» then had no multiset match — two true
+    pdf.js positions lost to silence, not to a finding.
+    The definition is deliberately NARROW. A first version called ANY mark-bearing unreadable group a fragment
+    and merged it; measured, it glued the vocalised letters of the report and najd («رَّ», «نِ», «حْ») into
+    different words and coverage FELL in three populations (calibration 0.557 -> 0.314, owner-tmp 0.810 ->
+    0.777, owner 0.752 -> 0.743), so it was rejected on measurement, not on taste — the whole point is silence
+    that shrinks without a single word moving. A fragment without a mark, a short word («في», «من») or a
+    vocalised letter is never joined: the tokenizer drops words under three letters on BOTH sides, so they never
+    enter a comparison.
   · A word's text is its glyphs in DESCENDING x order (right to left), concatenated and normalised through
     `lexical.tokens` — the checker's one tokenisation. A glyph run that does not tokenise to exactly one
     Arabic run is not a reference word.
@@ -171,18 +177,24 @@ def _cuts(row: list[dict], gap_em: float) -> list[list[dict]]:
 
 
 def _is_word_fragment(group: list[dict]) -> bool:
-    """True when a glyph group is the TAIL of a word, not a word: no tokens, but marks inside it.
+    """True when a glyph group is a TANWEEN TAIL, not a word: unreadable, marked, and nothing but marks + alef.
 
-    Two conditions, both mechanical: the group's text tokenises to ZERO Arabic words (the tokenizer refuses it
-    as a word on its own) and it carries a diacritic, a tatweel or an Arabic mark (`lexical.DIACRITICS`, the
-    tokenizer's own class — imported, never re-typed). A group of plain letters that is too short to tokenise
-    («في», «من») is NOT a fragment: joining it would destroy a real word, and both sides of the rule drop it
-    anyway.
+    Three conditions, all mechanical: the group's text tokenises to ZERO Arabic words; it carries a mark
+    (`lexical.DIACRITICS`, the tokenizer's own class — imported, never re-typed); and with marks and tatweel
+    removed what remains is EMPTY or exactly «ا» — the alef that carries a fatHatayn. That is the shape the
+    measurement found at the two lost positions («حروفًا», where the tail «ً ا» sat past `WORD_GAP`).
+
+    Wider definitions were measured and refused: "any mark-bearing unreadable group" also matches the vocalised
+    LETTERS of the report and najd («رَّ», «نِ», «حْ»), and merging them moved words and cost coverage in three
+    populations (SPEC §`segment-order` PR-9 carries the before/after table). A plain two-letter word («في»,
+    «من») has no mark at all, so it is never a fragment here.
     """
     text = _glyph_text(group)
     if lexical.tokens(text):
         return False
-    return bool(lexical.DIACRITICS.search(text))
+    if not lexical.DIACRITICS.search(text):
+        return False
+    return lexical.DIACRITICS.sub("", text).strip("\u0640") in ("", "ا")
 
 
 def _word_groups(row: list[dict]) -> list[list[dict]]:

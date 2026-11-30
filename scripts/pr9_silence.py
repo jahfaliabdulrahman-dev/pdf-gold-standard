@@ -38,6 +38,12 @@ import pr8_measure as M                                                         
 
 CAUSES = ("ambiguous", "split-word", "merged-words", "pua-or-form", "column-merge", "reader-reflow", "other")
 
+#: Invisible format characters a producer can inject INSIDE a word (the word joiner U+2060 was measured inside
+#: «العريض» on corpus case bld-heading). They are not letters, but they break the tokenizer's run and the word
+#: reaches the reference truncated — a `pua-or-form` cause, not a geometric split.
+FORMAT_CHARS = "\u200b\u200c\u200d\u200e\u200f\u202a\u202b\u202c\u202d\u202e" \
+               "\u2060\u2061\u2062\u2063\u2064\u2066\u2067\u2068\u2069\ufeff"
+
 
 def _bare(word: str) -> str:
     """The word without its marks and tatweel — the tokenizer's own class, so the classifier cannot disagree."""
@@ -54,13 +60,51 @@ def _pairs_joined(words: list[str]) -> list[list[str]]:
     return [words[:i] + [words[i] + words[i + 1]] + words[i + 2:] for i in range(len(words) - 1)]
 
 
-def classify(run_words: tuple[str, ...], segments: list[dict]) -> str:
+def starred_words(boxes: list[dict]) -> dict[int, set[str]]:
+    """{page: {normalised text of every glyph group that carries an invisible format character}}.
+
+    The group's text is rebuilt WITHOUT the format characters and tokenised through the one pipeline, so the
+    comparison is against exactly the word the reader would report if the character were absent.
+    """
+    out: dict[int, set[str]] = {}
+    for page_no, page in enumerate(boxes or [], 1):
+        found: set[str] = set()
+        chars = [b for b in (page.get("boxes") or []) if b.get("upright", True)]
+        for band in segment_order._bands(chars):
+            row = sorted(band, key=lambda b: float(b["x0"]))
+            for piece in segment_order._cuts(row, segment_order.COLUMN_GAP):
+                splitter = getattr(segment_order, "_word_groups", None)
+                groups = splitter(piece) if splitter else segment_order._cuts(piece, segment_order.WORD_GAP)
+                for group in groups:
+                    text = segment_order._glyph_text(group)
+                    if not any(ch in text for ch in FORMAT_CHARS):
+                        continue
+                    stripped = "".join(ch for ch in text if ch not in FORMAT_CHARS)
+                    for word, _key in lexical.tokens(stripped):
+                        found.add(word)
+        if found:
+            out[page_no] = found
+    return out
+
+
+def classify(run_words: tuple[str, ...], segments: list[dict], starred: set[str] = frozenset()) -> str:
     """One cause for one unjudged reader run, from the closed list. No rule change, no invention."""
     run = list(run_words)
     cands = [seg for seg in segments if segment_order.verdict(tuple(run), seg["words"]) is not None]
     if cands:
         answers = {segment_order.verdict(tuple(run), seg["words"]) for seg in cands}
         return "ambiguous" if len(answers) != 1 else "other"      # a single answer would have been judged
+
+    # pua-or-form FIRST when a format character is what cut the word: the reference word is truncated, but the
+    # cause is a character the producer injected, not a gap in the geometry — a different repair.
+    for seg in segments:
+        for ref_word in seg["words"]:
+            for word in run:
+                # BOTH sides are prefixes of the same starred glyph text: the character cut the word on the page
+                # («العر») and cut it again in the reader («العري»), while a reader that drops the character sees
+                # the whole word («العريض»). All three are the same cause — measured on case bld-heading.
+                if word != ref_word and word.startswith(ref_word) and any(t.startswith(word) for t in starred):
+                    return "pua-or-form"
 
     # split-word: the reader's word starts with a reference word and the rest is what the tokenizer drops
     for seg in segments:
@@ -114,12 +158,16 @@ def classify(run_words: tuple[str, ...], segments: list[dict]) -> str:
     return "other"
 
 
-def unjudged(texts: dict, pages: dict, geometry: list[dict] | None, vocab: frozenset[str]) -> tuple[list, dict]:
+def unjudged(texts: dict, pages: dict, geometry: list[dict] | None, vocab: frozenset[str],
+             boxes: list[dict] | None = None, where: str = "") -> tuple[list, dict]:
     """[(reader, page, words)] for every unjudged reader run, plus the stats the rule itself reports."""
     if geometry is None:
         return [], {"judged": 0, "unmatched": 0, "letter_reversed": 0, "palindrome": 0, "correct": 0}
     _, stats = segment_order.evaluate(texts, vocab, geometry, pages)
     pages_ref = [page.get("segments") or [] for page in geometry]
+    if not any(pages_ref):
+        return [], stats          # `evaluate` returns early when the reference is empty: no run is judged at all
+    starred = starred_words(boxes or [])
     out = []
     for name, text in texts.items():
         reader_pages = pages.get(name) or []
@@ -135,13 +183,15 @@ def unjudged(texts: dict, pages: dict, geometry: list[dict] | None, vocab: froze
             exact = [s for s in segments if segment_order._same_multiset(s["words"], row["words"])]
             pool = exact or [s for s in segments if segment_order.verdict(row["words"], s["words"]) is not None]
             if not pool:
-                out.append((name, page_no, row["words"], classify(row["words"], segments)))
+                out.append((name, page_no, row["words"],
+                            classify(row["words"], segments, starred.get(page_no or 0, set()))))
                 continue
             answers = {segment_order.verdict(row["words"], s["words"]) for s in pool}
             if len(answers) != 1:
                 out.append((name, page_no, row["words"], "ambiguous"))
     if len(out) != stats["unmatched"]:
-        raise SystemExit(f"classifier/rule mismatch: {len(out)} classified vs {stats['unmatched']} unmatched")
+        raise SystemExit(f"classifier/rule mismatch{(' at ' + where) if where else ''}: "
+                         f"{len(out)} classified vs {stats['unmatched']} unmatched")
     return out, stats
 
 
@@ -175,7 +225,7 @@ def main() -> int:
             label = f"zatca-{zatca_no:02d}"
         got = M.measure(path, thresholds, vocab, keep=True)
         geometry = segment_order.reference_pages(got["_boxes"]) if got["_boxes"] else None
-        runs_unjudged, stats = unjudged(got["_texts"], got["_pages"], geometry, vocab)
+        runs_unjudged, stats = unjudged(got["_texts"], got["_pages"], geometry, vocab, got["_boxes"], label)
         tally = collections.Counter(cause for _n, _p, _w, cause in runs_unjudged)
         bucket = groups.setdefault(group, {"files": 0, "judged": 0, "unmatched": 0,
                                            "letter_reversed": 0, "palindrome": 0,
@@ -203,7 +253,7 @@ def main() -> int:
     for i, path in enumerate(owner_tmp, 1):
         got = M.measure(path, thresholds, vocab, keep=True)
         geometry = segment_order.reference_pages(got["_boxes"]) if got["_boxes"] else None
-        runs_unjudged, stats = unjudged(got["_texts"], got["_pages"], geometry, vocab)
+        runs_unjudged, stats = unjudged(got["_texts"], got["_pages"], geometry, vocab, got["_boxes"], label)
         tally = collections.Counter(cause for _n, _p, _w, cause in runs_unjudged)
         bucket = groups.setdefault("owner-tmp", {"files": 0, "judged": 0, "unmatched": 0,
                                                  "letter_reversed": 0, "palindrome": 0,

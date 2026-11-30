@@ -107,7 +107,11 @@ def read(name: str, path: str, timeout: float = TIMEOUT) -> tuple[list[str] | No
     return payload.get("pages"), payload.get("text", "")
 
 
-def boxes(name: str, path: str, timeout: float = TIMEOUT) -> list[list[dict]]:
-    """Per page, this reader's glyph boxes. Raises `ReaderFailed` with a one-line reason."""
+def boxes(name: str, path: str, timeout: float = TIMEOUT) -> list[dict]:
+    """Per page, `{"rotate", "boxes"}` — what `reference_pages` takes. One FILE, not one list of files.
+
+    The annotation used to say `list[list[dict]]`; every caller (blind.geometry_reference, the measurement
+    scripts) passes the result straight to `reference_pages`, which requires the page-dict shape.
+    """
     payload = _extract(name, path, "boxes", timeout)
     return payload.get("boxes") or []

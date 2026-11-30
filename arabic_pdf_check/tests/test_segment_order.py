@@ -138,6 +138,14 @@ def main() -> int:
     groups = segment_order._word_groups(row)
     check("boundary: a mark-free short word is not joined", len(groups) == 2, f"{len(groups)} group(s)")
 
+    # 1f. the WIDER rule was rejected on measurement: a vocalised letter («رَّ») is not a tail. Merging that class
+    # moved words on the report and najd and cost coverage in three populations (SPEC §segment-order PR-9).
+    marked_letter = word("ر", 300.0) + [glyph("\u0651", 294.0), glyph("\u064e", 291.0)]
+    row = sorted(marked_letter + word(A, 270.0), key=lambda b: float(b["x0"]))
+    groups = segment_order._word_groups(row)
+    check("boundary: a vocalised letter is not a tail and keeps its boundary", len(groups) == 2,
+          f"{len(groups)} group(s)")
+
     # 2. the reader that matches the page is correct and is not accused
     found, stats = segment_order.evaluate({"r": f"{A} {B}"}, VOCAB, ref)
     check("correct: the page's order is not a position", found == {}, str(found))
