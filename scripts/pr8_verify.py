@@ -24,6 +24,7 @@ majority of readers. Every input is committed and named here, so a clone of the 
 ط  labels and numbers only: no Arabic character in the artifact, and the private sets carry `owner-NN` /
    `tmp-NN` labels with no text.
 """
+import glob
 import json
 import os
 import re
@@ -37,6 +38,9 @@ sys.path.insert(0, os.path.join(REPO, "scripts"))
 MEAS = os.path.join(REPO, "docs", "checker-v0", "measurements", "pr8")
 ART = os.path.join(MEAS, "segment-order-before-after.json")
 README = os.path.join(MEAS, "README.md")
+# The owner's private files are never committed; the verifier resolves the invoice BY NAME here and reads it
+# in the artifact by its label, so the artifact itself stays name-free.
+OWNER_TMP = os.path.expanduser(os.environ.get("OWNER_TMP_DIR") or os.path.join(REPO, "owner-tmp"))
 ARABIC = re.compile(r"[\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF]")
 
 fails, notes = [], []
@@ -61,7 +65,7 @@ def main() -> int:
     art = artifact()
 
     # ---- أ: the rule first, the measurement after ------------------------------------------------------
-    first = subprocess.run(["git", "-C", REPO, "log", "--reverse", "--format=%H", "main..HEAD"],
+    first = subprocess.run(["git", "-C", REPO, "log", "--reverse", "--format=%H", "d2456d8..HEAD"],
                            capture_output=True, text=True).stdout.split()
     if not first:
         check("أ rule commit exists", False, "no commit on this branch above main")
@@ -94,7 +98,9 @@ def main() -> int:
           str({k: v for k, v in other.items() if v}))
 
     # ---- ج: the owner's invoice ------------------------------------------------------------------------
-    invoice = next((r for r in rows(art, "owner-tmp") if (r["readers"].get("pdfium") or {}).get("before")), None)
+    names = sorted(glob.glob(os.path.join(OWNER_TMP, "*.pdf")), key=os.path.basename)
+    pick = next((i for i, path in enumerate(names, 1) if "qoyod" in os.path.basename(path).lower()), None)
+    invoice = next((r for r in rows(art, "owner-tmp") if r["label"] == f"tmp-{pick:02d}"), None) if pick else None
     check("ج the invoice is in the artifact", invoice is not None, "no owner-tmp file had a pdfium position")
     if invoice is not None:
         accused = {k: v["after"] for k, v in invoice["readers"].items() if v["after"]}
@@ -114,7 +120,7 @@ def main() -> int:
     pdfjs_after = sum((r["readers"].get("pdfjs") or {}).get("after", 0) for r in house)
     check("د pdf.js keeps its house positions", pdfjs_after >= pdfjs_before,
           f"before {pdfjs_before}, after {pdfjs_after}")
-    gained = {r["label"]: {k: v["after"] for k, v in r["readers"].items() if k != "pdfjs" and v["after"]}
+    gained = {r["label"]: {k: v["new"] for k, v in r["readers"].items() if k != "pdfjs" and v["new"]}
               for r in house}
     check("د no other reader gains a position on a house document", not any(gained.values()),
           str({k: v for k, v in gained.items() if v}))
@@ -143,7 +149,6 @@ def main() -> int:
             out[name] = (sig["evidence"]["lines"] if sig else 0, sig["evidence"]["line"] if sig else None)
         return out, sorted(rep.get("failed_readers") or {})
 
-    import glob                                                           # noqa: E402
     zatca = sorted(glob.glob(os.path.expanduser("~/.cache/zatca-sdk/**/Data/Samples/PDF-A3/*.pdf"),
                              recursive=True))[:2]
     checks_done, mismatches, uncompared = 0, [], []
@@ -164,19 +169,19 @@ def main() -> int:
     from pr8_measure import majority_rule                                 # noqa: E402
     from conformance.checks import lexical                                # noqa: E402
     from conformance.readers import pages_many, text_many                 # noqa: E402
-    control_differed = False
-    for path in zatca:
-        texts = {n: text_many(n, [path])[0] for n in ("pdfium", "poppler", "pdfminer", "pdfjs")}
-        pages = {n: pages_many(n, [path])[0] for n in texts}
-        four, _ = majority_rule(texts, lexical.lexicon(), pages)
-        texts6 = dict(texts, mupdf=text_many("mupdf", [path])[0], pdfkit=text_many("pdfkit", [path])[0])
-        pages6 = dict(pages, mupdf=pages_many("mupdf", [path])[0], pdfkit=pages_many("pdfkit", [path])[0])
-        six, _ = majority_rule(texts6, lexical.lexicon(), pages6)
-        if any(len(four.get(n) or []) != len(six.get(n) or []) for n in four):
-            control_differed = True
-            break
-    check("هـ negative control: the retired rule DOES move with the jury", control_differed,
-          "the majority rule gave the same answers on both juries — the gate would be blind")
+    # The one file where the two juries are known: the real-world run had three readers (pdfium, mupdf,
+    # pdf.js) and this machine has six. The retired rule must answer differently, or the gate cannot bite.
+    invoice_path = next((p for p in names if "qoyod" in os.path.basename(p).lower()), None)
+    control = {}
+    for tag, jury in (("3", ("pdfium", "mupdf", "pdfjs")),
+                      ("6", ("pdfium", "pdfkit", "mupdf", "poppler", "pdfminer", "pdfjs"))):
+        texts = {n: text_many(n, [invoice_path])[0] for n in jury}
+        judged_pages = {n: pages_many(n, [invoice_path])[0] for n in texts}
+        found, _judged = majority_rule(texts, lexical.lexicon(), judged_pages)
+        control[tag] = {k: len(v) for k, v in found.items()}
+    check("هـ negative control: the retired rule DOES move with the jury",
+          control["3"] != control["6"], f"three readers {control['3']} vs six {control['6']}")
+    notes.append(f"هـ the retired rule on the invoice: three readers {control['3']}, six {control['6']}")
 
     # ---- و: coverage -----------------------------------------------------------------------------------
     population = rows(art, "zatca", "clean")
