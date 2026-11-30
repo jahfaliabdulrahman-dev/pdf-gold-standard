@@ -45,8 +45,12 @@ ARABIC = re.compile(r"[\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF]")
 
 #: Conditions the owner's measurement REFUSED and the README publishes as failed. The gate scores them, so a
 #: red run means "something undeclared broke" rather than "the known failure is still known".
-DECLARED_FAILURES = {"د no other reader gains a position on a house document": (
-    "mupdf gains 2 true positions on corpus cases labelled clean; pdf.js loses 6 of its 25 (see README)")}
+DECLARED_FAILURES = {
+    "د no other reader gains a position on a house document": (
+        "mupdf gains 2 true positions on corpus cases labelled clean; see README"),
+    "د pdf.js keeps every house position (none dropped)": (
+        "pdf.js loses 6 of its 25 clean positions (19 kept, 13 new); 2 traced to a word the reference split"),
+}
 
 fails, notes = [], []
 
@@ -154,7 +158,10 @@ def main() -> int:
         out = {}
         for name, row in rep["readers"].items():
             sig = next((s for s in row["signals"] if s["id"] == "segment-order"), None)
-            out[name] = (sig["evidence"]["lines"] if sig else 0, sig["evidence"]["line"] if sig else None)
+            # The whole evidence a position names: page, band and the run count. Comparing counts alone let two
+            # juries each report one position on a DIFFERENT page and compare equal.
+            out[name] = (sig["evidence"]["runs"] if sig else 0,
+                         sig["evidence"].get("page"), sig["evidence"].get("band")) if sig else (0, None, None)
         return out, sorted(rep.get("failed_readers") or {})
 
     zatca = sorted(glob.glob(os.path.expanduser("~/.cache/zatca-sdk/**/Data/Samples/PDF-A3/*.pdf"),
@@ -224,8 +231,20 @@ def main() -> int:
 
     # ---- the vote is out of the shipped tree, not just out of the runtime path -------------------------
     shipped = open(os.path.join(REPO, "conformance", "checks", "segment_order.py"), encoding="utf-8").read()
-    check("the shipped module carries no vote", "majority" not in shipped.lower().replace("no majority", ""),
-          "the word `majority` survives in conformance/checks/segment_order.py")
+    # The word may appear only where it is being DENIED: the module says "NO MAJORITY ANYWHERE" in prose, and a
+    # bare substring test flags that declaration as the defect. Every line that mentions it must deny it, and no
+    # vote identifier may exist at all.
+    # The DOCSTRINGS and COMMENTS narrate the defect and must name it ("NO MAJORITY ANYWHERE", "no vote
+    # survives", the `voters`/`agree` fields it replaced; a comment says two runs "agree"). What must be free of
+    # it is the CODE — so comments and strings are dropped by the tokenizer and only identifiers/operators
+    # remain, compared by word.
+    import io as _io
+    import re as _re
+    import tokenize as _tok
+    words = [t.string for t in _tok.generate_tokens(_io.StringIO(shipped).readline)
+             if t.type not in (_tok.COMMENT, _tok.STRING)]
+    ballots = sorted({w for w in words if _re.fullmatch(r"(majority|voters?|votes?|agree)", w.lower())})
+    check("the shipped module carries no vote", not ballots, f"vote identifiers in code: {ballots}")
     importers = subprocess.run(["git", "-C", REPO, "grep", "-l", "retired_segment_order",
                                 "--", "conformance", "arabic_pdf_check"],
                                capture_output=True, text=True).stdout.split()

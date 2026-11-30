@@ -1385,7 +1385,7 @@
      "new": 0
     }
    },
-   "reference": "no Arabic glyph positions",
+   "reference": "geometry",
    "rotated_pages": 0,
    "sha256": "59bca6bf25cac3bfd468a031aa36107c17ee28c9cbdd9d7182be6591ec713f08",
    "unmatched": 0
@@ -1786,7 +1786,7 @@
      "new": 0
     }
    },
-   "reference": "no Arabic glyph positions",
+   "reference": "geometry",
    "rotated_pages": 0,
    "sha256": "29b7cb0169c009dfd929d7de07867923ae0b505f84d149fd91629b107027bdf0",
    "unmatched": 0
@@ -2327,7 +2327,7 @@
      "new": 0
     }
    },
-   "reference": "no Arabic glyph positions",
+   "reference": "geometry",
    "rotated_pages": 0,
    "sha256": "e5db9df5098dc66adafc2d487fcd31d8dbab18b51a7613170e825fdfd29585ff",
    "unmatched": 0
@@ -4433,7 +4433,7 @@
      "new": 0
     }
    },
-   "reference": "no Arabic glyph positions",
+   "reference": "geometry",
    "rotated_pages": 0,
    "sha256": "6c6354788d2e2552a1223bc8fd716bb783bbd4c7e08c99fe666395cebde49d6d",
    "unmatched": 0
@@ -4760,7 +4760,7 @@
    },
    "reference": "geometry",
    "rotated_pages": 0,
-   "sha256": "5f02d08fffd9f6b3ad84e32f42dca5605542c917342fecd8fbcce65f89a7d242",
+   "sha256": "c029e7d52f933eed69080a69dcf3c2c0b99a5d6fd0cd9234b1c4bc22d09badd4",
    "unmatched": 2
   },
   {
@@ -4827,7 +4827,7 @@
    },
    "reference": "geometry",
    "rotated_pages": 0,
-   "sha256": "1250e15dc29633a2c3e4e5afb79b7580211037fc14d3ad441f57ec0f40525cb8",
+   "sha256": "000143d1b91ff47ceb25e0bb3a9e3e6746c3ae4053a6e29bda24063936a56cb8",
    "unmatched": 5
   },
   {
@@ -4894,7 +4894,7 @@
    },
    "reference": "geometry",
    "rotated_pages": 0,
-   "sha256": "0b3b7dbc6cf300cee3f8982adab806082058c0c20f899996be7e9b0559f9f12a",
+   "sha256": "fa9c7d04fdc9edc23c2199b69e272b4b5b3d31e5c32dbc057744f06e68f78d99",
    "unmatched": 2
   },
   {
@@ -4960,9 +4960,9 @@
      "new": 0
     }
    },
-   "reference": "no Arabic glyph positions",
+   "reference": "geometry",
    "rotated_pages": 0,
-   "sha256": "d0ba187e7c9bad6d7327eb201cf938f9a1f1fd537dfcb368985374b61ccb7f9d",
+   "sha256": "2ec25a2b17e06e540d930bdc8146ac98bf6658a1e053627dc4d79c62f0c98f38",
    "unmatched": 0
   },
   {
@@ -5029,7 +5029,7 @@
    },
    "reference": "geometry",
    "rotated_pages": 0,
-   "sha256": "eea1e49627bd71ac0bcbc2974ee4eb29ea95d437fbdd27e8eef9531aa53461c1",
+   "sha256": "1c6a5b226ff1e980ee27009a17e48c6bc63134c3703eed382ad920560b20ade5",
    "unmatched": 7
   },
   {
@@ -5096,7 +5096,7 @@
    },
    "reference": "geometry",
    "rotated_pages": 0,
-   "sha256": "1367359f345d7ccd5175a9bcc3055cfa0c5ac7a7ac7bcd02f746bfff4bdddd86",
+   "sha256": "8539cd608e02f5cbb27ccb23920485bdd0cb04ae55f5d5f0ddfeda347a38d73a",
    "unmatched": 44
   },
   {
@@ -5113,7 +5113,7 @@
    ],
    "group": "zatca",
    "judged": 262,
-   "label": "Advance Payment adjustments with foreign currency invoice.pdf",
+   "label": "zatca-01",
    "letter_reversed": 44,
    "new": [],
    "overall_level": "high",
@@ -5180,7 +5180,7 @@
    ],
    "group": "zatca",
    "judged": 257,
-   "label": "Advance Payment adjustments with rate change scenarios.pdf",
+   "label": "zatca-02",
    "letter_reversed": 43,
    "new": [],
    "overall_level": "high",
@@ -5247,7 +5247,7 @@
    ],
    "group": "zatca",
    "judged": 257,
-   "label": "Advance Payment adjustments.pdf",
+   "label": "zatca-03",
    "letter_reversed": 43,
    "new": [],
    "overall_level": "high",
@@ -5314,7 +5314,7 @@
    ],
    "group": "zatca",
    "judged": 149,
-   "label": "Credit Note of a Simplified Tax Invoice.pdf",
+   "label": "zatca-04",
    "letter_reversed": 25,
    "new": [
     {
@@ -5399,7 +5399,7 @@
    ],
    "group": "zatca",
    "judged": 236,
-   "label": "Exempt Tax Invoice.pdf",
+   "label": "zatca-05",
    "letter_reversed": 41,
    "new": [
     {
@@ -5473,7 +5473,7 @@
    ],
    "group": "zatca",
    "judged": 237,
-   "label": "Export invoice.pdf",
+   "label": "zatca-06",
    "letter_reversed": 41,
    "new": [],
    "overall_level": "high",
@@ -5540,7 +5540,7 @@
    ],
    "group": "zatca",
    "judged": 119,
-   "label": "Nominal supply invoice.pdf",
+   "label": "zatca-07",
    "letter_reversed": 20,
    "new": [],
    "overall_level": "high",
@@ -5607,7 +5607,7 @@
    ],
    "group": "zatca",
    "judged": 242,
-   "label": "Out of Scope Standard Tax Invoice.pdf",
+   "label": "zatca-08",
    "letter_reversed": 42,
    "new": [],
    "overall_level": "high",
@@ -5674,7 +5674,7 @@
    ],
    "group": "zatca",
    "judged": 110,
-   "label": "Self-billing invoice.pdf",
+   "label": "zatca-09",
    "letter_reversed": 124,
    "new": [],
    "overall_level": "high",
@@ -5741,7 +5741,7 @@
    ],
    "group": "zatca",
    "judged": 133,
-   "label": "Simplified Tax Invoice with Zero Rated Item.pdf",
+   "label": "zatca-10",
    "letter_reversed": 23,
    "new": [],
    "overall_level": "high",
@@ -5808,7 +5808,7 @@
    ],
    "group": "zatca",
    "judged": 64,
-   "label": "Simplified_Invoice.pdf",
+   "label": "zatca-11",
    "letter_reversed": 71,
    "new": [],
    "overall_level": "high",
@@ -5875,7 +5875,7 @@
    ],
    "group": "zatca",
    "judged": 109,
-   "label": "Standard_Credit_Note.pdf",
+   "label": "zatca-12",
    "letter_reversed": 122,
    "new": [],
    "overall_level": "high",
@@ -5942,7 +5942,7 @@
    ],
    "group": "zatca",
    "judged": 109,
-   "label": "Standard_Debit_Note.pdf",
+   "label": "zatca-13",
    "letter_reversed": 126,
    "new": [],
    "overall_level": "high",
@@ -6009,7 +6009,7 @@
    ],
    "group": "zatca",
    "judged": 118,
-   "label": "Standard_Invoice.pdf",
+   "label": "zatca-14",
    "letter_reversed": 133,
    "new": [],
    "overall_level": "high",
@@ -6076,7 +6076,7 @@
    ],
    "group": "zatca",
    "judged": 226,
-   "label": "Summary Invoice.pdf",
+   "label": "zatca-15",
    "letter_reversed": 40,
    "new": [
     {
@@ -6150,7 +6150,7 @@
    ],
    "group": "zatca",
    "judged": 212,
-   "label": "Third party billing.pdf",
+   "label": "zatca-16",
    "letter_reversed": 38,
    "new": [],
    "overall_level": "high",
@@ -13696,7 +13696,7 @@
      "new": 0
     }
    },
-   "reference": "no Arabic glyph positions",
+   "reference": "geometry",
    "rotated_pages": 0,
    "sha256": "26015237d4fefd70d315ee94100230036e4b0f9638ebe2bd2dfd3861f234a3d2",
    "unmatched": 0
@@ -13944,11 +13944,11 @@
    "unmatched": 46
   }
  ],
- "generated_at": "2026-11-30T08:08:54Z",
- "head": "3946a52a6338bad14e144aa96277dcd6fa4bf980",
+ "generated_at": "2026-11-30T09:55:47Z",
+ "head": "bc6573626fec35cd676c9413fe0e6c7647c8311c",
  "note": "counts and labels only: no text, no file names. before = the retired reader majority; after = the geometric reference (segment_order.evaluate). Both from ONE reading per file.",
  "rule": "geometry: the reference order of a segment is its words by descending x0, read from pdfminer.six glyph boxes; a reader line is a position only when it is the exact reverse of that order (multiset match on the same page); no majority, no fallback",
- "rule_sha256": "54d9c304a597e8587409c93f925f9546c043711f7095919623cc4111f2e831c2",
+ "rule_sha256": "d46f6824b7d6324a752502a59540fdd3320a408b736b537697d5d8bcfe0499b8",
  "sensitivity": [
   {
    "column_gap": 0.6,
@@ -14059,13 +14059,12 @@
    "word_gap": 0.16
   }
  ],
- "thresholds_sha256": "9c43e1ca720ab9de1b0aa9fa706f94e73de14e786ef127fe62be90bb37861022",
+ "thresholds_sha256": "a988619e6910e6b04a42b1cbc2ef17a35cafc32097cf804a97b39c31755f9230",
  "tree": {
   "dirty": true,
   "paths": [
-   "arabic_pdf_check/tests/test_segment_order.py",
-   "docs/checker-v0/09-pr3-zatca-forensics-2026-11-24.md",
-   "docs/checker-v0/SPEC.md",
+   "arabic_pdf_check/thresholds.json",
+   "docs/checker-v0/measurements/pr8/README.md",
    "docs/checker-v0/measurements/segment-order.json"
   ],
   "untracked": [

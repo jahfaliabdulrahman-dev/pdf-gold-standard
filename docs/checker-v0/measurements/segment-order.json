@@ -1,13 +1,13 @@
 {
- "schema": "segment-order/3",
- "generated_at": "2026-11-30T07:57:27Z",
+ "schema": "segment-order/4",
+ "generated_at": "2026-11-30T09:44:48Z",
  "sets": {
   "zatca": {
    "dir": "PDF-A3",
    "command": "python3 scripts/segment_order_measure.py --dir /Users/abdurrahmanjahfali/.cache/zatca-sdk/238-R3.4.8/zatca-einvoicing-sdk-Java-238-R3.4.8/Data/Samples/PDF-A3 --set zatca --out docs/checker-v0/measurements/segment-order.json",
-   "head": "3946a52a6338bad14e144aa96277dcd6fa4bf980",
-   "dirty": true,
-   "measured_at": "2026-11-30T07:55:52Z",
+   "head": "bc6573626fec35cd676c9413fe0e6c7647c8311c",
+   "dirty": false,
+   "measured_at": "2026-11-30T09:43:16Z",
    "files": [
     {
      "label": "zatca-01",
@@ -22,7 +22,7 @@
       "pdfjs": 0
      },
      "reference": "geometry",
-     "voters": 6,
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -38,7 +38,7 @@
       "pdfjs": 0
      },
      "reference": "geometry",
-     "voters": 6,
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -54,7 +54,7 @@
       "pdfjs": 0
      },
      "reference": "geometry",
-     "voters": 6,
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -70,7 +70,7 @@
       "pdfjs": 0
      },
      "reference": "geometry",
-     "voters": 6,
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -86,7 +86,7 @@
       "pdfjs": 0
      },
      "reference": "geometry",
-     "voters": 6,
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -102,7 +102,7 @@
       "pdfjs": 0
      },
      "reference": "geometry",
-     "voters": 6,
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -118,7 +118,7 @@
       "pdfjs": 0
      },
      "reference": "geometry",
-     "voters": 6,
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -134,7 +134,7 @@
       "pdfjs": 0
      },
      "reference": "geometry",
-     "voters": 6,
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -150,7 +150,7 @@
       "pdfjs": 0
      },
      "reference": "geometry",
-     "voters": 6,
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -166,7 +166,7 @@
       "pdfjs": 0
      },
      "reference": "geometry",
-     "voters": 6,
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -182,7 +182,7 @@
       "pdfjs": 0
      },
      "reference": "geometry",
-     "voters": 6,
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -198,7 +198,7 @@
       "pdfjs": 0
      },
      "reference": "geometry",
-     "voters": 6,
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -214,7 +214,7 @@
       "pdfjs": 0
      },
      "reference": "geometry",
-     "voters": 6,
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -230,7 +230,7 @@
       "pdfjs": 0
      },
      "reference": "geometry",
-     "voters": 6,
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -246,7 +246,7 @@
       "pdfjs": 0
      },
      "reference": "geometry",
-     "voters": 6,
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -262,7 +262,7 @@
       "pdfjs": 0
      },
      "reference": "geometry",
-     "voters": 6,
+     "readers_read": 6,
      "missing_readers": []
     }
    ],
@@ -279,9 +279,9 @@
   "clean-documents": {
    "dir": "clean-docs",
    "command": "python3 scripts/segment_order_measure.py --dir /tmp/clean-docs --set clean-documents --out docs/checker-v0/measurements/segment-order.json",
-   "head": "3946a52a6338bad14e144aa96277dcd6fa4bf980",
+   "head": "bc6573626fec35cd676c9413fe0e6c7647c8311c",
    "dirty": true,
-   "measured_at": "2026-11-30T07:56:04Z",
+   "measured_at": "2026-11-30T09:43:28Z",
    "files": [
     {
      "label": "clean-documents-01",
@@ -296,7 +296,7 @@
       "pdfjs": 2
      },
      "reference": "geometry",
-     "voters": 6,
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -312,7 +312,7 @@
       "pdfjs": 1
      },
      "reference": "geometry",
-     "voters": 6,
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -328,7 +328,7 @@
       "pdfjs": 9
      },
      "reference": "geometry",
-     "voters": 6,
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -344,7 +344,7 @@
       "pdfjs": 9
      },
      "reference": "geometry",
-     "voters": 6,
+     "readers_read": 6,
      "missing_readers": []
     }
    ],
@@ -361,9 +361,9 @@
   "clean-corpus-cases": {
    "dir": "cases-a",
    "command": "python3 scripts/segment_order_measure.py --dir /tmp/cases-a --set clean-corpus-cases --out docs/checker-v0/measurements/segment-order.json",
-   "head": "3946a52a6338bad14e144aa96277dcd6fa4bf980",
+   "head": "bc6573626fec35cd676c9413fe0e6c7647c8311c",
    "dirty": true,
-   "measured_at": "2026-11-30T07:57:27Z",
+   "measured_at": "2026-11-30T09:44:48Z",
    "files": [
     {
      "label": "clean-corpus-cases-01",
@@ -378,7 +378,7 @@
       "pdfjs": 0
      },
      "reference": "geometry",
-     "voters": 6,
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -394,7 +394,7 @@
       "pdfjs": 0
      },
      "reference": "geometry",
-     "voters": 6,
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -410,7 +410,7 @@
       "pdfjs": 0
      },
      "reference": "geometry",
-     "voters": 6,
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -426,7 +426,7 @@
       "pdfjs": 0
      },
      "reference": "geometry",
-     "voters": 6,
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -442,7 +442,7 @@
       "pdfjs": 1
      },
      "reference": "geometry",
-     "voters": 6,
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -458,7 +458,7 @@
       "pdfjs": 0
      },
      "reference": "geometry",
-     "voters": 6,
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -474,7 +474,7 @@
       "pdfjs": 0
      },
      "reference": "geometry",
-     "voters": 6,
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -490,7 +490,7 @@
       "pdfjs": 0
      },
      "reference": "geometry",
-     "voters": 6,
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -506,7 +506,7 @@
       "pdfjs": 0
      },
      "reference": "geometry",
-     "voters": 6,
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -522,7 +522,7 @@
       "pdfjs": 0
      },
      "reference": "geometry",
-     "voters": 6,
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -538,7 +538,7 @@
       "pdfjs": 1
      },
      "reference": "geometry",
-     "voters": 6,
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -554,7 +554,7 @@
       "pdfjs": 0
      },
      "reference": "geometry",
-     "voters": 6,
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -570,7 +570,7 @@
       "pdfjs": 0
      },
      "reference": "geometry",
-     "voters": 6,
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -586,7 +586,7 @@
       "pdfjs": 0
      },
      "reference": "geometry",
-     "voters": 6,
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -602,7 +602,7 @@
       "pdfjs": 0
      },
      "reference": "geometry",
-     "voters": 6,
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -618,7 +618,7 @@
       "pdfjs": 0
      },
      "reference": "no Arabic glyph positions",
-     "voters": 6,
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -634,7 +634,7 @@
       "pdfjs": 0
      },
      "reference": "geometry",
-     "voters": 6,
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -650,7 +650,7 @@
       "pdfjs": 0
      },
      "reference": "geometry",
-     "voters": 6,
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -666,7 +666,7 @@
       "pdfjs": 0
      },
      "reference": "geometry",
-     "voters": 6,
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -682,7 +682,7 @@
       "pdfjs": 0
      },
      "reference": "geometry",
-     "voters": 6,
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -698,7 +698,7 @@
       "pdfjs": 0
      },
      "reference": "geometry",
-     "voters": 6,
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -714,7 +714,7 @@
       "pdfjs": 0
      },
      "reference": "no Arabic glyph positions",
-     "voters": 6,
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -730,7 +730,7 @@
       "pdfjs": 0
      },
      "reference": "geometry",
-     "voters": 6,
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -746,7 +746,7 @@
       "pdfjs": 0
      },
      "reference": "geometry",
-     "voters": 6,
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -762,7 +762,7 @@
       "pdfjs": 0
      },
      "reference": "geometry",
-     "voters": 6,
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -778,7 +778,7 @@
       "pdfjs": 0
      },
      "reference": "geometry",
-     "voters": 6,
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -794,7 +794,7 @@
       "pdfjs": 0
      },
      "reference": "geometry",
-     "voters": 6,
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -810,7 +810,7 @@
       "pdfjs": 1
      },
      "reference": "geometry",
-     "voters": 6,
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -826,7 +826,7 @@
       "pdfjs": 0
      },
      "reference": "geometry",
-     "voters": 6,
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -842,7 +842,7 @@
       "pdfjs": 0
      },
      "reference": "no Arabic glyph positions",
-     "voters": 6,
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -858,7 +858,7 @@
       "pdfjs": 1
      },
      "reference": "geometry",
-     "voters": 6,
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -874,7 +874,7 @@
       "pdfjs": 0
      },
      "reference": "geometry",
-     "voters": 6,
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -890,7 +890,7 @@
       "pdfjs": 0
      },
      "reference": "geometry",
-     "voters": 6,
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -906,7 +906,7 @@
       "pdfjs": 1
      },
      "reference": "geometry",
-     "voters": 6,
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -922,7 +922,7 @@
       "pdfjs": 1
      },
      "reference": "geometry",
-     "voters": 6,
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -938,7 +938,7 @@
       "pdfjs": 0
      },
      "reference": "geometry",
-     "voters": 6,
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -954,7 +954,7 @@
       "pdfjs": 1
      },
      "reference": "geometry",
-     "voters": 6,
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -970,7 +970,7 @@
       "pdfjs": 1
      },
      "reference": "geometry",
-     "voters": 6,
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -986,7 +986,7 @@
       "pdfjs": 1
      },
      "reference": "geometry",
-     "voters": 6,
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -1002,7 +1002,7 @@
       "pdfjs": 1
      },
      "reference": "geometry",
-     "voters": 6,
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -1018,7 +1018,7 @@
       "pdfjs": 1
      },
      "reference": "geometry",
-     "voters": 6,
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -1034,7 +1034,7 @@
       "pdfjs": 0
      },
      "reference": "geometry",
-     "voters": 6,
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -1050,7 +1050,7 @@
       "pdfjs": 0
      },
      "reference": "geometry",
-     "voters": 6,
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -1066,7 +1066,7 @@
       "pdfjs": 0
      },
      "reference": "geometry",
-     "voters": 6,
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -1082,7 +1082,7 @@
       "pdfjs": 0
      },
      "reference": "geometry",
-     "voters": 6,
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -1098,7 +1098,7 @@
       "pdfjs": 0
      },
      "reference": "geometry",
-     "voters": 6,
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -1114,7 +1114,7 @@
       "pdfjs": 0
      },
      "reference": "geometry",
-     "voters": 6,
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -1130,7 +1130,7 @@
       "pdfjs": 0
      },
      "reference": "geometry",
-     "voters": 6,
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -1146,7 +1146,7 @@
       "pdfjs": 0
      },
      "reference": "geometry",
-     "voters": 6,
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -1162,7 +1162,7 @@
       "pdfjs": 0
      },
      "reference": "geometry",
-     "voters": 6,
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -1178,7 +1178,7 @@
       "pdfjs": 0
      },
      "reference": "geometry",
-     "voters": 6,
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -1194,7 +1194,7 @@
       "pdfjs": 0
      },
      "reference": "geometry",
-     "voters": 6,
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -1210,7 +1210,7 @@
       "pdfjs": 0
      },
      "reference": "geometry",
-     "voters": 6,
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -1226,7 +1226,7 @@
       "pdfjs": 0
      },
      "reference": "geometry",
-     "voters": 6,
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -1242,7 +1242,7 @@
       "pdfjs": 0
      },
      "reference": "geometry",
-     "voters": 6,
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -1258,7 +1258,7 @@
       "pdfjs": 0
      },
      "reference": "geometry",
-     "voters": 6,
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -1274,7 +1274,7 @@
       "pdfjs": 0
      },
      "reference": "geometry",
-     "voters": 6,
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -1290,7 +1290,7 @@
       "pdfjs": 0
      },
      "reference": "geometry",
-     "voters": 6,
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -1306,7 +1306,7 @@
       "pdfjs": 0
      },
      "reference": "geometry",
-     "voters": 6,
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -1322,7 +1322,7 @@
       "pdfjs": 0
      },
      "reference": "geometry",
-     "voters": 6,
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -1338,7 +1338,7 @@
       "pdfjs": 0
      },
      "reference": "geometry",
-     "voters": 6,
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -1354,7 +1354,7 @@
       "pdfjs": 0
      },
      "reference": "no Arabic glyph positions",
-     "voters": 6,
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -1370,7 +1370,7 @@
       "pdfjs": 0
      },
      "reference": "geometry",
-     "voters": 6,
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -1386,7 +1386,7 @@
       "pdfjs": 0
      },
      "reference": "geometry",
-     "voters": 6,
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -1402,7 +1402,7 @@
       "pdfjs": 0
      },
      "reference": "geometry",
-     "voters": 6,
+     "readers_read": 6,
      "missing_readers": []
     },
     {
@@ -1418,7 +1418,7 @@
       "pdfjs": 0
      },
      "reference": "geometry",
-     "voters": 6,
+     "readers_read": 6,
      "missing_readers": []
     }
    ],
