@@ -38,11 +38,13 @@ def measure(path: str, vocab) -> dict:
         pages[name] = [] if got is None or got[0] is None else got[0]
         texts[name] = text_many(name, [path])[0]      # a string; joining it again would insert \n between characters
     geometry, why = blind.geometry_reference(path, ok)
-    found = segment_order.findings(texts, vocab, pages, geometry)
+    found = segment_order.findings(texts, vocab, geometry, pages)
     return {"sha256": sha256_file(path), "bytes": os.path.getsize(path),
             "readers": {n: len(found.get(n, [])) for n in texts},
             "reference": "geometry" if geometry is not None else (why or "absent"),
-            "voters": len(texts), "missing_readers": sorted(missing)}
+            # `voters` is GONE: nothing votes any more, and a field named for the retired jury in a
+            # post-majority artifact is a trap for the next reader. `readers_read` says what it measures.
+            "readers_read": len(texts), "missing_readers": sorted(missing)}
 
 
 def main() -> int:
@@ -67,13 +69,13 @@ def main() -> int:
         commit, dirty = cert_mod.pipeline_commit()
     except cert_mod.CertError:
         commit, dirty = "unknown", None
-    payload = {"schema": "segment-order/3", "generated_at": _now(), "sets": {}}
+    payload = {"schema": "segment-order/4", "generated_at": _now(), "sets": {}}
     if os.path.exists(a.out):
         with open(a.out, encoding="utf-8") as fh:
             payload = json.load(fh)
         # Rebuild from `sets` only: an earlier schema kept `set`/`files`/`totals` at the top level, and a merge
         # that leaves them beside `sets` publishes two copies of one measurement, only one of which is fresh.
-        payload = {"schema": "segment-order/3", "generated_at": _now(),
+        payload = {"schema": "segment-order/4", "generated_at": _now(),
                    "sets": payload.get("sets") or {}}
     payload["sets"][a.set] = {
         "dir": os.path.basename(os.path.normpath(a.dir)),

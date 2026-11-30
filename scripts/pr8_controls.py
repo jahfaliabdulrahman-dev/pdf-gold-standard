@@ -28,8 +28,8 @@ for path in targets:
         continue
     try:
         from conformance.checks.segment_order import reference_pages
-        from conformance.readers import isolate
-        ref = reference_pages(isolate.boxes("pdfminer", path))
+        from conformance.readers import GEOMETRY_READER, isolate
+        ref = reference_pages(isolate.boxes(GEOMETRY_READER, path))
         texts = {n: text_many(n, [path])[0] for n in ok}
         pages = {n: pages_many(n, [path])[0] for n in ok}
         found, _stats = segment_order.evaluate(texts, vocab, ref, pages)
@@ -40,8 +40,12 @@ for path in targets:
     for reader, rows in found.items():
         for row in rows:
             total += 1
-            line = lines[reader][row["line"] - 1] if row["line"] - 1 < len(lines[reader]) else ""
+            # `reader_line`, not `line`: `line` is the reference segment's encoded band*100+run and is not a
+            # text line. Indexing the reader's text with it read an arbitrary line (or nothing) and answered
+            # "no" by construction — the first version of this probe did exactly that.
+            index = (row.get("reader_line") or 0) - 1
+            line = lines[reader][index] if 0 <= index < len(lines[reader]) else ""
             if any(ch in CONTROLS for ch in line):
                 with_control += 1
-                print(f"  control on {os.path.basename(path)} {reader} line {row['line']}")
+                print(f"  control on {os.path.basename(path)} {reader} line {row['reader_line']}")
 print(f"positions {total}; on a line with a hidden bidi control {with_control}")

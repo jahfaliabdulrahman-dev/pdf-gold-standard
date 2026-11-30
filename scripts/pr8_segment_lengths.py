@@ -14,7 +14,7 @@ import sys
 
 REPO = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 sys.path.insert(0, os.path.join(REPO, "scripts"))
-from conformance.readers import available, isolate, pages_many, text_many        # noqa: E402
+from conformance.readers import GEOMETRY_READER, available, isolate, pages_many, text_many   # noqa: E402
 from conformance.checks import lexical, segment_order                            # noqa: E402
 
 ok, _ = available()
@@ -25,7 +25,7 @@ for path in (sorted(glob.glob(os.path.expanduser("~/.cache/zatca-sdk/**/Data/Sam
              + [p for p in glob.glob(os.path.join(REPO, "owner-tmp", "*.pdf")) if "qoyod" in os.path.basename(p)]
              + [os.path.join(REPO, "report.pdf"), os.path.join(REPO, "guide-v2-ar.pdf")]):
     try:
-        ref = segment_order.reference_pages(isolate.boxes("pdfminer", path))
+        ref = segment_order.reference_pages(isolate.boxes(GEOMETRY_READER, path))
         texts = {n: text_many(n, [path])[0] for n in ok}
         pages = {n: pages_many(n, [path])[0] for n in ok}
         found, _ = segment_order.evaluate(texts, vocab, ref, pages)

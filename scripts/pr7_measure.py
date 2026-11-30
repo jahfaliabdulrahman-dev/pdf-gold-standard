@@ -169,9 +169,15 @@ def measure(path: str, vocab: frozenset[str], min_runs: int, shapes: bool = Fals
         if snowball is not None:
             per_reader[name]["ratio_snowball"] = round(stemmed_hit / n, 4) if n else 0.0
         per_reader[name]["fallback_prefix_runs"] = fallback
-    seg = segment_order.findings(texts, vocab)
-    out = {"readers": per_reader, "segment_order": {n: len(seg.get(n, [])) for n in per_reader},
+    # PR-8 changed the rule: the geometric reference is REQUIRED, and a caller without one used to publish
+    # silence as if it were a clean file. `seg` is therefore recorded as "not measured" here; the PR-7 artifact
+    # on disk keeps the numbers the retired majority rule produced at the time, and the before-column that
+    # pr8_measure.py regenerates is the one that measures the same reading under both rules.
+    seg: dict | None = None
+    out = {"readers": per_reader,
            "judged_readers": [n for n, r in per_reader.items() if r["judged"]]}
+    if seg is not None:                    # only when a reference was supplied; never a false zero
+        out["segment_order"] = {n: len(seg.get(n, [])) for n in per_reader}
     if shapes:
         out["unknown_shapes"] = shape_counts
     return out

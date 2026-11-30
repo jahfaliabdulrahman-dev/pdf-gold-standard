@@ -15,6 +15,7 @@ from importlib.metadata import version as dist_version
 import pdfplumber
 from pdfminer.high_level import extract_pages
 from pdfminer.layout import LTChar, LAParams
+from pdfminer.pdfpage import PDFPage
 
 NAME = "pdfminer"
 
@@ -60,18 +61,27 @@ def boxes_many(paths: list[str]) -> list[list[list[dict]]]:
     can be compared with a render without a transform. `size` is the font size pdfminer reports (it IS the
     bbox height for horizontal text, in the pinned source); the gap thresholds in `segment_order` are in em.
     `upright` is False for a rotated glyph, whose x is not comparable with the page's.
+
+    `/Rotate` is read from the PDF PAGE, not from the layout object: measured in pdfminer.six 20260107,
+    `PDFPageAggregator.begin_page` builds `LTPage(self.pageno, mediabox)` with the DEFAULT `rotate=0`, so
+    `LTPage.rotate` is always 0 and a `/Rotate 180` page would be judged in the wrong frame with no guard
+    firing. `extract_pages` builds its aggregator internally (it takes no aggregator class), so the rotation
+    is collected in the same pass over the page tree and zipped by page index.
     """
     out = []
     for path in paths:
         pages = []
-        for page in extract_pages(path, laparams=LAParams()):
+        with open(path, "rb") as handle:
+            rotates = [int(getattr(page, "rotate", 0) or 0) for page in PDFPage.get_pages(handle)]
+        for index, page in enumerate(extract_pages(path, laparams=LAParams())):
             items = [{"x0": round(float(c.x0), 3), "x1": round(float(c.x1), 3),
                       "y0": round(float(c.y0), 3), "y1": round(float(c.y1), 3),
                       "size": round(float(c.size), 3), "text": c.get_text(),
                       "upright": bool(getattr(c, "upright", True))}
                      for c in _glyphs(page)]
-            # The page's own rotation is carried with its boxes: a rotated page's coordinates are not the
-            # page's, and `segment_order` refuses to judge one rather than comparing two frames.
-            pages.append({"rotate": int(getattr(page, "rotate", 0) or 0), "boxes": items})
+            # A rotated page's coordinates are not the page's, and `segment_order` refuses to judge one rather
+            # than comparing two frames.
+            rotate = rotates[index] if index < len(rotates) else int(getattr(page, "rotate", 0) or 0)
+            pages.append({"rotate": rotate, "boxes": items})
         out.append(pages)
     return out

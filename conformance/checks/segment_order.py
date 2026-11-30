@@ -69,11 +69,13 @@ from conformance.checks import lexical, metrics
 #: `line_overlap` is 0.5 and this is the same rule applied to boxes it failed to group.
 LINE_OVERLAP = 0.5
 #: Word boundary, in em (share of the taller glyph's size). FROZEN before the measurement, as the SPEC
-#: requires; the sensitivity sweep in `measurements/pr8/` shows the positions do not move anywhere in
-#: 0.08–0.16 em, so this is a coverage parameter, not a decision. The agreement measured against pdfminer's
-#: own splits (max 0.097 em inside a word, 1st percentile 0.157 em across one) is NOT offered as proof: those
-#: splits are pdfminer's own 0.1 em rule and only fire left-to-right, so the measurement is circular by
-#: construction and is recorded as such rather than as evidence.
+#: requires. The sweep in `measurements/pr8/` shows the SDK positions are flat across 0.08–0.16 em and the
+#: house set is NOT: pdf.js 23 → 32 and the other readers 0 → 5 between 0.08 and 0.12 (the artifact's
+#: `sensitivity` block). So this is a coverage parameter for the SDK and a decision on the house set — the
+#: value was declared first and is reported with the movement, not chosen by it. The agreement measured
+#: against pdfminer's own splits (max 0.097 em inside a word, 1st percentile 0.157 em across one) is NOT
+#: offered as proof: those splits are pdfminer's own 0.1 em rule and only fire left-to-right, so the
+#: measurement is circular by construction and is recorded as such rather than as evidence.
 WORD_GAP = 0.12
 #: Segment boundary, in em. Split is the SAFE direction — a wrong split costs coverage (the run finds no
 #: match), a wrong merge costs an accusation (two columns read as one line). Measured: 0.6 and 1.0 give
@@ -105,8 +107,9 @@ def _is_arabic_glyph(text: str) -> bool:
     """A single glyph the tokenizer will read as Arabic: a base letter or an Arabic presentation form.
 
     Both definitions are IMPORTED, never re-typed: the base ranges are `lexical.ARABIC_RUN` — the tokenizer's
-    own class, so this file cannot accept a character that the one pipeline then refuses — and the forms are
-    `metrics.PRESENTATION_FORM`, which `visual_order.fold` maps back to base letters before tokenising.
+    own class, so this file cannot accept a character that the one pipeline then refuses — and the predicate
+    for the forms is `metrics.is_presentation_form` (that module owns `PRESENTATION_FORM`; re-typing its four
+    bounds here was a second source of truth).
     A glyph whose text is not exactly one character is refused, and that is a DECLARED cost: measured on the
     report, «حروفًا» reached the reference as «حرو» (the tail was split into a two-letter group the tokenizer
     drops), the line found no match, and a true pdf.js position was lost. Accepting multi-character glyphs was
@@ -114,11 +117,7 @@ def _is_arabic_glyph(text: str) -> bool:
     """
     if not text or len(text) != 1:
         return False
-    if lexical.ARABIC_RUN.fullmatch(text):
-        return True
-    code = ord(text)
-    low, high, low2, high2 = metrics.PRESENTATION_FORM
-    return low <= code <= high or low2 <= code <= high2
+    return bool(lexical.ARABIC_RUN.fullmatch(text)) or metrics.is_presentation_form(text)
 
 
 def _bands(chars: list[dict]) -> list[list[dict]]:
@@ -138,11 +137,12 @@ def _bands(chars: list[dict]) -> list[list[dict]]:
 
 
 def _cuts(row: list[dict], gap_em: float) -> list[list[dict]]:
-    """Split a row sorted by x into word groups.
+    """Split a row sorted by x into groups separated by a gap of at least `gap_em` of the taller neighbour.
 
-    A new group starts when the horizontal gap exceeds `gap_em` of the taller neighbour's size, when the
-    incoming glyph IS whitespace, or when the previous one was: a producer that draws a space glyph must not
-    have two words glued into one run.
+    Called twice, with the two declared constants: `COLUMN_GAP` separates segments (a gutter is not a
+    sentence) and `WORD_GAP` separates words inside a segment. A new group also starts when the incoming glyph
+    IS whitespace, or when the previous one was: a producer that draws a space glyph must not have two words
+    glued into one run.
     """
     groups: list[list[dict]] = []
     for box in row:
@@ -162,15 +162,27 @@ def _cuts(row: list[dict], gap_em: float) -> list[list[dict]]:
     return groups
 
 
-def _classify(group: list[dict]) -> tuple[str, str]:
-    """(class, display) for one glyph group. class is `arabic`, `latin`, `digit` or `other`.
+def _glyph_text(group: list[dict]) -> str:
+    """A group's glyph text in READING order: descending x, so the first letter of an RTL word comes first.
+
+    One definition, used by both sides of the rule (`page_reference` classifies a glyph group with it; the
+    reader side tokenises its own words). Two copies of this sort key was two definitions of "which letter is
+    first" — the one thing this whole check exists to decide.
+    """
+    return "".join(str(box.get("text") or "") for box in sorted(group, key=lambda b: -float(b["x0"])))
+
+
+def _kind(text: str) -> tuple[str, str]:
+    """(class, text) for one word's text. class is `arabic`, `latin`, `digit` or `other`.
+
+    ONE four-class definition for both sides of the rule: the reference calls it on a glyph group's text and
+    the reader side calls it on one of its whitespace tokens, so the two cut runs identically by construction.
 
     Only a LATIN word ends an Arabic run. A numeric run does not: UAX #9 keeps the Arabic words' relative
-    order across digits (W2 turns the number into AN after an AL, N1 resolves the neutrals around it), so the
-    digits are transparent here — measured on the report's own footer, where making them a boundary cost five
+    order across digits (W2 turns the number into AN after an AL, N1 resolves the neutrals around it), so
+    digits are transparent — measured on the report's own footer, where making them a boundary cost five
     pdf.js positions that the Firefox gate proves are real. Punctuation is transparent for the same reason.
     """
-    text = "".join(str(box.get("text") or "") for box in sorted(group, key=lambda b: -float(b["x0"])))
     arabic = any(_is_arabic_glyph(ch) for ch in text)
     latin = any(ch.isalpha() and not _is_arabic_glyph(ch) for ch in text)
     if arabic and not latin:
@@ -185,24 +197,28 @@ def _classify(group: list[dict]) -> tuple[str, str]:
 def _word(group: list[dict]) -> tuple[list[tuple[str, str]], str, float, float]:
     """(tokens, display, x0, x1) for one glyph group.
 
-    The glyphs are concatenated RIGHT TO LEFT: the first logical letter of an RTL word is its rightmost
-    glyph, so descending x is the reading order — the same fact UAX #9 L2 states for the display of an odd
-    level run, read backwards. The caller decides what a group with ZERO tokens means (a two-letter word the
-    tokenizer drops: transparent, exactly as the reader side treats it) and what more than one means (a run we
-    cannot name: it ends the segment).
+    The glyphs are concatenated RIGHT TO LEFT (`_glyph_text`): the first logical letter of an RTL word is its
+    rightmost glyph, so descending x is the reading order — the same fact UAX #9 L2 states for the display of
+    an odd level run, read backwards. The caller decides what a group with ZERO tokens means (a two-letter
+    word the tokenizer drops: transparent, exactly as the reader side treats it) and what more than one means
+    (a run we cannot name: it ends the segment).
     """
-    text = "".join(str(box.get("text") or "") for box in sorted(group, key=lambda b: -float(b["x0"])))
+    text = _glyph_text(group)
     return (lexical.tokens(text), text,
             min(float(b["x0"]) for b in group), max(float(b["x1"]) for b in group))
 
 
 def page_reference(boxes: list[dict]) -> list[dict]:
-    """[{words, display, x0, line}] for one page's glyph boxes — the geometric reference of that page.
+    """[{words, display, x0, line, band, run}] for one page's glyph boxes — the geometric reference.
 
-    A SEGMENT is the longest run of >= 2 Arabic words that are consecutive right-to-left with no Latin or
-    numeric word between them (punctuation does not break a run). Its order is descending x, i.e. the order
-    a reader of that run follows. `line` is the run's 1-based index inside its band, so the evidence names a
-    place a human can look at.
+    A SEGMENT is the longest run of >= 2 Arabic words that are consecutive right-to-left with no LATIN word
+    between them; digits and punctuation are transparent, because UAX #9 keeps the Arabic words' order across
+    a number (W2/N1). Its order is descending x, i.e. the order a reader of that run follows.
+
+    `band` and `run` name the place: the band is the visual line (1-based, top of the page first) and `run` is
+    the segment's index inside it. `line` is their ENCODING, `band * 100 + run`, kept as one sortable integer
+    for the artifact; a consumer that wants to look at the page must use `band`, not `line` — the manual check
+    did not, and read a reference number as a text line.
     """
     # Rotated glyphs live in their own frame: their x means nothing on this page, so they are excluded. A
     # vertically-set line is not what this signal is about, and mixing it in would invent an order.
@@ -227,7 +243,8 @@ def page_reference(boxes: list[dict]) -> list[dict]:
                 heights = [float(b["y0"]) for b in band]
                 out.append({"words": tuple(w[1] for w in ordered),
                             "display": tuple(w[0] for w in ordered),
-                            "x0": ordered[0][2], "line": band_no * 100 + run_no,
+                            "x0": ordered[0][2], "band": band_no, "run": run_no,
+                            "line": band_no * 100 + run_no,
                             # The band's vertical extent (pt, y up): a number the manual page check crops with,
                             # and the only geometry that is not already implied by the page and the line.
                             "y0": round(min(heights), 2), "y1": round(max(float(b["y1"]) for b in band), 2)})
@@ -236,14 +253,13 @@ def page_reference(boxes: list[dict]) -> list[dict]:
         for piece in _cuts(row, COLUMN_GAP):
             close()                                # a gutter ends the run: two columns are not one sentence
             for group in _cuts(piece, WORD_GAP):
-                kind, _display = _classify(group)
-                if kind != "arabic" and kind != "latin":
+                kind, _display = _kind(_glyph_text(group))
+                if kind not in ("arabic", "latin"):
                     continue                       # punctuation and digits: transparent, never a boundary
                 if kind == "latin":
                     close()                        # a Latin word ends the Arabic run
                     continue
-                got = _word(group)
-                tokens, _text, gx0, gx1 = got
+                tokens, _text, gx0, gx1 = _word(group)
                 if not tokens:
                     continue                       # a two-letter word: transparent, exactly as on the reader side
                 if len(tokens) > 1:
@@ -270,53 +286,13 @@ def reference_pages(pages_boxes: list[list[dict]] | list[dict] | None) -> list[d
     return pages
 
 
-def segments(text: str, vocab: frozenset[str]) -> list[dict]:
-    """One row per LINE with >= 2 Arabic words — the retired rule's unit, kept for the before-column.
-
-    The judge no longer uses this function: `runs()` below is the unit the geometric rule compares, and it is
-    the same maximal-run definition the reference builds. This one stays because `scripts/pr8_measure.py`
-    re-runs the RETIRED majority rule verbatim on the same reading — a definition that moved would make the
-    before column a measurement of a different rule.
-    """
-    out = []
-    for line in (text or "").splitlines():
-        # ONE tokenisation pipeline: `lexical.tokens` returns each word DISPLAYED (presentation forms folded
-        # to base letters, marks stripped — the report calls this `display`, not a quote of the file's bytes)
-        # and its normalised form (the comparison key). A second
-        # tokeniser here would be a second definition of an Arabic run, free to drift from `lexical.words`.
-        pairs = lexical.tokens(line)
-        if len(pairs) < 2:
-            continue
-        canonical, raw, reversed_count = [], [], 0
-        for word, n in pairs:
-            if n in vocab:
-                canonical.append(n)
-            elif n[::-1] in vocab:
-                canonical.append(n[::-1])
-                reversed_count += 1
-            else:
-                canonical.append(n)
-            raw.append(word)
-        out.append({"words": tuple(canonical), "display": tuple(raw), "letter_reversed": reversed_count})
-    return out
-
-
 def _token_class(token: str) -> str:
-    """`arabic` | `latin` | `digit` | `other` — the reference's word classes, applied to a reader's whitespace token.
+    """`arabic` | `latin` | `digit` | `other` for one of a reader's whitespace tokens — `_kind`, without the text.
 
-    The same boundary as the reference: only a LATIN word ends an Arabic run; digits and punctuation are
-    transparent, and two letters the tokenizer drops («في») keep a run open instead of splitting it — both
-    sides run the same tokenizer, so both drop them.
+    Kept as a one-line adapter so the reader side and the reference call THE SAME four-class definition; the
+    docstring of `_kind` is the rule, and this function has no second copy of it.
     """
-    arabic = any(_is_arabic_glyph(ch) for ch in token)
-    latin = any(ch.isalpha() and not _is_arabic_glyph(ch) for ch in token)
-    if arabic and not latin:
-        return "arabic"
-    if latin:
-        return "latin"
-    if any(ch.isdigit() for ch in token):
-        return "digit"
-    return "other"
+    return _kind(token)[0]
 
 
 def runs(text: str, vocab: frozenset[str]) -> list[dict]:
@@ -364,7 +340,7 @@ def _same_multiset(a: tuple[str, ...], b: tuple[str, ...]) -> bool:
     return len(a) == len(b) and sorted(a) == sorted(b)
 
 
-def _verdict(run: tuple[str, ...], seg: tuple[str, ...]) -> str | None:
+def verdict(run: tuple[str, ...], seg: tuple[str, ...]) -> str | None:
     """`same` | `reverse` | `other` | None — how a reader's run sits against one reference segment.
 
     Equal lengths: multiset equality, then the order. Different lengths: a reader that reflows lines (merges
@@ -392,16 +368,19 @@ def _verdict(run: tuple[str, ...], seg: tuple[str, ...]) -> str | None:
 
 def evaluate(texts: dict[str, str], vocab: frozenset[str], reference: list[dict] | None = None,
              pages: dict[str, list[str]] | None = None) -> tuple[dict, dict]:
-    """({reader: [positions]}, {'reference': state, 'judged': n, 'unmatched': n}) — one pass, one rule.
+    """({reader: [positions]}, stats) — one pass, one rule.
 
     `reference` is `reference_pages(...)`: per page, that page's segments. A reader line is compared with the
     segments of the page it was read from (the reader's own page view when it has one); without a page view
     the whole document is searched and an ambiguous multiset is not judged. Every reader is judged on its own
     text and the page alone — the set of readers that happened to run cannot change anybody's verdict, which
     is the property condition هـ asks for and the reason no vote survives anywhere in this module.
+
+    The argument order is `(texts, vocab, reference, pages)` — the SAME in `findings()`. They used to differ,
+    so a positional call bound a page list to `reference` and returned silence with no error.
     """
     stats = {"reference": "absent", "judged": 0, "unmatched": 0, "correct": 0, "letter_reversed": 0,
-             "rotated_pages": 0}
+             "rotated_pages": 0, "palindrome": 0}
     if reference is None:
         return {}, stats
     pages_ref = [page.get("segments") or [] for page in reference]
@@ -430,7 +409,8 @@ def evaluate(texts: dict[str, str], vocab: frozenset[str], reference: list[dict]
                 stats["letter_reversed"] += 1
                 continue
             if row["words"] == row["words"][::-1]:
-                continue                                  # a palindrome cannot be told apart from its reverse
+                stats["palindrome"] += 1                  # counted, never accused: its reverse IS itself
+                continue
             candidates = ([(page_no, i, seg) for i, seg in enumerate(pages_ref[page_no - 1])] if page_no is not None
                           else [(no, i, seg) for no, page in enumerate(pages_ref, 1)
                                 for i, seg in enumerate(page)])
@@ -438,36 +418,45 @@ def evaluate(texts: dict[str, str], vocab: frozenset[str], reference: list[dict]
             # be judged twice, and the exact match is the stronger evidence.
             exact = [(no, i, seg) for no, i, seg in candidates if _same_multiset(seg["words"], row["words"])]
             pool = exact or [(no, i, seg) for no, i, seg in candidates
-                             if _verdict(row["words"], seg["words"]) is not None]
+                             if verdict(row["words"], seg["words"]) is not None]
             if not pool:
                 stats["unmatched"] += 1                   # no match: the reference does not cover this run
                 continue
             verdicts = {}
             for no, i, seg in pool:
-                verdicts.setdefault(_verdict(row["words"], seg["words"]), []).append((no, i, seg))
+                verdicts.setdefault(verdict(row["words"], seg["words"]), []).append((no, i, seg))
             if len(verdicts) != 1:
                 stats["unmatched"] += 1                   # candidates (or alignments) that disagree
                 continue
-            verdict, hits = next(iter(verdicts.items()))
+            answer, hits = next(iter(verdicts.items()))
             stats["judged"] += 1
-            if verdict == "other":
+            if answer == "other":
                 continue                                  # a permutation that is not a reversal is not this signal
             # Pair each reader run with a DISTINCT reference segment when several agree, so two runs that
             # repeat the same words do not both cite the first place on the page.
             ref_page, ref_idx, seg = next(((no, i, s) for no, i, s in hits if (no, i) not in used),
                                           hits[0])
             used.add((ref_page, ref_idx))
-            if verdict == "same":
+            if answer == "same":
                 stats["correct"] += 1
                 continue
             out.setdefault(name, []).append({
                 "words": list(row["words"]), "display": list(row["display"]),
                 "reversed_of": list(seg["words"]), "reference": "geometry",
-                "line": seg["line"], "page": ref_page})
+                "line": seg["line"], "page": ref_page,
+                # Where to LOOK: the visual band and the run inside it, and the reader's own line number —
+                # `line` is the encoded band*100+run and is not a text line (a probe indexed text with it and
+                # answered "no" by construction).
+                "band": seg.get("band"), "run": seg.get("run"), "reader_line": row["line"]})
     return out, stats
 
 
-def findings(texts: dict[str, str], vocab: frozenset[str], pages: dict[str, list[str]] | None = None,
-             reference: list[dict] | None = None) -> dict[str, list[dict]]:
-    """The positions only — `evaluate(...)[0]`. Kept as the entry point the older measurement scripts call."""
+def findings(texts: dict[str, str], vocab: frozenset[str], reference: list[dict],
+             pages: dict[str, list[str]] | None = None) -> dict[str, list[dict]]:
+    """The positions only — `evaluate(...)[0]`, with the reference REQUIRED and in the same position.
+
+    A default of `None` here made "no geometry" indistinguishable from "clean": the PR-7 measurement called
+    this with no reference and wrote zeros for every reader, with no error and no `not_judged` reason. The
+    reference is now mandatory, so a caller that cannot supply one fails loudly instead of publishing silence.
+    """
     return evaluate(texts, vocab, reference=reference, pages=pages)[0]

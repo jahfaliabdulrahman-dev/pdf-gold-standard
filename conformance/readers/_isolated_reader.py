@@ -21,7 +21,11 @@ def main() -> int:
         if mode == "boxes":
             # Glyph positions for `segment-order`. Same reader, same child, same timeout: a parser that hangs
             # on the geometry pass must fail like any other read, not take the report down.
-            payload = {"ok": True, "boxes": boxes_many(name, [path])[0]}
+            got = boxes_many(name, [path])
+            # A reader that cannot draw glyphs answers None (the registry documents it). Indexing that
+            # `None` raised a TypeError naming Python instead of the reader — the whole point of this child
+            # is that a reader's failure is the READER's name, not a stack trace from the harness.
+            payload = {"ok": True, "boxes": got[0] if got else None}
         else:
             got = pages_many(name, [path])
             if got is None or got[0] is None:

@@ -132,7 +132,7 @@ check("copy-order-sits-near-the-header",
 # a rule the code no longer runs).
 SEG_SIGNAL = {"id": "segment-order", "level": "medium", "cause": "reader", "confidence": "high",
               "detail": "line(s) whose Arabic segment is the exact reverse of the order the page shows",
-              "evidence": {"lines": 4, "reference": "geometry", "line": 302, "page": 3,
+              "evidence": {"runs": 4, "reference": "geometry", "line": 302, "page": 3, "band": 3,
                            "example": {"words": ["ب", "أ"], "display": ["ب", "أ"], "reversed_of": ["أ", "ب"]},
                            "threshold": 2}}
 seg_statement = markdown._statement(SEG_SIGNAL)
@@ -141,7 +141,7 @@ check("segment-order-sentence-says-the-page-is-the-judge",
 check("segment-order-sentence-cites-no-majority",
       "أغلبية" not in seg_statement and "قرّاء" in seg_statement, seg_statement)
 check("segment-order-sentence-names-the-place",
-      re.search(r"أوّلها ص \d+، سطر \d+", seg_statement) is not None, seg_statement)
+      re.search(r"أوّلها ص \d+، شريط \d+", seg_statement) is not None, seg_statement)
 check("not-judged-declares-the-geometric-judge",
       any("هندسة pdfminer" in sentence for sentence in BARE["not_judged"]),
       "\n".join(BARE["not_judged"]))

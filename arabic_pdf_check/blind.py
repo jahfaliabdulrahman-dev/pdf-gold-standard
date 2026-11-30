@@ -25,7 +25,7 @@ from conformance.checks import lexical, mcid_text, metrics, structure, visual_or
 from conformance.checks import segment_order
 from conformance.checks.metrics import arabic_count, pf_count, pf_share
 from conformance.hashing import sha256_file
-from conformance.readers import MATRIX, available, declared, isolate, limitations
+from conformance.readers import GEOMETRY_READER, MATRIX, available, declared, isolate, limitations
 
 LEVELS = {"low": 0, "medium": 1, "high": 2}
 CONFIDENCE = {"low": 0, "medium": 1, "high": 2}
@@ -285,10 +285,10 @@ def geometry_reference(pdf_path: str, ok: dict) -> tuple[list[dict] | None, str 
     its own text order is never read (it returns Arabic letter-reversed), only its boxes. A failure here is
     named — the signal goes silent with that reason instead of falling back to a majority.
     """
-    if "pdfminer" not in ok:
-        return None, "pdfminer did not read this file"
+    if GEOMETRY_READER not in ok:
+        return None, f"{GEOMETRY_READER} did not read this file"
     try:
-        boxes = isolate.boxes("pdfminer", pdf_path)
+        boxes = isolate.boxes(GEOMETRY_READER, pdf_path)
     except Exception as exc:                       # noqa: BLE001 — a named silence, never a crash
         reason = why_reason(exc)
         return None, f"{why_class(exc)}" + (f": {reason}" if reason else "")
@@ -467,11 +467,12 @@ def check(pdf_path: str, thresholds: dict, lexicon_path: str = lexical.SHIPPED_D
             shown = reference.sanitize_line(" ".join(sample["display"]))[:80]
             signals.append(_finding(
                 "segment-order", "medium", "reader", "high",
-                f"{len(seg)} line(s) whose Arabic segment is the exact reverse of the order the page shows "
-                f"(reference: glyph positions, page {sample['page']}, line {sample['line']} — no reader voted) "
+                f"{len(seg)} run(s) whose Arabic words are the exact reverse of the order the page shows "
+                f"(reference: glyph positions, page {sample['page']}, band {sample.get('band')} — no reader "
+                f"voted: the verdict needs no jury) "
                 f"— the letters are logical and the words are not (كما يعرضها القارئ، بأشكال العرض مطويّة إلى "
                 f"حروفه): «{shown}»",
-                lines=len(seg), reference="geometry", line=sample["line"], page=sample["page"],
+                runs=len(seg), reference="geometry", line=sample["line"], page=sample["page"],
                 example={"words": sample["words"][:6], "display": sample["display"][:6],
                          "reversed_of": sample["reversed_of"][:6]},
                 threshold=th["segment_order_min"]["value"]))

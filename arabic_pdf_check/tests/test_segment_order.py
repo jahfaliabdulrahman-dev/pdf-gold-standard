@@ -24,6 +24,8 @@ REPO = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), 
 sys.path.insert(0, REPO)
 
 from conformance.checks import lexical, segment_order                          # noqa: E402
+from conformance.readers import GEOMETRY_READER                                 # noqa: E402
+import arabic_pdf_check.blind as blind                                          # noqa: E402
 
 A, B, C = "كتاب", "مدرسة", "قلم"
 NA, NB, NC = (lexical.normalize(w) for w in (A, B, C))
@@ -31,6 +33,21 @@ VOCAB = frozenset({NA, NB, NC})
 ARTIFACT = os.path.join(REPO, "docs", "checker-v0", "measurements", "segment-order.json")
 
 passed = 0
+
+
+def _rotated_copy() -> str | None:
+    """A one-page copy of `report.pdf` with /Rotate 90 — the only fixture that can prove the reader reports it."""
+    try:
+        import pikepdf
+        src = pikepdf.open(os.path.join(REPO, "report.pdf"))
+        out = pikepdf.new()
+        out.pages.extend(src.pages[:1])
+        out.pages[0].Rotate = 90
+        path = os.path.join(os.environ.get("TMPDIR", "/tmp"), "segment-order-rot90.pdf")
+        out.save(path)
+        return path
+    except Exception:                                                     # noqa: BLE001 — fixture, not a rule
+        return None
 
 
 def check(name: str, condition: bool, detail: str = "") -> None:
@@ -168,6 +185,19 @@ def main() -> int:
           len(reference(rotated_glyph)[0]["segments"]) == 1, str(reference(rotated_glyph)[0]["segments"]))
     rotated_page = reference(page(line(A, B), rotate=90))
     check("rotation: a rotated page is not judged", rotated_page[0]["segments"] == [], str(rotated_page))
+    # The hand-made dict above proves the RULE honours `rotate`; it does not prove the READER reports it. The
+    # first version of this guard read `LTPage.rotate`, which pdfminer always sets to 0 (measured in
+    # 20260107: `PDFPageAggregator.begin_page` passes no rotate), so the guard could never fire. This one goes
+    # through the real extraction on a real /Rotate 90 page.
+    rotated_pdf = _rotated_copy()
+    if rotated_pdf:
+        got = segment_order.reference_pages(blind.isolate.boxes(GEOMETRY_READER, rotated_pdf))
+        check("rotation: the reader reports /Rotate, so the guard can fire",
+              bool(got) and all(page["rotate"] == 90 for page in got), str([p["rotate"] for p in got]))
+        os.unlink(rotated_pdf)
+    else:
+        check("rotation: the reader reports /Rotate, so the guard can fire", False,
+              "could not build the /Rotate 90 fixture (pikepdf missing)")
     _found, stats = segment_order.evaluate({"r": f"{B} {A}"}, VOCAB, rotated_page)
     check("rotation: counted, not silently clean", stats["rotated_pages"] == 1, str(stats))
 
@@ -199,7 +229,7 @@ def main() -> int:
         rule = (art["sets"].get("zatca") or {}).get("rule") or ""
         check("artifact: produced by the geometric rule",
               rule.startswith("geometry") and "no majority" in rule, rule[:80])
-        check("artifact: one schema for every set", art.get("schema") == "segment-order/3", str(art.get("schema")))
+        check("artifact: one schema for every set", art.get("schema") == "segment-order/4", str(art.get("schema")))
         zatca = art["sets"]["zatca"]
         pdfium = [row["readers"].get("pdfium", 0) for row in zatca["files"]]
         others = [v for row in zatca["files"] for k, v in row["readers"].items() if k != "pdfium"]

@@ -701,7 +701,8 @@
                   "reference",
                   "line",
                   "page",
-                  "lines",
+                  "runs",
+                  "band",
                   "example",
                   "threshold"
                 ],
@@ -713,16 +714,22 @@
                   "line": {
                     "type": "integer",
                     "minimum": 1,
-                    "description": "The reference segment's number inside its band on the page."
+                    "description": "The reference segment's encoded position on the page: band * 100 + run. It is NOT a text line; use `band` to look at the page."
                   },
                   "page": {
                     "type": "integer",
                     "minimum": 1,
                     "description": "The page the reference segment sits on — always known, because the reference is the page."
                   },
-                  "lines": {
+                  "runs": {
                     "type": "integer",
-                    "minimum": 1
+                    "minimum": 1,
+                    "description": "The number of reader RUNS that carry the position. A run is one contiguous Arabic sequence: a line with a Latin word between two Arabic runs contributes two, so this is not a count of text lines."
+                  },
+                  "band": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "description": "The visual band (line) of the page the reference segment sits on, counted from the top of the page. Use this to look at the page; `line` is the encoded band*100+run and is not a text line."
                   },
                   "threshold": {
                     "type": "number"

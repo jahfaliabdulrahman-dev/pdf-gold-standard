@@ -66,7 +66,7 @@ _seg = next(b for b in _schema["$defs"]["signal"]["allOf"]
             if b["if"]["properties"]["id"].get("const") == "segment-order")["then"]["properties"]["evidence"]
 check("segment-order-evidence-is-closed",
       _seg.get("additionalProperties") is False
-      and set(_seg["properties"]) == {"reference", "line", "page", "lines", "threshold", "example"},
+      and set(_seg["properties"]) == {"reference", "line", "page", "runs", "band", "threshold", "example"},
       str(sorted(_seg["properties"])))
 check("segment-order-evidence-has-no-vote-fields", not ({"voters", "agree"} & set(_seg["properties"])),
       str(sorted(_seg["properties"])))

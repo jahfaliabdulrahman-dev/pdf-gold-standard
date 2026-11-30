@@ -118,7 +118,7 @@ def raw(path: str) -> dict:
     # The geometric judge (PR-8): the same reference the checker uses, from this file's glyph positions. A
     # file whose positions cannot be read contributes zeros — and says so in the artifact, never a vote.
     geometry, _why = blind.geometry_reference(path, ok)
-    seg = segment_order.findings(texts, lexical.lexicon(), pages, geometry)
+    seg = segment_order.findings(texts, lexical.lexicon(), geometry, pages)
     return {
         "pf_ratio": metrics.pf_share(file_text),
         "gap_ratio_max": gap_max,

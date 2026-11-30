@@ -64,7 +64,7 @@ check("blind-no-percentage-key", not any(k in report for k in ("score", "ratio",
 # does not trip the signal — the claim under test is the schema's, not the sample's.
 SEG = {"id": "segment-order", "level": "medium", "cause": "reader", "confidence": "high",
        "detail": "line(s) whose Arabic segment reverses the order the page shows",
-       "evidence": {"lines": 3, "reference": "geometry", "line": 102, "page": 2,
+       "evidence": {"runs": 3, "reference": "geometry", "line": 102, "page": 2, "band": 2,
                     "example": {"words": ["المبلغ"], "display": ["المبلغ"], "reversed_of": ["المستحق"]},
                     "threshold": 2}}
 with_seg = json.loads(json.dumps(report))
@@ -76,14 +76,16 @@ try:
 except jsonschema.ValidationError as exc:
     check("segment-order-evidence: the geometric shape validates", False, f"{exc.message} at {list(exc.absolute_path)}")
 voted = json.loads(json.dumps(with_seg))
-voted["readers"][first_reader]["signals"][-1]["evidence"].pop("reference")
+# `reference` is KEPT: popping it too would let the validation fail on a missing required key, and the test
+# would pass while a vote-shaped evidence silently validated. The only change is the two vote keys.
 voted["readers"][first_reader]["signals"][-1]["evidence"].update({"voters": 3, "agree": 2})
 try:
     jsonschema.validate(voted, schema)
     check("segment-order-evidence: a vote-shaped evidence is refused", False,
           "a report still citing voters/agree validated — the old shape must not be legal")
-except jsonschema.ValidationError:
-    check("segment-order-evidence: a vote-shaped evidence is refused", True)
+except jsonschema.ValidationError as exc:
+    check("segment-order-evidence: a vote-shaped evidence is refused",
+          "additionalProperties" in str(exc.message) or "voters" in str(exc.message), exc.message)
 missing_page = json.loads(json.dumps(with_seg))
 missing_page["readers"][first_reader]["signals"][-1]["evidence"].pop("page")
 try:

@@ -36,6 +36,10 @@ def why_reason(why) -> str:
     return " ".join(_PATH.sub("<path>", raw).split())[:160]
 
 MATRIX = ("pdfium", "pdfkit", "mupdf", "poppler", "pdfminer", "pdfjs")     # order: tier-1 first
+#: The reader whose GLYPH POSITIONS are the geometric reference of `segment-order`. It is a REFERENCE, not
+#: a voter: its own text order is never read (pdfminer returns Arabic letter-reversed). Declared once here,
+#: so the checker and the measurement scripts cannot drift to two different providers.
+GEOMETRY_READER = "pdfminer"
 # pdf.js (Apache-2.0) is the fourth vote on a bare Linux install: without it a file-level verdict is withheld
 # (`FILE_CLAIM_MIN_VOTERS = 4`). Measured in docs/checker-v0/measurements/pr5b, pr5c (149 files) and gated on a
 # copy from Firefox (pr5c/firefox-compare.json).

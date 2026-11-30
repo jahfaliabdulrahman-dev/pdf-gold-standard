@@ -41,62 +41,10 @@ def _now() -> str:
     return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
 
 
-# ---- the RETIRED rule, verbatim, for the "before" column and the coverage denominator --------------------
-def majority_rule(texts: dict[str, str], vocab: frozenset[str],
-                  pages: dict[str, list[str]] | None = None) -> tuple[dict, set[tuple[str, tuple]]]:
-    """(positions, {(reader, words)} the majority judged) — `origin/main`'s shipped rule, unchanged.
-
-    Copied from `git show origin/main:conformance/checks/segment_order.py`: grouping by the sorted word
-    multiset, one vote per reader (a reader whose readings of one multiset differ abstains), at least three
-    voters, a strict majority, no palindrome. A reading is "judged by the majority" when its multiset reached
-    a majority — that is condition و's denominator. The page of a position is recovered the old way (searching
-    the reader's own pages for the line), because the retired rule had no other way to name one.
-    """
-    per_reader: dict[str, list[dict]] = {}
-    for name, text in (texts or {}).items():
-        reader_pages = (pages or {}).get(name) or []
-        if reader_pages:
-            # The retired rule located a page by searching the reader's text for the line; iterating the
-            # reader's own pages gives the same page without a string search, and it is what the geometric
-            # rule compares against.
-            rows = [dict(row, page=no) for no, page in enumerate(reader_pages, 1)
-                    for row in segment_order.segments(page, vocab)]
-        else:
-            rows = [dict(row, page=None) for row in segment_order.segments(text, vocab)]
-        per_reader[name] = rows
-    groups: dict[tuple[str, ...], dict[str, list[dict]]] = {}
-    for name, rows in per_reader.items():
-        for row in rows:
-            if row["letter_reversed"]:
-                continue
-            groups.setdefault(tuple(sorted(row["words"])), {}).setdefault(name, []).append(row)
-    out: dict[str, list[dict]] = {}
-    judged: set[tuple[str, tuple]] = set()
-    for by_reader in groups.values():
-        votes: dict[str, dict] = {}
-        for name, rows in by_reader.items():
-            sequences = {row["words"] for row in rows}
-            if len(sequences) != 1:
-                continue
-            votes[name] = rows[0]
-        if len(votes) < 3:
-            continue
-        counts: dict[tuple[str, ...], int] = {}
-        for row in votes.values():
-            counts[row["words"]] = counts.get(row["words"], 0) + 1
-        majority = max(counts, key=lambda seq: counts[seq])
-        if counts[majority] < len(votes) // 2 + 1:
-            continue
-        if majority == majority[::-1]:
-            continue
-        for name, row in votes.items():
-            judged.add((name, row["words"]))
-        for name, row in votes.items():
-            if row["words"] == majority[::-1]:
-                out.setdefault(name, []).append({
-                    "words": list(row["words"]), "display": list(row["display"]),
-                    "reversed_of": list(majority), "page": row.get("page")})
-    return out, judged
+# The retired rule lives in `retired_segment_order.py`, NOT in the shipped module: `segment_order.py`
+# declares "no majority anywhere", and an exported unit whose only consumer re-runs the vote would
+# make that claim false at the file level. The import is one-way and the verifier asserts it.
+from retired_segment_order import majority_rule                                  # noqa: E402
 
 
 def _counts(positions: list[dict]) -> collections.Counter:
@@ -104,27 +52,43 @@ def _counts(positions: list[dict]) -> collections.Counter:
 
 
 def measure(path: str, thresholds: dict, vocab: frozenset[str], keep: bool = False) -> dict:
-    """One file: the real report (its file level), the retired rule, and the geometric rule on one reading."""
+    """One file: the real report (its file level), the retired rule, and the geometric rule on one reading.
+
+    The geometry pass is a subprocess (measured in SPEC: ~0.10 s on the invoice, ~1 s on a 17-page document),
+    so it runs ONCE per file: `isolate.boxes` is spied during `blind.check` — which needs it for the signal —
+    and the same boxes feed the measurement and the sweep. Before this, the sweep paid for three passes.
+    """
     recorded: dict[str, tuple] = {}
+    boxes_by_path: dict[str, list] = {}
     real = blind.isolate.read
+    real_boxes = blind.isolate.boxes
 
     def spy(name: str, target: str):
         got = real(name, target)
         recorded[name] = got
         return got
 
+    def spy_boxes(name: str, target: str, *args, **kwargs):
+        got = real_boxes(name, target, *args, **kwargs)
+        boxes_by_path.setdefault(target, got)
+        return got
+
     blind.isolate.read = spy
+    blind.isolate.boxes = spy_boxes
     try:
         report = blind.check(path, thresholds)
     finally:
         blind.isolate.read = real
+        blind.isolate.boxes = real_boxes
     texts, pages = {}, {}
     for name, (got_pages, text) in recorded.items():
         if got_pages is None:
             texts[name], pages[name] = text, []
         else:
             texts[name], pages[name] = "\n".join(got_pages), got_pages
-    geometry, geometry_why = blind.geometry_reference(path, available()[0])
+    boxes_pages = boxes_by_path.get(path)
+    geometry = segment_order.reference_pages(boxes_pages) if boxes_pages else None
+    geometry_why = None if geometry else "no glyph positions"
     before, judged_readings = majority_rule(texts, vocab, pages)
     after, stats = segment_order.evaluate(texts, vocab, geometry, pages)
 
@@ -154,7 +118,7 @@ def measure(path: str, thresholds: dict, vocab: frozenset[str], keep: bool = Fal
     }
     if keep:
         # In-memory only, for the sensitivity sweep; `main` strips every underscore key before writing.
-        out["_texts"], out["_pages"], out["_boxes"] = texts, pages, blind.isolate.boxes("pdfminer", path)
+        out["_texts"], out["_pages"], out["_boxes"] = texts, pages, boxes_pages   # the SAME pass
     return out
 
 
@@ -189,7 +153,7 @@ def _coverage(texts: dict, vocab: frozenset[str], geometry, pages, judged_readin
             total += 1
             candidates = (pages_ref[page_no - 1] if page_no is not None
                           else [seg for page in pages_ref for seg in page])
-            matched = any(any(segment_order._verdict(row["words"], seg["words"]) is not None
+            matched = any(any(segment_order.verdict(row["words"], seg["words"]) is not None
                               for seg in candidates)
                           for row in segment_order.runs(line, vocab))
             covered += 1 if matched else 0
@@ -200,21 +164,26 @@ def _coverage(texts: dict, vocab: frozenset[str], geometry, pages, judged_readin
 def sweep(cache: list, vocab: frozenset[str], grid) -> list[dict]:
     """Sensitivity of the DECLARED constants — reported, never used to select them after the fact."""
     out = []
-    for word_gap, column_gap in grid:
-        segment_order.WORD_GAP, segment_order.COLUMN_GAP = word_gap, column_gap
-        row = {"word_gap": word_gap, "column_gap": column_gap, "sdk_pdfium": 0, "sdk_other": 0,
-               "sdk_judged": 0, "house_pdfjs": 0, "house_other": 0}
-        for group, boxes, texts, pages in cache:
-            found, stats = segment_order.evaluate(texts, vocab, segment_order.reference_pages(boxes), pages)
-            if group == "sdk":
-                row["sdk_pdfium"] += len(found.get("pdfium") or [])
-                row["sdk_other"] += sum(len(v) for k, v in found.items() if k != "pdfium")
-                row["sdk_judged"] += stats["judged"]
-            else:
-                row["house_pdfjs"] += len(found.get("pdfjs") or [])
-                row["house_other"] += sum(len(v) for k, v in found.items() if k != "pdfjs")
-        out.append(row)
-    segment_order.WORD_GAP, segment_order.COLUMN_GAP = 0.12, 1.0
+    saved = (segment_order.WORD_GAP, segment_order.COLUMN_GAP)      # restore THE MODULE'S OWN values
+    try:
+        for word_gap, column_gap in grid:
+            segment_order.WORD_GAP, segment_order.COLUMN_GAP = word_gap, column_gap
+            row = {"word_gap": word_gap, "column_gap": column_gap, "sdk_pdfium": 0, "sdk_other": 0,
+                   "sdk_judged": 0, "house_pdfjs": 0, "house_other": 0}
+            for group, boxes, texts, pages in cache:
+                found, stats = segment_order.evaluate(texts, vocab, segment_order.reference_pages(boxes), pages)
+                if group == "sdk":
+                    row["sdk_pdfium"] += len(found.get("pdfium") or [])
+                    row["sdk_other"] += sum(len(v) for k, v in found.items() if k != "pdfium")
+                    row["sdk_judged"] += stats["judged"]
+                else:
+                    row["house_pdfjs"] += len(found.get("pdfjs") or [])
+                    row["house_other"] += sum(len(v) for k, v in found.items() if k != "pdfjs")
+            out.append(row)
+    finally:
+        # An exception halfway through the grid used to leave the module at the last grid point for the rest of
+        # the process, and the restore was a second copy of the defaults rather than the values it replaced.
+        segment_order.WORD_GAP, segment_order.COLUMN_GAP = saved
     return out
 
 
@@ -257,6 +226,10 @@ def main() -> int:
         else:
             for key in [k for k in got if k.startswith("_")]:
                 got.pop(key)
+        # SDK samples are PUBLIC files, but this artifact's contract is labels only — and a `.pdf` label in a
+        # committed measurement is a file name wherever it came from. `zatca-NN` matches the deposited set.
+        label = (f"zatca-{sum(1 for r in rows if r['group'] == 'zatca') + 1:02d}"
+                 if group == "zatca" else label)
         rows.append({"group": group, "label": label, "sha256": sha256_file(path), **got})
         print(f"  {i:3}/{len(files)} {group:12} {label:22} level={got['file_level']} "
               f"judged={got['judged']} unm={got['unmatched']} cov={got['coverage']['ratio']}", flush=True)

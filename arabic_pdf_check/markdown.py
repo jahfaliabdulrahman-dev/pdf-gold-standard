@@ -76,9 +76,11 @@ def _statement(sig: dict) -> str:
         # The judge is the page, so the sentence says so: a reader whose line reverses what the page shows.
         # The page and the segment number are numbers only — the place a human can look at.
         ev = sig.get("evidence") or {}
-        return (f"{ev.get('lines', '؟')} سطرًا يخرج فيه ترتيب الكلمات معكوسًا عمّا يظهر على الصفحة "
+        # `runs`, not lines: a line with a Latin word between two Arabic runs carries two. `band` is the visual
+        # line a human opens the PDF at; `line` is the encoded band*100+run and is not a text line.
+        return (f"{ev.get('runs', '؟')} موضعًا يخرج فيه ترتيب الكلمات معكوسًا عمّا يظهر على الصفحة "
                 f"(المرجع: مواضع الحروف على الصفحة، لا تصويت قرّاء؛ أوّلها ص {ev.get('page', '؟')}، "
-                f"سطر {ev.get('line', '؟')})")
+                f"شريط {ev.get('band', '؟')})")
     return sig["detail"]
 
 
