@@ -63,6 +63,8 @@ def before_rule(key: str, vocab: frozenset[str]) -> tuple[bool, str]:
 #: The `after` column is the MEASURED variant: `allow_clitics=True`. The shipped judgement is
 #: `lexical.CLITIC_ROUTE` (False, decided by the same measurement), so this call must be explicit — a default
 #: would silently measure the shipped rule and report a gap of zero.
+SHIPPED_VARIANT = "a" if not lexical.CLITIC_ROUTE else "b"
+SHIPPED_COLUMN = "ratio_before" if not lexical.CLITIC_ROUTE else "ratio_after"
 AFTER = ((lambda key, vocab: lexical.is_known(key, vocab, allow_clitics=True))
          if hasattr(lexical, "is_known") else before_rule)
 VIA = getattr(lexical, "via_clitic", lambda key, vocab: False)
@@ -287,7 +289,11 @@ def _snowball_summary(rows: list[dict], threshold_before: float, threshold_after
                          "margin": (round(out["threshold"] - swap["max"], 4)
                                     if swap.get("max") is not None and out.get("threshold") is not None else None)}
     cal = out["files"].get("calibration-55")
-    if cal:
+    if cal and out.get("threshold") is None:
+        # The two-sided rule refused this variant (gap < 0.10): record the refusal instead of comparing a ratio
+        # against a floor that does not exist. A vendor alternative that cannot separate is a result, not an error.
+        out["calibration_55"] = {"refused": out.get("refused", "no threshold was derived")}
+    elif cal:
         for jury, names in JURIES.items():
             judged = [n for n in names if n in cal["per_reader"]]
             failing = [n for n in judged if cal["per_reader"][n] < out["threshold"]]
@@ -391,6 +397,7 @@ def main() -> int:
                           f"in an origin/main worktree (before) and here (after). Labels positional (owner-NN), "
                           f"levels and signals only — no file names, no text.",
                    "manifests": {"before": before_doc.get("manifest"), "after": after_doc.get("manifest")},
+                   "google_docs_file": after_doc.get("google_docs_file") or before_doc.get("google_docs_file"),
                    "files_moved": moved, "files": files}
         out = json.dumps(payload, ensure_ascii=False, indent=1, sort_keys=True) + "\n"
         if a.out:
@@ -414,10 +421,24 @@ def main() -> int:
             }
             print(f"   {i:02d}/{len(paths)} owner-{i:02d} file={rows[f'owner-{i:02d}']['file_level']} "
                   f"overall={rows[f'owner-{i:02d}']['overall_level']}")
+        # The owner's Google Docs file is named in the assignment by a NUMBER from a different run; a number is
+        # not an identity. It is found here by the PDF producer ("Skia/PDF … Google Docs Renderer") and recorded
+        # as a label, so the condition can name the same file without either of us counting rows.
+        google = {}
+        for i, path in enumerate(paths, 1):
+            try:
+                import pikepdf
+                with pikepdf.open(path) as pdf:
+                    mark = " ".join(str(pdf.docinfo.get(k, "")) for k in ("/Producer", "/Creator"))
+            except Exception:
+                mark = ""
+            if "google docs" in mark.lower() or ("skia" in mark.lower() and "docs" in mark.lower()):
+                google = {"label": f"owner-{i:02d}", "producer": mark.strip()[:80]}
         payload = {"generated_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
                    "command": shlex.join(["python3", os.path.relpath(os.path.abspath(__file__), REPO)]
                                          + sys.argv[1:]),
                    "manifest": {"lexical_validity": manifest["values"]["lexical_validity"]["value"]},
+                   "google_docs_file": google or None,
                    "why": "condition و on the directory the assignment names; labels are positional "
                           "(owner-NN), numbers only, no file names and no text",
                    "files": rows}
@@ -500,7 +521,15 @@ def main() -> int:
         separation = {"readers": len(judged),
                       "max_before": max((v["ratio_before"] for v in judged), default=None),
                       "max_after": max((v["ratio_after"] for v in judged), default=None),
+                      # The two columns are the two VARIANTS, not two thresholds: `ratio_before` is main's rule
+                      # (no clitic route), `ratio_after` is the declared clitic rule. Since 2026-11-30 the shipped
+                      # judgement is variant (a), so the shipped per-reader ratio is the `before` column — named
+                      # here so no reader has to infer it.
+                      "shipped_variant": SHIPPED_VARIANT,
+                      "shipped_column": SHIPPED_COLUMN,
                       "threshold_after": threshold_after,
+        "shipped_variant": SHIPPED_VARIANT,
+        "shipped_column": SHIPPED_COLUMN,
                       "margin_after": (round(threshold_after - max(v["ratio_after"] for v in judged), 4)
                                        if judged else None),
                       "per_reader": {n: {"before": v["ratio_before"], "after": v["ratio_after"]}

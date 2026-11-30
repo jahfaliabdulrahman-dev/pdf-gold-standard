@@ -44,9 +44,21 @@ check("gap-ratio-derived",
       abs(gap["value"] - round(max(gap["declared"], observed["clean_max_gap_ratio"]), 4)) < 1e-9,
       f"value {gap['value']} declared {gap['declared']} clean {observed.get('clean_max_gap_ratio')}")
 lex = th["values"]["lexical_validity"]
+# The floor is the MIDPOINT of the two graded ends since 2026-11-30. The ends are recorded in the manifest by
+# the derivation itself, so this catches a hand-edited value, and the 0.20 clean-versus-planted rule is checked
+# beside it — a manifest can satisfy the midpoint and still not separate.
 check("lexical-validity-derived",
-      abs(lex["value"] - round(observed["clean_min_lexical_validity"] - 0.20, 2)) < 1e-9,
-      f"value {lex['value']} clean minimum {observed.get('clean_min_lexical_validity')}")
+      abs(lex["value"] - round((observed["lexical_pos_min"] + observed["lexical_neg_max"]) / 2, 2)) < 1e-9,
+      f"value {lex['value']} ends {observed.get('lexical_neg_max')}/{observed.get('lexical_pos_min')}")
+check("lexical-validity-gap-recorded",
+      observed.get("lexical_gap") is not None and observed["lexical_gap"] >= 0.10,
+      f"gap {observed.get('lexical_gap')} against the declared 0.10")
+check("lexical-validity-names-both-ends",
+      str(observed.get("lexical_neg_case")) in lex["source"] and str(observed.get("lexical_pos_case")) in lex["source"],
+      f"{observed.get('lexical_neg_case')} / {observed.get('lexical_pos_case')}")
+check("lexical-validity-floor-below-clean",
+      lex["value"] < observed["clean_min_lexical_validity"],
+      f"floor {lex['value']} vs clean minimum {observed['clean_min_lexical_validity']}")
 
 # The orientation threshold is arafix's published default; the checker must PASS it, not merely store it.
 import conformance.checks.visual_order as vo                        # noqa: E402

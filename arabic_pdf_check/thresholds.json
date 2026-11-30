@@ -1,7 +1,7 @@
 {
   "schema_version": "arabic-pdf-check-thresholds/1",
-  "command": "python3 scripts/checker_measure.py --owner-dir \"$OWNER_CORPUS_DIR\" --clean-dir \"$CASES_DIR\" --write --out docs/checker-v0/measurements/pr7",
-  "measured_at": "2026-11-29T20:14:04Z",
+  "command": "python3 scripts/checker_measure.py --owner-dir /Users/abdurrahmanjahfali/Projects/.owner-corpus-55 --clean-dir /tmp/cases-a --write --out /tmp/pr7-2s",
+  "measured_at": "2026-11-30T03:47:25Z",
   "rule": "value = max(declared floor, clean-set maximum); a separation of at least 0.20 between the clean set and the planted set is required, and a signal that does not separate is refused and not shipped",
   "values": {
     "presentation_forms": {
@@ -25,9 +25,9 @@
       "source": "declared policy: one unmapped drawn code in a hundred is a high risk; the clean set measures 0, so value = max(0.01, clean maximum)"
     },
     "lexical_validity": {
-      "value": 0.73,
+      "value": 0.5,
       "declared": 0.4,
-      "source": "derived: clean_set_minimum - 0.20 (higher = better); clean minimum 0.9302 (governing doc:report); 4 document(s) of 8 judged clean files (the other 62 are below the 20-run floor; all judged minimum 0.8750). The planted letter-swap is the negative side. The calibration lesson's defect is a measured lam-alef transposition, not lexical-only (measurements/lam-alef-separation.json); its lexical ratio is above this floor and is NOT repaired by lowering the threshold."
+      "source": "derived: round((pos_min + neg_max) / 2, 2) — the midpoint of the two graded ends (higher = better; a reading BELOW the floor is what the signal claims). Deceptive end 0.4290 (calibration-12/pdfkit; calibration-12 (owner verdict: garbled words; all five readers below)). Sound end 0.5713 (calibration-51/pdfium; calibration-51 (owner verdict: the text is lexically valid)). Gap 0.1423 against the declared 0.10. Rule variant a: no clitic route in the judgement — the wider of the two measured gaps (measurements/pr7/README.md §١٢). Clean house minimum 0.8665 over 4 document(s) of 8 judged clean files (the other 62 are below the 20-run floor; all judged minimum 0.8333), and the one-sided 0.20 clean-versus-planted rule still holds (0.8665 - 0.0000). calibration-55 is EXCLUDED from both ends: its defect is a measured lam-alef transposition and its lexical ratio is a symptom, so it is neither a sound end nor a deceptive one (measurements/lam-alef-separation.json)."
     },
     "lexical_min_runs": {
       "value": 20,
@@ -52,52 +52,58 @@
   },
   "observed": {
     "clean_max_presentation_forms": 0.0,
-    "clean_min_lexical_validity": 0.9302,
-    "clean_min_lexical_all": 0.875,
+    "clean_min_lexical_validity": 0.8665,
+    "clean_min_lexical_all": 0.8333,
     "clean_min_lexical_case": "doc:report",
+    "lexical_pos_min": 0.5713,
+    "lexical_neg_max": 0.429,
+    "lexical_gap": 0.1423,
+    "lexical_pos_case": "calibration-51/pdfium",
+    "lexical_neg_case": "calibration-12/pdfkit",
+    "lexical_variant": "a",
     "clean_judged_files": 8,
     "clean_threshold_files": 4,
     "clean_docs": {
       "doc:guide": {
         "pdfium": {
           "runs": 614,
-          "known": 579,
-          "ratio": 0.943,
+          "known": 543,
+          "ratio": 0.8844,
           "reversed": 1,
           "lam_alef": 0
         },
         "pdfkit": {
           "runs": 615,
-          "known": 579,
-          "ratio": 0.9415,
+          "known": 541,
+          "ratio": 0.8797,
           "reversed": 1,
           "lam_alef": 0
         },
         "mupdf": {
           "runs": 615,
-          "known": 579,
-          "ratio": 0.9415,
+          "known": 541,
+          "ratio": 0.8797,
           "reversed": 1,
           "lam_alef": 0
         },
         "poppler": {
           "runs": 615,
-          "known": 579,
-          "ratio": 0.9415,
+          "known": 541,
+          "ratio": 0.8797,
           "reversed": 1,
           "lam_alef": 0
         },
         "pdfminer": {
           "runs": 614,
-          "known": 579,
-          "ratio": 0.943,
-          "reversed": 548,
+          "known": 542,
+          "ratio": 0.8827,
+          "reversed": 512,
           "lam_alef": 0
         },
         "pdfjs": {
           "runs": 613,
-          "known": 578,
-          "ratio": 0.9429,
+          "known": 541,
+          "ratio": 0.8825,
           "reversed": 1,
           "lam_alef": 0
         }
@@ -105,87 +111,87 @@
       "doc:report": {
         "pdfium": {
           "runs": 1140,
-          "known": 1063,
-          "ratio": 0.9325,
-          "reversed": 6,
+          "known": 990,
+          "ratio": 0.8684,
+          "reversed": 2,
           "lam_alef": 1
         },
         "pdfkit": {
           "runs": 1140,
-          "known": 1067,
-          "ratio": 0.936,
-          "reversed": 6,
+          "known": 994,
+          "ratio": 0.8719,
+          "reversed": 2,
           "lam_alef": 1
         },
         "mupdf": {
           "runs": 1140,
-          "known": 1068,
-          "ratio": 0.9368,
-          "reversed": 6,
+          "known": 995,
+          "ratio": 0.8728,
+          "reversed": 2,
           "lam_alef": 1
         },
         "poppler": {
           "runs": 1137,
-          "known": 1065,
-          "ratio": 0.9367,
-          "reversed": 7,
+          "known": 993,
+          "ratio": 0.8734,
+          "reversed": 3,
           "lam_alef": 1
         },
         "pdfminer": {
           "runs": 1121,
-          "known": 1044,
-          "ratio": 0.9313,
-          "reversed": 970,
+          "known": 975,
+          "ratio": 0.8698,
+          "reversed": 905,
           "lam_alef": 0
         },
         "pdfjs": {
           "runs": 1131,
-          "known": 1052,
-          "ratio": 0.9302,
-          "reversed": 6,
+          "known": 980,
+          "ratio": 0.8665,
+          "reversed": 2,
           "lam_alef": 2
         }
       },
       "doc:najd": {
         "pdfium": {
           "runs": 667,
-          "known": 627,
-          "ratio": 0.94,
+          "known": 587,
+          "ratio": 0.8801,
           "reversed": 1,
           "lam_alef": 0
         },
         "pdfkit": {
           "runs": 667,
-          "known": 628,
-          "ratio": 0.9415,
+          "known": 588,
+          "ratio": 0.8816,
           "reversed": 1,
           "lam_alef": 0
         },
         "mupdf": {
           "runs": 667,
-          "known": 628,
-          "ratio": 0.9415,
+          "known": 588,
+          "ratio": 0.8816,
           "reversed": 1,
           "lam_alef": 0
         },
         "poppler": {
           "runs": 667,
-          "known": 627,
-          "ratio": 0.94,
+          "known": 587,
+          "ratio": 0.8801,
           "reversed": 1,
           "lam_alef": 0
         },
         "pdfminer": {
           "runs": 666,
-          "known": 625,
-          "ratio": 0.9384,
-          "reversed": 567,
+          "known": 585,
+          "ratio": 0.8784,
+          "reversed": 528,
           "lam_alef": 0
         },
         "pdfjs": {
           "runs": 658,
-          "known": 614,
-          "ratio": 0.9331,
+          "known": 574,
+          "ratio": 0.8723,
           "reversed": 1,
           "lam_alef": 0
         }
@@ -193,44 +199,44 @@
       "doc:print": {
         "pdfium": {
           "runs": 1141,
-          "known": 1065,
-          "ratio": 0.9334,
-          "reversed": 6,
+          "known": 992,
+          "ratio": 0.8694,
+          "reversed": 2,
           "lam_alef": 1
         },
         "pdfkit": {
           "runs": 1141,
-          "known": 1069,
-          "ratio": 0.9369,
-          "reversed": 6,
+          "known": 996,
+          "ratio": 0.8729,
+          "reversed": 2,
           "lam_alef": 1
         },
         "mupdf": {
           "runs": 1141,
-          "known": 1070,
-          "ratio": 0.9378,
-          "reversed": 6,
+          "known": 997,
+          "ratio": 0.8738,
+          "reversed": 2,
           "lam_alef": 1
         },
         "poppler": {
           "runs": 1138,
-          "known": 1067,
-          "ratio": 0.9376,
-          "reversed": 7,
+          "known": 995,
+          "ratio": 0.8743,
+          "reversed": 3,
           "lam_alef": 1
         },
         "pdfminer": {
           "runs": 1122,
-          "known": 1046,
-          "ratio": 0.9323,
-          "reversed": 971,
+          "known": 977,
+          "ratio": 0.8708,
+          "reversed": 906,
           "lam_alef": 0
         },
         "pdfjs": {
           "runs": 1132,
-          "known": 1054,
-          "ratio": 0.9311,
-          "reversed": 6,
+          "known": 982,
+          "ratio": 0.8675,
+          "reversed": 2,
           "lam_alef": 2
         }
       }

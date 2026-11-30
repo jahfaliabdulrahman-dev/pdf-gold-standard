@@ -1,0 +1,103 @@
+{
+ "artifact": "docs/checker-v0/measurements/pr7/lexical-before-after.json",
+ "artifact_head": "c6c01f692bacd3fa52d2f892b21653cb409af651",
+ "excluded": {
+  "calibration-55": {
+   "by_reader": {
+    "a": {
+     "mupdf": 0.6756,
+     "pdfium": 0.6653,
+     "pdfjs": 0.6159,
+     "pdfkit": 0.7113,
+     "pdfminer": 0.6638,
+     "poppler": 0.6865
+    },
+    "b": {
+     "mupdf": 0.7331,
+     "pdfium": 0.7277,
+     "pdfjs": 0.6674,
+     "pdfkit": 0.767,
+     "pdfminer": 0.7209,
+     "poppler": 0.7439
+    }
+   },
+   "defect": "lam-alef transposition (PDFium/MuPDF/poppler 21 each; PDFKit 0; PDFMiner reads reversed). The lexical ratio is a symptom, not a lexical-only defect; file-level low because 3 of 5 judged readers are at/above 0.67. The floor is not lowered.",
+   "owner_verdict": "lam-alef transposition: the lexical ratio is a symptom of the real defect, so the file is neither a sound end nor a deceptive one"
+  }
+ },
+ "gaps_within_the_calibration_set_only": {
+  "a": {
+   "gap": 0.1423,
+   "neg_max": 0.429,
+   "pos_min": 0.5713,
+   "threshold": 0.5
+  },
+  "b": {
+   "gap": 0.1061,
+   "neg_max": 0.4952,
+   "pos_min": 0.6013,
+   "threshold": 0.55
+  }
+ },
+ "lexical_py_sha256": "0e1ec49257818240c04e13b796d3dad6ed0e72bc3a1b393347821c8ec2845365",
+ "lexicon_sha256": "60ee5e67102248111ef87b6f72a8a1f73753c9d01994a98b233eadf6b321df69",
+ "min_runs": 20,
+ "negatives": {
+  "calibration-12": {
+   "by_reader": {
+    "a": {
+     "mupdf": 0.3895,
+     "pdfium": 0.3853,
+     "pdfjs": 0.34,
+     "pdfkit": 0.429,
+     "pdfminer": 0.3437,
+     "poppler": 0.4044
+    },
+    "b": {
+     "mupdf": 0.4555,
+     "pdfium": 0.4436,
+     "pdfjs": 0.3989,
+     "pdfkit": 0.4952,
+     "pdfminer": 0.4009,
+     "poppler": 0.4723
+    }
+   },
+   "defect": "lexical-validity high (garbled words; all five readers below the current and candidate thresholds)",
+   "owner_verdict": "garbled words; all five readers below"
+  }
+ },
+ "note": "These are the calibration ends ALONE. The full derivation also folds in the clean house documents and the planted letter-swap measured on the runner (checker_measure.derive); the calibration-51 minimum and the calibration-12 maximum are what it cannot measure.",
+ "positives": {
+  "calibration-51": {
+   "by_reader": {
+    "a": {
+     "mupdf": 0.7624,
+     "pdfium": 0.5713,
+     "pdfjs": 0.7282,
+     "pdfkit": 0.9053,
+     "pdfminer": 0.7663,
+     "poppler": 0.7649
+    },
+    "b": {
+     "mupdf": 0.8043,
+     "pdfium": 0.6013,
+     "pdfjs": 0.7684,
+     "pdfkit": 0.9505,
+     "pdfminer": 0.8056,
+     "poppler": 0.8042
+    }
+   },
+   "defect": "numerals-mixed (owner-adjudicated; the text is lexically valid, the defect is the numeral forms)",
+   "owner_verdict": "the text is lexically valid"
+  }
+ },
+ "purpose": "the two graded ends of lexical-validity that the CI runner cannot measure: the owner's calibration files, as per-reader ratios, under both variants of the rule",
+ "schema_version": "1",
+ "shipped_variant": "a",
+ "variants": {
+  "a": "no clitic route (main's rule; lexical.CLITIC_ROUTE = False)",
+  "b": "the declared clitic route (lexical.is_known(..., allow_clitics=True))"
+ },
+ "verdict_mapping": "by sha256 of the corpus file, not by position",
+ "verdicts_from": "docs/checker-v0/measurements/calibration.json"
+}

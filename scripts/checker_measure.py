@@ -405,19 +405,18 @@ def derive(clean_rows: list[dict], planted_rows: dict, thresholds: dict) -> tupl
         # belongs reads the same on a runner where the population is 69 files and 3 documents.
         th["values"]["lexical_validity"]["source"] = (
             f"derived: round((pos_min + neg_max) / 2, 2) — the midpoint of the two graded ends (higher = better; a "
-            f"reading BELOW the floor is what the signal claims). Negative end {neg_max:.4f} ({neg_case}, "
-            f"{neg_label}); positive end {pos_min:.4f} ({pos_case}, {pos_label}); gap {(pos_min - neg_max):.4f} "
-            f"against the declared {MIN_GAP:.2f}. The one-sided 0.20 clean-versus-planted rule still holds "
-            f"({clean_lex:.4f} - {broken_lex:.4f} = {clean_lex - broken_lex:.4f}). Variant {variant}: "
-            f"{'no clitic route in the judgement' if variant == 'a' else 'the clitic route in the judgement'} "
-            f"(the wider of the two measured gaps; measurements/pr7/README.md §١٢). Clean minimum "
-            f"{clean_lex:.4f} (governing {clean_min_case}); {len(threshold_clean)} document(s) of "
-            f"{len(judged_clean)} judged clean files (the other {len(clean_rows) - len(judged_clean)} are below "
-            f"the {int(th['values']['lexical_min_runs']['value'])}-run floor; all judged minimum "
-            f"{clean_lex_all:.4f}). The planted letter-swap is the negative side. The calibration lesson's "
-            f"defect is a measured lam-alef transposition, not lexical-only "
-            f"(measurements/lam-alef-separation.json); its lexical ratio is above this floor and is NOT "
-            f"repaired by lowering the threshold.")
+            f"reading BELOW the floor is what the signal claims). Deceptive end {neg_max:.4f} ({neg_case}; "
+            f"{neg_label}). Sound end {pos_min:.4f} ({pos_case}; {pos_label}). Gap {(pos_min - neg_max):.4f} "
+            f"against the declared {MIN_GAP:.2f}. Rule variant {variant}: "
+            f"{'no clitic route in the judgement' if variant == 'a' else 'the clitic route in the judgement'} — "
+            f"the wider of the two measured gaps (measurements/pr7/README.md §١٢). Clean house minimum "
+            f"{clean_lex:.4f} over {len(threshold_clean)} document(s) of {len(judged_clean)} judged clean files "
+            f"(the other {len(clean_rows) - len(judged_clean)} are below the "
+            f"{int(th['values']['lexical_min_runs']['value'])}-run floor; all judged minimum {clean_lex_all:.4f}), "
+            f"and the one-sided 0.20 clean-versus-planted rule still holds ({clean_lex:.4f} - {broken_lex:.4f}). "
+            f"calibration-55 is EXCLUDED from both ends: its defect is a measured lam-alef transposition and its "
+            f"lexical ratio is a symptom, so it is neither a sound end nor a deceptive one "
+            f"(measurements/lam-alef-separation.json).")
     th["observed"] = {"clean_max_presentation_forms": round(clean_pf, 4),
                       "clean_min_lexical_validity": None if clean_lex is None else round(clean_lex, 4),
                       "clean_min_lexical_all": None if clean_lex_all is None else round(clean_lex_all, 4),
