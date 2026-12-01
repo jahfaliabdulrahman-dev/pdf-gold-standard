@@ -1,0 +1,295 @@
+{
+ "head": "0ca2dd9e1fe6f220e4d5c5c76412eef17db43d2b",
+ "note": "counts only: no text, no file names. before = 4f64f01 (rule v2), after = this branch (rule v3), same recorder on both sides.",
+ "rule": "segment-order v3: a glyph whose text is category Cf is transparent and never anchors; the gap is read from the last letter's x1. v2 (tanween tail) measured on top of v3.",
+ "causes": [
+  "ambiguous",
+  "split-word",
+  "merged-words",
+  "pua-or-form",
+  "column-merge",
+  "reader-reflow",
+  "other"
+ ],
+ "groups": {
+  "calibration": {
+   "files": 3,
+   "before": {
+    "judged": 4356,
+    "unmatched": 8182,
+    "coverage": 0.3095,
+    "causes": {
+     "ambiguous": 7,
+     "split-word": 83,
+     "merged-words": 34,
+     "pua-or-form": 0,
+     "column-merge": 0,
+     "reader-reflow": 60,
+     "other": 7998
+    }
+   },
+   "after": {
+    "judged": 4356,
+    "unmatched": 8182,
+    "coverage": 0.3095,
+    "causes": {
+     "ambiguous": 7,
+     "split-word": 83,
+     "merged-words": 34,
+     "pua-or-form": 0,
+     "column-merge": 0,
+     "reader-reflow": 60,
+     "other": 7998
+    }
+   },
+   "positions": {
+    "before": 13,
+    "after": 13,
+    "kept": 13,
+    "dropped": 0,
+    "new": 0
+   }
+  },
+  "clean": {
+   "files": 70,
+   "before": {
+    "judged": 3258,
+    "unmatched": 676,
+    "coverage": 0.8454,
+    "causes": {
+     "ambiguous": 1,
+     "split-word": 139,
+     "merged-words": 0,
+     "pua-or-form": 53,
+     "column-merge": 0,
+     "reader-reflow": 33,
+     "other": 450
+    }
+   },
+   "after": {
+    "judged": 3751,
+    "unmatched": 188,
+    "coverage": 0.9591,
+    "causes": {
+     "ambiguous": 1,
+     "split-word": 2,
+     "merged-words": 5,
+     "pua-or-form": 0,
+     "column-merge": 0,
+     "reader-reflow": 26,
+     "other": 154
+    }
+   },
+   "positions": {
+    "before": 37,
+    "after": 39,
+    "kept": 37,
+    "dropped": 0,
+    "new": 2
+   }
+  },
+  "owner": {
+   "files": 52,
+   "before": {
+    "judged": 40934,
+    "unmatched": 29468,
+    "coverage": 0.7143,
+    "causes": {
+     "ambiguous": 92,
+     "split-word": 1363,
+     "merged-words": 492,
+     "pua-or-form": 0,
+     "column-merge": 2,
+     "reader-reflow": 669,
+     "other": 26850
+    }
+   },
+   "after": {
+    "judged": 40934,
+    "unmatched": 29468,
+    "coverage": 0.7143,
+    "causes": {
+     "ambiguous": 92,
+     "split-word": 1363,
+     "merged-words": 492,
+     "pua-or-form": 0,
+     "column-merge": 2,
+     "reader-reflow": 669,
+     "other": 26850
+    }
+   },
+   "positions": {
+    "before": 519,
+    "after": 519,
+    "kept": 519,
+    "dropped": 0,
+    "new": 0
+   }
+  },
+  "owner-tmp": {
+   "files": 14,
+   "before": {
+    "judged": 4547,
+    "unmatched": 1595,
+    "coverage": 0.7694,
+    "causes": {
+     "ambiguous": 4,
+     "split-word": 19,
+     "merged-words": 33,
+     "pua-or-form": 4,
+     "column-merge": 0,
+     "reader-reflow": 13,
+     "other": 1522
+    }
+   },
+   "after": {
+    "judged": 4550,
+    "unmatched": 1592,
+    "coverage": 0.7701,
+    "causes": {
+     "ambiguous": 4,
+     "split-word": 18,
+     "merged-words": 33,
+     "pua-or-form": 0,
+     "column-merge": 0,
+     "reader-reflow": 13,
+     "other": 1524
+    }
+   },
+   "positions": {
+    "before": 133,
+    "after": 133,
+    "kept": 133,
+    "dropped": 0,
+    "new": 0
+   }
+  },
+  "planted": {
+   "files": 6,
+   "before": {
+    "judged": 96,
+    "unmatched": 60,
+    "coverage": 0.6535,
+    "causes": {
+     "ambiguous": 0,
+     "split-word": 0,
+     "merged-words": 0,
+     "pua-or-form": 0,
+     "column-merge": 0,
+     "reader-reflow": 0,
+     "other": 60
+    }
+   },
+   "after": {
+    "judged": 96,
+    "unmatched": 60,
+    "coverage": 0.6535,
+    "causes": {
+     "ambiguous": 0,
+     "split-word": 0,
+     "merged-words": 0,
+     "pua-or-form": 0,
+     "column-merge": 0,
+     "reader-reflow": 0,
+     "other": 60
+    }
+   },
+   "positions": {
+    "before": 0,
+    "after": 0,
+    "kept": 0,
+    "dropped": 0,
+    "new": 0
+   }
+  },
+  "zatca": {
+   "files": 16,
+   "before": {
+    "judged": 2840,
+    "unmatched": 156,
+    "coverage": 0.9842,
+    "causes": {
+     "ambiguous": 0,
+     "split-word": 0,
+     "merged-words": 0,
+     "pua-or-form": 0,
+     "column-merge": 0,
+     "reader-reflow": 0,
+     "other": 156
+    }
+   },
+   "after": {
+    "judged": 2840,
+    "unmatched": 156,
+    "coverage": 0.9842,
+    "causes": {
+     "ambiguous": 0,
+     "split-word": 0,
+     "merged-words": 0,
+     "pua-or-form": 0,
+     "column-merge": 0,
+     "reader-reflow": 0,
+     "other": 156
+    }
+   },
+   "positions": {
+    "before": 55,
+    "after": 55,
+    "kept": 55,
+    "dropped": 0,
+    "new": 0
+   }
+  }
+ },
+ "cross_host": {
+  "shared_readers": [
+   "pdfium",
+   "mupdf",
+   "poppler",
+   "pdfminer"
+  ],
+  "pairs_identical": 292,
+  "pairs_different": 0,
+  "files": 73,
+  "not_on_linux": [
+   "pdfjs",
+   "pdfkit"
+  ]
+ },
+ "house_pdfjs_against_retired": {
+  "before": 16,
+  "after": 23,
+  "dropped": 3,
+  "new": 10,
+  "kept": 13
+ },
+ "house_drops": {
+  "doc:report": [
+   {
+    "reader": "pdfjs",
+    "page": 8,
+    "words": 6
+   }
+  ],
+  "doc:print": [
+   {
+    "reader": "pdfjs",
+    "page": 8,
+    "words": 6
+   }
+  ],
+  "doc:najd": [
+   {
+    "reader": "mupdf",
+    "page": 8,
+    "words": 2
+   },
+   {
+    "reader": "pdfjs",
+    "page": 8,
+    "words": 2
+   }
+  ],
+  "doc:guide": []
+ }
+}
