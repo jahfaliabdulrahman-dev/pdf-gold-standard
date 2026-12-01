@@ -250,21 +250,28 @@ jobs:
           # A clean set from a DIFFERENT producer: an alarm here is a calibration failure, not a file failure.
           SOFFICE="/Applications/LibreOffice.app/Contents/MacOS/soffice"
           if [ ! -x "$SOFFICE" ]; then
-            # The cask's manifest and the official sidecar agree (de943203…), but brew's mirror served a
-            # file whose checksum did not match on this runner. Install from the official artifact and
-            # verify against the official sidecar — the same authority, without the mirror.
+            # download.documentfoundation.org redirects every request to a MIRROR, and on 2026-11-30 and
+            # 2026-12-01 some mirrors served a 286 MB DMG whose SHA-256 is not the release's (brew's cask hit
+            # the same mirrors). So the authority is a PINNED hash: the release's own, equal to the cask
+            # manifest and to the sidecar on downloadarchive.documentfoundation.org (checked 2026-12-01).
+            # A file that does not match is discarded, never installed; the next try reaches another mirror,
+            # and the last two go to the archive host. Nothing unverified is ever mounted.
             LO_VERSION=26.8.3
-            LO_DMG="LibreOffice_${LO_VERSION}_MacOS_aarch64.dmg"
-            LO_BASE="https://download.documentfoundation.org/libreoffice/stable/${LO_VERSION}/mac/aarch64"
-            curl -fL --retry 3 -o "$RUNNER_TEMP/$LO_DMG" "$LO_BASE/$LO_DMG"
-            curl -fL --retry 3 -o "$RUNNER_TEMP/$LO_DMG.sha256" "$LO_BASE/$LO_DMG.sha256"
-            # Pinned here, not only read from the sidecar: the sidecar comes from the same server as the DMG,
-            # so it proves the download is intact, not that the server is the one we measured. This value is
-            # the cask's manifest and the sidecar's, which agreed when it was pinned (2026-12-01).
             LO_SHA256=de943203795e5057785f65515063e2db5eb60b0bb6d8e2534fec59e5cc5fb988
-            (cd "$RUNNER_TEMP" && shasum -a 256 -c "$LO_DMG.sha256")
-            echo "$LO_SHA256  $RUNNER_TEMP/$LO_DMG" | shasum -a 256 -c -
-            hdiutil attach "$RUNNER_TEMP/$LO_DMG" -nobrowse -quiet
+            LO_DMG="$RUNNER_TEMP/LibreOffice_${LO_VERSION}_MacOS_aarch64.dmg"
+            LO_MIRROR="https://download.documentfoundation.org/libreoffice/stable/${LO_VERSION}/mac/aarch64/LibreOffice_${LO_VERSION}_MacOS_aarch64.dmg"
+            LO_ARCHIVE="https://downloadarchive.documentfoundation.org/libreoffice/old/${LO_VERSION}.1/mac/aarch64/LibreOffice_${LO_VERSION}.1_MacOS_aarch64.dmg"
+            LO_OK=0
+            for url in "$LO_MIRROR" "$LO_MIRROR" "$LO_ARCHIVE" "$LO_ARCHIVE"; do
+              rm -f "$LO_DMG"
+              curl -fL --retry 3 -o "$LO_DMG" "$url" || continue
+              if echo "$LO_SHA256  $LO_DMG" | shasum -a 256 -c -; then LO_OK=1; break; fi
+              echo "::warning::LibreOffice from $url did not match the pinned SHA-256; discarded, trying again"
+            done
+            if [ "$LO_OK" != 1 ]; then
+              echo "::error::no source served LibreOffice $LO_VERSION with the pinned SHA-256"; exit 1
+            fi
+            hdiutil attach "$LO_DMG" -nobrowse -quiet
             cp -R "/Volumes/LibreOffice/LibreOffice.app" /Applications/
             xattr -dr com.apple.quarantine /Applications/LibreOffice.app || true
             hdiutil detach "/Volumes/LibreOffice" -quiet
