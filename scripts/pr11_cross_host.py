@@ -33,12 +33,43 @@ sys.path.insert(0, REPO)
 sys.path.insert(0, os.path.join(REPO, "scripts"))
 
 from conformance.checks import lexical, segment_order                               # noqa: E402
+from conformance.corpus import cases as corpus_cases                                 # noqa: E402
 from conformance.hashing import sha256_file                                          # noqa: E402
 from conformance.readers import GEOMETRY_READER, available, isolate, version_of      # noqa: E402
-from pr7_measure import population                                                   # noqa: E402
+from pr7_measure import DOCS, ZATCA_GLOB                                             # noqa: E402
 
 JURY = ("pdfium", "mupdf", "poppler", "pdfminer")
 GROUPS = ("zatca", "clean", "owner-tmp")
+
+
+def _population(a) -> list[tuple[str, str, str]]:
+    """(group, label, path) — built WITHOUT the planted fixtures: those need Chrome, and a cross-host run
+    must not depend on a browser it is not measuring. The 100-file set is the four house documents + the 66
+    corpus cases + the SDK samples + owner-tmp; `--include-owner` adds the owner corpus for the island sample.
+    """
+    out = []
+    for label, rel in DOCS.items():
+        path = os.path.join(a.docs_dir, rel)
+        if os.path.exists(path):
+            out.append(("clean", f"doc:{label}", path))
+    for case in corpus_cases.load_all():
+        path = os.path.join(a.cases_dir, f"{case['id']}.pdf")
+        if os.path.exists(path):
+            out.append(("clean", f"case:{case['id']}", path))
+    for path in sorted(glob.glob(ZATCA_GLOB, recursive=True)):
+        out.append(("zatca", os.path.basename(path), path))
+    out += [("owner-tmp", f"tmp-{i:02d}", path) for i, path in
+            enumerate(sorted(glob.glob(os.path.join(REPO, "owner-tmp", "*.pdf")), key=os.path.basename), 1)]
+    if a.include_owner and os.path.isdir(a.owner_dir):
+        with open(os.path.join(REPO, "docs", "checker-v0", "measurements", "calibration.json"),
+                  encoding="utf-8") as fh:
+            cal = {f["sha256"] for f in json.load(fh)["files"]}
+        files = sorted(glob.glob(os.path.join(a.owner_dir, "*.pdf")), key=os.path.basename)
+        for i, path in enumerate(files, 1):
+            sha = hashlib.sha256(open(path, "rb").read()).hexdigest()
+            group = "calibration" if sha in cal else "owner"
+            out.append((group, f"{group}-{i:02d}", path))
+    return out
 
 
 def _digest(page, words) -> str:
@@ -73,17 +104,20 @@ def measure(path: str) -> dict:
 
 def run(out_path: str, a) -> int:
     groups = set(GROUPS) | ({"owner", "calibration"} if a.include_owner else set())
-    files = [(g, label, path) for g, label, path in population(a.owner_dir, a.cases_dir, a.docs_dir, [])
-             if g in groups]
-    files += [("owner-tmp", f"tmp-{i:02d}", path) for i, path in
-              enumerate(sorted(glob.glob(os.path.join(REPO, "owner-tmp", "*.pdf")), key=os.path.basename), 1)]
+    files = [(g, label, path) for g, label, path in _population(a) if g in groups]
     if a.only:
         wanted = {label.strip() for label in a.only.split(",") if label.strip()}
         files = [row for row in files if row[1] in wanted]
     if not files:
         raise SystemExit("REFUSED — --only selected no file")
     rows = []
+    zatca_no = 0
     for i, (group, label, path) in enumerate(files, 1):
+        if group == "zatca":
+            # The SDK samples are public, but every committed artifact speaks labels: `zatca-NN`, never the
+            # vendor's file name. The order is the measured population's order.
+            zatca_no += 1
+            label = f"zatca-{zatca_no:02d}"
         rows.append({"group": group, "label": label, "sha256": sha256_file(path), "readers": measure(path)})
         print(f"  {i:3}/{len(files)} {group:12} {label:22} ok", flush=True)
     payload = {"generated_at": _now(), "head": os.popen(f"git -C {REPO} rev-parse HEAD").read().strip(),
