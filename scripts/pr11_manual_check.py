@@ -38,18 +38,11 @@ sys.path.insert(0, os.path.join(REPO, "scripts"))
 
 from conformance.certificate import pipeline_commit                                  # noqa: E402
 from conformance.checks import lexical, segment_order                               # noqa: E402
+from conformance.hashing import sha256_file                                         # noqa: E402
 from conformance.readers import GEOMETRY_READER, available, isolate                 # noqa: E402
 from pr9_manual_check import OUT, _segment_for, paths_by_label, render_entry        # noqa: E402
 
 METHOD = "300 dpi eye check by the executor, one crop per position"
-
-
-def _sha256(path: str) -> str:
-    digest = hashlib.sha256()
-    with open(path, "rb") as handle:
-        for block in iter(lambda: handle.read(1 << 20), b""):
-            digest.update(block)
-    return digest.hexdigest()
 
 
 def verdict_of(checks: list[dict], method: str = METHOD) -> dict:
@@ -142,7 +135,7 @@ def main() -> int:
     counts = [{"group": e["group"], "label": e["label"], "reader": e["reader"], "page": e["page"],
                "band": e["band"], "run": e["run"], "scope": e["scope"], "two_word": e["two_word"],
                "words": len(e["words"]), "dpi": e["dpi"], "renderer": e["renderer"],
-               "crop_sha256": _sha256(e["crop"]), "match": None} for e in report]
+               "crop_sha256": sha256_file(e["crop"]), "match": None} for e in report]
     apply_records(counts, a.record)
     payload = {"rule": "PR-11 manual check: island positions, 300 dpi, keys and counts only; "
                        "selection declared in the docstring",

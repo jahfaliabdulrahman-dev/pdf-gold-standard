@@ -92,8 +92,8 @@
    "match": true
   }
  ],
- "head": "abe0def9d281b5f3306695fef73388a8a107b135",
- "dirty": true,
+ "head": "5aad7fad8a9f0c2f9d34f7ee201193445f1a4319",
+ "dirty": false,
  "verdict": {
   "method": "300 dpi eye check by the executor, one crop per position",
   "checked": 6,
