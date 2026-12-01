@@ -1,5 +1,10 @@
 {
- "generated_at": "2026-12-01T15:53:53Z",
+ "generated_at": "2026-12-01T17:41:52Z",
+ "producer": {
+  "head": "abe0def9d281b5f3306695fef73388a8a107b135",
+  "dirty": true,
+  "command": "python3 scripts/pr11_compare.py --main docs/checker-v0/measurements/pr11/inputs/main-161dcb7.json --branch docs/checker-v0/measurements/pr11/inputs/branch-82c78e2.json --out docs/checker-v0/measurements/pr11/compare.json"
+ },
  "main": {
   "head": "161dcb7f33d52fa95bc82ca7bc623dc7695182df",
   "generated_at": "2026-12-01T14:13:19Z"

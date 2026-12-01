@@ -30,11 +30,12 @@ REPO = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), 
 sys.path.insert(0, REPO)
 sys.path.insert(0, os.path.join(REPO, "scripts"))
 
-from arabic_pdf_check import blind                                         # noqa: E402
+from conformance.certificate import pipeline_commit                                # noqa: E402
 from conformance.checks import lexical, segment_order                      # noqa: E402
 from conformance.hashing import sha256_file                                # noqa: E402
 from conformance.readers import available                                  # noqa: E402
 from pr7_measure import population                                          # noqa: E402
+from reading import read_once                                               # noqa: E402
 
 
 def _now() -> str:
@@ -54,39 +55,12 @@ def _counts(positions: list[dict]) -> collections.Counter:
 def measure(path: str, thresholds: dict, vocab: frozenset[str], keep: bool = False) -> dict:
     """One file: the real report (its file level), the retired rule, and the geometric rule on one reading.
 
-    The geometry pass is a subprocess (measured in SPEC: ~0.10 s on the invoice, ~1 s on a 17-page document),
-    so it runs ONCE per file: `isolate.boxes` is spied during `blind.check` — which needs it for the signal —
-    and the same boxes feed the measurement and the sweep. Before this, the sweep paid for three passes.
+    The reading itself lives in `reading.read_once` (PR-12): one blind pass with the geometry pass spied, shared
+    with `pr11_measure`, so the PR-11 producer no longer imports THIS module — and no longer runs the vote it
+    never read. This function keeps the vote because the vote is its subject: the `before` column.
     """
-    recorded: dict[str, tuple] = {}
-    boxes_by_path: dict[str, list] = {}
-    real = blind.isolate.read
-    real_boxes = blind.isolate.boxes
-
-    def spy(name: str, target: str):
-        got = real(name, target)
-        recorded[name] = got
-        return got
-
-    def spy_boxes(name: str, target: str, *args, **kwargs):
-        got = real_boxes(name, target, *args, **kwargs)
-        boxes_by_path.setdefault(target, got)
-        return got
-
-    blind.isolate.read = spy
-    blind.isolate.boxes = spy_boxes
-    try:
-        report = blind.check(path, thresholds)
-    finally:
-        blind.isolate.read = real
-        blind.isolate.boxes = real_boxes
-    texts, pages = {}, {}
-    for name, (got_pages, text) in recorded.items():
-        if got_pages is None:
-            texts[name], pages[name] = text, []
-        else:
-            texts[name], pages[name] = "\n".join(got_pages), got_pages
-    boxes_pages = boxes_by_path.get(path)
+    read = read_once(path, thresholds)
+    texts, pages, boxes_pages = read["texts"], read["pages"], read["boxes"]
     geometry = segment_order.reference_pages(boxes_pages) if boxes_pages else None
     geometry_why = None if geometry else "no glyph positions"
     before, judged_readings = majority_rule(texts, vocab, pages)
@@ -105,9 +79,9 @@ def measure(path: str, thresholds: dict, vocab: frozenset[str], keep: bool = Fal
              for name in texts for p in (after.get(name) or [])
              if tuple(p["words"]) not in _counts(before.get(name) or [])]
     out = {
-        "file_level": report["risk"]["file"]["level"],
-        "overall_level": report["risk"]["level"],
-        "file_signals": sorted(s["id"] for s in report["signals"]),
+        "file_level": read["file_level"],
+        "overall_level": read["overall_level"],
+        "file_signals": read["file_signals"],
         "readers": rows,
         "coverage": _coverage(texts, vocab, geometry, pages, judged_readings),
         "reference": "geometry" if geometry is not None else (geometry_why or "absent"),
@@ -243,9 +217,10 @@ def main() -> int:
         print(f"  tmp {i:3}/{len(owner_tmp)} tmp-{i:02d} level={got['file_level']} judged={got['judged']} "
               f"unm={got['unmatched']} cov={got['coverage']['ratio']}", flush=True)
 
+    head, dirty = pipeline_commit()
     payload = {
         "generated_at": _now(),
-        "head": os.popen(f"git -C {REPO} rev-parse HEAD").read().strip(),
+        "head": head, "dirty": dirty,
         "command": shlex.join(["python3", os.path.relpath(os.path.abspath(__file__), REPO)] + sys.argv[1:]),
         "note": "counts and labels only: no text, no file names. before = the retired reader majority; "
                 "after = the geometric reference (segment_order.evaluate). Both from ONE reading per file.",

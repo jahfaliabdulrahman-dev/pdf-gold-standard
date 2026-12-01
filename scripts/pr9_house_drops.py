@@ -20,6 +20,7 @@ REPO = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), 
 sys.path.insert(0, REPO)
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
+from conformance.certificate import pipeline_commit                           # noqa: E402
 import pr8_measure as M                                                        # noqa: E402
 
 HOUSE = ("report.pdf", "report-print.pdf", "najd.pdf", "guide-v2-ar.pdf")
@@ -54,7 +55,8 @@ def main() -> int:
             total[k] += got.get(k, 0)
     print(f"\npdf.js on the four house documents: {total['before']} -> {total['after']} "
           f"(kept {total['kept']}, dropped {total['dropped']}, new {total['new']})")
-    payload = {"head": os.popen(f"git -C {REPO} rev-parse HEAD").read().strip(),
+    head, dirty = pipeline_commit()
+    payload = {"head": head, "dirty": dirty,
                "rule": "retired majority vs the geometric reference of THIS checkout",
                "pdfjs_house_total": total, "files": rows}
     if a.out:

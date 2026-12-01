@@ -126,6 +126,43 @@ def reference(*pages: dict) -> list[dict]:
 
 
 def main() -> int:
+    # 0. the SCOPES are a WIRE CONTRACT with one definition (PR-12). The values are pinned here on purpose: a
+    # test that imported them without pinning would pass while the emitted string changed under every consumer
+    # that had a copy. The literal appears in exactly two places now — this assertion and `$defs.scope` — and
+    # `test_schema.py` binds the second to this one.
+    check("scope: the wire values are the contract",
+          (segment_order.SCOPE_RUN, segment_order.SCOPE_ISLAND) == ("run", "line-across-ltr")
+          and segment_order.SCOPES == (segment_order.SCOPE_RUN, segment_order.SCOPE_ISLAND),
+          str(segment_order.SCOPES))
+
+    # 0b. THE RETIRED VOTE HAS A DECLARED SURFACE (PR-12). `segment_order` ships "no majority anywhere", and a
+    # measurement script may only reach the retired rule when its job IS the before column. This enumerates the
+    # reachable surface instead of checking one file: `pr11_measure` used to import it transitively through
+    # `pr8_measure.measure` while reading none of the vote's outputs. A module that reaches it and is not on the
+    # list fails; a listed module that no longer reaches it fails too (a stale excuse is how a surface shrinks).
+    # Both spellings are matched: the module name AND the function name, because `from pr8_measure import
+    # majority_rule` is a second path that a module-name grep never sees.
+    ALLOWED_VOTE = {
+        "pr8_measure.py": "the `before` column of the PR-8 measurement: the retired rule IS the subject",
+        "pr8_manual_check.py": "the PR-8 manual page check compares the vote with the geometry",
+        "pr8_verify.py": "the negative control: the retired rule must FAIL the same test",
+        "pr9_silence.py": "numerator of the silence coverage (`majority_judged`)",
+        "pr10_diagnose.py": "the PR-10 diagnosis reads the retired key against the shipped rule",
+    }
+    reach = set()
+    for name in sorted(os.listdir(os.path.join(REPO, "scripts"))):
+        if not name.endswith(".py") or name == "retired_segment_order.py":
+            continue                          # the definition is not a consumer
+        source = open(os.path.join(REPO, "scripts", name), encoding="utf-8").read()
+        code = "\n".join(line.split("#", 1)[0] for line in source.splitlines())
+        if "retired_segment_order" in code or "majority_rule" in code:
+            reach.add(name)
+    check("vote surface: the modules that reach the retired rule are the declared ones",
+          reach == set(ALLOWED_VOTE), f"unexpected: {sorted(reach - set(ALLOWED_VOTE))}, "
+                                      f"stale: {sorted(set(ALLOWED_VOTE) - reach)}")
+    check("vote surface: pr11_measure does not reach the vote, directly or through pr8_measure",
+          "pr11_measure.py" not in reach, str(sorted(reach)))
+
     # 1. the reference reads the page right to left
     ref = reference(page(line(A, B)))
     check("reference: one segment of two words", len(ref[0]["segments"]) == 1, str(ref[0]["segments"]))

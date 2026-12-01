@@ -20,6 +20,12 @@ import os
 import sys
 import time
 
+REPO = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+if REPO not in sys.path:
+    sys.path.insert(0, REPO)
+
+from conformance.certificate import pipeline_commit                        # noqa: E402
+
 
 def _now() -> str:
     return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
@@ -136,8 +142,15 @@ def main() -> int:
     for key in mrows.keys() - brows.keys():
         errors.append({"group": key[0], "label": key[1], "side": "branch", "error": "missing from branch"})
 
+    head, dirty = pipeline_commit()
     payload = {
         "generated_at": _now(),
+        # The PRODUCER, named separately from its inputs (PR-12). Before this, the artifact recorded only the
+        # heads of the two measurement files: the compare step ran at a later commit (`abe0def`) while every
+        # head in the file pointed at `82c78e2`/`161dcb7`, so "the artifact head" was ambiguous by construction.
+        "producer": {"head": head, "dirty": dirty,
+                     "command": " ".join(["python3", os.path.relpath(os.path.abspath(__file__), REPO)]
+                                         + sys.argv[1:])},
         "main": {"head": main.get("head"), "generated_at": main.get("generated_at")},
         "branch": {"head": branch.get("head"), "generated_at": branch.get("generated_at")},
         "groups": groups,

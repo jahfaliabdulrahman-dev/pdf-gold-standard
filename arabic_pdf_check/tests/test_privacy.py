@@ -61,7 +61,8 @@ check("file-block-is-hash-only", set(report["file"]) == {"sha256", "bytes", "pag
 # `segment-order` (PR-8) carries NUMBERS beside its bounded example: the reference tag, the page and the
 # segment number. The schema is the guard, so the guard is read here — a widened evidence object is how a
 # reader's words (or a path) would enter a field that promises a place, not a quote.
-_schema = json.load(open(os.path.join(REPO, "arabic_pdf_check", "schema", "report.v1.json"), encoding="utf-8"))
+_schema = json.load(open(os.path.join(REPO, "arabic_pdf_check", "schema",
+                                      f"report.v{blind.SCHEMA_VERSION.split('/')[-1]}.json"), encoding="utf-8"))
 _seg = next(b for b in _schema["$defs"]["signal"]["allOf"]
             if b["if"]["properties"]["id"].get("const") == "segment-order")["then"]["properties"]["evidence"]
 check("segment-order-evidence-is-closed",

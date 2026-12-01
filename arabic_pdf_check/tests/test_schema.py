@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Every report has the shape it declares — the blind report against `report.v1.json`, a free-text
+"""Every report has the shape it declares — the blind report against `report.v2.json`, a free-text
 certificate against `certificate.v2.json`."""
 import ast
 import json
@@ -15,6 +15,7 @@ import jsonschema                                          # noqa: E402
 
 from arabic_pdf_check import blind, markdown               # noqa: E402
 from conformance import certificate                        # noqa: E402
+from conformance.checks import segment_order               # noqa: E402
 
 FAILS = []
 PDF = os.path.join(REPO, "tests", "vocalised_raw.pdf")
@@ -28,7 +29,29 @@ def check(name, ok, detail=""):
 
 
 report = blind.check(PDF, json.load(open(os.path.join(REPO, "arabic_pdf_check/thresholds.json"))))
-schema = json.load(open(os.path.join(REPO, "arabic_pdf_check/schema/report.v1.json")))
+# ---- the contract's NAME, its `const` and the scopes come from ONE place (PR-12) --------------------
+# `/1` was edited in place 18 times — including two changes to what `line` MEANS (PR-8: a number inside the
+# band -> band*100+run; PR-11: -> band*1000+run) — while its `const` stayed `/1`, so a consumer that pinned a
+# version could not tell the shapes apart. The version now lives in `blind.SCHEMA_VERSION`, the file is named
+# after it, and every copy is compared here; `scope` is defined once in `$defs` and the emitter imports it.
+VERSION = blind.SCHEMA_VERSION
+SCHEMA_PATH = os.path.join(REPO, "arabic_pdf_check", "schema",
+                           f"report.v{VERSION.split('/')[-1]}.json")
+schema = json.load(open(SCHEMA_PATH))
+check("schema-const-is-the-emitted-version", schema["properties"]["schema_version"]["const"] == VERSION,
+      f"{schema['properties']['schema_version']['const']} != {VERSION}")
+check("schema-file-is-named-after-its-const",
+      os.path.basename(SCHEMA_PATH) == f"report.v{schema['properties']['schema_version']['const'].split('/')[-1]}.json",
+      os.path.basename(SCHEMA_PATH))
+check("scope-enum-is-the-code's", schema["$defs"]["scope"]["enum"] == list(segment_order.SCOPES),
+      f"{schema['$defs']['scope']['enum']} != {list(segment_order.SCOPES)}")
+_seg_evidence = next(b for b in schema["$defs"]["signal"]["allOf"]
+                     if b["if"]["properties"]["id"].get("const") == "segment-order")["then"]["properties"]["evidence"]
+_counts = _seg_evidence["properties"]["scope_counts"]
+check("scope-counts-forces-exactly-the-known-scopes",
+      _counts.get("minProperties") == len(segment_order.SCOPES) and "properties" not in _counts
+      and _counts.get("propertyNames") == {"$ref": "#/$defs/scope"},
+      json.dumps(_counts)[:200])
 try:
     jsonschema.validate(report, schema)
     check("blind-report-schema", True)
@@ -115,6 +138,23 @@ try:
     check("segment-order-evidence: scope_counts must be numbers", False, "a string count validated")
 except jsonschema.ValidationError:
     check("segment-order-evidence: scope_counts must be numbers", True)
+# The two names are NOT repeated as `properties`: a third scope cannot be invented by a report, and both known
+# scopes must be present (`minProperties` == the enum's length, bound above). This is the case that fails if a
+# later edit drops `propertyNames` and goes back to spelling the keys.
+third = json.loads(json.dumps(with_seg))
+third["readers"][first_reader]["signals"][-1]["evidence"]["scope_counts"]["paragraph"] = 0
+try:
+    jsonschema.validate(third, schema)
+    check("segment-order-evidence: a third scope key is refused", False, "a third scope key validated")
+except jsonschema.ValidationError:
+    check("segment-order-evidence: a third scope key is refused", True)
+one_key = json.loads(json.dumps(with_seg))
+one_key["readers"][first_reader]["signals"][-1]["evidence"]["scope_counts"].pop("line-across-ltr")
+try:
+    jsonschema.validate(one_key, schema)
+    check("segment-order-evidence: both scope counts are required", False, "one scope key validated")
+except jsonschema.ValidationError:
+    check("segment-order-evidence: both scope counts are required", True)
 
 cert = certificate.certify(PDF, truth_text=TRUTH, truth_name="vocalised.txt")
 cert_schema = json.load(open(os.path.join(REPO, "conformance", "schema", "certificate.v2.json")))
@@ -216,4 +256,4 @@ print()
 if FAILS:
     print(f"CHECKER SCHEMA FAILED — {FAILS}")
     raise SystemExit(1)
-print("CHECKER SCHEMA PASSED — report.v1 and certificate/2 both validate")
+print("CHECKER SCHEMA PASSED — report.v2 and certificate/2 both validate")

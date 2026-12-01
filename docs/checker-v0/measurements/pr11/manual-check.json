@@ -12,7 +12,9 @@
    "two_word": true,
    "words": 2,
    "dpi": 300,
-   "renderer": "pymupdf 2.1"
+   "renderer": "pymupdf 2.1",
+   "crop_sha256": "ac9e214326c21296d3d1ab96844afde1d02fe725e84a443d74071a1604a087fc",
+   "match": true
   },
   {
    "group": "clean",
@@ -25,7 +27,9 @@
    "two_word": true,
    "words": 2,
    "dpi": 300,
-   "renderer": "pymupdf 2.1"
+   "renderer": "pymupdf 2.1",
+   "crop_sha256": "c248ce9cc524f71a57ccfb679f2acaa3f50f5a1c4ae81df089f65f2e0f861ecb",
+   "match": true
   },
   {
    "group": "owner",
@@ -38,7 +42,9 @@
    "two_word": true,
    "words": 2,
    "dpi": 300,
-   "renderer": "pymupdf 2.1"
+   "renderer": "pymupdf 2.1",
+   "crop_sha256": "ebc386878b5e1a6724271bbb409508991c7b31100409bf8fb4b745eef5afe848",
+   "match": true
   },
   {
    "group": "owner",
@@ -51,7 +57,9 @@
    "two_word": true,
    "words": 2,
    "dpi": 300,
-   "renderer": "pymupdf 2.1"
+   "renderer": "pymupdf 2.1",
+   "crop_sha256": "83cd242aa8218f8766c2eec4595a13a308ee27b380f7e876831180b059b750c3",
+   "match": true
   },
   {
    "group": "owner",
@@ -64,7 +72,9 @@
    "two_word": true,
    "words": 2,
    "dpi": 300,
-   "renderer": "pymupdf 2.1"
+   "renderer": "pymupdf 2.1",
+   "crop_sha256": "f481e48c460aecf9076228c228fd5907b6f1a55c47de7085c22cb5bfb94f6b7a",
+   "match": true
   },
   {
    "group": "owner",
@@ -77,14 +87,18 @@
    "two_word": true,
    "words": 2,
    "dpi": 300,
-   "renderer": "pymupdf 2.1"
+   "renderer": "pymupdf 2.1",
+   "crop_sha256": "f481e48c460aecf9076228c228fd5907b6f1a55c47de7085c22cb5bfb94f6b7a",
+   "match": true
   }
  ],
- "head": "82c78e2",
+ "head": "abe0def9d281b5f3306695fef73388a8a107b135",
+ "dirty": true,
  "verdict": {
-  "method": "300 dpi eye check by the executor",
+  "method": "300 dpi eye check by the executor, one crop per position",
   "checked": 6,
   "matched": 6,
-  "mismatched": 0
+  "mismatched": 0,
+  "pending": 0
  }
 }

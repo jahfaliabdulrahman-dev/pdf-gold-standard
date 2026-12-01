@@ -222,6 +222,7 @@ jobs:
           python3 arabic_pdf_check/tests/test_isolation.py
           python3 arabic_pdf_check/tests/test_fonts.py
           python3 arabic_pdf_check/tests/test_schema.py
+          python3 arabic_pdf_check/tests/test_schema_seal.py
           python3 arabic_pdf_check/tests/test_thresholds.py
           python3 arabic_pdf_check/tests/test_pages.py
           python3 arabic_pdf_check/tests/test_paths.py
@@ -238,6 +239,8 @@ jobs:
           python3 scripts/build_wiki_lexicon.py --verify-source
           python3 scripts/test_build_wiki_lexicon.py
           python3 scripts/test_pr10_diagnosis.py
+          python3 scripts/test_manual_verdict.py
+          python3 scripts/test_evidence_provenance.py
           python3 scripts/test_lexicon_compare.py
           python3 scripts/test_calibration.py
           python3 scripts/test_measure_guards.py
@@ -386,6 +389,8 @@ jobs:
           python3 arabic_pdf_check/tests/test_packaging.py
           python3 scripts/test_build_wiki_lexicon.py
           python3 scripts/test_pr10_diagnosis.py
+          python3 scripts/test_manual_verdict.py
+          python3 scripts/test_evidence_provenance.py
           python3 scripts/test_lexicon_compare.py
           python3 scripts/test_calibration.py
           python3 scripts/test_measure_guards.py

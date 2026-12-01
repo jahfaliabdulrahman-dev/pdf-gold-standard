@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://pdf-gold-standard.local/arabic-pdf-check/report.v1.json",
-  "title": "arabic-pdf-check blind report v1",
-  "description": "A blind report: named signals with a risk level and a confidence per reader and for the file. It carries no percentage and no PASS by construction.",
+  "$id": "https://pdf-gold-standard.local/arabic-pdf-check/report.v2.json",
+  "title": "arabic-pdf-check blind report v2",
+  "description": "A blind report: named signals with a risk level and a confidence per reader and for the file. It carries no percentage and no PASS by construction. `/2` (PR-12) is `/1` with the meaning of `line` fixed at `band*1000+run` and the two scopes defined once in `$defs.scope`: `/1` had been edited in place 18 times (PR-8 changed what `line` means, PR-11 changed it again) while its `const` stayed `/1`.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -23,7 +23,7 @@
   ],
   "properties": {
     "schema_version": {
-      "const": "arabic-pdf-check/1"
+      "const": "arabic-pdf-check/2"
     },
     "mode": {
       "const": "blind"
@@ -624,6 +624,13 @@
     }
   },
   "$defs": {
+    "scope": {
+      "enum": [
+        "run",
+        "line-across-ltr"
+      ],
+      "description": "The two scopes of a `segment-order` position: a contiguous Arabic run (`run`), or one line whose Arabic words span a Latin island (`line-across-ltr`, PR-11). ONE definition: the emitter imports `segment_order.SCOPES`, and `test_schema.py` fails if this list and that tuple ever differ."
+    },
     "signal": {
       "type": "object",
       "additionalProperties": false,
@@ -734,30 +741,20 @@
                     "description": "The visual band (line) of the page the reference key sits on, counted from the top of the page. Use this to look at the page; `line` is the encoded band*1000+run and is not a text line."
                   },
                   "scope": {
-                    "enum": [
-                      "run",
-                      "line-across-ltr"
-                    ],
-                    "description": "The kind of the EXAMPLE position quoted in the detail: a contiguous Arabic run (`run`), or one line whose Arabic words span a Latin island (`line-across-ltr`, PR-11). The threshold applies to the total in `runs`, never to one scope alone."
+                    "$ref": "#/$defs/scope",
+                    "description": "The kind of the EXAMPLE position quoted in the detail. The threshold applies to the total in `runs`, never to one scope alone."
                   },
                   "scope_counts": {
                     "type": "object",
-                    "additionalProperties": false,
-                    "required": [
-                      "run",
-                      "line-across-ltr"
-                    ],
-                    "properties": {
-                      "run": {
-                        "type": "integer",
-                        "minimum": 0
-                      },
-                      "line-across-ltr": {
-                        "type": "integer",
-                        "minimum": 0
-                      }
+                    "propertyNames": {
+                      "$ref": "#/$defs/scope"
                     },
-                    "description": "How many of `runs` are of each scope. Numbers only — never a word of the document."
+                    "minProperties": 2,
+                    "additionalProperties": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "description": "How many of `runs` are of each scope, keyed by scope — BOTH keys, always, and no third. `propertyNames` plus `minProperties` say that without repeating the two names (JSON Schema 2020-12 core §10.3.2.4; a two-value enum plus two keys forces exactly both), and `test_schema.py` binds `minProperties` to `len(segment_order.SCOPES)`. Numbers only — never a word of the document."
                   },
                   "threshold": {
                     "type": "number"
