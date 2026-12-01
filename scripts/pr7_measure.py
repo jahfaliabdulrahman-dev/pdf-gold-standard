@@ -34,6 +34,7 @@ sys.path.insert(0, REPO)
 sys.path.insert(0, os.path.join(REPO, "scripts"))
 
 from conformance.checks import lexical, segment_order          # noqa: E402
+from conformance.certificate import pipeline_commit             # noqa: E402
 from conformance.readers import available, text_many           # noqa: E402
 from conformance.corpus import cases as corpus_cases           # noqa: E402
 from arabic_pdf_check import blind                             # noqa: E402
@@ -380,6 +381,8 @@ def main() -> int:
                     help="also measure the vendor alternative (Snowball) on the same runs — needs "
                          "`snowballstemmer` installed; recorded under `snowball_fair`")
     a = ap.parse_args()
+    # The tree this run STARTED on (PR-12): read before the first file — see the note in `pr11_measure`.
+    head, dirty = pipeline_commit()
 
     if a.merge_owner_tmp:
         before_doc, after_doc = (json.load(open(path, encoding="utf-8")) for path in a.merge_owner_tmp)
@@ -576,7 +579,9 @@ def main() -> int:
 
     payload = {
         "generated_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
-        "head": os.popen(f"git -C {REPO} rev-parse HEAD").read().strip(),
+        # ONE definition of "which tree produced this" (PR-12): the shell call here read a head and no state at
+        # all, so a dirty tree was indistinguishable from a clean one in this artifact.
+        "head": head, "dirty": dirty,
         "file": "docs/checker-v0/measurements/pr7/lexical-before-after.json",
         "note": "counts only: no text, no file names. before = the rule origin/main ships (exact, then the "
                 "reversed key); after = lexical.is_known with the declared clitic rule. Both columns come from "

@@ -31,6 +31,13 @@ LEVELS = {"low": 0, "medium": 1, "high": 2}
 CONFIDENCE = {"low": 0, "medium": 1, "high": 2}
 ARABIC = metrics.ARABIC
 
+#: The report contract this module emits — ONE source: the schema file name, its `const`, and the tests all read
+#: it from here. `/2` (PR-12) because `/1` was edited in place 18 times, including a CHANGE OF MEANING for
+#: `line` (a number inside the band -> `band*100+run`, PR-8) and again (`*1000`, PR-11) while `const` stayed
+#: `/1`: a consumer that pinned `/1` could not tell the two apart. Nothing in this repo consumed a `/1` report
+#: and no release tag contains the checker, so `/1` is retired rather than re-published (SPEC, 12-cleanup).
+SCHEMA_VERSION = "arabic-pdf-check/2"
+
 
 class Refused(RuntimeError):
     """A file the checker will not judge: encrypted, empty, or not a readable PDF."""
@@ -463,7 +470,7 @@ def check(pdf_path: str, thresholds: dict, lexicon_path: str = lexical.SHIPPED_D
         if len(seg) >= th["segment_order_min"]["value"]:
             # Prefer the island example when the file has one: `seg` appends runs first, so `seg[0]` would
             # quote a run even when the new key is the finding the owner asked about.
-            sample = next((p for p in seg if p.get("scope") == "line-across-ltr"), seg[0])
+            sample = next((p for p in seg if p.get("scope") == segment_order.SCOPE_ISLAND), seg[0])
             # `display` is the reader's words with presentation forms folded to base letters and marks stripped
             # — the report says «كما يعرضها القارئ», because it is not a byte-for-byte quote: a reader that
             # returned U+FExx or a tashkeel is shown in its letters, not its codepoints.
@@ -471,8 +478,8 @@ def check(pdf_path: str, thresholds: dict, lexicon_path: str = lexical.SHIPPED_D
             # The threshold is unchanged (`segment_order_min`, on the TOTAL positions). `scope` names the
             # example's kind and `scope_counts` counts both kinds — numbers only, so the evidence still says
             # WHERE to look, never WHAT the page says.
-            scope_counts = {kind: sum(1 for p in seg if p.get("scope", "run") == kind)
-                            for kind in ("run", "line-across-ltr")}
+            scope_counts = {kind: sum(1 for p in seg if p.get("scope", segment_order.SCOPE_RUN) == kind)
+                            for kind in segment_order.SCOPES}
             signals.append(_finding(
                 "segment-order", "medium", "reader", "high",
                 f"{len(seg)} position(s) whose Arabic words are the exact reverse of the order the page "
@@ -481,7 +488,7 @@ def check(pdf_path: str, thresholds: dict, lexicon_path: str = lexical.SHIPPED_D
                 f"— the letters are logical and the words are not (كما يعرضها القارئ، بأشكال العرض مطويّة إلى "
                 f"حروفه): «{shown}»",
                 runs=len(seg), reference="geometry", line=sample["line"], page=sample["page"],
-                scope=sample.get("scope", "run"), scope_counts=scope_counts,
+                scope=sample.get("scope", segment_order.SCOPE_RUN), scope_counts=scope_counts,
                 example={"words": sample["words"][:6], "display": sample["display"][:6],
                          "reversed_of": sample["reversed_of"][:6]},
                 threshold=th["segment_order_min"]["value"]))
@@ -610,7 +617,7 @@ def check(pdf_path: str, thresholds: dict, lexicon_path: str = lexical.SHIPPED_D
         commit, dirty = "unknown", None
     thresholds_sha = sha256_file(os.path.join(os.path.dirname(os.path.abspath(__file__)), "thresholds.json"))
     return {
-        "schema_version": "arabic-pdf-check/1",
+        "schema_version": SCHEMA_VERSION,
         "mode": "blind",
         "file": {"sha256": _sha256(pdf_path), "bytes": os.path.getsize(pdf_path),
                  "pages": reference.page_count(pdf_path)},

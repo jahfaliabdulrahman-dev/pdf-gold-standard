@@ -17,8 +17,15 @@ import argparse
 import collections
 import json
 import os
+import shlex
 import sys
 import time
+
+REPO = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+if REPO not in sys.path:
+    sys.path.insert(0, REPO)
+
+from conformance.certificate import pipeline_commit                        # noqa: E402
 
 
 def _now() -> str:
@@ -40,6 +47,8 @@ def main() -> int:
     ap.add_argument("--branch", required=True)
     ap.add_argument("--out", required=True)
     a = ap.parse_args()
+    # The tree this run STARTED on (PR-12): read before the first file, not after the last one.
+    head, dirty = pipeline_commit()
     main = json.load(open(a.main, encoding="utf-8"))
     branch = json.load(open(a.branch, encoding="utf-8"))
     mrows, brows = _index(main), _index(branch)
@@ -138,6 +147,12 @@ def main() -> int:
 
     payload = {
         "generated_at": _now(),
+        # The PRODUCER, named separately from its inputs (PR-12). Before this, the artifact recorded only the
+        # heads of the two measurement files: the compare step ran at a later commit (`abe0def`) while every
+        # head in the file pointed at `82c78e2`/`161dcb7`, so "the artifact head" was ambiguous by construction.
+        "producer": {"head": head, "dirty": dirty,
+                     "command": shlex.join(["python3", os.path.relpath(os.path.abspath(__file__), REPO)]
+                                           + sys.argv[1:])},
         "main": {"head": main.get("head"), "generated_at": main.get("generated_at")},
         "branch": {"head": branch.get("head"), "generated_at": branch.get("generated_at")},
         "groups": groups,

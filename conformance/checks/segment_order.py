@@ -134,6 +134,14 @@ COLUMN_GAP = 1.0
 #: order is its exact reverse — the declared limit, and reason every two-word key is looked at on the page.
 ISLAND_MIN_WORDS = 2
 
+#: The two SCOPES a `segment-order` position can carry — ONE definition of the wire value (PR-12). A consumer
+#: imports these names. The JSON schema repeats them in `$defs.scope` because JSON cannot import Python, and a
+#: test binds the two copies (`test_schema.py`). Before this the string was typed in 9 files and 23 places, so
+#: an emitter and a consumer could disagree and nothing would notice.
+SCOPE_RUN = "run"
+SCOPE_ISLAND = "line-across-ltr"
+SCOPES = (SCOPE_RUN, SCOPE_ISLAND)
+
 #: Share of the shorter vertical span two boxes share — the one definition, used by the banding.
 _OVERLAP_EPS = 1e-9
 
@@ -522,7 +530,7 @@ def page_reference(boxes: list[dict]) -> dict:
                                  "line": encode(band_no, run_no),
                                  # The band's vertical extent (pt, y up): a number the manual page check crops
                                  # with, and the only geometry that is not already implied by the page/line.
-                                 "y0": band_y0, "y1": band_y1, "scope": "run"})
+                                 "y0": band_y0, "y1": band_y1, "scope": SCOPE_RUN})
             run = []
 
         for piece in _pieces(row, COLUMN_GAP):
@@ -556,7 +564,7 @@ def page_reference(boxes: list[dict]) -> dict:
             run_no += 1
             islands.append({**island, "band": band_no, "run": run_no,
                             "line": encode(band_no, run_no), "y0": band_y0, "y1": band_y1,
-                            "scope": "line-across-ltr"})
+                            "scope": SCOPE_ISLAND})
     return {"segments": segments, "islands": islands, "ltr_pieces": ltr_pieces,
             "short_pieces": short_pieces, "page_ar": page_ar, "page_la": page_la}
 
@@ -829,7 +837,7 @@ def evaluate(texts: dict[str, str], vocab: frozenset[str], reference: list[dict]
                 # `line` is the encoded band*1000+run and is not a text line (a probe indexed text with it and
                 # answered "no" by construction).
                 "band": seg.get("band"), "run": seg.get("run"), "reader_line": row["line"],
-                "scope": "run"})
+                "scope": SCOPE_RUN})
 
         # ---- the line across a Latin island (PR-11) ------------------------------------------------
         for row, page_no in per_island:
@@ -860,7 +868,7 @@ def evaluate(texts: dict[str, str], vocab: frozenset[str], reference: list[dict]
                 "reversed_of": list(key["words"]), "reference": "geometry",
                 "line": key["line"], "page": ref_page,
                 "band": key.get("band"), "run": key.get("run"), "reader_line": row["line"],
-                "scope": "line-across-ltr"})
+                "scope": SCOPE_ISLAND})
     return out, stats
 
 

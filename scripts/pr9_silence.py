@@ -34,6 +34,7 @@ sys.path.insert(0, REPO)
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from conformance.checks import lexical, segment_order                          # noqa: E402
+from conformance.certificate import pipeline_commit                            # noqa: E402
 import pr8_measure as M                                                         # noqa: E402
 
 CAUSES = ("ambiguous", "split-word", "merged-words", "pua-or-form", "column-merge", "reader-reflow", "other")
@@ -256,10 +257,11 @@ def record(groups: dict, detail: list, positions: list, group: str, label: str,
     return stats, tally
 
 
-def payload_of(groups: dict) -> dict:
+def payload_of(groups: dict, head: str, dirty: bool) -> dict:
     """The deposited shape: counts, causes per group, and the coverage ratio computed from the sums."""
     payload = {
-        "head": os.popen(f"git -C {REPO} rev-parse HEAD").read().strip(),
+        "head": head,
+        "dirty": dirty,
         "causes": list(CAUSES),
         "note": "counts only; labels are the deposit's own (no file names, no text in the tally).",
         "groups": {g: {**v, "causes": {c: v["causes"].get(c, 0) for c in CAUSES},
@@ -274,7 +276,7 @@ def payload_of(groups: dict) -> dict:
     return payload
 
 
-def readers_only(files, owner_tmp, thresholds, vocab, a) -> int:
+def readers_only(files, owner_tmp, thresholds, vocab, a, head: str, dirty: bool) -> int:
     """The tally and the position set per (file, reader), on a host with no Chrome.
 
     Same recorder as the `blind.check` path, so the numbers are comparable by construction; that is what the
@@ -298,7 +300,7 @@ def readers_only(files, owner_tmp, thresholds, vocab, a) -> int:
         print(f"  {n:3}/{len(rows)} {group:12} {label:14} judged={stats['judged']:5} "
               f"unm={stats['unmatched']:4} " + " ".join(f"{c}={tally[c]}" for c in CAUSES if tally[c]),
               flush=True)
-    payload = payload_of(groups)
+    payload = payload_of(groups, head, dirty)
     if a.out:
         with open(a.out, "w", encoding="utf-8") as handle:
             handle.write(json.dumps(payload, ensure_ascii=False, indent=2) + "\n")
@@ -335,6 +337,8 @@ def main() -> int:
     ap.add_argument("--positions", default=None,
                     help="write every reader's positions (page + words) here, for a before/after diff by key")
     a = ap.parse_args()
+    # The tree this run STARTED on (PR-12): read before the first file, not after the last one.
+    head, dirty = pipeline_commit()
 
     thresholds = json.load(open(os.path.join(REPO, "arabic_pdf_check", "thresholds.json"), encoding="utf-8"))
     vocab = lexical.lexicon()
@@ -348,7 +352,7 @@ def main() -> int:
     print(f"{len(files)} declared file(s) + {len(owner_tmp)} owner-tmp file(s)", flush=True)
 
     if a.readers_only:
-        return readers_only(files, owner_tmp, thresholds, vocab, a)
+        return readers_only(files, owner_tmp, thresholds, vocab, a, head, dirty)
 
     groups: dict[str, dict] = {}
     detail: list[dict] = []
@@ -371,7 +375,7 @@ def main() -> int:
         print(f"  tmp {i:3}/{len(owner_tmp)} tmp-{i:02d} judged={stats['judged']:5} unm={stats['unmatched']:4} "
               + " ".join(f"{c}={tally[c]}" for c in CAUSES if tally[c]), flush=True)
 
-    payload = payload_of(groups)
+    payload = payload_of(groups, head, dirty)
     if a.out:
         with open(a.out, "w", encoding="utf-8") as handle:
             handle.write(json.dumps(payload, ensure_ascii=False, indent=2) + "\n")

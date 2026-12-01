@@ -214,23 +214,41 @@ env -u PYTHONPATH .venv/bin/python scripts/segment_order_measure.py --dir "$ZD" 
 env -u PYTHONPATH .venv/bin/python scripts/segment_order_measure.py --dir /tmp/clean-docs --set clean-documents --out "$OUT"
 env -u PYTHONPATH .venv/bin/python scripts/segment_order_measure.py --dir /tmp/cases-a --set clean-corpus-cases --out "$OUT"
 
-# ٧) قائمة checker-linux في نسخة نظيفة (Debian، بلا PDF مبني)
-git clone --quiet --branch feat/ltr-island "$PWD" /tmp/pr11-clone
-docker run --rm -v /tmp/pr11-clone:/repo -w /repo python:3.12-slim bash -c '
+# ٧) قائمة checker-linux على رأس مثبّت بالـsha — لا باسم فرع متحرّك (PR-12) — وبصورة مثبّتة بالـdigest.
+#    القائمة تُقرأ من الـworkflow نفسه بـ`ci_test_list.py`؛ النسخة اليدوية السابقة كانت قد انحرفت
+#    (`--self-test` كان في الـworkflow وغائبًا عن النسخة).
+SHA=<الرأس المطبوع داخل السجل>
+git clone --quiet "$PWD" /tmp/pr12-clone && git -C /tmp/pr12-clone checkout --quiet "$SHA"
+docker run --rm --init -v /tmp/pr12-clone:/repo -w /repo \
+  python@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016 bash -c '
+  set -euo pipefail
   export DEBIAN_FRONTEND=noninteractive
   apt-get update -qq && apt-get install -y -qq --no-install-recommends poppler-utils git
   python -m pip install --quiet -r requirements.txt
   python -m conformance.adapters.fetch_fonts
   python -m arabic_pdf_check controls --refresh
-  python conformance/tests/test_hashing.py && python conformance/tests/test_lexical.py && \
-  python conformance/tests/test_lexical_clitics.py && python conformance/tests/test_lcs.py && \
-  python conformance/tests/test_parse_tu.py && python conformance/tests/test_pdfium_close.py && \
-  python conformance/tests/test_reader_isolation.py && python conformance/tests/test_poppler_dash.py && \
-  python arabic_pdf_check/tests/test_pages.py && python arabic_pdf_check/tests/test_controls.py && \
-  python arabic_pdf_check/tests/test_lam_alef_signal.py && python arabic_pdf_check/tests/test_segment_order.py && \
-  python arabic_pdf_check/tests/test_packaging.py && python scripts/test_build_wiki_lexicon.py && \
-  python scripts/test_pr10_diagnosis.py && python scripts/test_lexicon_compare.py && \
-  python scripts/test_calibration.py && python scripts/test_measure_guards.py && \
-  python scripts/test_lam_alef_separation.py && python scripts/test_no_owner_names.py && \
-  python scripts/test_zatca_forensics.py && python scripts/test_ci_wiring.py'
+  echo "HEAD $(git rev-parse HEAD)"
+  echo "DIRTY $(git status --porcelain | wc -l)"
+  python -V; pdftotext -v 2>&1 | head -1
+  python3 scripts/ci_test_list.py --run'
 ```
+
+**`--init` ليس تزيينًا (مقاس في PR-12):** بلا مُعالِج للمتقاعدين (PID 1 = `bash`) يبقى الحفيد الذي قتلته
+`test_reader_isolation` ميتًا-معلّقًا فينجح `os.kill(pid, 0)` ويُبلَّغ الفحص **فشلًا كاذبًا**؛ وبـ`--init`
+(‏`/sbin/docker-init`) نجح **٣/٣**، وبلا `--init` فشل **١/١**.
+
+## المدخلان المؤرشفان (`inputs/`)
+
+المقارنة تُعاد من ملفَّين مودوعين لا من `/tmp`، وبصمتهما معلنة:
+
+| الملف | الحجم | SHA-256 |
+|---|---|---|
+| `main-161dcb7.json` | ٢٤٦٠٦٩ بايت | `2dd97a77f0465c23491c53fc80c5d4258ff7b7bfb895c031ca64fb4faa34bca2` |
+| `branch-82c78e2.json` | ٢٧٤١٣٠ بايت | `48c3ba9f6ec0b4e2ee933718887e3af7ee209ba8690790893634cb8e875584b1` |
+
+```bash
+(cd docs/checker-v0/measurements/pr11/inputs && shasum -a 256 -c SHA256SUMS)
+```
+
+المدخلان سابقان لراية `dirty` (PR-12)، فلا تدّعي شجرة نظيفة: الغياب مُعلن، والاختبار
+`scripts/test_evidence_provenance.py` يطبعه بدل أن يملأه بقيمة لم تُقس.

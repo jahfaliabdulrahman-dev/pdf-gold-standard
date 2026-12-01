@@ -16,15 +16,18 @@ any measurement. One case per branch of the declared rule (SPEC §`segment-order
 The real population is deposited in `docs/checker-v0/measurements/segment-order.json` and the conditions are
 re-read from it at the end — no number is typed here.
 """
+import ast
 import json
 import os
 import sys
 
 REPO = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
 sys.path.insert(0, REPO)
+sys.path.insert(0, os.path.join(REPO, "scripts"))
 
 from conformance.checks import lexical, segment_order                          # noqa: E402
 from conformance.readers import GEOMETRY_READER                                 # noqa: E402
+from vote_surface import vote_surface                                           # noqa: E402
 import arabic_pdf_check.blind as blind                                          # noqa: E402
 
 A, B, C = "كتاب", "مدرسة", "قلم"
@@ -125,7 +128,80 @@ def reference(*pages: dict) -> list[dict]:
     return segment_order.reference_pages(list(pages))
 
 
+def _island_literals(path: str) -> list[str]:
+    """String constants that spell the island wire value, docstrings excluded (prose may describe, code may not)."""
+    tree = ast.parse(open(path, encoding="utf-8").read())
+    docstrings = {id(node.body[0].value) for node in ast.walk(tree)
+                  if isinstance(node, (ast.Module, ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef))
+                  and node.body and isinstance(node.body[0], ast.Expr)
+                  and isinstance(node.body[0].value, ast.Constant)
+                  and isinstance(node.body[0].value.value, str)}
+    return [node.value for node in ast.walk(tree)
+            if isinstance(node, ast.Constant) and isinstance(node.value, str)
+            and id(node) not in docstrings and "line-across-ltr" in node.value]
+
+
+def _vote_surface() -> set[str]:
+    """The shared predicate (`scripts/vote_surface.py`): the producers under `scripts/` that reach the retired rule."""
+    return {os.path.basename(path) for path in vote_surface(REPO, ("scripts",))}
+
+
 def main() -> int:
+    # 0. the SCOPES are a WIRE CONTRACT with one definition (PR-12). The values are pinned here on purpose: a
+    # test that imported them without pinning would pass while the emitted string changed under every consumer
+    # that had a copy. The literal appears in exactly two places now — this assertion and `$defs.scope` — and
+    # `test_schema.py` binds the second to this one.
+    check("scope: the wire values are the contract",
+          (segment_order.SCOPE_RUN, segment_order.SCOPE_ISLAND) == ("run", "line-across-ltr")
+          and segment_order.SCOPES == (segment_order.SCOPE_RUN, segment_order.SCOPE_ISLAND),
+          str(segment_order.SCOPES))
+
+    # 0b. THE RETIRED VOTE HAS A DECLARED SURFACE (PR-12). `segment_order` ships "no majority anywhere". The
+    # property this check enforces is the honest one: EVERY producer that reaches the retired rule is declared
+    # here, with the reason it is allowed to — not "only a voter may reach it" (three of the eight reach it for
+    # plumbing, and the reasons say so). The surface comes from `scripts/vote_surface.py`, ONE predicate shared
+    # with `pr8_verify`'s package-side check; the first version of this test matched text, so `pr9_house_drops` —
+    # which reaches the vote through `pr8_measure.measure` and never spells either name — was invisible while
+    # the check printed PASS next to a sentence claiming the surface was enumerated. Tests inherit their
+    # subject's surface and are not counted. A producer outside the declared set fails; a declared one that no
+    # longer reaches it fails too (a stale excuse is how a surface shrinks).
+    ALLOWED_VOTE = {
+        "pr8_measure.py": "the `before` column of the PR-8 measurement: the retired rule IS the subject",
+        "pr8_manual_check.py": "the PR-8 manual page check compares the vote with the geometry",
+        "pr8_verify.py": "the negative control: the retired rule must FAIL the same test",
+        "pr9_silence.py": "numerator of the silence coverage (`majority_judged`)",
+        "pr10_diagnose.py": "the PR-10 diagnosis reads the retired key against the shipped rule",
+        "pr9_manual_check.py": "the page-check plumbing reads through `pr8_measure`",
+        "pr9_house_drops.py": "the House drop count calls `pr8_measure.measure` — reached by CALL, not by name",
+        "pr11_manual_check.py": "imports `pr9_manual_check` for the crop and reading plumbing; reads no vote",
+    }
+    reach = _vote_surface()
+    check("vote surface: the modules that reach the retired rule are the declared ones",
+          reach == set(ALLOWED_VOTE), f"unexpected: {sorted(reach - set(ALLOWED_VOTE))}, "
+                                      f"stale: {sorted(set(ALLOWED_VOTE) - reach)}")
+    check("vote surface: pr11_measure does not reach the vote, directly or through pr8_measure",
+          "pr11_measure.py" not in reach, str(sorted(reach)))
+
+    # 0c. THE WIRE VALUE HAS ONE SPELLING IN THE PRODUCERS (PR-12). `line-across-ltr` is unique enough to scan
+    # for; `"run"` is an ordinary word, so its guarantee is the import closure above (both producers that spelled
+    # the pair — `pr11_cross_host` and `segment_order_measure` — were rewritten to import `SCOPE_*`). The scan
+    # reads string CONSTANTS through `ast` and skips docstrings: the value may be DESCRIBED in prose, never typed.
+    offenders = {name: hits for name in sorted(os.listdir(os.path.join(REPO, "scripts")))
+                 if name.endswith(".py") and not name.startswith("test_")
+                 for hits in [_island_literals(os.path.join(REPO, "scripts", name))] if hits}
+    check("scope: no producer spells the island wire value itself", not offenders, str(offenders))
+    # …and the scan itself is exercised here, on files written for it: a constant is a hit, a docstring is not.
+    # Without this the check above could pass because `_island_literals` returned nothing for every file.
+    import tempfile
+    with tempfile.TemporaryDirectory(prefix="island-literal-") as box:
+        typed = os.path.join(box, "typed.py")
+        prose = os.path.join(box, "prose.py")
+        open(typed, "w", encoding="utf-8").write('SCOPES = ("run", "line-across-ltr")\n')
+        open(prose, "w", encoding="utf-8").write('"""A docstring may name line-across-ltr."""\nX = 1\n')
+        check("scope: the literal scan bites on a constant and ignores a docstring",
+              _island_literals(typed) == ["line-across-ltr"] and _island_literals(prose) == [],
+              f"typed={_island_literals(typed)} prose={_island_literals(prose)}")
+
     # 1. the reference reads the page right to left
     ref = reference(page(line(A, B)))
     check("reference: one segment of two words", len(ref[0]["segments"]) == 1, str(ref[0]["segments"]))

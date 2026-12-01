@@ -46,6 +46,17 @@ for module in (certificate, runner, blind):
     check(f"{module.__name__}:no-whole-file-hash", "fh.read()).hexdigest()" not in source.replace(" ", ""),
           "a local whole-file hash is still present")
 
+# THE HELPER, NOT JUST THE FORM (PR-12). The check above catches `fh.read()).hexdigest()` — the whole-file
+# spelling — so two CHUNKED local copies that appeared in one PR sailed past it. These files are read, not
+# imported (one of them pulls a PDF reader at import time): they must go through the one function instead of
+# carrying a digest of their own.
+for rel in ("scripts/pr11_manual_check.py", "scripts/test_evidence_provenance.py"):
+    code = open(os.path.join(REPO, rel), encoding="utf-8").read().replace(" ", "")
+    check(f"{os.path.basename(rel)}:imports-the-one-digest",
+          "fromconformance.hashingimportsha256_file" in code
+          and "def_sha256(" not in code and "defsha256(" not in code,
+          "a local digest helper is present, or the canonical one is not imported")
+
 print()
 if fails:
     print(f"HASHING FAILED — {fails}")

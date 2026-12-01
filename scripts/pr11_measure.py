@@ -25,10 +25,11 @@ REPO = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), 
 sys.path.insert(0, REPO)
 sys.path.insert(0, os.path.join(REPO, "scripts"))
 
+from conformance.certificate import pipeline_commit                              # noqa: E402
 from conformance.checks import lexical, segment_order                            # noqa: E402
 from conformance.hashing import sha256_file                                      # noqa: E402
 from pr7_measure import population                                               # noqa: E402
-from pr8_measure import measure                                                  # noqa: E402
+from reading import read_once                                                     # noqa: E402
 from pr11_common import digest as _digest                                           # noqa: E402
 
 
@@ -37,19 +38,25 @@ def _now() -> str:
 
 
 def _scope(position) -> str:
-    return position.get("scope") or "run"          # a `main` position has no scope; it is a run
+    return position.get("scope") or segment_order.SCOPE_RUN   # a `main` position has no scope; it is a run
 
 
 def summarise(path: str, thresholds: dict, vocab: frozenset[str]) -> tuple[dict, list[dict]]:
-    got = measure(path, thresholds, vocab, keep=True)
-    texts, pages, boxes = got["_texts"], got["_pages"], got["_boxes"]
+    """One file: ONE reading (`reading.read_once`) and the geometric verdicts — no vote anywhere.
+
+    The reading is the shared one since PR-12; before that this function called `pr8_measure.measure`, which ran
+    the retired majority on every file of the population to build a column PR-11 does not publish. The published
+    shape is unchanged: the same levels, the same reference tag, the same counters.
+    """
+    read = read_once(path, thresholds)
+    texts, pages, boxes = read["texts"], read["pages"], read["boxes"]
     reference = segment_order.reference_pages(boxes) if boxes else None
     found, stats = segment_order.evaluate(texts, vocab, reference, pages)
     risky_keys = sum(1 for page in (reference or [])
                      if int(page.get("page_la") or 0) > int(page.get("page_ar") or 0)
                      for _key in (page.get("islands") or []))
     risky_positions = sum(1 for p in (pos for reader in found.values() for pos in reader)
-                          if _scope(p) == "line-across-ltr" and reference
+                          if _scope(p) == segment_order.SCOPE_ISLAND and reference
                           and 0 < p["page"] <= len(reference)
                           and int(reference[p["page"] - 1].get("page_la") or 0)
                           > int(reference[p["page"] - 1].get("page_ar") or 0))
@@ -59,8 +66,8 @@ def summarise(path: str, thresholds: dict, vocab: frozenset[str]) -> tuple[dict,
     positions_out = []
     for name in texts:
         positions = found.get(name) or []
-        run = [p for p in positions if _scope(p) == "run"]
-        island = [p for p in positions if _scope(p) == "line-across-ltr"]
+        run = [p for p in positions if _scope(p) == segment_order.SCOPE_RUN]
+        island = [p for p in positions if _scope(p) == segment_order.SCOPE_ISLAND]
         readers[name] = {
             "run": len(run), "island": len(island), "total": len(positions),
             "run_digests": sorted(_digest(p["page"], p["words"]) for p in run),
@@ -73,8 +80,8 @@ def summarise(path: str, thresholds: dict, vocab: frozenset[str]) -> tuple[dict,
                                   "words": p["words"], "reversed_of": p["reversed_of"],
                                   "reader_line": p.get("reader_line")})
     return {
-        "file_level": got["file_level"], "overall_level": got["overall_level"],
-        "reference": got["reference"], "readers": readers,
+        "file_level": read["file_level"], "overall_level": read["overall_level"],
+        "reference": "geometry" if reference is not None else "no glyph positions", "readers": readers,
         "run": {k: stats.get(k, 0) for k in ("judged", "unmatched", "correct")},
         "island": {**{k: stats.get(k, 0) for k in (
             "island_keys", "island_ltr", "island_short", "island_letter",
@@ -98,6 +105,10 @@ def main() -> int:
     ap.add_argument("--positions-out", default=None,
                     help="optional scratch file with the positions and their words, for the manual page check")
     a = ap.parse_args()
+    # THE TREE THIS RUN STARTED ON (PR-12). Read BEFORE the first file: a run of 161 files takes minutes, and
+    # reading the state at the END lets an edit during the run stamp a clean start as dirty — or, worse, a dirty
+    # start as clean. The process runs the code it imported, so the start is what the artifact must name.
+    head, dirty = pipeline_commit()
 
     thresholds = json.load(open(os.path.join(REPO, "arabic_pdf_check", "thresholds.json"), encoding="utf-8"))
     vocab = lexical.lexicon()
@@ -142,9 +153,10 @@ def main() -> int:
 
     payload = {
         "generated_at": _now(),
-        "head": os.popen(f"git -C {REPO} rev-parse HEAD").read().strip(),
+        "head": head, "dirty": dirty,
         "command": shlex.join(["python3", os.path.relpath(os.path.abspath(__file__), REPO)] + sys.argv[1:]),
-        "scope": "run" if not hasattr(segment_order, "line_keys") else "run+line-across-ltr",
+        "scope": segment_order.SCOPE_RUN if not hasattr(segment_order, "line_keys")
+        else f"{segment_order.SCOPE_RUN}+{segment_order.SCOPE_ISLAND}",
         "note": "labels, counts and per-position digests only; no text, no file names. run = the shipped run "
                 "key; island = the PR-11 line key across a Latin island.",
         "constants": {"WORD_GAP": segment_order.WORD_GAP, "COLUMN_GAP": segment_order.COLUMN_GAP,

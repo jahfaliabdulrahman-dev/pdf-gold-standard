@@ -32,6 +32,7 @@ REPO = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), 
 sys.path.insert(0, REPO)
 sys.path.insert(0, os.path.join(REPO, "scripts"))
 
+from conformance.certificate import pipeline_commit                                  # noqa: E402
 from conformance.checks import lexical, segment_order                               # noqa: E402
 from conformance.corpus import cases as corpus_cases                                 # noqa: E402
 from conformance.hashing import sha256_file                                          # noqa: E402
@@ -92,14 +93,16 @@ def measure(path: str) -> dict:
     out = {}
     for name in JURY:
         positions = found.get(name) or []
-        run = [p for p in positions if (p.get("scope") or "run") == "run"]
-        island = [p for p in positions if p.get("scope") == "line-across-ltr"]
+        run = [p for p in positions if (p.get("scope") or segment_order.SCOPE_RUN) == segment_order.SCOPE_RUN]
+        island = [p for p in positions if p.get("scope") == segment_order.SCOPE_ISLAND]
         out[name] = {"run": sorted(_digest(p["page"], p["words"]) for p in run),
                      "island": sorted(_digest(p["page"], p["words"]) for p in island)}
     return out
 
 
 def run(out_path: str, a) -> int:
+    # The tree this run STARTED on (PR-12): read before the first file, not after the last one.
+    head, dirty = pipeline_commit()
     groups = set(GROUPS) | ({"owner", "calibration"} if a.include_owner else set())
     files = [(g, label, path) for g, label, path in _population(a) if g in groups]
     if a.only:
@@ -117,7 +120,7 @@ def run(out_path: str, a) -> int:
             label = f"zatca-{zatca_no:02d}"
         rows.append({"group": group, "label": label, "sha256": sha256_file(path), "readers": measure(path)})
         print(f"  {i:3}/{len(files)} {group:12} {label:22} ok", flush=True)
-    payload = {"generated_at": _now(), "head": os.popen(f"git -C {REPO} rev-parse HEAD").read().strip(),
+    payload = {"generated_at": _now(), "head": head, "dirty": dirty,
                "command": shlex.join(["python3", os.path.relpath(os.path.abspath(__file__), REPO)] + sys.argv[1:]),
                "label": a.label,
                "platform": {"system": platform.system(), "release": platform.release(),
