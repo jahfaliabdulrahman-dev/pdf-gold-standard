@@ -17,6 +17,7 @@ Usage:
 """
 import argparse
 import glob
+import hashlib
 import json
 import os
 import shlex
@@ -37,7 +38,6 @@ GROUPS = ("zatca", "clean", "owner-tmp")
 
 
 def _digest(page, words) -> str:
-    import hashlib
     return hashlib.sha256(f"{page}\x1f{' '.join(words)}".encode()).hexdigest()[:16]
 
 
