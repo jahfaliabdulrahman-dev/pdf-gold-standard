@@ -255,7 +255,12 @@ jobs:
         run: |
           # A clean set from a DIFFERENT producer: an alarm here is a calibration failure, not a file failure.
           SOFFICE="/Applications/LibreOffice.app/Contents/MacOS/soffice"
-          if [ ! -x "$SOFFICE" ]; then brew install --cask libreoffice; fi
+          if [ ! -x "$SOFFICE" ]; then
+            # The cask's checksum is pinned upstream and drifts when LibreOffice replaces its DMG;
+            # refresh the cask definition first so the download and the manifest agree.
+            brew update --quiet
+            brew install --cask libreoffice
+          fi
           mkdir -p "$RUNNER_TEMP/foreign-set"
           "$SOFFICE" --headless --convert-to pdf --outdir "$RUNNER_TEMP/foreign-set" \
             docs/checker-v0/foreign/lo-arabic-body.html docs/checker-v0/foreign/lo-arabic-table.html
