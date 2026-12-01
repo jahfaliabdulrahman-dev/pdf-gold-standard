@@ -256,10 +256,19 @@ jobs:
           # A clean set from a DIFFERENT producer: an alarm here is a calibration failure, not a file failure.
           SOFFICE="/Applications/LibreOffice.app/Contents/MacOS/soffice"
           if [ ! -x "$SOFFICE" ]; then
-            # The cask's checksum is pinned upstream and drifts when LibreOffice replaces its DMG;
-            # refresh the cask definition first so the download and the manifest agree.
-            brew update --quiet
-            brew install --cask libreoffice
+            # The cask's manifest and the official sidecar agree (de943203…), but brew's mirror served a
+            # file whose checksum did not match on this runner. Install from the official artifact and
+            # verify against the official sidecar — the same authority, without the mirror.
+            LO_VERSION=26.8.3
+            LO_DMG="LibreOffice_${LO_VERSION}_MacOS_aarch64.dmg"
+            LO_BASE="https://download.documentfoundation.org/libreoffice/stable/${LO_VERSION}/mac/aarch64"
+            curl -fL --retry 3 -o "$RUNNER_TEMP/$LO_DMG" "$LO_BASE/$LO_DMG"
+            curl -fL --retry 3 -o "$RUNNER_TEMP/$LO_DMG.sha256" "$LO_BASE/$LO_DMG.sha256"
+            (cd "$RUNNER_TEMP" && shasum -a 256 -c "$LO_DMG.sha256")
+            hdiutil attach "$RUNNER_TEMP/$LO_DMG" -nobrowse -quiet
+            cp -R "/Volumes/LibreOffice/LibreOffice.app" /Applications/
+            xattr -dr com.apple.quarantine /Applications/LibreOffice.app || true
+            hdiutil detach "/Volumes/LibreOffice" -quiet
           fi
           mkdir -p "$RUNNER_TEMP/foreign-set"
           "$SOFFICE" --headless --convert-to pdf --outdir "$RUNNER_TEMP/foreign-set" \
