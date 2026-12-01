@@ -29,6 +29,8 @@ jobs:
       POPPLER_VERSION: "26.11.0"
     steps:
       - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0        # pr10_diagnose.py compares segment_order.py to the pinned base d512920
 
       - name: One cache root for the run (the checker reads stored controls)
         run: echo "ARABIC_PDF_CHECK_CACHE=$RUNNER_TEMP/arabic-pdf-check" >> "$GITHUB_ENV"
@@ -237,12 +239,17 @@ jobs:
           python3 arabic_pdf_check/tests/test_segment_order.py
           python3 scripts/build_wiki_lexicon.py --verify-source
           python3 scripts/test_build_wiki_lexicon.py
+          python3 scripts/test_pr10_diagnosis.py
           python3 scripts/test_lexicon_compare.py
           python3 scripts/test_calibration.py
           python3 scripts/test_measure_guards.py
           python3 scripts/test_lam_alef_separation.py
           python3 scripts/test_no_owner_names.py --self-test
           python3 scripts/test_zatca_forensics.py
+
+      - name: PR-10 diagnosis gate (this branch only; needs the pinned base and the built PDFs)
+        if: github.head_ref == 'feat/pr10-diagnosis'
+        run: python3 scripts/pr10_diagnose.py > "$RUNNER_TEMP/pr10-diagnosis.json"
 
       - name: Foreign producer set — LibreOffice output, measured by the checker
         run: |
@@ -358,6 +365,7 @@ jobs:
           python3 arabic_pdf_check/tests/test_segment_order.py
           python3 arabic_pdf_check/tests/test_packaging.py
           python3 scripts/test_build_wiki_lexicon.py
+          python3 scripts/test_pr10_diagnosis.py
           python3 scripts/test_lexicon_compare.py
           python3 scripts/test_calibration.py
           python3 scripts/test_measure_guards.py

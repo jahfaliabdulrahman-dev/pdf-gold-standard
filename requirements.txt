@@ -20,3 +20,6 @@ jsonschema==4.26.0
 # list), measured on the fixtures and the corpus before adoption (docs/checker-v0/00-sources.md §3).
 # A second detector written inside the checker would be a second metric that can drift from the measured one.
 arafix==1.2.0
+# Measurement-only (PR-10 UBA cross-check; LGPL-3.0-or-later): the `diagnosis` extra; the shipped checker
+# never imports it.
+python-bidi==0.6.7

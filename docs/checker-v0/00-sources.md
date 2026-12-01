@@ -72,6 +72,17 @@ grep -n "^9.10.2$" iso32000.txt                                          # 25183
 الخوارزمية المرجعية للـbidi؛ الفاحص لا يعيد تنفيذها — **بل يقيس أثرها**: نصٌّ عربي في ترتيب بصري
 يعني أن كاتب الملف نقل ترتيب العرض إلى المخزَّن (خرق §3.2 أعلاه).
 
+> "P2. In each paragraph, find the first character of type L, AL, or R while skipping over any characters
+> between an isolate initiator and its matching PDI or, if it has no matching PDI, the end of the paragraph."
+> "P3. If a character is found in P2 and it is of type AL or R, then set the paragraph embedding level to
+> one; otherwise, set it to zero."
+> "Whenever a higher-level protocol specifies the paragraph level, rules P2 and P3 may be overridden: see HL1."
+> "HL1. Override P3, and set the paragraph embedding level explicitly. … A higher-level protocol may apply rules
+> equivalent to P2 and P3 but default to level 1 (RTL) rather than 0 (LTR) to match overall RTL context."
+
+**التحقق:** `https://www.unicode.org/reports/tr9/` — النص الكامل محفوظ في cache
+`www.unicode.org-ab7de66ee2.md` (P2/P3 سطور 859/880، جملة HL1 س883، ونصّها 1863-1868).
+
 ### 1.5 نطاقات Unicode للأشكال والـPUA `مُثبت`
 
 `U+FB50–U+FDFF` (Arabic Presentation Forms-A)، `U+FE70–U+FEFF` (Presentation Forms-B)،
@@ -95,6 +106,7 @@ grep -n "^9.10.2$" iso32000.txt                                          # 25183
 | المكتبة | الرخصة | ما تقدّمه | القرار |
 |---|---|---|---|
 | **arafix 1.2.0** | **MIT** (نواة بلا تبعيّات) | `diagnose()` + `detect_visual_order()` بثلاثة شواهد، عتبات مصرَّحة `DEFAULT_THRESHOLDS` (visual_order 0.30)، ثقة تفصل القاطع عن الظنّي، معجم مضمَّن 1.7k مدخلًا (MIT) | **يُستورد** لإشارة الانعكاس — لا نكتب كاشفًا ثانيًا |
+| **python-bidi 0.6.7** | **LGPL-3.0-or-later** (الغلاف؛ نواة `unicode-bidi` Rust: MIT/Apache) | `get_display()` = تنفيذ UAX #9؛ يُستعمل في PR-10 لفحص اتجاه الفقرة **قياسًا فقط** | **extra قياس** `diagnosis` في `pyproject.toml` وسطر في `requirements.txt`؛ الفاحص المشحون لا يستورده، و`test_packaging` يستثني الـextras من عقدة الشحن |
 | **arabic-repair 0.1.0** | MPL-2.0 (+ `arabic-rt` MPL-2.0) | `detect()` = نسبة كلمات تحمل أشكال عرض فقط؛ **لا كاشف انعكاس** (`is_shaped` عدّ نطاقي) | **يُرفض** — يضيف تبعية لمقياس يملكه `conformance` بالفعل |
 | **qalam** | GPL-3.0 | استخراج عربي صحيح + حكم لكل صفحة | **لا يُستورد** (GPL-3 يعدي المستودع)؛ يُذكر كسابقة أدبية فقط |
 | **Horn** | أداة PDF/UA | يغطّي Matterhorn كاملًا | سابقة منتج، لا تبعية |
