@@ -322,21 +322,23 @@ Amiri-Regular.ttf                        ab391c4147d054c48976e98322ad0eefe1427aa
 FAIL behaviour:pdfium 5.15.2 — pdfium-rtl-row-order: control failed — conformance.adapters.chrome.BuildError: CHROME_PATH is not set: point it at Chrome for Testing 157.0.8103.78
 PASS limit:mupdf 2.1 — stored
 PASS limit:poppler 25.03.0 — stored
-controls: 2 stored, 1 refused · cache /root/.cache/arabic-pdf-check/controls
-HEAD 8eb4b55ad4092ce8a9866b34543124fea85fa5ce
+controls: 2 stored, 1 refused · cache /tmp/apc-cache/controls
+HEAD 753f7084a16d630db5942e03decdc26af354827b
 DIRTY 0
 IMAGE python@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
-INIT docker --init (a reaper as PID 1: without it test_reader_isolation reports a false failure)
+INIT docker --init (a reaper as PID 1; without it test_reader_isolation reports a false failure)
 Python 3.12.16
 pdftotext version 25.03.0
-[1/24] python3 conformance/tests/test_hashing.py
+[1/25] python3 conformance/tests/test_hashing.py
 PASS chunked-digest
 PASS conformance.certificate:no-whole-file-hash
 PASS conformance.runner:no-whole-file-hash
 PASS arabic_pdf_check.blind:no-whole-file-hash
+PASS pr11_manual_check.py:imports-the-one-digest
+PASS test_evidence_provenance.py:imports-the-one-digest
 
 HASHING PASSED — one chunked digest, no whole-file copy
-[2/24] python3 conformance/tests/test_lexical.py
+[2/25] python3 conformance/tests/test_lexical.py
 PASS vocalised:count
 PASS vocalised:whole-tokens
 PASS kashida:count
@@ -356,7 +358,7 @@ PASS shipped-is-default
 PASS baseline-not-default
 
 LEXICAL PASSED — no token is cut before the one normalization
-[3/24] python3 conformance/tests/test_lexical_clitics.py
+[3/25] python3 conformance/tests/test_lexical_clitics.py
 PASS shipped-default-route
 PASS shipped-default-constant
 PASS shipped-validity-ignores-clitics
@@ -398,7 +400,7 @@ PASS validity:empty-has-the-same-keys
 PASS validity:empty-is-zero
 
 LEXICAL CLITICS PASSED — the declared rule, its literal prefix list, and its attempt order
-[4/24] python3 conformance/tests/test_lcs.py
+[4/25] python3 conformance/tests/test_lcs.py
 PASS edge:[]:[]
 PASS edge:[]:['a']
 PASS edge:['a']:[]
@@ -410,12 +412,12 @@ PASS random-1000
   n=4000: 0.002s
 PASS n=4000:exact
 PASS n=4000:time
-  n=30000: 0.065s
+  n=30000: 0.062s
 PASS n=30000:exact
 PASS n=30000:time
 
 LCS PASSED — exact against the row DP, bit-parallel in time
-[5/24] python3 conformance/tests/test_parse_tu.py
+[5/25] python3 conformance/tests/test_parse_tu.py
 PASS single-line-array:no-exception
 PASS single-line-array:complete
 PASS single-line-array:not-unparsable
@@ -454,24 +456,24 @@ PASS bad-destination:strict-raises
 SKIP real — none of the four built PDFs is present here (the macOS job builds them)
 
 PARSE TU PASSED — 5 audit cases, the bomb, the edges and 0 real CMap(s)
-[6/24] python3 conformance/tests/test_pdfium_close.py
+[6/25] python3 conformance/tests/test_pdfium_close.py
 PASS three-pages-read
 PASS text-pages-closed
 PASS pages-closed
 PASS document-closed
 
 PDFIUM CLOSE PASSED — one text page and one page per page, closed in a finally
-[7/24] python3 conformance/tests/test_reader_isolation.py
+[7/25] python3 conformance/tests/test_reader_isolation.py
 PASS timeout-raises
 PASS timeout-kills-grandchild
 PASS missing-reader-refused
 
 READER ISOLATION PASSED — a timeout kills the group, a missing reader is a named refusal
-[8/24] python3 conformance/tests/test_poppler_dash.py
+[8/25] python3 conformance/tests/test_poppler_dash.py
 PASS dash-name:read
 
 POPPLER DASH PASSED — /usr/bin/pdftotext reads a path that starts with a dash
-[9/24] python3 arabic_pdf_check/tests/test_pages.py
+[9/25] python3 arabic_pdf_check/tests/test_pages.py
 PASS readers-available
 PASS pdfium:pages-present-or-unsupported
 PASS pdfium:same-reading
@@ -483,7 +485,7 @@ PASS pdfminer:pages-present-or-unsupported
 PASS pdfminer:same-reading
 
 PAGES PASSED — every reader's page view is its own reading
-[10/24] python3 arabic_pdf_check/tests/test_controls.py
+[10/25] python3 arabic_pdf_check/tests/test_controls.py
 PASS refresh:runs
 PASS refresh:stored-one
 PASS cached:serves
@@ -494,7 +496,7 @@ PASS cached:refusal
 PASS registry:one-line
 
 CONTROLS CACHE PASSED — refresh stores, cached serves, a raising control is a one-line refusal
-[11/24] python3 arabic_pdf_check/tests/test_lam_alef_signal.py
+[11/25] python3 arabic_pdf_check/tests/test_lam_alef_signal.py
 PASS clean: a single quoted example is below the density
 PASS clean + pdf.js: 1.77 per 1000 is below the density
 PASS broken: 3 of 5 readers at 43 per 1000 is a majority
@@ -505,10 +507,11 @@ PASS boundary: exactly the density counts as at-or-above
 PASS boundary: exactly min_runs is judged, and one voter withholds a verdict
 
 LAM-ALEF RULE PASSED — 8 check(s); a density, a majority, and a floor that makes 1/n not a rate
-[12/24] python3 arabic_pdf_check/tests/test_segment_order.py
+[12/25] python3 arabic_pdf_check/tests/test_segment_order.py
 PASS scope: the wire values are the contract
 PASS vote surface: the modules that reach the retired rule are the declared ones
 PASS vote surface: pr11_measure does not reach the vote, directly or through pr8_measure
+PASS scope: no producer spells the island wire value itself
 PASS reference: one segment of two words
 PASS reference: the rightmost word is first (logical order)
 PASS boundary: a tanween tail past WORD_GAP joins its word (one word, not a fragment)
@@ -583,8 +586,8 @@ PASS artifact: pdfium carries the ZATCA reversal and no other reader does
 PASS artifact: the clean maximum is below the shipped value
 PASS separation: eleven SDK files still name pdfium, and no other reader is named
 
-SEGMENT-ORDER RULE PASSED — 76 check(s); the page judges, the jury does not
-[13/24] python3 arabic_pdf_check/tests/test_packaging.py
+SEGMENT-ORDER RULE PASSED — 77 check(s); the page judges, the jury does not
+[13/25] python3 arabic_pdf_check/tests/test_packaging.py
 PASS requirements-are-dependencies-plus-extras
 PASS extras-are-disjoint-from-dependencies
 PASS license-expression
@@ -608,7 +611,7 @@ PASS wheel-no-agpl-hard-requirement
 PASS wheel-extra-declares-mupdf
 
 PACKAGING PASSED — one dependency set, no AGPL in the shipped closure, both licences inside the wheel
-[14/24] python3 scripts/test_build_wiki_lexicon.py
+[14/25] python3 scripts/test_build_wiki_lexicon.py
 PASS committed-output-verifies
 PASS committed-output-count
 PASS word-only
@@ -620,7 +623,7 @@ PASS digest-binds-content
 PASS wrong-source-refused
 
 WIKI LEXICON BUILD PASSED — the committed list is the pinned source, and the build refuses bad input
-[15/24] python3 scripts/test_pr10_diagnosis.py
+[15/25] python3 scripts/test_pr10_diagnosis.py
 PASS  rule: fully reversed merged line ⇒ a position
 PASS  rule: merged line in the correct order ⇒ no position
 PASS  rule: each segment reversed alone, segment order NOT reversed ⇒ not judged
@@ -646,7 +649,7 @@ PASS  invariant: segment_order_min is 2
 PASS  the suite ran all 23 cases
 
 PR-10 DIAGNOSIS TESTS PASSED — 23 check(s), 0 failure(s)
-[16/24] python3 scripts/test_manual_verdict.py
+[16/25] python3 scripts/test_manual_verdict.py
 PASS manual-check: the artifact has exactly the producer's keys
 PASS manual-check: every check has exactly the producer's fields
 PASS manual-check: the verdict is DERIVED, byte for byte
@@ -654,13 +657,15 @@ PASS manual-check: method is the producer's constant
 PASS manual-check: nothing is pending
 PASS manual-check: every crop has its own 64-hex digest
 PASS manual-check: the head is a full commit id
+PASS manual-check: the producer ran on a clean tree
 PASS manual-check: the head resolves in this repository
 PASS verdict_of: flipping one judgement moves matched and mismatched
 PASS verdict_of: a doctored verdict does not survive the comparison
 
 MANUAL VERDICT PASSED — 6 check(s), derived from the recorded judgements
-[17/24] python3 scripts/test_evidence_provenance.py
+[17/25] python3 scripts/test_evidence_provenance.py
 PASS compare: the producer names its own head and dirty flag
+PASS compare: the producer ran on a clean tree
 PASS compare: the producer records the command that made it
 PASS inputs: both archived inputs are listed
 PASS inputs: branch-82c78e2.json is the file that was hashed
@@ -671,10 +676,16 @@ PASS inputs: main-161dcb7.json records the command that made it
 PASS compare: branch.head is the head of branch-82c78e2.json
 inputs: branch-82c78e2.json records no `dirty` — declared: it predates the flag, and no tree state is claimed for it
 PASS inputs: branch-82c78e2.json records the command that made it
+PASS neutrality: the re-measurement artifact is present
+PASS neutrality: it names its own head and ran on a clean tree
+PASS neutrality: it records the command that made it
+PASS neutrality: the population is the archived one, file for file
+PASS neutrality: every difference counter is zero
+PASS neutrality: it compared the archived input it names, by digest
 PASS provenance: every recorded head resolves in this repository
 
 EVIDENCE PROVENANCE PASSED — producer and inputs are named, hashed and linked
-[18/24] python3 scripts/test_lexicon_compare.py
+[18/25] python3 scripts/test_lexicon_compare.py
 PASS clean-min-by-reader
 PASS clean-median-by-reader
 PASS clean-file-min
@@ -691,7 +702,7 @@ PASS wiki-separation
 PASS wiki-separation-lexical-only
 
 LEXICON COMPARE PASSED — the separation uses judged readings, not missing ones
-[19/24] python3 scripts/test_calibration.py
+[19/25] python3 scripts/test_calibration.py
 PASS schema-version
 PASS taxonomy
 PASS three-files
@@ -845,7 +856,7 @@ PASS key-ok:.defect_types.lexical-validity.level
 PASS key-ok:.defect_types.lexical-validity.citation
 
 CALIBRATION PASSED — 3 named files, 3 defect types, no text
-[20/24] python3 scripts/test_measure_guards.py
+[20/25] python3 scripts/test_measure_guards.py
 PASS tolerance: -0.03 on lexical passes at its own 0.03
 PASS tolerance: -0.031 on lexical fails at 0.03
 PASS tolerance: presentation_forms +0.06 and gap +0.06 fail WITHOUT their own tolerance
@@ -874,7 +885,7 @@ PASS anchors: calibration-55 is excluded, with a reason
 PASS anchors: a stale hash is REFUSED by name
 
 MEASURE GUARDS PASSED — 26 check(s); the tolerance is per key and a missing document is a refusal
-[21/24] python3 scripts/test_lam_alef_separation.py
+[21/25] python3 scripts/test_lam_alef_separation.py
 PASS artifact: the calibration row exists
 PASS artifact: the four clean documents exist
 PASS cross-artifact: calibration.json and the separation artifact name one file
@@ -885,11 +896,11 @@ PASS separation: the broken minimum is above the value
 PASS floor: every measured reading is inside the judged range
 
 LAM-ALEF SEPARATION PASSED — 8 check(s); value 8.7 = sqrt(1.77 x 43.03)
-[22/24] python3 scripts/test_no_owner_names.py --self-test
+[22/25] python3 scripts/test_no_owner_names.py --self-test
 PASS self-test — 6 controls and 1 hash-run probe: three unlisted names bite (including a spaced name and one sharing an exempt surname), three exempt/ASCII forms are spared, and a hashed term is found without a `.pdf` extension
-  535 tracked path(s) and their text scanned · 0 leak(s) · 0 named path(s)
+  541 tracked path(s) and their text scanned · 0 leak(s) · 0 named path(s)
 OWNER-NAME GUARD PASSED — every non-ASCII PDF name in the tree is a declared exemption
-[23/24] python3 scripts/test_zatca_forensics.py
+[23/25] python3 scripts/test_zatca_forensics.py
 PASS schema
 PASS head-recorded
 PASS dirty-recorded
@@ -926,8 +937,18 @@ PASS doc-has-no-55-segment-claim
 PASS doc-cites-52
 
 ZATCA FORENSICS PASSED — 34 check(s); 2 runs, one digest, head c62c92930035f2247f4b448e6b26e95bdc3809c7, dirty False
-[24/24] python3 scripts/test_ci_wiring.py
-  59 test file(s) · 59 wired · 0 exempt
+[24/25] python3 scripts/test_ci_test_list.py
+PASS build: the extractor returns every test command the job names
+PASS build: every command is a line of that job
+PASS checker-linux: the extractor returns every test command the job names
+PASS checker-linux: every command is a line of that job
+PASS fixture: both spellings and the flag survive; a non-test script is excluded
+PASS fixture: an env-prefixed command keeps its prefix
+PASS fixture: an unknown job is an error, not an empty list
+
+CI TEST LIST PASSED — one source, and no form of a test command is dropped
+[25/25] python3 scripts/test_ci_wiring.py
+  60 test file(s) · 60 wired · 0 exempt
 CI-WIRING GUARD PASSED — every test file is named by the workflow or excused with a reason
-ALL_OK — 24 command(s) from job 'checker-linux'
+ALL_OK — 25 command(s) from job 'checker-linux'
 EXIT=0
