@@ -682,6 +682,34 @@ def _same_multiset(a: tuple[str, ...], b: tuple[str, ...]) -> bool:
     return len(a) == len(b) and sorted(a) == sorted(b)
 
 
+def _candidates(keys_by_page: list[list[dict]], page_no: int | None) -> list[tuple[int, int, dict]]:
+    """The page's keys when the reader has a page view, else every page's keys (with the page number)."""
+    if page_no is not None:
+        return [(page_no, i, key) for i, key in enumerate(keys_by_page[page_no - 1])]
+    return [(no, i, key) for no, page in enumerate(keys_by_page, 1) for i, key in enumerate(page)]
+
+
+def _resolve(candidates: list[tuple[int, int, dict]], words: tuple[str, ...],
+             allow_block: bool) -> tuple[str, list[tuple[int, int, dict]]] | None:
+    """One answer for one reader key, or None when no candidate/disagreement — never a guess.
+
+    Exact-multiset matches win; with `allow_block` (the run pass only) a shorter/longer sequence may align as
+    a contiguous block. The island key passes `allow_block=False`: exact multiset, then exact reverse, and a
+    partial order is `other`. Candidates whose answers disagree are not evidence.
+    """
+    exact = [(no, i, key) for no, i, key in candidates if _same_multiset(key["words"], words)]
+    pool = exact or ([(no, i, key) for no, i, key in candidates
+                      if verdict(words, key["words"]) is not None] if allow_block else [])
+    if not pool:
+        return None
+    verdicts = {}
+    for no, i, key in pool:
+        verdicts.setdefault(verdict(words, key["words"]), []).append((no, i, key))
+    if len(verdicts) != 1:
+        return None
+    return next(iter(verdicts.items()))
+
+
 def verdict(run: tuple[str, ...], seg: tuple[str, ...]) -> str | None:
     """`same` | `reverse` | `other` | None — how a reader's run sits against one reference segment.
 
@@ -775,25 +803,11 @@ def evaluate(texts: dict[str, str], vocab: frozenset[str], reference: list[dict]
             if row["words"] == row["words"][::-1]:
                 stats["palindrome"] += 1                  # counted, never accused: its reverse IS itself
                 continue
-            candidates = ([(page_no, i, seg) for i, seg in enumerate(pages_ref[page_no - 1])]
-                          if page_no is not None
-                          else [(no, i, seg) for no, page in enumerate(pages_ref, 1)
-                                for i, seg in enumerate(page)])
-            # Exact-multiset matches win over block alignments: a long run that contains two segments must not
-            # be judged twice, and the exact match is the stronger evidence.
-            exact = [(no, i, seg) for no, i, seg in candidates if _same_multiset(seg["words"], row["words"])]
-            pool = exact or [(no, i, seg) for no, i, seg in candidates
-                             if verdict(row["words"], seg["words"]) is not None]
-            if not pool:
-                stats["unmatched"] += 1                   # no match: the reference does not cover this run
+            resolved = _resolve(_candidates(pages_ref, page_no), row["words"], True)
+            if resolved is None:
+                stats["unmatched"] += 1                   # no match, or candidates that disagree
                 continue
-            verdicts = {}
-            for no, i, seg in pool:
-                verdicts.setdefault(verdict(row["words"], seg["words"]), []).append((no, i, seg))
-            if len(verdicts) != 1:
-                stats["unmatched"] += 1                   # candidates (or alignments) that disagree
-                continue
-            answer, hits = next(iter(verdicts.items()))
+            answer, hits = resolved
             stats["judged"] += 1
             judged_lines.add((page_no, row["line"]))      # this line has been judged; the island pass abstains
             if answer == "other":
@@ -825,22 +839,11 @@ def evaluate(texts: dict[str, str], vocab: frozenset[str], reference: list[dict]
             if (page_no, row["line"]) in judged_lines or (page_no, row["line"]) in letter_lines:
                 stats["island_lines_guarded"] += 1      # a reader line the run rule already owns
                 continue
-            candidates = ([(page_no, i, key) for i, key in enumerate(islands_ref[page_no - 1])]
-                          if page_no is not None
-                          else [(no, i, key) for no, page in enumerate(islands_ref, 1)
-                                for i, key in enumerate(page)])
-            exact = [(no, i, key) for no, i, key in candidates
-                     if _same_multiset(key["words"], row["words"])]
-            if not exact:
-                stats["island_lines_unmatched"] += 1    # no multiset match: not judged, never accused
+            resolved = _resolve(_candidates(islands_ref, page_no), row["words"], False)
+            if resolved is None:
+                stats["island_lines_unmatched"] += 1    # no multiset match, or candidates that disagree
                 continue
-            verdicts = {}
-            for no, i, key in exact:
-                verdicts.setdefault(verdict(row["words"], key["words"]), []).append((no, i, key))
-            if len(verdicts) != 1:
-                stats["island_lines_unmatched"] += 1    # candidates that disagree are not evidence
-                continue
-            answer, hits = next(iter(verdicts.items()))
+            answer, hits = resolved
             if answer == "other":
                 stats["island_lines_other"] += 1        # a partial/permuted order is NOT judged
                 continue
