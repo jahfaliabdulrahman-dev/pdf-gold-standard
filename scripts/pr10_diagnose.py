@@ -239,7 +239,11 @@ def _check(checks: list[dict], name: str, ok: bool, detail: str = "") -> None:
 
 
 def main() -> int:
-    vocab = lexical.lexicon()
+    import argparse
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--hash-only", action="store_true",
+                    help="check segment_order.py against the pinned base and the threshold; no PDFs needed")
+    args = ap.parse_args()
     with open(os.path.join(REPO, "conformance", "checks", "segment_order.py"), "rb") as handle:
         rule_hash = hashlib.sha256(handle.read()).hexdigest()
     base = base_hash()
@@ -248,6 +252,16 @@ def main() -> int:
 
     with open(os.path.join(REPO, "arabic_pdf_check", "thresholds.json"), encoding="utf-8") as handle:
         threshold_value = json.load(handle)["values"]["segment_order_min"]["value"]
+    if threshold_value != SEGMENT_ORDER_MIN:
+        raise SystemExit(f"REFUSED — segment_order_min {threshold_value} != {SEGMENT_ORDER_MIN}")
+    if args.hash_only:
+        # The CI guard: the house PDFs (najd.pdf especially) are not built in CI, so the full 32-fact gate
+        # cannot run there. This checks the one invariant CI can check without them.
+        print(f"OK — segment_order.py {rule_hash} == {BASE} == expected; "
+              f"segment_order_min == {SEGMENT_ORDER_MIN}")
+        return 0
+
+    vocab = lexical.lexicon()
     checks: list[dict] = []
     out: dict = {"head": subprocess.run(["git", "-C", REPO, "rev-parse", "HEAD"], capture_output=True,
                                         text=True).stdout.strip(),

@@ -324,8 +324,8 @@ page 8 band 18 run 2 words ['السطر','قطع','عند','الحرف'] reverse
 | ز | الفحص المؤجَّل: `tmp-06`/pdfjs و`tmp-08`/mupdf/pdfjs/poppler | **ينجح** | 4 مفاتيح، 300 dpi، تطابق العين؛ `manual-check.json` مولَّد بالأمر (مفاتيح وأعداد فقط). |
 | ح | التغطية لا تنخفض، و`column-merge` قبل/بعد | **ينجح (بلا تغيير)** | جدول main↔branch في §٧: كل الأعداد والتغطية متطابقة؛ `column-merge` 0/0/2/0/0/0. |
 | ط | ثبات mac6 ↔ linux4 | **ينجح بالهوية + أثر PR-9** | `segment_order.py` بايت-مطابق لـ`d512920`؛ أثر PR-9: 292 زوجًا متطابقة، 0 مختلفة، 73 ملفًا (pdfjs/pdfkit غير موجودين على linux4، مُعلَن). |
-| ي | مستوى الملف لا يتغيّر، و`segment_order_min = 2` | **ينجح** | البوابة تقرأ `thresholds.json` وتؤكد 2، وتقارن الـhash بـ`d512920` **قبل** أي قياس وترفض. **وهي خطوة CI في `build` على هذا الفرع** (fetch-depth 0). |
-| ك | قائمة `checker-linux` في `git clone` نظيف | **ينجح عند الرأس السابق `5d7848b`، وهو ليس رأس هذا المدى** | الرأس السابق: `build` 28m52s + `checker-bare` 56s + `checker-linux` 2m11s — [run 46577742288](https://github.com/jahfaliabdulrahman-dev/pdf-gold-standard/actions/runs/46577742288). رأس الإصلاح النهائي يُشغّل نفس القائمة **وبوابة PR-10**؛ رابطه في رسالة التسليم. لا يُدّعى أن 5d7848b يغطي كود 9580448. |
+| ي | مستوى الملف لا يتغيّر، و`segment_order_min = 2` | **ينجح** | البوابة تقرأ `thresholds.json` وتؤكد 2، وتقارن الـhash بـ`d512920` **قبل** أي قياس وترفض. **وحارسها (`--hash-only`) خطوة CI في `build` على هذا الفرع** (fetch-depth 0)؛ البوابة الكاملة محلية لأن `najd.pdf` لا يُبنى في CI. |
+| ك | قائمة `checker-linux` في `git clone` نظيف | **ينجح عند الرأس السابق `5d7848b`، وهو ليس رأس هذا المدى** | الرأس السابق: `build` 28m52s + `checker-bare` 56s + `checker-linux` 2m11s — [run 46577742288](https://github.com/jahfaliabdulrahman-dev/pdf-gold-standard/actions/runs/46577742288). رأس الإصلاح النهائي يُشغّل نفس القائمة **وحارس بصمة PR-10** (`--hash-only`؛ البوابة الكاملة محلية لأن `najd.pdf` لا يُبنى في CI)؛ رابطه في رسالة التسليم. لا يُدّعى أن 5d7848b يغطي كود 9580448. |
 | ل | صفر نص مالك، مفاتيح فقط | **ينجح** | README يستعمل نص وثائق البيت (مسموح) ومفاتيح `tmp-NN`؛ `manual-check.json` مفاتيح وأعداد فقط؛ لا مسار مالك ولا اسم ملف. |
 
 ## ٦ — الفحص اليدوي المؤجَّل (الشرط و/ز)
@@ -370,6 +370,7 @@ PR9_MANUAL_OUT=/tmp/pr10-manual   env -u PYTHONPATH .venv/bin/python scripts/pr9
 ```bash
 # البوابة التشخيصية (32 حقيقة؛ ترفض إن تغيّر segment_order.py قبل القياس؛ وتُشغَّل أيضًا في CI)
 env -u PYTHONPATH .venv/bin/python scripts/pr10_diagnose.py > docs/checker-v0/measurements/pr10/diagnosis.json
+# CI hash guard (the build job, this branch only): python3 scripts/pr10_diagnose.py --hash-only
 
 # الاختبارات الاصطناعية (23 فحصًا)
 env -u PYTHONPATH .venv/bin/python scripts/test_pr10_diagnosis.py
