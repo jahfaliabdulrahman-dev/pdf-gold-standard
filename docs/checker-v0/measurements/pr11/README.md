@@ -1,6 +1,6 @@
 # PR-11 — حكم السطور المختلطة: مفتاح السطر عبر الجزيرة اللاتينية
 
-**الفرع:** `feat/ltr-island` · **الأساس:** `161dcb7` (`origin/main`، دمج PR-10 #45) · **الرأس المقاس:** `82c78e2` · **التاريخ:** ١ ديسمبر ٢٠٢٦
+**الفرع:** `feat/ltr-island` · **الأساس:** `161dcb7` (`origin/main`، دمج PR-10 #45) · **الرأس المقاس:** `82c78e2`؛ **الرأس النهائي للكود:** `c02ab16` (نقل `_digest` وتسمية `_pieces` — لا تغيير سلوك، والاختبارات 71/71) · **التاريخ:** ١ ديسمبر ٢٠٢٦
 **الحكم:** **ينجح** — عاد تحذير `doc:najd`/pdfjs إلى موضعين، وصفر موضع ساقط، وصفر اتهام خاطئ في كل موضع جديد.
 
 ## ٠ — الخلاصة للمالك
@@ -67,7 +67,8 @@
 مفاتيح؛ و«مفاتيح» عدّ مرجعي. «محروس» = سطر مختلط حكمه مسار الرنّ فامتنع مسار الجزيرة. «معكوس الحروف» =
 سطر فيه كلمة يقلبها المعجم (`n[::-1] in vocab`) فيخصّه `visual-order`. و«دون كلمتين» قطعة مرّت شرط RTL ولم
 تعطِ كلمتين. **نسبة حكم الرنّ** = المحكوم/(المحكوم+غير المطابق) = ٠٫٥٨٧٨، **متطابقة قبل/بعد** لأن مسار الرنّ
-لم يُمسّ (`run_stat_changes=0` و`position_changes=0`، و٠ فرق عدّ لكل (ملف، قارئ)). **نسبة حكم أسطر الجزيرة**
+لم يُمسّ (`run_stat_changes=0` و`position_changes=0`، و٠ فرق عدّ لكل (ملف، قارئ)). الأعداد الخام لكل مجموعة
+(`main_run_judged`/`main_run_unmatched`/`main_run_correct` ونظائرها) في `compare.json` — النسبة مشتقة منها لا مكتوبة بلا سند. **نسبة حكم أسطر الجزيرة**
 = ٧٨/(٧٨+٤٨٦٥) = ٠٫٠١٥٨؛ والسطر الجزئي الواحد خارج المقام.
 
 | المجموعة | مفاتيح كلمتين | مواضع كلمتين | مفاتيح على صفحة لاتينية الغلبة | منها مواضع |
@@ -116,14 +117,14 @@
 
 | # | الشرط | الحكم | المقاس |
 |---|---|---|---|
-| أ | القاعدة وتعريف فقرة RTL في docstring وSPEC قبل القياس، في أول commit مع اختبارات اصطناعية | **ينجح** | `3af2b45`: docstring + SPEC + `test_segment_order.py` **٧٠ فحصًا**، منها الخمسة المطلوبة (شكل نجد، الترتيب الصحيح، سطر محكوم برنّ، أقصى اليمين لاتيني، ترتيب جزئي) |
+| أ | القاعدة وتعريف فقرة RTL في docstring وSPEC قبل القياس، في أول commit مع اختبارات اصطناعية | **ينجح** | `3af2b45`: docstring + SPEC + `test_segment_order.py` **٦٧ فحصًا** (الرأس الحالي: **٧٣**)، منها الخمسة المطلوبة (شكل نجد، الترتيب الصحيح، سطر محكوم برنّ، أقصى اليمين لاتيني، ترتيب جزئي) |
 | ب | `doc:najd`/pdfjs يصل إلى موضعين أو أكثر | **ينجح** | موضعان: رنّ (ص٨ الشريط ٢) + جزيرة (ص٨ الشريط ١٠ `line-across-ltr`) |
 | ج | صفر موضع ساقط مقارنة بـ`main` في كل مجموعة | **ينجح** | `compare.json`: `dropped_run=0`، `new_run=0`، `run_stat_changes=0`، `position_changes=0` (Counter، لا set)، و٠ فرق عدّ لكل (ملف، قارئ) على ١٦١ ملفًا |
 | د | لا قارئ غير pdfjs يكسب موضعًا على الملفات النظيفة | **ينجح** | `clean` (٧٠ ملفًا): جزيرة **pdfjs ١** (نجد)؛ pdfium/mupdf/poppler/pdfminer/pdfkit = **٠**. وSDK وowner-tmp = ٠ |
 | هـ | كل موضع جديد على SDK والبيت و`owner-tmp` يُفحص بالعين، وأول ١٠ على المالك | **ينجح** | ٦ مواضع جديدة (كلها ٢ كلمة): ٥ على المالك/المعايرة + نجد؛ كلها طابقت العين ٣٠٠ dpi؛ ٠ مخالف. وSDK/`owner-tmp` جديد = ٠ |
 | و | الفحص المؤجَّل: كل موضع يطابق العين | **ينجح** | ٤ أزواج (`tmp-06`/pdfjs، `tmp-08`/mupdf/pdfjs/poppler) — `deferred.json` و٤ صور ٣٠٠ dpi، كلها طابقت |
 | ز | التغطية لا تنخفض، وعرض مفاتيح الجزيرة و«LTR غير محكوم» قبل/بعد | **ينجح** | مسار الرنّ متطابق (٠ فرق `judged/unmatched/correct`)؛ الجزيرة: ٢٧٦١ مفتاحًا، ٩٦٢٣ «LTR غير محكوم»، ٧٨ سطرًا محكومًا (٧٢ سليمة)، ٤٨٦٥ بلا مطابق، ١ جزئي، ٦٦١٣ معكوس الحروف، ٥٩ دون كلمتين؛ قبل ٠/٠ |
-| ح | ثبات mac6 ↔ linux4 بقياس جديد | **ينجح** | **١٠٠ ملف · ٤٠٠ زوج (ملف، قارئ): ٤٠٠ متطابقة، ٠ مختلفة** (`cross-host.json`، والمنصّة وإصدارات القرّاء مسجّلة: Darwin arm64 ↔ Linux aarch64)؛ و**عيّنة الجزيرة** ٤ ملفات · ١٦ زوجًا: **١٦ متطابقة، ٠ مختلفة** (`island-cross-host.json`: owner-21/poppler، owner-27/pdfium، owner-39/mupdf، calibration-55/poppler) |
+| ح | ثبات mac6 ↔ linux4 بقياس جديد | **ينجح** | **١٠٠ ملف · ٤٠٠ زوج (ملف، قارئ): ٤٠٠ متطابقة، ٠ مختلفة**؛ منها **٢٩ زوجًا تحمل مواضع رنّ: ٢٩/٢٩** والباقي فارغ من الطرفين (`run_pairs` في `cross-host.json`، والمنصّة وإصدارات القرّاء مسجّلة: Darwin arm64 ↔ Linux aarch64)؛ و**عيّنة الجزيرة** ٤ ملفات · ١٦ زوجًا: **٤/٤ أزواج تحمل جزيرة، و١٢ بلا جزيرة** (`island_pairs` و`island_identical` في `island-cross-host.json`: owner-21/poppler، owner-27/pdfium، owner-39/mupdf، calibration-55/poppler) |
 | ط | مستوى الملف لا يتغيّر، و`segment_order_min = 2` | **ينجح** | `level_changes=0` (file + overall) على ١٦١ ملفًا؛ العتبة ٢ في `thresholds.json` وفي ثوابت القياس |
 | ي | قائمة `checker-linux` في `git clone` نظيف بلا PDF مبني | **ينجح** | حاوية Debian نظيفة على `82c78e2` بلا PDF مبني: **٢٢/٢٢ PASSED** (`ALL_OK`)؛ `test_controls` سجّل غياب Chrome كرفض مُعلن (الـCI يثبّت Chrome المثبَّت قبل القائمة) |
 | ك | صفر نص مالك، مفاتيح فقط | **ينجح** | `manual-check.json` و`deferred.json` و`compare.json`: مفاتيح وأعداد وdigests فقط؛ `test_no_owner_names` = ٠ تسريب؛ README لا يحمل نصًّا لمالك |
@@ -145,6 +146,9 @@
    و`najd.pdf` لا يُبنى هناك، فقياسه محلي.
 7. **حدود قديمة باقية:** pdfminer مرجع لا قاضٍ؛ MuPDF يعكس الأرقام العربية (خارج هذا الـPR)؛ الأعداد
    في `segment-order.json` أُعيد توليدها بالقاعدة الجديدة في شجرة نظيفة عند `3a689f2` (`schema /5`، `scopes` لكل مجموعة، `dirty=false`).
+8. **+2 في عدّاد clean:** الأثر القديم كان عند `bc65736` بـ`dirty=true` (قبل PR-9/PR-10)؛ الأثر الجديد عند
+   `3a689f2` يسجّل موضعين إضافيين في `report`/`report-print` لأن الأساس تقدّم، **لا** لأن قاعدة الرنّ تغيّرت
+   (`run_stat_changes=0` و`position_changes=0`). الفرق تفسير أساس، لا أثر PR-11.
 
 ## ٦ — الأوامر
 
@@ -159,7 +163,7 @@ env -u PYTHONPATH .venv/bin/python scripts/pr11_measure.py --out /tmp/pr11-branc
 # ٢أ) شجرة main — مع ربط node_modules (pdf.js غير مُودَع في الشجرة النظيفة)
 git worktree add --detach /tmp/pr11-main origin/main
 ln -sfn "$PWD/conformance/readers/node_modules" /tmp/pr11-main/conformance/readers/node_modules
-cp scripts/pr11_measure.py /tmp/pr11-main/scripts/pr11_measure.py
+cp scripts/pr11_measure.py scripts/pr11_common.py /tmp/pr11-main/scripts/
 (cd /tmp/pr11-main && env -u PYTHONPATH "$OLDPWD/.venv/bin/python" scripts/pr11_measure.py \
   --docs-dir "$OLDPWD" --owner-tmp "$OLDPWD/owner-tmp" --out /tmp/pr11-main.json)
 
@@ -177,25 +181,29 @@ PR9_MANUAL_OUT=/tmp/pr11-manual env -u PYTHONPATH .venv/bin/python scripts/pr9_m
 
 # ٥) الهيئتان — ١٠٠ ملف بأربعة قرّاء (mac6 ثم linux4 في حاوية)
 env -u PYTHONPATH .venv/bin/python scripts/pr11_cross_host.py --label mac6 --out /tmp/pr11-mac.json
+mkdir -p /tmp/pr11-cross-out
 docker run --rm -v "$PWD":/repo -v /tmp/cases-a:/tmp/cases-a -v "$HOME/Projects/.owner-corpus-55":/owner \
+  -v "$HOME/.cache/zatca-sdk":/root/.cache/zatca-sdk -v /tmp/pr11-cross-out:/out \
   -w /repo python:3.12-slim bash -c 'apt-get update -qq && apt-get install -y -qq --no-install-recommends poppler-utils git \
   && python -m pip install --quiet -r requirements.txt && python -m conformance.adapters.fetch_fonts \
   && python -m arabic_pdf_check controls --refresh \
-  && python scripts/pr11_cross_host.py --owner-dir /owner --label linux4 --out /tmp/pr11-linux4.json'
+  && python scripts/pr11_cross_host.py --owner-dir /owner --label linux4 --out /out/pr11-linux4.json'
 env -u PYTHONPATH .venv/bin/python scripts/pr11_cross_host.py --compare /tmp/pr11-mac.json \
-  --linux /tmp/pr11-linux4.json --out docs/checker-v0/measurements/pr11/cross-host.json
+  --linux /tmp/pr11-cross-out/pr11-linux4.json --out docs/checker-v0/measurements/pr11/cross-host.json
 
 # ٥أ) عيّنة الجزيرة — الملفات التي تحمل موضع جزيرة على قارئ مشترك، على الهيئتين
 env -u PYTHONPATH .venv/bin/python scripts/pr11_cross_host.py --include-owner \
   --only owner-21,owner-27,owner-39,calibration-55 --label mac6-islands --out /tmp/islands-mac.json
+mkdir -p /tmp/pr11-islands-out
 docker run --rm -v "$PWD":/repo -v /tmp/cases-a:/tmp/cases-a -v "$HOME/Projects/.owner-corpus-55":/owner \
+  -v "$HOME/.cache/zatca-sdk":/root/.cache/zatca-sdk -v /tmp/pr11-islands-out:/out \
   -w /repo python:3.12-slim bash -c 'apt-get update -qq && apt-get install -y -qq --no-install-recommends poppler-utils git \
   && python -m pip install --quiet -r requirements.txt && python -m conformance.adapters.fetch_fonts \
   && python -m arabic_pdf_check controls --refresh \
   && python scripts/pr11_cross_host.py --owner-dir /owner --include-owner \
-     --only owner-21,owner-27,owner-39,calibration-55 --label linux4-islands --out /tmp/islands-linux.json'
+     --only owner-21,owner-27,owner-39,calibration-55 --label linux4-islands --out /out/islands-linux.json'
 env -u PYTHONPATH .venv/bin/python scripts/pr11_cross_host.py --compare /tmp/islands-mac.json \
-  --linux /tmp/islands-linux.json --out docs/checker-v0/measurements/pr11/island-cross-host.json
+  --linux /tmp/pr11-islands-out/islands-linux.json --out docs/checker-v0/measurements/pr11/island-cross-host.json
 
 # ٦) المجموعة المودَعة (segment-order.json، schema v5) — من شجرة نظيفة عند الرأس
 mkdir -p /tmp/clean-docs

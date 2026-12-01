@@ -316,7 +316,7 @@ def main() -> int:
     missing = 0
     for kind, key in picked:
         # KEY = the full (group, label, reader, page, words) tuple — never the encoded `line`: two positions
-        # in the SAME band share a line (band*100+run) and a line key hands both the same crop.
+        # in the SAME band share a line (band*1000+run) and a line key hands both the same crop.
         group, label, reader, page, words = key
         path = by_label.get((group, label))
         pos = after.get(key)

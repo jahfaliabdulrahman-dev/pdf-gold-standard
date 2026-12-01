@@ -77,7 +77,7 @@ def _statement(sig: dict) -> str:
         # The page and the segment number are numbers only — the place a human can look at.
         ev = sig.get("evidence") or {}
         # `runs`, not lines: a line with a Latin word between two Arabic runs carries two. `band` is the visual
-        # line a human opens the PDF at; `line` is the encoded band*100+run and is not a text line.
+        # line a human opens the PDF at; `line` is the encoded band*1000+run and is not a text line.
         return (f"{ev.get('runs', '؟')} موضعًا يخرج فيه ترتيب الكلمات معكوسًا عمّا يظهر على الصفحة "
                 f"(المرجع: مواضع الحروف على الصفحة، لا تصويت قرّاء؛ أوّلها ص {ev.get('page', '؟')}، "
                 f"شريط {ev.get('band', '؟')})")

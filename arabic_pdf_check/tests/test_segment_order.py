@@ -380,6 +380,9 @@ def main() -> int:
     plain = reference(page(line(A, B)))
     check("island: a piece without a Latin word has no island key",
           plain[0]["islands"] == [] and plain[0]["ltr_pieces"] == 0, str(plain[0]))
+    found, stats = segment_order.evaluate({"r": f"{A} {B}"}, VOCAB, plain)
+    check("island: a line without a Latin token is never guarded as an island candidate",
+          stats["island_lines_guarded"] == 0 and stats["judged"] == 1 and stats["island_lines_judged"] == 0, str(stats))
 
     # 16c. the rightmost STRONG word is Latin ⇒ the piece is not a right-to-left paragraph: no key, counted.
     right_latin = reference(page(mixed_line(("la", "PDF"), ("ar", A), ("ar", B))))
@@ -411,8 +414,9 @@ def main() -> int:
     palindromic = reference(page(mixed_line(("ar", A), ("la", "PDF"), ("ar", A))))
     found, stats = segment_order.evaluate({"r": f"{A} PDF {A}"}, VOCAB, palindromic)
     check("island: a palindrome key is built but never judged",
-          found == {} and stats["island_lines_judged"] == 0 and stats["island_lines_other"] == 0,
-          str((found, stats)))
+          palindromic[0]["islands"] and len(palindromic[0]["islands"]) == 1
+          and found == {} and stats["island_lines_judged"] == 0 and stats["island_lines_other"] == 0,
+          str((palindromic[0]["islands"], found, stats)))
 
     # 16e4. a letter-reversed mixed line is visual-order's finding; the island pass abstains and counts it.
     rev_vocab = frozenset((VOCAB - {NA}) | {NA[::-1]})
@@ -420,6 +424,19 @@ def main() -> int:
     check("island: a letter-reversed mixed line is guarded, not judged",
           found == {} and stats["island_letter"] == 1 and stats["island_lines_judged"] == 0,
           str((found, stats)))
+
+    # 16b2. the line encoding is band*1000+run and refuses a 1000th key in one band.
+    boxes, x = [], 100000.0
+    for _ in range(1000):
+        boxes += word(A, x)
+        boxes += word(B, x - word_width(A) - 6.0)
+        x -= word_width(A) + word_width(B) + 6.0 + 20.0
+    bounded = False
+    try:
+        reference({"rotate": 0, "boxes": boxes})
+    except ValueError:
+        bounded = True
+    check("encoding: a band refuses a 1000th key instead of colliding", bounded, "no ValueError")
 
     # 16f. a gutter ends the piece: no island key across two columns
     guttered = reference(page(mixed_line(("ar", A), ("la", "PDF"), ("ar", B), gap=1.5 * 10.0)))
@@ -457,6 +474,14 @@ def main() -> int:
         check("artifact: produced by the geometric rule",
               rule.startswith("geometry") and "no majority" in rule, rule[:80])
         check("artifact: one schema for every set", art.get("schema") == "segment-order/5", str(art.get("schema")))
+        # Condition (ب) needs a regression guard: clean-documents-02 is najd, and its pdf.js evidence must stay
+        # one run position plus one island position. Losing the island would otherwise leave this suite green.
+        najd = next(row for row in art["sets"]["clean-documents"]["files"]
+                    if row.get("label") == "clean-documents-02")
+        check("artifact: najd keeps two pdf.js positions — one run, one island",
+              najd["readers"].get("pdfjs") == 2
+              and najd.get("scopes") == {"run": 1, "line-across-ltr": 1},
+              str({k: najd.get(k) for k in ("readers", "scopes")}))
         zatca = art["sets"]["zatca"]
         pdfium = [row["readers"].get("pdfium", 0) for row in zatca["files"]]
         others = [v for row in zatca["files"] for k, v in row["readers"].items() if k != "pdfium"]

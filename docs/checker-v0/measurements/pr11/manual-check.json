@@ -79,5 +79,12 @@
    "dpi": 300,
    "renderer": "pymupdf 2.1"
   }
- ]
+ ],
+ "head": "82c78e2",
+ "verdict": {
+  "method": "300 dpi eye check by the executor",
+  "checked": 6,
+  "matched": 6,
+  "mismatched": 0
+ }
 }

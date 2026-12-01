@@ -64,7 +64,7 @@ check("blind-no-percentage-key", not any(k in report for k in ("score", "ratio",
 # does not trip the signal — the claim under test is the schema's, not the sample's.
 SEG = {"id": "segment-order", "level": "medium", "cause": "reader", "confidence": "high",
        "detail": "line(s) whose Arabic segment reverses the order the page shows",
-       "evidence": {"runs": 3, "reference": "geometry", "line": 102, "page": 2, "band": 2,
+       "evidence": {"runs": 3, "reference": "geometry", "line": 2002, "page": 2, "band": 2,
                     "scope": "run", "scope_counts": {"run": 3, "line-across-ltr": 0},
                     "example": {"words": ["المبلغ"], "display": ["المبلغ"], "reversed_of": ["المستحق"]},
                     "threshold": 2}}
@@ -101,6 +101,13 @@ try:
     check("segment-order-evidence: the example scope is required", False, "evidence without a scope validated")
 except jsonschema.ValidationError:
     check("segment-order-evidence: the example scope is required", True)
+missing_counts = json.loads(json.dumps(with_seg))
+missing_counts["readers"][first_reader]["signals"][-1]["evidence"].pop("scope_counts")
+try:
+    jsonschema.validate(missing_counts, schema)
+    check("segment-order-evidence: scope_counts is required", False, "evidence without scope_counts validated")
+except jsonschema.ValidationError:
+    check("segment-order-evidence: scope_counts is required", True)
 bad_counts = json.loads(json.dumps(with_seg))
 bad_counts["readers"][first_reader]["signals"][-1]["evidence"]["scope_counts"]["run"] = "3"
 try:

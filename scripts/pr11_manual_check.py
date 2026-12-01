@@ -6,13 +6,13 @@ The selection is declared BEFORE the pages are looked at:
   · every new island position on the SDK samples, the four house documents and `owner-tmp`, in key order
     (group, label, reader, page, line);
   · every new island position on the owner corpus, in the same order;
-  · every island key of exactly TWO words — the declared floor, and the shape most exposed to the
-    LTR-continuation limit;
+  · every island POSITION of exactly TWO words — the declared floor, and the shape most exposed to the
+    LTR-continuation limit; (the reference-key count is separate: `two_word_keys` in the measurement)
   · the deferred pairs `tmp-06`/pdfjs and `tmp-08`/mupdf,pdfjs,poppler are checked by `pr9_manual_check.py
     --pairs` (the run positions PR-10 deferred; this script does not duplicate that mode).
 
 The input is `compare.json` (the measurement's island positions, labels and digests only). For every selected
-key the script re-reads that file, renders the reference band at 300 dpi, and writes the words to a SCRATCH
+position the script re-reads that file, renders the reference band at 300 dpi, and writes the words to a SCRATCH
 report; the committed projection (`--counts-json`) carries labels, reader, page, band, run, scope and word
 COUNT only — no text. Verdicts are recorded by hand in the README.
 """

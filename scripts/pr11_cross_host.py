@@ -137,6 +137,7 @@ def compare(branch_path: str, linux_path: str, out_path: str) -> int:
     linux = json.load(open(linux_path, encoding="utf-8"))
     bmap = {(r["group"], r["label"], r["sha256"]): r for r in branch["rows"]}
     pairs = same = differ = 0
+    run_pairs = run_identical = island_pairs = island_identical = 0
     different = []
     missing = []
     files = set()
@@ -155,8 +156,15 @@ def compare(branch_path: str, linux_path: str, out_path: str) -> int:
             their_run = theirs.get("run_digests") if "run_digests" in theirs else theirs.get("run")
             their_island = theirs.get("island_digests") if "island_digests" in theirs else theirs.get("island")
             pairs += 1
-            if (mine.get("run") == their_run
-                    and mine.get("island") == their_island):
+            run_same = mine.get("run") == their_run
+            island_same = mine.get("island") == their_island
+            if mine.get("run") or their_run:
+                run_pairs += 1
+                run_identical += int(run_same)
+            if mine.get("island") or their_island:
+                island_pairs += 1
+                island_identical += int(island_same)
+            if run_same and island_same:
                 same += 1
             else:
                 differ += 1
@@ -170,14 +178,20 @@ def compare(branch_path: str, linux_path: str, out_path: str) -> int:
                "mac6_platform": branch.get("platform"), "linux4_platform": linux.get("platform"),
                "reader_versions": {"mac6": branch.get("reader_versions"),
                                    "linux4": linux.get("reader_versions")},
-               "population": sorted({r["group"] for r in linux["rows"]}), "files": len(files),
+               "population": sorted({r["group"] for r in linux["rows"]}),
+               "population_labels": sorted(f"{r['group']}:{r['label']}" for r in linux["rows"]),
+               "files": len(files),
                "shared_readers": list(JURY), "pairs": pairs, "identical": same, "different": differ,
+               "run_pairs": run_pairs, "run_identical": run_identical,
+               "island_pairs": island_pairs, "island_identical": island_identical,
                "differences": different, "missing": missing,
                "verdict": "pass" if differ == 0 and not missing else "fail"}
     with open(out_path, "w", encoding="utf-8") as handle:
         json.dump(payload, handle, ensure_ascii=False, indent=1)
         handle.write("\n")
-    print(json.dumps({k: payload[k] for k in ("files", "pairs", "identical", "different", "verdict")},
+    print(json.dumps({k: payload[k] for k in ("files", "pairs", "identical", "different",
+                                              "run_pairs", "run_identical",
+                                              "island_pairs", "island_identical", "verdict")},
                      ensure_ascii=False))
     return 0 if payload["verdict"] == "pass" else 1
 

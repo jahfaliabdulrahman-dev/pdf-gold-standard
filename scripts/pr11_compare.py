@@ -58,6 +58,9 @@ def main() -> int:
                            "error": (other or {}).get("error", "missing from main")})
             continue
         g = groups.setdefault(group, {"files": 0, "main_run": 0, "branch_run": 0, "dropped": 0,
+                                      "main_run_judged": 0, "branch_run_judged": 0,
+                                      "main_run_unmatched": 0, "branch_run_unmatched": 0,
+                                      "main_run_correct": 0, "branch_run_correct": 0,
                                       "main_positions": 0, "branch_positions": 0,
                                       "position_changes": 0,
                                       "new_run": 0, "island": 0, "island_positions_total": 0,
@@ -68,14 +71,27 @@ def main() -> int:
                                       "two_word_islands": 0, "two_word_keys": 0,
                                       "risky_keys": 0, "risky_positions": 0})
         g["files"] += 1
+        before_readers = set((other.get("readers") or {}).keys())
+        after_readers = set((row.get("readers") or {}).keys())
+        if before_readers != after_readers:
+            errors.append({"group": group, "label": label, "side": "reader-set",
+                           "error": f"main={sorted(before_readers)} branch={sorted(after_readers)}"})
+        # The run stats are per FILE (one blind pass over every reader), so they are compared once per row,
+        # not once per reader — a per-reader add overstates a changed file by the jury size.
+        if (row.get("run") or {}) != (other.get("run") or {}):
+            run_stat_changes.append({"group": group, "label": label,
+                                     "main": other.get("run"), "branch": row.get("run")})
+        for stat in ("judged", "unmatched", "correct"):
+            g[f"main_run_{stat}"] += int((other.get("run") or {}).get(stat) or 0)
+            g[f"branch_run_{stat}"] += int((row.get("run") or {}).get(stat) or 0)
         for reader, mine in (row.get("readers") or {}).items():
             before = (other.get("readers") or {}).get(reader) or {}
             # Counters, not sets: a dropped duplicate position has the same digest as a kept one and would
             # disappear from a set difference. The count equality is the claim; the digests are its witness.
             before_run = collections.Counter(before.get("run_digests") or [])
             after_run = collections.Counter(mine.get("run_digests") or [])
-            g["main_run"] += len(before_run)
-            g["branch_run"] += len(after_run)
+            g["main_run"] += sum(before_run.values())        # positions, including duplicate digests
+            g["branch_run"] += sum(after_run.values())
             g["main_positions"] += int(before.get("run") or 0)
             g["branch_positions"] += int(mine.get("run") or 0)
             if before_run != after_run or int(before.get("run") or 0) != int(mine.get("run") or 0):
@@ -98,10 +114,6 @@ def main() -> int:
             for digest in islands:
                 island_positions.append({"group": group, "label": label, "reader": reader,
                                          "digest": digest})
-            # The run pass must also report the same judged/unmatched/correct counts.
-            if (row.get("run") or {}) != (other.get("run") or {}):
-                run_stat_changes.append({"group": group, "label": label,
-                                         "main": other.get("run"), "branch": row.get("run")})
         # The island stats are per FILE (one reference and one reader-side pass for every reader), so they
         # are added ONCE per row, never once per reader — a per-reader add multiplied them by the jury size.
         if row.get("island"):

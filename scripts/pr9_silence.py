@@ -72,9 +72,9 @@ def starred_words(boxes: list[dict]) -> dict[int, set[str]]:
         chars = [b for b in (page.get("boxes") or []) if b.get("upright", True)]
         for band in segment_order._bands(chars):
             row = sorted(band, key=lambda b: float(b["x0"]))
-            for piece in segment_order._cuts(row, segment_order.COLUMN_GAP):
+            for piece in segment_order._pieces(row, segment_order.COLUMN_GAP):
                 splitter = getattr(segment_order, "_word_groups", None)
-                groups = splitter(piece) if splitter else segment_order._cuts(piece, segment_order.WORD_GAP)
+                groups = splitter(piece) if splitter else segment_order._pieces(piece, segment_order.WORD_GAP)
                 for group in groups:
                     text = segment_order._glyph_text(group)
                     if not any(ch in text for ch in FORMAT_CHARS):

@@ -826,7 +826,7 @@ def evaluate(texts: dict[str, str], vocab: frozenset[str], reference: list[dict]
                 "reversed_of": list(seg["words"]), "reference": "geometry",
                 "line": seg["line"], "page": ref_page,
                 # Where to LOOK: the visual band and the run inside it, and the reader's own line number —
-                # `line` is the encoded band*100+run and is not a text line (a probe indexed text with it and
+                # `line` is the encoded band*1000+run and is not a text line (a probe indexed text with it and
                 # answered "no" by construction).
                 "band": seg.get("band"), "run": seg.get("run"), "reader_line": row["line"],
                 "scope": "run"})

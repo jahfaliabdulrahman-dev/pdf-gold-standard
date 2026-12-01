@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-01T15:21:57Z",
+ "generated_at": "2026-12-01T15:55:25Z",
  "mac6": "82c78e2abcb126155c833327a51520a723307310",
  "linux4": "82c78e2abcb126155c833327a51520a723307310",
  "mac6_label": "mac6-islands",
@@ -34,6 +34,12 @@
   "calibration",
   "owner"
  ],
+ "population_labels": [
+  "calibration:calibration-55",
+  "owner:owner-21",
+  "owner:owner-27",
+  "owner:owner-39"
+ ],
  "files": 4,
  "shared_readers": [
   "pdfium",
@@ -44,6 +50,10 @@
  "pairs": 16,
  "identical": 16,
  "different": 0,
+ "run_pairs": 5,
+ "run_identical": 5,
+ "island_pairs": 4,
+ "island_identical": 4,
  "differences": [],
  "missing": [],
  "verdict": "pass"

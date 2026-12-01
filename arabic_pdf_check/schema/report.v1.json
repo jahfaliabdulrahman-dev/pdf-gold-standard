@@ -731,7 +731,7 @@
                   "band": {
                     "type": "integer",
                     "minimum": 1,
-                    "description": "The visual band (line) of the page the reference key sits on, counted from the top of the page. Use this to look at the page; `line` is the encoded band*100+run and is not a text line."
+                    "description": "The visual band (line) of the page the reference key sits on, counted from the top of the page. Use this to look at the page; `line` is the encoded band*1000+run and is not a text line."
                   },
                   "scope": {
                     "enum": [
