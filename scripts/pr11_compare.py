@@ -14,6 +14,7 @@ Usage:
       --branch /tmp/pr11-branch.json --out docs/checker-v0/measurements/pr11/compare.json
 """
 import argparse
+import collections
 import json
 import os
 import sys
@@ -45,6 +46,7 @@ def main() -> int:
 
     groups = {}
     dropped, fresh, island_positions, level_changes, run_stat_changes, errors = [], [], [], [], [], []
+    position_changes = []
     for key, row in brows.items():
         group, label, _sha = key
         if row.get("error"):
@@ -57,25 +59,38 @@ def main() -> int:
             continue
         g = groups.setdefault(group, {"files": 0, "main_run": 0, "branch_run": 0, "dropped": 0,
                                       "main_positions": 0, "branch_positions": 0,
+                                      "position_changes": 0,
                                       "new_run": 0, "island": 0, "island_positions_total": 0,
-                                      "island_keys": 0, "island_ltr": 0,
-                                      "island_judged": 0, "island_correct": 0, "island_unmatched": 0,
-                                      "island_guarded": 0, "two_word_islands": 0})
+                                      "island_keys": 0, "island_ltr": 0, "island_short": 0,
+                                      "island_letter": 0, "island_lines_judged": 0,
+                                      "island_lines_correct": 0, "island_lines_unmatched": 0,
+                                      "island_lines_other": 0, "island_lines_guarded": 0,
+                                      "two_word_islands": 0, "two_word_keys": 0,
+                                      "risky_keys": 0, "risky_positions": 0})
         g["files"] += 1
         for reader, mine in (row.get("readers") or {}).items():
             before = (other.get("readers") or {}).get(reader) or {}
-            before_run = set(before.get("run_digests") or [])
-            after_run = set(mine.get("run_digests") or [])
+            # Counters, not sets: a dropped duplicate position has the same digest as a kept one and would
+            # disappear from a set difference. The count equality is the claim; the digests are its witness.
+            before_run = collections.Counter(before.get("run_digests") or [])
+            after_run = collections.Counter(mine.get("run_digests") or [])
             g["main_run"] += len(before_run)
             g["branch_run"] += len(after_run)
             g["main_positions"] += int(before.get("run") or 0)
             g["branch_positions"] += int(mine.get("run") or 0)
-            for digest in sorted(before_run - after_run):
-                g["dropped"] += 1
-                dropped.append({"group": group, "label": label, "reader": reader, "digest": digest})
-            for digest in sorted(after_run - before_run):
-                g["new_run"] += 1
-                fresh.append({"group": group, "label": label, "reader": reader, "digest": digest})
+            if before_run != after_run or int(before.get("run") or 0) != int(mine.get("run") or 0):
+                g["position_changes"] += 1
+                position_changes.append({"group": group, "label": label, "reader": reader,
+                                         "main": int(before.get("run") or 0),
+                                         "branch": int(mine.get("run") or 0)})
+            for digest, count in sorted((before_run - after_run).items()):
+                g["dropped"] += count
+                dropped.extend({"group": group, "label": label, "reader": reader, "digest": digest}
+                               for _ in range(count))
+            for digest, count in sorted((after_run - before_run).items()):
+                g["new_run"] += count
+                fresh.extend({"group": group, "label": label, "reader": reader, "digest": digest}
+                             for _ in range(count))
             islands = mine.get("island_digests") or []
             g["island"] += len(islands)
             g["island_positions_total"] += int(mine.get("island") or 0)
@@ -90,14 +105,21 @@ def main() -> int:
         # The island stats are per FILE (one reference and one reader-side pass for every reader), so they
         # are added ONCE per row, never once per reader — a per-reader add multiplied them by the jury size.
         if row.get("island"):
-            for key in ("island_keys", "island_ltr", "island_guarded", "island_judged",
-                        "island_correct", "island_unmatched"):
-                g[key] += int(row["island"].get(key) or 0)
+            for stat in ("island_keys", "island_ltr", "island_short", "island_letter",
+                         "island_lines_judged", "island_lines_correct", "island_lines_unmatched",
+                         "island_lines_other", "island_lines_guarded", "two_word_keys",
+                         "risky_keys", "risky_positions"):
+                g[stat] += int(row["island"].get(stat) or 0)
         if row.get("file_level") != other.get("file_level") or \
                 row.get("overall_level") != other.get("overall_level"):
             level_changes.append({"group": group, "label": label,
                                   "main": [other.get("file_level"), other.get("overall_level")],
                                   "branch": [row.get("file_level"), row.get("overall_level")]})
+    for group, g in groups.items():
+        if g["main_positions"] != g["branch_positions"]:
+            g["position_changes"] += 1
+            position_changes.append({"group": group, "label": "*", "reader": "*",
+                                     "main": g["main_positions"], "branch": g["branch_positions"]})
 
     for key in mrows.keys() - brows.keys():
         errors.append({"group": key[0], "label": key[1], "side": "branch", "error": "missing from branch"})
@@ -112,11 +134,12 @@ def main() -> int:
         "island_positions": sorted(island_positions, key=lambda r: (r["group"], r["label"], r["reader"])),
         "level_changes": level_changes,
         "run_stat_changes": run_stat_changes,
+        "position_changes": position_changes,
         "errors": errors,
         "summary": {
             "dropped_run": len(dropped), "new_run": len(fresh), "island": len(island_positions),
             "level_changes": len(level_changes), "run_stat_changes": len(run_stat_changes),
-            "errors": len(errors),
+            "position_changes": len(position_changes), "errors": len(errors),
         },
     }
     os.makedirs(os.path.dirname(os.path.abspath(a.out)), exist_ok=True)
@@ -128,7 +151,8 @@ def main() -> int:
         print(group, g)
     if errors:
         print("ERRORS", errors[:5])
-    return 0 if not dropped and not fresh and not run_stat_changes and not errors else 1
+    return 0 if not dropped and not fresh and not run_stat_changes and not position_changes \
+        and not errors else 1
 
 
 if __name__ == "__main__":

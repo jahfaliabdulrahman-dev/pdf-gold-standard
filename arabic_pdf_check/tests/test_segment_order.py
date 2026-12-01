@@ -359,7 +359,7 @@ def main() -> int:
     found, stats = segment_order.evaluate({"r": f"{A} PDF {B}"}, VOCAB, island)
     check("island: the page's order is correct and is not a position", found == {}, str(found))
     check("island: the correct line is judged and counted",
-          (stats["island_judged"], stats["island_correct"]) == (1, 1), str(stats))
+          (stats["island_lines_judged"], stats["island_lines_correct"]) == (1, 1), str(stats))
     found, stats = segment_order.evaluate({"r": f"{B} PDF {A}"}, VOCAB, island)
     check("island: swapping the two Arabic parts around the island is one position",
           len(found.get("r") or []) == 1, str(found))
@@ -373,7 +373,7 @@ def main() -> int:
     guarded = reference(page(mixed_line(("ar", A), ("ar", B), ("la", "PDF"), ("ar", C))))
     found, stats = segment_order.evaluate({"r": f"{A} {B} PDF {C}"}, VOCAB, guarded)
     check("island: a line whose run was judged is guarded (no second judgement)",
-          stats["island_guarded"] == 1 and stats["island_judged"] == 0, str(stats))
+          stats["island_lines_guarded"] == 1 and stats["island_lines_judged"] == 0, str(stats))
     check("island: the guarded line produces no position", found == {}, str(found))
 
     # 16b. a piece with no Latin word has no island key (the run rule owns it)
@@ -393,11 +393,33 @@ def main() -> int:
           few_arabic[0]["islands"] == [] and few_arabic[0]["ltr_pieces"] == 1,
           str((few_arabic[0]["islands"], few_arabic[0]["ltr_pieces"])))
 
-    # 16e. a partial order is not a position (this key has no block alignment)
+    # 16e. a partial order is NOT judged (this key has no block alignment)
     three_island = reference(page(mixed_line(("ar", A), ("ar", B), ("la", "PDF"), ("ar", C))))
     found, stats = segment_order.evaluate({"r": f"{A} {C} {B} PDF"}, VOCAB, three_island)
-    check("island: a partial order is judged and is not a position",
-          found == {} and stats["island_judged"] == 1, str((found, stats)))
+    check("island: a partial order is other, not judged and not a position",
+          found == {} and stats["island_lines_other"] == 1 and stats["island_lines_judged"] == 0,
+          str((found, stats)))
+
+    # 16e2. a piece that passes the RTL test but yields fewer than two tokenisable words is COUNTED as short,
+    #      not silently dropped from every counter.
+    under_floor = reference(page(mixed_line(("ar", A), ("la", "PDF"), ("ar", "في"))))
+    check("island: an under-floor piece is counted as short and yields no key",
+          under_floor[0]["islands"] == [] and under_floor[0]["short_pieces"] == 1,
+          str((under_floor[0]["islands"], under_floor[0]["short_pieces"])))
+
+    # 16e3. a palindrome island key has no reader twin (its reverse is itself); the key exists, no position.
+    palindromic = reference(page(mixed_line(("ar", A), ("la", "PDF"), ("ar", A))))
+    found, stats = segment_order.evaluate({"r": f"{A} PDF {A}"}, VOCAB, palindromic)
+    check("island: a palindrome key is built but never judged",
+          found == {} and stats["island_lines_judged"] == 0 and stats["island_lines_other"] == 0,
+          str((found, stats)))
+
+    # 16e4. a letter-reversed mixed line is visual-order's finding; the island pass abstains and counts it.
+    rev_vocab = frozenset((VOCAB - {NA}) | {NA[::-1]})
+    found, stats = segment_order.evaluate({"r": f"{A} PDF {B}"}, rev_vocab, island)
+    check("island: a letter-reversed mixed line is guarded, not judged",
+          found == {} and stats["island_letter"] == 1 and stats["island_lines_judged"] == 0,
+          str((found, stats)))
 
     # 16f. a gutter ends the piece: no island key across two columns
     guttered = reference(page(mixed_line(("ar", A), ("la", "PDF"), ("ar", B), gap=1.5 * 10.0)))
@@ -407,14 +429,14 @@ def main() -> int:
     # 16g. the reader's line needs a Latin token: without one the island pass never sees it
     found, stats = segment_order.evaluate({"r": f"{B} {A}"}, VOCAB, island)
     check("island: a reader line without a Latin token is not an island line",
-          found == {} and stats["island_judged"] == 0, str((found, stats)))
+          found == {} and stats["island_lines_judged"] == 0, str((found, stats)))
 
     # 16h. candidates that disagree are not evidence
     two_keys = reference(page(mixed_line(("ar", A), ("la", "PDF"), ("ar", B)),
                               mixed_line(("ar", B), ("la", "PDF"), ("ar", A), y0=300.0)))
     found, stats = segment_order.evaluate({"r": f"{A} PDF {B}"}, VOCAB, two_keys)
     check("island: two keys with the same words but opposite orders ⇒ not judged",
-          found == {} and stats["island_unmatched"] == 1, str((found, stats)))
+          found == {} and stats["island_lines_unmatched"] == 1, str((found, stats)))
 
     # 16i. a rotated page has no island keys either
     rotated_island = reference(page(mixed_line(("ar", A), ("la", "PDF"), ("ar", B)), rotate=90))
@@ -434,7 +456,7 @@ def main() -> int:
         rule = (art["sets"].get("zatca") or {}).get("rule") or ""
         check("artifact: produced by the geometric rule",
               rule.startswith("geometry") and "no majority" in rule, rule[:80])
-        check("artifact: one schema for every set", art.get("schema") == "segment-order/4", str(art.get("schema")))
+        check("artifact: one schema for every set", art.get("schema") == "segment-order/5", str(art.get("schema")))
         zatca = art["sets"]["zatca"]
         pdfium = [row["readers"].get("pdfium", 0) for row in zatca["files"]]
         others = [v for row in zatca["files"] for k, v in row["readers"].items() if k != "pdfium"]

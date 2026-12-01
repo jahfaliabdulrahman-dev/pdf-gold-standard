@@ -664,9 +664,12 @@ def check(pdf_path: str, thresholds: dict, lexicon_path: str = lexical.SHIPPED_D
             (f"{seg_stats['unmatched']} سطرًا لم تجد مطابقًا هندسيًا فلم تُحكم؛ حُكم على {seg_stats['judged']} "
              f"سطرًا ({seg_stats['correct']} منها بترتيب الصفحة نفسه)" if seg_stats["unmatched"] else ""),
             (f"مفتاح السطر عبر الجزيرة (إشارة segment-order، نطاق line-across-ltr): "
-             f"{seg_stats['island_keys']} مفتاحًا مرجعيًا، حُكم على {seg_stats['island_judged']} سطرًا مختلطًا "
-             f"({seg_stats['island_correct']} منها بترتيب الصفحة نفسه)، و{seg_stats['island_unmatched']} بلا "
-             f"مطابق، و{seg_stats['island_ltr']} قطعة «LTR غير محكوم» — لا اتهام بترتيب جزئي"
+             f"{seg_stats['island_keys']} مفتاحًا مرجعيًا، حُكم على {seg_stats['island_lines_judged']} سطر "
+             f"قراءة مختلط ({seg_stats['island_lines_correct']} منها بترتيب الصفحة نفسه)، و"
+             f"{seg_stats['island_lines_unmatched']} سطرًا بلا مطابق، و{seg_stats['island_lines_other']} "
+             f"سطرًا بترتيب جزئي (غير محكوم)، و{seg_stats['island_letter']} سطرًا معكوس الحروف "
+             f"(visual-order)، و{seg_stats['island_ltr']} قطعة «LTR غير محكوم»، و"
+             f"{seg_stats['island_short']} قطعة دون كلمتين — لا اتهام بترتيب جزئي"
              if seg_stats["island_keys"] else ""),
             "الكلمة الموصولة بجاراتها في نصّ القارئ تُعدّ تشكيلة واحدة (لا تُجزَّأ بالمعجم)؛ نصّ كثير الوصل قد "
             "يخفض النسبة — لذلك العتبة مشتقة بهامش 0.20 ولا يرفع الحكم إلا فشل الأغلبية",

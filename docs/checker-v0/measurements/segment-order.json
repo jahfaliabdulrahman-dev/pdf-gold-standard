@@ -1,13 +1,13 @@
 {
- "schema": "segment-order/4",
- "generated_at": "2026-12-01T14:12:13Z",
+ "schema": "segment-order/5",
+ "generated_at": "2026-12-01T15:04:44Z",
  "sets": {
   "zatca": {
    "dir": "PDF-A3",
    "command": "python3 scripts/segment_order_measure.py --dir /Users/abdurrahmanjahfali/.cache/zatca-sdk/238-R3.4.8/zatca-einvoicing-sdk-Java-238-R3.4.8/Data/Samples/PDF-A3 --set zatca --out docs/checker-v0/measurements/segment-order.json",
-   "head": "3af2b456e904a5d5c089657d0ae40b3aad26e99f",
+   "head": "2990adfcda1b9abd59341a75215354277bae6cb8",
    "dirty": true,
-   "measured_at": "2026-12-01T14:10:38Z",
+   "measured_at": "2026-12-01T15:03:14Z",
    "files": [
     {
      "label": "zatca-01",
@@ -20,6 +20,10 @@
       "poppler": 0,
       "pdfminer": 0,
       "pdfjs": 0
+     },
+     "scopes": {
+      "run": 5,
+      "line-across-ltr": 0
      },
      "reference": "geometry",
      "readers_read": 6,
@@ -37,6 +41,10 @@
       "pdfminer": 0,
       "pdfjs": 0
      },
+     "scopes": {
+      "run": 5,
+      "line-across-ltr": 0
+     },
      "reference": "geometry",
      "readers_read": 6,
      "missing_readers": []
@@ -52,6 +60,10 @@
       "poppler": 0,
       "pdfminer": 0,
       "pdfjs": 0
+     },
+     "scopes": {
+      "run": 5,
+      "line-across-ltr": 0
      },
      "reference": "geometry",
      "readers_read": 6,
@@ -69,6 +81,10 @@
       "pdfminer": 0,
       "pdfjs": 0
      },
+     "scopes": {
+      "run": 3,
+      "line-across-ltr": 0
+     },
      "reference": "geometry",
      "readers_read": 6,
      "missing_readers": []
@@ -84,6 +100,10 @@
       "poppler": 0,
       "pdfminer": 0,
       "pdfjs": 0
+     },
+     "scopes": {
+      "run": 7,
+      "line-across-ltr": 0
      },
      "reference": "geometry",
      "readers_read": 6,
@@ -101,6 +121,10 @@
       "pdfminer": 0,
       "pdfjs": 0
      },
+     "scopes": {
+      "run": 6,
+      "line-across-ltr": 0
+     },
      "reference": "geometry",
      "readers_read": 6,
      "missing_readers": []
@@ -116,6 +140,10 @@
       "poppler": 0,
       "pdfminer": 0,
       "pdfjs": 0
+     },
+     "scopes": {
+      "run": 3,
+      "line-across-ltr": 0
      },
      "reference": "geometry",
      "readers_read": 6,
@@ -133,6 +161,10 @@
       "pdfminer": 0,
       "pdfjs": 0
      },
+     "scopes": {
+      "run": 6,
+      "line-across-ltr": 0
+     },
      "reference": "geometry",
      "readers_read": 6,
      "missing_readers": []
@@ -148,6 +180,10 @@
       "poppler": 0,
       "pdfminer": 0,
       "pdfjs": 0
+     },
+     "scopes": {
+      "run": 0,
+      "line-across-ltr": 0
      },
      "reference": "geometry",
      "readers_read": 6,
@@ -165,6 +201,10 @@
       "pdfminer": 0,
       "pdfjs": 0
      },
+     "scopes": {
+      "run": 4,
+      "line-across-ltr": 0
+     },
      "reference": "geometry",
      "readers_read": 6,
      "missing_readers": []
@@ -180,6 +220,10 @@
       "poppler": 0,
       "pdfminer": 0,
       "pdfjs": 0
+     },
+     "scopes": {
+      "run": 0,
+      "line-across-ltr": 0
      },
      "reference": "geometry",
      "readers_read": 6,
@@ -197,6 +241,10 @@
       "pdfminer": 0,
       "pdfjs": 0
      },
+     "scopes": {
+      "run": 0,
+      "line-across-ltr": 0
+     },
      "reference": "geometry",
      "readers_read": 6,
      "missing_readers": []
@@ -212,6 +260,10 @@
       "poppler": 0,
       "pdfminer": 0,
       "pdfjs": 0
+     },
+     "scopes": {
+      "run": 0,
+      "line-across-ltr": 0
      },
      "reference": "geometry",
      "readers_read": 6,
@@ -229,6 +281,10 @@
       "pdfminer": 0,
       "pdfjs": 0
      },
+     "scopes": {
+      "run": 0,
+      "line-across-ltr": 0
+     },
      "reference": "geometry",
      "readers_read": 6,
      "missing_readers": []
@@ -244,6 +300,10 @@
       "poppler": 0,
       "pdfminer": 0,
       "pdfjs": 0
+     },
+     "scopes": {
+      "run": 6,
+      "line-across-ltr": 0
      },
      "reference": "geometry",
      "readers_read": 6,
@@ -261,6 +321,10 @@
       "pdfminer": 0,
       "pdfjs": 0
      },
+     "scopes": {
+      "run": 5,
+      "line-across-ltr": 0
+     },
      "reference": "geometry",
      "readers_read": 6,
      "missing_readers": []
@@ -274,14 +338,18 @@
     "pdfminer": 0,
     "pdfjs": 0
    },
+   "scopes": {
+    "run": 55,
+    "line-across-ltr": 0
+   },
    "rule": "geometry (PR-8/PR-11): a reader is counted when a run of >=2 Arabic words, or a line's Arabic words across a Latin island (a line with no judged run), is the exact reverse of the order the page shows, read from pdfminer.six glyph boxes; matched by multiset on the same page; no majority and no fallback; letter-reversed runs do not vote"
   },
   "clean-documents": {
    "dir": "clean-docs",
    "command": "python3 scripts/segment_order_measure.py --dir /tmp/clean-docs --set clean-documents --out docs/checker-v0/measurements/segment-order.json",
-   "head": "3af2b456e904a5d5c089657d0ae40b3aad26e99f",
+   "head": "2990adfcda1b9abd59341a75215354277bae6cb8",
    "dirty": true,
-   "measured_at": "2026-12-01T14:10:51Z",
+   "measured_at": "2026-12-01T15:03:26Z",
    "files": [
     {
      "label": "clean-documents-01",
@@ -294,6 +362,10 @@
       "poppler": 0,
       "pdfminer": 0,
       "pdfjs": 2
+     },
+     "scopes": {
+      "run": 2,
+      "line-across-ltr": 0
      },
      "reference": "geometry",
      "readers_read": 6,
@@ -311,6 +383,10 @@
       "pdfminer": 0,
       "pdfjs": 2
      },
+     "scopes": {
+      "run": 1,
+      "line-across-ltr": 1
+     },
      "reference": "geometry",
      "readers_read": 6,
      "missing_readers": []
@@ -326,6 +402,10 @@
       "poppler": 0,
       "pdfminer": 0,
       "pdfjs": 10
+     },
+     "scopes": {
+      "run": 10,
+      "line-across-ltr": 0
      },
      "reference": "geometry",
      "readers_read": 6,
@@ -343,6 +423,10 @@
       "pdfminer": 0,
       "pdfjs": 10
      },
+     "scopes": {
+      "run": 10,
+      "line-across-ltr": 0
+     },
      "reference": "geometry",
      "readers_read": 6,
      "missing_readers": []
@@ -356,14 +440,18 @@
     "pdfminer": 0,
     "pdfjs": 24
    },
+   "scopes": {
+    "run": 23,
+    "line-across-ltr": 1
+   },
    "rule": "geometry (PR-8/PR-11): a reader is counted when a run of >=2 Arabic words, or a line's Arabic words across a Latin island (a line with no judged run), is the exact reverse of the order the page shows, read from pdfminer.six glyph boxes; matched by multiset on the same page; no majority and no fallback; letter-reversed runs do not vote"
   },
   "clean-corpus-cases": {
    "dir": "cases-a",
    "command": "python3 scripts/segment_order_measure.py --dir /tmp/cases-a --set clean-corpus-cases --out docs/checker-v0/measurements/segment-order.json",
-   "head": "3af2b456e904a5d5c089657d0ae40b3aad26e99f",
+   "head": "2990adfcda1b9abd59341a75215354277bae6cb8",
    "dirty": true,
-   "measured_at": "2026-12-01T14:12:13Z",
+   "measured_at": "2026-12-01T15:04:44Z",
    "files": [
     {
      "label": "clean-corpus-cases-01",
@@ -376,6 +464,10 @@
       "poppler": 0,
       "pdfminer": 0,
       "pdfjs": 0
+     },
+     "scopes": {
+      "run": 0,
+      "line-across-ltr": 0
      },
      "reference": "geometry",
      "readers_read": 6,
@@ -393,6 +485,10 @@
       "pdfminer": 0,
       "pdfjs": 0
      },
+     "scopes": {
+      "run": 0,
+      "line-across-ltr": 0
+     },
      "reference": "geometry",
      "readers_read": 6,
      "missing_readers": []
@@ -408,6 +504,10 @@
       "poppler": 0,
       "pdfminer": 0,
       "pdfjs": 0
+     },
+     "scopes": {
+      "run": 0,
+      "line-across-ltr": 0
      },
      "reference": "geometry",
      "readers_read": 6,
@@ -425,6 +525,10 @@
       "pdfminer": 0,
       "pdfjs": 0
      },
+     "scopes": {
+      "run": 0,
+      "line-across-ltr": 0
+     },
      "reference": "geometry",
      "readers_read": 6,
      "missing_readers": []
@@ -440,6 +544,10 @@
       "poppler": 0,
       "pdfminer": 0,
       "pdfjs": 1
+     },
+     "scopes": {
+      "run": 1,
+      "line-across-ltr": 0
      },
      "reference": "geometry",
      "readers_read": 6,
@@ -457,6 +565,10 @@
       "pdfminer": 0,
       "pdfjs": 0
      },
+     "scopes": {
+      "run": 0,
+      "line-across-ltr": 0
+     },
      "reference": "geometry",
      "readers_read": 6,
      "missing_readers": []
@@ -472,6 +584,10 @@
       "poppler": 0,
       "pdfminer": 0,
       "pdfjs": 0
+     },
+     "scopes": {
+      "run": 0,
+      "line-across-ltr": 0
      },
      "reference": "geometry",
      "readers_read": 6,
@@ -489,6 +605,10 @@
       "pdfminer": 0,
       "pdfjs": 0
      },
+     "scopes": {
+      "run": 0,
+      "line-across-ltr": 0
+     },
      "reference": "geometry",
      "readers_read": 6,
      "missing_readers": []
@@ -504,6 +624,10 @@
       "poppler": 0,
       "pdfminer": 0,
       "pdfjs": 0
+     },
+     "scopes": {
+      "run": 0,
+      "line-across-ltr": 0
      },
      "reference": "geometry",
      "readers_read": 6,
@@ -521,6 +645,10 @@
       "pdfminer": 0,
       "pdfjs": 0
      },
+     "scopes": {
+      "run": 0,
+      "line-across-ltr": 0
+     },
      "reference": "geometry",
      "readers_read": 6,
      "missing_readers": []
@@ -536,6 +664,10 @@
       "poppler": 0,
       "pdfminer": 0,
       "pdfjs": 1
+     },
+     "scopes": {
+      "run": 1,
+      "line-across-ltr": 0
      },
      "reference": "geometry",
      "readers_read": 6,
@@ -553,6 +685,10 @@
       "pdfminer": 0,
       "pdfjs": 0
      },
+     "scopes": {
+      "run": 0,
+      "line-across-ltr": 0
+     },
      "reference": "geometry",
      "readers_read": 6,
      "missing_readers": []
@@ -568,6 +704,10 @@
       "poppler": 0,
       "pdfminer": 0,
       "pdfjs": 0
+     },
+     "scopes": {
+      "run": 0,
+      "line-across-ltr": 0
      },
      "reference": "geometry",
      "readers_read": 6,
@@ -585,6 +725,10 @@
       "pdfminer": 0,
       "pdfjs": 0
      },
+     "scopes": {
+      "run": 0,
+      "line-across-ltr": 0
+     },
      "reference": "geometry",
      "readers_read": 6,
      "missing_readers": []
@@ -600,6 +744,10 @@
       "poppler": 0,
       "pdfminer": 0,
       "pdfjs": 0
+     },
+     "scopes": {
+      "run": 0,
+      "line-across-ltr": 0
      },
      "reference": "geometry",
      "readers_read": 6,
@@ -617,6 +765,10 @@
       "pdfminer": 0,
       "pdfjs": 0
      },
+     "scopes": {
+      "run": 0,
+      "line-across-ltr": 0
+     },
      "reference": "no Arabic glyph positions",
      "readers_read": 6,
      "missing_readers": []
@@ -632,6 +784,10 @@
       "poppler": 0,
       "pdfminer": 0,
       "pdfjs": 0
+     },
+     "scopes": {
+      "run": 0,
+      "line-across-ltr": 0
      },
      "reference": "geometry",
      "readers_read": 6,
@@ -649,6 +805,10 @@
       "pdfminer": 0,
       "pdfjs": 0
      },
+     "scopes": {
+      "run": 0,
+      "line-across-ltr": 0
+     },
      "reference": "geometry",
      "readers_read": 6,
      "missing_readers": []
@@ -664,6 +824,10 @@
       "poppler": 0,
       "pdfminer": 0,
       "pdfjs": 0
+     },
+     "scopes": {
+      "run": 0,
+      "line-across-ltr": 0
      },
      "reference": "geometry",
      "readers_read": 6,
@@ -681,6 +845,10 @@
       "pdfminer": 0,
       "pdfjs": 0
      },
+     "scopes": {
+      "run": 0,
+      "line-across-ltr": 0
+     },
      "reference": "geometry",
      "readers_read": 6,
      "missing_readers": []
@@ -696,6 +864,10 @@
       "poppler": 0,
       "pdfminer": 0,
       "pdfjs": 0
+     },
+     "scopes": {
+      "run": 0,
+      "line-across-ltr": 0
      },
      "reference": "geometry",
      "readers_read": 6,
@@ -713,6 +885,10 @@
       "pdfminer": 0,
       "pdfjs": 0
      },
+     "scopes": {
+      "run": 0,
+      "line-across-ltr": 0
+     },
      "reference": "no Arabic glyph positions",
      "readers_read": 6,
      "missing_readers": []
@@ -728,6 +904,10 @@
       "poppler": 0,
       "pdfminer": 0,
       "pdfjs": 0
+     },
+     "scopes": {
+      "run": 0,
+      "line-across-ltr": 0
      },
      "reference": "geometry",
      "readers_read": 6,
@@ -745,6 +925,10 @@
       "pdfminer": 0,
       "pdfjs": 0
      },
+     "scopes": {
+      "run": 1,
+      "line-across-ltr": 0
+     },
      "reference": "geometry",
      "readers_read": 6,
      "missing_readers": []
@@ -760,6 +944,10 @@
       "poppler": 0,
       "pdfminer": 0,
       "pdfjs": 0
+     },
+     "scopes": {
+      "run": 0,
+      "line-across-ltr": 0
      },
      "reference": "geometry",
      "readers_read": 6,
@@ -777,6 +965,10 @@
       "pdfminer": 0,
       "pdfjs": 0
      },
+     "scopes": {
+      "run": 0,
+      "line-across-ltr": 0
+     },
      "reference": "geometry",
      "readers_read": 6,
      "missing_readers": []
@@ -792,6 +984,10 @@
       "poppler": 0,
       "pdfminer": 0,
       "pdfjs": 0
+     },
+     "scopes": {
+      "run": 0,
+      "line-across-ltr": 0
      },
      "reference": "geometry",
      "readers_read": 6,
@@ -809,6 +1005,10 @@
       "pdfminer": 0,
       "pdfjs": 1
      },
+     "scopes": {
+      "run": 1,
+      "line-across-ltr": 0
+     },
      "reference": "geometry",
      "readers_read": 6,
      "missing_readers": []
@@ -824,6 +1024,10 @@
       "poppler": 0,
       "pdfminer": 0,
       "pdfjs": 0
+     },
+     "scopes": {
+      "run": 0,
+      "line-across-ltr": 0
      },
      "reference": "geometry",
      "readers_read": 6,
@@ -841,6 +1045,10 @@
       "pdfminer": 0,
       "pdfjs": 0
      },
+     "scopes": {
+      "run": 0,
+      "line-across-ltr": 0
+     },
      "reference": "no Arabic glyph positions",
      "readers_read": 6,
      "missing_readers": []
@@ -856,6 +1064,10 @@
       "poppler": 0,
       "pdfminer": 0,
       "pdfjs": 1
+     },
+     "scopes": {
+      "run": 2,
+      "line-across-ltr": 0
      },
      "reference": "geometry",
      "readers_read": 6,
@@ -873,6 +1085,10 @@
       "pdfminer": 0,
       "pdfjs": 0
      },
+     "scopes": {
+      "run": 0,
+      "line-across-ltr": 0
+     },
      "reference": "geometry",
      "readers_read": 6,
      "missing_readers": []
@@ -888,6 +1104,10 @@
       "poppler": 0,
       "pdfminer": 0,
       "pdfjs": 0
+     },
+     "scopes": {
+      "run": 0,
+      "line-across-ltr": 0
      },
      "reference": "geometry",
      "readers_read": 6,
@@ -905,6 +1125,10 @@
       "pdfminer": 0,
       "pdfjs": 1
      },
+     "scopes": {
+      "run": 1,
+      "line-across-ltr": 0
+     },
      "reference": "geometry",
      "readers_read": 6,
      "missing_readers": []
@@ -920,6 +1144,10 @@
       "poppler": 0,
       "pdfminer": 0,
       "pdfjs": 1
+     },
+     "scopes": {
+      "run": 1,
+      "line-across-ltr": 0
      },
      "reference": "geometry",
      "readers_read": 6,
@@ -937,6 +1165,10 @@
       "pdfminer": 0,
       "pdfjs": 0
      },
+     "scopes": {
+      "run": 0,
+      "line-across-ltr": 0
+     },
      "reference": "geometry",
      "readers_read": 6,
      "missing_readers": []
@@ -952,6 +1184,10 @@
       "poppler": 0,
       "pdfminer": 0,
       "pdfjs": 1
+     },
+     "scopes": {
+      "run": 1,
+      "line-across-ltr": 0
      },
      "reference": "geometry",
      "readers_read": 6,
@@ -969,6 +1205,10 @@
       "pdfminer": 0,
       "pdfjs": 1
      },
+     "scopes": {
+      "run": 1,
+      "line-across-ltr": 0
+     },
      "reference": "geometry",
      "readers_read": 6,
      "missing_readers": []
@@ -984,6 +1224,10 @@
       "poppler": 0,
       "pdfminer": 0,
       "pdfjs": 1
+     },
+     "scopes": {
+      "run": 2,
+      "line-across-ltr": 0
      },
      "reference": "geometry",
      "readers_read": 6,
@@ -1001,6 +1245,10 @@
       "pdfminer": 0,
       "pdfjs": 1
      },
+     "scopes": {
+      "run": 2,
+      "line-across-ltr": 0
+     },
      "reference": "geometry",
      "readers_read": 6,
      "missing_readers": []
@@ -1016,6 +1264,10 @@
       "poppler": 0,
       "pdfminer": 0,
       "pdfjs": 1
+     },
+     "scopes": {
+      "run": 2,
+      "line-across-ltr": 0
      },
      "reference": "geometry",
      "readers_read": 6,
@@ -1033,6 +1285,10 @@
       "pdfminer": 0,
       "pdfjs": 0
      },
+     "scopes": {
+      "run": 0,
+      "line-across-ltr": 0
+     },
      "reference": "geometry",
      "readers_read": 6,
      "missing_readers": []
@@ -1048,6 +1304,10 @@
       "poppler": 0,
       "pdfminer": 0,
       "pdfjs": 0
+     },
+     "scopes": {
+      "run": 0,
+      "line-across-ltr": 0
      },
      "reference": "geometry",
      "readers_read": 6,
@@ -1065,6 +1325,10 @@
       "pdfminer": 0,
       "pdfjs": 0
      },
+     "scopes": {
+      "run": 0,
+      "line-across-ltr": 0
+     },
      "reference": "geometry",
      "readers_read": 6,
      "missing_readers": []
@@ -1080,6 +1344,10 @@
       "poppler": 0,
       "pdfminer": 0,
       "pdfjs": 0
+     },
+     "scopes": {
+      "run": 0,
+      "line-across-ltr": 0
      },
      "reference": "geometry",
      "readers_read": 6,
@@ -1097,6 +1365,10 @@
       "pdfminer": 0,
       "pdfjs": 0
      },
+     "scopes": {
+      "run": 0,
+      "line-across-ltr": 0
+     },
      "reference": "geometry",
      "readers_read": 6,
      "missing_readers": []
@@ -1112,6 +1384,10 @@
       "poppler": 0,
       "pdfminer": 0,
       "pdfjs": 0
+     },
+     "scopes": {
+      "run": 0,
+      "line-across-ltr": 0
      },
      "reference": "geometry",
      "readers_read": 6,
@@ -1129,6 +1405,10 @@
       "pdfminer": 0,
       "pdfjs": 0
      },
+     "scopes": {
+      "run": 0,
+      "line-across-ltr": 0
+     },
      "reference": "geometry",
      "readers_read": 6,
      "missing_readers": []
@@ -1144,6 +1424,10 @@
       "poppler": 0,
       "pdfminer": 0,
       "pdfjs": 0
+     },
+     "scopes": {
+      "run": 0,
+      "line-across-ltr": 0
      },
      "reference": "geometry",
      "readers_read": 6,
@@ -1161,6 +1445,10 @@
       "pdfminer": 0,
       "pdfjs": 0
      },
+     "scopes": {
+      "run": 0,
+      "line-across-ltr": 0
+     },
      "reference": "geometry",
      "readers_read": 6,
      "missing_readers": []
@@ -1176,6 +1464,10 @@
       "poppler": 0,
       "pdfminer": 0,
       "pdfjs": 0
+     },
+     "scopes": {
+      "run": 0,
+      "line-across-ltr": 0
      },
      "reference": "geometry",
      "readers_read": 6,
@@ -1193,6 +1485,10 @@
       "pdfminer": 0,
       "pdfjs": 0
      },
+     "scopes": {
+      "run": 0,
+      "line-across-ltr": 0
+     },
      "reference": "geometry",
      "readers_read": 6,
      "missing_readers": []
@@ -1208,6 +1504,10 @@
       "poppler": 0,
       "pdfminer": 0,
       "pdfjs": 0
+     },
+     "scopes": {
+      "run": 0,
+      "line-across-ltr": 0
      },
      "reference": "geometry",
      "readers_read": 6,
@@ -1225,6 +1525,10 @@
       "pdfminer": 0,
       "pdfjs": 0
      },
+     "scopes": {
+      "run": 0,
+      "line-across-ltr": 0
+     },
      "reference": "geometry",
      "readers_read": 6,
      "missing_readers": []
@@ -1240,6 +1544,10 @@
       "poppler": 0,
       "pdfminer": 0,
       "pdfjs": 0
+     },
+     "scopes": {
+      "run": 0,
+      "line-across-ltr": 0
      },
      "reference": "geometry",
      "readers_read": 6,
@@ -1257,6 +1565,10 @@
       "pdfminer": 0,
       "pdfjs": 0
      },
+     "scopes": {
+      "run": 0,
+      "line-across-ltr": 0
+     },
      "reference": "geometry",
      "readers_read": 6,
      "missing_readers": []
@@ -1272,6 +1584,10 @@
       "poppler": 0,
       "pdfminer": 0,
       "pdfjs": 0
+     },
+     "scopes": {
+      "run": 0,
+      "line-across-ltr": 0
      },
      "reference": "geometry",
      "readers_read": 6,
@@ -1289,6 +1605,10 @@
       "pdfminer": 0,
       "pdfjs": 0
      },
+     "scopes": {
+      "run": 0,
+      "line-across-ltr": 0
+     },
      "reference": "geometry",
      "readers_read": 6,
      "missing_readers": []
@@ -1304,6 +1624,10 @@
       "poppler": 0,
       "pdfminer": 0,
       "pdfjs": 0
+     },
+     "scopes": {
+      "run": 0,
+      "line-across-ltr": 0
      },
      "reference": "geometry",
      "readers_read": 6,
@@ -1321,6 +1645,10 @@
       "pdfminer": 0,
       "pdfjs": 0
      },
+     "scopes": {
+      "run": 0,
+      "line-across-ltr": 0
+     },
      "reference": "geometry",
      "readers_read": 6,
      "missing_readers": []
@@ -1336,6 +1664,10 @@
       "poppler": 0,
       "pdfminer": 0,
       "pdfjs": 0
+     },
+     "scopes": {
+      "run": 0,
+      "line-across-ltr": 0
      },
      "reference": "geometry",
      "readers_read": 6,
@@ -1353,6 +1685,10 @@
       "pdfminer": 0,
       "pdfjs": 0
      },
+     "scopes": {
+      "run": 0,
+      "line-across-ltr": 0
+     },
      "reference": "geometry",
      "readers_read": 6,
      "missing_readers": []
@@ -1368,6 +1704,10 @@
       "poppler": 0,
       "pdfminer": 0,
       "pdfjs": 0
+     },
+     "scopes": {
+      "run": 0,
+      "line-across-ltr": 0
      },
      "reference": "geometry",
      "readers_read": 6,
@@ -1385,6 +1725,10 @@
       "pdfminer": 0,
       "pdfjs": 0
      },
+     "scopes": {
+      "run": 0,
+      "line-across-ltr": 0
+     },
      "reference": "geometry",
      "readers_read": 6,
      "missing_readers": []
@@ -1400,6 +1744,10 @@
       "poppler": 0,
       "pdfminer": 0,
       "pdfjs": 0
+     },
+     "scopes": {
+      "run": 0,
+      "line-across-ltr": 0
      },
      "reference": "geometry",
      "readers_read": 6,
@@ -1417,6 +1765,10 @@
       "pdfminer": 0,
       "pdfjs": 0
      },
+     "scopes": {
+      "run": 0,
+      "line-across-ltr": 0
+     },
      "reference": "geometry",
      "readers_read": 6,
      "missing_readers": []
@@ -1429,6 +1781,10 @@
     "poppler": 0,
     "pdfminer": 0,
     "pdfjs": 11
+   },
+   "scopes": {
+    "run": 16,
+    "line-across-ltr": 0
    },
    "rule": "geometry (PR-8/PR-11): a reader is counted when a run of >=2 Arabic words, or a line's Arabic words across a Latin island (a line with no judged run), is the exact reverse of the order the page shows, read from pdfminer.six glyph boxes; matched by multiset on the same page; no majority and no fallback; letter-reversed runs do not vote"
   }

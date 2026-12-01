@@ -4,8 +4,8 @@
 The selection is declared BEFORE the pages are looked at:
 
   · every new island position on the SDK samples, the four house documents and `owner-tmp`, in key order
-    (group, label, reader, page, line), at most 20 of them plus every house one;
-  · the first 10 new island positions on the owner corpus, in the same order;
+    (group, label, reader, page, line);
+  · every new island position on the owner corpus, in the same order;
   · every island key of exactly TWO words — the declared floor, and the shape most exposed to the
     LTR-continuation limit;
   · the deferred pairs `tmp-06`/pdfjs and `tmp-08`/mupdf,pdfjs,poppler are checked by `pr9_manual_check.py
@@ -29,8 +29,6 @@ from conformance.checks import lexical, segment_order                           
 from conformance.readers import GEOMETRY_READER, available, isolate                 # noqa: E402
 from pr9_manual_check import OUT, _segment_for, paths_by_label, render_entry       # noqa: E402
 
-HOUSE = ("doc:report", "doc:print", "doc:najd", "doc:guide")
-LIMIT = 20
 
 
 def measure(path: str) -> tuple[list[dict], dict]:
@@ -59,7 +57,6 @@ def main() -> int:
     # The selection is by KEY, not by file: one entry per (group, label, reader), then every position of it.
     keys = sorted(wanted, key=lambda k: (k[0], k[1], k[2]))
     picked, seen = [], set()
-    sdk_or_tmp = 0
     for key in keys:
         group, label, reader = key
         path = by_label.get((group, label))
@@ -77,13 +74,7 @@ def main() -> int:
             ident = (group, label, reader, pos["page"], pos.get("band"), pos.get("run"))
             if ident in seen:
                 continue
-            house = label in HOUSE
-            owner = group in ("owner", "calibration")
             two = len(pos["words"]) == 2
-            if not house and not owner and sdk_or_tmp >= LIMIT and not two:
-                continue
-            if owner and sum(1 for p in picked if p[0] in ("owner", "calibration")) >= 10 and not two:
-                continue
             seg = _segment_for(ref, pos["page"], pos.get("band"), pos.get("run"),
                                tuple(pos["reversed_of"]))
             if seg is None:
@@ -96,8 +87,6 @@ def main() -> int:
             entry["two_word"] = two
             picked.append((group, label, reader, pos, entry))
             seen.add(ident)
-            if not house and not owner:
-                sdk_or_tmp += 1
 
     report = [entry for _g, _l, _r, _p, entry in picked]
     with open(os.path.join(OUT, "pr11-manual.json"), "w", encoding="utf-8") as handle:

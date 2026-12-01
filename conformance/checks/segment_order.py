@@ -412,21 +412,12 @@ def _word(group: list[dict]) -> tuple[list[tuple[str, str]], str, float, float]:
             min(float(b["x0"]) for b in group), max(float(b["x1"]) for b in group))
 
 
-def _island_key(groups: list[list[dict]]) -> tuple[dict | None, bool]:
-    """(key or None, undetermined) for one piece of a band — the line across a Latin island (PR-11).
+def _piece_meta(groups: list[list[dict]]) -> list[dict]:
+    """One classification and one tokenisation per strong glyph group — the piece's words, in x order.
 
-    The key is the piece's Arabic words in DESCENDING x order (the reading order UAX #9 L2 leaves after
-    reversing the level-2 Latin island and then the whole level-1 line), with Latin, digits and punctuation
-    skipped. It is built only when the piece carries at least one LATIN word AND reads as RTL by the declared
-    geometric test: the rightmost STRONG word (greatest x1 among Arabic and Latin groups) is Arabic, and the
-    Arabic group count is strictly greater than the Latin count. A piece with a Latin word that fails the test
-    is returned as `undetermined` so the caller can count it; a piece without a Latin word has no second key
-    (the run rule already owns it).
-
-    SYMMETRY: a group that does not tokenise to exactly one Arabic word is skipped, and the reader side skips
-    a whitespace token that does not tokenise to exactly one word. The run rule appends every pair; this key
-    does not, because a key that includes a glued fragment can never match its twin and would only inflate
-    `unmatched`.
+    `_kind` and `_word` are derived ONCE here and consumed by BOTH the island key and the run loop: the PR
+    classified every group twice (once for the key, once for the run), and the two derivations were equal
+    only because both happened to call the same helpers.
     """
     meta = []
     for group in groups:
@@ -435,19 +426,41 @@ def _island_key(groups: list[list[dict]]) -> tuple[dict | None, bool]:
             continue
         tokens, display, gx0, gx1 = _word(group)
         meta.append({"kind": kind, "tokens": tokens, "display": display, "x0": gx0, "x1": gx1})
+    return meta
+
+
+def _island_key(meta: list[dict]) -> tuple[dict | None, str | None]:
+    """(key or None, reason) for one piece of a band — the line across a Latin island (PR-11).
+
+    The key is the piece's Arabic words in DESCENDING x order (the reading order UAX #9 L2 leaves after
+    reversing the level-2 Latin island and then the whole level-1 line), with Latin, digits and punctuation
+    skipped. It is built only when the piece carries at least one LATIN word AND reads as RTL by the declared
+    geometric test: the rightmost STRONG word (greatest x1 among Arabic and Latin groups) is Arabic, and the
+    Arabic group count is strictly greater than the Latin count.
+
+    `reason` is `None` for a key or for a piece with no Latin word, `"rtl-failed"` for a Latin-bearing piece
+    that fails the declared test, and `"too-few-words"` for a piece that passes the test but cannot yield two
+    tokenisable Arabic words. The caller counts each state separately: a piece that disappears from every
+    counter is a number that promises an accounting it does not make.
+
+    SYMMETRY: a group that does not tokenise to exactly one Arabic word is skipped, and the reader side skips
+    a whitespace token that does not tokenise to exactly one word. The run rule appends every pair; this key
+    does not, because a key that includes a glued fragment can never match its twin and would only inflate
+    `unmatched`.
+    """
     latin = [m for m in meta if m["kind"] == "latin"]
     if not latin:
-        return None, False
+        return None, None
     arabic = [m for m in meta if m["kind"] == "arabic"]
     rightmost = max(meta, key=lambda m: m["x1"])
     if rightmost["kind"] != "arabic" or len(arabic) <= len(latin):
-        return None, True
+        return None, "rtl-failed"
     words = [(m["display"], m["tokens"][0][1], m["x0"]) for m in arabic if len(m["tokens"]) == 1]
     if len(words) < ISLAND_MIN_WORDS:
-        return None, False
+        return None, "too-few-words"
     words.sort(key=lambda w: -w[2])                     # descending x0: the reading order of the line
     return ({"words": tuple(w[1] for w in words), "display": tuple(w[0] for w in words),
-             "x0": words[0][2]}, False)
+             "x0": words[0][2]}, None)
 
 
 def page_reference(boxes: list[dict]) -> dict:
@@ -458,14 +471,16 @@ def page_reference(boxes: list[dict]) -> dict:
     a number (W2/N1). Its order is descending x, i.e. the order a reader of that run follows.
 
     An ISLAND KEY (PR-11) is the piece's Arabic words in descending x, built only when the piece carries a
-    Latin word and passes the declared RTL test (`_island_key`). A piece with a Latin word that fails the test
-    increments `ltr_pieces` — the «LTR / undetermined» count the conditions report, never a segment.
+    Latin word and passes the declared RTL test (`_island_key`). A Latin-bearing piece that fails the test
+    increments `ltr_pieces`; one that passes but cannot yield two tokenisable Arabic words increments
+    `short_pieces` — both are the «no key» states the conditions report, never a segment.
 
     `band` and `run` name the place: the band is the visual line (1-based, top of the page first) and `run` is
     the key's index inside it (runs first, island keys after them, so a run keeps the number it had before
-    PR-11). `line` is their ENCODING, `band * 100 + run`, kept as one sortable integer for the artifact; a
-    consumer that wants to look at the page must use `band`, not `line` — the manual check did not, and read a
-    reference number as a text line.
+    PR-11). `line` is their ENCODING, `band * 1000 + run`, kept as one sortable integer for the artifact; a
+    band carries at most 999 keys, and the bound is asserted before it is encoded. A consumer that wants to
+    look at the page must use `band`, not `line` — the manual check did not, and read a reference number as a
+    text line.
     """
     # Rotated glyphs live in their own frame: their x means nothing on this page, so they are excluded. A
     # vertically-set line is not what this signal is about, and mixing it in would invent an order.
@@ -473,6 +488,9 @@ def page_reference(boxes: list[dict]) -> dict:
     segments: list[dict] = []
     islands: list[dict] = []
     ltr_pieces = 0
+    short_pieces = 0
+    page_ar = 0
+    page_la = 0
     for band_no, band in enumerate(_bands(chars), 1):
         row = sorted(band, key=lambda b: float(b["x0"]))
         band_y0 = round(min(float(b["y0"]) for b in band), 2)
@@ -480,6 +498,11 @@ def page_reference(boxes: list[dict]) -> dict:
         run: list[tuple[str, str, float, float]] = []
         pending_islands: list[dict] = []
         run_no = 0
+
+        def encode(band: int, run: int) -> int:
+            if not 1 <= run < 1000:
+                raise ValueError(f"band {band}: {run} keys exceed the 999-key encoding")
+            return band * 1000 + run
 
         def close() -> None:
             """Emit the run that just ended — ONE segment per maximal run, never its prefixes.
@@ -495,7 +518,7 @@ def page_reference(boxes: list[dict]) -> dict:
                 segments.append({"words": tuple(w[1] for w in ordered),
                                  "display": tuple(w[0] for w in ordered),
                                  "x0": ordered[0][2], "band": band_no, "run": run_no,
-                                 "line": band_no * 100 + run_no,
+                                 "line": encode(band_no, run_no),
                                  # The band's vertical extent (pt, y up): a number the manual page check crops
                                  # with, and the only geometry that is not already implied by the page/line.
                                  "y0": band_y0, "y1": band_y1, "scope": "run"})
@@ -504,34 +527,37 @@ def page_reference(boxes: list[dict]) -> dict:
         for piece in _cuts(row, COLUMN_GAP):
             close()                                # a gutter ends the run: two columns are not one sentence
             groups = _word_groups(piece)
-            island, undetermined = _island_key(groups)
-            if undetermined:
+            meta = _piece_meta(groups)
+            page_ar += sum(1 for m in meta if m["kind"] == "arabic")
+            page_la += sum(1 for m in meta if m["kind"] == "latin")
+            island, reason = _island_key(meta)
+            if reason == "rtl-failed":
                 ltr_pieces += 1
+            elif reason == "too-few-words":
+                short_pieces += 1
             if island is not None:
                 pending_islands.append(island)
-            for group in groups:
-                kind, _display = _kind(_glyph_text(group))
-                if kind not in ("arabic", "latin"):
-                    continue                       # punctuation and digits: transparent, never a boundary
-                if kind == "latin":
+            for m in meta:
+                if m["kind"] == "latin":
                     close()                        # a Latin word ends the Arabic run
                     continue
-                tokens, _text, gx0, gx1 = _word(group)
+                tokens = m["tokens"]
                 if not tokens:
                     continue                       # a two-letter word: transparent, exactly as on the reader side
                 if len(tokens) > 1:
                     close()                        # a glyph run we cannot name as one word ends the segment
                     continue
-                run.append((tokens[0][0], tokens[0][1], gx0, gx1))
+                run.append((tokens[0][0], tokens[0][1], m["x0"], m["x1"]))
         close()
         # Island keys get their numbers AFTER the band's runs, so every run keeps the line it was given
         # before PR-11 and a committed artifact stays comparable. `run` is unique inside the band.
         for island in pending_islands:
             run_no += 1
             islands.append({**island, "band": band_no, "run": run_no,
-                            "line": band_no * 100 + run_no, "y0": band_y0, "y1": band_y1,
+                            "line": encode(band_no, run_no), "y0": band_y0, "y1": band_y1,
                             "scope": "line-across-ltr"})
-    return {"segments": segments, "islands": islands, "ltr_pieces": ltr_pieces}
+    return {"segments": segments, "islands": islands, "ltr_pieces": ltr_pieces,
+            "short_pieces": short_pieces, "page_ar": page_ar, "page_la": page_la}
 
 
 def reference_pages(pages_boxes: list[dict] | None) -> list[dict]:
@@ -549,7 +575,8 @@ def reference_pages(pages_boxes: list[dict] | None) -> list[dict]:
         if not isinstance(entry, dict) or "boxes" not in entry:
             raise ValueError(f"page {index}: expected {{'rotate', 'boxes'}}, got {type(entry).__name__}")
         rotate, boxes = int(entry.get("rotate") or 0), entry.get("boxes") or []
-        reference = {"segments": [], "islands": [], "ltr_pieces": 0} if rotate else page_reference(boxes)
+        reference = ({"segments": [], "islands": [], "ltr_pieces": 0, "short_pieces": 0,
+                      "page_ar": 0, "page_la": 0} if rotate else page_reference(boxes))
         pages.append({"rotate": rotate, **reference})
     return pages
 
@@ -613,9 +640,10 @@ def line_keys(text: str, vocab: frozenset[str]) -> list[dict]:
     here for the same reason the run side counts one and never accuses it: its reverse is itself.
 
     SYMMETRY with `_island_key`: a whitespace token that does not tokenise to exactly one Arabic word is
-    skipped on both sides, so a glued fragment cannot make a key that never matches. `vocab` is accepted to
-    keep the reader-side signature identical to `runs`; this key never flips a word — a letter-reversed line is
-    `visual-order`'s finding and the caller guards those lines out.
+    skipped on both sides, so a glued fragment cannot make a key that never matches. `vocab` is USED: a word
+    whose letters are reversed (`n[::-1] in vocab`) marks the line `letter_reversed`, and the caller guards it
+    out — a letter-reversed line is `visual-order`'s finding, not this key's. Without that check a mixed line
+    with no >= 2-word run would be judged from raw reversed tokens.
     """
     out = []
     for line_no, line in enumerate((text or "").splitlines(), 1):
@@ -624,6 +652,7 @@ def line_keys(text: str, vocab: frozenset[str]) -> list[dict]:
             continue
         words: list[str] = []
         display: list[str] = []
+        letter_reversed = False
         for token in tokens:
             if _token_class(token) != "arabic":
                 continue
@@ -631,14 +660,21 @@ def line_keys(text: str, vocab: frozenset[str]) -> list[dict]:
             if len(pairs) != 1:
                 continue
             word, n = pairs[0]
-            words.append(n)
+            if n in vocab:
+                words.append(n)
+            elif n[::-1] in vocab:
+                words.append(n[::-1])
+                letter_reversed = True
+            else:
+                words.append(n)
             display.append(word)
         if len(words) < ISLAND_MIN_WORDS:
             continue
         key = tuple(words)
         if key == key[::-1]:
             continue
-        out.append({"words": key, "display": tuple(display), "line": line_no})
+        out.append({"words": key, "display": tuple(display), "line": line_no,
+                    "letter_reversed": letter_reversed})
     return out
 
 
@@ -686,16 +722,18 @@ def evaluate(texts: dict[str, str], vocab: frozenset[str], reference: list[dict]
     TWO KEYS, NEVER THE SAME LINE. The run pass runs first and records every reader line it judged (`same`,
     `reverse` or `other`) and every line whose run was letter-reversed. The island pass then visits only the
     lines that carry a Latin token, have no judged run, and are not letter-reversed: a line already judged is
-    counted in `island_guarded` and never judged twice. The island key has no block alignment — exact multiset,
-    then exactly `words[::-1]`; a partial order is `unmatched`, not an accusation.
+    counted in `island_lines_guarded` and never judged twice. The island key has no block alignment — exact
+    multiset, then exactly `words[::-1]`; a partial order is `island_lines_other` (not judged), and a line with
+    no multiset match is `island_lines_unmatched` (not judged). Neither is an accusation.
 
     The argument order is `(texts, vocab, reference, pages)` — the SAME in `findings()`. They used to differ,
     so a positional call bound a page list to `reference` and returned silence with no error.
     """
     stats = {"reference": "absent", "judged": 0, "unmatched": 0, "correct": 0, "letter_reversed": 0,
              "rotated_pages": 0, "palindrome": 0,
-             "island_keys": 0, "island_ltr": 0, "island_guarded": 0, "island_judged": 0,
-             "island_correct": 0, "island_unmatched": 0}
+             "island_keys": 0, "island_ltr": 0, "island_short": 0, "island_letter": 0,
+             "island_lines_guarded": 0, "island_lines_judged": 0, "island_lines_correct": 0,
+             "island_lines_unmatched": 0, "island_lines_other": 0}
     if reference is None:
         return {}, stats
     pages_ref = [page.get("segments") or [] for page in reference]
@@ -703,6 +741,7 @@ def evaluate(texts: dict[str, str], vocab: frozenset[str], reference: list[dict]
     stats["rotated_pages"] = sum(1 for page in reference if page.get("rotate"))
     stats["island_keys"] = sum(len(page) for page in islands_ref)
     stats["island_ltr"] = sum(int(page.get("ltr_pieces") or 0) for page in reference)
+    stats["island_short"] = sum(int(page.get("short_pieces") or 0) for page in reference)
     known = [seg for page in pages_ref for seg in page]
     keys_known = [key for page in islands_ref for key in page]
     stats["reference"] = "geometry" if (known or keys_known) else "empty"
@@ -711,7 +750,6 @@ def evaluate(texts: dict[str, str], vocab: frozenset[str], reference: list[dict]
 
     out: dict[str, list[dict]] = {}
     for name, text in (texts or {}).items():
-        rows = runs(text, vocab)
         reader_pages = (pages or {}).get(name) or []
         # (edges, page number or None) — the reader's own page view when its page count matches the
         # reference's; otherwise the whole document, with an ambiguity rule that refuses to guess.
@@ -721,7 +759,7 @@ def evaluate(texts: dict[str, str], vocab: frozenset[str], reference: list[dict]
             per_island = [(row, no) for no, page in enumerate(reader_pages, 1)
                           for row in line_keys(page, vocab)]
         else:
-            per_run = [(row, None) for row in rows]
+            per_run = [(row, None) for row in runs(text, vocab)]
             per_island = [(row, None) for row in line_keys(text, vocab)]
         if not per_run and not per_island:
             continue
@@ -780,8 +818,12 @@ def evaluate(texts: dict[str, str], vocab: frozenset[str], reference: list[dict]
 
         # ---- the line across a Latin island (PR-11) ------------------------------------------------
         for row, page_no in per_island:
+            if row.get("letter_reversed"):
+                stats["island_letter"] += 1             # visual-order owns it; this pass abstains
+                letter_lines.add((page_no, row["line"]))
+                continue
             if (page_no, row["line"]) in judged_lines or (page_no, row["line"]) in letter_lines:
-                stats["island_guarded"] += 1
+                stats["island_lines_guarded"] += 1      # a reader line the run rule already owns
                 continue
             candidates = ([(page_no, i, key) for i, key in enumerate(islands_ref[page_no - 1])]
                           if page_no is not None
@@ -790,25 +832,24 @@ def evaluate(texts: dict[str, str], vocab: frozenset[str], reference: list[dict]
             exact = [(no, i, key) for no, i, key in candidates
                      if _same_multiset(key["words"], row["words"])]
             if not exact:
-                stats["island_unmatched"] += 1            # no multiset match: not judged, never accused
+                stats["island_lines_unmatched"] += 1    # no multiset match: not judged, never accused
                 continue
             verdicts = {}
             for no, i, key in exact:
-                answer = ("same" if row["words"] == key["words"]
-                          else "reverse" if row["words"] == key["words"][::-1] else "other")
-                verdicts.setdefault(answer, []).append((no, i, key))
+                verdicts.setdefault(verdict(row["words"], key["words"]), []).append((no, i, key))
             if len(verdicts) != 1:
-                stats["island_unmatched"] += 1            # candidates that disagree are not evidence
+                stats["island_lines_unmatched"] += 1    # candidates that disagree are not evidence
                 continue
             answer, hits = next(iter(verdicts.items()))
-            stats["island_judged"] += 1
             if answer == "other":
-                continue                                  # a partial/permuted order is not this signal
+                stats["island_lines_other"] += 1        # a partial/permuted order is NOT judged
+                continue
+            stats["island_lines_judged"] += 1
             ref_page, ref_idx, key = next(((no, i, k) for no, i, k in hits
                                            if (no, i) not in used_islands), hits[0])
             used_islands.add((ref_page, ref_idx))
             if answer == "same":
-                stats["island_correct"] += 1
+                stats["island_lines_correct"] += 1
                 continue
             out.setdefault(name, []).append({
                 "words": list(row["words"]), "display": list(row["display"]),

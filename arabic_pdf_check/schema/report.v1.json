@@ -716,7 +716,7 @@
                   "line": {
                     "type": "integer",
                     "minimum": 1,
-                    "description": "The reference key's encoded position on the page: band * 100 + run. It is NOT a text line; use `band` to look at the page."
+                    "description": "The reference key's encoded position on the page: band * 1000 + run (a band carries at most 999 keys). It is NOT a text line; use `band` to look at the page."
                   },
                   "page": {
                     "type": "integer",

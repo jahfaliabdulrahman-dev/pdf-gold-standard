@@ -6,20 +6,24 @@ install has: pdfium, mupdf, poppler, pdfminer (pdf.js and pdfkit are not install
 per-reader and its reference is pdfminer's glyph boxes, so the verdict must not move when the jury shrinks:
 this script measures the four readers again from the files and compares the digests with the mac6 artifact.
 
-Population (declared): the SDK samples, the four house documents and `owner-tmp` — 34 files. The owner corpus
-is not re-read here (cost); its existence does not change a per-reader verdict, and the claim is stated for the
-measured population only.
+Population (declared): the SDK samples (16), the clean 70 (4 house documents + 66 corpus cases) and
+`owner-tmp` (14) — 100 files. The owner corpus is not re-read by default (cost); `--include-owner` adds it,
+and `--only` selects the island sample (the files that carry a shared-reader island position) without a
+155-file run. The claim is stated for the measured population only.
 
 Usage:
   env -u PYTHONPATH .venv/bin/python scripts/pr11_cross_host.py --out /tmp/pr11-linux4.json
   env -u PYTHONPATH .venv/bin/python scripts/pr11_cross_host.py --compare /tmp/pr11-branch.json \
       --linux /tmp/pr11-linux4.json --out docs/checker-v0/measurements/pr11/cross-host.json
+  env -u PYTHONPATH .venv/bin/python scripts/pr11_cross_host.py --include-owner \
+      --only owner-21,owner-27,owner-39,calibration-55 --label mac6-islands --out /tmp/islands-mac.json
 """
 import argparse
 import glob
 import hashlib
 import json
 import os
+import platform
 import shlex
 import sys
 import time
@@ -30,7 +34,7 @@ sys.path.insert(0, os.path.join(REPO, "scripts"))
 
 from conformance.checks import lexical, segment_order                               # noqa: E402
 from conformance.hashing import sha256_file                                          # noqa: E402
-from conformance.readers import GEOMETRY_READER, available, isolate                  # noqa: E402
+from conformance.readers import GEOMETRY_READER, available, isolate, version_of      # noqa: E402
 from pr7_measure import population                                                   # noqa: E402
 
 JURY = ("pdfium", "mupdf", "poppler", "pdfminer")
@@ -68,16 +72,26 @@ def measure(path: str) -> dict:
 
 
 def run(out_path: str, a) -> int:
+    groups = set(GROUPS) | ({"owner", "calibration"} if a.include_owner else set())
     files = [(g, label, path) for g, label, path in population(a.owner_dir, a.cases_dir, a.docs_dir, [])
-             if g in GROUPS]
+             if g in groups]
     files += [("owner-tmp", f"tmp-{i:02d}", path) for i, path in
               enumerate(sorted(glob.glob(os.path.join(REPO, "owner-tmp", "*.pdf")), key=os.path.basename), 1)]
+    if a.only:
+        wanted = {label.strip() for label in a.only.split(",") if label.strip()}
+        files = [row for row in files if row[1] in wanted]
+    if not files:
+        raise SystemExit("REFUSED — --only selected no file")
     rows = []
     for i, (group, label, path) in enumerate(files, 1):
         rows.append({"group": group, "label": label, "sha256": sha256_file(path), "readers": measure(path)})
         print(f"  {i:3}/{len(files)} {group:12} {label:22} ok", flush=True)
     payload = {"generated_at": _now(), "head": os.popen(f"git -C {REPO} rev-parse HEAD").read().strip(),
                "command": shlex.join(["python3", os.path.relpath(os.path.abspath(__file__), REPO)] + sys.argv[1:]),
+               "label": a.label,
+               "platform": {"system": platform.system(), "release": platform.release(),
+                            "machine": platform.machine(), "python": platform.python_version()},
+               "reader_versions": {name: version_of(name) for name in JURY},
                "jury": list(JURY), "note": "fresh four-reader measurement; digests only, no text",
                "rows": rows}
     with open(out_path, "w", encoding="utf-8") as handle:
@@ -117,6 +131,10 @@ def compare(branch_path: str, linux_path: str, out_path: str) -> int:
                                   "island_mac": len(theirs.get("island_digests") or []),
                                   "island_linux": len(mine.get("island") or [])})
     payload = {"generated_at": _now(), "mac6": branch.get("head"), "linux4": linux.get("head"),
+               "mac6_label": branch.get("label"), "linux4_label": linux.get("label"),
+               "mac6_platform": branch.get("platform"), "linux4_platform": linux.get("platform"),
+               "reader_versions": {"mac6": branch.get("reader_versions"),
+                                   "linux4": linux.get("reader_versions")},
                "population": sorted({r["group"] for r in linux["rows"]}), "files": len(files),
                "shared_readers": list(JURY), "pairs": pairs, "identical": same, "different": differ,
                "differences": different, "missing": missing,
@@ -138,6 +156,9 @@ def main() -> int:
     ap.add_argument("--out", required=True)
     ap.add_argument("--compare", default=None, help="the mac6 artifact to compare against")
     ap.add_argument("--linux", default=None, help="the fresh linux4 artifact")
+    ap.add_argument("--include-owner", action="store_true", help="add the owner corpus to the population")
+    ap.add_argument("--only", default="", help="comma-separated labels to measure (the island sample)")
+    ap.add_argument("--label", default="unlabelled", help="host label recorded in the artifact (mac6/linux4)")
     a = ap.parse_args()
     if a.compare and a.linux:
         return compare(a.compare, a.linux, a.out)

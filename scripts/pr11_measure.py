@@ -50,6 +50,16 @@ def summarise(path: str, thresholds: dict, vocab: frozenset[str]) -> tuple[dict,
     texts, pages, boxes = got["_texts"], got["_pages"], got["_boxes"]
     reference = segment_order.reference_pages(boxes) if boxes else None
     found, stats = segment_order.evaluate(texts, vocab, reference, pages)
+    risky_keys = sum(1 for page in (reference or [])
+                     if int(page.get("page_la") or 0) > int(page.get("page_ar") or 0)
+                     for _key in (page.get("islands") or []))
+    risky_positions = sum(1 for p in (pos for reader in found.values() for pos in reader)
+                          if _scope(p) == "line-across-ltr" and reference
+                          and 0 < p["page"] <= len(reference)
+                          and int(reference[p["page"] - 1].get("page_la") or 0)
+                          > int(reference[p["page"] - 1].get("page_ar") or 0))
+    two_word_keys = sum(1 for page in (reference or []) for key in (page.get("islands") or [])
+                        if len(key["words"]) == 2)
     readers = {}
     positions_out = []
     for name in texts:
@@ -71,8 +81,12 @@ def summarise(path: str, thresholds: dict, vocab: frozenset[str]) -> tuple[dict,
         "file_level": got["file_level"], "overall_level": got["overall_level"],
         "reference": got["reference"], "readers": readers,
         "run": {k: stats.get(k, 0) for k in ("judged", "unmatched", "correct")},
-        "island": {k: stats.get(k, 0) for k in ("island_keys", "island_ltr", "island_guarded",
-                                                "island_judged", "island_correct", "island_unmatched")},
+        "island": {**{k: stats.get(k, 0) for k in (
+            "island_keys", "island_ltr", "island_short", "island_letter",
+            "island_lines_guarded", "island_lines_judged", "island_lines_correct",
+            "island_lines_unmatched", "island_lines_other")},
+            "two_word_keys": two_word_keys, "risky_keys": risky_keys,
+            "risky_positions": risky_positions},
     }, positions_out
 
 
@@ -110,7 +124,7 @@ def main() -> int:
             got, positions = summarise(path, thresholds, vocab)
         except Exception as exc:                     # noqa: BLE001 — named, never a silent zero
             rows.append({"group": group, "label": label_out, "sha256": sha256_file(path),
-                         "error": f"{type(exc).__name__}: {exc}"})
+                         "error": type(exc).__name__})
             print(f"  {i:3}/{len(files)} {group:12} {label_out:22} ERROR {type(exc).__name__}", flush=True)
             continue
         rows.append({"group": group, "label": label_out, "sha256": sha256_file(path), **got})
@@ -124,7 +138,7 @@ def main() -> int:
             got, positions = summarise(path, thresholds, vocab)
         except Exception as exc:                     # noqa: BLE001
             rows.append({"group": "owner-tmp", "label": f"tmp-{i:02d}", "sha256": sha256_file(path),
-                         "error": f"{type(exc).__name__}: {exc}"})
+                         "error": type(exc).__name__})
             continue
         rows.append({"group": "owner-tmp", "label": f"tmp-{i:02d}", "sha256": sha256_file(path), **got})
         positions_rows.append({"group": "owner-tmp", "label": f"tmp-{i:02d}", "positions": positions})
