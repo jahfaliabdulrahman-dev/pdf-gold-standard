@@ -42,7 +42,6 @@ from conformance.checks import metrics                                         #
 from pr7_measure import DOCS, ZATCA_GLOB                                       # noqa: E402
 from conformance.corpus import cases as corpus_cases                            # noqa: E402
 
-GROUPS = ("zatca", "house", "clean", "calibration", "owner", "owner-tmp")
 #: Attribute rows kept per file, with the true total beside them — see the comment at `detail`.
 ATTR_CAP = 25
 #: The reader whose text order is reversed by construction. Measured and reported, never judged.
@@ -74,7 +73,6 @@ def boxes_with_attributes(path: str) -> list[dict]:
             # device CTM, whose y axis points down, so its determinant has the opposite sign for a mirrored
             # run — both are recorded and the two are never conflated.
             m = getattr(textstate, "matrix", None)
-            self.tm_det = None if m is None else round(m[0] * m[3] - m[1] * m[2], 6)
             self.tm_det = None if m is None else round(m[0] * m[3] - m[1] * m[2], 6)
             # One `render_string` call IS one PDF text object (one show operator). The number of glyphs it
             # carries is the only property that decides whether pdfium can reorder it: an object's glyphs keep
@@ -176,7 +174,9 @@ def word_attributes(pages: list[dict]) -> dict:
         for band_no, band in enumerate(segment_order._bands(chars), 1):
             row = sorted(band, key=lambda b: float(b["x0"]))
             for piece in segment_order._pieces(row, segment_order.COLUMN_GAP):
-                for group in segment_order._word_groups(piece):
+                groups = segment_order._word_groups(piece)
+                kinds = [segment_order._kind(segment_order._glyph_text(g))[0] for g in groups]
+                for gi, group in enumerate(groups):
                     glyph_text = segment_order._glyph_text(group)
                     # The KEY is the token the segment stores, not the raw glyph text: `page_reference`
                     # records `display` as `lexical.tokens(...)[0][0]`, so a presentation-form group
@@ -199,7 +199,12 @@ def word_attributes(pages: list[dict]) -> dict:
                     forms = sum(1 for ch in display if metrics.is_presentation_form(ch))
                     out[key] = {"font": letters[0].get("font"), "forms": forms,
                                 "letters": len(letters), "stream": order,
-                                "det_tm": letters[0].get("det_tm")}
+                                "det_tm": letters[0].get("det_tm"),
+                                # The neighbour is the adjacent GROUP's own class, read from its glyphs —
+                                # the first version wrote «arabic» on both sides of every word, which is not
+                                # the bidi class the attribute claims to record.
+                                "before": kinds[gi - 1] if gi > 0 else "none",
+                                "after": kinds[gi + 1] if gi + 1 < len(groups) else "none"}
     return out
 
 
@@ -207,11 +212,7 @@ def attributes_for(seg: dict, place: int, attrs: dict, page_no: int) -> dict:
     """The attribute row for one word of one segment — the assignment's list, never the word's text."""
     display = seg["display"][place] if place < len(seg.get("display") or ()) else ""
     row = attrs.get((page_no, seg.get("band"), display, 0)) or {}
-    neighbours = []
-    if place > 0:
-        neighbours.append("arabic")
-    if place + 1 < len(seg["words"]):
-        neighbours.append("arabic")
+    neighbours = [row.get("before", "none"), row.get("after", "none")]
     return {"font": row.get("font"), "forms": row.get("forms"), "letters": row.get("letters"),
             "place": ("first" if place == 0 else "last" if place == len(seg["words"]) - 1 else "middle"),
             "in_segment": len(seg["words"]), "neighbours": neighbours,
@@ -326,6 +327,7 @@ def main() -> int:
                      "readers": readers, "excluded_readers": excluded,
                      "objects": object_facts(pages_boxes, getattr(boxes_with_attributes, "last",
                                                                      {}).get("sizes")),
+                     "attr_cap": ATTR_CAP,
                      "reversed_attributes": detail, "reversed_attributes_total": total,
                      "pairs_unmatched": stats["pairs_unmatched"]})
         top = max((r["letter_reversed"] for name, r in readers.items() if name not in EXCLUDED),
