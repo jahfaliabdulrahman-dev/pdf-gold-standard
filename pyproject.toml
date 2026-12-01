@@ -31,9 +31,14 @@ dependencies = [
 # PyMuPDF is AGPLv3-or-commercial (pymupdf.io/licensing). It renders the `mupdf` reader and the producer
 # (`build.py`, the fixture writer, the MuPDF controls) needs it, but the SHIPPED checker must install and run
 # without it: a customer who never installed it is never running AGPL code, and the report names the reader as
-# unavailable with this extra's install line. CI does not install the extra: it installs requirements.txt, which
-# carries pymupdf for the producer, and the `checker-bare` job proves the checker runs without either.
+# unavailable with this extra's install line. CI installs requirements.txt, which pins every extra (the repo's
+# packaging contract: requirements == dependencies ∪ extras), so the pins reach CI; the `.[mupdf]`/`.[diagnosis]`
+# markers themselves are not installed, and the `checker-bare` job proves the checker imports neither.
 mupdf = ["pymupdf==2.1"]
+# The PR-10 UBA cross-check (measurement only; python-bidi is LGPL-3.0-or-later, the wrapped Rust
+# unicode-bidi crate is MIT/Apache). The shipped checker never imports it; requirements.txt is
+# dependencies ∪ every extra, so CI installs it and the diagnosis test runs on every host instead of skipping.
+diagnosis = ["python-bidi==0.6.7"]
 
 [project.scripts]
 arabic-pdf-check = "arabic_pdf_check.cli:main"
