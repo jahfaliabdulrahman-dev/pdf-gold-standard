@@ -115,12 +115,12 @@ def main() -> int:
     eleven = [box("ا", 0.0, 5.0, 11.2), box("ب", 15.5, 20.5, 11.2)]
     eleven_wide = [box("ا", 0.0, 5.0, 11.2), box("ب", 16.5, 21.5, 11.2)]
     check("gap: a 2.64 pt gap at 10 pt is NOT a column cut",
-          len(segment_order._cuts(tight, segment_order.COLUMN_GAP)) == 1)
+          len(segment_order._pieces(tight, segment_order.COLUMN_GAP)) == 1)
     check("gap: a 10.5 pt gap at 10 pt IS a column cut",
-          len(segment_order._cuts(wide, segment_order.COLUMN_GAP)) == 2)
+          len(segment_order._pieces(wide, segment_order.COLUMN_GAP)) == 2)
     check("gap: at 11.2 pt, 10.5 is NOT a cut but 11.5 IS",
-          len(segment_order._cuts(eleven, segment_order.COLUMN_GAP)) == 1
-          and len(segment_order._cuts(eleven_wide, segment_order.COLUMN_GAP)) == 2)
+          len(segment_order._pieces(eleven, segment_order.COLUMN_GAP)) == 1
+          and len(segment_order._pieces(eleven_wide, segment_order.COLUMN_GAP)) == 2)
     check("gap: max_gap uses _edge, the threshold uses the BOUNDARY glyphs, and no_gutter is per-pair",
           pr10_diagnose.max_gap([group("ا", 0.0, 5.0), group("ب", 7.64, 12.64)]) == 2.64
           and pr10_diagnose.min_column_threshold([group("ا", 0.0, 5.0, 11.197),
@@ -128,7 +128,7 @@ def main() -> int:
           and pr10_diagnose.no_gutter([group("ا", 0.0, 5.0, 11.197),
                                        group("ب", 15.697, 20.697, 11.197)]))
     check("gap: a 25 pt gap with a 20/10 pt boundary IS a cut; the threshold is 20, not the group max",
-          len(segment_order._cuts([box("ا", 0.0, 5.0, 20.0), box("ب", 30.0, 35.0, 10.0)],
+          len(segment_order._pieces([box("ا", 0.0, 5.0, 20.0), box("ب", 30.0, 35.0, 10.0)],
                                   segment_order.COLUMN_GAP)) == 2
           and pr10_diagnose.max_gap([group("ا", 0.0, 5.0, 20.0), group("ب", 30.0, 35.0, 10.0)]) == 25.0
           and pr10_diagnose.min_column_threshold([group("ا", 0.0, 5.0, 20.0),

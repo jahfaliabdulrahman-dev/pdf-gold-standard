@@ -703,6 +703,8 @@
                   "page",
                   "runs",
                   "band",
+                  "scope",
+                  "scope_counts",
                   "example",
                   "threshold"
                 ],
@@ -714,22 +716,48 @@
                   "line": {
                     "type": "integer",
                     "minimum": 1,
-                    "description": "The reference segment's encoded position on the page: band * 100 + run. It is NOT a text line; use `band` to look at the page."
+                    "description": "The reference key's encoded position on the page: band * 1000 + run (a band carries at most 999 keys). It is NOT a text line; use `band` to look at the page."
                   },
                   "page": {
                     "type": "integer",
                     "minimum": 1,
-                    "description": "The page the reference segment sits on — always known, because the reference is the page."
+                    "description": "The page the reference key sits on — always known, because the reference is the page."
                   },
                   "runs": {
                     "type": "integer",
                     "minimum": 1,
-                    "description": "The number of reader RUNS that carry the position. A run is one contiguous Arabic sequence: a line with a Latin word between two Arabic runs contributes two, so this is not a count of text lines."
+                    "description": "The number of reader POSITIONS that carry the signal — the threshold is on this total. A position is either one contiguous Arabic run or one line across a Latin island; `scope_counts` splits the total."
                   },
                   "band": {
                     "type": "integer",
                     "minimum": 1,
-                    "description": "The visual band (line) of the page the reference segment sits on, counted from the top of the page. Use this to look at the page; `line` is the encoded band*100+run and is not a text line."
+                    "description": "The visual band (line) of the page the reference key sits on, counted from the top of the page. Use this to look at the page; `line` is the encoded band*1000+run and is not a text line."
+                  },
+                  "scope": {
+                    "enum": [
+                      "run",
+                      "line-across-ltr"
+                    ],
+                    "description": "The kind of the EXAMPLE position quoted in the detail: a contiguous Arabic run (`run`), or one line whose Arabic words span a Latin island (`line-across-ltr`, PR-11). The threshold applies to the total in `runs`, never to one scope alone."
+                  },
+                  "scope_counts": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "run",
+                      "line-across-ltr"
+                    ],
+                    "properties": {
+                      "run": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "line-across-ltr": {
+                        "type": "integer",
+                        "minimum": 0
+                      }
+                    },
+                    "description": "How many of `runs` are of each scope. Numbers only — never a word of the document."
                   },
                   "threshold": {
                     "type": "number"

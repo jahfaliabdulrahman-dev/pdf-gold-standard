@@ -1,13 +1,13 @@
 {
- "schema": "segment-order/4",
- "generated_at": "2026-11-30T09:44:48Z",
+ "schema": "segment-order/5",
+ "generated_at": "2026-12-01T15:13:41Z",
  "sets": {
   "zatca": {
    "dir": "PDF-A3",
-   "command": "python3 scripts/segment_order_measure.py --dir /Users/abdurrahmanjahfali/.cache/zatca-sdk/238-R3.4.8/zatca-einvoicing-sdk-Java-238-R3.4.8/Data/Samples/PDF-A3 --set zatca --out docs/checker-v0/measurements/segment-order.json",
-   "head": "bc6573626fec35cd676c9413fe0e6c7647c8311c",
+   "command": "python3 scripts/segment_order_measure.py --dir /Users/abdurrahmanjahfali/.cache/zatca-sdk/238-R3.4.8/zatca-einvoicing-sdk-Java-238-R3.4.8/Data/Samples/PDF-A3 --set zatca --out /tmp/so-final.json",
+   "head": "3a689f28a70bc5fa417c7884598b50269b9170d0",
    "dirty": false,
-   "measured_at": "2026-11-30T09:43:16Z",
+   "measured_at": "2026-12-01T15:12:09Z",
    "files": [
     {
      "label": "zatca-01",
@@ -20,6 +20,10 @@
       "poppler": 0,
       "pdfminer": 0,
       "pdfjs": 0
+     },
+     "scopes": {
+      "run": 5,
+      "line-across-ltr": 0
      },
      "reference": "geometry",
      "readers_read": 6,
@@ -37,6 +41,10 @@
       "pdfminer": 0,
       "pdfjs": 0
      },
+     "scopes": {
+      "run": 5,
+      "line-across-ltr": 0
+     },
      "reference": "geometry",
      "readers_read": 6,
      "missing_readers": []
@@ -52,6 +60,10 @@
       "poppler": 0,
       "pdfminer": 0,
       "pdfjs": 0
+     },
+     "scopes": {
+      "run": 5,
+      "line-across-ltr": 0
      },
      "reference": "geometry",
      "readers_read": 6,
@@ -69,6 +81,10 @@
       "pdfminer": 0,
       "pdfjs": 0
      },
+     "scopes": {
+      "run": 3,
+      "line-across-ltr": 0
+     },
      "reference": "geometry",
      "readers_read": 6,
      "missing_readers": []
@@ -84,6 +100,10 @@
       "poppler": 0,
       "pdfminer": 0,
       "pdfjs": 0
+     },
+     "scopes": {
+      "run": 7,
+      "line-across-ltr": 0
      },
      "reference": "geometry",
      "readers_read": 6,
@@ -101,6 +121,10 @@
       "pdfminer": 0,
       "pdfjs": 0
      },
+     "scopes": {
+      "run": 6,
+      "line-across-ltr": 0
+     },
      "reference": "geometry",
      "readers_read": 6,
      "missing_readers": []
@@ -116,6 +140,10 @@
       "poppler": 0,
       "pdfminer": 0,
       "pdfjs": 0
+     },
+     "scopes": {
+      "run": 3,
+      "line-across-ltr": 0
      },
      "reference": "geometry",
      "readers_read": 6,
@@ -133,6 +161,10 @@
       "pdfminer": 0,
       "pdfjs": 0
      },
+     "scopes": {
+      "run": 6,
+      "line-across-ltr": 0
+     },
      "reference": "geometry",
      "readers_read": 6,
      "missing_readers": []
@@ -148,6 +180,10 @@
       "poppler": 0,
       "pdfminer": 0,
       "pdfjs": 0
+     },
+     "scopes": {
+      "run": 0,
+      "line-across-ltr": 0
      },
      "reference": "geometry",
      "readers_read": 6,
@@ -165,6 +201,10 @@
       "pdfminer": 0,
       "pdfjs": 0
      },
+     "scopes": {
+      "run": 4,
+      "line-across-ltr": 0
+     },
      "reference": "geometry",
      "readers_read": 6,
      "missing_readers": []
@@ -180,6 +220,10 @@
       "poppler": 0,
       "pdfminer": 0,
       "pdfjs": 0
+     },
+     "scopes": {
+      "run": 0,
+      "line-across-ltr": 0
      },
      "reference": "geometry",
      "readers_read": 6,
@@ -197,6 +241,10 @@
       "pdfminer": 0,
       "pdfjs": 0
      },
+     "scopes": {
+      "run": 0,
+      "line-across-ltr": 0
+     },
      "reference": "geometry",
      "readers_read": 6,
      "missing_readers": []
@@ -212,6 +260,10 @@
       "poppler": 0,
       "pdfminer": 0,
       "pdfjs": 0
+     },
+     "scopes": {
+      "run": 0,
+      "line-across-ltr": 0
      },
      "reference": "geometry",
      "readers_read": 6,
@@ -229,6 +281,10 @@
       "pdfminer": 0,
       "pdfjs": 0
      },
+     "scopes": {
+      "run": 0,
+      "line-across-ltr": 0
+     },
      "reference": "geometry",
      "readers_read": 6,
      "missing_readers": []
@@ -244,6 +300,10 @@
       "poppler": 0,
       "pdfminer": 0,
       "pdfjs": 0
+     },
+     "scopes": {
+      "run": 6,
+      "line-across-ltr": 0
      },
      "reference": "geometry",
      "readers_read": 6,
@@ -261,6 +321,10 @@
       "pdfminer": 0,
       "pdfjs": 0
      },
+     "scopes": {
+      "run": 5,
+      "line-across-ltr": 0
+     },
      "reference": "geometry",
      "readers_read": 6,
      "missing_readers": []
@@ -274,14 +338,18 @@
     "pdfminer": 0,
     "pdfjs": 0
    },
-   "rule": "geometry (PR-8): a reader is counted when a run of >=2 Arabic words is the exact reverse of the order the page shows, read from pdfminer.six glyph boxes; matched by multiset on the same page; no majority and no fallback; letter-reversed runs do not vote"
+   "scopes": {
+    "run": 55,
+    "line-across-ltr": 0
+   },
+   "rule": "geometry (PR-8/PR-11): a reader is counted when a run of >=2 Arabic words, or a line's Arabic words across a Latin island (a line with no judged run), is the exact reverse of the order the page shows, read from pdfminer.six glyph boxes; matched by multiset on the same page; no majority and no fallback; letter-reversed runs do not vote"
   },
   "clean-documents": {
    "dir": "clean-docs",
-   "command": "python3 scripts/segment_order_measure.py --dir /tmp/clean-docs --set clean-documents --out docs/checker-v0/measurements/segment-order.json",
-   "head": "bc6573626fec35cd676c9413fe0e6c7647c8311c",
-   "dirty": true,
-   "measured_at": "2026-11-30T09:43:28Z",
+   "command": "python3 scripts/segment_order_measure.py --dir /tmp/clean-docs --set clean-documents --out /tmp/so-final.json",
+   "head": "3a689f28a70bc5fa417c7884598b50269b9170d0",
+   "dirty": false,
+   "measured_at": "2026-12-01T15:12:21Z",
    "files": [
     {
      "label": "clean-documents-01",
@@ -294,6 +362,10 @@
       "poppler": 0,
       "pdfminer": 0,
       "pdfjs": 2
+     },
+     "scopes": {
+      "run": 2,
+      "line-across-ltr": 0
      },
      "reference": "geometry",
      "readers_read": 6,
@@ -309,7 +381,11 @@
       "mupdf": 0,
       "poppler": 0,
       "pdfminer": 0,
-      "pdfjs": 1
+      "pdfjs": 2
+     },
+     "scopes": {
+      "run": 1,
+      "line-across-ltr": 1
      },
      "reference": "geometry",
      "readers_read": 6,
@@ -325,7 +401,11 @@
       "mupdf": 0,
       "poppler": 0,
       "pdfminer": 0,
-      "pdfjs": 9
+      "pdfjs": 10
+     },
+     "scopes": {
+      "run": 10,
+      "line-across-ltr": 0
      },
      "reference": "geometry",
      "readers_read": 6,
@@ -341,7 +421,11 @@
       "mupdf": 0,
       "poppler": 0,
       "pdfminer": 0,
-      "pdfjs": 9
+      "pdfjs": 10
+     },
+     "scopes": {
+      "run": 10,
+      "line-across-ltr": 0
      },
      "reference": "geometry",
      "readers_read": 6,
@@ -354,20 +438,24 @@
     "mupdf": 0,
     "poppler": 0,
     "pdfminer": 0,
-    "pdfjs": 21
+    "pdfjs": 24
    },
-   "rule": "geometry (PR-8): a reader is counted when a run of >=2 Arabic words is the exact reverse of the order the page shows, read from pdfminer.six glyph boxes; matched by multiset on the same page; no majority and no fallback; letter-reversed runs do not vote"
+   "scopes": {
+    "run": 23,
+    "line-across-ltr": 1
+   },
+   "rule": "geometry (PR-8/PR-11): a reader is counted when a run of >=2 Arabic words, or a line's Arabic words across a Latin island (a line with no judged run), is the exact reverse of the order the page shows, read from pdfminer.six glyph boxes; matched by multiset on the same page; no majority and no fallback; letter-reversed runs do not vote"
   },
   "clean-corpus-cases": {
    "dir": "cases-a",
-   "command": "python3 scripts/segment_order_measure.py --dir /tmp/cases-a --set clean-corpus-cases --out docs/checker-v0/measurements/segment-order.json",
-   "head": "bc6573626fec35cd676c9413fe0e6c7647c8311c",
-   "dirty": true,
-   "measured_at": "2026-11-30T09:44:48Z",
+   "command": "python3 scripts/segment_order_measure.py --dir /tmp/cases-a --set clean-corpus-cases --out /tmp/so-final.json",
+   "head": "3a689f28a70bc5fa417c7884598b50269b9170d0",
+   "dirty": false,
+   "measured_at": "2026-12-01T15:13:41Z",
    "files": [
     {
      "label": "clean-corpus-cases-01",
-     "sha256": "bc61952915cb03fc8933b6a2560765be5166518b46be0e80996a0ac4862ece76",
+     "sha256": "b00165aba7e931d1f2b4b46da9c0604bc5905820c344b9077520aa7a55d8d48c",
      "bytes": 21660,
      "readers": {
       "pdfium": 0,
@@ -377,13 +465,17 @@
       "pdfminer": 0,
       "pdfjs": 0
      },
+     "scopes": {
+      "run": 0,
+      "line-across-ltr": 0
+     },
      "reference": "geometry",
      "readers_read": 6,
      "missing_readers": []
     },
     {
      "label": "clean-corpus-cases-02",
-     "sha256": "3cea5720025dfd5d61f956675d537ec16f8abedf6c8946cbbae278f1f67e399f",
+     "sha256": "2c458a8aeae2da5bbc419827b67e2991a82715213c410b26c33bbcff7b4fe293",
      "bytes": 19099,
      "readers": {
       "pdfium": 0,
@@ -393,13 +485,17 @@
       "pdfminer": 0,
       "pdfjs": 0
      },
+     "scopes": {
+      "run": 0,
+      "line-across-ltr": 0
+     },
      "reference": "geometry",
      "readers_read": 6,
      "missing_readers": []
     },
     {
      "label": "clean-corpus-cases-03",
-     "sha256": "c11b42fca157844193e570b7a11af7b3b6b372063c5d2ab3c2990d2666847d9a",
+     "sha256": "f4e05f78c8bde0da454e584599da1f194bcbfd61a36ac5ceed1ef43218605b83",
      "bytes": 17504,
      "readers": {
       "pdfium": 0,
@@ -409,13 +505,17 @@
       "pdfminer": 0,
       "pdfjs": 0
      },
+     "scopes": {
+      "run": 0,
+      "line-across-ltr": 0
+     },
      "reference": "geometry",
      "readers_read": 6,
      "missing_readers": []
     },
     {
      "label": "clean-corpus-cases-04",
-     "sha256": "9c21b4d463265603049f0bac8706371091147441a87855d317165440b27ed8a7",
+     "sha256": "cd22b651571b07ef667976383334d4d9da72d3e518748f6ebfdbd430fc092628",
      "bytes": 16610,
      "readers": {
       "pdfium": 0,
@@ -425,13 +525,17 @@
       "pdfminer": 0,
       "pdfjs": 0
      },
+     "scopes": {
+      "run": 0,
+      "line-across-ltr": 0
+     },
      "reference": "geometry",
      "readers_read": 6,
      "missing_readers": []
     },
     {
      "label": "clean-corpus-cases-05",
-     "sha256": "a17672caa06630a05302c1656c486e881046507b05131aca5790fbb258a5a41e",
+     "sha256": "238dddb6002a8695dd8d70a8fc82cd903149ecaf2df437538c53fecd733aa020",
      "bytes": 12986,
      "readers": {
       "pdfium": 0,
@@ -441,13 +545,17 @@
       "pdfminer": 0,
       "pdfjs": 1
      },
+     "scopes": {
+      "run": 1,
+      "line-across-ltr": 0
+     },
      "reference": "geometry",
      "readers_read": 6,
      "missing_readers": []
     },
     {
      "label": "clean-corpus-cases-06",
-     "sha256": "fe938d41b2602b105a8e606f9870e1b62741b839cfaaa9738f58a79b7a7a3a8d",
+     "sha256": "9d7fae1f53b88fc3e34001b159e2fa60cba6922c9154f7b2b467a692e221216a",
      "bytes": 23566,
      "readers": {
       "pdfium": 0,
@@ -457,13 +565,17 @@
       "pdfminer": 0,
       "pdfjs": 0
      },
+     "scopes": {
+      "run": 0,
+      "line-across-ltr": 0
+     },
      "reference": "geometry",
      "readers_read": 6,
      "missing_readers": []
     },
     {
      "label": "clean-corpus-cases-07",
-     "sha256": "69b2af8dbb57df87c970500219d89a547968de34afb36c74d139d5a8a9902288",
+     "sha256": "bad2a4f8ee2ff22696242c0cd71486e366787b564cc921f5bc1a63cd0509dc2d",
      "bytes": 16399,
      "readers": {
       "pdfium": 0,
@@ -473,13 +585,17 @@
       "pdfminer": 0,
       "pdfjs": 0
      },
+     "scopes": {
+      "run": 0,
+      "line-across-ltr": 0
+     },
      "reference": "geometry",
      "readers_read": 6,
      "missing_readers": []
     },
     {
      "label": "clean-corpus-cases-08",
-     "sha256": "b8f2355e7c531df865938677549d2fcd10cf8958f5c1ca2b238a2cdc0a566693",
+     "sha256": "b095829aa47bd7fd7fbce1c5e9a9ba997a72e7187da38f32f7f832766fb4503c",
      "bytes": 17138,
      "readers": {
       "pdfium": 0,
@@ -489,13 +605,17 @@
       "pdfminer": 0,
       "pdfjs": 0
      },
+     "scopes": {
+      "run": 0,
+      "line-across-ltr": 0
+     },
      "reference": "geometry",
      "readers_read": 6,
      "missing_readers": []
     },
     {
      "label": "clean-corpus-cases-09",
-     "sha256": "95a1a52ebbd04f74b00ab0cd48f735e47c3eaa16728065e20cf240cc3e1baa85",
+     "sha256": "09ab6a099038716ec0a9c919c198488122b2a7642950d3059426c7c59f88964b",
      "bytes": 20210,
      "readers": {
       "pdfium": 0,
@@ -505,13 +625,17 @@
       "pdfminer": 0,
       "pdfjs": 0
      },
+     "scopes": {
+      "run": 0,
+      "line-across-ltr": 0
+     },
      "reference": "geometry",
      "readers_read": 6,
      "missing_readers": []
     },
     {
      "label": "clean-corpus-cases-10",
-     "sha256": "b83306d87de66fbc204b2049cd884d1ef2d6d72d8fdd1f864d516fee1cb0d3c6",
+     "sha256": "3fa489df7727f6b6b5929a4f7bbfd6b03154811bc5724aab575f15a758b2a428",
      "bytes": 17235,
      "readers": {
       "pdfium": 0,
@@ -521,13 +645,17 @@
       "pdfminer": 0,
       "pdfjs": 0
      },
+     "scopes": {
+      "run": 0,
+      "line-across-ltr": 0
+     },
      "reference": "geometry",
      "readers_read": 6,
      "missing_readers": []
     },
     {
      "label": "clean-corpus-cases-11",
-     "sha256": "02123c6210ecfdb7c9b1802ca82fdfe5ef5f45b48ff9e2d4ff6b81d1c069d5ae",
+     "sha256": "c3f51e5be2cd765af541998b2e28dbd930a13e8a9344ed819c902be5aa602614",
      "bytes": 16479,
      "readers": {
       "pdfium": 0,
@@ -537,13 +665,17 @@
       "pdfminer": 0,
       "pdfjs": 1
      },
+     "scopes": {
+      "run": 1,
+      "line-across-ltr": 0
+     },
      "reference": "geometry",
      "readers_read": 6,
      "missing_readers": []
     },
     {
      "label": "clean-corpus-cases-12",
-     "sha256": "a7457511566cb1ee65d5fd27c930c1de0467943aaa9168b7d693863e0e4e8928",
+     "sha256": "200428f3fe2f6ec0043a98f3d8345db15de70433239034470c4653b80e399543",
      "bytes": 16663,
      "readers": {
       "pdfium": 0,
@@ -553,13 +685,17 @@
       "pdfminer": 0,
       "pdfjs": 0
      },
+     "scopes": {
+      "run": 0,
+      "line-across-ltr": 0
+     },
      "reference": "geometry",
      "readers_read": 6,
      "missing_readers": []
     },
     {
      "label": "clean-corpus-cases-13",
-     "sha256": "60a48721075cbd999053bcd92c472e11b2a6a79e581c604ee53cfa1c49ad58a6",
+     "sha256": "0a79e4b7d6775c84087598daefc4a0453b08ce1e46761e7c68e56bae4f576055",
      "bytes": 15297,
      "readers": {
       "pdfium": 0,
@@ -569,13 +705,17 @@
       "pdfminer": 0,
       "pdfjs": 0
      },
+     "scopes": {
+      "run": 0,
+      "line-across-ltr": 0
+     },
      "reference": "geometry",
      "readers_read": 6,
      "missing_readers": []
     },
     {
      "label": "clean-corpus-cases-14",
-     "sha256": "5a26615b3bb78476807aee4a34ee0b074636cf1f9f716f399926b18b5ec9d029",
+     "sha256": "61a65633d8c03465157e9e9699be05485638fd8cb88b94c80618231e7ba9cdda",
      "bytes": 19395,
      "readers": {
       "pdfium": 0,
@@ -585,13 +725,17 @@
       "pdfminer": 0,
       "pdfjs": 0
      },
+     "scopes": {
+      "run": 0,
+      "line-across-ltr": 0
+     },
      "reference": "geometry",
      "readers_read": 6,
      "missing_readers": []
     },
     {
      "label": "clean-corpus-cases-15",
-     "sha256": "8a81d61e65a3065da37d9520aa60ed575afc0badcdf7595ac91785573254533a",
+     "sha256": "92dd6431b6623fbf5dac7f5a16c1374fb7fe4bb2a3ad5d0f8b93cfbfbd23ff14",
      "bytes": 17929,
      "readers": {
       "pdfium": 0,
@@ -601,13 +745,17 @@
       "pdfminer": 0,
       "pdfjs": 0
      },
+     "scopes": {
+      "run": 0,
+      "line-across-ltr": 0
+     },
      "reference": "geometry",
      "readers_read": 6,
      "missing_readers": []
     },
     {
      "label": "clean-corpus-cases-16",
-     "sha256": "59bca6bf25cac3bfd468a031aa36107c17ee28c9cbdd9d7182be6591ec713f08",
+     "sha256": "fd2d352e7690efba9d7aeb5f340ebb746bafcab427b183b2976a9f3ea912fdbf",
      "bytes": 13403,
      "readers": {
       "pdfium": 0,
@@ -617,13 +765,17 @@
       "pdfminer": 0,
       "pdfjs": 0
      },
+     "scopes": {
+      "run": 0,
+      "line-across-ltr": 0
+     },
      "reference": "no Arabic glyph positions",
      "readers_read": 6,
      "missing_readers": []
     },
     {
      "label": "clean-corpus-cases-17",
-     "sha256": "d4f64e27ef65b30f86c5bea040c859309c5d1bf9026bf9a42be68993d24e4424",
+     "sha256": "3a9211557103d2943638cc5adb07026b208f308418d720a8fcaa6ba7fbc1ea12",
      "bytes": 17312,
      "readers": {
       "pdfium": 0,
@@ -633,13 +785,17 @@
       "pdfminer": 0,
       "pdfjs": 0
      },
+     "scopes": {
+      "run": 0,
+      "line-across-ltr": 0
+     },
      "reference": "geometry",
      "readers_read": 6,
      "missing_readers": []
     },
     {
      "label": "clean-corpus-cases-18",
-     "sha256": "c75bf127862d6d3b668de68c20a22d30d8f04493070046758fb2ca99fa956cb5",
+     "sha256": "d088bdd4b6c174afc81904bb0dd21c102c001b607561eb99ae4818ce40771fa3",
      "bytes": 20939,
      "readers": {
       "pdfium": 0,
@@ -649,13 +805,17 @@
       "pdfminer": 0,
       "pdfjs": 0
      },
+     "scopes": {
+      "run": 0,
+      "line-across-ltr": 0
+     },
      "reference": "geometry",
      "readers_read": 6,
      "missing_readers": []
     },
     {
      "label": "clean-corpus-cases-19",
-     "sha256": "32b7422fb21734e84ae8f7485ff9de85e033cd4f479880684b2ff7cbea15a13a",
+     "sha256": "a8652a4e8686db17d451e3b30372fda5ee48fe31397f1e7c054392ae862f7f39",
      "bytes": 33021,
      "readers": {
       "pdfium": 0,
@@ -665,13 +825,17 @@
       "pdfminer": 0,
       "pdfjs": 0
      },
+     "scopes": {
+      "run": 0,
+      "line-across-ltr": 0
+     },
      "reference": "geometry",
      "readers_read": 6,
      "missing_readers": []
     },
     {
      "label": "clean-corpus-cases-20",
-     "sha256": "70ace798cf0cdf704afec98e9503121461edb37b9ce72fe6c3b1e8a514cfe3c9",
+     "sha256": "4262023254e301e054e00f860bc4e9e148e623522e60c75daa92d159d3f47636",
      "bytes": 16901,
      "readers": {
       "pdfium": 0,
@@ -681,13 +845,17 @@
       "pdfminer": 0,
       "pdfjs": 0
      },
+     "scopes": {
+      "run": 0,
+      "line-across-ltr": 0
+     },
      "reference": "geometry",
      "readers_read": 6,
      "missing_readers": []
     },
     {
      "label": "clean-corpus-cases-21",
-     "sha256": "ad81b8ea61ba81f804b7ed33b5ffd747094b31321713273aac3de9f7488e5947",
+     "sha256": "7cc8e4ccefccc852b8136e3c10c325dd86609ee1682df245ba0d8dac2c6eced2",
      "bytes": 18018,
      "readers": {
       "pdfium": 0,
@@ -697,13 +865,17 @@
       "pdfminer": 0,
       "pdfjs": 0
      },
+     "scopes": {
+      "run": 0,
+      "line-across-ltr": 0
+     },
      "reference": "geometry",
      "readers_read": 6,
      "missing_readers": []
     },
     {
      "label": "clean-corpus-cases-22",
-     "sha256": "29b7cb0169c009dfd929d7de07867923ae0b505f84d149fd91629b107027bdf0",
+     "sha256": "c269741da594b717716974136e5c3c64ee2df4cbeab0209686b4229ddef3c349",
      "bytes": 16486,
      "readers": {
       "pdfium": 0,
@@ -713,13 +885,17 @@
       "pdfminer": 0,
       "pdfjs": 0
      },
+     "scopes": {
+      "run": 0,
+      "line-across-ltr": 0
+     },
      "reference": "no Arabic glyph positions",
      "readers_read": 6,
      "missing_readers": []
     },
     {
      "label": "clean-corpus-cases-23",
-     "sha256": "07fe3504e49cb00975b800b30ccca5b06797fab9aeba62b121ab5116eb7bea15",
+     "sha256": "a296bf44060f974251c3d2041b2dd2b481a3a83619637c21bfc559aa8990df61",
      "bytes": 16794,
      "readers": {
       "pdfium": 0,
@@ -729,13 +905,17 @@
       "pdfminer": 0,
       "pdfjs": 0
      },
+     "scopes": {
+      "run": 0,
+      "line-across-ltr": 0
+     },
      "reference": "geometry",
      "readers_read": 6,
      "missing_readers": []
     },
     {
      "label": "clean-corpus-cases-24",
-     "sha256": "3a1edad8fd7cc889ad8f4134ea9d1daea59d87c0ccb251e9ea693320fc24a0b2",
+     "sha256": "19f5c4b11702b8f3a9c200b00e6497de358353e32509bde126b08c83b46de1dc",
      "bytes": 18960,
      "readers": {
       "pdfium": 1,
@@ -745,13 +925,17 @@
       "pdfminer": 0,
       "pdfjs": 0
      },
+     "scopes": {
+      "run": 1,
+      "line-across-ltr": 0
+     },
      "reference": "geometry",
      "readers_read": 6,
      "missing_readers": []
     },
     {
      "label": "clean-corpus-cases-25",
-     "sha256": "f33b4f382fc898335a76819bb918307280aff215427a633a9b382c8c9d4621ca",
+     "sha256": "b81e53ba16a5e044d484b06adde683264041647ccbacbfafd5c1a2846d889b21",
      "bytes": 17379,
      "readers": {
       "pdfium": 0,
@@ -761,13 +945,17 @@
       "pdfminer": 0,
       "pdfjs": 0
      },
+     "scopes": {
+      "run": 0,
+      "line-across-ltr": 0
+     },
      "reference": "geometry",
      "readers_read": 6,
      "missing_readers": []
     },
     {
      "label": "clean-corpus-cases-26",
-     "sha256": "6a4dd832e3ae75112b33e146bdaa897b1e9cc2c7bcc07d12bad0860e7ef7e672",
+     "sha256": "fe0e1f26f1b8d2a2a74de977ab888becfcc7670d7a2ba3ad53cf1462ace299ad",
      "bytes": 16894,
      "readers": {
       "pdfium": 0,
@@ -777,13 +965,17 @@
       "pdfminer": 0,
       "pdfjs": 0
      },
+     "scopes": {
+      "run": 0,
+      "line-across-ltr": 0
+     },
      "reference": "geometry",
      "readers_read": 6,
      "missing_readers": []
     },
     {
      "label": "clean-corpus-cases-27",
-     "sha256": "bfc54e93a8079b645e635af9d8a0edf915c1bb4b9cba1d769157f26c26b9db98",
+     "sha256": "35f3b81c667077db2af2e03ce0011e12a5d6a34dd59ca8761c9ed6dc5e1957ad",
      "bytes": 18393,
      "readers": {
       "pdfium": 0,
@@ -793,13 +985,17 @@
       "pdfminer": 0,
       "pdfjs": 0
      },
+     "scopes": {
+      "run": 0,
+      "line-across-ltr": 0
+     },
      "reference": "geometry",
      "readers_read": 6,
      "missing_readers": []
     },
     {
      "label": "clean-corpus-cases-28",
-     "sha256": "4fc643b403d1269769dc37b43610e545a746efc77215ff38d7702e75cb05f0de",
+     "sha256": "406675f75c62428a6e7b21185fd65a33fe4820a6d24872e12860e297ab5fc9c9",
      "bytes": 16692,
      "readers": {
       "pdfium": 0,
@@ -809,13 +1005,17 @@
       "pdfminer": 0,
       "pdfjs": 1
      },
+     "scopes": {
+      "run": 1,
+      "line-across-ltr": 0
+     },
      "reference": "geometry",
      "readers_read": 6,
      "missing_readers": []
     },
     {
      "label": "clean-corpus-cases-29",
-     "sha256": "a9351030839284f7a0d0bb2ebf50a5e6416fec59f4a309a0ffc4a6795389f4ab",
+     "sha256": "4eca058b964f76cb426db51aadfcb03fe16768d823b9788143aca4c87a0d2045",
      "bytes": 23798,
      "readers": {
       "pdfium": 0,
@@ -825,13 +1025,17 @@
       "pdfminer": 0,
       "pdfjs": 0
      },
+     "scopes": {
+      "run": 0,
+      "line-across-ltr": 0
+     },
      "reference": "geometry",
      "readers_read": 6,
      "missing_readers": []
     },
     {
      "label": "clean-corpus-cases-30",
-     "sha256": "e5db9df5098dc66adafc2d487fcd31d8dbab18b51a7613170e825fdfd29585ff",
+     "sha256": "bc1ac6160d74afc1e9e44e8c51920109d05ac8a0df240963956823465436fee4",
      "bytes": 13018,
      "readers": {
       "pdfium": 0,
@@ -841,13 +1045,17 @@
       "pdfminer": 0,
       "pdfjs": 0
      },
+     "scopes": {
+      "run": 0,
+      "line-across-ltr": 0
+     },
      "reference": "no Arabic glyph positions",
      "readers_read": 6,
      "missing_readers": []
     },
     {
      "label": "clean-corpus-cases-31",
-     "sha256": "c6266ad228238fda3ff86ff5ac9717815002bcbaed4e7149b8816466c4b02a5c",
+     "sha256": "43188df9c207d3d157dc98d56e566e036fbcec8711a7a79cf1c17aa8fa328cd5",
      "bytes": 13303,
      "readers": {
       "pdfium": 0,
@@ -857,13 +1065,17 @@
       "pdfminer": 0,
       "pdfjs": 1
      },
+     "scopes": {
+      "run": 2,
+      "line-across-ltr": 0
+     },
      "reference": "geometry",
      "readers_read": 6,
      "missing_readers": []
     },
     {
      "label": "clean-corpus-cases-32",
-     "sha256": "aaf74da2b1687da8d1f2d41da8958c3dfedf97ad10feeb1a73cc351596355b0b",
+     "sha256": "a32b1203b1b78d59f6ebdead676f8e9d2a169dfc17976ededa2e107df9503cfa",
      "bytes": 16716,
      "readers": {
       "pdfium": 0,
@@ -873,13 +1085,17 @@
       "pdfminer": 0,
       "pdfjs": 0
      },
+     "scopes": {
+      "run": 0,
+      "line-across-ltr": 0
+     },
      "reference": "geometry",
      "readers_read": 6,
      "missing_readers": []
     },
     {
      "label": "clean-corpus-cases-33",
-     "sha256": "fc81fbd88ae4c27ecc752eb2e9c0af1cd5226ccc02e0bc12a81d46125df8655a",
+     "sha256": "e2a13ae56608f35ddf438bf273f9d53c5fb08227e344817888f8fde50ad16590",
      "bytes": 22044,
      "readers": {
       "pdfium": 0,
@@ -889,13 +1105,17 @@
       "pdfminer": 0,
       "pdfjs": 0
      },
+     "scopes": {
+      "run": 0,
+      "line-across-ltr": 0
+     },
      "reference": "geometry",
      "readers_read": 6,
      "missing_readers": []
     },
     {
      "label": "clean-corpus-cases-34",
-     "sha256": "4a2bafa7759c1dd1dff558b9b27285aa2c54947fa476cc4e36a2d4fb945093b7",
+     "sha256": "83698a4d2a2910b1a06a5ff501a2d7ceadf3aaaab174f52859a4851edb18ca85",
      "bytes": 15282,
      "readers": {
       "pdfium": 0,
@@ -905,14 +1125,18 @@
       "pdfminer": 0,
       "pdfjs": 1
      },
+     "scopes": {
+      "run": 1,
+      "line-across-ltr": 0
+     },
      "reference": "geometry",
      "readers_read": 6,
      "missing_readers": []
     },
     {
      "label": "clean-corpus-cases-35",
-     "sha256": "1ea8c7bc62ce9a6c272ef191624cfbbad093c9435cf49f8b19b023b3b3721c07",
-     "bytes": 16879,
+     "sha256": "f531b293dbefe85eb8aae2657d6022d04ea1bdad71746701766059ec906e18e7",
+     "bytes": 16880,
      "readers": {
       "pdfium": 0,
       "pdfkit": 0,
@@ -921,13 +1145,17 @@
       "pdfminer": 0,
       "pdfjs": 1
      },
+     "scopes": {
+      "run": 1,
+      "line-across-ltr": 0
+     },
      "reference": "geometry",
      "readers_read": 6,
      "missing_readers": []
     },
     {
      "label": "clean-corpus-cases-36",
-     "sha256": "8941d290b77d370dbde5935609173037b9ec1ea147308433cc21170da41a3004",
+     "sha256": "1ca8aa743bd6d5399db67fe7e6156fce6b406dc4bc69b6f3c6482af9d9652948",
      "bytes": 17528,
      "readers": {
       "pdfium": 0,
@@ -937,13 +1165,17 @@
       "pdfminer": 0,
       "pdfjs": 0
      },
+     "scopes": {
+      "run": 0,
+      "line-across-ltr": 0
+     },
      "reference": "geometry",
      "readers_read": 6,
      "missing_readers": []
     },
     {
      "label": "clean-corpus-cases-37",
-     "sha256": "fe84ebc4968dfece199c9c02a8cdc3014dc3b8a1c21f1b15a3659643033f43f9",
+     "sha256": "591481b61f215dbde140a19d4576cd229dd1332d31e16ca53440ca746c33a897",
      "bytes": 22254,
      "readers": {
       "pdfium": 0,
@@ -953,13 +1185,17 @@
       "pdfminer": 0,
       "pdfjs": 1
      },
+     "scopes": {
+      "run": 1,
+      "line-across-ltr": 0
+     },
      "reference": "geometry",
      "readers_read": 6,
      "missing_readers": []
     },
     {
      "label": "clean-corpus-cases-38",
-     "sha256": "5fcfdff74e6468b10e005c1ff6ba38d235c9b73154d1df2f8a723d6044c2a194",
+     "sha256": "827ebfd3f0ea39f389461d6e2e9e2600ece53a4acfb34c97912770475f4f3f2c",
      "bytes": 17202,
      "readers": {
       "pdfium": 0,
@@ -969,13 +1205,17 @@
       "pdfminer": 0,
       "pdfjs": 1
      },
+     "scopes": {
+      "run": 1,
+      "line-across-ltr": 0
+     },
      "reference": "geometry",
      "readers_read": 6,
      "missing_readers": []
     },
     {
      "label": "clean-corpus-cases-39",
-     "sha256": "ed9fd00f5914fa0115d85196ffd66ae83160d9336ac5f156f9220fae355170b5",
+     "sha256": "8fc8e83425c29bda854226473efe275be5b8b1780bcd6410d64dc1bc37bf9000",
      "bytes": 26512,
      "readers": {
       "pdfium": 0,
@@ -985,13 +1225,17 @@
       "pdfminer": 0,
       "pdfjs": 1
      },
+     "scopes": {
+      "run": 2,
+      "line-across-ltr": 0
+     },
      "reference": "geometry",
      "readers_read": 6,
      "missing_readers": []
     },
     {
      "label": "clean-corpus-cases-40",
-     "sha256": "8ad59d618c2fcda29460afd9c8f062e6c131a23d1866376ee8f61ca6ff0cf0dc",
+     "sha256": "bf708f716fdd766eab05a6efcc5b87e64ac383cf8dec7b4fb0cbde0d5fbc3495",
      "bytes": 20169,
      "readers": {
       "pdfium": 0,
@@ -1001,13 +1245,17 @@
       "pdfminer": 0,
       "pdfjs": 1
      },
+     "scopes": {
+      "run": 2,
+      "line-across-ltr": 0
+     },
      "reference": "geometry",
      "readers_read": 6,
      "missing_readers": []
     },
     {
      "label": "clean-corpus-cases-41",
-     "sha256": "35c94d7967e78fe35c9dc552b44b16976b7f44df731392ac608a18f8584748e2",
+     "sha256": "c25d3027c6d4d90952c8eee95699b7c02739a56d41676baf514a99ac82ac0c33",
      "bytes": 17469,
      "readers": {
       "pdfium": 0,
@@ -1017,13 +1265,17 @@
       "pdfminer": 0,
       "pdfjs": 1
      },
+     "scopes": {
+      "run": 2,
+      "line-across-ltr": 0
+     },
      "reference": "geometry",
      "readers_read": 6,
      "missing_readers": []
     },
     {
      "label": "clean-corpus-cases-42",
-     "sha256": "333e1fb48e867fdabfe782c45a1317b2c81f19f0f8f6ae3b45dac05da0c6c898",
+     "sha256": "c02ea5cf5a3df6887ed80773e7db38030819fc4f95e382e743a9db40050ca185",
      "bytes": 16784,
      "readers": {
       "pdfium": 0,
@@ -1033,13 +1285,17 @@
       "pdfminer": 0,
       "pdfjs": 0
      },
+     "scopes": {
+      "run": 0,
+      "line-across-ltr": 0
+     },
      "reference": "geometry",
      "readers_read": 6,
      "missing_readers": []
     },
     {
      "label": "clean-corpus-cases-43",
-     "sha256": "9db2d3ecc913785c2387f16d454d668858d3781b2fd055a86af9923193cea32e",
+     "sha256": "6897beb1f7d2ce9f654bcfa4fb5e5152139d272f97badd15e9757d0626f9805a",
      "bytes": 19868,
      "readers": {
       "pdfium": 0,
@@ -1049,13 +1305,17 @@
       "pdfminer": 0,
       "pdfjs": 0
      },
+     "scopes": {
+      "run": 0,
+      "line-across-ltr": 0
+     },
      "reference": "geometry",
      "readers_read": 6,
      "missing_readers": []
     },
     {
      "label": "clean-corpus-cases-44",
-     "sha256": "5090eadc94fae74ce0849cd53b67e4a899853961473cbed45692eac1fdb7f8bc",
+     "sha256": "412e93f958f954e45cad493d5fdb8ee63e23d08e7e19366f865de74eabf8a7c3",
      "bytes": 16223,
      "readers": {
       "pdfium": 0,
@@ -1065,13 +1325,17 @@
       "pdfminer": 0,
       "pdfjs": 0
      },
+     "scopes": {
+      "run": 0,
+      "line-across-ltr": 0
+     },
      "reference": "geometry",
      "readers_read": 6,
      "missing_readers": []
     },
     {
      "label": "clean-corpus-cases-45",
-     "sha256": "39f5cf08deabad1e8a0707f6a8590ed3a8b050fbb4f2491168c7a737e73c648d",
+     "sha256": "43cec4cf50cb505be31cbf33c5bc6896c52951c8f6c8df9322c92c5a6f2439d3",
      "bytes": 18134,
      "readers": {
       "pdfium": 0,
@@ -1081,13 +1345,17 @@
       "pdfminer": 0,
       "pdfjs": 0
      },
+     "scopes": {
+      "run": 0,
+      "line-across-ltr": 0
+     },
      "reference": "geometry",
      "readers_read": 6,
      "missing_readers": []
     },
     {
      "label": "clean-corpus-cases-46",
-     "sha256": "395257c049da6175dd617aa24b3f0cf1228a99455cb7c2ae5595a43d7e9a7aa6",
+     "sha256": "39dfe88ac94505c8e68b959a773fdcc0f438252447c669a8a6ffbd8458c2f1de",
      "bytes": 18838,
      "readers": {
       "pdfium": 0,
@@ -1097,13 +1365,17 @@
       "pdfminer": 0,
       "pdfjs": 0
      },
+     "scopes": {
+      "run": 0,
+      "line-across-ltr": 0
+     },
      "reference": "geometry",
      "readers_read": 6,
      "missing_readers": []
     },
     {
      "label": "clean-corpus-cases-47",
-     "sha256": "b263c77be07501c15ee9cca57ed0cfb720343e4934a6338d03c56231d7d84b1e",
+     "sha256": "2dbbb7be014eccfcf5032e8ed10ca9d7843ed6b1c58ce75cb409a7ddb9b9aefa",
      "bytes": 14662,
      "readers": {
       "pdfium": 0,
@@ -1113,13 +1385,17 @@
       "pdfminer": 0,
       "pdfjs": 0
      },
+     "scopes": {
+      "run": 0,
+      "line-across-ltr": 0
+     },
      "reference": "geometry",
      "readers_read": 6,
      "missing_readers": []
     },
     {
      "label": "clean-corpus-cases-48",
-     "sha256": "5d6bbb304c3465e271594318e552958e0651caac543ee2e3b1e06865928ac04d",
+     "sha256": "cc487bfe8f5ec049438d9c8d4708896aadc812839d8967ec36d7bc31e104691d",
      "bytes": 13504,
      "readers": {
       "pdfium": 0,
@@ -1129,13 +1405,17 @@
       "pdfminer": 0,
       "pdfjs": 0
      },
+     "scopes": {
+      "run": 0,
+      "line-across-ltr": 0
+     },
      "reference": "geometry",
      "readers_read": 6,
      "missing_readers": []
     },
     {
      "label": "clean-corpus-cases-49",
-     "sha256": "ef01b5c4434d5800cb1984818ee4ed544d10f6f9c4a2f169e5fdb5c1f5d6437c",
+     "sha256": "5ac72a54d152e39e3f4eba681a685d0b29a50af80373d27f425529aee70cb1fc",
      "bytes": 18401,
      "readers": {
       "pdfium": 0,
@@ -1145,13 +1425,17 @@
       "pdfminer": 0,
       "pdfjs": 0
      },
+     "scopes": {
+      "run": 0,
+      "line-across-ltr": 0
+     },
      "reference": "geometry",
      "readers_read": 6,
      "missing_readers": []
     },
     {
      "label": "clean-corpus-cases-50",
-     "sha256": "333d4bcd61cfd86b3e2dcc66c046224298fdfde1925cb37ee6825e6e591d132e",
+     "sha256": "f5fced53260f2c61ed13a8972b9f5fb76e6a4488442fbfa1cb8e492ccefa8f9f",
      "bytes": 16752,
      "readers": {
       "pdfium": 0,
@@ -1161,13 +1445,17 @@
       "pdfminer": 0,
       "pdfjs": 0
      },
+     "scopes": {
+      "run": 0,
+      "line-across-ltr": 0
+     },
      "reference": "geometry",
      "readers_read": 6,
      "missing_readers": []
     },
     {
      "label": "clean-corpus-cases-51",
-     "sha256": "f9b75cb31663d84ba7e862b83e67380baff4ac1e72dff5a90a989f0916522087",
+     "sha256": "360102fb965391c76926bcbfb57fafd9eb4205c3bba43f31d670cf44051669d2",
      "bytes": 13244,
      "readers": {
       "pdfium": 0,
@@ -1177,13 +1465,17 @@
       "pdfminer": 0,
       "pdfjs": 0
      },
+     "scopes": {
+      "run": 0,
+      "line-across-ltr": 0
+     },
      "reference": "geometry",
      "readers_read": 6,
      "missing_readers": []
     },
     {
      "label": "clean-corpus-cases-52",
-     "sha256": "e7dcb078e3e59701d409d0edb66483aaeac635d96ba674c751ccd31090a63fa1",
+     "sha256": "3463ed2f6cd16d63f4e7f64a0188f9f37354887726b89e6668b8b24807d4268b",
      "bytes": 21995,
      "readers": {
       "pdfium": 0,
@@ -1193,13 +1485,17 @@
       "pdfminer": 0,
       "pdfjs": 0
      },
+     "scopes": {
+      "run": 0,
+      "line-across-ltr": 0
+     },
      "reference": "geometry",
      "readers_read": 6,
      "missing_readers": []
     },
     {
      "label": "clean-corpus-cases-53",
-     "sha256": "b3deb13bd801acf34adf3b00c334fa84cbb39f101b6710e30a9751ca42d52d31",
+     "sha256": "91c064b478d1b8e0005c346a6676e7196c6643d6796e4bd01b3315ee3fa178f3",
      "bytes": 29099,
      "readers": {
       "pdfium": 0,
@@ -1209,13 +1505,17 @@
       "pdfminer": 0,
       "pdfjs": 0
      },
+     "scopes": {
+      "run": 0,
+      "line-across-ltr": 0
+     },
      "reference": "geometry",
      "readers_read": 6,
      "missing_readers": []
     },
     {
      "label": "clean-corpus-cases-54",
-     "sha256": "4dcf174b740208c5d49a108ee883dc17cc6f932c32337ad9d2a0d4bb59a0caee",
+     "sha256": "624bbfb06bfe7daca19ccbed35717570ff11c6ae119eb5de171632a78a1649ae",
      "bytes": 23201,
      "readers": {
       "pdfium": 0,
@@ -1225,13 +1525,17 @@
       "pdfminer": 0,
       "pdfjs": 0
      },
+     "scopes": {
+      "run": 0,
+      "line-across-ltr": 0
+     },
      "reference": "geometry",
      "readers_read": 6,
      "missing_readers": []
     },
     {
      "label": "clean-corpus-cases-55",
-     "sha256": "fadd4d9ad56d3a39b0164058aaca56a1197f77fae94a903a8cfdd3938af68b0e",
+     "sha256": "9245230dc8dbfcf75ce5de78655cf26fb25c564206c9fd85674fc0f74b61049d",
      "bytes": 60119,
      "readers": {
       "pdfium": 0,
@@ -1241,13 +1545,17 @@
       "pdfminer": 0,
       "pdfjs": 0
      },
+     "scopes": {
+      "run": 0,
+      "line-across-ltr": 0
+     },
      "reference": "geometry",
      "readers_read": 6,
      "missing_readers": []
     },
     {
      "label": "clean-corpus-cases-56",
-     "sha256": "8701956fb626143afe4115afad5434927f79c20b4b14a120d77f43029194b659",
+     "sha256": "7df915f29dbb2bce5912a33e3a34e76218a68f61923f343e5d0851115d85eb64",
      "bytes": 21957,
      "readers": {
       "pdfium": 0,
@@ -1257,13 +1565,17 @@
       "pdfminer": 0,
       "pdfjs": 0
      },
+     "scopes": {
+      "run": 0,
+      "line-across-ltr": 0
+     },
      "reference": "geometry",
      "readers_read": 6,
      "missing_readers": []
     },
     {
      "label": "clean-corpus-cases-57",
-     "sha256": "3b5646849d3e62850a3a4e876cb7060b3372a200841eba9d86b8e73a31c6fbed",
+     "sha256": "5d94d920fc27f3de07f6981040786d12142329cfe40f1e7a69ecb685c89dc142",
      "bytes": 24058,
      "readers": {
       "pdfium": 0,
@@ -1273,13 +1585,17 @@
       "pdfminer": 0,
       "pdfjs": 0
      },
+     "scopes": {
+      "run": 0,
+      "line-across-ltr": 0
+     },
      "reference": "geometry",
      "readers_read": 6,
      "missing_readers": []
     },
     {
      "label": "clean-corpus-cases-58",
-     "sha256": "8c67c8757610c1f9e8be9406adc895b72c6f20f082a4166b09e233c5444285d6",
+     "sha256": "e7fe7caf94ee8db7a14ed6a998e8bac67de92d0ae90b5daae8be1dbdf0e8b944",
      "bytes": 21810,
      "readers": {
       "pdfium": 0,
@@ -1289,13 +1605,17 @@
       "pdfminer": 0,
       "pdfjs": 0
      },
+     "scopes": {
+      "run": 0,
+      "line-across-ltr": 0
+     },
      "reference": "geometry",
      "readers_read": 6,
      "missing_readers": []
     },
     {
      "label": "clean-corpus-cases-59",
-     "sha256": "034a07ee464260bbf07db7f77ea4c13284bce987797078f8d64164290b6f952d",
+     "sha256": "f5eae8746ac05b7b0545e702497d90628f1af6f10739d79a49bcc361b5d8090c",
      "bytes": 18913,
      "readers": {
       "pdfium": 0,
@@ -1305,13 +1625,17 @@
       "pdfminer": 0,
       "pdfjs": 0
      },
+     "scopes": {
+      "run": 0,
+      "line-across-ltr": 0
+     },
      "reference": "geometry",
      "readers_read": 6,
      "missing_readers": []
     },
     {
      "label": "clean-corpus-cases-60",
-     "sha256": "e3f11262b9a655fe320f1005388a29d373f2c02a5e750e2d0021250b35551c63",
+     "sha256": "0796606b61e270f9b3dd4e6c810b9c0f00960ca30833b2aeba1496aae39d5c6b",
      "bytes": 22419,
      "readers": {
       "pdfium": 0,
@@ -1321,13 +1645,17 @@
       "pdfminer": 0,
       "pdfjs": 0
      },
+     "scopes": {
+      "run": 0,
+      "line-across-ltr": 0
+     },
      "reference": "geometry",
      "readers_read": 6,
      "missing_readers": []
     },
     {
      "label": "clean-corpus-cases-61",
-     "sha256": "848edbc6c57ea3e678763e6335ae6528706de60c7f7d712ad5c47fc3f6a5fc46",
+     "sha256": "02913a141f5de89655d3d9ab02fe5b7926ea0c39912a7ac15c5d90c8e179706d",
      "bytes": 25734,
      "readers": {
       "pdfium": 0,
@@ -1337,13 +1665,17 @@
       "pdfminer": 0,
       "pdfjs": 0
      },
+     "scopes": {
+      "run": 0,
+      "line-across-ltr": 0
+     },
      "reference": "geometry",
      "readers_read": 6,
      "missing_readers": []
     },
     {
      "label": "clean-corpus-cases-62",
-     "sha256": "6c6354788d2e2552a1223bc8fd716bb783bbd4c7e08c99fe666395cebde49d6d",
+     "sha256": "77735612abd03d9ade6845c1dbdfc1f6216f1f1d400217eb82727665ff1835f5",
      "bytes": 16036,
      "readers": {
       "pdfium": 0,
@@ -1353,13 +1685,17 @@
       "pdfminer": 0,
       "pdfjs": 0
      },
-     "reference": "no Arabic glyph positions",
+     "scopes": {
+      "run": 0,
+      "line-across-ltr": 0
+     },
+     "reference": "geometry",
      "readers_read": 6,
      "missing_readers": []
     },
     {
      "label": "clean-corpus-cases-63",
-     "sha256": "0291166b1e5a13f4fc77229efd6cc7e31befc87034188807234e73a5b3c3bb1b",
+     "sha256": "b858e3b1fd04757717d7796489ce1318c525fcf4704218574e3320b87ef1469e",
      "bytes": 19710,
      "readers": {
       "pdfium": 0,
@@ -1369,13 +1705,17 @@
       "pdfminer": 0,
       "pdfjs": 0
      },
+     "scopes": {
+      "run": 0,
+      "line-across-ltr": 0
+     },
      "reference": "geometry",
      "readers_read": 6,
      "missing_readers": []
     },
     {
      "label": "clean-corpus-cases-64",
-     "sha256": "bc7264462de1e19af6cc74cf23dab52e84bdb134d6221b179a976d0f9aeb3730",
+     "sha256": "731ead367a1141514cec1c17f47a4e6989ec9f0ded2235c5640ad01d41987565",
      "bytes": 21417,
      "readers": {
       "pdfium": 0,
@@ -1385,13 +1725,17 @@
       "pdfminer": 0,
       "pdfjs": 0
      },
+     "scopes": {
+      "run": 0,
+      "line-across-ltr": 0
+     },
      "reference": "geometry",
      "readers_read": 6,
      "missing_readers": []
     },
     {
      "label": "clean-corpus-cases-65",
-     "sha256": "400fd63516f57d148686363cd9b65116c8526939b94f59af038c7474a510f2f8",
+     "sha256": "ee7af867f647d5756dde03f221052c6bd30f5340fa133144964ea9883c973366",
      "bytes": 25576,
      "readers": {
       "pdfium": 0,
@@ -1401,13 +1745,17 @@
       "pdfminer": 0,
       "pdfjs": 0
      },
+     "scopes": {
+      "run": 0,
+      "line-across-ltr": 0
+     },
      "reference": "geometry",
      "readers_read": 6,
      "missing_readers": []
     },
     {
      "label": "clean-corpus-cases-66",
-     "sha256": "efbbd1394d27d3f2976ab491aad85ebcd26ae8def957fe0efdc93959462fe977",
+     "sha256": "62c5bb820267b6cfee78fbe9be5c38f6e50ddd36a2334c93179145af2cb2e1aa",
      "bytes": 21296,
      "readers": {
       "pdfium": 0,
@@ -1416,6 +1764,10 @@
       "poppler": 0,
       "pdfminer": 0,
       "pdfjs": 0
+     },
+     "scopes": {
+      "run": 0,
+      "line-across-ltr": 0
      },
      "reference": "geometry",
      "readers_read": 6,
@@ -1430,7 +1782,11 @@
     "pdfminer": 0,
     "pdfjs": 11
    },
-   "rule": "geometry (PR-8): a reader is counted when a run of >=2 Arabic words is the exact reverse of the order the page shows, read from pdfminer.six glyph boxes; matched by multiset on the same page; no majority and no fallback; letter-reversed runs do not vote"
+   "scopes": {
+    "run": 16,
+    "line-across-ltr": 0
+   },
+   "rule": "geometry (PR-8/PR-11): a reader is counted when a run of >=2 Arabic words, or a line's Arabic words across a Latin island (a line with no judged run), is the exact reverse of the order the page shows, read from pdfminer.six glyph boxes; matched by multiset on the same page; no majority and no fallback; letter-reversed runs do not vote"
   }
  }
 }

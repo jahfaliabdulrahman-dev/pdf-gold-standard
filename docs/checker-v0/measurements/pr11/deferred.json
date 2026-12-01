@@ -1,0 +1,52 @@
+{
+ "rule": "PR-10 deferred check: one position per pair, 300 dpi; keys and counts only",
+ "checks": [
+  {
+   "label": "tmp-06",
+   "reader": "pdfjs",
+   "page": 15,
+   "band": 31,
+   "run": 1,
+   "words": 4,
+   "dpi": 300,
+   "renderer": "pymupdf 2.1"
+  },
+  {
+   "label": "tmp-08",
+   "reader": "mupdf",
+   "page": 15,
+   "band": 31,
+   "run": 1,
+   "words": 2,
+   "dpi": 300,
+   "renderer": "pymupdf 2.1"
+  },
+  {
+   "label": "tmp-08",
+   "reader": "pdfjs",
+   "page": 15,
+   "band": 31,
+   "run": 1,
+   "words": 4,
+   "dpi": 300,
+   "renderer": "pymupdf 2.1"
+  },
+  {
+   "label": "tmp-08",
+   "reader": "poppler",
+   "page": 11,
+   "band": 17,
+   "run": 1,
+   "words": 3,
+   "dpi": 300,
+   "renderer": "pymupdf 2.1"
+  }
+ ],
+ "head": "82c78e2",
+ "verdict": {
+  "method": "300 dpi eye check by the executor",
+  "checked": 4,
+  "matched": 4,
+  "mismatched": 0
+ }
+}

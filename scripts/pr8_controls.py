@@ -40,7 +40,7 @@ for path in targets:
     for reader, rows in found.items():
         for row in rows:
             total += 1
-            # `reader_line`, not `line`: `line` is the reference segment's encoded band*100+run and is not a
+            # `reader_line`, not `line`: `line` is the reference segment's encoded band*1000+run and is not a
             # text line. Indexing the reader's text with it read an arbitrary line (or nothing) and answered
             # "no" by construction — the first version of this probe did exactly that.
             index = (row.get("reader_line") or 0) - 1

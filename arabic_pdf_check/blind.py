@@ -296,7 +296,8 @@ def geometry_reference(pdf_path: str, ok: dict) -> tuple[list[dict] | None, str 
         reference = segment_order.reference_pages(boxes)
     except Exception as exc:                       # noqa: BLE001
         return None, f"ReferenceFailed: {why_class(exc)}"
-    if not any(page.get("segments") for page in reference):
+    if not any(page.get("segments") or page.get("islands") or page.get("page_ar")
+               or page.get("ltr_pieces") or page.get("short_pieces") for page in reference):
         rotated = sum(1 for page in reference if page.get("rotate"))
         return None, (f"{rotated} rotated page(s)" if rotated else "no Arabic glyph positions")
     return reference, None
@@ -460,19 +461,27 @@ def check(pdf_path: str, thresholds: dict, lexicon_path: str = lexical.SHIPPED_D
         order = orders[name]
         seg = seg_findings.get(name) or []
         if len(seg) >= th["segment_order_min"]["value"]:
-            sample = seg[0]
+            # Prefer the island example when the file has one: `seg` appends runs first, so `seg[0]` would
+            # quote a run even when the new key is the finding the owner asked about.
+            sample = next((p for p in seg if p.get("scope") == "line-across-ltr"), seg[0])
             # `display` is the reader's words with presentation forms folded to base letters and marks stripped
             # — the report says «كما يعرضها القارئ», because it is not a byte-for-byte quote: a reader that
             # returned U+FExx or a tashkeel is shown in its letters, not its codepoints.
             shown = reference.sanitize_line(" ".join(sample["display"]))[:80]
+            # The threshold is unchanged (`segment_order_min`, on the TOTAL positions). `scope` names the
+            # example's kind and `scope_counts` counts both kinds — numbers only, so the evidence still says
+            # WHERE to look, never WHAT the page says.
+            scope_counts = {kind: sum(1 for p in seg if p.get("scope", "run") == kind)
+                            for kind in ("run", "line-across-ltr")}
             signals.append(_finding(
                 "segment-order", "medium", "reader", "high",
-                f"{len(seg)} run(s) whose Arabic words are the exact reverse of the order the page shows "
-                f"(reference: glyph positions, page {sample['page']}, band {sample.get('band')} — no reader "
-                f"voted: the verdict needs no jury) "
+                f"{len(seg)} position(s) whose Arabic words are the exact reverse of the order the page "
+                f"shows (reference: glyph positions, page {sample['page']}, band {sample.get('band')} — no "
+                f"reader voted: the verdict needs no jury) "
                 f"— the letters are logical and the words are not (كما يعرضها القارئ، بأشكال العرض مطويّة إلى "
                 f"حروفه): «{shown}»",
                 runs=len(seg), reference="geometry", line=sample["line"], page=sample["page"],
+                scope=sample.get("scope", "run"), scope_counts=scope_counts,
                 example={"words": sample["words"][:6], "display": sample["display"][:6],
                          "reversed_of": sample["reversed_of"][:6]},
                 threshold=th["segment_order_min"]["value"]))
@@ -657,6 +666,14 @@ def check(pdf_path: str, thresholds: dict, lexicon_path: str = lexical.SHIPPED_D
              f"ولم يُتّهم أحد" if geometry_why else ""),
             (f"{seg_stats['unmatched']} سطرًا لم تجد مطابقًا هندسيًا فلم تُحكم؛ حُكم على {seg_stats['judged']} "
              f"سطرًا ({seg_stats['correct']} منها بترتيب الصفحة نفسه)" if seg_stats["unmatched"] else ""),
+            (f"مفتاح السطر عبر الجزيرة (إشارة segment-order، نطاق line-across-ltr): "
+             f"{seg_stats['island_keys']} مفتاحًا مرجعيًا، حُكم على {seg_stats['island_lines_judged']} سطر "
+             f"قراءة مختلط ({seg_stats['island_lines_correct']} منها بترتيب الصفحة نفسه)، و"
+             f"{seg_stats['island_lines_unmatched']} سطرًا بلا مطابق، و{seg_stats['island_lines_other']} "
+             f"سطرًا بترتيب جزئي (غير محكوم)، و{seg_stats['island_letter']} سطرًا معكوس الحروف "
+             f"(visual-order)، و{seg_stats['island_ltr']} قطعة «LTR غير محكوم»، و"
+             f"{seg_stats['island_short']} قطعة دون كلمتين — لا اتهام بترتيب جزئي"
+             if seg_stats["island_keys"] else ""),
             "الكلمة الموصولة بجاراتها في نصّ القارئ تُعدّ تشكيلة واحدة (لا تُجزَّأ بالمعجم)؛ نصّ كثير الوصل قد "
             "يخفض النسبة — لذلك العتبة مشتقة بهامش 0.20 ولا يرفع الحكم إلا فشل الأغلبية",
             f"الأغلبية تُحسب على القرّاء الذين قرؤوا: {len(ok)} من {len(MATRIX)} للاتجاه، و{len(judged)} "

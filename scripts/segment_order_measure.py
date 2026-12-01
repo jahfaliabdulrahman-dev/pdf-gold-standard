@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 """Measure the segment-order signal on a directory of PDFs — the producer of measurements/segment-order.json.
 
-The signal is a READER one, so the artifact records one count per reader per file: how many Arabic segments
-that reader returns in the exact reverse order of a strict majority of the other readers. No text is
-deposited — only counts and the file's sha256 — so the artifact can hold vendor samples and the owner's
-documents without publishing either's content.
+The signal is a READER one, so the artifact records one count per reader per file: how many positions that
+reader returns, split by scope — a contiguous Arabic run whose words are the exact reverse of the order the
+page shows (`run`), or one reader line whose Arabic words across a Latin island are the exact reverse
+(`line-across-ltr`, PR-11). The verdict is the page's glyph geometry; there is no majority and no fallback.
+No text is deposited — only counts and the file's sha256 — so the artifact can hold vendor samples and the
+owner's documents without publishing either's content.
 
 Every set carries its own provenance (the command, the tree's `head`, `dirty`), because a measurement whose
 population cannot be traced is the gap the 2026-11-25 audit named for PR-3 — it should not be reproduced here.
@@ -38,9 +40,14 @@ def measure(path: str, vocab) -> dict:
         pages[name] = [] if got is None or got[0] is None else got[0]
         texts[name] = text_many(name, [path])[0]      # a string; joining it again would insert \n between characters
     geometry, why = blind.geometry_reference(path, ok)
-    found = segment_order.findings(texts, vocab, geometry, pages)
+    found, _stats = segment_order.evaluate(texts, vocab, geometry, pages)
+    scopes = {"run": 0, "line-across-ltr": 0}
+    for positions in found.values():
+        for position in positions:
+            scopes[position.get("scope") or "run"] += 1
     return {"sha256": sha256_file(path), "bytes": os.path.getsize(path),
             "readers": {n: len(found.get(n, [])) for n in texts},
+            "scopes": scopes,
             "reference": "geometry" if geometry is not None else (why or "absent"),
             # `voters` is GONE: nothing votes any more, and a field named for the retired jury in a
             # post-majority artifact is a trap for the next reader. `readers_read` says what it measures.
@@ -58,33 +65,37 @@ def main() -> int:
     if not files:
         raise SystemExit(f"REFUSED — no PDF in {a.dir}: an empty population measures nothing")
     vocab = lexical.lexicon()
-    rows, totals = [], {}
+    rows, totals, scope_totals = [], {}, {"run": 0, "line-across-ltr": 0}
     for path in files:
         row = {"label": f"{a.set}-{len(rows) + 1:02}", **measure(path, vocab)}
         rows.append(row)
         for name, n in row["readers"].items():
             totals[name] = totals.get(name, 0) + n
+        for scope, n in row["scopes"].items():
+            scope_totals[scope] = scope_totals.get(scope, 0) + n
         print(f"   {row['label']}  " + "  ".join(f"{k}={v}" for k, v in row["readers"].items()))
     try:
         commit, dirty = cert_mod.pipeline_commit()
     except cert_mod.CertError:
         commit, dirty = "unknown", None
-    payload = {"schema": "segment-order/4", "generated_at": _now(), "sets": {}}
+    payload = {"schema": "segment-order/5", "generated_at": _now(), "sets": {}}
     if os.path.exists(a.out):
         with open(a.out, encoding="utf-8") as fh:
             payload = json.load(fh)
         # Rebuild from `sets` only: an earlier schema kept `set`/`files`/`totals` at the top level, and a merge
         # that leaves them beside `sets` publishes two copies of one measurement, only one of which is fresh.
-        payload = {"schema": "segment-order/4", "generated_at": _now(),
+        # `/5` splits every set's counts by scope; a `/4` set is kept as-is and re-measured, never relabelled.
+        payload = {"schema": "segment-order/5", "generated_at": _now(),
                    "sets": payload.get("sets") or {}}
     payload["sets"][a.set] = {
         "dir": os.path.basename(os.path.normpath(a.dir)),
         "command": shlex.join(["python3", os.path.relpath(__file__, REPO)] + sys.argv[1:]),
         "head": commit, "dirty": dirty, "measured_at": _now(),
-        "files": rows, "totals": totals,
-        "rule": "geometry (PR-8): a reader is counted when a run of >=2 Arabic words is the exact reverse of "
-                "the order the page shows, read from pdfminer.six glyph boxes; matched by multiset on the same "
-                "page; no majority and no fallback; letter-reversed runs do not vote"}
+        "files": rows, "totals": totals, "scopes": scope_totals,
+        "rule": "geometry (PR-8/PR-11): a reader is counted when a run of >=2 Arabic words, or a line's Arabic "
+                "words across a Latin island (a line with no judged run), is the exact reverse of the order the "
+                "page shows, read from pdfminer.six glyph boxes; matched by multiset on the same page; no "
+                "majority and no fallback; letter-reversed runs do not vote"}
     os.makedirs(os.path.dirname(os.path.abspath(a.out)), exist_ok=True)
     with open(a.out, "w", encoding="utf-8") as fh:
         json.dump(payload, fh, ensure_ascii=False, indent=1)

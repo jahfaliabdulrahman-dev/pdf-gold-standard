@@ -28,7 +28,7 @@ THE MEASURED VERDICT (this script asserts it; the README carries the boxes):
     are unchanged: the gate REFUSES if `segment_order.py` differs from the pinned base commit `d512920`.
 
 WHY THE PRIVATE HELPERS ARE READ (declared): the gate rebuilds the exact bands, cuts and word groups with
-`_bands`/`_cuts`/`_word_groups`/`_glyph_text`/`_kind`/`_edge`/`_last_letter`/`_size`/`_same_multiset` — the
+`_bands`/`_pieces`/`_word_groups`/`_glyph_text`/`_kind`/`_edge`/`_last_letter`/`_size`/`_same_multiset` — the
 same definitions the shipped rule uses. A re-implementation would be a second definition; the base-commit
 refusal runs BEFORE any measurement. The gate refuses a rotated page (the reference is silent there).
 
@@ -98,14 +98,14 @@ def band_groups(pages: list[dict], page: int, band: int) -> list[dict]:
     """[{text, logical, x0, x1, edge, size, first_size, edge_size, y0, kind, cut}] for one visual band.
 
     `edge` is the rule's own anchor (`_edge`, the last letter's x1 — never max x1); `first_size`/`edge_size`
-    are the sizes of the FIRST glyph and the last LETTER — the two values `_cuts` uses at a boundary; `size`
+    are the sizes of the FIRST glyph and the last LETTER — the two values `_pieces` uses at a boundary; `size`
     is the group's tallest glyph; `logical` reverses the Latin group's glyph text (pdfminer returns it in
-    visual order); `cut` is the `_cuts` piece index (0 = the leftmost piece). The caller reads the pages ONCE
+    visual order); `cut` is the `_pieces` piece index (0 = the leftmost piece). The caller reads the pages ONCE
     (`isolate.boxes`) and reuses them: a second read is the “second frame” this function refuses.
     """
     chosen = _chosen_band(pages, page, band)
     out = []
-    for cut_no, piece in enumerate(segment_order._cuts(
+    for cut_no, piece in enumerate(segment_order._pieces(
             sorted(chosen, key=lambda b: float(b["x0"])), segment_order.COLUMN_GAP)):
         for group in segment_order._word_groups(piece):
             text = segment_order._glyph_text(group)
@@ -124,13 +124,13 @@ def band_groups(pages: list[dict], page: int, band: int) -> list[dict]:
 
 
 def band_glyphs(pages: list[dict], page: int, band: int) -> list[dict]:
-    """Every glyph of one visual band: text, codepoint(s), x0, x1, y0, size and the `_cuts` piece.
+    """Every glyph of one visual band: text, codepoint(s), x0, x1, y0, size and the `_pieces` piece.
 
     The task asks for the FULL strip, not the word groups; this is the raw evidence the groups are built from.
     """
     chosen = _chosen_band(pages, page, band)
     out = []
-    for cut_no, piece in enumerate(segment_order._cuts(
+    for cut_no, piece in enumerate(segment_order._pieces(
             sorted(chosen, key=lambda b: float(b["x0"])), segment_order.COLUMN_GAP)):
         for box in sorted(piece, key=lambda b: float(b["x0"])):
             text = str(box.get("text") or "")

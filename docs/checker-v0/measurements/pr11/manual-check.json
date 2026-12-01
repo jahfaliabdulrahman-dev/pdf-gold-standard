@@ -1,0 +1,90 @@
+{
+ "rule": "PR-11 manual check: island positions, 300 dpi, keys and counts only; selection declared in the docstring",
+ "checks": [
+  {
+   "group": "calibration",
+   "label": "calibration-55",
+   "reader": "poppler",
+   "page": 17,
+   "band": 3,
+   "run": 1,
+   "scope": "line-across-ltr",
+   "two_word": true,
+   "words": 2,
+   "dpi": 300,
+   "renderer": "pymupdf 2.1"
+  },
+  {
+   "group": "clean",
+   "label": "doc:najd",
+   "reader": "pdfjs",
+   "page": 8,
+   "band": 10,
+   "run": 3,
+   "scope": "line-across-ltr",
+   "two_word": true,
+   "words": 2,
+   "dpi": 300,
+   "renderer": "pymupdf 2.1"
+  },
+  {
+   "group": "owner",
+   "label": "owner-21",
+   "reader": "poppler",
+   "page": 49,
+   "band": 1,
+   "run": 1,
+   "scope": "line-across-ltr",
+   "two_word": true,
+   "words": 2,
+   "dpi": 300,
+   "renderer": "pymupdf 2.1"
+  },
+  {
+   "group": "owner",
+   "label": "owner-27",
+   "reader": "pdfium",
+   "page": 20,
+   "band": 2,
+   "run": 3,
+   "scope": "line-across-ltr",
+   "two_word": true,
+   "words": 2,
+   "dpi": 300,
+   "renderer": "pymupdf 2.1"
+  },
+  {
+   "group": "owner",
+   "label": "owner-39",
+   "reader": "mupdf",
+   "page": 3,
+   "band": 7,
+   "run": 1,
+   "scope": "line-across-ltr",
+   "two_word": true,
+   "words": 2,
+   "dpi": 300,
+   "renderer": "pymupdf 2.1"
+  },
+  {
+   "group": "owner",
+   "label": "owner-39",
+   "reader": "pdfjs",
+   "page": 3,
+   "band": 7,
+   "run": 1,
+   "scope": "line-across-ltr",
+   "two_word": true,
+   "words": 2,
+   "dpi": 300,
+   "renderer": "pymupdf 2.1"
+  }
+ ],
+ "head": "82c78e2",
+ "verdict": {
+  "method": "300 dpi eye check by the executor",
+  "checked": 6,
+  "matched": 6,
+  "mismatched": 0
+ }
+}

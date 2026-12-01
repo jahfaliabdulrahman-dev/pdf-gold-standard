@@ -64,7 +64,8 @@ check("blind-no-percentage-key", not any(k in report for k in ("score", "ratio",
 # does not trip the signal — the claim under test is the schema's, not the sample's.
 SEG = {"id": "segment-order", "level": "medium", "cause": "reader", "confidence": "high",
        "detail": "line(s) whose Arabic segment reverses the order the page shows",
-       "evidence": {"runs": 3, "reference": "geometry", "line": 102, "page": 2, "band": 2,
+       "evidence": {"runs": 3, "reference": "geometry", "line": 2002, "page": 2, "band": 2,
+                    "scope": "run", "scope_counts": {"run": 3, "line-across-ltr": 0},
                     "example": {"words": ["المبلغ"], "display": ["المبلغ"], "reversed_of": ["المستحق"]},
                     "threshold": 2}}
 with_seg = json.loads(json.dumps(report))
@@ -93,6 +94,27 @@ try:
     check("segment-order-evidence: the page is required", False, "evidence without a page validated")
 except jsonschema.ValidationError:
     check("segment-order-evidence: the page is required", True)
+missing_scope = json.loads(json.dumps(with_seg))
+missing_scope["readers"][first_reader]["signals"][-1]["evidence"].pop("scope")
+try:
+    jsonschema.validate(missing_scope, schema)
+    check("segment-order-evidence: the example scope is required", False, "evidence without a scope validated")
+except jsonschema.ValidationError:
+    check("segment-order-evidence: the example scope is required", True)
+missing_counts = json.loads(json.dumps(with_seg))
+missing_counts["readers"][first_reader]["signals"][-1]["evidence"].pop("scope_counts")
+try:
+    jsonschema.validate(missing_counts, schema)
+    check("segment-order-evidence: scope_counts is required", False, "evidence without scope_counts validated")
+except jsonschema.ValidationError:
+    check("segment-order-evidence: scope_counts is required", True)
+bad_counts = json.loads(json.dumps(with_seg))
+bad_counts["readers"][first_reader]["signals"][-1]["evidence"]["scope_counts"]["run"] = "3"
+try:
+    jsonschema.validate(bad_counts, schema)
+    check("segment-order-evidence: scope_counts must be numbers", False, "a string count validated")
+except jsonschema.ValidationError:
+    check("segment-order-evidence: scope_counts must be numbers", True)
 
 cert = certificate.certify(PDF, truth_text=TRUTH, truth_name="vocalised.txt")
 cert_schema = json.load(open(os.path.join(REPO, "conformance", "schema", "certificate.v2.json")))
