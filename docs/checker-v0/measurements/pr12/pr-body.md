@@ -22,14 +22,14 @@
 
 ```
 arabic_pdf_check/tests/test_segment_order.py     SEGMENT-ORDER RULE PASSED — 77 check(s)
-arabic_pdf_check/tests/test_schema_seal.py       SCHEMA SEAL PASSED — 5/5 (وسم حقيقي: نظيف PASS · حقل معدَّل FAIL · const مرفوع FAIL · بلا وسم لا حكم)
+arabic_pdf_check/tests/test_schema_seal.py       SCHEMA SEAL PASSED — 7 فحوص (نظيف · حقل · const · بلا وسم · CRLF · وسم غير قابل للسرد · بلا مخطط) + الإنتاجي عند وسم
 arabic_pdf_check/tests/test_schema.py            CHECKER SCHEMA PASSED — report.v2 and certificate/2
 scripts/test_manual_verdict.py                   MANUAL VERDICT PASSED — 6 check(s), 0 pending
 scripts/test_evidence_provenance.py              EVIDENCE PROVENANCE PASSED — producer + inputs + neutrality
-scripts/test_ci_test_list.py                     CI TEST LIST PASSED — no form of a test command is dropped
+scripts/test_ci_test_list.py                     CI TEST LIST PASSED — 11 فحصًا (الصيغ · أمر مُلفَّق · شاهد الحذف · CLI · بادئة الاسم)
 scripts/test_ci_wiring.py                        60 test file(s) · 60 wired · 0 exempt
-measurements/pr12/checker-linux-753f708.log      ALL_OK — 25 command(s) · 541 PASS · EXIT=0
-measurements/pr12/neutrality.json                161 files · 0 differences · dirty: false
+measurements/pr12/checker-linux-2899337.log      ALL_OK — 25 command(s) · EXIT=0
+measurements/pr12/neutrality.json                161 files · 0 differences · dirty: false · population بالـlabel
 ```
 
 **الحياد:** إعادة قياس كاملة لكل المجموع (١٦١ ملفًا) عند شجرة نظيفة، ومقارنة بالمدخل المؤرشف **بالـdigest**:
@@ -38,15 +38,22 @@ measurements/pr12/neutrality.json                161 files · 0 differences · d
 
 ## المراجعة المستقلة (ثلاثة مقاعد على `99dd61c...50fa696`)
 
-٢٦ finding، **كل واحد أُعيد قياسه قبل تبنّيه**، وأُغلق إمّا بتغيير مقيس أو بحدّ معلن بسببه. أهمّ ثلاث:
+**جولتان**: الأولى ٢٦ finding على `99dd61c...50fa696`، والثانية ٣١ على الدلتا (`50fa696...ea9c518`، ٢٢ صنفًا بعد
+إزالة التكرار). **كل واحد أُعيد قياسه قبل تبنّيه**، وأُغلق إمّا بتغيير مقيس أو بحدّ معلن بسببه. أهمّ ست:
 
 1. **الخاتم كان معطوبًا بثلاث طرق**، وأُثبت بوسم حقيقي: كان يقارن نصًّا مُجرَّدًا (فأول وسم كان سيتّهم عقدًا نظيفًا)،
    ويتخطّى فرعَي `const` متغيّر و`blob` غير مقروء، و`actions/checkout` **لا يجلب الوسوم** فلا يعمل نصفه في CI أبدًا
    (`fetch --tags`: ٠ → ١١ وسمًا).
 2. **`ci_test_list` كان يُسقط ثلاث صيغ** (٥٦ من ٥٨، ثم سطر ثالث لم يسمّه أي مقعد): `run: python3 …`،
    `PDF_SPEC=… python3 …`، وقائمة `- name:`. صار يقرأ الأمر كاملًا وينفّذه بـ`bash -c`، وحارسه بعين ثانية **أوسع**.
-3. **حارس التصويت كان مسحًا نصّيًا** فلم يرَ `pr9_house_drops` (يصل بالاستدعاء لا بالاسم)؛ صار إغلاق استيراد
-   (`ast`) بـ٨ وحدات معلنة، وضابطُه (حقن `import pr8_measure` ⇒ FAIL) يعمل.
+3. **حارس التصويت كان مسحًا نصّيًا** فلم يرَ `pr9_house_drops` (يصل بالاستدعاء لا بالاسم)؛ صار **دالة واحدة**
+   (`scripts/vote_surface.py`) يستهلكها حارسان — وكان `pr8_verify` لا يزال يستعمل `git grep`، أي المسح النصّي نفسه
+   الذي يسمّيه هذا الـPR معطوبًا.
+4. **الخاتم كان يقارن بايتَين خامَّين**، فيقرأ `* text eol=crlf` عقدًا نظيفًا «معدَّلًا»؛ صارت المقارنة
+   `git diff --quiet <tag> -- <path>` (مرشِّح-واعية)، وفِكسترة `CRLF` ضابطُها.
+5. **حذفُ سطر من المهمة لم يكن له شاهد**: السجلّ المودَع صار يشهد للحذف (قِيس: حذف `test_zatca_forensics` ⇒ FAIL).
+6. **مُلخِّص الحياد كان في `/tmp`** — فلا يُعاد إنتاجه من مستنسخ نظيف؛ صار `scripts/neutrality_summary.py`، والأثر
+   يحمل `summary_command` و`population` بالـlabel، والفحص يقارن الهوية لا العدد.
 
 ## ما لم يُثبت (كما في الدليل §٩)
 
@@ -55,9 +62,12 @@ measurements/pr12/neutrality.json                161 files · 0 differences · d
   إغلاق استيراد `pr11_measure`، وإعادة توليد القصاصات أعطت البصمات الستّ نفسها.
 - **بصمات قصاصات 18:05** غير قابلة للتحقق من المستودع (الصور استبدلها إعادة الرسم)؛ المودَع يحمل بصمة القصاصة الحالية.
 - **`pr9_silence` لم يُنقل إلى `read_once`** (يحتاج التصويت عدًّا) — حدّ معلن بسببه.
+- **`dirty: false` يعني «لا ملفَّ متتبَّعًا اختلف»** — الملف غير المتتبَّع غير مرئي للراية، وكل «شجرة نظيفة» هنا
+  تُقرأ بهذا المعنى.
+- **حارس القيمة السلكية يقرأ `scripts/` فقط**، ولا يُنمذج استيرادًا ديناميكيًا ولا نداءً بمسار.
 - **ورقة الفحص البشري لا تُودَع**: قصاصاتها شذرات من مستندات المالك؛ المودَع يحمل العدّ والبصمة فقط.
 
 ## كيف يُراجع
 
 اقرأ `12-cleanup-2026-12-01.md` (§٢ جدول العطل/الجذر/الإصلاح/الدليل، §٨ المراجعة وكل ما أُغلق)، ثم شغّل
-§٦ منها حرفيًا. النطاق المثبّت للمراجعة: `99dd61c...رأس الفرع` (والالتزامات الأخيرة أثرٌ وتوثيق فقط).
+§٦ منها حرفيًا. النطاق المثبّت: `99dd61c...رأس الفرع`؛ ومقاعد المراجعة قرأت `99dd61c...50fa696` ثم الدلتا `50fa696...ea9c518` (الفقرة ٨ و٨ب).

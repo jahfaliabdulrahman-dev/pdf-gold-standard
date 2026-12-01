@@ -323,7 +323,7 @@ FAIL behaviour:pdfium 5.15.2 — pdfium-rtl-row-order: control failed — confor
 PASS limit:mupdf 2.1 — stored
 PASS limit:poppler 25.03.0 — stored
 controls: 2 stored, 1 refused · cache /tmp/apc-cache/controls
-HEAD 753f7084a16d630db5942e03decdc26af354827b
+HEAD 289933725a8054cf83afaaa213a3ca6de830ddd3
 DIRTY 0
 IMAGE python@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
 INIT docker --init (a reaper as PID 1; without it test_reader_isolation reports a false failure)
@@ -512,6 +512,7 @@ PASS scope: the wire values are the contract
 PASS vote surface: the modules that reach the retired rule are the declared ones
 PASS vote surface: pr11_measure does not reach the vote, directly or through pr8_measure
 PASS scope: no producer spells the island wire value itself
+PASS scope: the literal scan bites on a constant and ignores a docstring
 PASS reference: one segment of two words
 PASS reference: the rightmost word is first (logical order)
 PASS boundary: a tanween tail past WORD_GAP joins its word (one word, not a fragment)
@@ -586,7 +587,7 @@ PASS artifact: pdfium carries the ZATCA reversal and no other reader does
 PASS artifact: the clean maximum is below the shipped value
 PASS separation: eleven SDK files still name pdfium, and no other reader is named
 
-SEGMENT-ORDER RULE PASSED — 77 check(s); the page judges, the jury does not
+SEGMENT-ORDER RULE PASSED — 78 check(s); the page judges, the jury does not
 [13/25] python3 arabic_pdf_check/tests/test_packaging.py
 PASS requirements-are-dependencies-plus-extras
 PASS extras-are-disjoint-from-dependencies
@@ -679,9 +680,11 @@ PASS inputs: branch-82c78e2.json records the command that made it
 PASS neutrality: the re-measurement artifact is present
 PASS neutrality: it names its own head and ran on a clean tree
 PASS neutrality: it records the command that made it
-PASS neutrality: the population is the archived one, file for file
+PASS neutrality: the population is the archived one, label for label
+PASS neutrality: the ledger names the command that compared it
 PASS neutrality: every difference counter is zero
 PASS neutrality: it compared the archived input it names, by digest
+PASS provenance: no producer reads the head with its own git call
 PASS provenance: every recorded head resolves in this repository
 
 EVIDENCE PROVENANCE PASSED — producer and inputs are named, hashed and linked
@@ -898,7 +901,7 @@ PASS floor: every measured reading is inside the judged range
 LAM-ALEF SEPARATION PASSED — 8 check(s); value 8.7 = sqrt(1.77 x 43.03)
 [22/25] python3 scripts/test_no_owner_names.py --self-test
 PASS self-test — 6 controls and 1 hash-run probe: three unlisted names bite (including a spaced name and one sharing an exempt surname), three exempt/ASCII forms are spared, and a hashed term is found without a `.pdf` extension
-  541 tracked path(s) and their text scanned · 0 leak(s) · 0 named path(s)
+  542 tracked path(s) and their text scanned · 0 leak(s) · 0 named path(s)
 OWNER-NAME GUARD PASSED — every non-ASCII PDF name in the tree is a declared exemption
 [23/25] python3 scripts/test_zatca_forensics.py
 PASS schema
@@ -940,11 +943,15 @@ ZATCA FORENSICS PASSED — 34 check(s); 2 runs, one digest, head c62c92930035f22
 [24/25] python3 scripts/test_ci_test_list.py
 PASS build: the extractor returns every test command the job names
 PASS build: every command is a line of that job
+PASS build: a fabricated command is NOT a line of that job
 PASS checker-linux: the extractor returns every test command the job names
 PASS checker-linux: every command is a line of that job
+PASS checker-linux: a fabricated command is NOT a line of that job
+PASS checker-linux: no test that ran at the logged head left the job
 PASS fixture: both spellings and the flag survive; a non-test script is excluded
 PASS fixture: an env-prefixed command keeps its prefix
-PASS fixture: an unknown job is an error, not an empty list
+PASS fixture: a job name that is a prefix of another returns only its own lines
+PASS cli: an unknown job exits 2 and says the job name is wrong
 
 CI TEST LIST PASSED — one source, and no form of a test command is dropped
 [25/25] python3 scripts/test_ci_wiring.py
