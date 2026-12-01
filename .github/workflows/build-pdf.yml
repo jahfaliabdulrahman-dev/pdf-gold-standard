@@ -29,8 +29,6 @@ jobs:
       POPPLER_VERSION: "26.11.0"
     steps:
       - uses: actions/checkout@v5
-        with:
-          fetch-depth: 0        # pr10_diagnose.py compares segment_order.py to the pinned base d512920
 
       - name: One cache root for the run (the checker reads stored controls)
         run: echo "ARABIC_PDF_CHECK_CACHE=$RUNNER_TEMP/arabic-pdf-check" >> "$GITHUB_ENV"
@@ -247,10 +245,6 @@ jobs:
           python3 scripts/test_no_owner_names.py --self-test
           python3 scripts/test_zatca_forensics.py
 
-      - name: PR-10 rule hash (this branch only; the full 32-fact gate needs najd.pdf, not built in CI)
-        if: github.head_ref == 'feat/pr10-diagnosis'
-        run: python3 scripts/pr10_diagnose.py --hash-only
-
       - name: Foreign producer set — LibreOffice output, measured by the checker
         run: |
           # A clean set from a DIFFERENT producer: an alarm here is a calibration failure, not a file failure.
@@ -264,7 +258,12 @@ jobs:
             LO_BASE="https://download.documentfoundation.org/libreoffice/stable/${LO_VERSION}/mac/aarch64"
             curl -fL --retry 3 -o "$RUNNER_TEMP/$LO_DMG" "$LO_BASE/$LO_DMG"
             curl -fL --retry 3 -o "$RUNNER_TEMP/$LO_DMG.sha256" "$LO_BASE/$LO_DMG.sha256"
+            # Pinned here, not only read from the sidecar: the sidecar comes from the same server as the DMG,
+            # so it proves the download is intact, not that the server is the one we measured. This value is
+            # the cask's manifest and the sidecar's, which agreed when it was pinned (2026-12-01).
+            LO_SHA256=de943203795e5057785f65515063e2db5eb60b0bb6d8e2534fec59e5cc5fb988
             (cd "$RUNNER_TEMP" && shasum -a 256 -c "$LO_DMG.sha256")
+            echo "$LO_SHA256  $RUNNER_TEMP/$LO_DMG" | shasum -a 256 -c -
             hdiutil attach "$RUNNER_TEMP/$LO_DMG" -nobrowse -quiet
             cp -R "/Volumes/LibreOffice/LibreOffice.app" /Applications/
             xattr -dr com.apple.quarantine /Applications/LibreOffice.app || true
