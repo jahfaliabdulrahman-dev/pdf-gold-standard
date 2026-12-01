@@ -15,7 +15,6 @@ Usage:
 """
 import argparse
 import glob
-import hashlib
 import json
 import os
 import shlex
@@ -30,15 +29,11 @@ from conformance.checks import lexical, segment_order                           
 from conformance.hashing import sha256_file                                      # noqa: E402
 from pr7_measure import population                                               # noqa: E402
 from pr8_measure import measure                                                  # noqa: E402
+from pr11_common import digest as _digest                                           # noqa: E402
 
 
 def _now() -> str:
     return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
-
-
-def _digest(page, words) -> str:
-    """A position's identity for a two-tree comparison: the page and the word sequence, hashed."""
-    return hashlib.sha256(f"{page}\x1f{' '.join(words)}".encode()).hexdigest()[:16]
 
 
 def _scope(position) -> str:

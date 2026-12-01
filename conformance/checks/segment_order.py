@@ -223,10 +223,11 @@ def _last_letter(group: list[dict]) -> dict:
     return group[-1]
 
 
-def _cuts(row: list[dict], gap_em: float) -> list[list[dict]]:
-    """Split a row sorted by x into groups separated by a gap of at least `gap_em` of the taller neighbour.
+def _pieces(row: list[dict], gap_em: float) -> list[list[dict]]:
+    """Split a row sorted by x into PIECES separated by a gap of at least `gap_em` of the taller neighbour.
 
-    Used ONCE now, with `COLUMN_GAP`, to separate segments (a gutter is not a sentence). Word boundaries are
+    Used ONCE now, with `COLUMN_GAP`, to separate PIECES (a gutter is not a sentence); a piece yields a run and,
+    when it carries a Latin word and passes the RTL test, an island key. Word boundaries are
     `_word_groups`, which splits the same way and then repairs the splits that fell inside a word. A new group
     also starts when the incoming glyph IS whitespace, or when the previous one was: a producer that draws a
     space glyph must not have two words glued into one run.
@@ -524,7 +525,7 @@ def page_reference(boxes: list[dict]) -> dict:
                                  "y0": band_y0, "y1": band_y1, "scope": "run"})
             run = []
 
-        for piece in _cuts(row, COLUMN_GAP):
+        for piece in _pieces(row, COLUMN_GAP):
             close()                                # a gutter ends the run: two columns are not one sentence
             groups = _word_groups(piece)
             meta = _piece_meta(groups)

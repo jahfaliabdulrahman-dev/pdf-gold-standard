@@ -37,6 +37,7 @@ from conformance.corpus import cases as corpus_cases                            
 from conformance.hashing import sha256_file                                          # noqa: E402
 from conformance.readers import GEOMETRY_READER, available, isolate, version_of      # noqa: E402
 from pr7_measure import DOCS, ZATCA_GLOB                                             # noqa: E402
+from pr11_common import digest as _digest                                           # noqa: E402
 
 JURY = ("pdfium", "mupdf", "poppler", "pdfminer")
 GROUPS = ("zatca", "clean", "owner-tmp")
@@ -70,10 +71,6 @@ def _population(a) -> list[tuple[str, str, str]]:
             group = "calibration" if sha in cal else "owner"
             out.append((group, f"{group}-{i:02d}", path))
     return out
-
-
-def _digest(page, words) -> str:
-    return hashlib.sha256(f"{page}\x1f{' '.join(words)}".encode()).hexdigest()[:16]
 
 
 def _now() -> str:
