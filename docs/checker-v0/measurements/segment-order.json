@@ -1,13 +1,13 @@
 {
  "schema": "segment-order/5",
- "generated_at": "2026-12-01T15:04:44Z",
+ "generated_at": "2026-12-01T15:13:41Z",
  "sets": {
   "zatca": {
    "dir": "PDF-A3",
-   "command": "python3 scripts/segment_order_measure.py --dir /Users/abdurrahmanjahfali/.cache/zatca-sdk/238-R3.4.8/zatca-einvoicing-sdk-Java-238-R3.4.8/Data/Samples/PDF-A3 --set zatca --out docs/checker-v0/measurements/segment-order.json",
-   "head": "2990adfcda1b9abd59341a75215354277bae6cb8",
-   "dirty": true,
-   "measured_at": "2026-12-01T15:03:14Z",
+   "command": "python3 scripts/segment_order_measure.py --dir /Users/abdurrahmanjahfali/.cache/zatca-sdk/238-R3.4.8/zatca-einvoicing-sdk-Java-238-R3.4.8/Data/Samples/PDF-A3 --set zatca --out /tmp/so-final.json",
+   "head": "3a689f28a70bc5fa417c7884598b50269b9170d0",
+   "dirty": false,
+   "measured_at": "2026-12-01T15:12:09Z",
    "files": [
     {
      "label": "zatca-01",
@@ -346,10 +346,10 @@
   },
   "clean-documents": {
    "dir": "clean-docs",
-   "command": "python3 scripts/segment_order_measure.py --dir /tmp/clean-docs --set clean-documents --out docs/checker-v0/measurements/segment-order.json",
-   "head": "2990adfcda1b9abd59341a75215354277bae6cb8",
-   "dirty": true,
-   "measured_at": "2026-12-01T15:03:26Z",
+   "command": "python3 scripts/segment_order_measure.py --dir /tmp/clean-docs --set clean-documents --out /tmp/so-final.json",
+   "head": "3a689f28a70bc5fa417c7884598b50269b9170d0",
+   "dirty": false,
+   "measured_at": "2026-12-01T15:12:21Z",
    "files": [
     {
      "label": "clean-documents-01",
@@ -448,10 +448,10 @@
   },
   "clean-corpus-cases": {
    "dir": "cases-a",
-   "command": "python3 scripts/segment_order_measure.py --dir /tmp/cases-a --set clean-corpus-cases --out docs/checker-v0/measurements/segment-order.json",
-   "head": "2990adfcda1b9abd59341a75215354277bae6cb8",
-   "dirty": true,
-   "measured_at": "2026-12-01T15:04:44Z",
+   "command": "python3 scripts/segment_order_measure.py --dir /tmp/cases-a --set clean-corpus-cases --out /tmp/so-final.json",
+   "head": "3a689f28a70bc5fa417c7884598b50269b9170d0",
+   "dirty": false,
+   "measured_at": "2026-12-01T15:13:41Z",
    "files": [
     {
      "label": "clean-corpus-cases-01",

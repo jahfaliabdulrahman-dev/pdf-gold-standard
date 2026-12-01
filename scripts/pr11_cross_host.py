@@ -153,16 +153,20 @@ def compare(branch_path: str, linux_path: str, out_path: str) -> int:
         for name in JURY:
             mine = row["readers"].get(name) or {}
             theirs = (other.get("readers") or {}).get(name) or {}
+            # The mac side may be a `pr11_measure` artifact (`run_digests`/`island_digests`) or a
+            # `pr11_cross_host` artifact (`run`/`island`); both carry the same lists under different names.
+            their_run = theirs.get("run_digests") if "run_digests" in theirs else theirs.get("run")
+            their_island = theirs.get("island_digests") if "island_digests" in theirs else theirs.get("island")
             pairs += 1
-            if (mine.get("run") == theirs.get("run_digests")
-                    and mine.get("island") == theirs.get("island_digests")):
+            if (mine.get("run") == their_run
+                    and mine.get("island") == their_island):
                 same += 1
             else:
                 differ += 1
                 different.append({"group": row["group"], "label": row["label"], "reader": name,
-                                  "run_mac": len(theirs.get("run_digests") or []),
+                                  "run_mac": len(their_run or []),
                                   "run_linux": len(mine.get("run") or []),
-                                  "island_mac": len(theirs.get("island_digests") or []),
+                                  "island_mac": len(their_island or []),
                                   "island_linux": len(mine.get("island") or [])})
     payload = {"generated_at": _now(), "mac6": branch.get("head"), "linux4": linux.get("head"),
                "mac6_label": branch.get("label"), "linux4_label": linux.get("label"),

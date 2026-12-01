@@ -1,0 +1,50 @@
+{
+ "generated_at": "2026-12-01T15:21:57Z",
+ "mac6": "82c78e2abcb126155c833327a51520a723307310",
+ "linux4": "82c78e2abcb126155c833327a51520a723307310",
+ "mac6_label": "mac6-islands",
+ "linux4_label": "linux4-islands",
+ "mac6_platform": {
+  "system": "Darwin",
+  "release": "27.2.0",
+  "machine": "arm64",
+  "python": "3.12.12"
+ },
+ "linux4_platform": {
+  "system": "Linux",
+  "release": "6.12.76-linuxkit",
+  "machine": "aarch64",
+  "python": "3.12.16"
+ },
+ "reader_versions": {
+  "mac6": {
+   "pdfium": "5.15.2",
+   "mupdf": "2.1",
+   "poppler": "26.07.0",
+   "pdfminer": "pdfplumber 0.11.10 · pdfminer.six 20260107"
+  },
+  "linux4": {
+   "pdfium": "5.15.2",
+   "mupdf": "2.1",
+   "poppler": "25.03.0",
+   "pdfminer": "pdfplumber 0.11.10 · pdfminer.six 20260107"
+  }
+ },
+ "population": [
+  "calibration",
+  "owner"
+ ],
+ "files": 4,
+ "shared_readers": [
+  "pdfium",
+  "mupdf",
+  "poppler",
+  "pdfminer"
+ ],
+ "pairs": 16,
+ "identical": 16,
+ "different": 0,
+ "differences": [],
+ "missing": [],
+ "verdict": "pass"
+}
