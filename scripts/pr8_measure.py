@@ -184,6 +184,8 @@ def main() -> int:
     ap.add_argument("--out", default=None)
     ap.add_argument("--sweep", action="store_true", help="also report the WORD_GAP/COLUMN_GAP sensitivity")
     a = ap.parse_args()
+    # The tree this run STARTED on (PR-12): read before the first file, not after the last one.
+    head, dirty = pipeline_commit()
 
     thresholds = json.load(open(os.path.join(REPO, "arabic_pdf_check", "thresholds.json"), encoding="utf-8"))
     vocab = lexical.lexicon()
@@ -217,7 +219,6 @@ def main() -> int:
         print(f"  tmp {i:3}/{len(owner_tmp)} tmp-{i:02d} level={got['file_level']} judged={got['judged']} "
               f"unm={got['unmatched']} cov={got['coverage']['ratio']}", flush=True)
 
-    head, dirty = pipeline_commit()
     payload = {
         "generated_at": _now(),
         "head": head, "dirty": dirty,

@@ -1,0 +1,933 @@
+Preconfiguring packages ...
+Selecting previously unselected package libexpat1:arm64.
+(Reading database ... (Reading database ... 5%(Reading database ... 10%(Reading database ... 15%(Reading database ... 20%(Reading database ... 25%(Reading database ... 30%(Reading database ... 35%(Reading database ... 40%(Reading database ... 45%(Reading database ... 50%(Reading database ... 55%(Reading database ... 60%(Reading database ... 65%(Reading database ... 70%(Reading database ... 75%(Reading database ... 80%(Reading database ... 85%(Reading database ... 90%(Reading database ... 95%(Reading database ... 100%(Reading database ... 5654 files and directories currently installed.)
+Preparing to unpack .../00-libexpat1_2.9.0-1~deb13u1_arm64.deb ...
+Unpacking libexpat1:arm64 (2.9.0-1~deb13u1) ...
+Selecting previously unselected package perl-modules-5.40.
+Preparing to unpack .../01-perl-modules-5.40_5.40.1-6+deb13u1_all.deb ...
+Unpacking perl-modules-5.40 (5.40.1-6+deb13u1) ...
+Selecting previously unselected package libgdbm-compat4t64:arm64.
+Preparing to unpack .../02-libgdbm-compat4t64_1.24-2_arm64.deb ...
+Unpacking libgdbm-compat4t64:arm64 (1.24-2) ...
+Selecting previously unselected package libperl5.40:arm64.
+Preparing to unpack .../03-libperl5.40_5.40.1-6+deb13u1_arm64.deb ...
+Unpacking libperl5.40:arm64 (5.40.1-6+deb13u1) ...
+Selecting previously unselected package perl.
+Preparing to unpack .../04-perl_5.40.1-6+deb13u1_arm64.deb ...
+Unpacking perl (5.40.1-6+deb13u1) ...
+Selecting previously unselected package libgpg-error0:arm64.
+Preparing to unpack .../05-libgpg-error0_1.51-4_arm64.deb ...
+Unpacking libgpg-error0:arm64 (1.51-4) ...
+Selecting previously unselected package libassuan9:arm64.
+Preparing to unpack .../06-libassuan9_3.0.2-2_arm64.deb ...
+Unpacking libassuan9:arm64 (3.0.2-2) ...
+Selecting previously unselected package libgcrypt20:arm64.
+Preparing to unpack .../07-libgcrypt20_1.11.0-7+deb13u1_arm64.deb ...
+Unpacking libgcrypt20:arm64 (1.11.0-7+deb13u1) ...
+Selecting previously unselected package gpgconf.
+Preparing to unpack .../08-gpgconf_2.4.7-21+deb13u1+b5_arm64.deb ...
+Unpacking gpgconf (2.4.7-21+deb13u1+b5) ...
+Selecting previously unselected package libunistring5:arm64.
+Preparing to unpack .../09-libunistring5_1.3-2_arm64.deb ...
+Unpacking libunistring5:arm64 (1.3-2) ...
+Selecting previously unselected package libidn2-0:arm64.
+Preparing to unpack .../10-libidn2-0_2.3.8-2_arm64.deb ...
+Unpacking libidn2-0:arm64 (2.3.8-2) ...
+Selecting previously unselected package libp11-kit0:arm64.
+Preparing to unpack .../11-libp11-kit0_0.25.5-3_arm64.deb ...
+Unpacking libp11-kit0:arm64 (0.25.5-3) ...
+Selecting previously unselected package libtasn1-6:arm64.
+Preparing to unpack .../12-libtasn1-6_4.20.0-2+deb13u1_arm64.deb ...
+Unpacking libtasn1-6:arm64 (4.20.0-2+deb13u1) ...
+Selecting previously unselected package libgnutls30t64:arm64.
+Preparing to unpack .../13-libgnutls30t64_3.8.9-3+deb13u4_arm64.deb ...
+Unpacking libgnutls30t64:arm64 (3.8.9-3+deb13u4) ...
+Selecting previously unselected package libksba8:arm64.
+Preparing to unpack .../14-libksba8_1.6.7-2+b1_arm64.deb ...
+Unpacking libksba8:arm64 (1.6.7-2+b1) ...
+Selecting previously unselected package libsasl2-modules-db:arm64.
+Preparing to unpack .../15-libsasl2-modules-db_2.1.28+dfsg1-9_arm64.deb ...
+Unpacking libsasl2-modules-db:arm64 (2.1.28+dfsg1-9) ...
+Selecting previously unselected package libsasl2-2:arm64.
+Preparing to unpack .../16-libsasl2-2_2.1.28+dfsg1-9_arm64.deb ...
+Unpacking libsasl2-2:arm64 (2.1.28+dfsg1-9) ...
+Selecting previously unselected package libldap2:arm64.
+Preparing to unpack .../17-libldap2_2.6.10+dfsg-1_arm64.deb ...
+Unpacking libldap2:arm64 (2.6.10+dfsg-1) ...
+Selecting previously unselected package libnpth0t64:arm64.
+Preparing to unpack .../18-libnpth0t64_1.8-3_arm64.deb ...
+Unpacking libnpth0t64:arm64 (1.8-3) ...
+Selecting previously unselected package dirmngr.
+Preparing to unpack .../19-dirmngr_2.4.7-21+deb13u1+b5_arm64.deb ...
+Unpacking dirmngr (2.4.7-21+deb13u1+b5) ...
+Selecting previously unselected package fonts-dejavu-mono.
+Preparing to unpack .../20-fonts-dejavu-mono_2.37-8_all.deb ...
+Unpacking fonts-dejavu-mono (2.37-8) ...
+Selecting previously unselected package fonts-dejavu-core.
+Preparing to unpack .../21-fonts-dejavu-core_2.37-8_all.deb ...
+Unpacking fonts-dejavu-core (2.37-8) ...
+Selecting previously unselected package fontconfig-config.
+Preparing to unpack .../22-fontconfig-config_2.15.0-2.3_arm64.deb ...
+Unpacking fontconfig-config (2.15.0-2.3) ...
+Selecting previously unselected package libbrotli1:arm64.
+Preparing to unpack .../23-libbrotli1_1.1.0-2+deb13u1_arm64.deb ...
+Unpacking libbrotli1:arm64 (1.1.0-2+deb13u1) ...
+Selecting previously unselected package libkrb5support0:arm64.
+Preparing to unpack .../24-libkrb5support0_1.21.3-5+deb13u2_arm64.deb ...
+Unpacking libkrb5support0:arm64 (1.21.3-5+deb13u2) ...
+Selecting previously unselected package libcom-err2:arm64.
+Preparing to unpack .../25-libcom-err2_1.47.2-3+b12_arm64.deb ...
+Unpacking libcom-err2:arm64 (1.47.2-3+b12) ...
+Selecting previously unselected package libk5crypto3:arm64.
+Preparing to unpack .../26-libk5crypto3_1.21.3-5+deb13u2_arm64.deb ...
+Unpacking libk5crypto3:arm64 (1.21.3-5+deb13u2) ...
+Selecting previously unselected package libkeyutils1:arm64.
+Preparing to unpack .../27-libkeyutils1_1.6.3-6_arm64.deb ...
+Unpacking libkeyutils1:arm64 (1.6.3-6) ...
+Selecting previously unselected package libkrb5-3:arm64.
+Preparing to unpack .../28-libkrb5-3_1.21.3-5+deb13u2_arm64.deb ...
+Unpacking libkrb5-3:arm64 (1.21.3-5+deb13u2) ...
+Selecting previously unselected package libgssapi-krb5-2:arm64.
+Preparing to unpack .../29-libgssapi-krb5-2_1.21.3-5+deb13u2_arm64.deb ...
+Unpacking libgssapi-krb5-2:arm64 (1.21.3-5+deb13u2) ...
+Selecting previously unselected package libnghttp2-14:arm64.
+Preparing to unpack .../30-libnghttp2-14_1.64.0-1.1+deb13u2_arm64.deb ...
+Unpacking libnghttp2-14:arm64 (1.64.0-1.1+deb13u2) ...
+Selecting previously unselected package libnghttp3-9:arm64.
+Preparing to unpack .../31-libnghttp3-9_1.8.0-1_arm64.deb ...
+Unpacking libnghttp3-9:arm64 (1.8.0-1) ...
+Selecting previously unselected package libngtcp2-16:arm64.
+Preparing to unpack .../32-libngtcp2-16_1.11.0-1+deb13u1_arm64.deb ...
+Unpacking libngtcp2-16:arm64 (1.11.0-1+deb13u1) ...
+Selecting previously unselected package libngtcp2-crypto-gnutls8:arm64.
+Preparing to unpack .../33-libngtcp2-crypto-gnutls8_1.11.0-1+deb13u1_arm64.deb ...
+Unpacking libngtcp2-crypto-gnutls8:arm64 (1.11.0-1+deb13u1) ...
+Selecting previously unselected package libpsl5t64:arm64.
+Preparing to unpack .../34-libpsl5t64_0.21.2-1.1+b1_arm64.deb ...
+Unpacking libpsl5t64:arm64 (0.21.2-1.1+b1) ...
+Selecting previously unselected package librtmp1:arm64.
+Preparing to unpack .../35-librtmp1_2.4+20151223.gitfa8646d.1-2+b5_arm64.deb ...
+Unpacking librtmp1:arm64 (2.4+20151223.gitfa8646d.1-2+b5) ...
+Selecting previously unselected package libssh2-1t64:arm64.
+Preparing to unpack .../36-libssh2-1t64_1.11.1-1+deb13u2_arm64.deb ...
+Unpacking libssh2-1t64:arm64 (1.11.1-1+deb13u2) ...
+Selecting previously unselected package libcurl3t64-gnutls:arm64.
+Preparing to unpack .../37-libcurl3t64-gnutls_8.14.1-2+deb13u7_arm64.deb ...
+Unpacking libcurl3t64-gnutls:arm64 (8.14.1-2+deb13u7) ...
+Selecting previously unselected package liberror-perl.
+Preparing to unpack .../38-liberror-perl_0.17030-1_all.deb ...
+Unpacking liberror-perl (0.17030-1) ...
+Selecting previously unselected package git-man.
+Preparing to unpack .../39-git-man_1%3a2.47.3-0+deb13u1_all.deb ...
+Unpacking git-man (1:2.47.3-0+deb13u1) ...
+Selecting previously unselected package git.
+Preparing to unpack .../40-git_1%3a2.47.3-0+deb13u1_arm64.deb ...
+Unpacking git (1:2.47.3-0+deb13u1) ...
+Selecting previously unselected package gnupg-l10n.
+Preparing to unpack .../41-gnupg-l10n_2.4.7-21+deb13u1_all.deb ...
+Unpacking gnupg-l10n (2.4.7-21+deb13u1) ...
+Selecting previously unselected package gpg.
+Preparing to unpack .../42-gpg_2.4.7-21+deb13u1+b5_arm64.deb ...
+Unpacking gpg (2.4.7-21+deb13u1+b5) ...
+Selecting previously unselected package pinentry-curses.
+Preparing to unpack .../43-pinentry-curses_1.3.1-2_arm64.deb ...
+Unpacking pinentry-curses (1.3.1-2) ...
+Selecting previously unselected package gpg-agent.
+Preparing to unpack .../44-gpg-agent_2.4.7-21+deb13u1+b5_arm64.deb ...
+Unpacking gpg-agent (2.4.7-21+deb13u1+b5) ...
+Selecting previously unselected package gpgsm.
+Preparing to unpack .../45-gpgsm_2.4.7-21+deb13u1+b5_arm64.deb ...
+Unpacking gpgsm (2.4.7-21+deb13u1+b5) ...
+Selecting previously unselected package gnupg.
+Preparing to unpack .../46-gnupg_2.4.7-21+deb13u1_all.deb ...
+Unpacking gnupg (2.4.7-21+deb13u1) ...
+Selecting previously unselected package libpng16-16t64:arm64.
+Preparing to unpack .../47-libpng16-16t64_1.6.48-1+deb13u6_arm64.deb ...
+Unpacking libpng16-16t64:arm64 (1.6.48-1+deb13u6) ...
+Selecting previously unselected package libfreetype6:arm64.
+Preparing to unpack .../48-libfreetype6_2.13.3+dfsg-1+deb13u2_arm64.deb ...
+Unpacking libfreetype6:arm64 (2.13.3+dfsg-1+deb13u2) ...
+Selecting previously unselected package libfontconfig1:arm64.
+Preparing to unpack .../49-libfontconfig1_2.15.0-2.3_arm64.deb ...
+Unpacking libfontconfig1:arm64 (2.15.0-2.3) ...
+Selecting previously unselected package libpixman-1-0:arm64.
+Preparing to unpack .../50-libpixman-1-0_0.44.0-3_arm64.deb ...
+Unpacking libpixman-1-0:arm64 (0.44.0-3) ...
+Selecting previously unselected package libxau6:arm64.
+Preparing to unpack .../51-libxau6_1%3a1.0.11-1_arm64.deb ...
+Unpacking libxau6:arm64 (1:1.0.11-1) ...
+Selecting previously unselected package libxdmcp6:arm64.
+Preparing to unpack .../52-libxdmcp6_1%3a1.1.5-1_arm64.deb ...
+Unpacking libxdmcp6:arm64 (1:1.1.5-1) ...
+Selecting previously unselected package libxcb1:arm64.
+Preparing to unpack .../53-libxcb1_1.17.0-2+b1_arm64.deb ...
+Unpacking libxcb1:arm64 (1.17.0-2+b1) ...
+Selecting previously unselected package libx11-data.
+Preparing to unpack .../54-libx11-data_2%3a1.8.12-1_all.deb ...
+Unpacking libx11-data (2:1.8.12-1) ...
+Selecting previously unselected package libx11-6:arm64.
+Preparing to unpack .../55-libx11-6_2%3a1.8.12-1_arm64.deb ...
+Unpacking libx11-6:arm64 (2:1.8.12-1) ...
+Selecting previously unselected package libxcb-render0:arm64.
+Preparing to unpack .../56-libxcb-render0_1.17.0-2+b1_arm64.deb ...
+Unpacking libxcb-render0:arm64 (1.17.0-2+b1) ...
+Selecting previously unselected package libxcb-shm0:arm64.
+Preparing to unpack .../57-libxcb-shm0_1.17.0-2+b1_arm64.deb ...
+Unpacking libxcb-shm0:arm64 (1.17.0-2+b1) ...
+Selecting previously unselected package libxext6:arm64.
+Preparing to unpack .../58-libxext6_2%3a1.3.4-1+b3_arm64.deb ...
+Unpacking libxext6:arm64 (2:1.3.4-1+b3) ...
+Selecting previously unselected package libxrender1:arm64.
+Preparing to unpack .../59-libxrender1_1%3a0.9.12-1_arm64.deb ...
+Unpacking libxrender1:arm64 (1:0.9.12-1) ...
+Selecting previously unselected package libcairo2:arm64.
+Preparing to unpack .../60-libcairo2_1.18.4-1+b1_arm64.deb ...
+Unpacking libcairo2:arm64 (1.18.4-1+b1) ...
+Selecting previously unselected package libdeflate0:arm64.
+Preparing to unpack .../61-libdeflate0_1.23-2_arm64.deb ...
+Unpacking libdeflate0:arm64 (1.23-2) ...
+Selecting previously unselected package libgpgme11t64:arm64.
+Preparing to unpack .../62-libgpgme11t64_1.24.2-3+deb13u1_arm64.deb ...
+Unpacking libgpgme11t64:arm64 (1.24.2-3+deb13u1) ...
+Selecting previously unselected package libgpgmepp6t64:arm64.
+Preparing to unpack .../63-libgpgmepp6t64_1.24.2-3+deb13u1_arm64.deb ...
+Unpacking libgpgmepp6t64:arm64 (1.24.2-3+deb13u1) ...
+Selecting previously unselected package libjbig0:arm64.
+Preparing to unpack .../64-libjbig0_2.1-6.1+b2_arm64.deb ...
+Unpacking libjbig0:arm64 (2.1-6.1+b2) ...
+Selecting previously unselected package libjpeg62-turbo:arm64.
+Preparing to unpack .../65-libjpeg62-turbo_1%3a2.1.5-4_arm64.deb ...
+Unpacking libjpeg62-turbo:arm64 (1:2.1.5-4) ...
+Selecting previously unselected package liblcms2-2:arm64.
+Preparing to unpack .../66-liblcms2-2_2.16-2+deb13u2_arm64.deb ...
+Unpacking liblcms2-2:arm64 (2.16-2+deb13u2) ...
+Selecting previously unselected package liblerc4:arm64.
+Preparing to unpack .../67-liblerc4_4.0.0+ds-5_arm64.deb ...
+Unpacking liblerc4:arm64 (4.0.0+ds-5) ...
+Selecting previously unselected package libnspr4:arm64.
+Preparing to unpack .../68-libnspr4_2%3a4.36-1_arm64.deb ...
+Unpacking libnspr4:arm64 (2:4.36-1) ...
+Selecting previously unselected package libnss3:arm64.
+Preparing to unpack .../69-libnss3_2%3a3.110-1+deb13u5_arm64.deb ...
+Unpacking libnss3:arm64 (2:3.110-1+deb13u5) ...
+Selecting previously unselected package libopenjp2-7:arm64.
+Preparing to unpack .../70-libopenjp2-7_2.5.3-2.1~deb13u2_arm64.deb ...
+Unpacking libopenjp2-7:arm64 (2.5.3-2.1~deb13u2) ...
+Selecting previously unselected package libsharpyuv0:arm64.
+Preparing to unpack .../71-libsharpyuv0_1.5.0-0.1_arm64.deb ...
+Unpacking libsharpyuv0:arm64 (1.5.0-0.1) ...
+Selecting previously unselected package libwebp7:arm64.
+Preparing to unpack .../72-libwebp7_1.5.0-0.1_arm64.deb ...
+Unpacking libwebp7:arm64 (1.5.0-0.1) ...
+Selecting previously unselected package libtiff6:arm64.
+Preparing to unpack .../73-libtiff6_4.7.0-3+deb13u3_arm64.deb ...
+Unpacking libtiff6:arm64 (4.7.0-3+deb13u3) ...
+Selecting previously unselected package libpoppler147:arm64.
+Preparing to unpack .../74-libpoppler147_25.03.0-5+deb13u4_arm64.deb ...
+Unpacking libpoppler147:arm64 (25.03.0-5+deb13u4) ...
+Selecting previously unselected package poppler-utils.
+Preparing to unpack .../75-poppler-utils_25.03.0-5+deb13u4_arm64.deb ...
+Unpacking poppler-utils (25.03.0-5+deb13u4) ...
+Setting up libexpat1:arm64 (2.9.0-1~deb13u1) ...
+Setting up liblcms2-2:arm64 (2.16-2+deb13u2) ...
+Setting up libpixman-1-0:arm64 (0.44.0-3) ...
+Setting up libsharpyuv0:arm64 (1.5.0-0.1) ...
+Setting up libxau6:arm64 (1:1.0.11-1) ...
+Setting up libxdmcp6:arm64 (1:1.1.5-1) ...
+Setting up libnpth0t64:arm64 (1.8-3) ...
+Setting up libkeyutils1:arm64 (1.6.3-6) ...
+Setting up libxcb1:arm64 (1.17.0-2+b1) ...
+Setting up liblerc4:arm64 (4.0.0+ds-5) ...
+Setting up libgpg-error0:arm64 (1.51-4) ...
+Setting up libgdbm-compat4t64:arm64 (1.24-2) ...
+Setting up libxcb-render0:arm64 (1.17.0-2+b1) ...
+Setting up libbrotli1:arm64 (1.1.0-2+deb13u1) ...
+Setting up libnghttp2-14:arm64 (1.64.0-1.1+deb13u2) ...
+Setting up libdeflate0:arm64 (1.23-2) ...
+Setting up libgcrypt20:arm64 (1.11.0-7+deb13u1) ...
+Setting up libxcb-shm0:arm64 (1.17.0-2+b1) ...
+Setting up libcom-err2:arm64 (1.47.2-3+b12) ...
+Setting up libjbig0:arm64 (2.1-6.1+b2) ...
+Setting up libkrb5support0:arm64 (1.21.3-5+deb13u2) ...
+Setting up libsasl2-modules-db:arm64 (2.1.28+dfsg1-9) ...
+Setting up libjpeg62-turbo:arm64 (1:2.1.5-4) ...
+Setting up libx11-data (2:1.8.12-1) ...
+Setting up libnspr4:arm64 (2:4.36-1) ...
+Setting up gnupg-l10n (2.4.7-21+deb13u1) ...
+Setting up libp11-kit0:arm64 (0.25.5-3) ...
+Setting up libunistring5:arm64 (1.3-2) ...
+Setting up fonts-dejavu-mono (2.37-8) ...
+Setting up libpng16-16t64:arm64 (1.6.48-1+deb13u6) ...
+Setting up fonts-dejavu-core (2.37-8) ...
+Setting up libk5crypto3:arm64 (1.21.3-5+deb13u2) ...
+Setting up libsasl2-2:arm64 (2.1.28+dfsg1-9) ...
+Setting up libnghttp3-9:arm64 (1.8.0-1) ...
+Setting up libwebp7:arm64 (1.5.0-0.1) ...
+Setting up perl-modules-5.40 (5.40.1-6+deb13u1) ...
+Setting up libtiff6:arm64 (4.7.0-3+deb13u3) ...
+Setting up libassuan9:arm64 (3.0.2-2) ...
+Setting up gpgconf (2.4.7-21+deb13u1+b5) ...
+Setting up libtasn1-6:arm64 (4.20.0-2+deb13u1) ...
+Setting up libopenjp2-7:arm64 (2.5.3-2.1~deb13u2) ...
+Setting up git-man (1:2.47.3-0+deb13u1) ...
+Setting up libx11-6:arm64 (2:1.8.12-1) ...
+Setting up libngtcp2-16:arm64 (1.11.0-1+deb13u1) ...
+Setting up libkrb5-3:arm64 (1.21.3-5+deb13u2) ...
+Setting up libssh2-1t64:arm64 (1.11.1-1+deb13u2) ...
+Setting up libldap2:arm64 (2.6.10+dfsg-1) ...
+Setting up libksba8:arm64 (1.6.7-2+b1) ...
+Setting up pinentry-curses (1.3.1-2) ...
+Setting up gpg-agent (2.4.7-21+deb13u1+b5) ...
+Setting up libxrender1:arm64 (1:0.9.12-1) ...
+Setting up fontconfig-config (2.15.0-2.3) ...
+Setting up gpgsm (2.4.7-21+deb13u1+b5) ...
+Setting up libxext6:arm64 (2:1.3.4-1+b3) ...
+Setting up libidn2-0:arm64 (2.3.8-2) ...
+Setting up libnss3:arm64 (2:3.110-1+deb13u5) ...
+Setting up libperl5.40:arm64 (5.40.1-6+deb13u1) ...
+Setting up perl (5.40.1-6+deb13u1) ...
+Setting up libfreetype6:arm64 (2.13.3+dfsg-1+deb13u2) ...
+Setting up libgssapi-krb5-2:arm64 (1.21.3-5+deb13u2) ...
+Setting up libfontconfig1:arm64 (2.15.0-2.3) ...
+Setting up gpg (2.4.7-21+deb13u1+b5) ...
+Setting up libgnutls30t64:arm64 (3.8.9-3+deb13u4) ...
+Setting up libpsl5t64:arm64 (0.21.2-1.1+b1) ...
+Setting up libcairo2:arm64 (1.18.4-1+b1) ...
+Setting up liberror-perl (0.17030-1) ...
+Setting up dirmngr (2.4.7-21+deb13u1+b5) ...
+Setting up librtmp1:arm64 (2.4+20151223.gitfa8646d.1-2+b5) ...
+Setting up gnupg (2.4.7-21+deb13u1) ...
+Setting up libgpgme11t64:arm64 (1.24.2-3+deb13u1) ...
+Setting up libngtcp2-crypto-gnutls8:arm64 (1.11.0-1+deb13u1) ...
+Setting up libgpgmepp6t64:arm64 (1.24.2-3+deb13u1) ...
+Setting up libcurl3t64-gnutls:arm64 (8.14.1-2+deb13u7) ...
+Setting up git (1:2.47.3-0+deb13u1) ...
+Setting up libpoppler147:arm64 (25.03.0-5+deb13u4) ...
+Setting up poppler-utils (25.03.0-5+deb13u4) ...
+Processing triggers for libc-bin (2.41-12+deb13u5) ...
+WARNING: Running pip as the 'root' user can result in broken permissions and conflicting behaviour with the system package manager, possibly rendering your system unusable. It is recommended to use a virtual environment instead: https://pip.pypa.io/warnings/venv. Use the --root-user-action option if you know what you are doing and want to suppress this warning.
+
+[notice] A new release of pip is available: 25.0.1 -> 26.3
+[notice] To update, run: pip install --upgrade pip
+IBMPlexSansArabic-Regular.ttf            6f611412270a132bbac838da9259d4c68569b4175f3b3b8fa3fa36a30b56dab9  /repo/conformance/adapters/../../fonts/full/IBMPlexSansArabic-Regular.ttf
+  IBM Plex Sans Arabic · https://github.com/IBM/plex · SIL Open Font License 1.1 (OFL) — see the upstream repository named in FONTS[*]['homepage']
+IBMPlexSansArabic-Bold.ttf               691e0c891a38637ae6bbdb69700f8042cb0724a137bee615068ffdb92244f61f  /repo/conformance/adapters/../../fonts/full/IBMPlexSansArabic-Bold.ttf
+  IBM Plex Sans Arabic · https://github.com/IBM/plex · SIL Open Font License 1.1 (OFL) — see the upstream repository named in FONTS[*]['homepage']
+Amiri-Bold.ttf                           cfccb794268e7d573d857e6d6a67f89cf8a053e8ffd85dfa0c8ec1bb36fc4827  /repo/conformance/adapters/../../fonts/full/Amiri-Bold.ttf
+  Amiri · https://github.com/aliftype/amiri · SIL Open Font License 1.1 (OFL) — see the upstream repository named in FONTS[*]['homepage']
+saudi_riyal.ttf                          e3449bada8a339507601e76ad182ce408c20535afe768ced588b06512f705546  /repo/conformance/adapters/../../fonts/full/saudi_riyal.ttf
+  Saudi Riyal · https://github.com/emran-alhaddad/Saudi-Riyal-Font · SIL Open Font License 1.1 (OFL) — see the upstream repository named in FONTS[*]['homepage']
+Amiri-Regular.ttf                        ab391c4147d054c48976e98322ad0eefe1427aa0e0502a12a4c75d80a70cfcd7  /repo/conformance/adapters/../../fonts/full/Amiri-Regular.ttf
+  Amiri · https://github.com/aliftype/amiri · SIL Open Font License 1.1 (OFL) — see the upstream repository named in FONTS[*]['homepage']
+FAIL behaviour:pdfium 5.15.2 — pdfium-rtl-row-order: control failed — conformance.adapters.chrome.BuildError: CHROME_PATH is not set: point it at Chrome for Testing 157.0.8103.78
+PASS limit:mupdf 2.1 — stored
+PASS limit:poppler 25.03.0 — stored
+controls: 2 stored, 1 refused · cache /root/.cache/arabic-pdf-check/controls
+HEAD 8eb4b55ad4092ce8a9866b34543124fea85fa5ce
+DIRTY 0
+IMAGE python@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
+INIT docker --init (a reaper as PID 1: without it test_reader_isolation reports a false failure)
+Python 3.12.16
+pdftotext version 25.03.0
+[1/24] python3 conformance/tests/test_hashing.py
+PASS chunked-digest
+PASS conformance.certificate:no-whole-file-hash
+PASS conformance.runner:no-whole-file-hash
+PASS arabic_pdf_check.blind:no-whole-file-hash
+
+HASHING PASSED — one chunked digest, no whole-file copy
+[2/24] python3 conformance/tests/test_lexical.py
+PASS vocalised:count
+PASS vocalised:whole-tokens
+PASS kashida:count
+PASS kashida:whole-tokens
+PASS presentation:count
+PASS presentation:whole-tokens
+PASS lam-alef:count
+PASS lam-alef:whole-tokens
+PASS presentation:not-empty
+PASS vocalised:one-word
+PASS kashida:one-word
+PASS plain:unchanged
+PASS lam-alef:one-token
+PASS lexicon-normalized
+PASS two-lexicons-load
+PASS shipped-is-default
+PASS baseline-not-default
+
+LEXICAL PASSED — no token is cut before the one normalization
+[3/24] python3 conformance/tests/test_lexical_clitics.py
+PASS shipped-default-route
+PASS shipped-default-constant
+PASS shipped-validity-ignores-clitics
+PASS measured-variant-counts-clitics
+PASS fixture-in-lexicon:مدرسه
+PASS fixture-in-lexicon:كتاب
+PASS fixture-in-lexicon:تقليد
+PASS prefix
+PASS prefix:not-exact
+PASS prefix+article
+PASS prefix+article:not-exact
+PASS lam-lam:not-exact
+PASS lam-lam
+PASS suffix
+PASS suffix:not-exact
+PASS prefix+suffix
+PASS prefix+suffix:not-exact
+PASS two-letter:fixture-exists
+PASS two-letter:refused
+PASS two-letter:stem-is-real
+PASS reversed+clitic
+PASS reversed+clitic:not-exact-either-way
+PASS negative
+PASS exact-first
+PASS prefixes-match-the-declaration
+PASS prefixes-no-duplicates
+PASS prefixes-absent:لال
+PASS prefixes-absent:ولال
+PASS prefixes-absent:فلال
+PASS prefixes-absent:ال
+PASS prefixes-longest-first
+PASS suffixes-are-the-declared-ten
+PASS suffixes-longest-first
+PASS validity:keys
+PASS validity:known-is-a-count
+PASS validity:clitic-not-above-known
+PASS validity:ratio-is-known-over-runs
+PASS validity:empty-has-the-same-keys
+PASS validity:empty-is-zero
+
+LEXICAL CLITICS PASSED — the declared rule, its literal prefix list, and its attempt order
+[4/24] python3 conformance/tests/test_lcs.py
+PASS edge:[]:[]
+PASS edge:[]:['a']
+PASS edge:['a']:[]
+PASS edge:['a']:['a']
+PASS edge:['a']:['b']
+PASS edge:['a', 'b', 'c']:['a', 'b', 'c']
+PASS edge:['a', 'b']:['b', 'a']
+PASS random-1000
+  n=4000: 0.002s
+PASS n=4000:exact
+PASS n=4000:time
+  n=30000: 0.065s
+PASS n=30000:exact
+PASS n=30000:time
+
+LCS PASSED — exact against the row DP, bit-parallel in time
+[5/24] python3 conformance/tests/test_parse_tu.py
+PASS single-line-array:no-exception
+PASS single-line-array:complete
+PASS single-line-array:not-unparsable
+PASS single-line-array:strict-equal
+PASS multi-line-array:no-exception
+PASS multi-line-array:complete
+PASS multi-line-array:not-unparsable
+PASS multi-line-array:strict-equal
+PASS comment-in-range:no-exception
+PASS comment-in-range:complete
+PASS comment-in-range:not-unparsable
+PASS comment-in-range:strict-equal
+PASS ligature-destination:no-exception
+PASS ligature-destination:complete
+PASS ligature-destination:not-unparsable
+PASS ligature-destination:strict-equal
+PASS two-ranges-one-line:no-exception
+PASS two-ranges-one-line:complete
+PASS two-ranges-one-line:not-unparsable
+PASS two-ranges-one-line:strict-equal
+PASS range-65536
+PASS range-65536:surrogates-named
+PASS range-65536:fast
+PASS bomb:no-exception
+PASS bomb:capped
+PASS bomb:bounded
+PASS bomb:fast
+PASS count-mismatch:not-fatal
+PASS count-mismatch:map
+PASS count-mismatch:named
+PASS missing-destination:report
+PASS missing-destination:strict-raises
+PASS usecmap:unresolved
+PASS bad-destination:report
+PASS bad-destination:strict-raises
+SKIP real — none of the four built PDFs is present here (the macOS job builds them)
+
+PARSE TU PASSED — 5 audit cases, the bomb, the edges and 0 real CMap(s)
+[6/24] python3 conformance/tests/test_pdfium_close.py
+PASS three-pages-read
+PASS text-pages-closed
+PASS pages-closed
+PASS document-closed
+
+PDFIUM CLOSE PASSED — one text page and one page per page, closed in a finally
+[7/24] python3 conformance/tests/test_reader_isolation.py
+PASS timeout-raises
+PASS timeout-kills-grandchild
+PASS missing-reader-refused
+
+READER ISOLATION PASSED — a timeout kills the group, a missing reader is a named refusal
+[8/24] python3 conformance/tests/test_poppler_dash.py
+PASS dash-name:read
+
+POPPLER DASH PASSED — /usr/bin/pdftotext reads a path that starts with a dash
+[9/24] python3 arabic_pdf_check/tests/test_pages.py
+PASS readers-available
+PASS pdfium:pages-present-or-unsupported
+PASS pdfium:same-reading
+PASS mupdf:pages-present-or-unsupported
+PASS mupdf:same-reading
+PASS poppler:pages-present-or-unsupported
+PASS poppler:same-reading
+PASS pdfminer:pages-present-or-unsupported
+PASS pdfminer:same-reading
+
+PAGES PASSED — every reader's page view is its own reading
+[10/24] python3 arabic_pdf_check/tests/test_controls.py
+PASS refresh:runs
+PASS refresh:stored-one
+PASS cached:serves
+PASS cached:no-live
+PASS cached:version-key
+PASS refresh:refusal-raises
+PASS cached:refusal
+PASS registry:one-line
+
+CONTROLS CACHE PASSED — refresh stores, cached serves, a raising control is a one-line refusal
+[11/24] python3 arabic_pdf_check/tests/test_lam_alef_signal.py
+PASS clean: a single quoted example is below the density
+PASS clean + pdf.js: 1.77 per 1000 is below the density
+PASS broken: 3 of 5 readers at 43 per 1000 is a majority
+PASS linux: 3 of 4 without PDFKit is still a majority
+PASS short: below min_runs nothing is judged and no majority exists
+PASS split: 2 of 4 is not a majority
+PASS boundary: exactly the density counts as at-or-above
+PASS boundary: exactly min_runs is judged, and one voter withholds a verdict
+
+LAM-ALEF RULE PASSED — 8 check(s); a density, a majority, and a floor that makes 1/n not a rate
+[12/24] python3 arabic_pdf_check/tests/test_segment_order.py
+PASS scope: the wire values are the contract
+PASS vote surface: the modules that reach the retired rule are the declared ones
+PASS vote surface: pr11_measure does not reach the vote, directly or through pr8_measure
+PASS reference: one segment of two words
+PASS reference: the rightmost word is first (logical order)
+PASS boundary: a tanween tail past WORD_GAP joins its word (one word, not a fragment)
+PASS boundary: a real inter-word gap is still a boundary
+PASS boundary: a drawn space separates two words with no gap at all
+PASS boundary: a mark-free short word is not joined
+PASS boundary: a vocalised letter is not a tail and keeps its boundary
+PASS transparent: a zero-width format box inside a word does not split it
+PASS transparent: the joined word is the whole word «حروفًا»
+PASS transparent: a real gap with a format glyph in it is still a boundary
+PASS transparent: RLM at the line start opens no group
+PASS transparent: RLM at the line start leaves the word intact
+PASS anchor: an overlapping wide letter does not swallow the word after a real gap
+PASS correct: the page's order is not a position
+PASS correct: counted as judged and correct
+PASS reversed: the exact reverse is one position
+PASS reversed: the evidence names the geometric reference and the place
+PASS reversed: the reference order is carried for the reader of the report
+PASS reversed: no `voters`/`agree` anywhere in the evidence
+PASS permutation: not a reversal, not a position
+PASS permutation: still judged (so it counts toward coverage)
+PASS no-match: no position and no accusation
+PASS no-match: counted as not judged
+PASS letter-reversed: outside the judgement
+PASS no-reference: silent and declared
+PASS empty-reference: silent and declared
+PASS columns: two segments, not one line
+PASS columns: a reader that merges them is not judged (silence, not an accusation)
+PASS latin: the run ends at a Latin word
+PASS latin: a reader that spans the Latin word is not judged
+PASS digits: transparent, the run continues across a number
+PASS punctuation: does not break the run
+PASS punctuation: a reversed reader is still judged
+PASS short-word: transparent, the run continues
+PASS short-word: a reversed reader is still judged
+PASS upright: a rotated line is excluded from the reference
+PASS rotation: a rotated page is not judged
+PASS rotation: the reader reports /Rotate, so the guard can fire
+PASS rotation: counted, not silently clean
+PASS ambiguity: two identical segments ⇒ the verdict is the same either way
+PASS ambiguity: candidates that disagree ⇒ not judged
+PASS palindrome: skipped
+PASS jury: one reader alone and one among three are judged the same
+PASS island: the piece yields one island key of the two Arabic words
+PASS island: the two one-word Arabic runs are not runs (the island key is the only object)
+PASS island: the page's order is correct and is not a position
+PASS island: the correct line is judged and counted
+PASS island: swapping the two Arabic parts around the island is one position
+PASS island: the position carries scope line-across-ltr
+PASS island: the position names the page and the place
+PASS island: a line whose run was judged is guarded (no second judgement)
+PASS island: the guarded line produces no position
+PASS island: a piece without a Latin word has no island key
+PASS island: a line without a Latin token is never guarded as an island candidate
+PASS island: a Latin word at the right edge leaves the piece undetermined
+PASS island: Arabic words must outnumber Latin ones
+PASS island: a partial order is other, not judged and not a position
+PASS island: an under-floor piece is counted as short and yields no key
+PASS island: a palindrome key is built but never judged
+PASS island: a letter-reversed mixed line is guarded, not judged
+PASS encoding: a band refuses a 1000th key instead of colliding
+PASS island: a column gutter forbids the key (no piece spans it)
+PASS island: a reader line without a Latin token is not an island line
+PASS island: two keys with the same words but opposite orders ⇒ not judged
+PASS island: a rotated page carries no island key
+PASS scope: a run position carries scope=run
+PASS island: the shipped floor is two words (najd's line 15 after «في» is dropped)
+PASS artifact: produced by the geometric rule
+PASS artifact: one schema for every set
+PASS artifact: najd keeps two pdf.js positions — one run, one island
+PASS artifact: pdfium carries the ZATCA reversal and no other reader does
+PASS artifact: the clean maximum is below the shipped value
+PASS separation: eleven SDK files still name pdfium, and no other reader is named
+
+SEGMENT-ORDER RULE PASSED — 76 check(s); the page judges, the jury does not
+[13/24] python3 arabic_pdf_check/tests/test_packaging.py
+PASS requirements-are-dependencies-plus-extras
+PASS extras-are-disjoint-from-dependencies
+PASS license-expression
+PASS checker-readme-does-not-install-the-producer-list
+PASS checker-readme-documents-the-mupdf-extra
+PASS no-agpl-in-the-installed-closure
+PASS no-gpl-in-the-installed-closure
+PASS gpl-expression-catches-the-five-spellings
+PASS every-distribution-declares-its-licence
+     licences read for 20 installed distribution(s) reachable from 9 direct dependencies, extras excluded
+SKIP no-copyleft-in-the-node-closure — conformance/readers/node_modules is absent (run `npm ci` in conformance/readers)
+PASS notice-exists
+PASS notice-names-both-licences
+PASS wheel-built
+PASS wheel-thresholds
+PASS wheel-word-list
+PASS wheel-word-list-baseline
+PASS wheel-word-notice
+PASS wheel-license-files
+PASS wheel-no-agpl-hard-requirement
+PASS wheel-extra-declares-mupdf
+
+PACKAGING PASSED — one dependency set, no AGPL in the shipped closure, both licences inside the wheel
+[14/24] python3 scripts/test_build_wiki_lexicon.py
+PASS committed-output-verifies
+PASS committed-output-count
+PASS word-only
+PASS short-refused
+PASS duplicate-refused
+PASS gzip-deterministic
+PASS gzip-mtime-zero
+PASS digest-binds-content
+PASS wrong-source-refused
+
+WIKI LEXICON BUILD PASSED — the committed list is the pinned source, and the build refuses bad input
+[15/24] python3 scripts/test_pr10_diagnosis.py
+PASS  rule: fully reversed merged line ⇒ a position
+PASS  rule: merged line in the correct order ⇒ no position
+PASS  rule: each segment reversed alone, segment order NOT reversed ⇒ not judged
+PASS  rule: two segments on different bands ⇒ not merged
+PASS  rule: three segments on one band ⇒ out of scope, no position
+PASS  rule: a line that already matches ⇒ not a candidate (the caller's precondition)
+PASS  rule: a real gutter yields two same-band segments
+PASS  rule: the real column pair fires — the unsound case
+PASS  rule: najd band (7-word union) vs the 2-word key ⇒ no candidate
+PASS  rule: a six-word line that already matches ⇒ no double-count (precondition)
+PASS  rule: the same six-word line without the precondition ⇒ double-count
+PASS  gap: a 2.64 pt gap at 10 pt is NOT a column cut
+PASS  gap: a 10.5 pt gap at 10 pt IS a column cut
+PASS  gap: at 11.2 pt, 10.5 is NOT a cut but 11.5 IS
+PASS  gap: max_gap uses _edge, the threshold uses the BOUNDARY glyphs, and no_gutter is per-pair
+PASS  gap: a 25 pt gap with a 20/10 pt boundary IS a cut; the threshold is 20, not the group max
+PASS  digit: the visual text is ٢٣٫٠ and the stored/logical is ٠٫٣٢
+PASS  uba: python-bidi is installed (the diagnosis extra)
+PASS  uba: the reader is the level-0 rendering of the same glyphs
+PASS  uba: at level 1 the same reader differs
+PASS  uba: the reader is NOT the exact reverse of the full line
+PASS  invariant: segment_order_min is 2
+PASS  the suite ran all 23 cases
+
+PR-10 DIAGNOSIS TESTS PASSED — 23 check(s), 0 failure(s)
+[16/24] python3 scripts/test_manual_verdict.py
+PASS manual-check: the artifact has exactly the producer's keys
+PASS manual-check: every check has exactly the producer's fields
+PASS manual-check: the verdict is DERIVED, byte for byte
+PASS manual-check: method is the producer's constant
+PASS manual-check: nothing is pending
+PASS manual-check: every crop has its own 64-hex digest
+PASS manual-check: the head is a full commit id
+PASS manual-check: the head resolves in this repository
+PASS verdict_of: flipping one judgement moves matched and mismatched
+PASS verdict_of: a doctored verdict does not survive the comparison
+
+MANUAL VERDICT PASSED — 6 check(s), derived from the recorded judgements
+[17/24] python3 scripts/test_evidence_provenance.py
+PASS compare: the producer names its own head and dirty flag
+PASS compare: the producer records the command that made it
+PASS inputs: both archived inputs are listed
+PASS inputs: branch-82c78e2.json is the file that was hashed
+PASS inputs: main-161dcb7.json is the file that was hashed
+PASS compare: main.head is the head of main-161dcb7.json
+inputs: main-161dcb7.json records no `dirty` — declared: it predates the flag, and no tree state is claimed for it
+PASS inputs: main-161dcb7.json records the command that made it
+PASS compare: branch.head is the head of branch-82c78e2.json
+inputs: branch-82c78e2.json records no `dirty` — declared: it predates the flag, and no tree state is claimed for it
+PASS inputs: branch-82c78e2.json records the command that made it
+PASS provenance: every recorded head resolves in this repository
+
+EVIDENCE PROVENANCE PASSED — producer and inputs are named, hashed and linked
+[18/24] python3 scripts/test_lexicon_compare.py
+PASS clean-min-by-reader
+PASS clean-median-by-reader
+PASS clean-file-min
+PASS broken-max
+PASS separation-all
+PASS separation-lexical-only
+PASS separation-by-reader
+PASS short-not-judged
+PASS calibration-judged
+PASS known-bad-label
+PASS wiki-clean-min
+PASS wiki-broken-max
+PASS wiki-separation
+PASS wiki-separation-lexical-only
+
+LEXICON COMPARE PASSED — the separation uses judged readings, not missing ones
+[19/24] python3 scripts/test_calibration.py
+PASS schema-version
+PASS taxonomy
+PASS three-files
+PASS exact-names
+PASS type:نظام الشركات 1439 سعد الخنفري.pdf
+PASS types:نظام الشركات 1439 سعد الخنفري.pdf
+PASS type-first:نظام الشركات 1439 سعد الخنفري.pdf
+PASS taxonomy-member:نظام الشركات 1439 سعد الخنفري.pdf
+PASS sha:نظام الشركات 1439 سعد الخنفري.pdf
+PASS evidence:نظام الشركات 1439 سعد الخنفري.pdf
+PASS readers:نظام الشركات 1439 سعد الخنفري.pdf
+PASS type:٣ - درس - البايثون.pdf
+PASS types:٣ - درس - البايثون.pdf
+PASS type-first:٣ - درس - البايثون.pdf
+PASS taxonomy-member:٣ - درس - البايثون.pdf
+PASS sha:٣ - درس - البايثون.pdf
+PASS evidence:٣ - درس - البايثون.pdf
+PASS readers:٣ - درس - البايثون.pdf
+PASS type:7  - درس - مهارات التواصل.pdf
+PASS types:7  - درس - مهارات التواصل.pdf
+PASS type-first:7  - درس - مهارات التواصل.pdf
+PASS taxonomy-member:7  - درس - مهارات التواصل.pdf
+PASS sha:7  - درس - مهارات التواصل.pdf
+PASS evidence:7  - درس - مهارات التواصل.pdf
+PASS readers:7  - درس - مهارات التواصل.pdf
+PASS python:lam-alef-21
+PASS python:file-level-as-measured
+PASS python:shipped-rule-raises-to-medium
+PASS python:shipped-rule-names-its-evidence
+PASS python:no-threshold-claim
+PASS key-ok:.generated_at
+PASS key-ok:.head
+PASS key-ok:.source
+PASS key-ok:.note
+PASS key-ok:.files
+PASS key-ok:.files[0].name
+PASS key-ok:.files[0].sha256
+PASS key-ok:.files[0].defect
+PASS key-ok:.files[0].current
+PASS key-ok:.files[0].current.mupdf
+PASS key-ok:.files[0].current.pdfium
+PASS key-ok:.files[0].current.pdfkit
+PASS key-ok:.files[0].current.pdfminer
+PASS key-ok:.files[0].current.poppler
+PASS key-ok:.files[0].wiki
+PASS key-ok:.files[0].wiki.mupdf
+PASS key-ok:.files[0].wiki.pdfium
+PASS key-ok:.files[0].wiki.pdfkit
+PASS key-ok:.files[0].wiki.pdfminer
+PASS key-ok:.files[0].wiki.poppler
+PASS key-ok:.files[0].defect_type
+PASS key-ok:.files[0].defect_types
+PASS key-ok:.files[0].defect_evidence
+PASS key-ok:.files[0].defect_evidence.mixed_numbers
+PASS key-ok:.files[0].defect_evidence.file_level
+PASS key-ok:.files[0].defect_evidence.lam_alef
+PASS key-ok:.files[0].defect_evidence.lam_alef.pdfium
+PASS key-ok:.files[0].defect_evidence.lam_alef.pdfkit
+PASS key-ok:.files[0].defect_evidence.lam_alef.mupdf
+PASS key-ok:.files[0].defect_evidence.lam_alef.poppler
+PASS key-ok:.files[0].defect_evidence.lam_alef.pdfminer
+PASS key-ok:.files[0].defect_evidence.note
+PASS key-ok:.files[1].name
+PASS key-ok:.files[1].sha256
+PASS key-ok:.files[1].defect
+PASS key-ok:.files[1].current
+PASS key-ok:.files[1].current.mupdf
+PASS key-ok:.files[1].current.pdfium
+PASS key-ok:.files[1].current.pdfkit
+PASS key-ok:.files[1].current.pdfminer
+PASS key-ok:.files[1].current.poppler
+PASS key-ok:.files[1].wiki
+PASS key-ok:.files[1].wiki.mupdf
+PASS key-ok:.files[1].wiki.pdfium
+PASS key-ok:.files[1].wiki.pdfkit
+PASS key-ok:.files[1].wiki.pdfminer
+PASS key-ok:.files[1].wiki.poppler
+PASS key-ok:.files[1].defect_type
+PASS key-ok:.files[1].defect_types
+PASS key-ok:.files[1].defect_evidence
+PASS key-ok:.files[1].defect_evidence.file_level
+PASS key-ok:.files[1].defect_evidence.reader_level
+PASS key-ok:.files[1].defect_evidence.reader_level.pdfium
+PASS key-ok:.files[1].defect_evidence.reader_level.pdfkit
+PASS key-ok:.files[1].defect_evidence.reader_level.mupdf
+PASS key-ok:.files[1].defect_evidence.reader_level.poppler
+PASS key-ok:.files[1].defect_evidence.reader_level.pdfminer
+PASS key-ok:.files[1].defect_evidence.lam_alef
+PASS key-ok:.files[1].defect_evidence.lam_alef.pdfium
+PASS key-ok:.files[1].defect_evidence.lam_alef.pdfkit
+PASS key-ok:.files[1].defect_evidence.lam_alef.mupdf
+PASS key-ok:.files[1].defect_evidence.lam_alef.poppler
+PASS key-ok:.files[1].defect_evidence.lam_alef.pdfminer
+PASS key-ok:.files[1].defect_evidence.lexical_ratio
+PASS key-ok:.files[1].defect_evidence.lexical_ratio.pdfium
+PASS key-ok:.files[1].defect_evidence.lexical_ratio.pdfkit
+PASS key-ok:.files[1].defect_evidence.lexical_ratio.mupdf
+PASS key-ok:.files[1].defect_evidence.lexical_ratio.poppler
+PASS key-ok:.files[1].defect_evidence.lexical_ratio.pdfminer
+PASS key-ok:.files[1].defect_evidence.note
+PASS key-ok:.files[1].defect_evidence.shipped_rule
+PASS key-ok:.files[1].defect_evidence.shipped_rule.level
+PASS key-ok:.files[1].defect_evidence.shipped_rule.signal
+PASS key-ok:.files[1].defect_evidence.shipped_rule.basis
+PASS key-ok:.files[1].defect_evidence.shipped_rule.measured_at
+PASS key-ok:.files[2].name
+PASS key-ok:.files[2].sha256
+PASS key-ok:.files[2].defect
+PASS key-ok:.files[2].current
+PASS key-ok:.files[2].current.mupdf
+PASS key-ok:.files[2].current.pdfium
+PASS key-ok:.files[2].current.pdfkit
+PASS key-ok:.files[2].current.pdfminer
+PASS key-ok:.files[2].current.poppler
+PASS key-ok:.files[2].wiki
+PASS key-ok:.files[2].wiki.mupdf
+PASS key-ok:.files[2].wiki.pdfium
+PASS key-ok:.files[2].wiki.pdfkit
+PASS key-ok:.files[2].wiki.pdfminer
+PASS key-ok:.files[2].wiki.poppler
+PASS key-ok:.files[2].defect_type
+PASS key-ok:.files[2].defect_types
+PASS key-ok:.files[2].defect_evidence
+PASS key-ok:.files[2].defect_evidence.file_level
+PASS key-ok:.files[2].defect_evidence.lam_alef
+PASS key-ok:.files[2].defect_evidence.lam_alef.pdfium
+PASS key-ok:.files[2].defect_evidence.lam_alef.pdfkit
+PASS key-ok:.files[2].defect_evidence.lam_alef.mupdf
+PASS key-ok:.files[2].defect_evidence.lam_alef.poppler
+PASS key-ok:.files[2].defect_evidence.lam_alef.pdfminer
+PASS key-ok:.files[2].defect_evidence.lexical_ratio
+PASS key-ok:.files[2].defect_evidence.lexical_ratio.pdfium
+PASS key-ok:.files[2].defect_evidence.lexical_ratio.pdfkit
+PASS key-ok:.files[2].defect_evidence.lexical_ratio.mupdf
+PASS key-ok:.files[2].defect_evidence.lexical_ratio.poppler
+PASS key-ok:.files[2].defect_evidence.lexical_ratio.pdfminer
+PASS key-ok:.files[2].defect_evidence.note
+PASS key-ok:.schema_version
+PASS key-ok:.defect_types
+PASS key-ok:.defect_types.numerals-mixed
+PASS key-ok:.defect_types.numerals-mixed.definition
+PASS key-ok:.defect_types.numerals-mixed.level
+PASS key-ok:.defect_types.numerals-mixed.citation
+PASS key-ok:.defect_types.lam-alef-transposition
+PASS key-ok:.defect_types.lam-alef-transposition.definition
+PASS key-ok:.defect_types.lam-alef-transposition.level
+PASS key-ok:.defect_types.lam-alef-transposition.citation
+PASS key-ok:.defect_types.lexical-validity
+PASS key-ok:.defect_types.lexical-validity.definition
+PASS key-ok:.defect_types.lexical-validity.level
+PASS key-ok:.defect_types.lexical-validity.citation
+
+CALIBRATION PASSED — 3 named files, 3 defect types, no text
+[20/24] python3 scripts/test_measure_guards.py
+PASS tolerance: -0.03 on lexical passes at its own 0.03
+PASS tolerance: -0.031 on lexical fails at 0.03
+PASS tolerance: presentation_forms +0.06 and gap +0.06 fail WITHOUT their own tolerance
+PASS tolerance: the same drift passes only when its own key is given one
+PASS tolerance: identical manifests are empty
+PASS tolerance: an unknown key is refused
+PASS tolerance: a known key is not
+PASS tolerance: a bare token is refused
+PASS tolerance: a non-number is refused
+PASS missing doc: the file really is absent (the control can produce the defect)
+PASS missing doc: undeclared is refused by name
+PASS missing doc: declared is recorded, not silent
+PASS missing doc: a key that is not a document is refused
+PASS threshold: the midpoint of the two graded ends
+PASS threshold: the deceptive end is READ, not decorative
+PASS threshold: the sound end is READ too
+PASS threshold: a gap of exactly 0.10 passes
+PASS threshold: a gap of 0.099 is REFUSED
+PASS threshold: the refusal names the gap
+PASS threshold: 0.00 vs 0.00 is refused (an unmeasured end)
+PASS anchors: the committed file matches the lexicon and the rule
+PASS anchors: the shipped variant is one of the measured ones
+PASS anchors: calibration-12 carries both variants
+PASS anchors: calibration-51 carries both variants
+PASS anchors: calibration-55 is excluded, with a reason
+PASS anchors: a stale hash is REFUSED by name
+
+MEASURE GUARDS PASSED — 26 check(s); the tolerance is per key and a missing document is a refusal
+[21/24] python3 scripts/test_lam_alef_separation.py
+PASS artifact: the calibration row exists
+PASS artifact: the four clean documents exist
+PASS cross-artifact: calibration.json and the separation artifact name one file
+PASS artifact: the broken side has a measured density
+PASS separation: the shipped value is the geometric midpoint of the measured bounds
+PASS separation: the clean maximum is below the value
+PASS separation: the broken minimum is above the value
+PASS floor: every measured reading is inside the judged range
+
+LAM-ALEF SEPARATION PASSED — 8 check(s); value 8.7 = sqrt(1.77 x 43.03)
+[22/24] python3 scripts/test_no_owner_names.py --self-test
+PASS self-test — 6 controls and 1 hash-run probe: three unlisted names bite (including a spaced name and one sharing an exempt surname), three exempt/ASCII forms are spared, and a hashed term is found without a `.pdf` extension
+  535 tracked path(s) and their text scanned · 0 leak(s) · 0 named path(s)
+OWNER-NAME GUARD PASSED — every non-ASCII PDF name in the tree is a declared exemption
+[23/24] python3 scripts/test_zatca_forensics.py
+PASS schema
+PASS head-recorded
+PASS dirty-recorded
+PASS dirty-is-false
+PASS reader-versions
+PASS arafix-version-recorded
+PASS sdk-recorded
+PASS two-runs
+PASS runs-agree
+PASS runs-record-where-they-wrote
+PASS digest-matches-the-artifact
+PASS sixteen-files
+PASS every-file-has-a-sha
+PASS every-file-has-five-readings
+PASS samples-are-bounded
+PASS codes-total-is-the-sum
+PASS fonts-total-is-the-sum
+PASS pf-positive-is-the-count
+PASS missing/notdef/pua are the sum
+PASS summary-readers-copying-all-forms-is-the-count
+PASS layer-is-16/16
+PASS majority-is-11/16 (>=3 of 5 readers copy all forms)
+PASS the other five carry it in the layer only
+PASS type3-set-is-the-rows
+PASS af-absent-set-is-the-rows
+PASS the three sets are equal
+PASS type3: PDFKit copies some forms in every one of the five
+PASS type3: mupdf and poppler show base letters in all five
+PASS producer-is-read-from-the-files
+PASS doc-states-both-standards
+PASS doc-names-the-correlation
+PASS doc-drops-the-recovered-claim
+PASS doc-has-no-55-segment-claim
+PASS doc-cites-52
+
+ZATCA FORENSICS PASSED — 34 check(s); 2 runs, one digest, head c62c92930035f2247f4b448e6b26e95bdc3809c7, dirty False
+[24/24] python3 scripts/test_ci_wiring.py
+  59 test file(s) · 59 wired · 0 exempt
+CI-WIRING GUARD PASSED — every test file is named by the workflow or excused with a reason
+ALL_OK — 24 command(s) from job 'checker-linux'
+EXIT=0

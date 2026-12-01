@@ -101,6 +101,8 @@ def measure(path: str) -> dict:
 
 
 def run(out_path: str, a) -> int:
+    # The tree this run STARTED on (PR-12): read before the first file, not after the last one.
+    head, dirty = pipeline_commit()
     groups = set(GROUPS) | ({"owner", "calibration"} if a.include_owner else set())
     files = [(g, label, path) for g, label, path in _population(a) if g in groups]
     if a.only:
@@ -118,7 +120,6 @@ def run(out_path: str, a) -> int:
             label = f"zatca-{zatca_no:02d}"
         rows.append({"group": group, "label": label, "sha256": sha256_file(path), "readers": measure(path)})
         print(f"  {i:3}/{len(files)} {group:12} {label:22} ok", flush=True)
-    head, dirty = pipeline_commit()
     payload = {"generated_at": _now(), "head": head, "dirty": dirty,
                "command": shlex.join(["python3", os.path.relpath(os.path.abspath(__file__), REPO)] + sys.argv[1:]),
                "label": a.label,

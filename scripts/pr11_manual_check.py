@@ -95,6 +95,8 @@ def main() -> int:
     ap.add_argument("--record", action="append", default=[], metavar="LABEL/READER=MATCH|MISMATCH",
                     help="one human judgement; repeat for every position that was looked at")
     a = ap.parse_args()
+    # The tree this run STARTED on (PR-12): read before the first crop, not after the last one.
+    head, dirty = pipeline_commit()
     compare = json.load(open(a.compare, encoding="utf-8"))
     wanted = {(r["group"], r["label"], r["reader"]) for r in compare.get("island_positions") or []}
     by_label = paths_by_label()
@@ -142,7 +144,6 @@ def main() -> int:
                "words": len(e["words"]), "dpi": e["dpi"], "renderer": e["renderer"],
                "crop_sha256": _sha256(e["crop"]), "match": None} for e in report]
     apply_records(counts, a.record)
-    head, dirty = pipeline_commit()
     payload = {"rule": "PR-11 manual check: island positions, 300 dpi, keys and counts only; "
                        "selection declared in the docstring",
                "checks": counts,

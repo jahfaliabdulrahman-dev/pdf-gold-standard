@@ -105,6 +105,10 @@ def main() -> int:
     ap.add_argument("--positions-out", default=None,
                     help="optional scratch file with the positions and their words, for the manual page check")
     a = ap.parse_args()
+    # THE TREE THIS RUN STARTED ON (PR-12). Read BEFORE the first file: a run of 161 files takes minutes, and
+    # reading the state at the END lets an edit during the run stamp a clean start as dirty — or, worse, a dirty
+    # start as clean. The process runs the code it imported, so the start is what the artifact must name.
+    head, dirty = pipeline_commit()
 
     thresholds = json.load(open(os.path.join(REPO, "arabic_pdf_check", "thresholds.json"), encoding="utf-8"))
     vocab = lexical.lexicon()
@@ -147,7 +151,6 @@ def main() -> int:
         print(f"  tmp {i:3}/{len(owner_tmp)} tmp-{i:02d} run={sum(r['run'] for r in got['readers'].values())} "
               f"island={sum(r['island'] for r in got['readers'].values())}", flush=True)
 
-    head, dirty = pipeline_commit()
     payload = {
         "generated_at": _now(),
         "head": head, "dirty": dirty,

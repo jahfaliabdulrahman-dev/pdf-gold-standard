@@ -31,6 +31,8 @@ def main() -> int:
     ap.add_argument("--docs-dir", default=os.environ.get("DOCS_DIR", REPO))
     ap.add_argument("--out", default=None)
     a = ap.parse_args()
+    # The tree this run STARTED on (PR-12): read before the first file, not after the last one.
+    head, dirty = pipeline_commit()
     thresholds = json.load(open(os.path.join(REPO, "arabic_pdf_check", "thresholds.json"), encoding="utf-8"))
     from conformance.checks import lexical
     vocab = lexical.lexicon()
@@ -55,7 +57,6 @@ def main() -> int:
             total[k] += got.get(k, 0)
     print(f"\npdf.js on the four house documents: {total['before']} -> {total['after']} "
           f"(kept {total['kept']}, dropped {total['dropped']}, new {total['new']})")
-    head, dirty = pipeline_commit()
     payload = {"head": head, "dirty": dirty,
                "rule": "retired majority vs the geometric reference of THIS checkout",
                "pdfjs_house_total": total, "files": rows}

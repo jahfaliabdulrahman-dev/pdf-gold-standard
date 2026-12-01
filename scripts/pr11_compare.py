@@ -46,6 +46,8 @@ def main() -> int:
     ap.add_argument("--branch", required=True)
     ap.add_argument("--out", required=True)
     a = ap.parse_args()
+    # The tree this run STARTED on (PR-12): read before the first file, not after the last one.
+    head, dirty = pipeline_commit()
     main = json.load(open(a.main, encoding="utf-8"))
     branch = json.load(open(a.branch, encoding="utf-8"))
     mrows, brows = _index(main), _index(branch)
@@ -142,7 +144,6 @@ def main() -> int:
     for key in mrows.keys() - brows.keys():
         errors.append({"group": key[0], "label": key[1], "side": "branch", "error": "missing from branch"})
 
-    head, dirty = pipeline_commit()
     payload = {
         "generated_at": _now(),
         # The PRODUCER, named separately from its inputs (PR-12). Before this, the artifact recorded only the
