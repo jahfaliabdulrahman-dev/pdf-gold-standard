@@ -22,7 +22,7 @@
 
 ```
 arabic_pdf_check/tests/test_segment_order.py     SEGMENT-ORDER RULE PASSED — 77 check(s)
-arabic_pdf_check/tests/test_schema_seal.py       SCHEMA SEAL PASSED — 4/4 (وسم حقيقي: نظيف PASS · معدَّل FAIL · const مرفوع FAIL)
+arabic_pdf_check/tests/test_schema_seal.py       SCHEMA SEAL PASSED — 5/5 (وسم حقيقي: نظيف PASS · حقل معدَّل FAIL · const مرفوع FAIL · بلا وسم لا حكم)
 arabic_pdf_check/tests/test_schema.py            CHECKER SCHEMA PASSED — report.v2 and certificate/2
 scripts/test_manual_verdict.py                   MANUAL VERDICT PASSED — 6 check(s), 0 pending
 scripts/test_evidence_provenance.py              EVIDENCE PROVENANCE PASSED — producer + inputs + neutrality
