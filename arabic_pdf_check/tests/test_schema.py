@@ -65,6 +65,7 @@ check("blind-no-percentage-key", not any(k in report for k in ("score", "ratio",
 SEG = {"id": "segment-order", "level": "medium", "cause": "reader", "confidence": "high",
        "detail": "line(s) whose Arabic segment reverses the order the page shows",
        "evidence": {"runs": 3, "reference": "geometry", "line": 102, "page": 2, "band": 2,
+                    "scope": "run", "scope_counts": {"run": 3, "line-across-ltr": 0},
                     "example": {"words": ["المبلغ"], "display": ["المبلغ"], "reversed_of": ["المستحق"]},
                     "threshold": 2}}
 with_seg = json.loads(json.dumps(report))
