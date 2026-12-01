@@ -1,0 +1,23 @@
+{
+ "generated_at": "2026-12-01T14:19:37Z",
+ "mac6": "3af2b456e904a5d5c089657d0ae40b3aad26e99f",
+ "linux4": "3af2b456e904a5d5c089657d0ae40b3aad26e99f",
+ "population": [
+  "clean",
+  "owner-tmp",
+  "zatca"
+ ],
+ "files": 100,
+ "shared_readers": [
+  "pdfium",
+  "mupdf",
+  "poppler",
+  "pdfminer"
+ ],
+ "pairs": 400,
+ "identical": 400,
+ "different": 0,
+ "differences": [],
+ "missing": [],
+ "verdict": "pass"
+}

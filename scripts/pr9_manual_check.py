@@ -113,13 +113,18 @@ def render_entry(path: str, group: str, label: str, reader: str, kind: str, page
 
 
 def _segment_for(ref: list[dict], page: int, band, run, want: tuple) -> dict | None:
-    """The position's segment: (band, run) first, then the words in both orders (a position is the reverse)."""
-    segments = ref[page - 1]["segments"]
+    """The position's key: (band, run) first, then the words in both orders (a position is the reverse).
+
+    PR-11 adds island keys beside runs; both live on the same page entry, and a position carries its `scope`,
+    so searching both is safe: a run's words cannot equal an island key's words on the same place unless the
+    two keys describe the same line (in which case the run rule owns it and the island pass is guarded out).
+    """
+    items = list(ref[page - 1].get("segments") or []) + list(ref[page - 1].get("islands") or [])
     if band is not None and run is not None:
-        exact = next((s for s in segments if s.get("band") == band and s.get("run") == run), None)
+        exact = next((s for s in items if s.get("band") == band and s.get("run") == run), None)
         if exact is not None:
             return exact
-    return next((s for s in segments if tuple(s["words"]) in (want, want[::-1])), None)
+    return next((s for s in items if tuple(s["words"]) in (want, want[::-1])), None)
 
 
 def _write_counts(path: str | None, report: list[dict]) -> None:

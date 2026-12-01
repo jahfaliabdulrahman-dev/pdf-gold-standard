@@ -1,0 +1,172 @@
+{
+ "generated_at": "2026-12-01T14:15:37Z",
+ "main": {
+  "head": "161dcb7f33d52fa95bc82ca7bc623dc7695182df",
+  "generated_at": "2026-12-01T14:13:19Z"
+ },
+ "branch": {
+  "head": "3af2b456e904a5d5c089657d0ae40b3aad26e99f",
+  "generated_at": "2026-12-01T14:07:49Z"
+ },
+ "groups": {
+  "clean": {
+   "files": 70,
+   "main_run": 39,
+   "branch_run": 39,
+   "dropped": 0,
+   "main_positions": 39,
+   "branch_positions": 39,
+   "new_run": 0,
+   "island": 1,
+   "island_positions_total": 1,
+   "island_keys": 97,
+   "island_ltr": 123,
+   "island_judged": 5,
+   "island_correct": 4,
+   "island_unmatched": 37,
+   "island_guarded": 667,
+   "two_word_islands": 1
+  },
+  "planted": {
+   "files": 6,
+   "main_run": 0,
+   "branch_run": 0,
+   "dropped": 0,
+   "main_positions": 0,
+   "branch_positions": 0,
+   "new_run": 0,
+   "island": 0,
+   "island_positions_total": 0,
+   "island_keys": 1,
+   "island_ltr": 3,
+   "island_judged": 0,
+   "island_correct": 0,
+   "island_unmatched": 2,
+   "island_guarded": 4,
+   "two_word_islands": 0
+  },
+  "zatca": {
+   "files": 16,
+   "main_run": 55,
+   "branch_run": 55,
+   "dropped": 0,
+   "main_positions": 55,
+   "branch_positions": 55,
+   "new_run": 0,
+   "island": 0,
+   "island_positions_total": 0,
+   "island_keys": 1,
+   "island_ltr": 1038,
+   "island_judged": 3,
+   "island_correct": 3,
+   "island_unmatched": 32,
+   "island_guarded": 787,
+   "two_word_islands": 0
+  },
+  "owner": {
+   "files": 52,
+   "main_run": 519,
+   "branch_run": 519,
+   "dropped": 0,
+   "main_positions": 568,
+   "branch_positions": 568,
+   "new_run": 0,
+   "island": 4,
+   "island_positions_total": 4,
+   "island_keys": 2256,
+   "island_ltr": 6671,
+   "island_judged": 62,
+   "island_correct": 57,
+   "island_unmatched": 4593,
+   "island_guarded": 12113,
+   "two_word_islands": 4
+  },
+  "calibration": {
+   "files": 3,
+   "main_run": 13,
+   "branch_run": 13,
+   "dropped": 0,
+   "main_positions": 13,
+   "branch_positions": 13,
+   "new_run": 0,
+   "island": 1,
+   "island_positions_total": 1,
+   "island_keys": 46,
+   "island_ltr": 212,
+   "island_judged": 2,
+   "island_correct": 1,
+   "island_unmatched": 133,
+   "island_guarded": 160,
+   "two_word_islands": 1
+  },
+  "owner-tmp": {
+   "files": 14,
+   "main_run": 133,
+   "branch_run": 133,
+   "dropped": 0,
+   "main_positions": 145,
+   "branch_positions": 145,
+   "new_run": 0,
+   "island": 0,
+   "island_positions_total": 0,
+   "island_keys": 360,
+   "island_ltr": 1576,
+   "island_judged": 7,
+   "island_correct": 7,
+   "island_unmatched": 326,
+   "island_guarded": 2300,
+   "two_word_islands": 0
+  }
+ },
+ "dropped_run": [],
+ "new_run": [],
+ "island_positions": [
+  {
+   "group": "calibration",
+   "label": "calibration-55",
+   "reader": "poppler",
+   "digest": "9add76e524f072f8"
+  },
+  {
+   "group": "clean",
+   "label": "doc:najd",
+   "reader": "pdfjs",
+   "digest": "876e386b62bef1d0"
+  },
+  {
+   "group": "owner",
+   "label": "owner-21",
+   "reader": "poppler",
+   "digest": "befa3e2288344a4c"
+  },
+  {
+   "group": "owner",
+   "label": "owner-27",
+   "reader": "pdfium",
+   "digest": "d550dbf97be58799"
+  },
+  {
+   "group": "owner",
+   "label": "owner-39",
+   "reader": "mupdf",
+   "digest": "9294f9a528fe92fc"
+  },
+  {
+   "group": "owner",
+   "label": "owner-39",
+   "reader": "pdfjs",
+   "digest": "9294f9a528fe92fc"
+  }
+ ],
+ "level_changes": [],
+ "run_stat_changes": [],
+ "errors": [],
+ "summary": {
+  "dropped_run": 0,
+  "new_run": 0,
+  "island": 6,
+  "level_changes": 0,
+  "run_stat_changes": 0,
+  "errors": 0
+ }
+}

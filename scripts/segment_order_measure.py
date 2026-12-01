@@ -82,9 +82,10 @@ def main() -> int:
         "command": shlex.join(["python3", os.path.relpath(__file__, REPO)] + sys.argv[1:]),
         "head": commit, "dirty": dirty, "measured_at": _now(),
         "files": rows, "totals": totals,
-        "rule": "geometry (PR-8): a reader is counted when a run of >=2 Arabic words is the exact reverse of "
-                "the order the page shows, read from pdfminer.six glyph boxes; matched by multiset on the same "
-                "page; no majority and no fallback; letter-reversed runs do not vote"}
+        "rule": "geometry (PR-8/PR-11): a reader is counted when a run of >=2 Arabic words, or a line's Arabic "
+                "words across a Latin island (a line with no judged run), is the exact reverse of the order the "
+                "page shows, read from pdfminer.six glyph boxes; matched by multiset on the same page; no "
+                "majority and no fallback; letter-reversed runs do not vote"}
     os.makedirs(os.path.dirname(os.path.abspath(a.out)), exist_ok=True)
     with open(a.out, "w", encoding="utf-8") as fh:
         json.dump(payload, fh, ensure_ascii=False, indent=1)
