@@ -8,13 +8,16 @@ reproduction that runs a different list is a second measurement wearing the firs
 ONE source (the `checker-linux` job's own lines) and two consumers (CI, and this script for the container).
 
 Usage:
-  python3 scripts/ci_test_list.py                 # print the commands, one per line
-  python3 scripts/ci_test_list.py --run           # print and run them, failing on the first non-zero exit
-  python3 scripts/ci_test_list.py --job checker   # another job's list (default: checker-linux)
+  python3 scripts/ci_test_list.py                      # print the commands, one per line
+  python3 scripts/ci_test_list.py --run                # print and run them, failing on the first non-zero exit
+  python3 scripts/ci_test_list.py --job build          # another job's list (default: checker-linux)
 
-The parser is deliberately dumb — a line is a command when it starts (after indentation) with `python3 ` and names
-a test under `scripts/`, `conformance/tests/` or `arabic_pdf_check/tests/`. Anything else in the job (installs,
-`-m` entry points) is that job's business, not the test list, and is not copied here.
+The parser is deliberately dumb — a line is a command when it starts (after indentation) with `python3 ` or
+`run: python3 ` and names a test under `scripts/`, `conformance/tests/` or `arabic_pdf_check/tests/`. Both
+spellings matter: the `checker-linux` job lists one command per line, and the `build` job also has inline
+`run: python3 …` steps (`test_fix_text_layer_parity.py`, `test_vocalised.py`) that the first version of this
+parser silently dropped — the same class of drift it exists to end, in the extractor itself. Anything else in
+the job (installs, `-m` entry points, non-test scripts) is that job's business, not the test list.
 """
 import argparse
 import os
@@ -26,7 +29,9 @@ import sys
 REPO = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 WORKFLOW = os.path.join(REPO, ".github", "workflows", "build-pdf.yml")
 JOB = re.compile(r"^  ([A-Za-z0-9_-]+):\s*$")
-TEST = re.compile(r"^\s+python3 ((?:scripts|conformance/tests|arabic_pdf_check/tests)/\S*test_\S*\.py(?:\s+.*)?)$")
+TEST = re.compile(r"^\s+(?:-\s+)?(?:run:\s*)?"
+                  r"((?:[A-Za-z_][A-Za-z0-9_]*=\S+[ \t]+)*python3[ \t]+"
+                  r"(?:scripts|conformance/tests|arabic_pdf_check/tests)/\S*test_\S*\.py(?:[ \t]+.*)?)$")
 
 
 def job_block(text: str, job: str) -> list[str]:
@@ -43,7 +48,7 @@ def job_block(text: str, job: str) -> list[str]:
 
 
 def commands(text: str, job: str) -> list[str]:
-    """The job's test commands, in workflow order, deduplicated (a name may appear once per job by contract)."""
+    """The job's test commands as written — `python3 …`, with any `NAME=value` prefix — deduplicated."""
     out, seen = [], set()
     for line in job_block(text, job):
         hit = TEST.match(line)
@@ -65,15 +70,15 @@ def main() -> int:
               file=sys.stderr)
         return 2
     if not a.run:
-        print("\n".join(f"python3 {c}" for c in list_))
+        print("\n".join(list_))
         return 0
     for i, command in enumerate(list_, 1):
-        print(f"[{i}/{len(list_)}] python3 {command}", flush=True)
-        # No shell: the line comes from this repository's own workflow (never from a caller), and a list argv
-        # cannot be re-interpreted as metacharacters even if a flag gains one later.
-        result = subprocess.run([sys.executable, *shlex.split(command)], cwd=REPO)
+        print(f"[{i}/{len(list_)}] {command}", flush=True)
+        # bash, because a `run:` step IS a shell command and one of them carries a `PDF_SPEC=…` prefix. The text
+        # comes from this repository's own workflow, never from a caller; the shell is the same one CI uses.
+        result = subprocess.run(["bash", "-c", command], cwd=REPO)
         if result.returncode != 0:
-            print(f"FAILED ({result.returncode}): python3 {command}", file=sys.stderr)
+            print(f"FAILED ({result.returncode}): {command}", file=sys.stderr)
             return result.returncode
     print(f"ALL_OK — {len(list_)} command(s) from job {a.job!r}")
     return 0

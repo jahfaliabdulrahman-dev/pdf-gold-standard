@@ -29,6 +29,11 @@ jobs:
       POPPLER_VERSION: "26.11.0"
     steps:
       - uses: actions/checkout@v5
+        with:
+          # The schema seal compares each `checker-v*` tag's shipped schema to the working file. A depth-1 clone
+          # fetches NO tags, so the seal's production half would print its named skip in CI forever and a released
+          # contract could be edited in place with the build green — the exact defect PR-12 exists to close.
+          fetch-tags: true
 
       - name: One cache root for the run (the checker reads stored controls)
         run: echo "ARABIC_PDF_CHECK_CACHE=$RUNNER_TEMP/arabic-pdf-check" >> "$GITHUB_ENV"
@@ -397,6 +402,7 @@ jobs:
           python3 scripts/test_lam_alef_separation.py
           python3 scripts/test_no_owner_names.py --self-test
           python3 scripts/test_zatca_forensics.py
+          python3 scripts/test_ci_test_list.py
           python3 scripts/test_ci_wiring.py
       - name: Download the built guide (the Arabic document this job judges)
         uses: actions/download-artifact@v5

@@ -19,7 +19,6 @@ The rule now, and what this test checks:
 A depth-1 CI clone cannot see an ancestor commit; the resolution half then prints a NAMED skip (the shape and
 the content links still run), rather than pretending a claim was checked.
 """
-import hashlib
 import json
 import os
 import re
@@ -28,9 +27,14 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.abspath(os.path.join(HERE, ".."))
+sys.path.insert(0, REPO)
+
+from conformance.hashing import sha256_file                       # noqa: E402
+
 MEASUREMENTS = os.path.join(REPO, "docs", "checker-v0", "measurements", "pr11")
 INPUTS = os.path.join(MEASUREMENTS, "inputs")
 COMPARE = os.path.join(MEASUREMENTS, "compare.json")
+NEUTRALITY = os.path.join(REPO, "docs", "checker-v0", "measurements", "pr12", "neutrality.json")
 HEX40 = re.compile(r"[0-9a-f]{40}")
 FAILS = []
 
@@ -39,14 +43,6 @@ def check(name: str, ok: bool, detail: str = "") -> None:
     print(("PASS " if ok else "FAIL ") + name + (f" — {detail}" if detail and not ok else ""))
     if not ok:
         FAILS.append(name)
-
-
-def _sha256(path: str) -> str:
-    digest = hashlib.sha256()
-    with open(path, "rb") as handle:
-        for block in iter(lambda: handle.read(1 << 20), b""):
-            digest.update(block)
-    return digest.hexdigest()
 
 
 def _resolves(commit: str) -> bool:
@@ -69,6 +65,10 @@ def main() -> int:
     check("compare: the producer names its own head and dirty flag",
           bool(HEX40.fullmatch(str(producer.get("head") or ""))) and isinstance(producer.get("dirty"), bool),
           json.dumps(producer)[:200])
+    # A boolean is not enough: `true` says the head names a tree NEAR that commit, which is the ambiguity this
+    # field was added to end. Every committed artifact must be produced on a clean tree — same rule the archived
+    # inputs are held to below, applied to the artifact that actually carries the field.
+    check("compare: the producer ran on a clean tree", producer.get("dirty") is False, str(producer.get("dirty")))
     check("compare: the producer records the command that made it",
           isinstance(producer.get("command"), str) and "pr11_compare.py" in producer.get("command", ""),
           str(producer.get("command")))
@@ -78,8 +78,8 @@ def main() -> int:
           str(sorted(manifest)))
     for name, digest in sorted(manifest.items()):
         path = os.path.join(INPUTS, name)
-        check(f"inputs: {name} is the file that was hashed", os.path.exists(path) and _sha256(path) == digest,
-              f"{digest} vs {_sha256(path) if os.path.exists(path) else 'missing'}")
+        check(f"inputs: {name} is the file that was hashed", os.path.exists(path) and sha256_file(path) == digest,
+              f"{digest} vs {sha256_file(path) if os.path.exists(path) else 'missing'}")
 
     payload = {name: json.load(open(os.path.join(INPUTS, name), encoding="utf-8")) for name in manifest}
     for side, expected in (("main", "main-161dcb7.json"), ("branch", "branch-82c78e2.json")):
@@ -100,6 +100,29 @@ def main() -> int:
         check(f"inputs: {expected} records the command that made it",
               "pr11_measure.py" in str(payload[expected].get("command")),
               str(payload[expected].get("command"))[:120])
+
+    # THE NEUTRALITY LEDGER (PR-12). The plan's first gate is "re-measure the whole population at this PR's head
+    # and show the digests did not move". That claim lived in prose; the artifact makes it checkable, and this
+    # block is what keeps the artifact honest: a clean tree, a head of its own, zero differences, and the archived
+    # input it compared against is the one on disk (by digest, not by name).
+    check("neutrality: the re-measurement artifact is present", os.path.exists(NEUTRALITY), NEUTRALITY)
+    if os.path.exists(NEUTRALITY):
+        neu = json.load(open(NEUTRALITY, encoding="utf-8"))
+        check("neutrality: it names its own head and ran on a clean tree",
+              bool(HEX40.fullmatch(str(neu.get("head") or ""))) and neu.get("dirty") is False,
+              f"{neu.get('head')} dirty={neu.get('dirty')!r}")
+        check("neutrality: it records the command that made it",
+              "pr11_measure.py" in str(neu.get("command")), str(neu.get("command"))[:120])
+        check("neutrality: the population is the archived one, file for file",
+              (neu.get("compared") or {}).get("files") == len(payload["branch-82c78e2.json"]["rows"]),
+              f"{neu.get('compared')} vs {len(payload['branch-82c78e2.json']['rows'])}")
+        check("neutrality: every difference counter is zero",
+              (neu.get("differences") or {}).get("total") == 0,
+              json.dumps(neu.get("differences"))[:200])
+        check("neutrality: it compared the archived input it names, by digest",
+              (neu.get("archived_input") or {}).get("sha256")
+              == sha256_file(os.path.join(INPUTS, "branch-82c78e2.json")),
+              str((neu.get("archived_input") or {}).get("sha256")))
 
     if subprocess.run(["git", "-C", REPO, "rev-parse", "--is-shallow-repository"],
                       capture_output=True, text=True).stdout.strip() == "true":

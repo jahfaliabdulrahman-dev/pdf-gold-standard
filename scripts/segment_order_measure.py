@@ -41,10 +41,10 @@ def measure(path: str, vocab) -> dict:
         texts[name] = text_many(name, [path])[0]      # a string; joining it again would insert \n between characters
     geometry, why = blind.geometry_reference(path, ok)
     found, _stats = segment_order.evaluate(texts, vocab, geometry, pages)
-    scopes = {"run": 0, "line-across-ltr": 0}
+    scopes = {name: 0 for name in segment_order.SCOPES}
     for positions in found.values():
         for position in positions:
-            scopes[position.get("scope") or "run"] += 1
+            scopes[position.get("scope") or segment_order.SCOPE_RUN] += 1
     return {"sha256": sha256_file(path), "bytes": os.path.getsize(path),
             "readers": {n: len(found.get(n, [])) for n in texts},
             "scopes": scopes,
@@ -65,7 +65,7 @@ def main() -> int:
     if not files:
         raise SystemExit(f"REFUSED — no PDF in {a.dir}: an empty population measures nothing")
     vocab = lexical.lexicon()
-    rows, totals, scope_totals = [], {}, {"run": 0, "line-across-ltr": 0}
+    rows, totals, scope_totals = [], {}, {name: 0 for name in segment_order.SCOPES}
     for path in files:
         row = {"label": f"{a.set}-{len(rows) + 1:02}", **measure(path, vocab)}
         rows.append(row)

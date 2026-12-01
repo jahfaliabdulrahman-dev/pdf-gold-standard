@@ -67,6 +67,9 @@ def main() -> int:
               for c in checks), str([c.get("crop_sha256") for c in checks][:2]))
     check("manual-check: the head is a full commit id", bool(re.fullmatch(r"[0-9a-f]{40}", artifact.get("head") or "")),
           str(artifact.get("head")))
+    # The tree state is the PRODUCER's claim, and it must be the strong one: `dirty: true` would mean the head
+    # names "some tree near that commit", which is exactly the ambiguity this artifact was rewritten to remove.
+    check("manual-check: the producer ran on a clean tree", artifact.get("dirty") is False, str(artifact.get("dirty")))
     if _git("rev-parse", "--is-shallow-repository") == "true":
         print("SKIP manual-check: the head resolves — a depth-1 clone cannot see an ancestor commit")
     else:

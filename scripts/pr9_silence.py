@@ -34,6 +34,7 @@ sys.path.insert(0, REPO)
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from conformance.checks import lexical, segment_order                          # noqa: E402
+from conformance.certificate import pipeline_commit                            # noqa: E402
 import pr8_measure as M                                                         # noqa: E402
 
 CAUSES = ("ambiguous", "split-word", "merged-words", "pua-or-form", "column-merge", "reader-reflow", "other")
@@ -258,8 +259,10 @@ def record(groups: dict, detail: list, positions: list, group: str, label: str,
 
 def payload_of(groups: dict) -> dict:
     """The deposited shape: counts, causes per group, and the coverage ratio computed from the sums."""
+    head, dirty = pipeline_commit()
     payload = {
-        "head": os.popen(f"git -C {REPO} rev-parse HEAD").read().strip(),
+        "head": head,
+        "dirty": dirty,
         "causes": list(CAUSES),
         "note": "counts only; labels are the deposit's own (no file names, no text in the tally).",
         "groups": {g: {**v, "causes": {c: v["causes"].get(c, 0) for c in CAUSES},

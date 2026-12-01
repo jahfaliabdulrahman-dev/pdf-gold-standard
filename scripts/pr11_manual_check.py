@@ -56,7 +56,7 @@ def verdict_of(checks: list[dict], method: str = METHOD) -> dict:
     """The counts, DERIVED from the recorded judgements — one definition (`test_manual_verdict.py`)."""
     matched = sum(1 for c in checks if c.get("match") is True)
     mismatched = sum(1 for c in checks if c.get("match") is False)
-    return {"method": method, "checked": len(checks), "matched": matched, "mismatched": mismatched,
+    return {"method": method, "checked": matched + mismatched, "matched": matched, "mismatched": mismatched,
             "pending": len(checks) - matched - mismatched}
 
 

@@ -93,8 +93,8 @@ def measure(path: str) -> dict:
     out = {}
     for name in JURY:
         positions = found.get(name) or []
-        run = [p for p in positions if (p.get("scope") or "run") == "run"]
-        island = [p for p in positions if p.get("scope") == "line-across-ltr"]
+        run = [p for p in positions if (p.get("scope") or segment_order.SCOPE_RUN) == segment_order.SCOPE_RUN]
+        island = [p for p in positions if p.get("scope") == segment_order.SCOPE_ISLAND]
         out[name] = {"run": sorted(_digest(p["page"], p["words"]) for p in run),
                      "island": sorted(_digest(p["page"], p["words"]) for p in island)}
     return out

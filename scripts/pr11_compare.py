@@ -17,6 +17,7 @@ import argparse
 import collections
 import json
 import os
+import shlex
 import sys
 import time
 
@@ -150,8 +151,8 @@ def main() -> int:
         # heads of the two measurement files: the compare step ran at a later commit (`abe0def`) while every
         # head in the file pointed at `82c78e2`/`161dcb7`, so "the artifact head" was ambiguous by construction.
         "producer": {"head": head, "dirty": dirty,
-                     "command": " ".join(["python3", os.path.relpath(os.path.abspath(__file__), REPO)]
-                                         + sys.argv[1:])},
+                     "command": shlex.join(["python3", os.path.relpath(os.path.abspath(__file__), REPO)]
+                                           + sys.argv[1:])},
         "main": {"head": main.get("head"), "generated_at": main.get("generated_at")},
         "branch": {"head": branch.get("head"), "generated_at": branch.get("generated_at")},
         "groups": groups,

@@ -236,3 +236,19 @@ docker run --rm --init -v /tmp/pr12-clone:/repo -w /repo \
 **`--init` ليس تزيينًا (مقاس في PR-12):** بلا مُعالِج للمتقاعدين (PID 1 = `bash`) يبقى الحفيد الذي قتلته
 `test_reader_isolation` ميتًا-معلّقًا فينجح `os.kill(pid, 0)` ويُبلَّغ الفحص **فشلًا كاذبًا**؛ وبـ`--init`
 (‏`/sbin/docker-init`) نجح **٣/٣**، وبلا `--init` فشل **١/١**.
+
+## المدخلان المؤرشفان (`inputs/`)
+
+المقارنة تُعاد من ملفَّين مودوعين لا من `/tmp`، وبصمتهما معلنة:
+
+| الملف | الحجم | SHA-256 |
+|---|---|---|
+| `main-161dcb7.json` | ٢٤٦٠٦٩ بايت | `2dd97a77f0465c23491c53fc80c5d4258ff7b7bfb895c031ca64fb4faa34bca2` |
+| `branch-82c78e2.json` | ٢٧٤١٣٠ بايت | `48c3ba9f6ec0b4e2ee933718887e3af7ee209ba8690790893634cb8e875584b1` |
+
+```bash
+(cd docs/checker-v0/measurements/pr11/inputs && shasum -a 256 -c SHA256SUMS)
+```
+
+المدخلان سابقان لراية `dirty` (PR-12)، فلا تدّعي شجرة نظيفة: الغياب مُعلن، والاختبار
+`scripts/test_evidence_provenance.py` يطبعه بدل أن يملأه بقيمة لم تُقس.

@@ -16,6 +16,7 @@ any measurement. One case per branch of the declared rule (SPEC §`segment-order
 The real population is deposited in `docs/checker-v0/measurements/segment-order.json` and the conditions are
 re-read from it at the end — no number is typed here.
 """
+import ast
 import json
 import os
 import sys
@@ -125,6 +126,50 @@ def reference(*pages: dict) -> list[dict]:
     return segment_order.reference_pages(list(pages))
 
 
+def _imports(path: str) -> set[str]:
+    """Every module and imported name a file names — `ast`, because a text scan misses `import pr8_measure`."""
+    tree = ast.parse(open(path, encoding="utf-8").read())
+    names: set[str] = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            names |= {alias.name.split(".")[0] for alias in node.names}
+        elif isinstance(node, ast.ImportFrom) and node.module:
+            names.add(node.module.split(".")[0])
+            names |= {alias.name for alias in node.names}
+    return names
+
+
+def _island_literals(path: str) -> list[str]:
+    """String constants that spell the island wire value, docstrings excluded (prose may describe, code may not)."""
+    tree = ast.parse(open(path, encoding="utf-8").read())
+    docstrings = {id(node.body[0].value) for node in ast.walk(tree)
+                  if isinstance(node, (ast.Module, ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef))
+                  and node.body and isinstance(node.body[0], ast.Expr)
+                  and isinstance(node.body[0].value, ast.Constant)
+                  and isinstance(node.body[0].value.value, str)}
+    return [node.value for node in ast.walk(tree)
+            if isinstance(node, ast.Constant) and isinstance(node.value, str)
+            and id(node) not in docstrings and "line-across-ltr" in node.value]
+
+
+def _vote_surface() -> set[str]:
+    """The transitive import closure of `scripts/` onto the retired vote — producers only, not their tests."""
+    scripts = os.path.join(REPO, "scripts")
+    modules = {name[:-3]: _imports(os.path.join(scripts, name))
+               for name in sorted(os.listdir(scripts))
+               if name.endswith(".py") and not name.startswith("test_") and name != "retired_segment_order.py"}
+    reach = {name for name, imports in modules.items()
+             if "retired_segment_order" in imports or "majority_rule" in imports}
+    grew = True
+    while grew:
+        grew = False
+        for name, imports in modules.items():
+            if name not in reach and imports & reach:
+                reach.add(name)
+                grew = True
+    return {f"{name}.py" for name in reach}
+
+
 def main() -> int:
     # 0. the SCOPES are a WIRE CONTRACT with one definition (PR-12). The values are pinned here on purpose: a
     # test that imported them without pinning would pass while the emitted string changed under every consumer
@@ -136,32 +181,38 @@ def main() -> int:
           str(segment_order.SCOPES))
 
     # 0b. THE RETIRED VOTE HAS A DECLARED SURFACE (PR-12). `segment_order` ships "no majority anywhere", and a
-    # measurement script may only reach the retired rule when its job IS the before column. This enumerates the
-    # reachable surface instead of checking one file: `pr11_measure` used to import it transitively through
-    # `pr8_measure.measure` while reading none of the vote's outputs. A module that reaches it and is not on the
-    # list fails; a listed module that no longer reaches it fails too (a stale excuse is how a surface shrinks).
-    # Both spellings are matched: the module name AND the function name, because `from pr8_measure import
-    # majority_rule` is a second path that a module-name grep never sees.
+    # measurement script may only reach the retired rule when its job IS the before column. The surface is the
+    # TRANSITIVE import closure over `scripts/` (an AST walk, not a string scan): the first version matched the
+    # module name and `majority_rule` textually, so `pr9_house_drops` — which reaches the vote through
+    # `pr8_measure.measure` and never spells either name — was invisible while the check printed PASS next to a
+    # sentence claiming the surface was enumerated. Tests inherit their subject's surface and are not counted as
+    # consumers. A module outside the declared set fails; a declared module that no longer reaches it fails too
+    # (a stale excuse is how a surface shrinks).
     ALLOWED_VOTE = {
         "pr8_measure.py": "the `before` column of the PR-8 measurement: the retired rule IS the subject",
         "pr8_manual_check.py": "the PR-8 manual page check compares the vote with the geometry",
         "pr8_verify.py": "the negative control: the retired rule must FAIL the same test",
         "pr9_silence.py": "numerator of the silence coverage (`majority_judged`)",
         "pr10_diagnose.py": "the PR-10 diagnosis reads the retired key against the shipped rule",
+        "pr9_manual_check.py": "the page-check plumbing reads through `pr8_measure`",
+        "pr9_house_drops.py": "the House drop count calls `pr8_measure.measure` — reached by CALL, not by name",
+        "pr11_manual_check.py": "imports `pr9_manual_check` for the crop and reading plumbing; reads no vote",
     }
-    reach = set()
-    for name in sorted(os.listdir(os.path.join(REPO, "scripts"))):
-        if not name.endswith(".py") or name == "retired_segment_order.py":
-            continue                          # the definition is not a consumer
-        source = open(os.path.join(REPO, "scripts", name), encoding="utf-8").read()
-        code = "\n".join(line.split("#", 1)[0] for line in source.splitlines())
-        if "retired_segment_order" in code or "majority_rule" in code:
-            reach.add(name)
+    reach = _vote_surface()
     check("vote surface: the modules that reach the retired rule are the declared ones",
           reach == set(ALLOWED_VOTE), f"unexpected: {sorted(reach - set(ALLOWED_VOTE))}, "
                                       f"stale: {sorted(set(ALLOWED_VOTE) - reach)}")
     check("vote surface: pr11_measure does not reach the vote, directly or through pr8_measure",
           "pr11_measure.py" not in reach, str(sorted(reach)))
+
+    # 0c. THE WIRE VALUE HAS ONE SPELLING IN THE PRODUCERS (PR-12). `line-across-ltr` is unique enough to scan
+    # for; `"run"` is an ordinary word, so its guarantee is the import closure above (both producers that spelled
+    # the pair — `pr11_cross_host` and `segment_order_measure` — were rewritten to import `SCOPE_*`). The scan
+    # reads string CONSTANTS through `ast` and skips docstrings: the value may be DESCRIBED in prose, never typed.
+    offenders = {name: hits for name in sorted(os.listdir(os.path.join(REPO, "scripts")))
+                 if name.endswith(".py") and not name.startswith("test_")
+                 for hits in [_island_literals(os.path.join(REPO, "scripts", name))] if hits}
+    check("scope: no producer spells the island wire value itself", not offenders, str(offenders))
 
     # 1. the reference reads the page right to left
     ref = reference(page(line(A, B)))
