@@ -23,9 +23,11 @@ import sys
 
 REPO = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
 sys.path.insert(0, REPO)
+sys.path.insert(0, os.path.join(REPO, "scripts"))
 
 from conformance.checks import lexical, segment_order                          # noqa: E402
 from conformance.readers import GEOMETRY_READER                                 # noqa: E402
+from vote_surface import vote_surface                                           # noqa: E402
 import arabic_pdf_check.blind as blind                                          # noqa: E402
 
 A, B, C = "كتاب", "مدرسة", "قلم"
@@ -126,19 +128,6 @@ def reference(*pages: dict) -> list[dict]:
     return segment_order.reference_pages(list(pages))
 
 
-def _imports(path: str) -> set[str]:
-    """Every module and imported name a file names — `ast`, because a text scan misses `import pr8_measure`."""
-    tree = ast.parse(open(path, encoding="utf-8").read())
-    names: set[str] = set()
-    for node in ast.walk(tree):
-        if isinstance(node, ast.Import):
-            names |= {alias.name.split(".")[0] for alias in node.names}
-        elif isinstance(node, ast.ImportFrom) and node.module:
-            names.add(node.module.split(".")[0])
-            names |= {alias.name for alias in node.names}
-    return names
-
-
 def _island_literals(path: str) -> list[str]:
     """String constants that spell the island wire value, docstrings excluded (prose may describe, code may not)."""
     tree = ast.parse(open(path, encoding="utf-8").read())
@@ -153,21 +142,8 @@ def _island_literals(path: str) -> list[str]:
 
 
 def _vote_surface() -> set[str]:
-    """The transitive import closure of `scripts/` onto the retired vote — producers only, not their tests."""
-    scripts = os.path.join(REPO, "scripts")
-    modules = {name[:-3]: _imports(os.path.join(scripts, name))
-               for name in sorted(os.listdir(scripts))
-               if name.endswith(".py") and not name.startswith("test_") and name != "retired_segment_order.py"}
-    reach = {name for name, imports in modules.items()
-             if "retired_segment_order" in imports or "majority_rule" in imports}
-    grew = True
-    while grew:
-        grew = False
-        for name, imports in modules.items():
-            if name not in reach and imports & reach:
-                reach.add(name)
-                grew = True
-    return {f"{name}.py" for name in reach}
+    """The shared predicate (`scripts/vote_surface.py`): the producers under `scripts/` that reach the retired rule."""
+    return {os.path.basename(path) for path in vote_surface(REPO, ("scripts",))}
 
 
 def main() -> int:
@@ -180,14 +156,15 @@ def main() -> int:
           and segment_order.SCOPES == (segment_order.SCOPE_RUN, segment_order.SCOPE_ISLAND),
           str(segment_order.SCOPES))
 
-    # 0b. THE RETIRED VOTE HAS A DECLARED SURFACE (PR-12). `segment_order` ships "no majority anywhere", and a
-    # measurement script may only reach the retired rule when its job IS the before column. The surface is the
-    # TRANSITIVE import closure over `scripts/` (an AST walk, not a string scan): the first version matched the
-    # module name and `majority_rule` textually, so `pr9_house_drops` — which reaches the vote through
-    # `pr8_measure.measure` and never spells either name — was invisible while the check printed PASS next to a
-    # sentence claiming the surface was enumerated. Tests inherit their subject's surface and are not counted as
-    # consumers. A module outside the declared set fails; a declared module that no longer reaches it fails too
-    # (a stale excuse is how a surface shrinks).
+    # 0b. THE RETIRED VOTE HAS A DECLARED SURFACE (PR-12). `segment_order` ships "no majority anywhere". The
+    # property this check enforces is the honest one: EVERY producer that reaches the retired rule is declared
+    # here, with the reason it is allowed to — not "only a voter may reach it" (three of the eight reach it for
+    # plumbing, and the reasons say so). The surface comes from `scripts/vote_surface.py`, ONE predicate shared
+    # with `pr8_verify`'s package-side check; the first version of this test matched text, so `pr9_house_drops` —
+    # which reaches the vote through `pr8_measure.measure` and never spells either name — was invisible while
+    # the check printed PASS next to a sentence claiming the surface was enumerated. Tests inherit their
+    # subject's surface and are not counted. A producer outside the declared set fails; a declared one that no
+    # longer reaches it fails too (a stale excuse is how a surface shrinks).
     ALLOWED_VOTE = {
         "pr8_measure.py": "the `before` column of the PR-8 measurement: the retired rule IS the subject",
         "pr8_manual_check.py": "the PR-8 manual page check compares the vote with the geometry",
@@ -213,6 +190,17 @@ def main() -> int:
                  if name.endswith(".py") and not name.startswith("test_")
                  for hits in [_island_literals(os.path.join(REPO, "scripts", name))] if hits}
     check("scope: no producer spells the island wire value itself", not offenders, str(offenders))
+    # …and the scan itself is exercised here, on files written for it: a constant is a hit, a docstring is not.
+    # Without this the check above could pass because `_island_literals` returned nothing for every file.
+    import tempfile
+    with tempfile.TemporaryDirectory(prefix="island-literal-") as box:
+        typed = os.path.join(box, "typed.py")
+        prose = os.path.join(box, "prose.py")
+        open(typed, "w", encoding="utf-8").write('SCOPES = ("run", "line-across-ltr")\n')
+        open(prose, "w", encoding="utf-8").write('"""A docstring may name line-across-ltr."""\nX = 1\n')
+        check("scope: the literal scan bites on a constant and ignores a docstring",
+              _island_literals(typed) == ["line-across-ltr"] and _island_literals(prose) == [],
+              f"typed={_island_literals(typed)} prose={_island_literals(prose)}")
 
     # 1. the reference reads the page right to left
     ref = reference(page(line(A, B)))

@@ -37,6 +37,7 @@ sys.path.insert(0, REPO)
 sys.path.insert(0, os.path.join(REPO, "scripts"))
 
 from arabic_pdf_check import blind                                      # noqa: E402
+from conformance.certificate import pipeline_commit                            # noqa: E402
 from conformance.checks import lexical                                  # noqa: E402
 from conformance.readers import available, text_many                    # noqa: E402
 import checker_fixtures                                                 # noqa: E402
@@ -58,10 +59,9 @@ def now() -> str:
 
 
 def git_info() -> dict:
-    head = subprocess.run(["git", "-C", REPO, "rev-parse", "--short", "HEAD"],
-                          capture_output=True, text=True, check=True).stdout.strip()
-    dirty = bool(subprocess.run(["git", "-C", REPO, "status", "--porcelain", "--untracked-files=no"],
-                                capture_output=True, text=True, check=True).stdout.strip())
+    """The tree, from the ONE definition (PR-12): a short head cannot be resolved, and a hand-rolled status call
+    is a second implementation of `pipeline_commit`."""
+    head, dirty = pipeline_commit()
     script = hashlib.sha256(open(os.path.abspath(__file__), "rb").read()).hexdigest()
     return {"head": head, "dirty": dirty, "script_sha256": script}
 

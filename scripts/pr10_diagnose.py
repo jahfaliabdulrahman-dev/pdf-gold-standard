@@ -48,6 +48,7 @@ REPO = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), 
 sys.path.insert(0, REPO)
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
+from conformance.certificate import pipeline_commit                            # noqa: E402
 from conformance.checks import lexical, segment_order                       # noqa: E402
 from conformance.readers import GEOMETRY_READER, available, isolate          # noqa: E402
 from retired_segment_order import majority_rule                             # noqa: E402
@@ -263,8 +264,8 @@ def main() -> int:
 
     vocab = lexical.lexicon()
     checks: list[dict] = []
-    out: dict = {"head": subprocess.run(["git", "-C", REPO, "rev-parse", "HEAD"], capture_output=True,
-                                        text=True).stdout.strip(),
+    _head, _dirty = pipeline_commit()
+    out: dict = {"head": _head, "dirty": _dirty,
                  "base": BASE,
                  "rule": "the proposed two-merged-segment rule, declared before measurement; "
                          "measurement-only, never imported by the checker",

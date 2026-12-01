@@ -22,7 +22,6 @@ the job (installs, `-m` entry points, non-test scripts) is that job's business, 
 import argparse
 import os
 import re
-import shlex
 import subprocess
 import sys
 
@@ -76,7 +75,10 @@ def main() -> int:
         print(f"[{i}/{len(list_)}] {command}", flush=True)
         # bash, because a `run:` step IS a shell command and one of them carries a `PDF_SPEC=…` prefix. The text
         # comes from this repository's own workflow, never from a caller; the shell is the same one CI uses.
-        result = subprocess.run(["bash", "-c", command], cwd=REPO)
+        # The flags GitHub gives a `run:` step: no profile, no rc, -e, pipefail. `bash -c` alone has
+        # neither -e nor pipefail, so a `cmd | tee log` line would pass here and fail in CI.
+        result = subprocess.run(["bash", "--noprofile", "--norc", "-eo", "pipefail", "-c", command],
+                                cwd=REPO)
         if result.returncode != 0:
             print(f"FAILED ({result.returncode}): {command}", file=sys.stderr)
             return result.returncode

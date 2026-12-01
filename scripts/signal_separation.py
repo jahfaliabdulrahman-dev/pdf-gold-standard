@@ -22,13 +22,14 @@ import argparse
 import json
 import os
 import statistics as st
-import subprocess
 import sys
 from datetime import datetime, timezone
 
 REPO = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 sys.path.insert(0, REPO)
 sys.path.insert(0, os.path.join(REPO, "scripts"))
+
+from conformance.certificate import pipeline_commit                                # noqa: E402
 
 import checker_fixtures                                                   # noqa: E402
 import checker_measure                                                    # noqa: E402
@@ -51,10 +52,8 @@ def _stats(values: list[float]) -> dict:
 
 
 def _git() -> dict:
-    head = subprocess.run(["git", "-C", REPO, "rev-parse", "--short", "HEAD"],
-                          capture_output=True, text=True, check=True).stdout.strip()
-    dirty = bool(subprocess.run(["git", "-C", REPO, "status", "--porcelain", "--untracked-files=no"],
-                                capture_output=True, text=True, check=True).stdout.strip())
+    """The tree, from the ONE definition (PR-12) — a short head cannot be resolved to a commit."""
+    head, dirty = pipeline_commit()
     return {"head": head, "dirty": dirty}
 
 

@@ -47,8 +47,25 @@ def main() -> int:
         witness = {match.group(1).strip() for match in (DUMB.search(line) for line in block.splitlines()) if match}
         check(f"{job}: the extractor returns every test command the job names", set(mine) == witness,
               f"dropped: {sorted(witness - set(mine))}, invented: {sorted(set(mine) - witness)}")
-        check(f"{job}: every command is a line of that job", all(c.split()[0] in block for c in mine),
-              f"count={len(mine)}")
+        # The full command must appear in the job, not its first word: `all(c.split()[0] in block)` was true for
+        # every command because they all start with `python3`, so a fabricated `python3 scripts/test_nothing.py`
+        # passed an invariant named "a line of that job".
+        check(f"{job}: every command is a line of that job", all(c in block for c in mine), f"count={len(mine)}")
+        check(f"{job}: a fabricated command is NOT a line of that job",
+              not all(c in block for c in [*mine, "python3 scripts/test_nothing.py"]), f"count={len(mine)}")
+
+    # A test that was in the job at the logged head and is no longer there is the drift this module exists to end.
+    # Additions are deliberate (and visible in the diff); a DELETION is silent, so the committed log is the witness.
+    import subprocess as _subprocess
+    log = os.path.join(ci_test_list.REPO, "docs", "checker-v0", "measurements", "pr12",
+                       "checker-linux-753f708.log")
+    if os.path.exists(log):
+        recorded = {m.group(1).strip() for m in
+                    (re.match(r"^\[\d+/\d+\] (.+)$", line) for line in open(log, encoding="utf-8")) if m}
+        gone = sorted(recorded - set(ci_test_list.commands(text, "checker-linux")))
+        check("checker-linux: no test that ran at the logged head left the job", not gone, str(gone))
+    else:
+        print(f"SKIP logged-head witness: {log} is absent — a deletion from the job has no witness in this clone")
 
     # The fixture: both spellings, a list-item form, and a non-test script that must NOT be captured.
     fixture = """jobs:
@@ -72,8 +89,19 @@ def main() -> int:
                                 "fake") == ["PDF_SPEC=r python3 scripts/test_delta.py x.pdf"],
           str(ci_test_list.commands("  fake:\n    steps:\n      - run: PDF_SPEC=r python3 scripts/test_delta.py x.pdf\n",
                                     "fake")))
-    check("fixture: an unknown job is an error, not an empty list", ci_test_list.commands(fixture, "nope") == [],
-          str(ci_test_list.commands(fixture, "nope")))
+    check("fixture: a job name that is a prefix of another returns only its own lines",
+          ci_test_list.commands("  check:\n    steps:\n      - run: python3 scripts/test_one.py\n"
+                                "  check-linux:\n    steps:\n      - run: python3 scripts/test_two.py\n", "check")
+          == ["python3 scripts/test_one.py"],
+          str(ci_test_list.commands("  check:\n    steps:\n      - run: python3 scripts/test_one.py\n"
+                                    "  check-linux:\n    steps:\n      - run: python3 scripts/test_two.py\n", "check")))
+
+    # The CLI contract an unknown job carries lives in `main()`, not in `commands()`: run it.
+    proc = _subprocess.run([sys.executable, os.path.join(ci_test_list.REPO, "scripts", "ci_test_list.py"),
+                            "--job", "no-such-job"], capture_output=True, text=True)
+    check("cli: an unknown job exits 2 and says the job name is wrong",
+          proc.returncode == 2 and "no test command" in proc.stderr and "no-such-job" in proc.stderr,
+          f"exit={proc.returncode} stderr={proc.stderr.strip()[:120]}")
 
     print()
     if FAILS:

@@ -113,9 +113,16 @@ def main() -> int:
               f"{neu.get('head')} dirty={neu.get('dirty')!r}")
         check("neutrality: it records the command that made it",
               "pr11_measure.py" in str(neu.get("command")), str(neu.get("command"))[:120])
-        check("neutrality: the population is the archived one, file for file",
-              (neu.get("compared") or {}).get("files") == len(payload["branch-82c78e2.json"]["rows"]),
-              f"{neu.get('compared')} vs {len(payload['branch-82c78e2.json']['rows'])}")
+        archived = sorted(f"{r['group']}/{r['label']}" for r in payload["branch-82c78e2.json"]["rows"])
+        recorded = (neu.get("compared") or {}).get("population") or []
+        # IDENTITY, not a count: a different population of 161 files would pass a cardinality check while the
+        # name ("the population is the archived one") claimed equality.
+        check("neutrality: the population is the archived one, label for label",
+              recorded == archived, f"missing {len(set(archived) - set(recorded))}, "
+                                    f"extra {len(set(recorded) - set(archived))}")
+        check("neutrality: the ledger names the command that compared it",
+              "neutrality_summary.py" in str(neu.get("summary_command")),
+              str(neu.get("summary_command"))[:120])
         check("neutrality: every difference counter is zero",
               (neu.get("differences") or {}).get("total") == 0,
               json.dumps(neu.get("differences"))[:200])
@@ -123,6 +130,16 @@ def main() -> int:
               (neu.get("archived_input") or {}).get("sha256")
               == sha256_file(os.path.join(INPUTS, "branch-82c78e2.json")),
               str((neu.get("archived_input") or {}).get("sha256")))
+
+    # THE CLAIM, MADE CHECKABLE: "every producer takes head+dirty from `pipeline_commit`" was written in the
+    # evidence document while three producers still hand-rolled it (`pr10_diagnose` with no dirty, `lexicon_compare`
+    # and `signal_separation` with a 7-char head nobody can resolve). The set is now greppable, and this is the grep:
+    # a producer that reads the head itself fails here instead of quietly publishing "some tree near that commit".
+    resolver = {"pr7_verify.py"}          # a VERIFIER resolving a candidate commit, not a producer stamping one
+    offenders = sorted(name for name in os.listdir(os.path.join(REPO, "scripts"))
+                       if name.endswith(".py") and not name.startswith("test_") and name not in resolver
+                       and "rev-parse" in open(os.path.join(REPO, "scripts", name), encoding="utf-8").read())
+    check("provenance: no producer reads the head with its own git call", not offenders, str(offenders))
 
     if subprocess.run(["git", "-C", REPO, "rev-parse", "--is-shallow-repository"],
                       capture_output=True, text=True).stdout.strip() == "true":

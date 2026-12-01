@@ -34,6 +34,7 @@ import sys
 REPO = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 sys.path.insert(0, REPO)
 sys.path.insert(0, os.path.join(REPO, "scripts"))
+from vote_surface import vote_surface                                          # noqa: E402
 
 MEAS = os.path.join(REPO, "docs", "checker-v0", "measurements", "pr8")
 ART = os.path.join(MEAS, "segment-order-before-after.json")
@@ -245,9 +246,10 @@ def main() -> int:
              if t.type not in (_tok.COMMENT, _tok.STRING)]
     ballots = sorted({w for w in words if _re.fullmatch(r"(majority|voters?|votes?|agree)", w.lower())})
     check("the shipped module carries no vote", not ballots, f"vote identifiers in code: {ballots}")
-    importers = subprocess.run(["git", "-C", REPO, "grep", "-l", "retired_segment_order",
-                                "--", "conformance", "arabic_pdf_check"],
-                               capture_output=True, text=True).stdout.split()
+    # The package side of the same question the shipped rule's guard asks, through the SAME predicate
+    # (`scripts/vote_surface.py`): a text grep cannot see a caller that reaches the rule by a NAME
+    # (`from pr8_measure import measure`), and two definitions of "who reaches the vote" is one too many.
+    importers = vote_surface(REPO, ("conformance", "arabic_pdf_check"))
     check("nothing in the checker imports the retired rule", not importers, str(importers))
 
     # ---- ط: numbers and labels only --------------------------------------------------------------------

@@ -381,6 +381,8 @@ def main() -> int:
                     help="also measure the vendor alternative (Snowball) on the same runs — needs "
                          "`snowballstemmer` installed; recorded under `snowball_fair`")
     a = ap.parse_args()
+    # The tree this run STARTED on (PR-12): read before the first file — see the note in `pr11_measure`.
+    head, dirty = pipeline_commit()
 
     if a.merge_owner_tmp:
         before_doc, after_doc = (json.load(open(path, encoding="utf-8")) for path in a.merge_owner_tmp)
@@ -579,7 +581,7 @@ def main() -> int:
         "generated_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         # ONE definition of "which tree produced this" (PR-12): the shell call here read a head and no state at
         # all, so a dirty tree was indistinguishable from a clean one in this artifact.
-        **dict(zip(("head", "dirty"), pipeline_commit())),
+        "head": head, "dirty": dirty,
         "file": "docs/checker-v0/measurements/pr7/lexical-before-after.json",
         "note": "counts only: no text, no file names. before = the rule origin/main ships (exact, then the "
                 "reversed key); after = lexical.is_known with the declared clitic rule. Both columns come from "

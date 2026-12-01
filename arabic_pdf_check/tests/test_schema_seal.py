@@ -10,21 +10,31 @@ WHY A TAG AND NOT A HASH FILE: a hash written into the repo is updated in the SA
 to catch — that is exactly how `/1` drifted, and a `SEALS.json` would have passed every one of those 18 commits.
 A tag is the only artefact that cannot be rewritten without moving the release itself.
 
-TWO HALVES, and the second is why this is not a dead check before the first release:
-  1. PRODUCTION — for every `checker-v*` tag, every schema the tag shipped must still be that same BYTES in the
-     working tree; a schema that the tag shipped and the tree no longer has is a violation too (retiring a
-     RELEASED contract is a version bump, not a deletion); a blob that cannot be read is a violation, never a
-     skip. No tag in the clone ⇒ a NAMED skip.
-  2. TAMPER — a throwaway repository with a tag; the same function must report BOTH in-place shapes (a changed
-     field, and a bumped `schema_version` const), and must report NOTHING on the untouched tagged file. The
-     untouched control is what catches a comparison that fails on formatting alone (git strips nothing, so a
-     `text=True` read that trims the trailing newline reported a clean schema as edited).
+HOW THE COMPARISON IS MADE — three answers, two of them wrong, each measured and replaced:
 
-WHY BYTES: the first version of this test compared `subprocess.run(text=True).stdout.strip()` to a text read of
-the working file. Every schema in this repo ends with `}\\n`, so the shipped blob lost its newline and the
-working file kept it: the production half would have called the FIRST release an in-place edit. A control on an
-untagged-clean fixture did not exist, and the tamper fixture passed anyway because `json.dump` writes no
-trailing newline. Measured, then fixed here (PR-12 review round).
+  1. `subprocess.run(text=True).stdout.strip()` vs a text read of the working file. Every schema ends with `}\\n`,
+     so the shipped side lost its newline and the working side kept it: the production half would have called the
+     FIRST release an in-place edit. Nothing caught it — the tamper fixture writes with `json.dump` (no trailing
+     newline) and there was no clean-tag control.
+  2. Raw bytes: `git show <tag>:<path>` vs `open(path,'rb').read()`. Correct until a checkout attribute applies —
+     with `* text eol=crlf` the worktree is CRLF and the blob is LF, so a pristine released schema is reported as
+     edited (measured on a fixture). Git already answers this question through its filters.
+  3. `git diff --quiet <tag> -- <path>` — the filter-aware primitive: exit 0 = unchanged, 1 = changed, >1 = could
+     not compare. This is what ships; the blob is read only to NAME the two versions in the message.
+
+FIVE HALVES, and the last four are why this is not a dead check before the first release:
+  1. PRODUCTION — for every `checker-v*` tag: every schema the tag shipped must be unchanged in the working tree;
+     a schema the tag shipped and the tree no longer has is a violation (retiring a RELEASED contract is a
+     version bump, not a deletion); a tag whose tree cannot be listed, and a path that cannot be compared, are
+     VIOLATIONS — never skips. No tag in the clone ⇒ an explicit SKIP, not a PASS: a green line for a rule that
+     read zero tags tells a CI reader nothing.
+  2. CONTROL — a tagged, untouched schema must produce nothing. This is the check that fails when the two sides
+     disagree about a byte git normalises (trailing newline, CRLF checkout).
+  3. TAMPER — both in-place shapes must be caught: a changed field, and a `schema_version.const` bumped in the
+     SAME path (not a new contract; a new contract is a new PATH, and a new path never reaches this comparison).
+  4. CONTROL 2 — an untagged edit is not this rule's business (it is a version bump's job).
+  5. CONTROL 3 — a tag that ships no schema is NAMED per tag and claims nothing; a tag that cannot be listed is a
+     violation (the seal is not asserted), which is the distinction `_git_bytes`'s None exists to carry.
 
 The checker has no release tag today, so the production half is expected to skip until the owner cuts one; the
 skip names itself and its count, never silence.
@@ -47,63 +57,68 @@ def check(name: str, ok: bool, detail: str = "") -> None:
 
 
 def _git(repo: str, *args: str) -> str:
-    """Text output for inspection; NEVER for byte comparison (see WHY BYTES)."""
+    """Text output for LISTING (tags, paths). Never for the comparison — see HOW THE COMPARISON IS MADE."""
     r = subprocess.run(["git", "-C", repo, *args], capture_output=True, text=True, timeout=60)
     return r.stdout if r.returncode == 0 else ""
 
 
 def _git_bytes(repo: str, *args: str) -> bytes | None:
-    """The exact bytes of a git object, or None when git could not produce them."""
+    """The exact bytes of a git object, or None when git could not produce them (a failure, not an empty value)."""
     r = subprocess.run(["git", "-C", repo, *args], capture_output=True, timeout=60)
     return r.stdout if r.returncode == 0 else None
 
 
-def _const(blob: bytes) -> str:
-    """The `schema_version.const` a blob declares, or `?` — for the message only, never for the decision."""
+def _const(blob: bytes | None) -> str:
+    """The `schema_version.const` a blob declares, or `?`. For the message only, never for the decision."""
+    if blob is None:
+        return "?"
     try:
-        return json.loads(blob)["properties"]["schema_version"]["const"]
-    except (KeyError, json.JSONDecodeError, TypeError):
+        return json.loads(blob.decode("utf-8"))["properties"]["schema_version"]["const"]
+    except (KeyError, ValueError, TypeError):       # ValueError covers JSONDecodeError and UnicodeDecodeError
         return "?"
 
 
+def _unchanged(repo: str, tag: str, path: str) -> int:
+    """`git diff --quiet <tag> -- <path>`: 0 = the working file is the released one, 1 = it is not, >1 = error."""
+    return subprocess.run(["git", "-C", repo, "diff", "--quiet", tag, "--", path], timeout=120).returncode
+
+
 def released_edits(repo: str) -> tuple[list[str], int]:
-    """(violations, tags read) — every schema a `checker-v*` tag shipped must still be that version's bytes."""
+    """(violations, tags read) — every schema a `checker-v*` tag shipped must still be that version's content."""
     tags = [t for t in _git(repo, "tag", "-l", "checker-v*").splitlines() if t]
     violations = []
     for tag in tags:
-        shipped = [p for p in _git(repo, "ls-tree", "-r", "--name-only", tag, "--", SCHEMA_DIR).splitlines()
-                   if p.endswith(".json")]
+        listed = _git_bytes(repo, "ls-tree", "-r", "--name-only", tag, "--", SCHEMA_DIR)
+        if listed is None:
+            violations.append(f"{tag}: the tag's tree could not be listed — the seal is not asserted")
+            continue
+        shipped = [p for p in listed.decode("utf-8", "replace").splitlines() if p.endswith(".json")]
+        if not shipped:
+            print(f"seal: {tag} ships no schema under {SCHEMA_DIR} — nothing to seal at that tag (named, not a pass)")
+            continue
         for path in shipped:
-            blob = _git_bytes(repo, "show", f"{tag}:{path}")
             live = os.path.join(repo, path)
-            if blob is None:
-                violations.append(f"{tag}: {path} could not be read from the tag — the seal is not asserted")
-                continue
             if not os.path.exists(live):
                 violations.append(f"{tag}: {path} was shipped and is gone from the tree")
                 continue
-            with open(live, "rb") as fh:
-                working = fh.read()
-            if working != blob:
-                # A bumped `const` in the SAME path is not a new contract, it is an in-place edit of a released
-                # file — the exact shape `/1` took when PR-11 changed `line` and left `const` alone. There is no
-                # skip here: a new contract is a new PATH, and a new path never reaches this comparison.
-                violations.append(f"{tag}: {path} ({_const(blob)} -> {_const(working)}) was edited in place "
+            try:
+                status = _unchanged(repo, tag, path)
+            except OSError as exc:
+                violations.append(f"{tag}: {path} could not be compared ({exc}) — the seal is not asserted")
+                continue
+            if status > 1:
+                violations.append(f"{tag}: {path} could not be compared (git diff exit {status}) — the seal is "
+                                  f"not asserted")
+                continue
+            if status == 1:
+                released = _git_bytes(repo, "show", f"{tag}:{path}")
+                try:
+                    working: bytes | None = open(live, "rb").read()
+                except OSError:
+                    working = None
+                violations.append(f"{tag}: {path} ({_const(released)} -> {_const(working)}) was edited in place "
                                   f"after release")
     return violations, len(tags)
-
-
-def _fixture() -> tuple[str, str, dict]:
-    """A repo with a RELEASED schema, untouched: the control the first version of this test was missing."""
-    repo = tempfile.mkdtemp(prefix="schema-seal-")
-    os.makedirs(os.path.join(repo, SCHEMA_DIR))
-    path = os.path.join(repo, SCHEMA_DIR, "report.v9.json")
-    body = {"properties": {"schema_version": {"const": "arabic-pdf-check/9"}}, "title": "v9"}
-    _write(path, body)
-    for args in (("init", "-q"), ("add", "-A"), ("-c", "user.email=t@t", "-c", "user.name=t", "commit", "-qm", "v9"),
-                 ("tag", "checker-v0.0.9")):
-        _git(repo, *args)
-    return repo, path, body
 
 
 def _write(path: str, body: dict) -> None:
@@ -111,19 +126,38 @@ def _write(path: str, body: dict) -> None:
         fh.write(json.dumps(body) + "\n")          # the shape every real schema has: a trailing newline
 
 
+def _commit_tag(repo: str, tag: str, message: str = "v9") -> None:
+    for args in (("init", "-q"), ("add", "-A"),
+                 ("-c", "user.email=t@t", "-c", "user.name=t", "commit", "-qm", message), ("tag", tag)):
+        _git(repo, *args)
+
+
+def _fixture(crlf: bool = False) -> tuple[str, str, dict]:
+    """A repo with a RELEASED schema, untouched: the control the first version of this test was missing."""
+    repo = tempfile.mkdtemp(prefix="schema-seal-")
+    os.makedirs(os.path.join(repo, SCHEMA_DIR))
+    if crlf:
+        with open(os.path.join(repo, ".gitattributes"), "w", encoding="utf-8") as fh:
+            fh.write("* text eol=crlf\n")
+    path = os.path.join(repo, SCHEMA_DIR, "report.v9.json")
+    body = {"properties": {"schema_version": {"const": "arabic-pdf-check/9"}}, "title": "v9"}
+    _write(path, body)
+    _commit_tag(repo, "checker-v0.0.9")
+    return repo, path, body
+
+
 def main() -> int:
     violations, tags = released_edits(REPO)
-    check("no released schema was edited in place", not violations, "; ".join(violations))
     if tags:
+        check("no released schema was edited in place", not violations, "; ".join(violations))
         print(f"seal: {tags} release tag(s) read")
     else:
-        print("seal: 0 release tag(s) in this clone — nothing is sealed yet (the rule arms at the first "
-              "`checker-v*` tag); the tamper and control halves below are what prove the comparison bites")
+        print("SKIP seal production half: 0 `checker-v*` tag(s) in this clone — nothing is sealed yet. The control "
+              "and tamper halves below are what prove the comparison bites; this half runs at the first release.")
 
+    # CONTROL: a tagged, untouched schema must produce nothing.
     repo, path, body = _fixture()
     try:
-        # CONTROL: the tagged file was not edited, so nothing may be reported. This is the check that fails on
-        # a comparison whose two sides disagree about a byte git does not strip (the trailing newline).
         clean, fixture_tags = released_edits(repo)
         check("control: an untouched released schema is not a violation", not clean and fixture_tags == 1,
               f"tags={fixture_tags} violations={clean}")
@@ -139,11 +173,51 @@ def main() -> int:
         _write(path, body)
         bumped, _ = released_edits(repo)
         check("tamper: a version bumped in the same file is caught", bool(bumped), str(bumped))
+    finally:
+        subprocess.run(["rm", "-rf", repo], timeout=60)
 
-        # CONTROL 2: an UNTAGGED edit is not this rule's business (it is a version bump's job).
+    # CONTROL 2: an UNTAGGED edit is not this rule's business (it is a version bump's job).
+    repo, path, body = _fixture()
+    try:
         _git(repo, "tag", "-d", "checker-v0.0.9")
+        body["title"] = "edited with no tag"
+        _write(path, body)
         untagged, _ = released_edits(repo)
         check("control: without the tag the same file is not a seal violation", not untagged, str(untagged))
+    finally:
+        subprocess.run(["rm", "-rf", repo], timeout=60)
+
+    # CONTROL 3: a checkout that normalises line endings must not read as an edit (git compares through filters).
+    repo, path, body = _fixture(crlf=True)
+    try:
+        crlf, _ = released_edits(repo)
+        check("control: a CRLF checkout of an untouched schema is not a violation", not crlf, str(crlf))
+    finally:
+        subprocess.run(["rm", "-rf", repo], timeout=60)
+
+    # TAMPER 3: a tag whose tree cannot be listed is a VIOLATION, not a skip (a blob is not a tree).
+    repo, path, body = _fixture()
+    try:
+        _git(repo, "tag", "-d", "checker-v0.0.9")
+        blob = subprocess.run(["git", "-C", repo, "hash-object", "-w", path], capture_output=True,
+                              text=True).stdout.strip()
+        _git(repo, "tag", "checker-v0.0.2", blob)
+        unlisted, listed_tags = released_edits(repo)
+        check("tamper: a tag that cannot be listed is a violation, not a skip",
+              bool(unlisted) and listed_tags == 1 and any("could not be listed" in v for v in unlisted),
+              f"tags={listed_tags} violations={unlisted}")
+    finally:
+        subprocess.run(["rm", "-rf", repo], timeout=60)
+
+    # CONTROL 4: a release tag that ships no schema is NAMED per tag, and nothing is claimed about it.
+    repo, path, body = _fixture()
+    try:
+        _git(repo, "tag", "-d", "checker-v0.0.9")
+        _git(repo, "rm", "-q", path)
+        _git(repo, "-c", "user.email=t@t", "-c", "user.name=t", "commit", "-qm", "no schema")
+        _git(repo, "tag", "checker-v0.0.3")
+        empty, _ = released_edits(repo)
+        check("control: a tag with no schema is not a violation", not empty, str(empty))
     finally:
         subprocess.run(["rm", "-rf", repo], timeout=60)
 
