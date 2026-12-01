@@ -1,6 +1,6 @@
 {
  "command": "python3 scripts/pr13_measure.py",
- "dirty": true,
+ "dirty": false,
  "files": [
   {
    "excluded_readers": {
@@ -8964,6 +8964,24 @@
      "pairs": 1,
      "ratio": 1.0,
      "words_judged": 2
+    },
+    "poppler": {
+     "counts": {
+      "ambiguous": 0,
+      "anagram": 0,
+      "letter-reversed": 0,
+      "other": 0,
+      "palindrome": 0,
+      "same": 0,
+      "unmatched": 0
+     },
+     "letter_reversed": 0,
+     "lexicon_ratio": 1.0,
+     "lexicon_reversed": 0,
+     "lexicon_runs": 4,
+     "pairs": 0,
+     "ratio": null,
+     "words_judged": 0
     }
    },
    "reversed_attributes": [],
@@ -34176,6 +34194,24 @@
      "ratio": 0.0,
      "words_judged": 17
     },
+    "pdfkit": {
+     "counts": {
+      "ambiguous": 0,
+      "anagram": 0,
+      "letter-reversed": 0,
+      "other": 0,
+      "palindrome": 0,
+      "same": 0,
+      "unmatched": 0
+     },
+     "letter_reversed": 0,
+     "lexicon_ratio": 0.0,
+     "lexicon_reversed": 0,
+     "lexicon_runs": 0,
+     "pairs": 0,
+     "ratio": null,
+     "words_judged": 0
+    },
     "pdfminer": {
      "counts": {
       "ambiguous": 0,
@@ -35454,7 +35490,7 @@
    "sha256": "778507ba8d8812bbaa987228b5016ce49323708776c452547c323ebc5f2ad1a4"
   }
  ],
- "head": "57abc229fe197c07979ebc9b4a0c86e5f722fb6e",
+ "head": "7ebfc963c8a20467b1ac2306c2aa3c003692bcc0",
  "match_min": 1,
  "missing_readers": [],
  "note": "counts and attributes only: no word text, no file names, no device paths. pdfminer is measured and EXCLUDED from every verdict — it reverses every Arabic word by construction and its boxes are the geometric reference, not a reading.",
