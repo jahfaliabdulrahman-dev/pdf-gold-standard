@@ -179,7 +179,19 @@ check("vacuity: ratio is null", partial_reversal.ratio(0, 0) is None, str(partia
 check("vacuity: a judged zero is a zero", partial_reversal.ratio(0, 4) == 0.0,
       str(partial_reversal.ratio(0, 4)))
 
-# ---- 10. the reference is mandatory ----------------------------------------------------------------
+# ---- 10. the guards the review added, each one a control on the fix -------------------------------
+check("align refuses a length mismatch", partial_reversal.align((NA,), (NA, NB, NC))[:2] == ((), "none"),
+      str(partial_reversal.align((NA,), (NA, NB, NC))))
+got, stats = run_on(f"{A} {A}", A, A)
+check("a mirror run is counted, not dropped", stats["mirror_runs"] == 1 and got["words_judged"] == 0,
+      f"stats={ {k: v for k, v in stats.items() if 'mirror' in k} } got={got['words_judged']}")
+# A reader with no run at all still gets a row, with a null ratio — absence is not a zero.
+# A reading with no Arabic run at all (Latin only) is the reader that produced nothing to pair.
+out, stats = partial_reversal.evaluate({"r": "nothing here"}, VOCAB, reference(line(A, B, C)))
+check("a reader without runs still has a row", "r" in out and out["r"]["ratio"] is None, str(out))
+check("a reader without runs is counted", stats["readers_without_runs"] == 1, str(stats))
+
+# ---- 11. the reference is mandatory ----------------------------------------------------------------
 out, stats = partial_reversal.evaluate({"r": f"{A} {B} {C}"}, VOCAB, None)
 check("no geometry: nothing judged", out == {} and stats["reference"] == "absent", str(stats))
 

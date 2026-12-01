@@ -240,6 +240,8 @@ def declared_population(a, _sha: str) -> list[tuple[str, str, str]]:
         path = os.path.join(a.cases_dir, f"{case['id']}.pdf")
         if os.path.exists(path):
             out.append(("clean", f"case:{case['id']}", path))
+    if not a.skip_owner and not os.path.isdir(a.owner_dir or ""):
+        print("   absent: the owner corpus — OWNER_CORPUS_DIR is not set on this host (named, not guessed)")
     if not a.skip_owner and a.owner_dir and os.path.isdir(a.owner_dir):
         with open(os.path.join(REPO, "docs", "checker-v0", "measurements", "calibration.json"),
                   encoding="utf-8") as fh:
@@ -259,8 +261,9 @@ def declared_population(a, _sha: str) -> list[tuple[str, str, str]]:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--owner-dir", default=os.path.expanduser(
-        os.environ.get("OWNER_CORPUS_DIR", "~/Projects/.owner-corpus-55")))
+    # No device path is baked in as a default: the private corpus is named by the environment, and an empty
+    # value means «not on this host» — the group is then absent and SAID to be absent, never guessed.
+    ap.add_argument("--owner-dir", default=os.path.expanduser(os.environ.get("OWNER_CORPUS_DIR", "")))
     ap.add_argument("--cases-dir", default=os.environ.get("CASES_DIR", "/tmp/cases-a"))
     ap.add_argument("--owner-tmp", default=os.path.join(REPO, "owner-tmp"))
     ap.add_argument("--skip-owner", action="store_true")

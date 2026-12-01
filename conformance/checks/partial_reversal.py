@@ -10,9 +10,13 @@ from the other, and the report tells the customer nothing.
 
 THE RULE, declared before the population was measured (2026-12-01)
 
-  · ONE PAIRING, NOT A BAG. A reader's run is paired with a reference SEGMENT of the same page and only a
-    paired line is classified, so «the same line» is true by construction on BOTH sides — the reader's line
-    and the page's band — instead of an alignment nobody built.
+  · ONE PAIRING, NOT A BAG. A reader's run is paired with a reference SEGMENT **of the same page** and only a
+    paired line is classified. The scope is the PAGE, not the line, and that is a declared limit rather than a
+    hidden one: `runs()` carries no vertical position, so a reader line can pair with a DIFFERENT reference
+    line that happens to have the same word count and the best score. Two guards narrow it — the score must be
+    ≥ `MATCH_MIN` and the best score must be unique — and the residual risk is a short line whose words are a
+    permutation of another short line's on the same page. A spatial alignment needs a y for the reader's
+    line, which no reader in the matrix returns; the manual page check is the guard until one does.
     **The pairing is POSITIONAL AND SCORED, and it is not `segment_order`'s multiset rule.** That rule matches
     runs by the multiset of their WORDS, and a letter-reversed word IS a different word: an exact-match
     resolution can therefore never pair the line that carries the defect it is asked to measure. Measured on
@@ -141,6 +145,10 @@ def align(run: tuple[str, ...], segment: tuple[str, ...]) -> tuple[tuple[str, ..
     letters are still judged here), `none` when nothing corresponds at all. `offset` is always 0: this pairing
     is positional over two lines of equal length, and a length mismatch never reaches it.
     """
+    if len(run) != len(segment):
+        # `zip` truncates, so a one-word run against a three-word segment scored 1 and was declared `same`.
+        # A positional pairing needs the same number of positions; anything else is not a pair.
+        return (), "none", 0
     forward, backward = _score(run, segment), _score(tuple(reversed(run)), segment)
     if forward == 0 and backward == 0:
         return (), "none", 0
@@ -242,7 +250,11 @@ def evaluate(texts: dict[str, str], vocab: frozenset[str], reference: list[dict]
     Only `letter-reversed` words are returned per reader, and each carries its SEGMENT (page, band, run, line)
     so a consumer can point at the page — never a word position the artifact would have to store.
     """
-    stats = {"reference": "absent", "pairs_judged": 0, "pairs_unmatched": 0, "words_judged": 0}
+    stats = {"reference": "absent", "pairs_judged": 0, "pairs_unmatched": 0, "words_judged": 0,
+             # A run that reads the same backwards is refused BEFORE pairing, so it has no word rows to
+             # carry the count. Without this key the line vanished from every number — the docstring promised
+             # «each counted, never silently dropped» and no field said how many were.
+             "mirror_runs": 0, "readers_without_runs": 0}
     stats.update({name: 0 for name in CLASSES})
     stats.update({name: 0 for name in EXCLUSIONS})
     stats[ANAGRAM] = 0
@@ -262,6 +274,11 @@ def evaluate(texts: dict[str, str], vocab: frozenset[str], reference: list[dict]
         else:
             per_run = [(row, None) for row in segment_order.runs(text, vocab, repair=False)]
         if not per_run:
+            # A reader that produced no run is NOT a clean reader: it must still have a row, or its absence
+            # reads as a zero it never earned. `words_judged: 0` with `ratio: null` is the honest shape.
+            stats["readers_without_runs"] += 1
+            out[name] = {"alignment": "geometry", "pairs": 0, "words_judged": 0, "letter_reversed": 0,
+                         "ratio": None, "counts": tally([]), "reversed_words": []}
             continue
         used: set[tuple[int, int]] = set()
         pairs: list[dict] = []                  # THIS reader's words, nobody else's
@@ -269,7 +286,8 @@ def evaluate(texts: dict[str, str], vocab: frozenset[str], reference: list[dict]
         reader_pairs = 0
         for row, page_no in per_run:
             if row["words"] == row["words"][::-1]:
-                continue                                  # a palindrome run: its reverse is itself
+                stats["mirror_runs"] += 1                 # a mirror run: refused before pairing, and counted
+                continue
             hit = _resolve_segment(segment_order._candidates(pages_ref, page_no), row["words"])
             if hit is None:
                 stats["pairs_unmatched"] += 1
