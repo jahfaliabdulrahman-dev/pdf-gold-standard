@@ -1,8 +1,9 @@
 {
  "command": "python3 scripts/pr13_measure.py",
- "dirty": false,
+ "dirty": true,
  "files": [
   {
+   "attr_cap": 25,
    "excluded_readers": {
     "pdfminer": {
      "letter_reversed": 93,
@@ -154,6 +155,7 @@
    "sha256": "d2f30f0b0b310c5a68bb1659f4c5b83ced2d3ab70d26992cd7ca9ed24c2fa918"
   },
   {
+   "attr_cap": 25,
    "excluded_readers": {
     "pdfminer": {
      "letter_reversed": 91,
@@ -305,6 +307,7 @@
    "sha256": "763f381669553d1b2648587e5a44848caec545ea0e6232c924730aef619e1fe2"
   },
   {
+   "attr_cap": 25,
    "excluded_readers": {
     "pdfminer": {
      "letter_reversed": 91,
@@ -456,6 +459,7 @@
    "sha256": "c4ea556b4aba97e56d7dafa31c5e73910636114d38b62b68a4939fc8954317cd"
   },
   {
+   "attr_cap": 25,
    "excluded_readers": {
     "pdfminer": {
      "letter_reversed": 84,
@@ -607,6 +611,7 @@
    "sha256": "9c6422699b841738c4f6e5b22b3183020a13f62ae660662c6dbf85df0e5711ad"
   },
   {
+   "attr_cap": 25,
    "excluded_readers": {
     "pdfminer": {
      "letter_reversed": 86,
@@ -758,6 +763,7 @@
    "sha256": "9065cb2d2b32d6ffb0034ccc3c497c9fbf4a12e18d07790d113ede63a2bbf830"
   },
   {
+   "attr_cap": 25,
    "excluded_readers": {
     "pdfminer": {
      "letter_reversed": 94,
@@ -910,6 +916,7 @@
    "sha256": "857ffd3ad08f3f97e7c7715772c5f77feaad4fe0cc2ab20b94bc11a927c78295"
   },
   {
+   "attr_cap": 25,
    "excluded_readers": {
     "pdfminer": {
      "letter_reversed": 68,
@@ -1061,6 +1068,7 @@
    "sha256": "d0e3b9298455e37e99e8d1321607b33cef384a6bda37d7bd3df34c8593d4f493"
   },
   {
+   "attr_cap": 25,
    "excluded_readers": {
     "pdfminer": {
      "letter_reversed": 93,
@@ -1212,6 +1220,7 @@
    "sha256": "1ef4ce4c1f35de0d63b8debc19959441660eaf43983e720925259b20c5fb67ac"
   },
   {
+   "attr_cap": 25,
    "excluded_readers": {
     "pdfminer": {
      "letter_reversed": 83,
@@ -1385,6 +1394,7 @@
      "letters": 6,
      "line": 1001,
      "neighbours": [
+      "latin",
       "arabic"
      ],
      "page": 1,
@@ -1401,7 +1411,8 @@
      "letters": 5,
      "line": 2001,
      "neighbours": [
-      "arabic"
+      "arabic",
+      "none"
      ],
      "page": 1,
      "place": "first",
@@ -1417,6 +1428,7 @@
      "letters": 8,
      "line": 2001,
      "neighbours": [
+      "none",
       "arabic"
      ],
      "page": 1,
@@ -1433,7 +1445,8 @@
      "letters": 5,
      "line": 4001,
      "neighbours": [
-      "arabic"
+      "arabic",
+      "none"
      ],
      "page": 1,
      "place": "first",
@@ -1449,7 +1462,8 @@
      "letters": 5,
      "line": 6001,
      "neighbours": [
-      "arabic"
+      "arabic",
+      "none"
      ],
      "page": 1,
      "place": "first",
@@ -1465,6 +1479,7 @@
      "letters": 7,
      "line": 6001,
      "neighbours": [
+      "none",
       "arabic"
      ],
      "page": 1,
@@ -1481,7 +1496,8 @@
      "letters": 4,
      "line": 8001,
      "neighbours": [
-      "arabic"
+      "arabic",
+      "none"
      ],
      "page": 1,
      "place": "first",
@@ -1497,7 +1513,8 @@
      "letters": 3,
      "line": 9001,
      "neighbours": [
-      "arabic"
+      "arabic",
+      "none"
      ],
      "page": 1,
      "place": "first",
@@ -1513,7 +1530,8 @@
      "letters": 4,
      "line": 10001,
      "neighbours": [
-      "arabic"
+      "arabic",
+      "none"
      ],
      "page": 1,
      "place": "first",
@@ -1614,7 +1632,8 @@
      "letters": 5,
      "line": 14001,
      "neighbours": [
-      "arabic"
+      "arabic",
+      "none"
      ],
      "page": 1,
      "place": "first",
@@ -1630,7 +1649,8 @@
      "letters": 3,
      "line": 13002,
      "neighbours": [
-      "arabic"
+      "arabic",
+      "none"
      ],
      "page": 1,
      "place": "first",
@@ -1663,7 +1683,8 @@
      "letters": 5,
      "line": 17001,
      "neighbours": [
-      "arabic"
+      "arabic",
+      "none"
      ],
      "page": 1,
      "place": "first",
@@ -1679,7 +1700,8 @@
      "letters": 3,
      "line": 18002,
      "neighbours": [
-      "arabic"
+      "arabic",
+      "none"
      ],
      "page": 1,
      "place": "first",
@@ -1695,6 +1717,7 @@
      "letters": 7,
      "line": 18002,
      "neighbours": [
+      "none",
       "arabic"
      ],
      "page": 1,
@@ -1711,7 +1734,8 @@
      "letters": 5,
      "line": 24001,
      "neighbours": [
-      "arabic"
+      "arabic",
+      "none"
      ],
      "page": 1,
      "place": "first",
@@ -1744,6 +1768,7 @@
      "letters": 6,
      "line": 24001,
      "neighbours": [
+      "none",
       "arabic"
      ],
      "page": 1,
@@ -1760,7 +1785,8 @@
      "letters": 3,
      "line": 25001,
      "neighbours": [
-      "arabic"
+      "arabic",
+      "none"
      ],
      "page": 1,
      "place": "first",
@@ -1772,6 +1798,7 @@
    "sha256": "700c7aca568dc013562cc66afe8c801e9ba261a11b4f9529fe446584cfc539ce"
   },
   {
+   "attr_cap": 25,
    "excluded_readers": {
     "pdfminer": {
      "letter_reversed": 79,
@@ -1923,6 +1950,7 @@
    "sha256": "10c6bf8b67c246c4ed8f608738bda73557af8f97c3ba5b89d268c9e5e76b2bba"
   },
   {
+   "attr_cap": 25,
    "excluded_readers": {
     "pdfminer": {
      "letter_reversed": 77,
@@ -2096,6 +2124,7 @@
      "letters": 5,
      "line": 1001,
      "neighbours": [
+      "latin",
       "arabic"
      ],
      "page": 1,
@@ -2112,7 +2141,8 @@
      "letters": 5,
      "line": 2001,
      "neighbours": [
-      "arabic"
+      "arabic",
+      "none"
      ],
      "page": 1,
      "place": "first",
@@ -2128,6 +2158,7 @@
      "letters": 8,
      "line": 2001,
      "neighbours": [
+      "none",
       "arabic"
      ],
      "page": 1,
@@ -2144,7 +2175,8 @@
      "letters": 5,
      "line": 4001,
      "neighbours": [
-      "arabic"
+      "arabic",
+      "none"
      ],
      "page": 1,
      "place": "first",
@@ -2160,7 +2192,8 @@
      "letters": 4,
      "line": 6001,
      "neighbours": [
-      "arabic"
+      "arabic",
+      "none"
      ],
      "page": 1,
      "place": "first",
@@ -2176,7 +2209,8 @@
      "letters": 3,
      "line": 7001,
      "neighbours": [
-      "arabic"
+      "arabic",
+      "none"
      ],
      "page": 1,
      "place": "first",
@@ -2192,7 +2226,8 @@
      "letters": 4,
      "line": 8001,
      "neighbours": [
-      "arabic"
+      "arabic",
+      "none"
      ],
      "page": 1,
      "place": "first",
@@ -2276,7 +2311,8 @@
      "letters": 3,
      "line": 9001,
      "neighbours": [
-      "arabic"
+      "arabic",
+      "none"
      ],
      "page": 1,
      "place": "first",
@@ -2343,6 +2379,7 @@
      "letters": 7,
      "line": 9001,
      "neighbours": [
+      "none",
       "arabic"
      ],
      "page": 1,
@@ -2376,7 +2413,8 @@
      "letters": 5,
      "line": 12001,
      "neighbours": [
-      "arabic"
+      "arabic",
+      "none"
      ],
      "page": 1,
      "place": "first",
@@ -2392,7 +2430,8 @@
      "letters": 3,
      "line": 11002,
      "neighbours": [
-      "arabic"
+      "arabic",
+      "none"
      ],
      "page": 1,
      "place": "first",
@@ -2425,7 +2464,8 @@
      "letters": 3,
      "line": 14001,
      "neighbours": [
-      "arabic"
+      "arabic",
+      "none"
      ],
      "page": 1,
      "place": "first",
@@ -2441,7 +2481,8 @@
      "letters": 5,
      "line": 15001,
      "neighbours": [
-      "arabic"
+      "arabic",
+      "none"
      ],
      "page": 1,
      "place": "first",
@@ -2457,7 +2498,8 @@
      "letters": 3,
      "line": 16001,
      "neighbours": [
-      "arabic"
+      "arabic",
+      "none"
      ],
      "page": 1,
      "place": "first",
@@ -2473,6 +2515,7 @@
      "letters": 6,
      "line": 16001,
      "neighbours": [
+      "none",
       "arabic"
      ],
      "page": 1,
@@ -2485,6 +2528,7 @@
    "sha256": "e608fff54d6b88eee2f4ec68c79291e433b5971de4846806be3bb581b4aa5021"
   },
   {
+   "attr_cap": 25,
    "excluded_readers": {
     "pdfminer": {
      "letter_reversed": 90,
@@ -2641,7 +2685,8 @@
      "letters": 5,
      "line": 2001,
      "neighbours": [
-      "arabic"
+      "arabic",
+      "none"
      ],
      "page": 1,
      "place": "first",
@@ -2657,6 +2702,7 @@
      "letters": 8,
      "line": 2001,
      "neighbours": [
+      "none",
       "arabic"
      ],
      "page": 1,
@@ -2673,7 +2719,8 @@
      "letters": 5,
      "line": 6001,
      "neighbours": [
-      "arabic"
+      "arabic",
+      "none"
      ],
      "page": 1,
      "place": "first",
@@ -2689,7 +2736,8 @@
      "letters": 5,
      "line": 8001,
      "neighbours": [
-      "arabic"
+      "arabic",
+      "none"
      ],
      "page": 1,
      "place": "first",
@@ -2705,6 +2753,7 @@
      "letters": 7,
      "line": 8001,
      "neighbours": [
+      "none",
       "arabic"
      ],
      "page": 1,
@@ -2721,7 +2770,8 @@
      "letters": 4,
      "line": 10001,
      "neighbours": [
-      "arabic"
+      "arabic",
+      "none"
      ],
      "page": 1,
      "place": "first",
@@ -2737,7 +2787,8 @@
      "letters": 3,
      "line": 11001,
      "neighbours": [
-      "arabic"
+      "arabic",
+      "none"
      ],
      "page": 1,
      "place": "first",
@@ -2753,7 +2804,8 @@
      "letters": 4,
      "line": 12001,
      "neighbours": [
-      "arabic"
+      "arabic",
+      "none"
      ],
      "page": 1,
      "place": "first",
@@ -2854,7 +2906,8 @@
      "letters": 5,
      "line": 16001,
      "neighbours": [
-      "arabic"
+      "arabic",
+      "none"
      ],
      "page": 1,
      "place": "first",
@@ -2870,7 +2923,8 @@
      "letters": 3,
      "line": 15002,
      "neighbours": [
-      "arabic"
+      "arabic",
+      "none"
      ],
      "page": 1,
      "place": "first",
@@ -2903,7 +2957,8 @@
      "letters": 5,
      "line": 19001,
      "neighbours": [
-      "arabic"
+      "arabic",
+      "none"
      ],
      "page": 1,
      "place": "first",
@@ -2919,7 +2974,8 @@
      "letters": 3,
      "line": 20002,
      "neighbours": [
-      "arabic"
+      "arabic",
+      "none"
      ],
      "page": 1,
      "place": "first",
@@ -2935,6 +2991,7 @@
      "letters": 7,
      "line": 20002,
      "neighbours": [
+      "none",
       "arabic"
      ],
      "page": 1,
@@ -2951,7 +3008,8 @@
      "letters": 5,
      "line": 26001,
      "neighbours": [
-      "arabic"
+      "arabic",
+      "none"
      ],
      "page": 1,
      "place": "first",
@@ -2984,6 +3042,7 @@
      "letters": 6,
      "line": 26001,
      "neighbours": [
+      "none",
       "arabic"
      ],
      "page": 1,
@@ -3000,7 +3059,8 @@
      "letters": 3,
      "line": 27001,
      "neighbours": [
-      "arabic"
+      "arabic",
+      "none"
      ],
      "page": 1,
      "place": "first",
@@ -3016,6 +3076,7 @@
      "letters": 6,
      "line": 27001,
      "neighbours": [
+      "none",
       "arabic"
      ],
      "page": 1,
@@ -3032,7 +3093,8 @@
      "letters": 4,
      "line": 28001,
      "neighbours": [
-      "arabic"
+      "arabic",
+      "none"
      ],
      "page": 1,
      "place": "first",
@@ -3044,6 +3106,7 @@
    "sha256": "f43ab98e6a1ba09924ef62ee1bb3dc8f8ca44d310b29d999941e70bd337fa011"
   },
   {
+   "attr_cap": 25,
    "excluded_readers": {
     "pdfminer": {
      "letter_reversed": 90,
@@ -3200,7 +3263,8 @@
      "letters": 5,
      "line": 2001,
      "neighbours": [
-      "arabic"
+      "arabic",
+      "none"
      ],
      "page": 1,
      "place": "first",
@@ -3216,6 +3280,7 @@
      "letters": 8,
      "line": 2001,
      "neighbours": [
+      "none",
       "arabic"
      ],
      "page": 1,
@@ -3232,7 +3297,8 @@
      "letters": 5,
      "line": 6001,
      "neighbours": [
-      "arabic"
+      "arabic",
+      "none"
      ],
      "page": 1,
      "place": "first",
@@ -3248,7 +3314,8 @@
      "letters": 5,
      "line": 8001,
      "neighbours": [
-      "arabic"
+      "arabic",
+      "none"
      ],
      "page": 1,
      "place": "first",
@@ -3264,6 +3331,7 @@
      "letters": 7,
      "line": 8001,
      "neighbours": [
+      "none",
       "arabic"
      ],
      "page": 1,
@@ -3280,7 +3348,8 @@
      "letters": 4,
      "line": 10001,
      "neighbours": [
-      "arabic"
+      "arabic",
+      "none"
      ],
      "page": 1,
      "place": "first",
@@ -3296,7 +3365,8 @@
      "letters": 3,
      "line": 11001,
      "neighbours": [
-      "arabic"
+      "arabic",
+      "none"
      ],
      "page": 1,
      "place": "first",
@@ -3312,7 +3382,8 @@
      "letters": 4,
      "line": 12001,
      "neighbours": [
-      "arabic"
+      "arabic",
+      "none"
      ],
      "page": 1,
      "place": "first",
@@ -3413,7 +3484,8 @@
      "letters": 5,
      "line": 16001,
      "neighbours": [
-      "arabic"
+      "arabic",
+      "none"
      ],
      "page": 1,
      "place": "first",
@@ -3429,7 +3501,8 @@
      "letters": 3,
      "line": 15002,
      "neighbours": [
-      "arabic"
+      "arabic",
+      "none"
      ],
      "page": 1,
      "place": "first",
@@ -3462,7 +3535,8 @@
      "letters": 5,
      "line": 19001,
      "neighbours": [
-      "arabic"
+      "arabic",
+      "none"
      ],
      "page": 1,
      "place": "first",
@@ -3478,7 +3552,8 @@
      "letters": 3,
      "line": 20002,
      "neighbours": [
-      "arabic"
+      "arabic",
+      "none"
      ],
      "page": 1,
      "place": "first",
@@ -3494,6 +3569,7 @@
      "letters": 7,
      "line": 20002,
      "neighbours": [
+      "none",
       "arabic"
      ],
      "page": 1,
@@ -3510,7 +3586,8 @@
      "letters": 5,
      "line": 26001,
      "neighbours": [
-      "arabic"
+      "arabic",
+      "none"
      ],
      "page": 1,
      "place": "first",
@@ -3543,6 +3620,7 @@
      "letters": 6,
      "line": 26001,
      "neighbours": [
+      "none",
       "arabic"
      ],
      "page": 1,
@@ -3559,7 +3637,8 @@
      "letters": 3,
      "line": 27001,
      "neighbours": [
-      "arabic"
+      "arabic",
+      "none"
      ],
      "page": 1,
      "place": "first",
@@ -3575,6 +3654,7 @@
      "letters": 6,
      "line": 27001,
      "neighbours": [
+      "none",
       "arabic"
      ],
      "page": 1,
@@ -3591,7 +3671,8 @@
      "letters": 4,
      "line": 28001,
      "neighbours": [
-      "arabic"
+      "arabic",
+      "none"
      ],
      "page": 1,
      "place": "first",
@@ -3603,6 +3684,7 @@
    "sha256": "7d0c71c828c5b6f5ea533501813695548e84da2de2e6568fed238d6757da32c6"
   },
   {
+   "attr_cap": 25,
    "excluded_readers": {
     "pdfminer": {
      "letter_reversed": 88,
@@ -3759,6 +3841,7 @@
      "letters": 6,
      "line": 1001,
      "neighbours": [
+      "latin",
       "arabic"
      ],
      "page": 1,
@@ -3775,7 +3858,8 @@
      "letters": 5,
      "line": 2001,
      "neighbours": [
-      "arabic"
+      "arabic",
+      "none"
      ],
      "page": 1,
      "place": "first",
@@ -3791,6 +3875,7 @@
      "letters": 8,
      "line": 2001,
      "neighbours": [
+      "none",
       "arabic"
      ],
      "page": 1,
@@ -3807,7 +3892,8 @@
      "letters": 5,
      "line": 4001,
      "neighbours": [
-      "arabic"
+      "arabic",
+      "none"
      ],
      "page": 1,
      "place": "first",
@@ -3823,7 +3909,8 @@
      "letters": 5,
      "line": 6001,
      "neighbours": [
-      "arabic"
+      "arabic",
+      "none"
      ],
      "page": 1,
      "place": "first",
@@ -3839,6 +3926,7 @@
      "letters": 7,
      "line": 6001,
      "neighbours": [
+      "none",
       "arabic"
      ],
      "page": 1,
@@ -3855,7 +3943,8 @@
      "letters": 4,
      "line": 8001,
      "neighbours": [
-      "arabic"
+      "arabic",
+      "none"
      ],
      "page": 1,
      "place": "first",
@@ -3871,7 +3960,8 @@
      "letters": 3,
      "line": 9001,
      "neighbours": [
-      "arabic"
+      "arabic",
+      "none"
      ],
      "page": 1,
      "place": "first",
@@ -3887,7 +3977,8 @@
      "letters": 4,
      "line": 10001,
      "neighbours": [
-      "arabic"
+      "arabic",
+      "none"
      ],
      "page": 1,
      "place": "first",
@@ -3988,7 +4079,8 @@
      "letters": 5,
      "line": 14001,
      "neighbours": [
-      "arabic"
+      "arabic",
+      "none"
      ],
      "page": 1,
      "place": "first",
@@ -4004,7 +4096,8 @@
      "letters": 3,
      "line": 13002,
      "neighbours": [
-      "arabic"
+      "arabic",
+      "none"
      ],
      "page": 1,
      "place": "first",
@@ -4037,7 +4130,8 @@
      "letters": 5,
      "line": 17001,
      "neighbours": [
-      "arabic"
+      "arabic",
+      "none"
      ],
      "page": 1,
      "place": "first",
@@ -4053,7 +4147,8 @@
      "letters": 3,
      "line": 18002,
      "neighbours": [
-      "arabic"
+      "arabic",
+      "none"
      ],
      "page": 1,
      "place": "first",
@@ -4069,6 +4164,7 @@
      "letters": 7,
      "line": 18002,
      "neighbours": [
+      "none",
       "arabic"
      ],
      "page": 1,
@@ -4085,7 +4181,8 @@
      "letters": 5,
      "line": 24001,
      "neighbours": [
-      "arabic"
+      "arabic",
+      "none"
      ],
      "page": 1,
      "place": "first",
@@ -4118,6 +4215,7 @@
      "letters": 6,
      "line": 24001,
      "neighbours": [
+      "none",
       "arabic"
      ],
      "page": 1,
@@ -4134,7 +4232,8 @@
      "letters": 3,
      "line": 25001,
      "neighbours": [
-      "arabic"
+      "arabic",
+      "none"
      ],
      "page": 1,
      "place": "first",
@@ -4150,6 +4249,7 @@
      "letters": 6,
      "line": 25001,
      "neighbours": [
+      "none",
       "arabic"
      ],
      "page": 1,
@@ -4162,6 +4262,7 @@
    "sha256": "21efd17554d67051cb79940c8e7049859b1b6ca42cd3f1ec0b6f9d4edf16a304"
   },
   {
+   "attr_cap": 25,
    "excluded_readers": {
     "pdfminer": {
      "letter_reversed": 80,
@@ -4313,6 +4414,7 @@
    "sha256": "d17f1ff19629fa159a1e101fb6b3de71dae6a5a193feb1119a9e6ded3ad38689"
   },
   {
+   "attr_cap": 25,
    "excluded_readers": {
     "pdfminer": {
      "letter_reversed": 72,
@@ -4464,6 +4566,7 @@
    "sha256": "8b0ac8ab496bc9f92553355fc3e64b5b76d5ff2eb39bde4da799c159e16e65d9"
   },
   {
+   "attr_cap": 25,
    "excluded_readers": {
     "pdfminer": {
      "letter_reversed": 469,
@@ -4620,6 +4723,7 @@
    "sha256": "10af891fe838c9726100df5dcb6cfde91b92ae07da89adb920b67b13543a5bcc"
   },
   {
+   "attr_cap": 25,
    "excluded_readers": {
     "pdfminer": {
      "letter_reversed": 845,
@@ -4775,6 +4879,7 @@
    "sha256": "083f133efd2dff8fe1c991b9d031d2d9fc600d886932c90c1fe03bfe3951b69d"
   },
   {
+   "attr_cap": 25,
    "excluded_readers": {
     "pdfminer": {
      "letter_reversed": 370,
@@ -4927,6 +5032,7 @@
    "sha256": "72f41bbedace37037ec1f7b5c7d2bb6d192d79579b38130915ec0a0a353e5f37"
   },
   {
+   "attr_cap": 25,
    "excluded_readers": {
     "pdfminer": {
      "letter_reversed": 846,
@@ -5082,6 +5188,7 @@
    "sha256": "b7a219c022613c9c0ecf4360ff57eddb8a12eac1fdfc16c4f5920643d388f8b0"
   },
   {
+   "attr_cap": 25,
    "excluded_readers": {
     "pdfminer": {
      "letter_reversed": 4,
@@ -5231,6 +5338,7 @@
    "sha256": "b00165aba7e931d1f2b4b46da9c0604bc5905820c344b9077520aa7a55d8d48c"
   },
   {
+   "attr_cap": 25,
    "excluded_readers": {
     "pdfminer": {
      "letter_reversed": 3,
@@ -5379,6 +5487,7 @@
    "sha256": "2c458a8aeae2da5bbc419827b67e2991a82715213c410b26c33bbcff7b4fe293"
   },
   {
+   "attr_cap": 25,
    "excluded_readers": {
     "pdfminer": {
      "letter_reversed": 7,
@@ -5527,6 +5636,7 @@
    "sha256": "f4e05f78c8bde0da454e584599da1f194bcbfd61a36ac5ceed1ef43218605b83"
   },
   {
+   "attr_cap": 25,
    "excluded_readers": {
     "pdfminer": {
      "letter_reversed": 6,
@@ -5675,6 +5785,7 @@
    "sha256": "cd22b651571b07ef667976383334d4d9da72d3e518748f6ebfdbd430fc092628"
   },
   {
+   "attr_cap": 25,
    "excluded_readers": {
     "pdfminer": {
      "letter_reversed": 2,
@@ -5822,6 +5933,7 @@
    "sha256": "238dddb6002a8695dd8d70a8fc82cd903149ecaf2df437538c53fecd733aa020"
   },
   {
+   "attr_cap": 25,
    "excluded_readers": {
     "pdfminer": {
      "letter_reversed": 2,
@@ -5970,6 +6082,7 @@
    "sha256": "9d7fae1f53b88fc3e34001b159e2fa60cba6922c9154f7b2b467a692e221216a"
   },
   {
+   "attr_cap": 25,
    "excluded_readers": {
     "pdfminer": {
      "letter_reversed": 2,
@@ -6118,6 +6231,7 @@
    "sha256": "bad2a4f8ee2ff22696242c0cd71486e366787b564cc921f5bc1a63cd0509dc2d"
   },
   {
+   "attr_cap": 25,
    "excluded_readers": {
     "pdfminer": {
      "letter_reversed": 5,
@@ -6266,6 +6380,7 @@
    "sha256": "b095829aa47bd7fd7fbce1c5e9a9ba997a72e7187da38f32f7f832766fb4503c"
   },
   {
+   "attr_cap": 25,
    "excluded_readers": {
     "pdfminer": {
      "letter_reversed": 18,
@@ -6413,6 +6528,7 @@
    "sha256": "09ab6a099038716ec0a9c919c198488122b2a7642950d3059426c7c59f88964b"
   },
   {
+   "attr_cap": 25,
    "excluded_readers": {
     "pdfminer": {
      "letter_reversed": 5,
@@ -6561,6 +6677,7 @@
    "sha256": "3fa489df7727f6b6b5929a4f7bbfd6b03154811bc5724aab575f15a758b2a428"
   },
   {
+   "attr_cap": 25,
    "excluded_readers": {
     "pdfminer": {
      "letter_reversed": 2,
@@ -6710,6 +6827,7 @@
    "sha256": "c3f51e5be2cd765af541998b2e28dbd930a13e8a9344ed819c902be5aa602614"
   },
   {
+   "attr_cap": 25,
    "excluded_readers": {
     "pdfminer": {
      "letter_reversed": 4,
@@ -6858,6 +6976,7 @@
    "sha256": "200428f3fe2f6ec0043a98f3d8345db15de70433239034470c4653b80e399543"
   },
   {
+   "attr_cap": 25,
    "excluded_readers": {
     "pdfminer": {
      "letter_reversed": 10,
@@ -7006,6 +7125,7 @@
    "sha256": "0a79e4b7d6775c84087598daefc4a0453b08ce1e46761e7c68e56bae4f576055"
   },
   {
+   "attr_cap": 25,
    "excluded_readers": {
     "pdfminer": {
      "letter_reversed": 6,
@@ -7153,6 +7273,7 @@
    "sha256": "61a65633d8c03465157e9e9699be05485638fd8cb88b94c80618231e7ba9cdda"
   },
   {
+   "attr_cap": 25,
    "excluded_readers": {
     "pdfminer": {
      "letter_reversed": 6,
@@ -7301,6 +7422,7 @@
    "sha256": "92dd6431b6623fbf5dac7f5a16c1374fb7fe4bb2a3ad5d0f8b93cfbfbd23ff14"
   },
   {
+   "attr_cap": 25,
    "excluded_readers": {},
    "group": "clean",
    "label": "case:head-numbered",
@@ -7334,6 +7456,7 @@
    "sha256": "fd2d352e7690efba9d7aeb5f340ebb746bafcab427b183b2976a9f3ea912fdbf"
   },
   {
+   "attr_cap": 25,
    "excluded_readers": {
     "pdfminer": {
      "letter_reversed": 4,
@@ -7481,6 +7604,7 @@
    "sha256": "3a9211557103d2943638cc5adb07026b208f308418d720a8fcaa6ba7fbc1ea12"
   },
   {
+   "attr_cap": 25,
    "excluded_readers": {
     "pdfminer": {
      "letter_reversed": 17,
@@ -7628,6 +7752,7 @@
    "sha256": "d088bdd4b6c174afc81904bb0dd21c102c001b607561eb99ae4818ce40771fa3"
   },
   {
+   "attr_cap": 25,
    "excluded_readers": {
     "pdfminer": {
      "letter_reversed": 18,
@@ -7777,6 +7902,7 @@
    "sha256": "a8652a4e8686db17d451e3b30372fda5ee48fe31397f1e7c054392ae862f7f39"
   },
   {
+   "attr_cap": 25,
    "excluded_readers": {
     "pdfminer": {
      "letter_reversed": 8,
@@ -7924,6 +8050,7 @@
    "sha256": "4262023254e301e054e00f860bc4e9e148e623522e60c75daa92d159d3f47636"
   },
   {
+   "attr_cap": 25,
    "excluded_readers": {
     "pdfminer": {
      "letter_reversed": 10,
@@ -8071,6 +8198,7 @@
    "sha256": "7cc8e4ccefccc852b8136e3c10c325dd86609ee1682df245ba0d8dac2c6eced2"
   },
   {
+   "attr_cap": 25,
    "excluded_readers": {},
    "group": "clean",
    "label": "case:mix-acronym",
@@ -8105,6 +8233,7 @@
    "sha256": "c269741da594b717716974136e5c3c64ee2df4cbeab0209686b4229ddef3c349"
   },
   {
+   "attr_cap": 25,
    "excluded_readers": {
     "pdfminer": {
      "letter_reversed": 2,
@@ -8252,6 +8381,7 @@
    "sha256": "a296bf44060f974251c3d2041b2dd2b481a3a83619637c21bfc559aa8990df61"
   },
   {
+   "attr_cap": 25,
    "excluded_readers": {
     "pdfminer": {
      "letter_reversed": 7,
@@ -8400,6 +8530,7 @@
    "sha256": "19f5c4b11702b8f3a9c200b00e6497de358353e32509bde126b08c83b46de1dc"
   },
   {
+   "attr_cap": 25,
    "excluded_readers": {
     "pdfminer": {
      "letter_reversed": 7,
@@ -8547,6 +8678,7 @@
    "sha256": "b81e53ba16a5e044d484b06adde683264041647ccbacbfafd5c1a2846d889b21"
   },
   {
+   "attr_cap": 25,
    "excluded_readers": {
     "pdfminer": {
      "letter_reversed": 5,
@@ -8694,6 +8826,7 @@
    "sha256": "fe0e1f26f1b8d2a2a74de977ab888becfcc7670d7a2ba3ad53cf1462ace299ad"
   },
   {
+   "attr_cap": 25,
    "excluded_readers": {
     "pdfminer": {
      "letter_reversed": 2,
@@ -8842,6 +8975,7 @@
    "sha256": "35f3b81c667077db2af2e03ce0011e12a5d6a34dd59ca8761c9ed6dc5e1957ad"
   },
   {
+   "attr_cap": 25,
    "excluded_readers": {
     "pdfminer": {
      "letter_reversed": 2,
@@ -8989,6 +9123,7 @@
    "sha256": "406675f75c62428a6e7b21185fd65a33fe4820a6d24872e12860e297ab5fc9c9"
   },
   {
+   "attr_cap": 25,
    "excluded_readers": {
     "pdfminer": {
      "letter_reversed": 4,
@@ -9138,6 +9273,7 @@
    "sha256": "4eca058b964f76cb426db51aadfcb03fe16768d823b9788143aca4c87a0d2045"
   },
   {
+   "attr_cap": 25,
    "excluded_readers": {},
    "group": "clean",
    "label": "case:mon-iban",
@@ -9171,6 +9307,7 @@
    "sha256": "bc1ac6160d74afc1e9e44e8c51920109d05ac8a0df240963956823465436fee4"
   },
   {
+   "attr_cap": 25,
    "excluded_readers": {
     "pdfminer": {
      "letter_reversed": 4,
@@ -9318,6 +9455,7 @@
    "sha256": "43188df9c207d3d157dc98d56e566e036fbcec8711a7a79cf1c17aa8fa328cd5"
   },
   {
+   "attr_cap": 25,
    "excluded_readers": {
     "pdfminer": {
      "letter_reversed": 4,
@@ -9465,6 +9603,7 @@
    "sha256": "a32b1203b1b78d59f6ebdead676f8e9d2a169dfc17976ededa2e107df9503cfa"
   },
   {
+   "attr_cap": 25,
    "excluded_readers": {
     "pdfminer": {
      "letter_reversed": 2,
@@ -9613,6 +9752,7 @@
    "sha256": "e2a13ae56608f35ddf438bf273f9d53c5fb08227e344817888f8fde50ad16590"
   },
   {
+   "attr_cap": 25,
    "excluded_readers": {
     "pdfminer": {
      "letter_reversed": 4,
@@ -9761,6 +9901,7 @@
    "sha256": "83698a4d2a2910b1a06a5ff501a2d7ceadf3aaaab174f52859a4851edb18ca85"
   },
   {
+   "attr_cap": 25,
    "excluded_readers": {
     "pdfminer": {
      "letter_reversed": 3,
@@ -9909,6 +10050,7 @@
    "sha256": "f531b293dbefe85eb8aae2657d6022d04ea1bdad71746701766059ec906e18e7"
   },
   {
+   "attr_cap": 25,
    "excluded_readers": {
     "pdfminer": {
      "letter_reversed": 2,
@@ -10057,6 +10199,7 @@
    "sha256": "1ca8aa743bd6d5399db67fe7e6156fce6b406dc4bc69b6f3c6482af9d9652948"
   },
   {
+   "attr_cap": 25,
    "excluded_readers": {
     "pdfminer": {
      "letter_reversed": 8,
@@ -10205,6 +10348,7 @@
    "sha256": "591481b61f215dbde140a19d4576cd229dd1332d31e16ca53440ca746c33a897"
   },
   {
+   "attr_cap": 25,
    "excluded_readers": {
     "pdfminer": {
      "letter_reversed": 6,
@@ -10353,6 +10497,7 @@
    "sha256": "827ebfd3f0ea39f389461d6e2e9e2600ece53a4acfb34c97912770475f4f3f2c"
   },
   {
+   "attr_cap": 25,
    "excluded_readers": {
     "pdfminer": {
      "letter_reversed": 9,
@@ -10502,6 +10647,7 @@
    "sha256": "8fc8e83425c29bda854226473efe275be5b8b1780bcd6410d64dc1bc37bf9000"
   },
   {
+   "attr_cap": 25,
    "excluded_readers": {
     "pdfminer": {
      "letter_reversed": 10,
@@ -10650,6 +10796,7 @@
    "sha256": "bf708f716fdd766eab05a6efcc5b87e64ac383cf8dec7b4fb0cbde0d5fbc3495"
   },
   {
+   "attr_cap": 25,
    "excluded_readers": {
     "pdfminer": {
      "letter_reversed": 7,
@@ -10797,6 +10944,7 @@
    "sha256": "c25d3027c6d4d90952c8eee95699b7c02739a56d41676baf514a99ac82ac0c33"
   },
   {
+   "attr_cap": 25,
    "excluded_readers": {
     "pdfminer": {
      "letter_reversed": 2,
@@ -10944,6 +11092,7 @@
    "sha256": "c02ea5cf5a3df6887ed80773e7db38030819fc4f95e382e743a9db40050ca185"
   },
   {
+   "attr_cap": 25,
    "excluded_readers": {
     "pdfminer": {
      "letter_reversed": 24,
@@ -11091,6 +11240,7 @@
    "sha256": "6897beb1f7d2ce9f654bcfa4fb5e5152139d272f97badd15e9757d0626f9805a"
   },
   {
+   "attr_cap": 25,
    "excluded_readers": {
     "pdfminer": {
      "letter_reversed": 0,
@@ -11238,6 +11388,7 @@
    "sha256": "412e93f958f954e45cad493d5fdb8ee63e23d08e7e19366f865de74eabf8a7c3"
   },
   {
+   "attr_cap": 25,
    "excluded_readers": {
     "pdfminer": {
      "letter_reversed": 3,
@@ -11385,6 +11536,7 @@
    "sha256": "43cec4cf50cb505be31cbf33c5bc6896c52951c8f6c8df9322c92c5a6f2439d3"
   },
   {
+   "attr_cap": 25,
    "excluded_readers": {
     "pdfminer": {
      "letter_reversed": 17,
@@ -11532,6 +11684,7 @@
    "sha256": "39dfe88ac94505c8e68b959a773fdcc0f438252447c669a8a6ffbd8458c2f1de"
   },
   {
+   "attr_cap": 25,
    "excluded_readers": {
     "pdfminer": {
      "letter_reversed": 10,
@@ -11679,6 +11832,7 @@
    "sha256": "2dbbb7be014eccfcf5032e8ed10ca9d7843ed6b1c58ce75cb409a7ddb9b9aefa"
   },
   {
+   "attr_cap": 25,
    "excluded_readers": {
     "pdfminer": {
      "letter_reversed": 6,
@@ -11826,6 +11980,7 @@
    "sha256": "cc487bfe8f5ec049438d9c8d4708896aadc812839d8967ec36d7bc31e104691d"
   },
   {
+   "attr_cap": 25,
    "excluded_readers": {
     "pdfminer": {
      "letter_reversed": 12,
@@ -11973,6 +12128,7 @@
    "sha256": "5ac72a54d152e39e3f4eba681a685d0b29a50af80373d27f425529aee70cb1fc"
   },
   {
+   "attr_cap": 25,
    "excluded_readers": {
     "pdfminer": {
      "letter_reversed": 10,
@@ -12121,6 +12277,7 @@
    "sha256": "f5fced53260f2c61ed13a8972b9f5fb76e6a4488442fbfa1cb8e492ccefa8f9f"
   },
   {
+   "attr_cap": 25,
    "excluded_readers": {
     "pdfminer": {
      "letter_reversed": 5,
@@ -12269,6 +12426,7 @@
    "sha256": "360102fb965391c76926bcbfb57fafd9eb4205c3bba43f31d670cf44051669d2"
   },
   {
+   "attr_cap": 25,
    "excluded_readers": {
     "pdfminer": {
      "letter_reversed": 6,
@@ -12417,6 +12575,7 @@
    "sha256": "3463ed2f6cd16d63f4e7f64a0188f9f37354887726b89e6668b8b24807d4268b"
   },
   {
+   "attr_cap": 25,
    "excluded_readers": {
     "pdfminer": {
      "letter_reversed": 7,
@@ -12566,6 +12725,7 @@
    "sha256": "91c064b478d1b8e0005c346a6676e7196c6643d6796e4bd01b3315ee3fa178f3"
   },
   {
+   "attr_cap": 25,
    "excluded_readers": {
     "pdfminer": {
      "letter_reversed": 2,
@@ -12714,6 +12874,7 @@
    "sha256": "624bbfb06bfe7daca19ccbed35717570ff11c6ae119eb5de171632a78a1649ae"
   },
   {
+   "attr_cap": 25,
    "excluded_readers": {
     "pdfminer": {
      "letter_reversed": 3,
@@ -12862,6 +13023,7 @@
    "sha256": "9245230dc8dbfcf75ce5de78655cf26fb25c564206c9fd85674fc0f74b61049d"
   },
   {
+   "attr_cap": 25,
    "excluded_readers": {
     "pdfminer": {
      "letter_reversed": 4,
@@ -13010,6 +13172,7 @@
    "sha256": "7df915f29dbb2bce5912a33e3a34e76218a68f61923f343e5d0851115d85eb64"
   },
   {
+   "attr_cap": 25,
    "excluded_readers": {
     "pdfminer": {
      "letter_reversed": 4,
@@ -13158,6 +13321,7 @@
    "sha256": "5d94d920fc27f3de07f6981040786d12142329cfe40f1e7a69ecb685c89dc142"
   },
   {
+   "attr_cap": 25,
    "excluded_readers": {
     "pdfminer": {
      "letter_reversed": 4,
@@ -13306,6 +13470,7 @@
    "sha256": "e7fe7caf94ee8db7a14ed6a998e8bac67de92d0ae90b5daae8be1dbdf0e8b944"
   },
   {
+   "attr_cap": 25,
    "excluded_readers": {
     "pdfminer": {
      "letter_reversed": 3,
@@ -13454,6 +13619,7 @@
    "sha256": "f5eae8746ac05b7b0545e702497d90628f1af6f10739d79a49bcc361b5d8090c"
   },
   {
+   "attr_cap": 25,
    "excluded_readers": {
     "pdfminer": {
      "letter_reversed": 1,
@@ -13602,6 +13768,7 @@
    "sha256": "0796606b61e270f9b3dd4e6c810b9c0f00960ca30833b2aeba1496aae39d5c6b"
   },
   {
+   "attr_cap": 25,
    "excluded_readers": {
     "pdfminer": {
      "letter_reversed": 0,
@@ -13750,6 +13917,7 @@
    "sha256": "02913a141f5de89655d3d9ab02fe5b7926ea0c39912a7ac15c5d90c8e179706d"
   },
   {
+   "attr_cap": 25,
    "excluded_readers": {
     "pdfminer": {
      "letter_reversed": 0,
@@ -13897,6 +14065,7 @@
    "sha256": "77735612abd03d9ade6845c1dbdfc1f6216f1f1d400217eb82727665ff1835f5"
   },
   {
+   "attr_cap": 25,
    "excluded_readers": {
     "pdfminer": {
      "letter_reversed": 5,
@@ -14044,6 +14213,7 @@
    "sha256": "b858e3b1fd04757717d7796489ce1318c525fcf4704218574e3320b87ef1469e"
   },
   {
+   "attr_cap": 25,
    "excluded_readers": {
     "pdfminer": {
      "letter_reversed": 0,
@@ -14191,6 +14361,7 @@
    "sha256": "731ead367a1141514cec1c17f47a4e6989ec9f0ded2235c5640ad01d41987565"
   },
   {
+   "attr_cap": 25,
    "excluded_readers": {
     "pdfminer": {
      "letter_reversed": 0,
@@ -14338,6 +14509,7 @@
    "sha256": "ee7af867f647d5756dde03f221052c6bd30f5340fa133144964ea9883c973366"
   },
   {
+   "attr_cap": 25,
    "excluded_readers": {
     "pdfminer": {
      "letter_reversed": 0,
@@ -14485,6 +14657,7 @@
    "sha256": "62c5bb820267b6cfee78fbe9be5c38f6e50ddd36a2334c93179145af2cb2e1aa"
   },
   {
+   "attr_cap": 25,
    "excluded_readers": {
     "pdfminer": {
      "letter_reversed": 518,
@@ -14674,6 +14847,7 @@
    "sha256": "d2a5f386b83e91b7a200c1cce555670ad818c3b6f1d80f90727d882b6b4d0309"
   },
   {
+   "attr_cap": 25,
    "excluded_readers": {
     "pdfminer": {
      "letter_reversed": 75,
@@ -14866,7 +15040,8 @@
      "letters": 6,
      "line": 7001,
      "neighbours": [
-      "arabic"
+      "other",
+      "none"
      ],
      "page": 12,
      "place": "first",
@@ -14882,8 +15057,8 @@
      "letters": 5,
      "line": 7001,
      "neighbours": [
-      "arabic",
-      "arabic"
+      "other",
+      "other"
      ],
      "page": 12,
      "place": "middle",
@@ -14899,7 +15074,8 @@
      "letters": 5,
      "line": 7001,
      "neighbours": [
-      "arabic"
+      "none",
+      "other"
      ],
      "page": 12,
      "place": "last",
@@ -14915,7 +15091,8 @@
      "letters": 6,
      "line": 9001,
      "neighbours": [
-      "arabic"
+      "arabic",
+      "none"
      ],
      "page": 12,
      "place": "first",
@@ -14931,7 +15108,7 @@
      "letters": 5,
      "line": 9001,
      "neighbours": [
-      "arabic",
+      "other",
       "arabic"
      ],
      "page": 12,
@@ -14948,8 +15125,8 @@
      "letters": 6,
      "line": 9001,
      "neighbours": [
-      "arabic",
-      "arabic"
+      "other",
+      "other"
      ],
      "page": 12,
      "place": "middle",
@@ -14965,7 +15142,8 @@
      "letters": 9,
      "line": 9001,
      "neighbours": [
-      "arabic"
+      "none",
+      "other"
      ],
      "page": 12,
      "place": "last",
@@ -14981,7 +15159,8 @@
      "letters": 8,
      "line": 10001,
      "neighbours": [
-      "arabic"
+      "arabic",
+      "none"
      ],
      "page": 33,
      "place": "first",
@@ -14993,6 +15172,7 @@
    "sha256": "32d1ce372efeaf33b7b119ecffa548fcf987beac61c07da27ab12f0969c84bfe"
   },
   {
+   "attr_cap": 25,
    "excluded_readers": {
     "pdfminer": {
      "letter_reversed": 729,
@@ -15196,6 +15376,7 @@
    "sha256": "e2c8ea9546bf86cce69b7039e074e351488fffc52220ea91c5cb9d892ede4a47"
   },
   {
+   "attr_cap": 25,
    "excluded_readers": {
     "pdfminer": {
      "letter_reversed": 635,
@@ -15394,6 +15575,7 @@
    "sha256": "c537941f0f2606aa23f3942d8478f2b64d6a038aa415bacfbe86095d1d6db421"
   },
   {
+   "attr_cap": 25,
    "excluded_readers": {
     "pdfminer": {
      "letter_reversed": 514,
@@ -15580,6 +15762,7 @@
    "sha256": "f4b89076090d636b5a955251b6f7fbd97dd36bf443cd41dfe108916550a83277"
   },
   {
+   "attr_cap": 25,
    "excluded_readers": {
     "pdfminer": {
      "letter_reversed": 457,
@@ -15776,6 +15959,7 @@
    "sha256": "c0af8389e18b22b27947135846dd69fc30559a6222c8d245ecdbba1774982bd7"
   },
   {
+   "attr_cap": 25,
    "excluded_readers": {
     "pdfminer": {
      "letter_reversed": 210,
@@ -15995,7 +16179,8 @@
      "letters": 4,
      "line": 3001,
      "neighbours": [
-      "arabic"
+      "arabic",
+      "none"
      ],
      "page": 17,
      "place": "first",
@@ -16079,6 +16264,7 @@
      "letters": 5,
      "line": 3001,
      "neighbours": [
+      "latin",
       "arabic"
      ],
      "page": 17,
@@ -16095,7 +16281,8 @@
      "letters": 4,
      "line": 4001,
      "neighbours": [
-      "arabic"
+      "arabic",
+      "none"
      ],
      "page": 17,
      "place": "first",
@@ -16111,6 +16298,7 @@
      "letters": 7,
      "line": 4001,
      "neighbours": [
+      "latin",
       "arabic"
      ],
      "page": 17,
@@ -16127,7 +16315,8 @@
      "letters": 9,
      "line": 5001,
      "neighbours": [
-      "arabic"
+      "arabic",
+      "none"
      ],
      "page": 17,
      "place": "first",
@@ -16245,6 +16434,7 @@
      "letters": 4,
      "line": 5001,
      "neighbours": [
+      "none",
       "arabic"
      ],
      "page": 17,
@@ -16261,7 +16451,8 @@
      "letters": 4,
      "line": 6001,
      "neighbours": [
-      "arabic"
+      "arabic",
+      "none"
      ],
      "page": 17,
      "place": "first",
@@ -16375,6 +16566,7 @@
    "sha256": "8b6485a2d30fd17de0e7dd148950f9a3b6c3f5b3f47613a5987021c6ca487a5e"
   },
   {
+   "attr_cap": 25,
    "excluded_readers": {
     "pdfminer": {
      "letter_reversed": 761,
@@ -16576,6 +16768,7 @@
    "sha256": "51ca3dd6ef42fb003b2b837e8e011cb082717a45e775beea1e0272f44d24e316"
   },
   {
+   "attr_cap": 25,
    "excluded_readers": {
     "pdfminer": {
      "letter_reversed": 365,
@@ -16772,6 +16965,7 @@
    "sha256": "b8d3a3bf15993fd68262b769172f4722adbdf24bbbc530ac24ccba4e1743fd07"
   },
   {
+   "attr_cap": 25,
    "excluded_readers": {
     "pdfminer": {
      "letter_reversed": 358,
@@ -16958,6 +17152,7 @@
    "sha256": "b6fc7d00f8aa37e431a95f06de42fe78870383aa27731b0cb207217d2bb5b78e"
   },
   {
+   "attr_cap": 25,
    "excluded_readers": {
     "pdfminer": {
      "letter_reversed": 180,
@@ -17169,6 +17364,7 @@
      "letters": 6,
      "line": 5001,
      "neighbours": [
+      "arabic",
       "arabic"
      ],
      "page": 12,
@@ -17372,6 +17568,7 @@
      "letters": 7,
      "line": 5001,
      "neighbours": [
+      "none",
       "arabic"
      ],
      "page": 12,
@@ -17388,6 +17585,7 @@
      "letters": 4,
      "line": 8001,
      "neighbours": [
+      "none",
       "arabic"
      ],
      "page": 25,
@@ -17400,6 +17598,7 @@
    "sha256": "0a8ad29f82bc9207cd3539e1fa6677c00bd8caa1b22d87e1b521585c950cd635"
   },
   {
+   "attr_cap": 25,
    "excluded_readers": {
     "pdfminer": {
      "letter_reversed": 494,
@@ -17609,6 +17808,7 @@
    "sha256": "14e5cee6443c18cbfd775bc5cd2ca9c27afd4b0f29a7882c56ad1db63565f7cf"
   },
   {
+   "attr_cap": 25,
    "excluded_readers": {
     "pdfminer": {
      "letter_reversed": 403,
@@ -17802,6 +18002,7 @@
    "sha256": "8d09d7aa4a6381177456116f14b3fdbaf008f27f80839b5b53d556f608f2a137"
   },
   {
+   "attr_cap": 25,
    "excluded_readers": {
     "pdfminer": {
      "letter_reversed": 243,
@@ -17980,7 +18181,8 @@
      "letters": 5,
      "line": 9001,
      "neighbours": [
-      "arabic"
+      "arabic",
+      "none"
      ],
      "page": 8,
      "place": "first",
@@ -18115,6 +18317,7 @@
      "letters": 6,
      "line": 9001,
      "neighbours": [
+      "latin",
       "arabic"
      ],
      "page": 8,
@@ -18250,6 +18453,7 @@
      "letters": 8,
      "line": 10001,
      "neighbours": [
+      "latin",
       "arabic"
      ],
      "page": 8,
@@ -18266,7 +18470,8 @@
      "letters": 4,
      "line": 11001,
      "neighbours": [
-      "arabic"
+      "arabic",
+      "none"
      ],
      "page": 8,
      "place": "first",
@@ -18367,6 +18572,7 @@
      "letters": 7,
      "line": 11001,
      "neighbours": [
+      "none",
       "arabic"
      ],
      "page": 8,
@@ -18383,7 +18589,8 @@
      "letters": 5,
      "line": 9001,
      "neighbours": [
-      "arabic"
+      "arabic",
+      "other"
      ],
      "page": 11,
      "place": "first",
@@ -18395,6 +18602,7 @@
    "sha256": "64abf3198dec3e651277bbd2be28c2dea5d0f8d8ac0eed39d5f4b8207118cc8f"
   },
   {
+   "attr_cap": 25,
    "excluded_readers": {
     "pdfminer": {
      "letter_reversed": 154,
@@ -18583,7 +18791,8 @@
      "letters": 6,
      "line": 10002,
      "neighbours": [
-      "arabic"
+      "arabic",
+      "none"
      ],
      "page": 6,
      "place": "first",
@@ -18633,6 +18842,7 @@
      "letters": 5,
      "line": 10002,
      "neighbours": [
+      "latin",
       "arabic"
      ],
      "page": 6,
@@ -18649,7 +18859,8 @@
      "letters": 3,
      "line": 10001,
      "neighbours": [
-      "arabic"
+      "arabic",
+      "latin"
      ],
      "page": 6,
      "place": "first",
@@ -18699,6 +18910,7 @@
      "letters": 7,
      "line": 10001,
      "neighbours": [
+      "none",
       "arabic"
      ],
      "page": 6,
@@ -18732,7 +18944,8 @@
      "letters": 3,
      "line": 7001,
      "neighbours": [
-      "arabic"
+      "arabic",
+      "none"
      ],
      "page": 8,
      "place": "first",
@@ -18850,7 +19063,8 @@
      "letters": 3,
      "line": 9001,
      "neighbours": [
-      "arabic"
+      "arabic",
+      "none"
      ],
      "page": 8,
      "place": "first",
@@ -18883,6 +19097,7 @@
      "letters": 8,
      "line": 9001,
      "neighbours": [
+      "none",
       "arabic"
      ],
      "page": 8,
@@ -18899,7 +19114,8 @@
      "letters": 3,
      "line": 3001,
      "neighbours": [
-      "arabic"
+      "arabic",
+      "none"
      ],
      "page": 17,
      "place": "first",
@@ -18996,6 +19212,7 @@
    "sha256": "a9de84ba8b95de7be25856d88cda432f74d3357acf8e85a3ca7358a4dc86ea6b"
   },
   {
+   "attr_cap": 25,
    "excluded_readers": {
     "pdfminer": {
      "letter_reversed": 3110,
@@ -19242,6 +19459,7 @@
    "sha256": "a8dbc64c249b118717a6c9378734399290ec1be113d7f05342857bac6a8a711c"
   },
   {
+   "attr_cap": 25,
    "excluded_readers": {
     "pdfminer": {
      "letter_reversed": 775,
@@ -19439,6 +19657,7 @@
    "sha256": "2feb51e3fb796b077de916bba9ca7d6de21e778cf30f67fa4103abdc3e7bb5b2"
   },
   {
+   "attr_cap": 25,
    "excluded_readers": {
     "pdfminer": {
      "letter_reversed": 692,
@@ -19639,6 +19858,7 @@
    "sha256": "7cd716296febf1626b0fb78812446893c731b1efb94471b0fc6cf0d6b6fb268f"
   },
   {
+   "attr_cap": 25,
    "excluded_readers": {
     "pdfminer": {
      "letter_reversed": 835,
@@ -19843,6 +20063,7 @@
    "sha256": "d3aec8c7f43d7d845f0acae532a7194a20dd13105392bf58f3e187f0515ec556"
   },
   {
+   "attr_cap": 25,
    "excluded_readers": {
     "pdfminer": {
      "letter_reversed": 2381,
@@ -20077,6 +20298,7 @@
    "sha256": "2755ef33d667002d78bd85a95e5b84d5cb8640c24d0775f227e449209cb9dd1d"
   },
   {
+   "attr_cap": 25,
    "excluded_readers": {
     "pdfminer": {
      "letter_reversed": 1607,
@@ -20300,6 +20522,7 @@
    "sha256": "3743baba362fef02900494427e66539ca1f10c6fe55646abbdc3a2d3127e96cd"
   },
   {
+   "attr_cap": 25,
    "excluded_readers": {
     "pdfminer": {
      "letter_reversed": 1133,
@@ -20509,6 +20732,7 @@
    "sha256": "a3b892071e8c8c36a9e5a080980f0a926b7d1e3d000b6c27860da577a7ef862b"
   },
   {
+   "attr_cap": 25,
    "excluded_readers": {
     "pdfminer": {
      "letter_reversed": 618,
@@ -20705,6 +20929,7 @@
    "sha256": "7866ae8e08202e3ad58b7dfc1d89a3e1ef395b6823accb80f2a7890de32793ec"
   },
   {
+   "attr_cap": 25,
    "excluded_readers": {
     "pdfminer": {
      "letter_reversed": 1717,
@@ -20916,6 +21141,7 @@
    "sha256": "c2feeddf24ad4f49e6ece58fa17952e27090130cabaf588f243a514251fb0fad"
   },
   {
+   "attr_cap": 25,
    "excluded_readers": {
     "pdfminer": {
      "letter_reversed": 1216,
@@ -21191,6 +21417,7 @@
    "sha256": "1ce000040c94477623eba3934f4f363749f1111e31d51a2962217c87b83fe766"
   },
   {
+   "attr_cap": 25,
    "excluded_readers": {
     "pdfminer": {
      "letter_reversed": 1414,
@@ -21403,6 +21630,7 @@
    "sha256": "2b36d249d8c2b842d683fef119a07291862072976011780c948059df2bba8e79"
   },
   {
+   "attr_cap": 25,
    "excluded_readers": {
     "pdfminer": {
      "letter_reversed": 1876,
@@ -21697,6 +21925,7 @@
    "sha256": "d75ca7e272525562ce6d573adaa39f3151f05b1ddac5ec85b98d9ac1f1f6f30f"
   },
   {
+   "attr_cap": 25,
    "excluded_readers": {
     "pdfminer": {
      "letter_reversed": 545,
@@ -21909,6 +22138,7 @@
      "letters": 5,
      "line": 16001,
      "neighbours": [
+      "latin",
       "arabic"
      ],
      "page": 4,
@@ -21925,7 +22155,8 @@
      "letters": 3,
      "line": 3001,
      "neighbours": [
-      "arabic"
+      "arabic",
+      "other"
      ],
      "page": 6,
      "place": "first",
@@ -21958,7 +22189,8 @@
      "letters": 6,
      "line": 5001,
      "neighbours": [
-      "arabic"
+      "arabic",
+      "none"
      ],
      "page": 6,
      "place": "first",
@@ -21991,7 +22223,7 @@
      "letters": 5,
      "line": 5001,
      "neighbours": [
-      "arabic",
+      "digit",
       "arabic"
      ],
      "page": 6,
@@ -22042,6 +22274,7 @@
      "letters": 3,
      "line": 5001,
      "neighbours": [
+      "latin",
       "arabic"
      ],
      "page": 6,
@@ -22058,7 +22291,8 @@
      "letters": 3,
      "line": 3001,
      "neighbours": [
-      "arabic"
+      "arabic",
+      "other"
      ],
      "page": 7,
      "place": "first",
@@ -22091,7 +22325,8 @@
      "letters": 7,
      "line": 4001,
      "neighbours": [
-      "arabic"
+      "arabic",
+      "none"
      ],
      "page": 7,
      "place": "first",
@@ -22107,7 +22342,8 @@
      "letters": 8,
      "line": 5001,
      "neighbours": [
-      "arabic"
+      "arabic",
+      "none"
      ],
      "page": 7,
      "place": "first",
@@ -22174,6 +22410,7 @@
      "letters": 4,
      "line": 5001,
      "neighbours": [
+      "latin",
       "arabic"
      ],
      "page": 7,
@@ -22322,6 +22559,7 @@
    "sha256": "6657931c918ab573da790ea1aaccfbda25feb35542b92276a46a8d5200771e60"
   },
   {
+   "attr_cap": 25,
    "excluded_readers": {
     "pdfminer": {
      "letter_reversed": 404,
@@ -22528,7 +22766,8 @@
      "letters": 6,
      "line": 12001,
      "neighbours": [
-      "arabic"
+      "arabic",
+      "none"
      ],
      "page": 4,
      "place": "first",
@@ -22544,6 +22783,7 @@
      "letters": 4,
      "line": 12001,
      "neighbours": [
+      "latin",
       "arabic"
      ],
      "page": 4,
@@ -22560,7 +22800,8 @@
      "letters": 5,
      "line": 3001,
      "neighbours": [
-      "arabic"
+      "arabic",
+      "none"
      ],
      "page": 6,
      "place": "first",
@@ -22593,6 +22834,7 @@
      "letters": 7,
      "line": 3001,
      "neighbours": [
+      "none",
       "arabic"
      ],
      "page": 6,
@@ -22609,7 +22851,8 @@
      "letters": 9,
      "line": 4001,
      "neighbours": [
-      "arabic"
+      "arabic",
+      "latin"
      ],
      "page": 6,
      "place": "first",
@@ -22710,6 +22953,7 @@
      "letters": 7,
      "line": 4001,
      "neighbours": [
+      "none",
       "arabic"
      ],
      "page": 6,
@@ -22726,7 +22970,8 @@
      "letters": 8,
      "line": 5001,
      "neighbours": [
-      "arabic"
+      "arabic",
+      "none"
      ],
      "page": 6,
      "place": "first",
@@ -22861,7 +23106,8 @@
      "letters": 7,
      "line": 8001,
      "neighbours": [
-      "arabic"
+      "arabic",
+      "none"
      ],
      "page": 6,
      "place": "first",
@@ -22941,6 +23187,7 @@
    "sha256": "a8e2d63d674aef36629c34edaecd4f236317422c47b37399f63213d9fe28731f"
   },
   {
+   "attr_cap": 25,
    "excluded_readers": {
     "pdfminer": {
      "letter_reversed": 707,
@@ -23142,6 +23389,7 @@
    "sha256": "8c053fa37ff8746ab58362140a9727a0519c95ca30e91d9d810a05be4fc13f78"
   },
   {
+   "attr_cap": 25,
    "excluded_readers": {
     "pdfminer": {
      "letter_reversed": 1840,
@@ -23360,7 +23608,8 @@
      "letters": 3,
      "line": 1001,
      "neighbours": [
-      "arabic"
+      "arabic",
+      "none"
      ],
      "page": 2,
      "place": "first",
@@ -23376,6 +23625,7 @@
      "letters": 7,
      "line": 1001,
      "neighbours": [
+      "none",
       "arabic"
      ],
      "page": 2,
@@ -23392,7 +23642,8 @@
      "letters": 5,
      "line": 3001,
      "neighbours": [
-      "arabic"
+      "arabic",
+      "latin"
      ],
      "page": 4,
      "place": "first",
@@ -23493,6 +23744,7 @@
      "letters": 9,
      "line": 3001,
      "neighbours": [
+      "none",
       "arabic"
      ],
      "page": 4,
@@ -23509,7 +23761,8 @@
      "letters": 5,
      "line": 4001,
      "neighbours": [
-      "arabic"
+      "arabic",
+      "latin"
      ],
      "page": 4,
      "place": "first",
@@ -23610,6 +23863,7 @@
      "letters": 9,
      "line": 4001,
      "neighbours": [
+      "none",
       "arabic"
      ],
      "page": 4,
@@ -23626,7 +23880,8 @@
      "letters": 5,
      "line": 5001,
      "neighbours": [
-      "arabic"
+      "arabic",
+      "latin"
      ],
      "page": 4,
      "place": "first",
@@ -23642,6 +23897,7 @@
      "letters": 5,
      "line": 5001,
      "neighbours": [
+      "latin",
       "arabic"
      ],
      "page": 4,
@@ -23658,7 +23914,8 @@
      "letters": 5,
      "line": 7002,
      "neighbours": [
-      "arabic"
+      "arabic",
+      "latin"
      ],
      "page": 4,
      "place": "first",
@@ -23674,6 +23931,7 @@
      "letters": 5,
      "line": 7002,
      "neighbours": [
+      "latin",
       "arabic"
      ],
      "page": 4,
@@ -23690,7 +23948,8 @@
      "letters": 5,
      "line": 8001,
      "neighbours": [
-      "arabic"
+      "arabic",
+      "latin"
      ],
      "page": 4,
      "place": "first",
@@ -23753,6 +24012,7 @@
    "sha256": "768d12c6923dc4bc825314577524aeaa2998e03261431208ce871d6c6a3b8928"
   },
   {
+   "attr_cap": 25,
    "excluded_readers": {
     "pdfminer": {
      "letter_reversed": 746,
@@ -23950,7 +24210,8 @@
      "letters": 5,
      "line": 13001,
      "neighbours": [
-      "arabic"
+      "arabic",
+      "none"
      ],
      "page": 4,
      "place": "first",
@@ -23966,7 +24227,8 @@
      "letters": 6,
      "line": 3001,
      "neighbours": [
-      "arabic"
+      "arabic",
+      "none"
      ],
      "page": 6,
      "place": "first",
@@ -23999,6 +24261,7 @@
      "letters": 10,
      "line": 3001,
      "neighbours": [
+      "none",
       "arabic"
      ],
      "page": 6,
@@ -24015,7 +24278,8 @@
      "letters": 4,
      "line": 4001,
      "neighbours": [
-      "arabic"
+      "arabic",
+      "latin"
      ],
      "page": 6,
      "place": "first",
@@ -24099,6 +24363,7 @@
      "letters": 7,
      "line": 4001,
      "neighbours": [
+      "none",
       "arabic"
      ],
      "page": 6,
@@ -24115,7 +24380,8 @@
      "letters": 6,
      "line": 5001,
      "neighbours": [
-      "arabic"
+      "arabic",
+      "latin"
      ],
      "page": 6,
      "place": "first",
@@ -24165,7 +24431,7 @@
      "letters": 4,
      "line": 5001,
      "neighbours": [
-      "arabic",
+      "digit",
       "arabic"
      ],
      "page": 6,
@@ -24182,7 +24448,8 @@
      "letters": 3,
      "line": 5001,
      "neighbours": [
-      "arabic"
+      "none",
+      "digit"
      ],
      "page": 6,
      "place": "last",
@@ -24198,7 +24465,8 @@
      "letters": 4,
      "line": 6001,
      "neighbours": [
-      "arabic"
+      "arabic",
+      "none"
      ],
      "page": 6,
      "place": "first",
@@ -24265,6 +24533,7 @@
      "letters": 8,
      "line": 6001,
      "neighbours": [
+      "none",
       "arabic"
      ],
      "page": 6,
@@ -24281,7 +24550,8 @@
      "letters": 3,
      "line": 8001,
      "neighbours": [
-      "arabic"
+      "arabic",
+      "none"
      ],
      "page": 6,
      "place": "first",
@@ -24361,6 +24631,7 @@
    "sha256": "f1d790218ef0d3d7ad194336a7f8ae427a0f90f62e87dbd30752e9a07ed2bdb5"
   },
   {
+   "attr_cap": 25,
    "excluded_readers": {
     "pdfminer": {
      "letter_reversed": 685,
@@ -24585,7 +24856,8 @@
      "letters": 4,
      "line": 5001,
      "neighbours": [
-      "arabic"
+      "arabic",
+      "none"
      ],
      "page": 4,
      "place": "first",
@@ -24601,7 +24873,8 @@
      "letters": 6,
      "line": 3001,
      "neighbours": [
-      "arabic"
+      "arabic",
+      "none"
      ],
      "page": 6,
      "place": "first",
@@ -24651,6 +24924,7 @@
      "letters": 9,
      "line": 3001,
      "neighbours": [
+      "none",
       "arabic"
      ],
      "page": 6,
@@ -24667,7 +24941,8 @@
      "letters": 4,
      "line": 4001,
      "neighbours": [
-      "arabic"
+      "arabic",
+      "latin"
      ],
      "page": 6,
      "place": "first",
@@ -24785,6 +25060,7 @@
      "letters": 6,
      "line": 4001,
      "neighbours": [
+      "none",
       "arabic"
      ],
      "page": 6,
@@ -24801,7 +25077,8 @@
      "letters": 4,
      "line": 5001,
      "neighbours": [
-      "arabic"
+      "arabic",
+      "none"
      ],
      "page": 6,
      "place": "first",
@@ -24834,6 +25111,7 @@
      "letters": 7,
      "line": 5001,
      "neighbours": [
+      "none",
       "arabic"
      ],
      "page": 6,
@@ -24850,7 +25128,8 @@
      "letters": 5,
      "line": 7001,
      "neighbours": [
-      "arabic"
+      "arabic",
+      "none"
      ],
      "page": 6,
      "place": "first",
@@ -24866,6 +25145,7 @@
      "letters": 5,
      "line": 7001,
      "neighbours": [
+      "none",
       "arabic"
      ],
      "page": 6,
@@ -24882,7 +25162,8 @@
      "letters": 7,
      "line": 9002,
      "neighbours": [
-      "arabic"
+      "arabic",
+      "none"
      ],
      "page": 6,
      "place": "first",
@@ -24898,6 +25179,7 @@
      "letters": 5,
      "line": 9002,
      "neighbours": [
+      "latin",
       "arabic"
      ],
      "page": 6,
@@ -24914,7 +25196,8 @@
      "letters": 6,
      "line": 9001,
      "neighbours": [
-      "arabic"
+      "arabic",
+      "latin"
      ],
      "page": 6,
      "place": "first",
@@ -24964,6 +25247,7 @@
      "letters": 8,
      "line": 9001,
      "neighbours": [
+      "none",
       "arabic"
      ],
      "page": 6,
@@ -24980,7 +25264,8 @@
      "letters": 4,
      "line": 10001,
      "neighbours": [
-      "arabic"
+      "arabic",
+      "none"
      ],
      "page": 6,
      "place": "first",
@@ -24992,6 +25277,7 @@
    "sha256": "e52f99260aaed4552e3e7ba98a1b41c0bbd47e0a9436408c2d5a6ff1a4724716"
   },
   {
+   "attr_cap": 25,
    "excluded_readers": {
     "pdfminer": {
      "letter_reversed": 564,
@@ -25215,7 +25501,8 @@
      "letters": 5,
      "line": 11001,
      "neighbours": [
-      "arabic"
+      "arabic",
+      "none"
      ],
      "page": 4,
      "place": "first",
@@ -25231,7 +25518,8 @@
      "letters": 8,
      "line": 4001,
      "neighbours": [
-      "arabic"
+      "arabic",
+      "none"
      ],
      "page": 6,
      "place": "first",
@@ -25366,6 +25654,7 @@
      "letters": 10,
      "line": 4001,
      "neighbours": [
+      "none",
       "arabic"
      ],
      "page": 6,
@@ -25382,7 +25671,8 @@
      "letters": 6,
      "line": 7001,
      "neighbours": [
-      "arabic"
+      "arabic",
+      "none"
      ],
      "page": 6,
      "place": "first",
@@ -25534,6 +25824,7 @@
      "letters": 4,
      "line": 7001,
      "neighbours": [
+      "none",
       "arabic"
      ],
      "page": 6,
@@ -25550,7 +25841,8 @@
      "letters": 6,
      "line": 8001,
      "neighbours": [
-      "arabic"
+      "arabic",
+      "none"
      ],
      "page": 6,
      "place": "first",
@@ -25600,6 +25892,7 @@
      "letters": 4,
      "line": 8001,
      "neighbours": [
+      "arabic",
       "arabic"
      ],
      "page": 6,
@@ -25616,7 +25909,8 @@
      "letters": 6,
      "line": 3002,
      "neighbours": [
-      "arabic"
+      "arabic",
+      "latin"
      ],
      "page": 7,
      "place": "first",
@@ -25628,6 +25922,7 @@
    "sha256": "c3270c712d37c11fb9aa1d733d15b38d0e1a70f264e8ec4bd2e00a8c86b16fde"
   },
   {
+   "attr_cap": 25,
    "excluded_readers": {
     "pdfminer": {
      "letter_reversed": 1583,
@@ -25841,6 +26136,7 @@
    "sha256": "7eeea27abb29f11042875c2cf958043841c7527036f77aa8568d0c2d2f985606"
   },
   {
+   "attr_cap": 25,
    "excluded_readers": {
     "pdfminer": {
      "letter_reversed": 388,
@@ -26056,7 +26352,8 @@
      "letters": 5,
      "line": 12001,
      "neighbours": [
-      "arabic"
+      "arabic",
+      "none"
      ],
      "page": 15,
      "place": "first",
@@ -26089,7 +26386,8 @@
      "letters": 4,
      "line": 8001,
      "neighbours": [
-      "arabic"
+      "arabic",
+      "none"
      ],
      "page": 17,
      "place": "first",
@@ -26105,7 +26403,8 @@
      "letters": 4,
      "line": 5001,
      "neighbours": [
-      "arabic"
+      "arabic",
+      "none"
      ],
      "page": 19,
      "place": "first",
@@ -26121,6 +26420,7 @@
      "letters": 5,
      "line": 5001,
      "neighbours": [
+      "none",
       "arabic"
      ],
      "page": 19,
@@ -26137,7 +26437,8 @@
      "letters": 5,
      "line": 7001,
      "neighbours": [
-      "arabic"
+      "arabic",
+      "none"
      ],
      "page": 19,
      "place": "first",
@@ -26170,6 +26471,7 @@
      "letters": 5,
      "line": 7001,
      "neighbours": [
+      "latin",
       "arabic"
      ],
      "page": 19,
@@ -26186,7 +26488,8 @@
      "letters": 5,
      "line": 8001,
      "neighbours": [
-      "arabic"
+      "arabic",
+      "other"
      ],
      "page": 19,
      "place": "first",
@@ -26219,6 +26522,7 @@
      "letters": 7,
      "line": 8001,
      "neighbours": [
+      "none",
       "arabic"
      ],
      "page": 19,
@@ -26252,6 +26556,7 @@
      "letters": 8,
      "line": 9001,
      "neighbours": [
+      "none",
       "arabic"
      ],
      "page": 19,
@@ -26268,7 +26573,8 @@
      "letters": 4,
      "line": 11001,
      "neighbours": [
-      "arabic"
+      "arabic",
+      "none"
      ],
      "page": 25,
      "place": "first",
@@ -26335,7 +26641,8 @@
      "letters": 8,
      "line": 15001,
      "neighbours": [
-      "arabic"
+      "digit",
+      "other"
      ],
      "page": 32,
      "place": "first",
@@ -26351,7 +26658,8 @@
      "letters": 5,
      "line": 15001,
      "neighbours": [
-      "arabic"
+      "none",
+      "digit"
      ],
      "page": 32,
      "place": "last",
@@ -26367,6 +26675,7 @@
      "letters": 6,
      "line": 11001,
      "neighbours": [
+      "latin",
       "arabic"
      ],
      "page": 36,
@@ -26383,6 +26692,7 @@
      "letters": 5,
      "line": 15002,
      "neighbours": [
+      "latin",
       "arabic"
      ],
      "page": 37,
@@ -26399,7 +26709,8 @@
      "letters": 3,
      "line": 16001,
      "neighbours": [
-      "arabic"
+      "arabic",
+      "none"
      ],
      "page": 37,
      "place": "first",
@@ -26415,7 +26726,8 @@
      "letters": 4,
      "line": 13001,
      "neighbours": [
-      "arabic"
+      "arabic",
+      "other"
      ],
      "page": 39,
      "place": "first",
@@ -26444,6 +26756,7 @@
    "sha256": "602a9c1bbe116e62e8293c20f23cbaa498f0c4edafe0e164ee1907bad1599005"
   },
   {
+   "attr_cap": 25,
    "excluded_readers": {
     "pdfminer": {
      "letter_reversed": 7,
@@ -26598,6 +26911,7 @@
    "sha256": "b8dd49702e6d97b84fcaafa3e1258b8e9ab90f1c9c6265422f7900c8b48733b5"
   },
   {
+   "attr_cap": 25,
    "excluded_readers": {
     "pdfminer": {
      "letter_reversed": 1,
@@ -26758,6 +27072,7 @@
    "sha256": "52d2e7b8e4f43140d7ce4d93664254b45ccc5698390cb1c1f26ebfec3dde8f16"
   },
   {
+   "attr_cap": 25,
    "excluded_readers": {
     "pdfminer": {
      "letter_reversed": 559,
@@ -26956,6 +27271,7 @@
    "sha256": "e6845462ae54cc5ced6871be3d3420f96068f34f1465682428d98073ed53f121"
   },
   {
+   "attr_cap": 25,
    "excluded_readers": {
     "pdfminer": {
      "letter_reversed": 915,
@@ -27149,6 +27465,7 @@
    "sha256": "875524a41ea911753019187a372c52a126e8809faf16591233220d5d13758f08"
   },
   {
+   "attr_cap": 25,
    "excluded_readers": {
     "pdfminer": {
      "letter_reversed": 4321,
@@ -27421,7 +27738,8 @@
      "letters": 2,
      "line": 37001,
      "neighbours": [
-      "arabic"
+      "arabic",
+      "none"
      ],
      "page": 12,
      "place": "first",
@@ -27437,6 +27755,7 @@
      "letters": 2,
      "line": 25001,
      "neighbours": [
+      "arabic",
       "arabic"
      ],
      "page": 15,
@@ -27487,6 +27806,7 @@
      "letters": 3,
      "line": 19001,
      "neighbours": [
+      "arabic",
       "arabic"
      ],
      "page": 26,
@@ -27537,6 +27857,7 @@
      "letters": 2,
      "line": 31003,
      "neighbours": [
+      "arabic",
       "arabic"
      ],
      "page": 37,
@@ -27553,7 +27874,8 @@
      "letters": 2,
      "line": 19001,
      "neighbours": [
-      "arabic"
+      "arabic",
+      "none"
      ],
      "page": 63,
      "place": "first",
@@ -27569,6 +27891,7 @@
      "letters": 3,
      "line": 14002,
      "neighbours": [
+      "arabic",
       "arabic"
      ],
      "page": 66,
@@ -27602,6 +27925,7 @@
      "letters": 3,
      "line": 15002,
      "neighbours": [
+      "none",
       "arabic"
      ],
      "page": 72,
@@ -27619,7 +27943,7 @@
      "line": 15002,
      "neighbours": [
       "arabic",
-      "arabic"
+      "other"
      ],
      "page": 73,
      "place": "middle",
@@ -27635,7 +27959,8 @@
      "letters": 3,
      "line": 28002,
      "neighbours": [
-      "arabic"
+      "arabic",
+      "none"
      ],
      "page": 82,
      "place": "first",
@@ -27702,6 +28027,7 @@
      "letters": 2,
      "line": 15002,
      "neighbours": [
+      "arabic",
       "arabic"
      ],
      "page": 69,
@@ -27735,7 +28061,8 @@
      "letters": 3,
      "line": 28002,
      "neighbours": [
-      "arabic"
+      "arabic",
+      "none"
      ],
      "page": 82,
      "place": "first",
@@ -27785,7 +28112,8 @@
      "letters": 2,
      "line": 5003,
      "neighbours": [
-      "arabic"
+      "arabic",
+      "none"
      ],
      "page": 67,
      "place": "first",
@@ -27801,7 +28129,8 @@
      "letters": 3,
      "line": 28002,
      "neighbours": [
-      "arabic"
+      "arabic",
+      "none"
      ],
      "page": 82,
      "place": "first",
@@ -27830,6 +28159,7 @@
    "sha256": "e8453f28e7184760c34da2a3d7b0d8896916855a5f1e10499fa48bddb5580a45"
   },
   {
+   "attr_cap": 25,
    "excluded_readers": {
     "pdfminer": {
      "letter_reversed": 1582,
@@ -27998,6 +28328,7 @@
    "sha256": "57489e3aab17c03ca3332d7955c3fce80cd5a19698e6c69532ac44f1030dc8ba"
   },
   {
+   "attr_cap": 25,
    "excluded_readers": {
     "pdfminer": {
      "letter_reversed": 1510,
@@ -28218,6 +28549,7 @@
    "sha256": "1a7d5423b1e9880f04846b018f0672d1ce47f7093269fbf755bee19a949fc8db"
   },
   {
+   "attr_cap": 25,
    "excluded_readers": {
     "pdfminer": {
      "letter_reversed": 1348,
@@ -28457,6 +28789,7 @@
    "sha256": "f48c58ac4c32bb98bc0ecace811d5fe6ab202ec39d48ecc3ab21346efb0d6c66"
   },
   {
+   "attr_cap": 25,
    "excluded_readers": {
     "pdfminer": {
      "letter_reversed": 2174,
@@ -28675,6 +29008,7 @@
    "sha256": "ed110c0aa7a57ff522dc6b134db1770b5757475b2adfcb1b6431222f91ccf4d2"
   },
   {
+   "attr_cap": 25,
    "excluded_readers": {
     "pdfminer": {
      "letter_reversed": 1540,
@@ -28873,6 +29207,7 @@
    "sha256": "abafddeb4293d622d6da675602a334b00dfd1b58927b85ca1b24f3adf3d20116"
   },
   {
+   "attr_cap": 25,
    "excluded_readers": {
     "pdfminer": {
      "letter_reversed": 127,
@@ -29042,6 +29377,7 @@
    "sha256": "bcf7bbf6ed980b14f399aacd859c18da45abeb46dd2227ea953cc20d7d182101"
   },
   {
+   "attr_cap": 25,
    "excluded_readers": {
     "pdfminer": {
      "letter_reversed": 585,
@@ -29222,6 +29558,7 @@
    "sha256": "9d87a287a2bcf509d8db954a2df22fea21cc6ea327f7c313370d508e605e46f7"
   },
   {
+   "attr_cap": 25,
    "excluded_readers": {
     "pdfminer": {
      "letter_reversed": 4660,
@@ -29536,6 +29873,7 @@
    "sha256": "8db61cab8f9a95f2870ad062d61a6d60e88f9172ac80d9f1281fe1a265a7ce16"
   },
   {
+   "attr_cap": 25,
    "excluded_readers": {
     "pdfminer": {
      "letter_reversed": 126,
@@ -29739,6 +30077,7 @@
    "sha256": "a752580ad5c537563420e88cdc866ec0cac74ae75ed2ac61d47ebf3c02c2feea"
   },
   {
+   "attr_cap": 25,
    "excluded_readers": {
     "pdfminer": {
      "letter_reversed": 14155,
@@ -30413,6 +30752,7 @@
    "sha256": "7e5f9a6159b69cd27a058aed819d0f12404d7a72c79acb16c4026ca25cd1d28e"
   },
   {
+   "attr_cap": 25,
    "excluded_readers": {
     "pdfminer": {
      "letter_reversed": 1708,
@@ -30653,6 +30993,7 @@
    "sha256": "402faf81c1edc87546ca59d8bd9a4b5a7b8e27f674ea8de500034d4946bbdc83"
   },
   {
+   "attr_cap": 25,
    "excluded_readers": {
     "pdfminer": {
      "letter_reversed": 112,
@@ -30845,7 +31186,8 @@
      "letters": 7,
      "line": 1001,
      "neighbours": [
-      "arabic"
+      "arabic",
+      "none"
      ],
      "page": 3,
      "place": "first",
@@ -30861,6 +31203,7 @@
      "letters": 6,
      "line": 1001,
      "neighbours": [
+      "none",
       "arabic"
      ],
      "page": 3,
@@ -30877,6 +31220,7 @@
      "letters": 5,
      "line": 12001,
      "neighbours": [
+      "latin",
       "arabic"
      ],
      "page": 14,
@@ -30893,6 +31237,7 @@
      "letters": 6,
      "line": 4001,
      "neighbours": [
+      "latin",
       "arabic"
      ],
      "page": 24,
@@ -30909,7 +31254,8 @@
      "letters": 4,
      "line": 1001,
      "neighbours": [
-      "arabic"
+      "arabic",
+      "none"
      ],
      "page": 34,
      "place": "first",
@@ -30925,6 +31271,7 @@
      "letters": 3,
      "line": 1001,
      "neighbours": [
+      "none",
       "arabic"
      ],
      "page": 34,
@@ -30937,6 +31284,7 @@
    "sha256": "f4a02223c447f84af83b87c749e6792d5805b62f442fbb58a0d96018c3a55600"
   },
   {
+   "attr_cap": 25,
    "excluded_readers": {
     "pdfminer": {
      "letter_reversed": 39,
@@ -31113,7 +31461,8 @@
      "letters": 7,
      "line": 1001,
      "neighbours": [
-      "arabic"
+      "arabic",
+      "none"
      ],
      "page": 3,
      "place": "first",
@@ -31129,6 +31478,7 @@
      "letters": 6,
      "line": 1001,
      "neighbours": [
+      "none",
       "arabic"
      ],
      "page": 3,
@@ -31141,6 +31491,7 @@
    "sha256": "59bff446672785bb90c6c58d63bb9dfc3a360903ae54c35e2a6dd9a47b4baf76"
   },
   {
+   "attr_cap": 25,
    "excluded_readers": {
     "pdfminer": {
      "letter_reversed": 377,
@@ -31335,6 +31686,7 @@
    "sha256": "2b558d14b6eabcf6bef414c60c737a1b7bfff4d0082cde4b33c786c5081062c6"
   },
   {
+   "attr_cap": 25,
    "excluded_readers": {
     "pdfminer": {
      "letter_reversed": 88,
@@ -31491,6 +31843,7 @@
      "letters": 6,
      "line": 1001,
      "neighbours": [
+      "latin",
       "arabic"
      ],
      "page": 1,
@@ -31507,7 +31860,8 @@
      "letters": 5,
      "line": 2001,
      "neighbours": [
-      "arabic"
+      "arabic",
+      "none"
      ],
      "page": 1,
      "place": "first",
@@ -31523,6 +31877,7 @@
      "letters": 8,
      "line": 2001,
      "neighbours": [
+      "none",
       "arabic"
      ],
      "page": 1,
@@ -31539,7 +31894,8 @@
      "letters": 5,
      "line": 4001,
      "neighbours": [
-      "arabic"
+      "arabic",
+      "none"
      ],
      "page": 1,
      "place": "first",
@@ -31555,7 +31911,8 @@
      "letters": 5,
      "line": 6001,
      "neighbours": [
-      "arabic"
+      "arabic",
+      "none"
      ],
      "page": 1,
      "place": "first",
@@ -31571,6 +31928,7 @@
      "letters": 7,
      "line": 6001,
      "neighbours": [
+      "none",
       "arabic"
      ],
      "page": 1,
@@ -31587,7 +31945,8 @@
      "letters": 4,
      "line": 8001,
      "neighbours": [
-      "arabic"
+      "arabic",
+      "none"
      ],
      "page": 1,
      "place": "first",
@@ -31603,7 +31962,8 @@
      "letters": 3,
      "line": 9001,
      "neighbours": [
-      "arabic"
+      "arabic",
+      "none"
      ],
      "page": 1,
      "place": "first",
@@ -31619,7 +31979,8 @@
      "letters": 4,
      "line": 10001,
      "neighbours": [
-      "arabic"
+      "arabic",
+      "none"
      ],
      "page": 1,
      "place": "first",
@@ -31720,7 +32081,8 @@
      "letters": 5,
      "line": 14001,
      "neighbours": [
-      "arabic"
+      "arabic",
+      "none"
      ],
      "page": 1,
      "place": "first",
@@ -31736,7 +32098,8 @@
      "letters": 3,
      "line": 13002,
      "neighbours": [
-      "arabic"
+      "arabic",
+      "none"
      ],
      "page": 1,
      "place": "first",
@@ -31769,7 +32132,8 @@
      "letters": 5,
      "line": 17001,
      "neighbours": [
-      "arabic"
+      "arabic",
+      "none"
      ],
      "page": 1,
      "place": "first",
@@ -31785,7 +32149,8 @@
      "letters": 3,
      "line": 18002,
      "neighbours": [
-      "arabic"
+      "arabic",
+      "none"
      ],
      "page": 1,
      "place": "first",
@@ -31801,6 +32166,7 @@
      "letters": 7,
      "line": 18002,
      "neighbours": [
+      "none",
       "arabic"
      ],
      "page": 1,
@@ -31817,7 +32183,8 @@
      "letters": 5,
      "line": 24001,
      "neighbours": [
-      "arabic"
+      "arabic",
+      "none"
      ],
      "page": 1,
      "place": "first",
@@ -31850,6 +32217,7 @@
      "letters": 6,
      "line": 24001,
      "neighbours": [
+      "none",
       "arabic"
      ],
      "page": 1,
@@ -31866,7 +32234,8 @@
      "letters": 3,
      "line": 25001,
      "neighbours": [
-      "arabic"
+      "arabic",
+      "none"
      ],
      "page": 1,
      "place": "first",
@@ -31882,6 +32251,7 @@
      "letters": 6,
      "line": 25001,
      "neighbours": [
+      "none",
       "arabic"
      ],
      "page": 1,
@@ -31894,6 +32264,7 @@
    "sha256": "21efd17554d67051cb79940c8e7049859b1b6ca42cd3f1ec0b6f9d4edf16a304"
   },
   {
+   "attr_cap": 25,
    "excluded_readers": {
     "pdfminer": {
      "letter_reversed": 469,
@@ -32050,6 +32421,7 @@
    "sha256": "10af891fe838c9726100df5dcb6cfde91b92ae07da89adb920b67b13543a5bcc"
   },
   {
+   "attr_cap": 25,
    "excluded_readers": {
     "pdfminer": {
      "letter_reversed": 403,
@@ -32243,6 +32615,7 @@
    "sha256": "8d09d7aa4a6381177456116f14b3fdbaf008f27f80839b5b53d556f608f2a137"
   },
   {
+   "attr_cap": 25,
    "excluded_readers": {
     "pdfminer": {
      "letter_reversed": 49,
@@ -32417,6 +32790,7 @@
    "sha256": "8b1ead75e32b71c1e55d4c74181682b0cf49dc4e3a26fca83b1b921f6e85b0ce"
   },
   {
+   "attr_cap": 25,
    "excluded_readers": {
     "pdfminer": {
      "letter_reversed": 26,
@@ -32585,6 +32959,7 @@
    "sha256": "0f7e290f3864ba5802e6bdca044a9e2a669bba435bedc5ce199372b77f0e4758"
   },
   {
+   "attr_cap": 25,
    "excluded_readers": {
     "pdfminer": {
      "letter_reversed": 1279,
@@ -32798,7 +33173,8 @@
      "letters": 3,
      "line": 1001,
      "neighbours": [
-      "arabic"
+      "arabic",
+      "none"
      ],
      "page": 1,
      "place": "first",
@@ -32865,6 +33241,7 @@
      "letters": 9,
      "line": 1001,
      "neighbours": [
+      "none",
       "arabic"
      ],
      "page": 1,
@@ -32881,7 +33258,8 @@
      "letters": 5,
      "line": 5001,
      "neighbours": [
-      "arabic"
+      "arabic",
+      "digit"
      ],
      "page": 1,
      "place": "first",
@@ -32897,6 +33275,7 @@
      "letters": 7,
      "line": 5001,
      "neighbours": [
+      "none",
       "arabic"
      ],
      "page": 1,
@@ -33032,7 +33411,8 @@
      "letters": 7,
      "line": 7002,
      "neighbours": [
-      "arabic"
+      "arabic",
+      "none"
      ],
      "page": 1,
      "place": "first",
@@ -33048,6 +33428,7 @@
      "letters": 4,
      "line": 7002,
      "neighbours": [
+      "latin",
       "arabic"
      ],
      "page": 1,
@@ -33064,7 +33445,8 @@
      "letters": 8,
      "line": 7001,
      "neighbours": [
-      "arabic"
+      "none",
+      "digit"
      ],
      "page": 1,
      "place": "last",
@@ -33080,6 +33462,7 @@
      "letters": 4,
      "line": 8001,
      "neighbours": [
+      "digit",
       "arabic"
      ],
      "page": 1,
@@ -33096,7 +33479,8 @@
      "letters": 6,
      "line": 8001,
      "neighbours": [
-      "arabic"
+      "latin",
+      "digit"
      ],
      "page": 1,
      "place": "last",
@@ -33112,7 +33496,8 @@
      "letters": 7,
      "line": 9001,
      "neighbours": [
-      "arabic"
+      "arabic",
+      "none"
      ],
      "page": 1,
      "place": "first",
@@ -33209,6 +33594,7 @@
    "sha256": "0eaa7812bcc01ddcdfade9d8f262d6b56892206f1ed71bc9e005d6036c6a9135"
   },
   {
+   "attr_cap": 25,
    "excluded_readers": {
     "pdfminer": {
      "letter_reversed": 1231,
@@ -33482,6 +33868,7 @@
    "sha256": "839ea0354c22d718db6480756a4e5d652c697404c566a8757b78d052e8e1431f"
   },
   {
+   "attr_cap": 25,
    "excluded_readers": {
     "pdfminer": {
      "letter_reversed": 1279,
@@ -33695,7 +34082,8 @@
      "letters": 3,
      "line": 1001,
      "neighbours": [
-      "arabic"
+      "arabic",
+      "none"
      ],
      "page": 1,
      "place": "first",
@@ -33762,6 +34150,7 @@
      "letters": 9,
      "line": 1001,
      "neighbours": [
+      "none",
       "arabic"
      ],
      "page": 1,
@@ -33778,7 +34167,8 @@
      "letters": 5,
      "line": 5001,
      "neighbours": [
-      "arabic"
+      "arabic",
+      "digit"
      ],
      "page": 1,
      "place": "first",
@@ -33794,6 +34184,7 @@
      "letters": 7,
      "line": 5001,
      "neighbours": [
+      "none",
       "arabic"
      ],
      "page": 1,
@@ -33929,7 +34320,8 @@
      "letters": 7,
      "line": 7002,
      "neighbours": [
-      "arabic"
+      "arabic",
+      "none"
      ],
      "page": 1,
      "place": "first",
@@ -33945,6 +34337,7 @@
      "letters": 4,
      "line": 7002,
      "neighbours": [
+      "latin",
       "arabic"
      ],
      "page": 1,
@@ -33961,7 +34354,8 @@
      "letters": 8,
      "line": 7001,
      "neighbours": [
-      "arabic"
+      "none",
+      "digit"
      ],
      "page": 1,
      "place": "last",
@@ -33977,6 +34371,7 @@
      "letters": 4,
      "line": 8001,
      "neighbours": [
+      "digit",
       "arabic"
      ],
      "page": 1,
@@ -33993,7 +34388,8 @@
      "letters": 6,
      "line": 8001,
      "neighbours": [
-      "arabic"
+      "latin",
+      "digit"
      ],
      "page": 1,
      "place": "last",
@@ -34009,7 +34405,8 @@
      "letters": 7,
      "line": 9001,
      "neighbours": [
-      "arabic"
+      "arabic",
+      "none"
      ],
      "page": 1,
      "place": "first",
@@ -34106,6 +34503,7 @@
    "sha256": "79f8b2803eda353ec5a47ce36f50184eeef586be6b21cd64a29109f239fcf879"
   },
   {
+   "attr_cap": 25,
    "excluded_readers": {
     "pdfminer": {
      "letter_reversed": 11,
@@ -34254,6 +34652,7 @@
    "sha256": "a40534ad46455a6c740bc4835789d2c9df5dce3b45de2520e70402798e1b815e"
   },
   {
+   "attr_cap": 25,
    "excluded_readers": {
     "pdfminer": {
      "letter_reversed": 61,
@@ -34544,6 +34943,7 @@
      "letters": 10,
      "line": 33001,
      "neighbours": [
+      "none",
       "arabic"
      ],
      "page": 1,
@@ -34556,6 +34956,7 @@
    "sha256": "ad6f6499b6e67593d0d6c82a6726bcd792c7e814d4de732288f7a07a41bbb5c5"
   },
   {
+   "attr_cap": 25,
    "excluded_readers": {},
    "group": "owner-tmp",
    "label": "tmp-11",
@@ -34585,6 +34986,7 @@
    "sha256": "26015237d4fefd70d315ee94100230036e4b0f9638ebe2bd2dfd3861f234a3d2"
   },
   {
+   "attr_cap": 25,
    "excluded_readers": {
     "pdfminer": {
      "letter_reversed": 509,
@@ -34843,7 +35245,8 @@
      "letters": 5,
      "line": 3001,
      "neighbours": [
-      "arabic"
+      "arabic",
+      "none"
      ],
      "page": 1,
      "place": "first",
@@ -35029,6 +35432,7 @@
      "letters": 5,
      "line": 3001,
      "neighbours": [
+      "arabic",
       "arabic"
      ],
      "page": 1,
@@ -35160,6 +35564,7 @@
    "sha256": "ba058e65bf5d6705401da79c0191bc711d62979b78c39cc054349a66bf64dc37"
   },
   {
+   "attr_cap": 25,
    "excluded_readers": {
     "pdfminer": {
      "letter_reversed": 31,
@@ -35332,6 +35737,7 @@
    "sha256": "9e45786c6ddaccf0a662293ae26edd000301ac04ccd251e7b2d581a95392abc3"
   },
   {
+   "attr_cap": 25,
    "excluded_readers": {
     "pdfminer": {
      "letter_reversed": 85,
@@ -35490,7 +35896,7 @@
    "sha256": "778507ba8d8812bbaa987228b5016ce49323708776c452547c323ebc5f2ad1a4"
   }
  ],
- "head": "7ebfc963c8a20467b1ac2306c2aa3c003692bcc0",
+ "head": "e8f5412d8fdc6d7cb6d662663d41074ace5c83d6",
  "match_min": 1,
  "missing_readers": [],
  "note": "counts and attributes only: no word text, no file names, no device paths. pdfminer is measured and EXCLUDED from every verdict — it reverses every Arabic word by construction and its boxes are the geometric reference, not a reading.",
