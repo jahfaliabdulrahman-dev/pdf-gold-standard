@@ -196,7 +196,10 @@ def word_attributes(pages: list[dict]) -> dict:
                     # empty. Measured on zatca-09 (2 pages): 324 attribute rows, one band-1 set.
                     key = (page_no, band_no, display, seen.get((band_no, display), 0))
                     seen[(band_no, display)] = seen.get((band_no, display), 0) + 1
-                    forms = sum(1 for ch in display if metrics.is_presentation_form(ch))
+                    # BEFORE the fold: `lexical.tokens` normalises presentation forms to base letters, so a
+                    # count taken on its output is 0 by construction — measured on the artifact before this
+                    # fix: 581 rows, all zero, while tmp-09 carries 177 presentation-form glyphs to 42 base.
+                    forms = sum(1 for ch in glyph_text if metrics.is_presentation_form(ch))
                     out[key] = {"font": letters[0].get("font"), "forms": forms,
                                 "letters": len(letters), "stream": order,
                                 "det_tm": letters[0].get("det_tm"),

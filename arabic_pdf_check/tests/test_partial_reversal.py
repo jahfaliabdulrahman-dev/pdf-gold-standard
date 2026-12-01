@@ -88,8 +88,8 @@ check("four classes", partial_reversal.CLASSES == ("same", "letter-reversed", "o
       str(partial_reversal.CLASSES))
 check("two refusals", partial_reversal.EXCLUSIONS == ("palindrome", "ambiguous"),
       str(partial_reversal.EXCLUSIONS))
-check("five alignments",
-      partial_reversal.ALIGNMENTS == ("same", "reverse", "block", "none"),
+check("three alignments",
+      partial_reversal.ALIGNMENTS == ("same", "reverse", "none"),
       str(partial_reversal.ALIGNMENTS))
 
 # ---- 1. a correct reading ------------------------------------------------------------------------
@@ -108,7 +108,7 @@ check("reversed: ratio is 1/3", got["ratio"] == round(1 / 3, 6), str(got["ratio"
 check("reversed: place is the middle word",
       [w["place"] for w in got["reversed_words"]] == [1], str(got["reversed_words"]))
 check("reversed: the segment is named, the word is not",
-      set(got["reversed_words"][0]) == {"page", "band", "run", "line", "place", "length", "reversed_key"},
+      set(got["reversed_words"][0]) == {"page", "band", "run", "line", "place", "length"},
       str(sorted(got["reversed_words"][0])))
 
 # ---- 3. a palindrome is refused, not judged -------------------------------------------------------

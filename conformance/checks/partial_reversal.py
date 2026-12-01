@@ -55,9 +55,10 @@ THE ATTRIBUTES recorded for every `letter-reversed` word — attributes only, ne
   `forms`           presentation forms (U+FB50–FDFF, U+FE70–FEFF) vs base letters — the file's own choice;
   `length`          letters in the reference word;
   `place`           `first` / `middle` / `last` inside the segment;
+  (`in_cell` was declared and never implemented — removed from this list rather than advertised; see the
+  README's «ما لم يُثبت».)
   `neighbours`      the bidi CLASS of the characters on each side (`digit` · `latin` · `pua` · `punct` ·
                     `arabic` · `none`) — the class, not the character;
-  `in_cell`         the reference piece is bounded by a `COLUMN_GAP` gutter (a table cell);
   `stream`          the reference glyphs' x in CONTENT order: `ascending` = drawn left to right = VISUAL
                     order · `descending` = drawn right to left = LOGICAL order · `mixed` = per-glyph
                     positioning. Measured on `tmp-09`: every word is `ascending`, and pdfium reads them all
@@ -104,8 +105,11 @@ CLASSES = ("same", "letter-reversed", "other", "unmatched")
 EXCLUSIONS = ("palindrome", "ambiguous")
 #: The sub-bucket that is reported and never accused.
 ANAGRAM = "anagram"
-#: How a run was aligned to a segment: `same`, `reverse`, `block`, `permuted`, or `none`.
-ALIGNMENTS = ("same", "reverse", "block", "none")
+#: How a run was aligned to a segment. `none` is reachable only through `align()` called directly: on the
+#: `evaluate()` path `_resolve_segment` admits only equal-length segments at or above `MATCH_MIN`, so a pair
+#: that reaches `classify_pair` always aligns. `block` and `permuted` were declared and never implemented —
+#: removed rather than advertised, because a wire vocabulary nothing can emit is a claim that cannot fail.
+ALIGNMENTS = ("same", "reverse", "none")
 
 
 def reverse(key: str) -> str:
@@ -303,9 +307,11 @@ def evaluate(texts: dict[str, str], vocab: frozenset[str], reference: list[dict]
             pairs.extend(got["pairs"])
             for pair in got["pairs"]:
                 if pair["class"] == "letter-reversed":
+                    # No word text at the API, not merely at the artifact: a `reversed_key` here is the
+                    # reader's word, and a consumer that serialises this row would publish owner content.
                     found.append({"page": ref_page, "band": seg.get("band"), "run": seg.get("run"),
                                   "line": seg.get("line"), "place": pair["offset"],
-                                  "length": len(pair["ref"]), "reversed_key": pair["reader"]})
+                                  "length": len(pair["ref"])})
         local = tally(pairs)
         for key, value in local.items():
             stats[key] += value
