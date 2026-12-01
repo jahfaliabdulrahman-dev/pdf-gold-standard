@@ -1,0 +1,112 @@
+{
+ "schema": "pr12-neutrality/1",
+ "why": "PR-11's published numbers must not move under PR-12's refactor. One full re-measurement at the PR-12 head, compared to the archived input `compare.json` was computed from.",
+ "head": "ea9c518031d481eaf7cce66df2346161cef968bc",
+ "dirty": false,
+ "generated_at": "2026-12-01T18:37:50Z",
+ "command": "python3 scripts/pr11_measure.py --out /tmp/pr12-final.json --positions-out /tmp/pr12-final-positions.json",
+ "constants": {
+  "WORD_GAP": 0.12,
+  "COLUMN_GAP": 1.0,
+  "LINE_OVERLAP": 0.5,
+  "ISLAND_MIN_WORDS": 2,
+  "segment_order_min": 2
+ },
+ "archived_input": {
+  "path": "docs/checker-v0/measurements/pr11/inputs/branch-82c78e2.json",
+  "head": "82c78e2abcb126155c833327a51520a723307310",
+  "sha256": "48c3ba9f6ec0b4e2ee933718887e3af7ee209ba8690790893634cb8e875584b1"
+ },
+ "compared": {
+  "files": 161,
+  "by_sha256_and_label": 155,
+  "by_label_only": 161,
+  "by_label_only_reason": "the planted fixtures are GENERATED per tree (Chrome writes a fresh PDF), so their bytes differ by construction; the compare tool matches them by (group, label) — `pr11_compare._index`"
+ },
+ "differences": {
+  "reader_positions": 0,
+  "file_levels": 0,
+  "file_run_and_island_stats": 0,
+  "planted_levels": 0,
+  "total": 0
+ },
+ "first_differences": {
+  "reader_positions": [],
+  "file_levels": [],
+  "stats": []
+ },
+ "groups": {
+  "clean": {
+   "files": 70,
+   "judged": 3751,
+   "unmatched": 188,
+   "correct": 3420,
+   "island_positions": 1,
+   "island_keys": 97,
+   "two_word_keys": 18,
+   "two_word_islands": 1,
+   "risky_keys": 0,
+   "risky_positions": 0
+  },
+  "planted": {
+   "files": 6,
+   "judged": 96,
+   "unmatched": 60,
+   "correct": 96,
+   "island_positions": 0,
+   "island_keys": 1,
+   "two_word_keys": 0,
+   "two_word_islands": 0,
+   "risky_keys": 0,
+   "risky_positions": 0
+  },
+  "zatca": {
+   "files": 16,
+   "judged": 2840,
+   "unmatched": 156,
+   "correct": 2783,
+   "island_positions": 0,
+   "island_keys": 1,
+   "two_word_keys": 1,
+   "two_word_islands": 0,
+   "risky_keys": 0,
+   "risky_positions": 0
+  },
+  "owner": {
+   "files": 52,
+   "judged": 40934,
+   "unmatched": 29468,
+   "correct": 39853,
+   "island_positions": 4,
+   "island_keys": 2256,
+   "two_word_keys": 324,
+   "two_word_islands": 4,
+   "risky_keys": 130,
+   "risky_positions": 1
+  },
+  "calibration": {
+   "files": 3,
+   "judged": 4356,
+   "unmatched": 8182,
+   "correct": 4303,
+   "island_positions": 1,
+   "island_keys": 46,
+   "two_word_keys": 3,
+   "two_word_islands": 1,
+   "risky_keys": 1,
+   "risky_positions": 1
+  },
+  "owner-tmp": {
+   "files": 14,
+   "judged": 4550,
+   "unmatched": 1592,
+   "correct": 4328,
+   "island_positions": 0,
+   "island_keys": 360,
+   "two_word_keys": 35,
+   "two_word_islands": 0,
+   "risky_keys": 42,
+   "risky_positions": 0
+  }
+ }
+}
