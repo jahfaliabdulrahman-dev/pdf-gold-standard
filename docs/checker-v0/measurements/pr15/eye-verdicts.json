@@ -1,0 +1,371 @@
+{
+ "categories": "connected | separated | reversed | empty; outside the assignment's four: garbled (non-embedded font), missing-glyph (?????), digits",
+ "files": [
+  {
+   "fields": [
+    {
+     "field": 1,
+     "has_arabic": true,
+     "mupdf": "garbled",
+     "pdfium": "separated",
+     "poppler": "separated"
+    },
+    {
+     "field": 2,
+     "has_arabic": true,
+     "mupdf": "garbled",
+     "pdfium": "separated",
+     "poppler": "separated"
+    },
+    {
+     "field": 3,
+     "has_arabic": true,
+     "mupdf": "garbled",
+     "pdfium": "separated",
+     "poppler": "separated"
+    },
+    {
+     "field": 4,
+     "has_arabic": false,
+     "mupdf": "digits",
+     "pdfium": "digits",
+     "poppler": "digits"
+    },
+    {
+     "field": 5,
+     "has_arabic": true,
+     "mupdf": "garbled",
+     "pdfium": "separated",
+     "poppler": "separated"
+    }
+   ],
+   "label": "A-chrome"
+  },
+  {
+   "fields": [
+    {
+     "field": 1,
+     "has_arabic": true,
+     "mupdf": "garbled",
+     "pdfium": "separated",
+     "poppler": "separated"
+    },
+    {
+     "field": 2,
+     "has_arabic": true,
+     "mupdf": "garbled",
+     "pdfium": "separated",
+     "poppler": "separated"
+    },
+    {
+     "field": 3,
+     "has_arabic": true,
+     "mupdf": "garbled",
+     "pdfium": "separated",
+     "poppler": "separated"
+    },
+    {
+     "field": 4,
+     "has_arabic": false,
+     "mupdf": "digits",
+     "pdfium": "digits",
+     "poppler": "digits"
+    },
+    {
+     "field": 5,
+     "has_arabic": true,
+     "mupdf": "garbled",
+     "pdfium": "separated",
+     "poppler": "separated"
+    }
+   ],
+   "label": "A-rebuilt"
+  },
+  {
+   "fields": [
+    {
+     "field": 1,
+     "has_arabic": true,
+     "mupdf": "connected",
+     "pdfium": "separated",
+     "poppler": "empty"
+    },
+    {
+     "field": 2,
+     "has_arabic": true,
+     "mupdf": "connected",
+     "pdfium": "separated",
+     "poppler": "empty"
+    },
+    {
+     "field": 3,
+     "has_arabic": true,
+     "mupdf": "connected",
+     "pdfium": "separated",
+     "poppler": "empty"
+    },
+    {
+     "field": 4,
+     "has_arabic": false,
+     "mupdf": "digits",
+     "pdfium": "digits",
+     "poppler": "digits"
+    },
+    {
+     "field": 5,
+     "has_arabic": true,
+     "mupdf": "connected",
+     "pdfium": "separated",
+     "poppler": "empty"
+    }
+   ],
+   "label": "A-needtrue"
+  },
+  {
+   "fields": [
+    {
+     "field": 1,
+     "has_arabic": false,
+     "mupdf": "connected",
+     "pdfium": "connected",
+     "poppler": "connected"
+    },
+    {
+     "field": 2,
+     "has_arabic": false,
+     "mupdf": "connected",
+     "pdfium": "connected",
+     "poppler": "connected"
+    },
+    {
+     "field": 3,
+     "has_arabic": false,
+     "mupdf": "connected",
+     "pdfium": "connected",
+     "poppler": "connected"
+    },
+    {
+     "field": 4,
+     "has_arabic": false,
+     "mupdf": "connected",
+     "pdfium": "connected",
+     "poppler": "connected"
+    },
+    {
+     "field": 5,
+     "has_arabic": false,
+     "mupdf": "connected",
+     "pdfium": "connected",
+     "poppler": "connected"
+    }
+   ],
+   "label": "Latin"
+  },
+  {
+   "fields": [
+    {
+     "field": 1,
+     "has_arabic": false,
+     "mupdf": "empty",
+     "pdfium": "empty",
+     "poppler": "empty"
+    },
+    {
+     "field": 2,
+     "has_arabic": false,
+     "mupdf": "empty",
+     "pdfium": "empty",
+     "poppler": "empty"
+    },
+    {
+     "field": 3,
+     "has_arabic": false,
+     "mupdf": "empty",
+     "pdfium": "empty",
+     "poppler": "empty"
+    },
+    {
+     "field": 4,
+     "has_arabic": false,
+     "mupdf": "empty",
+     "pdfium": "empty",
+     "poppler": "empty"
+    },
+    {
+     "field": 5,
+     "has_arabic": false,
+     "mupdf": "empty",
+     "pdfium": "empty",
+     "poppler": "empty"
+    }
+   ],
+   "label": "Empty"
+  },
+  {
+   "fields": [
+    {
+     "field": 1,
+     "has_arabic": true,
+     "mupdf": "connected",
+     "pdfium": "connected",
+     "poppler": "connected"
+    },
+    {
+     "field": 2,
+     "has_arabic": true,
+     "mupdf": "empty",
+     "pdfium": "connected",
+     "poppler": "connected"
+    },
+    {
+     "field": 3,
+     "has_arabic": true,
+     "mupdf": "connected",
+     "pdfium": "connected",
+     "poppler": "connected"
+    },
+    {
+     "field": 4,
+     "has_arabic": false,
+     "mupdf": "connected",
+     "pdfium": "connected",
+     "poppler": "connected"
+    },
+    {
+     "field": 5,
+     "has_arabic": true,
+     "mupdf": "connected",
+     "pdfium": "connected",
+     "poppler": "connected"
+    }
+   ],
+   "label": "Preview"
+  },
+  {
+   "fields": [
+    {
+     "field": 1,
+     "has_arabic": true,
+     "mupdf": "connected",
+     "pdfium": "separated",
+     "poppler": "empty"
+    },
+    {
+     "field": 2,
+     "has_arabic": true,
+     "mupdf": "connected",
+     "pdfium": "separated",
+     "poppler": "empty"
+    },
+    {
+     "field": 3,
+     "has_arabic": true,
+     "mupdf": "connected",
+     "pdfium": "separated",
+     "poppler": "empty"
+    },
+    {
+     "field": 4,
+     "has_arabic": false,
+     "mupdf": "digits",
+     "pdfium": "digits",
+     "poppler": "digits"
+    },
+    {
+     "field": 5,
+     "has_arabic": true,
+     "mupdf": "connected",
+     "pdfium": "separated",
+     "poppler": "empty"
+    }
+   ],
+   "label": "pypdf-true"
+  },
+  {
+   "fields": [
+    {
+     "field": 1,
+     "has_arabic": true,
+     "mupdf": "missing-glyph",
+     "pdfium": "missing-glyph",
+     "poppler": "missing-glyph"
+    },
+    {
+     "field": 2,
+     "has_arabic": true,
+     "mupdf": "missing-glyph",
+     "pdfium": "missing-glyph",
+     "poppler": "missing-glyph"
+    },
+    {
+     "field": 3,
+     "has_arabic": true,
+     "mupdf": "missing-glyph",
+     "pdfium": "missing-glyph",
+     "poppler": "missing-glyph"
+    },
+    {
+     "field": 4,
+     "has_arabic": false,
+     "mupdf": "digits",
+     "pdfium": "digits",
+     "poppler": "digits"
+    },
+    {
+     "field": 5,
+     "has_arabic": true,
+     "mupdf": "missing-glyph",
+     "pdfium": "missing-glyph",
+     "poppler": "missing-glyph"
+    }
+   ],
+   "label": "pypdf-false"
+  },
+  {
+   "fields": [
+    {
+     "field": 1,
+     "has_arabic": true,
+     "mupdf": "connected",
+     "pdfium": "separated",
+     "poppler": "empty"
+    },
+    {
+     "field": 2,
+     "has_arabic": true,
+     "mupdf": "connected",
+     "pdfium": "separated",
+     "poppler": "empty"
+    },
+    {
+     "field": 3,
+     "has_arabic": true,
+     "mupdf": "connected",
+     "pdfium": "separated",
+     "poppler": "empty"
+    },
+    {
+     "field": 4,
+     "has_arabic": true,
+     "mupdf": "connected",
+     "pdfium": "separated",
+     "poppler": "empty"
+    },
+    {
+     "field": 5,
+     "has_arabic": false,
+     "mupdf": "digits",
+     "pdfium": "digits",
+     "poppler": "digits"
+    }
+   ],
+   "label": "LibreOffice"
+  },
+  {
+   "fields": [],
+   "label": "C-ours-flat"
+  }
+ ],
+ "method": "300 dpi crops in eye/*.png, read by the owner; viewers: pdfium (init_forms), mupdf, poppler",
+ "schema": "pr15-eye-verdicts/1"
+}

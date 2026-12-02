@@ -1,0 +1,249 @@
+#!/usr/bin/env python3
+"""PR-15 stage A — the field probe's synthetic controls (no real PDF needed).
+
+One positive per declared condition and one negative per exception:
+  · a broken simple Arabic appearance (same code per letter in two contexts);
+  · a shaped simple appearance (two codes for the same letter in two contexts);
+  · a Latin field; a `join_pairs == 2` field; a presentation-form field;
+  · a Type0 field; no AcroForm; no AP; a stale AP; `NeedAppearances` true.
+The probe is a MEASUREMENT tool; these tests pin what it reports, not the
+checker's signal.
+"""
+import os
+import sys
+import tempfile
+
+import pikepdf
+
+REPO = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+sys.path.insert(0, REPO)
+sys.path.insert(0, os.path.join(REPO, "scripts"))
+
+import pr15_fields  # noqa: E402
+
+FAILS = []
+
+
+def check(name, ok, detail=""):
+    print(("PASS " if ok else "FAIL ") + name + (f" — {detail}" if detail and not ok else ""))
+    if not ok:
+        FAILS.append(name)
+
+
+def simple_font(pdf, differences, to_unicode=None):
+    """A TrueType simple font with /Differences names (no font program needed)."""
+    font = pikepdf.Dictionary({
+        "/Type": pikepdf.Name("/Font"), "/Subtype": pikepdf.Name("/TrueType"),
+        "/BaseFont": pikepdf.Name("/TestArabic"),
+        "/FirstChar": 128, "/LastChar": 255,
+        "/Widths": pikepdf.Array([500] * (255 - 128 + 1)),
+        "/Encoding": pikepdf.Dictionary({
+            "/Type": pikepdf.Name("/Encoding"),
+            "/BaseEncoding": pikepdf.Name("/WinAnsiEncoding"),
+            "/Differences": pikepdf.Array(differences),
+        }),
+        "/FontDescriptor": pikepdf.Dictionary({
+            "/Type": pikepdf.Name("/FontDescriptor"), "/FontName": pikepdf.Name("/TestArabic"),
+            "/Flags": 4, "/FontBBox": pikepdf.Array([0, -200, 1000, 800]),
+            "/ItalicAngle": 0, "/Ascent": 800, "/Descent": -200, "/CapHeight": 700,
+            "/StemV": 80,
+        }),
+    })
+    if to_unicode is not None:
+        font["/ToUnicode"] = to_unicode if isinstance(to_unicode, pikepdf.Object) else pdf.make_indirect(to_unicode)
+    return pdf.make_indirect(font)
+
+
+def tu_cmap(mapping):
+    body = ["/CIDInit /ProcSet findresource begin", "12 dict begin", "begincmap",
+            "/CIDSystemInfo << /Registry (Adobe) /Ordering (UCS) /Supplement 0 >> def",
+            "/CMapName /Test-UCS def", "/CMapType 2 def",
+            "1 begincodespacerange", "<00> <FF>", "endcodespacerange",
+            f"{len(mapping)} beginbfchar"]
+    for code, text in mapping.items():
+        body.append(f"<{code:02X}> <{''.join(f'{ord(c):04X}' for c in text)}>")
+    body += ["endbfchar", "endcmap", "CMapName currentdict /CMap defineresource pop",
+             "end", "end"]
+    return "\n".join(body).encode()
+
+
+def type0_font(pdf):
+    cid = pdf.make_indirect(pikepdf.Dictionary({
+        "/Type": pikepdf.Name("/Font"), "/Subtype": pikepdf.Name("/CIDFontType2"),
+        "/BaseFont": pikepdf.Name("/TestCID"),
+        "/CIDSystemInfo": pikepdf.Dictionary({"/Registry": pikepdf.String("Adobe"),
+                                              "/Ordering": pikepdf.String("Identity"),
+                                              "/Supplement": 0}),
+        "/DW": 1000,
+    }))
+    tu = pdf.make_indirect(pdf.make_stream(tu_cmap({0x01: "ب", 0x02: "ن", 0x03: "ت"})))
+    return pdf.make_indirect(pikepdf.Dictionary({
+        "/Type": pikepdf.Name("/Font"), "/Subtype": pikepdf.Name("/Type0"),
+        "/BaseFont": pikepdf.Name("/TestCID"), "/Encoding": pikepdf.Name("/Identity-H"),
+        "/DescendantFonts": pikepdf.Array([cid]), "/ToUnicode": tu,
+    }))
+
+
+def make_pdf(path, value, codes, need=False, with_form=True, ap=True,
+             font="simple", differences=None, tu=None, stale=None):
+    pdf = pikepdf.new()
+    page = pdf.add_blank_page(page_size=(400, 200))
+    if not with_form:
+        pdf.save(path)
+        return
+    if font == "type0":
+        f = type0_font(pdf)
+        raw = b"".join(int(c).to_bytes(2, "big") for c in codes)
+        content = (b"/Tx BMC\nq\nBT\n0 0 0 rg\n120 10 Td\n/F1 12 Tf\n<"
+                   + raw.hex().encode() + b"> Tj\nET\nQ\nEMC\n")
+    else:
+        f = simple_font(pdf, differences or [128, "/afii57433"], tu)
+        parts = []
+        for i, code in enumerate(codes):
+            if i:
+                parts.append(b"-6 0 Td\n")
+            parts.append(b"(" + bytes([code]) + b") Tj\n")
+        content = (b"/Tx BMC\nq\nBT\n0 0 0 rg\n120 10 Td\n/F1 12 Tf\n"
+                   + b"".join(parts) + b"ET\nQ\nEMC\n")
+    ap_stream = pdf.make_stream(content)
+    ap_stream["/Type"] = pikepdf.Name("/XObject")
+    ap_stream["/Subtype"] = pikepdf.Name("/Form")
+    ap_stream["/BBox"] = pikepdf.Array([0, 0, 335, 26])
+    ap_stream["/Resources"] = pikepdf.Dictionary({
+        "/Font": pikepdf.Dictionary({"/F1": f}),
+    })
+    widget = pdf.make_indirect(pikepdf.Dictionary({
+        "/Type": pikepdf.Name("/Annot"), "/Subtype": pikepdf.Name("/Widget"),
+        "/Rect": pikepdf.Array([10, 10, 390, 50]), "/F": 4,
+    }))
+    field = pdf.make_indirect(pikepdf.Dictionary({
+        "/FT": pikepdf.Name("/Tx"), "/T": pikepdf.String("f"),
+        "/V": pikepdf.String(stale if stale is not None else value),
+        "/Kids": pikepdf.Array([widget]),
+    }))
+    widget["/Parent"] = field
+    if ap:
+        widget["/AP"] = pikepdf.Dictionary({"/N": ap_stream})
+    page["/Annots"] = pikepdf.Array([widget])
+    pdf.Root["/AcroForm"] = pikepdf.Dictionary({
+        "/Fields": pikepdf.Array([field]), "/NeedAppearances": need,
+    })
+    pdf.save(path)
+
+
+def field(path):
+    record = pr15_fields.probe(path, allow_text=True)
+    return record, (record.get("fields") or [None])[0]
+
+
+def main() -> int:
+    tmp = tempfile.mkdtemp(prefix="pr15-test-")
+    # A: broken simple — same code for ب in initial and medial positions.
+    p = os.path.join(tmp, "broken.pdf")
+    # "بب" in two contexts: first initial-ish, second medial-ish; the probe
+    # does not need a real word, only two codes for the same letter.
+    make_pdf(p, "ببن", [0xC8, 0xC8, 0xE4],
+             differences=[128, "/Euro", "/afii57433", "/afii57415", "/afii57416",
+                          "/afii57421", "/afii57423", "/afii57425", "/afii57427",
+                          "/afii57444", "/afii57445", "/afii57446", "/afii57470"],
+             tu=tu_cmap({0xC8: "ب", 0xE4: "ن"}))
+    rec, f = field(p)
+    check("broken: has_arabic", f and f["has_arabic"])
+    check("broken: simple", f and f["ap_font_kind_arabic"] == "simple")
+    check("broken: join_pairs 2", f and f["join_pairs"] == 2)
+    check("broken: code_by_letter sees one code", f and f["code_verdict"] == "unshaped")
+    check("broken: no presentation forms", f and f["forms"]["declared"].get("presentation", 0) == 0)
+
+    # B2: shaped simple — the SAME letter in initial and medial positions uses
+    # two different codes. The declared rule still fires (forms.declared is 0
+    # because ToUnicode returns the base letter); `code_verdict` is the
+    # glyph-level witness that the appearance is shaped. This is the FP hole.
+    p = os.path.join(tmp, "shaped.pdf")
+    make_pdf(p, "بببب", [0xC8, 0xC9, 0xC8, 0xC9],
+             differences=[128, "/Euro"],
+             tu=tu_cmap({0xC8: "ب", 0xC9: "ب"}))
+    rec, f = field(p)
+    check("shaped: code verdict", f and f["code_verdict"] == "shaped")
+    check("shaped: declared rule fires", f and pr15_fields.would_fire(f, guarded=False))
+    check("shaped: guarded refuses", f and not pr15_fields.would_fire(f, guarded=True))
+
+    # B: presentation form in the appearance → no signal.
+    p = os.path.join(tmp, "forms.pdf")
+    make_pdf(p, "ببب", [0x80],
+             differences=[128, "/uniFEFB"],
+             tu=tu_cmap({0x80: "\uFEFB"}))
+    rec, f = field(p)
+    check("presentation: declared form", f and f["forms"]["declared"].get("presentation", 0) >= 1)
+    check("presentation: no fire", f and not pr15_fields.would_fire(f))
+
+    # C: Latin.
+    p = os.path.join(tmp, "latin.pdf")
+    make_pdf(p, "Abdullah", [ord(c) for c in "Abdullah"],
+             differences=[128, "/Euro"],
+             tu=tu_cmap({ord(c): c for c in "Abdullah"}))
+    rec, f = field(p)
+    check("latin: no Arabic", f and not f["has_arabic"])
+    check("latin: no fire", f and not pr15_fields.would_fire(f))
+
+    # D: Type0 → unjudged, no fire.
+    p = os.path.join(tmp, "type0.pdf")
+    make_pdf(p, "بنت", [1, 2, 3], font="type0")
+    rec, f = field(p)
+    check("type0: kind", f and f["ap_font_kind_arabic"] == "type0")
+    check("type0: no fire", f and not pr15_fields.would_fire(f))
+    check("type0: counted", rec["summary"]["fields_unjudged_type0"] == 1)
+
+    # E: no AcroForm.
+    p = os.path.join(tmp, "noform.pdf")
+    make_pdf(p, "", [], with_form=False)
+    rec, _ = field(p)
+    check("noform: no AcroForm", rec.get("acroform") is False)
+    check("noform: no fields", rec.get("summary", {}).get("fields_text") == 0)
+
+    # F: no AP.
+    p = os.path.join(tmp, "noap.pdf")
+    make_pdf(p, "عبدالله", [0xDA, 0xC8], ap=False,
+             differences=[128, "/Euro", "/afii57433", "/afii57416"],
+             tu=tu_cmap({0xDA: "ع", 0xC8: "ب"}))
+    rec, f = field(p)
+    check("noap: ap absent", f and not f["ap_present"])
+    check("noap: kind none", f and f["ap_font_kind_arabic"] == "none")
+    check("noap: no fire", f and not pr15_fields.would_fire(f))
+
+    # G: NeedAppearances true.
+    p = os.path.join(tmp, "need.pdf")
+    make_pdf(p, "بب", [0xC8, 0xC8], need=True,
+             differences=[128, "/Euro", "/afii57416"], tu=tu_cmap({0xC8: "ب"}))
+    rec, f = field(p)
+    check("need: true", rec.get("need_appearances") is True)
+    check("need: per field", f and f["need_appearances"] is True)
+
+    # H: stale AP — /V says محمد, AP draws عبدالله.
+    p = os.path.join(tmp, "stale.pdf")
+    make_pdf(p, "محمد", [0xDA, 0xC8], stale="عبدالله",
+             differences=[128, "/Euro", "/afii57433", "/afii57416"],
+             tu=tu_cmap({0xDA: "ع", 0xC8: "ب"}))
+    rec, f = field(p)
+    check("stale: mismatch", f and f["ap_matches_value"] is False)
+    check("stale: guarded no fire", f and not pr15_fields.would_fire(f, guarded=True))
+
+    # I: joining direction.
+    check("join_pairs: با", pr15_fields.join_pairs("با")[0] == 1)
+    check("join_pairs: اب", pr15_fields.join_pairs("اب")[0] == 0)
+    check("join_pairs: بب", pr15_fields.join_pairs("بب")[0] == 1)
+
+    # J: data file pinned.
+    import hashlib
+    got = hashlib.sha256(open(pr15_fields.DATA, "rb").read()).hexdigest()
+    check("data sha256 pinned", got == pr15_fields.DATA_SHA256, got)
+
+    print()
+    if FAILS:
+        print(f"PR15 FIELD TESTS FAILED — {FAILS}")
+        return 1
+    print("PR15 FIELD TESTS PASSED")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

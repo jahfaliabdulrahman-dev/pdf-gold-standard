@@ -1,0 +1,533 @@
+{
+ "files": [
+  {
+   "fields": [
+    {
+     "field": 1,
+     "page": 1,
+     "rect": [
+      120.0,
+      688.88,
+      455.0,
+      714.88
+     ]
+    },
+    {
+     "field": 2,
+     "page": 1,
+     "rect": [
+      120.0,
+      637.88,
+      455.0,
+      663.88
+     ]
+    },
+    {
+     "field": 3,
+     "page": 1,
+     "rect": [
+      120.0,
+      587.88,
+      455.0,
+      613.88
+     ]
+    },
+    {
+     "field": 4,
+     "page": 1,
+     "rect": [
+      120.0,
+      538.88,
+      455.0,
+      564.88
+     ]
+    },
+    {
+     "field": 5,
+     "page": 1,
+     "rect": [
+      120.0,
+      487.88,
+      455.0,
+      513.88
+     ]
+    }
+   ],
+   "label": "A-chrome",
+   "need_appearances": false,
+   "sha256": "c84e142a53f84776cdaefb032b0398e149e381126dab5692d0b981532e27b934",
+   "sheet": "A-chrome-sheet.png"
+  },
+  {
+   "fields": [
+    {
+     "field": 1,
+     "page": 1,
+     "rect": [
+      120.0,
+      688.88,
+      455.0,
+      714.88
+     ]
+    },
+    {
+     "field": 2,
+     "page": 1,
+     "rect": [
+      120.0,
+      637.88,
+      455.0,
+      663.88
+     ]
+    },
+    {
+     "field": 3,
+     "page": 1,
+     "rect": [
+      120.0,
+      587.88,
+      455.0,
+      613.88
+     ]
+    },
+    {
+     "field": 4,
+     "page": 1,
+     "rect": [
+      120.0,
+      538.88,
+      455.0,
+      564.88
+     ]
+    },
+    {
+     "field": 5,
+     "page": 1,
+     "rect": [
+      120.0,
+      487.88,
+      455.0,
+      513.88
+     ]
+    }
+   ],
+   "label": "A-rebuilt",
+   "need_appearances": false,
+   "sha256": "be366dd47bfd4b6cc23c2454fe9b6d3e188b873e25680dcf85aea9ec4781eb95",
+   "sheet": "A-rebuilt-sheet.png"
+  },
+  {
+   "fields": [
+    {
+     "field": 1,
+     "page": 1,
+     "rect": [
+      120.0,
+      688.88,
+      455.0,
+      714.88
+     ]
+    },
+    {
+     "field": 2,
+     "page": 1,
+     "rect": [
+      120.0,
+      637.88,
+      455.0,
+      663.88
+     ]
+    },
+    {
+     "field": 3,
+     "page": 1,
+     "rect": [
+      120.0,
+      587.88,
+      455.0,
+      613.88
+     ]
+    },
+    {
+     "field": 4,
+     "page": 1,
+     "rect": [
+      120.0,
+      538.88,
+      455.0,
+      564.88
+     ]
+    },
+    {
+     "field": 5,
+     "page": 1,
+     "rect": [
+      120.0,
+      487.88,
+      455.0,
+      513.88
+     ]
+    }
+   ],
+   "label": "A-needtrue",
+   "need_appearances": true,
+   "sha256": "4fca0edd53527cf92b67368386780066138d4d6436499b9e6b3e0853b4949676",
+   "sheet": "A-needtrue-sheet.png"
+  },
+  {
+   "fields": [
+    {
+     "field": 1,
+     "page": 1,
+     "rect": [
+      120.0,
+      688.88,
+      455.0,
+      714.88
+     ]
+    },
+    {
+     "field": 2,
+     "page": 1,
+     "rect": [
+      120.0,
+      637.88,
+      455.0,
+      663.88
+     ]
+    },
+    {
+     "field": 3,
+     "page": 1,
+     "rect": [
+      120.0,
+      587.88,
+      455.0,
+      613.88
+     ]
+    },
+    {
+     "field": 4,
+     "page": 1,
+     "rect": [
+      120.0,
+      538.88,
+      455.0,
+      564.88
+     ]
+    },
+    {
+     "field": 5,
+     "page": 1,
+     "rect": [
+      120.0,
+      487.88,
+      455.0,
+      513.88
+     ]
+    }
+   ],
+   "label": "Latin",
+   "need_appearances": false,
+   "sha256": "daff5cd2491c029138e21aaff80596f7ebffea5a4480978149e8d1eba7d3e6d0",
+   "sheet": "Latin-sheet.png"
+  },
+  {
+   "fields": [
+    {
+     "field": 1,
+     "page": 1,
+     "rect": [
+      120.0,
+      688.88,
+      455.0,
+      714.88
+     ]
+    },
+    {
+     "field": 2,
+     "page": 1,
+     "rect": [
+      120.0,
+      637.88,
+      455.0,
+      663.88
+     ]
+    },
+    {
+     "field": 3,
+     "page": 1,
+     "rect": [
+      120.0,
+      587.88,
+      455.0,
+      613.88
+     ]
+    },
+    {
+     "field": 4,
+     "page": 1,
+     "rect": [
+      120.0,
+      538.88,
+      455.0,
+      564.88
+     ]
+    },
+    {
+     "field": 5,
+     "page": 1,
+     "rect": [
+      120.0,
+      487.88,
+      455.0,
+      513.88
+     ]
+    }
+   ],
+   "label": "Empty",
+   "need_appearances": false,
+   "sha256": "6eb45c3644604d1d000ea4ab41af612c8bf9b53f2c0a85bd18dcc3a5fced744b",
+   "sheet": "Empty-sheet.png"
+  },
+  {
+   "fields": [
+    {
+     "field": 1,
+     "page": 1,
+     "rect": [
+      120.0,
+      688.88,
+      455.0,
+      714.88
+     ]
+    },
+    {
+     "field": 2,
+     "page": 1,
+     "rect": [
+      120.0,
+      637.88,
+      455.0,
+      663.88
+     ]
+    },
+    {
+     "field": 3,
+     "page": 1,
+     "rect": [
+      120.0,
+      587.88,
+      455.0,
+      613.88
+     ]
+    },
+    {
+     "field": 4,
+     "page": 1,
+     "rect": [
+      120.0,
+      538.88,
+      455.0,
+      564.88
+     ]
+    },
+    {
+     "field": 5,
+     "page": 1,
+     "rect": [
+      120.0,
+      487.88,
+      455.0,
+      513.88
+     ]
+    }
+   ],
+   "label": "Preview",
+   "need_appearances": false,
+   "sha256": "b6b2023b73c5c8367315873713395e911c493d835c823736e8b353ee9c853fbe",
+   "sheet": "Preview-sheet.png"
+  },
+  {
+   "fields": [
+    {
+     "field": 1,
+     "page": 1,
+     "rect": [
+      120.0,
+      688.88,
+      455.0,
+      714.88
+     ]
+    },
+    {
+     "field": 2,
+     "page": 1,
+     "rect": [
+      120.0,
+      637.88,
+      455.0,
+      663.88
+     ]
+    },
+    {
+     "field": 3,
+     "page": 1,
+     "rect": [
+      120.0,
+      587.88,
+      455.0,
+      613.88
+     ]
+    },
+    {
+     "field": 4,
+     "page": 1,
+     "rect": [
+      120.0,
+      538.88,
+      455.0,
+      564.88
+     ]
+    },
+    {
+     "field": 5,
+     "page": 1,
+     "rect": [
+      120.0,
+      487.88,
+      455.0,
+      513.88
+     ]
+    }
+   ],
+   "label": "pypdf-true",
+   "need_appearances": true,
+   "sha256": "55bf7464d455bfe2b6e2f325a6d2e0d84b5b6477d88666c48a728d65ce8020ab",
+   "sheet": "pypdf-true-sheet.png"
+  },
+  {
+   "fields": [
+    {
+     "field": 1,
+     "page": 1,
+     "rect": [
+      120.0,
+      688.88,
+      455.0,
+      714.88
+     ]
+    },
+    {
+     "field": 2,
+     "page": 1,
+     "rect": [
+      120.0,
+      637.88,
+      455.0,
+      663.88
+     ]
+    },
+    {
+     "field": 3,
+     "page": 1,
+     "rect": [
+      120.0,
+      587.88,
+      455.0,
+      613.88
+     ]
+    },
+    {
+     "field": 4,
+     "page": 1,
+     "rect": [
+      120.0,
+      538.88,
+      455.0,
+      564.88
+     ]
+    },
+    {
+     "field": 5,
+     "page": 1,
+     "rect": [
+      120.0,
+      487.88,
+      455.0,
+      513.88
+     ]
+    }
+   ],
+   "label": "pypdf-false",
+   "need_appearances": false,
+   "sha256": "e850d42b50bf068ce43bfb9146858acafe7a76566b94314a0914664e6c32a57e",
+   "sheet": "pypdf-false-sheet.png"
+  },
+  {
+   "fields": [
+    {
+     "field": 1,
+     "page": 1,
+     "rect": [
+      127.449,
+      641.59,
+      463.651,
+      657.488
+     ]
+    },
+    {
+     "field": 2,
+     "page": 1,
+     "rect": [
+      200.349,
+      443.09,
+      536.551,
+      458.988
+     ]
+    },
+    {
+     "field": 3,
+     "page": 1,
+     "rect": [
+      200.349,
+      165.24,
+      536.551,
+      181.138
+     ]
+    },
+    {
+     "field": 4,
+     "page": 2,
+     "rect": [
+      200.349,
+      390.24,
+      536.551,
+      406.138
+     ]
+    },
+    {
+     "field": 5,
+     "page": 2,
+     "rect": [
+      200.349,
+      549.04,
+      536.551,
+      564.938
+     ]
+    }
+   ],
+   "label": "LibreOffice",
+   "need_appearances": true,
+   "sha256": "a4f8d58f075d94b9438d5d91b97a45e0e4ae7d3b6e3b68bb5a67b38e720d3f12",
+   "sheet": "LibreOffice-sheet.png"
+  },
+  {
+   "fields": [],
+   "label": "C-ours-flat",
+   "note": "no AcroForm text field",
+   "sha256": "add6ca1831dcc2ca4047166f094238e7c70a131397992385eb94de3a6bd980cd"
+  }
+ ],
+ "schema": "pr15-eye/1"
+}
