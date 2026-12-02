@@ -1,5 +1,5 @@
 {
-  "command": "python3 scripts/checker_measure.py --owner-dir /Users/abdurrahmanjahfali/Projects/.owner-corpus-55 --clean-dir /tmp/cases-a --write --out /tmp/pr7-2s",
+  "command": "python3 scripts/checker_measure.py --owner-dir $OWNER_DIR --clean-dir /tmp/cases-a --write --out /tmp/pr7-2s",
   "measured_at": "2026-11-30T03:47:25Z",
   "missing_docs": {},
   "observed": {

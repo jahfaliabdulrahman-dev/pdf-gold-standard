@@ -106,6 +106,14 @@ def tracked(root: str) -> list[str]:
     return [p for p in out.decode("utf-8").split("\0") if p]
 
 
+MEASUREMENTS = "docs/checker-v0/measurements/"
+# ONE declared exception: the PR-11 archived input is pinned BY DIGEST (`test_evidence_provenance`: «the file
+# that was hashed»), so editing its `command` would break the evidence chain it exists for. Its device path stays,
+# named here rather than hidden; the git history carries the old paths of every other artifact anyway.
+DEVICE_PATH_PINNED = {"docs/checker-v0/measurements/pr11/inputs/main-161dcb7.json"}
+DEVICE_PATH = re.compile(r"/(?:Users|home)/[A-Za-z0-9_][A-Za-z0-9_.-]*")
+
+
 def device_path_leaks(root: str, prefix: str) -> list[tuple[str, int, str]]:
     """`/Users/...` or `/home/...` in a MEASUREMENT artifact — a device path is a device spoke, not a number.
 
@@ -113,24 +121,27 @@ def device_path_leaks(root: str, prefix: str) -> list[tuple[str, int, str]]:
     rather than trusted to review. `/tmp/...` is not a device path: a scratch directory says nothing about who
     ran it.
 
-    THE SCOPE IS THIS PR'S DIRECTORY, deliberately: `pr7/thresholds.json`, `pr7/lexical-before-after.json` and
-    `segment-order.json` already carry device paths, and cleaning them is a declared LATER task — retrofitting
-    them here would mix an unrelated rewrite into this diff, and a guard that cannot pass on its own branch is
-    a guard that gets deleted. Once that cleanup lands, widen `prefix` to `docs/checker-v0/measurements/`.
+    THE SCOPE IS EVERY MEASUREMENT ARTIFACT (`docs/checker-v0/measurements/`). PR-14 scoped it to its own
+    directory while `pr7/thresholds.json`, `pr7/lexical-before-after.json`, `segment-order.json` and
+    `pr11/inputs/main-161dcb7.json` still carried device paths. The first three `command` fields now name
+    `$OWNER_DIR` and `$ZATCA_SDK` instead, so the scope is widened as that docstring promised; the fourth is
+    pinned by digest and is the one declared exception (`DEVICE_PATH_PINNED`).
+
+    A device path is the token FOLLOWED BY A NAME (`/Users/<name>`), so a prose mention of the rule itself
+    (pr13's «`grep /Users/` … = 0») is not a leak, and the guard does not have to be argued with.
     """
     out = []
     for rel in tracked(root):
         if not rel.startswith(prefix):
             continue
-        if rel.lower().endswith(BINARY):
+        if rel.lower().endswith(BINARY) or rel in DEVICE_PATH_PINNED:
             continue
         path = os.path.join(root, rel)
         try:
             with open(path, encoding="utf-8") as fh:
                 for lineno, line in enumerate(fh, 1):
-                    for token in ("/Users/", "/home/"):
-                        if token in line:
-                            out.append((rel, lineno, token))
+                    for match in DEVICE_PATH.finditer(line):
+                        out.append((rel, lineno, match.group(0)))
         except (UnicodeDecodeError, FileNotFoundError):
             continue
     return out
@@ -199,9 +210,21 @@ def main() -> int:
             if bool(caught) != must_bite:
                 print(f"GUARD FAILED — {label}: expected {'a violation' if must_bite else 'a pass'}, got {caught}")
                 return 1
+        # the device-path arm: a home directory followed by a name bites; the rule quoted in prose does not.
+        device = {
+            "macOS home dir": ('"command": "x --owner-dir ' + "/Us" + 'ers/someone/corpus"', True),
+            "Linux home dir": ("out " + "/ho" + "me/someone/scratch", True),
+            "prose mention of the rule": ("`grep " + "/Us" + "ers/` in the artifact = 0", False),
+            "placeholder": ('"command": "x --owner-dir $OWNER_DIR --out /tmp/x.json"', False),
+        }
+        for label, (text, must_bite) in device.items():
+            if bool(DEVICE_PATH.search(text)) != must_bite:
+                print(f"GUARD FAILED — device path, {label}: expected {'a hit' if must_bite else 'a pass'}")
+                return 1
         print(f"PASS self-test — {len(cases)} controls and 1 hash-run probe: three unlisted names bite "
               f"(including a spaced name and one sharing an exempt surname), three exempt/ASCII forms are "
-              f"spared, and a hashed term is found without a `.pdf` extension")
+              f"spared, a hashed term is found without a `.pdf` extension, and {len(device)} device-path "
+              f"controls (two home directories bite, a prose mention and a placeholder are spared)")
     leaks, paths = violations(REPO)
     for rel, lineno, token in leaks[:40]:
         print(f"  owner-name leak: {rel}:{lineno}: {token}")
@@ -215,13 +238,14 @@ def main() -> int:
     # A device path in a measurement artifact names the machine that measured, and these artifacts are pasted
     # into PR bodies. The scan is over tracked files under docs/checker-v0/measurements/, not the whole tree:
     # the rule is about what ships as evidence.
-    dev = device_path_leaks(REPO, "docs/checker-v0/measurements/pr14/")
+    dev = device_path_leaks(REPO, MEASUREMENTS)
     for rel, lineno, token in dev[:20]:
         print(f"  device-path leak: {rel}:{lineno}: {token}")
     if dev:
         print("OWNER-NAME GUARD FAILED — a measurement artifact carries a device path")
         return 1
-    print(f"DEVICE-PATH GUARD PASSED — 0 device path(s) in the pr14 measurement artifacts")
+    print(f"DEVICE-PATH GUARD PASSED — 0 device path(s) in the measurement artifacts "
+          f"({len(DEVICE_PATH_PINNED)} digest-pinned input declared and skipped)")
     print("OWNER-NAME GUARD PASSED — every non-ASCII PDF name in the tree is a declared exemption")
     return 0
 

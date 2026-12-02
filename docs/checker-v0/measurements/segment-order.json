@@ -4,7 +4,7 @@
  "sets": {
   "zatca": {
    "dir": "PDF-A3",
-   "command": "python3 scripts/segment_order_measure.py --dir /Users/abdurrahmanjahfali/.cache/zatca-sdk/238-R3.4.8/zatca-einvoicing-sdk-Java-238-R3.4.8/Data/Samples/PDF-A3 --set zatca --out /tmp/so-final.json",
+   "command": "python3 scripts/segment_order_measure.py --dir $ZATCA_SDK/Data/Samples/PDF-A3 --set zatca --out /tmp/so-final.json",
    "head": "3a689f28a70bc5fa417c7884598b50269b9170d0",
    "dirty": false,
    "measured_at": "2026-12-01T15:12:09Z",

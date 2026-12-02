@@ -561,7 +561,7 @@
  },
  "clean_min_after": 0.9302,
  "clean_min_before": 0.8665,
- "command": "python3 scripts/pr7_measure.py --owner-dir /Users/abdurrahmanjahfali/Projects/.owner-corpus-55 --cases-dir /tmp/cases-a --snowball --out docs/checker-v0/measurements/pr7/lexical-before-after.json",
+ "command": "python3 scripts/pr7_measure.py --owner-dir $OWNER_DIR --cases-dir /tmp/cases-a --snowball --out docs/checker-v0/measurements/pr7/lexical-before-after.json",
  "derivation": "derive_lexical_threshold(neg_max, pos_min) = round((pos_min + neg_max) / 2, 2) — the midpoint of the two graded ends, refused below a 0.10 gap (checker_measure.py)",
  "file": "docs/checker-v0/measurements/pr7/lexical-before-after.json",
  "files": [
