@@ -1,7 +1,7 @@
 # PR-15 · المرحلة أ — خانات النماذج العربية المعطوبة
 
 **التاريخ:** 2026-12-02 · **الفرع:** `feat/form-field-appearance` · **قاعدة الفرع:** `origin/main` = `c3ed4ca`
-**الحالة:** **توقف إلزامي.** القاعدة المعلنة تنجح على الموجب المعروف، لكنها **تفشل** على منتِجين حقيقيين ينتجان العيب نفسه بلا مظهر محفوظ، وتُطلق خطأً على مظهر مشكَّل. لا يبدأ أي كود في `arabic_pdf_check` قبل قرار المالك.
+**الحالة:** **توقف إلزامي.** القاعدة المعلنة تنجح على الموجب المعروف، لكنها **تفشل** على منتِجين حقيقيين — LibreOffice بمظهر فارغ، وpypdf بمظهر Helvetica لا يرسم العربية — وتُطلق خطأً على مظهر Preview مشكَّل. لا يبدأ أي كود في `arabic_pdf_check` قبل قرار المالك.
 
 ---
 
@@ -108,7 +108,7 @@ raw  AND  not ap_type3  AND  not ap_symbolic  AND  not comb  AND  not hidden
 | `ap_forms["positional"]` | عدّ عبر `unicodedata.decomposition` (`<initial>`/`<isolated>`) | رواية ثالثة مستقلة |
 | `join_pairs` | أزواج الحروف المتجاورة في `/V` التي يجب أن تتصل، من `DerivedJoiningType` | العتبة 3 من PR-13/PR-14، لا من الموجبات |
 | `code_verdict` | `unshaped` / `shaped` / `insufficient`: هل الحرف الواحد مرسوم برمزين مختلفين على الأقل؟ | التشكيل الحقيقي يعيش في **هوية الرمز**، لا في اسمه |
-| `ap_matches_value` | هل النص المفكوك يطابق `/V` بترتيب الرموز؟ | يكشف المظهر القديم/الخاطئ |
+| `ap_matches_value` | هل المتسلسلة الكاملة (حروف/أرقام/ترقيم) في ترتيب x تطابق `/V` بعد حذف المسافات؟ | يكشف المظهر القديم/الخاطئ، لا الحروف فقط |
 | `glyph_order` | هل ترتيب المواضع (x من اليمين) يطابق `/V`؟ | يميز المنفصل من المقلوب |
 | `would_fire` / `would_fire_guarded` | الخام / المحروس | الفرق بينهما هو موضوع هذا التقرير |
 
@@ -245,17 +245,20 @@ raw  AND  not ap_type3  AND  not ap_symbolic  AND  not comb  AND  not hidden
 ## 9. الأوامر وإعادة البناء
 
 ```bash
-# 1) الاختبار الذاتي لأداة القياس (54 فحصًا)
+# 1) الاختبار الذاتي لأداة القياس (57 فحصًا)
 env -u PYTHONPATH .venv/bin/python scripts/test_pr15_fields.py
 
 # 2) قياس ملف واحد (قيم وهمية فقط)
 env -u PYTHONPATH .venv/bin/python scripts/pr15_fields.py \
   docs/checker-v0/measurements/pr15/fixtures/A-chrome-filled.pdf --allow-text
 
-# 3) إعادة بناء كل المنتجين + شرائح العين + fields.json + صفحة المراجعة
+# 3) إعادة بناء كل المنتجين + شرائح العين + fields.json + صفحة المراجعة (إلى /tmp فقط)
 bash docs/checker-v0/measurements/pr15/scripts/build_all.sh
-#    ولتحديث الأدلة المودَعة (fixtures/fields/eye/HTML/versions):
-bash docs/checker-v0/measurements/pr15/scripts/build_all.sh --install
+#    اقرأ $OUT/eye/crops، ثم ثبّت الأدلة دون إعادة بناء:
+bash docs/checker-v0/measurements/pr15/scripts/build_all.sh --install-only --accept-eye
+#    أو بأمر واحد (يقبل بايتات البناء الجديدة بعد القراءة):
+bash docs/checker-v0/measurements/pr15/scripts/build_all.sh --install --accept-eye
+#    --install بلا --accept-eye يرفض إن كانت source_sha في eye-verdicts لا تطابق البناء
 
 # 4) المجموعة الكاملة (تحتاج مجلد المالك خارج المستودع؛ ليست داخل build_all)
 OWNER_CORPUS_DIR="$OWNER_DIR" env -u PYTHONPATH .venv/bin/python scripts/pr15_population.py
@@ -305,7 +308,7 @@ env -u PYTHONPATH .venv/bin/python scripts/human_review.py
 | المسار | ما هو |
 |---|---|
 | `scripts/pr15_fields.py` | أداة القياس (قراءة `/AP`، الخط، `ToUnicode`، three views، `join_pairs`، الحارس) — **ليست** المدقق |
-| `scripts/test_pr15_fields.py` | 54 فحصًا اصطناعيًا، بما فيها sha256 لبيانات Unicode وحدود المرحلة |
+| `scripts/test_pr15_fields.py` | 57 فحصًا اصطناعيًا، بما فيها sha256 لبيانات Unicode وحدود المرحلة |
 | `scripts/pr15_population.py` | مسح المجموعة: أعداد وشارات عامة وverdicts |
 | `fixtures/form-empty.pdf` | النموذج الفارغ (5 خانات) |
 | `fixtures/A-chrome-filled.pdf` | الموجب الأصلي (Chrome) |
@@ -321,10 +324,10 @@ env -u PYTHONPATH .venv/bin/python scripts/human_review.py
 | `eye-verdicts.json` | حكم العين لكل حقل وكل عارض، مع `reader`/`read_at`/`source_sha256` |
 | `eye/*-sheet.png` و`eye/crops/*` | شرائح العين وقصّ الحقول كلها عند 300 dpi |
 | `population.json` | المجموعة الكاملة: أعداد وشارات عامة وverdicts، بلا قيم/أسماء/مسارات |
-| `scripts/build_all.sh` | إعادة بناء المنتِجين والشرائح و`fields.json` وHTML؛ `--install` يحدّث الأدلة المودَعة |
+| `scripts/build_all.sh` | بناء المنتِجين والشرائح و`fields.json` وHTML؛ `--install`/`--install-only` يحدّث الأدلة، و`--accept-eye` بعد قراءة القصّ |
 | `scripts/pr15_collect.py` | مولّد `fields.json` من الـfixtures المودَعة |
 | `scripts/human_review.py` | مولّد `human-review.html` من JSON؛ لا يكتب أي قيمة |
-| `scripts/pr15_verdicts.py` | يحدّث `source_sha256` في `eye-verdicts.json` من `fields.json` بعد كل بناء |
+| `scripts/pr15_verdicts.py` | يتحقق من `source_sha256` ويرفض البناء غير المقروء؛ `--accept-eye` بعد قراءة القصّ يحدّثه |
 | `versions.txt` | إصدارات PDFium/pypdf/arabic-reshaper/python-bidi/mutool/poppler/LibreOffice/swift |
 | `scripts/fill_pdfium.py` / `fill_preview.swift` / `fill_pypdf.py` / `fill_libreoffice.py` / `make_needtrue.py` | منتِجو العيّنات، كلٌّ بأمره |
 

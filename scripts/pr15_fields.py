@@ -16,7 +16,7 @@ is the raw measurement rule: the same four clauses with `ap_font_kind_arabic`
 The difference is measured and is the point of the stage-A report: the literal
 rule fires on a Helvetica AP that draws `?`, the raw rule does not.
 `would_fire_guarded` additionally refuses cases the rule cannot judge (Type3,
-symbolic TrueType without names, no AP, an AP whose resources do not carry the
+symbolic TrueType (the /Symbolic flag; names may be present), no AP, an AP whose resources do not carry the
 font, a stale AP, comb/password/hidden fields, `code_verdict == shaped`).
 
 Three views of `ap_forms`, because a character is not a glyph (ISO 32000-1
@@ -800,12 +800,17 @@ def analyze_field(field, widgets, chain, pages, need):
         record["ap_mixed_fonts"] = len(kinds_all) > 1
         record["decode_path"] = next((g["path"] for g in appearance.glyphs
                                       if g.get("path") and g["path"] != "none"), "none")
-        ap_letters = [c for g in sorted(arabic_glyphs, key=lambda g: -g["x"])
-                      for c in g["letters"]]
+        ap_full = []
+        for g in sorted(appearance.glyphs, key=lambda g: -g["x"]):
+            u = g.get("u") or g.get("u_name") or ""
+            ap_full.extend(c for c in unicodedata.normalize("NFKC", u)
+                           if not c.isspace())
+        value_full = [c for c in unicodedata.normalize("NFKC", value)
+                      if not c.isspace()]
+        if ap_full or value_full:
+            record["ap_matches_value"] = ap_full == value_full
         value_letters = [c for c in unicodedata.normalize("NFKC", value)
                          if is_arabic_letter(c)]
-        if ap_letters or value_letters:
-            record["ap_matches_value"] = ap_letters == value_letters
         record["glyph_order"] = compare_glyph_order(arabic_glyphs, value_letters)
         record["code_by_letter"] = code_verdicts(arabic_glyphs, value)
         verdicts = {v["verdict"] for v in record["code_by_letter"].values()}

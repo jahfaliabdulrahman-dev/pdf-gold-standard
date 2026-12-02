@@ -168,7 +168,7 @@ ul {{ padding-right: 1.4em; }}
 </style></head><body>
 <h1>PR-15 · المرحلة أ — خانات النماذج العربية المعطوبة</h1>
 <p class="muted">2026-12-02 · <code>feat/form-field-appearance</code> · قاعدة <code>c3ed4ca</code></p>
-<div class="stop"><strong>توقف إلزامي.</strong> القاعدة المعلنة تنجح على الموجب المعروف، لكنها تفشل على LibreOffice (مظهر فارغ + NeedAppearances) وpypdf (مظهر Helvetica يحمل <code>?????</code> + NeedAppearances)، وتُطلق خطأً على مظهر Preview المشكَّل. لا كود في المدقق قبل قرار المالك.</div>
+<div class="stop"><strong>توقف إلزامي.</strong> القاعدة المعلنة تنجح على الموجب المعروف، لكنها تفشل على LibreOffice (مظهر فارغ + NeedAppearances) وpypdf-true (مظهر Helvetica يحمل <code>?????</code> + NeedAppearances) وpypdf-false (المظهر نفسه بلا العلم)، وتُطلق خطأً على مظهر Preview المشكَّل. لا كود في المدقق قبل قرار المالك.</div>
 <div class="note"><strong>الخلاصة:</strong> A وA-rebuilt وA-needtrue = TP. Preview = FP حرفي يمسكه الحارس. LibreOffice = FN (مظهر فارغ؛ PDFium يبنيه منفصلًا). pypdf-true = FN (مظهر Helvetica بلا حروف عربية؛ PDFium مع <code>true</code> يعيد البناء منفصلًا). pypdf-false = FN (المظهر المحفوظ <code>?????</code>). Latin وEmpty وC-ours-flat = TN. <strong>لا قاعدة واحدة دقيقة وكاملة.</strong></div>
 <h2>1. جدول المنتجين</h2>
 <table><thead><tr><th>المنتِج</th><th>خانات نص</th><th>عربية</th><th>type0</th><th>NeedApp</th><th>AP</th><th>حرفي/خام/محروس</th><th>العين: PDFium · MuPDF · poppler</th><th>التصنيف</th></tr></thead>

@@ -176,7 +176,7 @@ def main() -> int:
     rec, f = field(p)
     check("shaped: code verdict", f and f["code_verdict"] == "shaped")
     check("shaped: non-symbolic (so code_verdict is the guard)", f and f["ap_symbolic"] is False)
-    check("shaped: declared rule fires", f and pr15_fields.would_fire(f, guarded=False))
+    check("shaped: raw rule fires", f and pr15_fields.would_fire(f, guarded=False))
     check("shaped: guarded refuses", f and not pr15_fields.would_fire(f, guarded=True))
     check("shaped: rule_inputs literal/raw/guarded",
           f and f["rule_inputs"]["would_fire_literal"] is True
@@ -227,6 +227,15 @@ def main() -> int:
     check("reversed: literal/raw fire",
           f and pr15_fields.literal_fire(f) and pr15_fields.raw_fire(f))
     check("reversed: guarded refuses", f and not pr15_fields.would_fire(f))
+
+    # B7: same Arabic letters, different digit — the full /V must mismatch.
+    p = os.path.join(tmp, "mixeddigit.pdf")
+    make_pdf(p, "بببب2", [0xC8, 0xC8, 0xC8, 0xC8, 0x32], stale="بببب1",
+             differences=[128, "/Euro"], tu=tu_cmap({0xC8: "ب", 0x32: "2"}))
+    rec, f = field(p)
+    check("mixeddigit: match false", f and f["ap_matches_value"] is False)
+    check("mixeddigit: raw fires", f and pr15_fields.raw_fire(f))
+    check("mixeddigit: guarded refuses", f and not pr15_fields.would_fire(f))
 
     # B: presentation form in the appearance → no signal.
     p = os.path.join(tmp, "forms.pdf")

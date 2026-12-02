@@ -2,8 +2,10 @@
 # PR-15 stage A — rebuild every producer fixture, the eye sheets, the labelled
 # fields.json and the human-review page.
 #
-#   ./build_all.sh [OUT]            build into OUT (default /tmp/pr15-lo)
-#   ./build_all.sh --install        build, then refresh the committed evidence
+#   ./build_all.sh [OUT]                 build into OUT (default /tmp/pr15-lo)
+#   ./build_all.sh --install             build, then install the evidence
+#   ./build_all.sh --install-only --accept-eye
+#                                        install an already-read OUT; no rebuild
 #
 # The pypdf producer is installed in its own venv under OUT: pypdf is not a
 # project dependency. The LibreOffice producer uses a THROWAWAY profile and a
@@ -17,15 +19,23 @@ HERE="$REPO/docs/checker-v0/measurements/pr15"
 PY="$REPO/.venv/bin/python"
 OUT="/tmp/pr15-lo"
 INSTALL=0
+INSTALL_ONLY=0
+ACCEPT=0
 for arg in "$@"; do
   case "$arg" in
     --install) INSTALL=1 ;;
+    --install-only) INSTALL=1; INSTALL_ONLY=1 ;;
+    --accept-eye) ACCEPT=1 ;;
     -*) echo "REFUSED — unknown option: $arg" >&2; exit 2 ;;
     *) OUT="$arg" ;;
   esac
 done
 mkdir -p "$OUT"
-
+if [ "$INSTALL_ONLY" = "1" ] && [ ! -f "$OUT/fields.json" ]; then
+  echo "REFUSED — --install-only needs $OUT/fields.json from a completed build" >&2
+  exit 1
+fi
+if [ "$INSTALL_ONLY" = "0" ]; then
 for tool in swift soffice mutool pdftoppm; do
   command -v "$tool" >/dev/null || { echo "REFUSED — missing tool: $tool" >&2; exit 1; }
 done
@@ -109,11 +119,14 @@ PY
   swift --version 2>&1 | head -1
 } > "$OUT/versions.txt"
 cat "$OUT/versions.txt"
+fi
 
 if [ "$INSTALL" = "1" ]; then
   echo "== install: refresh the committed evidence =="
+  ACCEPT_ARG=""
+  if [ "$ACCEPT" = "1" ]; then ACCEPT_ARG="--accept-eye"; fi
   env -u PYTHONPATH "$PY" "$REPO/scripts/pr15_verdicts.py" \
-    --verdicts "$HERE/eye-verdicts.json" --fields "$OUT/fields.json"
+    --verdicts "$HERE/eye-verdicts.json" --fields "$OUT/fields.json" $ACCEPT_ARG
   cp "$OUT/fixtures/"*.pdf "$HERE/fixtures/"
   cp "$OUT/fields.json" "$HERE/fields.json"
   cp "$OUT/human-review.html" "$HERE/human-review.html"
