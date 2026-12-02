@@ -186,7 +186,8 @@ def letter_reversal_file_sentence(numbers: dict) -> str:
             f"من {numbers['words_judged']} كلمة")
 
 
-def letter_reversal_attribution(judged: list[str], carriers: list[str], sentenced: bool) -> dict:
+def letter_reversal_attribution(judged: list[str], carriers: list[str], sentenced: bool,
+                                complete: bool = True) -> dict:
     """Whose defect is it — the file's or the program's? A pure function, so the rule is testable without a PDF.
 
     THE RULE, declared before this round was measured:
@@ -197,10 +198,18 @@ def letter_reversal_attribution(judged: list[str], carriers: list[str], sentence
       · Anything less — one reader of five, or a single judge — is that program's defect, and the sentence
         names the program. `sentenced` says a real reader already carries a `visual-order` sentence on this
         file; then rule 5 wins and the numbers stay evidence, never a second sentence.
+      · `complete` is the jury: a FILE-level claim needs every reader installed. The same file is measured
+        `cause: file` on a machine that has pdfkit and `cause: reader` on one that does not, because a reader
+        that is ABSENT is not a reader that agreed — and turning absence into a vote is the accuracy paradox
+        this repository refused in PR-6. On a shrunken jury the claim is withheld and says so, exactly like
+        `_MAJORITY_SIGNALS` does.
     """
-    if len(judged) >= 2 and sorted(judged) == sorted(carriers) and not sentenced:
+    if len(judged) >= 2 and sorted(judged) == sorted(carriers) and not sentenced and complete:
         return {"cause": "file"}
-    return {"cause": "reader", "readers_judged": len(judged), "readers_carrying": len(carriers)}
+    out = {"cause": "reader", "readers_judged": len(judged), "readers_carrying": len(carriers)}
+    if not complete:
+        out["withheld_from_file_level"] = "a reader is not installed on this machine: absence is not agreement"
+    return out
 
 
 def visual_orders(texts: dict, th: dict) -> dict:
@@ -678,7 +687,7 @@ def check(pdf_path: str, thresholds: dict, lexicon_path: str = lexical.SHIPPED_D
     # defers to; counting it would let the probe silence the finding it is the probe for.
     _sentenced = any(s["id"] == "visual-order" for n, sigs in reader_signals.items()
                      if n not in REVERSAL_EXCLUDED for s in sigs)
-    _verdict = letter_reversal_attribution(_judged, _carriers, _sentenced)
+    _verdict = letter_reversal_attribution(_judged, _carriers, _sentenced, complete=not missing)
     if _verdict["cause"] == "file":
         _worst = max(_carriers, key=lambda n: (reversal_carriers[n]["letter_reversed"],
                                                reversal_carriers[n]["words_judged"]))
@@ -697,6 +706,8 @@ def check(pdf_path: str, thresholds: dict, lexicon_path: str = lexical.SHIPPED_D
                 if _sig["id"] == "letter-reversal":
                     _sig["evidence"]["readers_judged"] = _verdict["readers_judged"]
                     _sig["evidence"]["readers_carrying"] = _verdict["readers_carrying"]
+                    if _verdict.get("withheld_from_file_level"):
+                        _sig["withheld_from_file_level"] = _verdict["withheld_from_file_level"]
 
     # ---- risk, both claims ---------------------------------------------------------------------
     # A file-level claim is an accusation, so it needs a jury: a majority of those who voted AND

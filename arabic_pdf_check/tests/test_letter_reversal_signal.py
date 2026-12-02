@@ -161,6 +161,11 @@ def main() -> int:
           and blind.letter_reversal_attribution([], [], False)["readers_judged"] == 0)
     check("a visual-order sentence already on the file wins (rule 5, no second sentence)",
           blind.letter_reversal_attribution(five, five, True)["cause"] == "reader")
+    shrunken = blind.letter_reversal_attribution(five[:4], five[:4], False, complete=False)
+    check("a shrunken jury cannot convict the file: absence is not agreement",
+          shrunken["cause"] == "reader" and "withheld_from_file_level" in shrunken, str(shrunken))
+    check("the same four readers WITH a complete jury do convict it",
+          blind.letter_reversal_attribution(five[:4], five[:4], False, complete=True)["cause"] == "file")
 
     # the two sentences are different claims and must not be swapped
     check("the file sentence blames the file", "الملف نفسه" in blind.letter_reversal_file_sentence(three)
