@@ -245,14 +245,14 @@ raw  AND  not ap_type3  AND  not ap_symbolic  AND  not comb  AND  not hidden
 ## 9. الأوامر وإعادة البناء
 
 ```bash
-# 1) الاختبار الذاتي لأداة القياس (57 فحصًا)
+# 1) الاختبار الذاتي لأداة القياس (66 فحصًا)
 env -u PYTHONPATH .venv/bin/python scripts/test_pr15_fields.py
 
 # 2) قياس ملف واحد (قيم وهمية فقط)
 env -u PYTHONPATH .venv/bin/python scripts/pr15_fields.py \
   docs/checker-v0/measurements/pr15/fixtures/A-chrome-filled.pdf --allow-text
 
-# 3) إعادة بناء كل المنتجين + شرائح العين + fields.json + صفحة المراجعة (إلى /tmp فقط)
+# 3) إعادة بناء كل المنتجين + شرائح العين + fields.json + صفحة المراجعة (إلى /tmp فقط؛ يتطلب macOS + Swift/PDFKit + LibreOffice)
 bash docs/checker-v0/measurements/pr15/scripts/build_all.sh
 #    اقرأ $OUT/eye/crops، ثم ثبّت الأدلة دون إعادة بناء:
 bash docs/checker-v0/measurements/pr15/scripts/build_all.sh --install-only --accept-eye
@@ -308,7 +308,7 @@ env -u PYTHONPATH .venv/bin/python scripts/human_review.py
 | المسار | ما هو |
 |---|---|
 | `scripts/pr15_fields.py` | أداة القياس (قراءة `/AP`، الخط، `ToUnicode`، three views، `join_pairs`، الحارس) — **ليست** المدقق |
-| `scripts/test_pr15_fields.py` | 57 فحصًا اصطناعيًا، بما فيها sha256 لبيانات Unicode وحدود المرحلة |
+| `scripts/test_pr15_fields.py` | 66 فحصًا اصطناعيًا، بما فيها sha256 لبيانات Unicode وحدود المرحلة |
 | `scripts/pr15_population.py` | مسح المجموعة: أعداد وشارات عامة وverdicts |
 | `fixtures/form-empty.pdf` | النموذج الفارغ (5 خانات) |
 | `fixtures/A-chrome-filled.pdf` | الموجب الأصلي (Chrome) |

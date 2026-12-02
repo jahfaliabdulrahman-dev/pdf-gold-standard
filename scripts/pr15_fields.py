@@ -740,7 +740,8 @@ def analyze_field(field, widgets, chain, pages, need):
         record["ap_kind"] = "stream"
         appearance = Appearance()
         appearance.parse(normal, normal.get("/Resources"),
-                         page.get("/Resources") if page is not None else None)
+                         page.get("/Resources") if page is not None else None,
+                         ctm=normal.get("/Matrix"))
         record["notes"].extend(appearance.notes)
         record["resource_source"] = appearance.resource_source
         record["resource_missing"] = appearance.resource_missing
@@ -925,7 +926,8 @@ def table(record: dict) -> str:
             f"  #{f['field']} p{f['page']} arabic={int(f['has_arabic'])} "
             f"pairs={f['join_pairs']} kind={f['ap_font_kind']} "
             f"forms={forms.get('presentation', 0)}/{forms.get('base', 0)} "
-            f"order={f['glyph_order']} fire={int(would_fire(f, guarded=False))} "
+            f"order={f['glyph_order']} literal={int(literal_fire(f))} "
+            f"fire={int(would_fire(f, guarded=False))} "
             f"guarded={int(would_fire(f, guarded=True))} "
             f"ap={f['ap_kind']} empty={f['ap_empty']} notes={','.join(f['notes'])}")
     return "\n".join(lines)

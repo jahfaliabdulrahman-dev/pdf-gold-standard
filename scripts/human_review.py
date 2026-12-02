@@ -64,9 +64,11 @@ def ap_text(record):
     return "stream"
 
 
-def eye_for(eye, label, field=1):
+def eye_for(eye, label, field=1, sha=None):
     for e in eye.get("files", []):
         if e["label"] == label:
+            if sha is not None and e.get("source_sha256") != sha.get(label):
+                return "غير مُتحقق", "غير مُتحقق", "غير مُتحقق"
             for f in e["fields"]:
                 if f["field"] == field:
                     return EYE.get(f["pdfium"], f["pdfium"]), EYE.get(f["mupdf"], f["mupdf"]), EYE.get(f["poppler"], f["poppler"])
@@ -90,9 +92,16 @@ def main() -> int:
     ap.add_argument("--base", default=M, help="directory the HTML's relative crops live under")
     ap.add_argument("--out", default=os.path.join(M, "human-review.html"))
     ap.add_argument("--standalone", default="")
+    ap.add_argument("--allow-stale", action="store_true",
+                    help="render with stale eye verdicts (the page says غير مُتحقق); the install is strict")
     a = ap.parse_args()
     fields = json.load(open(a.fields, encoding="utf-8"))["files"]
     eye = json.load(open(a.eye, encoding="utf-8"))
+    sha = {f["label"]: f.get("sha256") for f in fields}
+    stale = [e["label"] for e in eye.get("files", [])
+             if e.get("source_sha256") != sha.get(e.get("label"))]
+    if stale:
+        print("eye verdicts stale for: " + ", ".join(stale))
     pop = json.load(open(a.population, encoding="utf-8"))
     rows = []
     for r in fields:
@@ -101,7 +110,7 @@ def main() -> int:
         if not (r.get("fields") or []):
             e = ("لا خانات", "لا خانات", "لا خانات")
         else:
-            e = eye_for(eye, label)
+            e = eye_for(eye, label, sha=sha)
         note = " · org فارغ في MuPDF" if label == "Preview" else ""
         rows.append(
             f"<tr><td>{html.escape(LABEL.get(label, label))}</td>"
@@ -233,6 +242,9 @@ OWNER_CORPUS_DIR=$OWNER_DIR env -u PYTHONPATH .venv/bin/python scripts/pr15_popu
     with open(out, "w", encoding="utf-8") as fh:
         fh.write(doc)
     print(f"wrote {out} ({len(doc)} chars)")
+    if stale and not a.allow_stale:
+        print("REFUSED — stale eye verdicts; re-read the crops, --accept-eye, then render")
+        return 1
     return 0
 
 

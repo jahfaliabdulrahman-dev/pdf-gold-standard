@@ -11,6 +11,7 @@ checker's signal.
 """
 import json
 import os
+import subprocess
 import sys
 import tempfile
 
@@ -93,7 +94,7 @@ def type0_font(pdf):
 
 def make_pdf(path, value, codes, need=False, with_form=True, ap=True,
              font="simple", differences=None, tu=None, stale=None,
-             cm=None, font_flags=32):
+             cm=None, font_flags=32, matrix=None):
     pdf = pikepdf.new()
     page = pdf.add_blank_page(page_size=(400, 200))
     if not with_form:
@@ -120,6 +121,8 @@ def make_pdf(path, value, codes, need=False, with_form=True, ap=True,
     ap_stream["/Type"] = pikepdf.Name("/XObject")
     ap_stream["/Subtype"] = pikepdf.Name("/Form")
     ap_stream["/BBox"] = pikepdf.Array([0, 0, 335, 26])
+    if matrix:
+        ap_stream["/Matrix"] = pikepdf.Array(matrix)
     ap_stream["/Resources"] = pikepdf.Dictionary({
         "/Font": pikepdf.Dictionary({"/F1": f}),
     })
@@ -237,6 +240,15 @@ def main() -> int:
     check("mixeddigit: raw fires", f and pr15_fields.raw_fire(f))
     check("mixeddigit: guarded refuses", f and not pr15_fields.would_fire(f))
 
+    # B8: the top-level AP /Matrix flips x — the same flip as the cm test,
+    # but in the stream dictionary, where some producers put it.
+    p = os.path.join(tmp, "matrix.pdf")
+    make_pdf(p, "بنبن", [0xC8, 0xE4, 0xC8, 0xE4],
+             tu=tu_cmap({0xC8: "ب", 0xE4: "ن"}), matrix=[-1, 0, 0, 1, 400, 0])
+    rec, f = field(p)
+    check("matrix: glyph_order reversed", f and f["glyph_order"] == "reversed")
+    check("matrix: guarded refuses", f and not pr15_fields.would_fire(f))
+
     # B: presentation form in the appearance → no signal.
     p = os.path.join(tmp, "forms.pdf")
     make_pdf(p, "ببب", [0x80],
@@ -337,6 +349,43 @@ def main() -> int:
           all(f.get("sha256") == live.get(f.get("label")) for f in eye_fields.get("files", [])))
     check("evidence: verdicts live sha",
           all(f.get("source_sha256") == live.get(f.get("label")) for f in eye.get("files", [])))
+    gen = os.path.join(tmp, "fields-gen.json")
+    subprocess.run([sys.executable, pr15_collect.__file__, "--out", gen],
+                   check=True, capture_output=True, text=True)
+    generated = json.load(open(gen, encoding="utf-8"))
+    check("evidence: generator cmp", generated == evidence)
+    check("evidence: labels set",
+          {f["label"] for f in evidence.get("files", [])} ==
+          {label for label, _ in pr15_collect.LABELS})
+    all_fields = [x for file in evidence.get("files", []) for x in file.get("fields", [])]
+    canonical = [f.get("field") for f in all_fields
+                 if (f.get("rule_inputs") or {}).get("would_fire_literal") != pr15_fields.literal_fire(f)
+                 or (f.get("rule_inputs") or {}).get("would_fire_raw") != pr15_fields.raw_fire(f)
+                 or (f.get("rule_inputs") or {}).get("would_fire_guarded") != pr15_fields.would_fire(f)]
+    check("evidence: rule_inputs canonical", not canonical)
+    bad_summary = []
+    for file in evidence.get("files", []):
+        fields = file.get("fields", [])
+        summ = file.get("summary") or {}
+        if summ.get("fields_broken_literal") != sum(1 for f in fields if pr15_fields.literal_fire(f)):
+            bad_summary.append(file.get("label"))
+        if summ.get("fields_broken_guarded") != sum(1 for f in fields if pr15_fields.would_fire(f)):
+            bad_summary.append(file.get("label"))
+    check("evidence: summary canonical", not bad_summary)
+    check("evidence: field-level rule_inputs",
+          all("rule_inputs" in f and "has_arabic" in f for f in all_fields))
+    bad_views = []
+    for f in all_fields:
+        for view in ("declared", "by_name", "positional"):
+            for key in ("presentation", "base", "other", "joining", "isolated", "ligature"):
+                if (f.get("ap_forms", {}).get(view, {}).get(key) or 0) != \
+                   int((f.get("forms", {}).get(view) or {}).get(key, 0)):
+                    bad_views.append((f.get("field"), view, key))
+    check("evidence: ap_forms derived from forms", not bad_views)
+    raw_bad = [file.get("label") for file in evidence.get("files", [])
+               if (file.get("summary") or {}).get("fields_broken")
+               != sum(1 for f in file.get("fields", []) if pr15_fields.raw_fire(f))]
+    check("evidence: raw summary canonical", not raw_bad)
     mut = os.path.join(tmp, "mut.pdf")
     with open(os.path.join(M, "fixtures", "A-rebuilt.pdf"), "rb") as src, open(mut, "wb") as dst:
         dst.write(src.read() + b"\0")

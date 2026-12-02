@@ -93,7 +93,7 @@ echo "== human-review page =="
 env -u PYTHONPATH "$PY" "$REPO/scripts/human_review.py" \
   --fields "$OUT/fields.json" --eye "$HERE/eye-verdicts.json" \
   --population "$HERE/population.json" --base "$OUT" \
-  --out "$OUT/human-review.html"
+  --out "$OUT/human-review.html" --allow-stale
 
 echo "== versions =="
 {
@@ -127,6 +127,10 @@ if [ "$INSTALL" = "1" ]; then
   if [ "$ACCEPT" = "1" ]; then ACCEPT_ARG="--accept-eye"; fi
   env -u PYTHONPATH "$PY" "$REPO/scripts/pr15_verdicts.py" \
     --verdicts "$HERE/eye-verdicts.json" --fields "$OUT/fields.json" $ACCEPT_ARG
+  env -u PYTHONPATH "$PY" "$REPO/scripts/human_review.py" \
+    --fields "$OUT/fields.json" --eye "$HERE/eye-verdicts.json" \
+    --population "$HERE/population.json" --base "$OUT" \
+    --out "$OUT/human-review.html"
   cp "$OUT/fixtures/"*.pdf "$HERE/fixtures/"
   cp "$OUT/fields.json" "$HERE/fields.json"
   cp "$OUT/human-review.html" "$HERE/human-review.html"
