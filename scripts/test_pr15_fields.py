@@ -25,6 +25,7 @@ sys.path.insert(0, os.path.join(REPO, "scripts"))
 import pr15_fields  # noqa: E402
 import pr15_collect  # noqa: E402
 import pr15_verdicts  # noqa: E402
+import human_review  # noqa: E402
 
 FAILS = []
 
@@ -432,6 +433,36 @@ def main() -> int:
                            "--verdicts", good, "--fields", extra],
                           capture_output=True, text=True)
     check("verdicts: unread field refused", proc.returncode == 1)
+    orphan = os.path.join(tmp, "eye-orphan.json")
+    orphan_data = json.load(open(good, encoding="utf-8"))
+    orphan_data["files"].append({"label": "NEW-verdict", "fields": []})
+    with open(orphan, "w", encoding="utf-8") as fh:
+        json.dump(orphan_data, fh)
+    proc = subprocess.run([sys.executable, pr15_verdicts.__file__,
+                           "--verdicts", orphan, "--fields", fields_path],
+                          capture_output=True, text=True)
+    check("verdicts: orphan verdict refused", proc.returncode == 1)
+
+    # A refused render must not write (the default --out is the committed page).
+    stale_human = os.path.join(tmp, "eye-stale-human.json")
+    stale_human_data = json.load(open(good, encoding="utf-8"))
+    stale_human_data["files"][0]["source_sha256"] = "0" * 64
+    with open(stale_human, "w", encoding="utf-8") as fh:
+        json.dump(stale_human_data, fh)
+    stale_html = os.path.join(tmp, "human-stale.html")
+    proc = subprocess.run([sys.executable, human_review.__file__,
+                           "--fields", fields_path, "--eye", stale_human,
+                           "--population", os.path.join(M, "population.json"),
+                           "--base", M, "--out", stale_html],
+                          capture_output=True, text=True)
+    check("human: stale refuses without writing",
+          proc.returncode == 1 and not os.path.exists(stale_html))
+    proc = subprocess.run([sys.executable, human_review.__file__,
+                           "--fields", fields_path, "--eye", stale_human,
+                           "--population", os.path.join(M, "population.json"),
+                           "--base", M, "--out", stale_html, "--allow-stale"],
+                          capture_output=True, text=True)
+    check("human: allow-stale writes", proc.returncode == 0 and os.path.exists(stale_html))
 
     print()
     if FAILS:

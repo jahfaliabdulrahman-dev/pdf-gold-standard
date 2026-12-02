@@ -238,13 +238,13 @@ OWNER_CORPUS_DIR=$OWNER_DIR env -u PYTHONPATH .venv/bin/python scripts/pr15_popu
 <p class="muted">القيم وهمية؛ لا نص مالك ولا مسار جهاز. التفاصيل في <code>docs/checker-v0/measurements/pr15/README.md</code>.</p>
 </body></html>
 """
+    if stale and not a.allow_stale:
+        print("REFUSED — stale eye verdicts; re-read the crops, --accept-eye, then render")
+        return 1
     out = a.standalone or a.out
     with open(out, "w", encoding="utf-8") as fh:
         fh.write(doc)
     print(f"wrote {out} ({len(doc)} chars)")
-    if stale and not a.allow_stale:
-        print("REFUSED — stale eye verdicts; re-read the crops, --accept-eye, then render")
-        return 1
     return 0
 
 
