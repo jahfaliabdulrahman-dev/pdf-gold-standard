@@ -1,0 +1,124 @@
+{
+ "after_head": "e788d92db916775ed887835c30602000b05369d7",
+ "before_head": "85e3720620b72ec1715906467411fda52c50a3cc",
+ "extra": [],
+ "file_level_changed": [],
+ "files_after": 155,
+ "files_before": 155,
+ "missing": [],
+ "overall_level_changed": [],
+ "signals_added": [
+  {
+   "file": [
+    "owner",
+    "owner-41"
+   ],
+   "level": [
+    "high",
+    "reader"
+   ],
+   "reader": "mupdf",
+   "signal": "letter-reversal"
+  },
+  {
+   "file": [
+    "owner",
+    "owner-41"
+   ],
+   "level": [
+    "high",
+    "reader"
+   ],
+   "reader": "pdfium",
+   "signal": "letter-reversal"
+  },
+  {
+   "file": [
+    "owner",
+    "owner-41"
+   ],
+   "level": [
+    "high",
+    "reader"
+   ],
+   "reader": "pdfjs",
+   "signal": "letter-reversal"
+  },
+  {
+   "file": [
+    "owner",
+    "owner-41"
+   ],
+   "level": [
+    "high",
+    "reader"
+   ],
+   "reader": "pdfkit",
+   "signal": "letter-reversal"
+  },
+  {
+   "file": [
+    "owner",
+    "owner-41"
+   ],
+   "level": [
+    "high",
+    "reader"
+   ],
+   "reader": "poppler",
+   "signal": "letter-reversal"
+  },
+  {
+   "file": [
+    "owner",
+    "owner-51"
+   ],
+   "level": [
+    "high",
+    "reader"
+   ],
+   "reader": "mupdf",
+   "signal": "letter-reversal"
+  },
+  {
+   "file": [
+    "owner",
+    "owner-51"
+   ],
+   "level": [
+    "high",
+    "reader"
+   ],
+   "reader": "pdfium",
+   "signal": "letter-reversal"
+  },
+  {
+   "file": [
+    "owner",
+    "owner-51"
+   ],
+   "level": [
+    "high",
+    "reader"
+   ],
+   "reader": "pdfjs",
+   "signal": "letter-reversal"
+  },
+  {
+   "file": [
+    "owner",
+    "owner-51"
+   ],
+   "level": [
+    "high",
+    "reader"
+   ],
+   "reader": "poppler",
+   "signal": "letter-reversal"
+  }
+ ],
+ "signals_added_unexpected": [],
+ "signals_changed": [],
+ "signals_removed": [],
+ "verdict": "NEUTRAL"
+}

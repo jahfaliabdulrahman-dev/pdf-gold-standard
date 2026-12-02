@@ -1,0 +1,409 @@
+{
+ "pr": "PR-14",
+ "method": "each firing's band rendered at 300 dpi from the page itself and compared with the word the geometry reference says sits there. The classifier reports only words that are the EXACT reverse of that word, so what this checks is the PAIRING — the one proven risk.",
+ "by": "the implementer, one case at a time",
+ "cases": 49,
+ "mismatch": 0,
+ "coverage": {
+  "zatca": 10,
+  "owner-tmp": 15,
+  "owner": 15,
+  "calibration_via_owner_51": 4,
+  "owner_41_all_readers": 5
+ },
+ "note": "calibration-02 is owner-51 in this run (no calibration manifest on the measuring host), so its four firings are inside the owner rows and were looked at: the page shows the words and the reader returns their exact reverse. owner-41's five firings sit on pages whose TEXT IS VISIBLY BROKEN, and both files' reversals are lam-alef decompositions and short two- or three-letter fragments — true of the reader's output, but the cause is the lam-alef defect, which has its own signal. Declared, not hidden. No word of any document is stored here.",
+ "rows": [
+  {
+   "group": "zatca",
+   "label": "zatca-09",
+   "reader": "pdfium",
+   "page": 1,
+   "band": 1,
+   "verdict": "match"
+  },
+  {
+   "group": "zatca",
+   "label": "zatca-09",
+   "reader": "pdfjs",
+   "page": 1,
+   "band": 1,
+   "verdict": "match"
+  },
+  {
+   "group": "zatca",
+   "label": "zatca-11",
+   "reader": "pdfium",
+   "page": 1,
+   "band": 1,
+   "verdict": "match"
+  },
+  {
+   "group": "zatca",
+   "label": "zatca-11",
+   "reader": "pdfjs",
+   "page": 1,
+   "band": 1,
+   "verdict": "match"
+  },
+  {
+   "group": "zatca",
+   "label": "zatca-12",
+   "reader": "pdfium",
+   "page": 1,
+   "band": 2,
+   "verdict": "match"
+  },
+  {
+   "group": "zatca",
+   "label": "zatca-12",
+   "reader": "pdfjs",
+   "page": 1,
+   "band": 2,
+   "verdict": "match"
+  },
+  {
+   "group": "zatca",
+   "label": "zatca-13",
+   "reader": "pdfium",
+   "page": 1,
+   "band": 2,
+   "verdict": "match"
+  },
+  {
+   "group": "zatca",
+   "label": "zatca-13",
+   "reader": "pdfjs",
+   "page": 1,
+   "band": 2,
+   "verdict": "match"
+  },
+  {
+   "group": "zatca",
+   "label": "zatca-14",
+   "reader": "pdfium",
+   "page": 1,
+   "band": 1,
+   "verdict": "match"
+  },
+  {
+   "group": "zatca",
+   "label": "zatca-14",
+   "reader": "pdfjs",
+   "page": 1,
+   "band": 1,
+   "verdict": "match"
+  },
+  {
+   "group": "owner-tmp",
+   "label": "tmp-01",
+   "reader": "pdfium",
+   "page": 1,
+   "band": 1,
+   "verdict": "match"
+  },
+  {
+   "group": "owner-tmp",
+   "label": "tmp-01",
+   "reader": "pdfjs",
+   "page": 1,
+   "band": 1,
+   "verdict": "match"
+  },
+  {
+   "group": "owner-tmp",
+   "label": "tmp-06",
+   "reader": "pdfium",
+   "page": 1,
+   "band": 1,
+   "verdict": "match"
+  },
+  {
+   "group": "owner-tmp",
+   "label": "tmp-06",
+   "reader": "pdfkit",
+   "page": 1,
+   "band": 1,
+   "verdict": "match"
+  },
+  {
+   "group": "owner-tmp",
+   "label": "tmp-07",
+   "reader": "pdfium",
+   "page": 2,
+   "band": 20,
+   "verdict": "match"
+  },
+  {
+   "group": "owner-tmp",
+   "label": "tmp-07",
+   "reader": "pdfjs",
+   "page": 2,
+   "band": 20,
+   "verdict": "match"
+  },
+  {
+   "group": "owner-tmp",
+   "label": "tmp-07",
+   "reader": "mupdf",
+   "page": 2,
+   "band": 20,
+   "verdict": "match"
+  },
+  {
+   "group": "owner-tmp",
+   "label": "tmp-07",
+   "reader": "poppler",
+   "page": 2,
+   "band": 20,
+   "verdict": "match"
+  },
+  {
+   "group": "owner-tmp",
+   "label": "tmp-08",
+   "reader": "pdfium",
+   "page": 1,
+   "band": 1,
+   "verdict": "match"
+  },
+  {
+   "group": "owner-tmp",
+   "label": "tmp-08",
+   "reader": "pdfkit",
+   "page": 1,
+   "band": 1,
+   "verdict": "match"
+  },
+  {
+   "group": "owner-tmp",
+   "label": "tmp-14",
+   "reader": "pdfium",
+   "page": 1,
+   "band": 33,
+   "verdict": "match"
+  },
+  {
+   "group": "owner-tmp",
+   "label": "tmp-16",
+   "reader": "pdfium",
+   "page": 1,
+   "band": 2,
+   "verdict": "match"
+  },
+  {
+   "group": "owner-tmp",
+   "label": "tmp-16",
+   "reader": "pdfjs",
+   "page": 1,
+   "band": 2,
+   "verdict": "match"
+  },
+  {
+   "group": "owner-tmp",
+   "label": "tmp-16",
+   "reader": "mupdf",
+   "page": 1,
+   "band": 22,
+   "verdict": "match"
+  },
+  {
+   "group": "owner-tmp",
+   "label": "tmp-16",
+   "reader": "poppler",
+   "page": 1,
+   "band": 22,
+   "verdict": "match"
+  },
+  {
+   "group": "owner",
+   "label": "owner-02",
+   "reader": "pdfium",
+   "page": 12,
+   "band": 7,
+   "verdict": "match"
+  },
+  {
+   "group": "owner",
+   "label": "owner-07",
+   "reader": "pdfium",
+   "page": 9,
+   "band": 5,
+   "verdict": "match"
+  },
+  {
+   "group": "owner",
+   "label": "owner-11",
+   "reader": "pdfium",
+   "page": 12,
+   "band": 4,
+   "verdict": "match"
+  },
+  {
+   "group": "owner",
+   "label": "owner-14",
+   "reader": "pdfium",
+   "page": 8,
+   "band": 9,
+   "verdict": "match"
+  },
+  {
+   "group": "owner",
+   "label": "owner-15",
+   "reader": "pdfium",
+   "page": 6,
+   "band": 10,
+   "verdict": "match"
+  },
+  {
+   "group": "owner",
+   "label": "owner-25",
+   "reader": "pdfium",
+   "page": 23,
+   "band": 3,
+   "verdict": "match"
+  },
+  {
+   "group": "owner",
+   "label": "owner-25",
+   "reader": "pdfjs",
+   "page": 23,
+   "band": 3,
+   "verdict": "match"
+  },
+  {
+   "group": "owner",
+   "label": "owner-25",
+   "reader": "mupdf",
+   "page": 23,
+   "band": 3,
+   "verdict": "match"
+  },
+  {
+   "group": "owner",
+   "label": "owner-25",
+   "reader": "poppler",
+   "page": 23,
+   "band": 3,
+   "verdict": "match"
+  },
+  {
+   "group": "owner",
+   "label": "owner-27",
+   "reader": "pdfium",
+   "page": 9,
+   "band": 3,
+   "verdict": "match"
+  },
+  {
+   "group": "owner",
+   "label": "owner-27",
+   "reader": "pdfjs",
+   "page": 9,
+   "band": 3,
+   "verdict": "match"
+  },
+  {
+   "group": "owner",
+   "label": "owner-27",
+   "reader": "mupdf",
+   "page": 9,
+   "band": 3,
+   "verdict": "match"
+  },
+  {
+   "group": "owner",
+   "label": "owner-27",
+   "reader": "poppler",
+   "page": 9,
+   "band": 3,
+   "verdict": "match"
+  },
+  {
+   "group": "owner",
+   "label": "owner-28",
+   "reader": "pdfium",
+   "page": 4,
+   "band": 16,
+   "verdict": "match"
+  },
+  {
+   "group": "owner",
+   "label": "owner-28",
+   "reader": "pdfkit",
+   "page": 26,
+   "band": 15,
+   "verdict": "match"
+  },
+  {
+   "group": "owner",
+   "label": "owner-41",
+   "reader": "pdfium",
+   "page": 16,
+   "band": 5,
+   "verdict": "match"
+  },
+  {
+   "group": "owner",
+   "label": "owner-41",
+   "reader": "pdfjs",
+   "page": 25,
+   "band": 14,
+   "verdict": "match"
+  },
+  {
+   "group": "owner",
+   "label": "owner-41",
+   "reader": "mupdf",
+   "page": 12,
+   "band": 37,
+   "verdict": "match"
+  },
+  {
+   "group": "owner",
+   "label": "owner-41",
+   "reader": "poppler",
+   "page": 19,
+   "band": 30,
+   "verdict": "match"
+  },
+  {
+   "group": "owner",
+   "label": "owner-41",
+   "reader": "pdfkit",
+   "page": 15,
+   "band": 12,
+   "verdict": "match"
+  },
+  {
+   "group": "owner",
+   "label": "owner-51",
+   "reader": "pdfium",
+   "page": 115,
+   "band": 4,
+   "verdict": "match"
+  },
+  {
+   "group": "owner",
+   "label": "owner-51",
+   "reader": "pdfjs",
+   "page": 44,
+   "band": 7,
+   "verdict": "match"
+  },
+  {
+   "group": "owner",
+   "label": "owner-51",
+   "reader": "mupdf",
+   "page": 38,
+   "band": 11,
+   "verdict": "match"
+  },
+  {
+   "group": "owner",
+   "label": "owner-51",
+   "reader": "poppler",
+   "page": 38,
+   "band": 11,
+   "verdict": "match"
+  }
+ ]
+}
