@@ -259,26 +259,39 @@ jobs:
           # A clean set from a DIFFERENT producer: an alarm here is a calibration failure, not a file failure.
           SOFFICE="/Applications/LibreOffice.app/Contents/MacOS/soffice"
           if [ ! -x "$SOFFICE" ]; then
-            # download.documentfoundation.org redirects every request to a MIRROR, and on 2026-11-30 and
-            # 2026-12-01 some mirrors served a 286 MB DMG whose SHA-256 is not the release's (brew's cask hit
-            # the same mirrors). So the authority is a PINNED hash: the release's own, equal to the cask
-            # manifest and to the sidecar on downloadarchive.documentfoundation.org (checked 2026-12-01).
-            # A file that does not match is discarded, never installed; the next try reaches another mirror,
-            # and the last two go to the archive host. Nothing unverified is ever mounted.
+            # The authority is The Document Foundation's own SIGNATURE, not a byte hash. A pinned SHA-256 broke
+            # twice: on 2026-11-30/12-01 some mirrors served a DMG whose hash differed from the cask's, and on
+            # 2026-12-02 TDF's own sidecar and archive both served 66524a23… while the pin said de943203… (the cask's).
+            # Two byte-different files carry one version name, so a hash pins a copy, not the release. The release is
+            # what TDF signs: every candidate is checked with gpg against the committed LibreOffice Build Team key
+            # (.github/keys/libreoffice-build-team.asc), whose fingerprint is pinned below and checked before use
+            # (fingerprint fetched from keyserver.ubuntu.com and keys.openpgp.org on 2026-12-02; both agree).
+            # A file whose signature does not verify is discarded, never mounted. Its SHA-256 is printed for the record.
             LO_VERSION=26.8.3
-            LO_SHA256=de943203795e5057785f65515063e2db5eb60b0bb6d8e2534fec59e5cc5fb988
+            LO_KEY_FPR=C2839ECAD9408FBE9531C3E9F434A1EFAFEEAEA3
             LO_DMG="$RUNNER_TEMP/LibreOffice_${LO_VERSION}_MacOS_aarch64.dmg"
             LO_MIRROR="https://download.documentfoundation.org/libreoffice/stable/${LO_VERSION}/mac/aarch64/LibreOffice_${LO_VERSION}_MacOS_aarch64.dmg"
             LO_ARCHIVE="https://downloadarchive.documentfoundation.org/libreoffice/old/${LO_VERSION}.1/mac/aarch64/LibreOffice_${LO_VERSION}.1_MacOS_aarch64.dmg"
+            command -v gpg >/dev/null || brew install gnupg
+            export GNUPGHOME="$RUNNER_TEMP/lo-gnupg"; rm -rf "$GNUPGHOME"; mkdir -m 700 "$GNUPGHOME"
+            gpg --batch --quiet --import .github/keys/libreoffice-build-team.asc
+            LO_FPRS=$(gpg --batch --with-colons --fingerprint | awk -F: '$1=="fpr"{print $10}')
+            printf '%s\n' "$LO_FPRS" | grep -qx "$LO_KEY_FPR" \
+              || { echo "::error::the committed LibreOffice key is not $LO_KEY_FPR"; exit 1; }
             LO_OK=0
             for url in "$LO_MIRROR" "$LO_MIRROR" "$LO_ARCHIVE" "$LO_ARCHIVE"; do
-              rm -f "$LO_DMG"
+              rm -f "$LO_DMG" "$LO_DMG.asc"
               curl -fL --retry 3 -o "$LO_DMG" "$url" || continue
-              if echo "$LO_SHA256  $LO_DMG" | shasum -a 256 -c -; then LO_OK=1; break; fi
-              echo "::warning::LibreOffice from $url did not match the pinned SHA-256; discarded, trying again"
+              curl -fL --retry 3 -o "$LO_DMG.asc" "$url.asc" || continue
+              LO_STATUS=$(gpg --batch --status-fd 1 --verify "$LO_DMG.asc" "$LO_DMG" 2>/dev/null || true)
+              if printf '%s\n' "$LO_STATUS" | grep -Eq "^\[GNUPG:\] VALIDSIG .*${LO_KEY_FPR}( |\$)"; then
+                echo "LibreOffice $LO_VERSION verified (TDF signature) from $url, sha256 $(shasum -a 256 "$LO_DMG" | cut -d' ' -f1)"
+                LO_OK=1; break
+              fi
+              echo "::warning::LibreOffice from $url did not verify against the TDF key; discarded, trying again"
             done
             if [ "$LO_OK" != 1 ]; then
-              echo "::error::no source served LibreOffice $LO_VERSION with the pinned SHA-256"; exit 1
+              echo "::error::no source served LibreOffice $LO_VERSION with a valid TDF signature"; exit 1
             fi
             hdiutil attach "$LO_DMG" -nobrowse -quiet
             cp -R "/Volumes/LibreOffice/LibreOffice.app" /Applications/
