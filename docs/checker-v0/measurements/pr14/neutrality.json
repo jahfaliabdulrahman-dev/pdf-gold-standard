@@ -1,6 +1,12 @@
 {
- "after_head": "e788d92db916775ed887835c30602000b05369d7",
+ "after_head": "71f68761b41167bb6053ac47d17183060b4b6e9a",
  "before_head": "85e3720620b72ec1715906467411fda52c50a3cc",
+ "declared_delta": {
+  "added": 5,
+  "changed": 0,
+  "removed": 0,
+  "rule": "letter-reversal may move: per-reader findings collapse into one file-level finding when every judged reader carries the words (round 2, declared before the round was measured)"
+ },
  "extra": [],
  "file_level_changed": [],
  "files_after": 155,
@@ -14,58 +20,10 @@
     "owner-41"
    ],
    "level": [
-    "high",
-    "reader"
+    "low",
+    "file"
    ],
-   "reader": "mupdf",
-   "signal": "letter-reversal"
-  },
-  {
-   "file": [
-    "owner",
-    "owner-41"
-   ],
-   "level": [
-    "high",
-    "reader"
-   ],
-   "reader": "pdfium",
-   "signal": "letter-reversal"
-  },
-  {
-   "file": [
-    "owner",
-    "owner-41"
-   ],
-   "level": [
-    "high",
-    "reader"
-   ],
-   "reader": "pdfjs",
-   "signal": "letter-reversal"
-  },
-  {
-   "file": [
-    "owner",
-    "owner-41"
-   ],
-   "level": [
-    "high",
-    "reader"
-   ],
-   "reader": "pdfkit",
-   "signal": "letter-reversal"
-  },
-  {
-   "file": [
-    "owner",
-    "owner-41"
-   ],
-   "level": [
-    "high",
-    "reader"
-   ],
-   "reader": "poppler",
+   "reader": "<file>",
    "signal": "letter-reversal"
   },
   {
@@ -119,6 +77,8 @@
  ],
  "signals_added_unexpected": [],
  "signals_changed": [],
+ "signals_changed_unexpected": [],
  "signals_removed": [],
+ "signals_removed_unexpected": [],
  "verdict": "NEUTRAL"
 }
