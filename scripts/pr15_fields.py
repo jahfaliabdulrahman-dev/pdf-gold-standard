@@ -458,7 +458,7 @@ class Appearance:
         if depth > 3:
             self.notes.append("xobject-depth")
             return
-        ctm = ctm or IDENTITY
+        ctm_value = list(ctm or IDENTITY)
         fonts = {}
         try:
             for name, font in ((resources or {}).get("/Font", {}) or {}).items():
@@ -513,8 +513,10 @@ class Appearance:
             codes = info.decode_two_byte(raw) if info.two_byte else \
                 [info.decode_simple(b) for b in raw]
             for d in codes:
-                x = tm[0] * tx + tm[2] * ty + tm[4]
-                y = tm[1] * tx + tm[3] * ty + tm[5]
+                lx = tm[0] * tx + tm[2] * ty + tm[4]
+                ly = tm[1] * tx + tm[3] * ty + tm[5]
+                x = ctm_value[0] * lx + ctm_value[2] * ly + ctm_value[4]
+                y = ctm_value[1] * lx + ctm_value[3] * ly + ctm_value[5]
                 self.glyphs.append({**d, "font": info, "x": x, "y": y,
                                     "two_byte": info.two_byte})
                 tx += info.width(d["code"]) / 1000.0 * size * hscale + charspace
@@ -527,10 +529,13 @@ class Appearance:
             try:
                 if op == "q":
                     stack.append((font, size, list(tm), list(lm), hscale, charspace,
-                                  wordspace, leading, tx, ty))
+                                  wordspace, leading, tx, ty, list(ctm_value)))
                 elif op == "Q":
                     if stack:
-                        font, size, tm, lm, hscale, charspace, wordspace, leading, tx, ty = stack.pop()
+                        (font, size, tm, lm, hscale, charspace, wordspace, leading,
+                         tx, ty, ctm_value) = stack.pop()
+                elif op == "cm":
+                    ctm_value = mat_mul([float(x) for x in o[:6]], ctm_value)
                 elif op == "BT":
                     tm, lm, tx, ty = list(IDENTITY), list(IDENTITY), 0.0, 0.0
                 elif op == "Tf":
@@ -579,7 +584,7 @@ class Appearance:
                         form_matrix = [float(x) for x in target.get("/Matrix", IDENTITY)]
                         self.parse(target, target.get("/Resources") or resources,
                                    fallback_resources, depth + 1,
-                                   mat_mul(form_matrix, ctm))
+                                   mat_mul(form_matrix, ctm_value))
             except Exception:
                 self.notes.append(f"operator-{op}-skipped")
 
@@ -631,6 +636,60 @@ def inherited(chain, key):
     return None
 
 
+def literal_fire(field: dict) -> bool:
+    """The owner's declared rule, exactly (`ap_font_kind`, not the Arabic-only kind)."""
+    return bool(field["has_arabic"] and field["ap_font_kind"] == "simple"
+                and field["join_pairs"] >= 3
+                and field["forms"].get("declared", {}).get("presentation", 0) == 0)
+
+
+def raw_fire(field: dict) -> bool:
+    """The same four clauses with the font that actually draws Arabic."""
+    return bool(field["has_arabic"] and field["ap_font_kind_arabic"] == "simple"
+                and field["join_pairs"] >= 3
+                and field["forms"].get("declared", {}).get("presentation", 0) == 0)
+
+
+def would_fire(field: dict, guarded: bool = True) -> bool:
+    if not raw_fire(field):
+        return False
+    if not guarded:
+        return True
+    if (field["ap_type3"] or field["ap_symbolic"] or field["comb"] or field["hidden"]
+            or field["password"] or not field["ap_present"] or field["ap_empty"]
+            or field["resource_missing"] or field["decode_path"] == "none"
+            or field["ap_matches_value"] is False
+            or field.get("glyph_order") == "reversed"
+            or field.get("code_verdict") == "shaped"):
+        return False
+    return True
+
+
+def finalize_rule(record: dict) -> None:
+    """Attach the declared/raw/guarded inputs to every field, including no-AP."""
+    if "ap_forms" not in record:
+        record["ap_forms"] = {
+            view: {key: 0 for key in ("presentation", "base", "other",
+                                      "joining", "isolated", "ligature")}
+            for view in ("declared", "by_name", "positional")
+        }
+    record["rule_inputs"] = {
+        "has_arabic": record["has_arabic"],
+        "ap_font_kind": record["ap_font_kind"],
+        "ap_font_kind_arabic": record["ap_font_kind_arabic"],
+        "ap_present": record["ap_present"],
+        "ap_empty": record["ap_empty"],
+        "join_pairs": record["join_pairs"],
+        "presentation_declared": record["ap_forms"]["declared"]["presentation"],
+        "glyph_order": record["glyph_order"],
+        "code_verdict": record["code_verdict"],
+        "ap_matches_value": record["ap_matches_value"],
+        "would_fire_literal": literal_fire(record),
+        "would_fire_raw": raw_fire(record),
+        "would_fire_guarded": would_fire(record, guarded=True),
+    }
+
+
 def analyze_field(field, widgets, chain, pages, need):
     value, value_kind = parse_value(inherited(chain, "/V"))
     flags = int(inherited(chain, "/Ff") or 0)
@@ -660,7 +719,7 @@ def analyze_field(field, widgets, chain, pages, need):
             "ap_font_subtypes": [], "ap_font_embedded": False,
             "ap_type3": False, "ap_symbolic": False, "ap_mixed_fonts": False,
             "ap_text_len": 0, "ap_matches_value": None, "glyph_order": "none",
-            "code_by_letter": {}, "positions_covered": 0,
+            "code_by_letter": {}, "positions_covered": 0, "code_verdict": None,
             "decode_path": "none", "resource_source": "none", "resource_missing": False,
             "forms": {"declared": Counter(), "by_name": Counter(),
                       "positional": Counter()},
@@ -669,11 +728,13 @@ def analyze_field(field, widgets, chain, pages, need):
         if isinstance(normal, pikepdf.Dictionary):
             record["ap_kind"] = "states"
             record["notes"].append("ap-states-unjudged")
+            finalize_rule(record)
             out_fields.append(record)
             continue
         if not isinstance(normal, pikepdf.Stream):
             record["ap_kind"] = "none"
             record["notes"].append("no-ap" if normal is None else "ap-not-a-stream")
+            finalize_rule(record)
             out_fields.append(record)
             continue
         record["ap_kind"] = "stream"
@@ -686,6 +747,7 @@ def analyze_field(field, widgets, chain, pages, need):
         if not appearance.glyphs:
             record["ap_empty"] = True
             record["notes"].append("empty-ap")
+            finalize_rule(record)
             out_fields.append(record)
             continue
         record["ap_empty"] = False
@@ -719,6 +781,12 @@ def analyze_field(field, widgets, chain, pages, need):
                 kinds.add("type0" if info.two_byte else "simple")
                 arabic_glyphs.append({"letters": letters, "code": g["code"], "x": g["x"]})
         record["forms"] = {k: dict(v) for k, v in forms.items()}
+        record["ap_forms"] = {
+            view: {key: int(counter.get(key, 0))
+                   for key in ("presentation", "base", "other", "joining",
+                               "isolated", "ligature")}
+            for view, counter in forms.items()
+        }
         record["ap_text"] = "".join(text)
         record["ap_text_len"] = len(record["ap_text"])
         record["ap_font_subtypes"] = sorted(subtypes)
@@ -732,12 +800,12 @@ def analyze_field(field, widgets, chain, pages, need):
         record["ap_mixed_fonts"] = len(kinds_all) > 1
         record["decode_path"] = next((g["path"] for g in appearance.glyphs
                                       if g.get("path") and g["path"] != "none"), "none")
-        ap_letters = [c for c in "".join(unicodedata.normalize("NFKC", t or "")
-                                         for t in text) if is_arabic_letter(c)]
+        ap_letters = [c for g in sorted(arabic_glyphs, key=lambda g: -g["x"])
+                      for c in g["letters"]]
         value_letters = [c for c in unicodedata.normalize("NFKC", value)
                          if is_arabic_letter(c)]
         if ap_letters or value_letters:
-            record["ap_matches_value"] = Counter(ap_letters) == Counter(value_letters)
+            record["ap_matches_value"] = ap_letters == value_letters
         record["glyph_order"] = compare_glyph_order(arabic_glyphs, value_letters)
         record["code_by_letter"] = code_verdicts(arabic_glyphs, value)
         verdicts = {v["verdict"] for v in record["code_by_letter"].values()}
@@ -746,6 +814,7 @@ def analyze_field(field, widgets, chain, pages, need):
                                   "mixed" if {"shaped", "unshaped"} <= verdicts else "insufficient")
         record["positions_covered"] = sum(len(v.get("contexts", {})) for v in
                                           record["code_by_letter"].values())
+        finalize_rule(record)
         out_fields.append(record)
     return out_fields, value
 
@@ -829,6 +898,7 @@ def summarize(fields, need):
     return {
         "fields_text": len(fields),
         "fields_arabic": sum(1 for f in fields if f["has_arabic"]),
+        "fields_broken_literal": sum(1 for f in fields if literal_fire(f)),
         "fields_broken": sum(1 for f in fields if would_fire(f, guarded=False)),
         "fields_broken_guarded": sum(1 for f in fields if would_fire(f, guarded=True)),
         "fields_unjudged_type0": sum(1 for f in fields
@@ -837,22 +907,6 @@ def summarize(fields, need):
         "fields_empty_ap": sum(1 for f in fields if f["ap_empty"]),
         "need_appearances": need,
     }
-
-
-def would_fire(field: dict, guarded: bool = True) -> bool:
-    if not (field["has_arabic"] and field["ap_font_kind_arabic"] == "simple"
-            and field["join_pairs"] >= 3
-            and (field["forms"].get("declared", {}).get("presentation", 0) == 0)):
-        return False
-    if not guarded:
-        return True
-    if (field["ap_type3"] or field["ap_symbolic"] or field["comb"] or field["hidden"]
-            or field["password"] or not field["ap_present"] or field["ap_empty"]
-            or field["resource_missing"] or field["decode_path"] == "none"
-            or field["ap_matches_value"] is False
-            or field.get("code_verdict") == "shaped"):
-        return False
-    return True
 
 
 def table(record: dict) -> str:

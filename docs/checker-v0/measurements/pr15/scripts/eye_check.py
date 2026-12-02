@@ -106,34 +106,49 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--out-dir", required=True)
     ap.add_argument("--fixtures", default=os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "fixtures"))
+    ap.add_argument("--built-dir", default="/tmp/pr15-lo",
+                    help="directory the build wrote (never a hardcoded absolute path in the chain)")
     ap.add_argument("--only", default="")
     a = ap.parse_args()
     os.makedirs(a.out_dir, exist_ok=True)
+    crops_dir = os.path.join(a.out_dir, "crops")
+    os.makedirs(crops_dir, exist_ok=True)
     files = {
         "A-chrome": os.path.join(a.fixtures, "A-chrome-filled.pdf"),
-        "A-rebuilt": "/tmp/pr15-lo/A-rebuilt.pdf",
-        "A-needtrue": "/tmp/pr15-lo/A-needtrue.pdf",
-        "Latin": "/tmp/pr15-lo/latin-rebuilt.pdf",
+        "A-rebuilt": os.path.join(a.built_dir, "A-rebuilt.pdf"),
+        "A-needtrue": os.path.join(a.built_dir, "A-needtrue.pdf"),
+        "Latin": os.path.join(a.built_dir, "latin-rebuilt.pdf"),
         "Empty": os.path.join(a.fixtures, "form-empty.pdf"),
-        "Preview": "/tmp/pr15-lo/preview-rebuilt.pdf",
-        "pypdf-true": "/tmp/pr15-lo/pypdf-true-rebuilt.pdf",
-        "pypdf-false": "/tmp/pr15-lo/pypdf-false-rebuilt.pdf",
-        "LibreOffice": "/tmp/pr15-lo/lo-rebuilt.pdf",
+        "Preview": os.path.join(a.built_dir, "preview-rebuilt.pdf"),
+        "pypdf-true": os.path.join(a.built_dir, "pypdf-true-rebuilt.pdf"),
+        "pypdf-false": os.path.join(a.built_dir, "pypdf-false-rebuilt.pdf"),
+        "LibreOffice": os.path.join(a.built_dir, "lo-rebuilt.pdf"),
         "C-ours-flat": os.path.join(a.fixtures, "C-ours-flat.pdf"),
     }
     if a.only:
         files = {k: v for k, v in files.items() if k in a.only.split(",")}
+    missing = [f"{k}: {v}" for k, v in files.items() if not os.path.exists(v)]
+    if missing:
+        raise SystemExit("REFUSED — missing producer(s): " + "; ".join(missing))
     manifest = []
     for label, path in files.items():
-        if not os.path.exists(path):
-            print(f"absent: {label} — {path}")
-            continue
         record = pr15_fields.probe(path, allow_text=False)
         fields = record.get("fields") or []
         if not fields:
             print(f"{label}: no text fields (control: no measurement)")
+            page_image = None
+            if label == "C-ours-flat":
+                doc = pdfium.PdfDocument(path)
+                page = doc[0]
+                page_image = page.render(scale=150 / 72).to_pil()
+                page_image = page_image.crop((0, 0, page_image.width,
+                                             int(page_image.height * 0.42)))
+                page_image.save(os.path.join(crops_dir, "C-ours-flat-page.png"))
+                page.close()
+                doc.close()
             manifest.append({"label": label, "sha256": record.get("sha256"),
-                             "fields": [], "note": "no AcroForm text field"})
+                             "fields": [], "note": "no AcroForm text field",
+                             "page": "crops/C-ours-flat-page.png" if page_image else None})
             continue
         with tempfile.TemporaryDirectory(prefix="pr15-eye-") as tmp:
             pdfium_pages = render_pdfium(path, tmp)
@@ -151,7 +166,7 @@ def main() -> int:
                                       ("poppler", poppler_pages)):
                     image = crop(pages, f["page"], rect, page_heights[f["page"]])
                     name = f"{label}-{f['field']}-{viewer}.png"
-                    image.save(os.path.join(a.out_dir, name))
+                    image.save(os.path.join(crops_dir, name))
                     rows[viewer].append(image)
                 crops.append({"field": f["field"], "page": f["page"], "rect": rect})
             sheet_path = os.path.join(a.out_dir, f"{label}-sheet.png")

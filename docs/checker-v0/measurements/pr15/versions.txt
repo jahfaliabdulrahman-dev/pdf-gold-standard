@@ -1,0 +1,10 @@
+PR-15 stage A build — 2026-12-02T20:32:55Z
+python 3.12.12
+pypdfium2 159.0.8149.0@sourcebuild-toolchained
+pypdf 7.2.0
+arabic-reshaper 3.1.0
+python-bidi 0.6.12
+mutool version 1.28.6
+pdftoppm version 26.07.0
+LibreOffice 26.2.4.2 0229ac93fcf0d7cbc6376066c6f35021cef002dc
+swift-driver version: 1.168.6 Apple Swift version 6.4.2 (swiftlang-6.4.2.1.9 clang-2100.4.1.1)

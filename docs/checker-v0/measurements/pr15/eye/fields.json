@@ -113,7 +113,7 @@
    ],
    "label": "A-rebuilt",
    "need_appearances": false,
-   "sha256": "be366dd47bfd4b6cc23c2454fe9b6d3e188b873e25680dcf85aea9ec4781eb95",
+   "sha256": "2abb8b0555ef92a3264705e0845cfaf6116be23cd277b63c2374f24815acb748",
    "sheet": "A-rebuilt-sheet.png"
   },
   {
@@ -171,7 +171,7 @@
    ],
    "label": "A-needtrue",
    "need_appearances": true,
-   "sha256": "4fca0edd53527cf92b67368386780066138d4d6436499b9e6b3e0853b4949676",
+   "sha256": "0e3bd50c687e9eee89c9f31d23be2c68728dbb2138846b45f853c7425a980f16",
    "sheet": "A-needtrue-sheet.png"
   },
   {
@@ -229,7 +229,7 @@
    ],
    "label": "Latin",
    "need_appearances": false,
-   "sha256": "daff5cd2491c029138e21aaff80596f7ebffea5a4480978149e8d1eba7d3e6d0",
+   "sha256": "d1910ce78c5a2880c61cafe588545f9682ea0d139db2592435a71f8ef48b60d0",
    "sheet": "Latin-sheet.png"
   },
   {
@@ -345,7 +345,7 @@
    ],
    "label": "Preview",
    "need_appearances": false,
-   "sha256": "b6b2023b73c5c8367315873713395e911c493d835c823736e8b353ee9c853fbe",
+   "sha256": "5635ebd226c32b13b677b0161c4c2f85c90effeb6e68d361601b7039c4b110ac",
    "sheet": "Preview-sheet.png"
   },
   {
@@ -519,13 +519,14 @@
    ],
    "label": "LibreOffice",
    "need_appearances": true,
-   "sha256": "a4f8d58f075d94b9438d5d91b97a45e0e4ae7d3b6e3b68bb5a67b38e720d3f12",
+   "sha256": "ffa5aeb06e81c78ebae0665790790d60cc35dc4e5e8327dba63fe7135ee9f57b",
    "sheet": "LibreOffice-sheet.png"
   },
   {
    "fields": [],
    "label": "C-ours-flat",
    "note": "no AcroForm text field",
+   "page": "crops/C-ours-flat-page.png",
    "sha256": "add6ca1831dcc2ca4047166f094238e7c70a131397992385eb94de3a6bd980cd"
   }
  ],

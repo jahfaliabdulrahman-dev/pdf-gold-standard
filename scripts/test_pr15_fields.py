@@ -9,6 +9,7 @@ One positive per declared condition and one negative per exception:
 The probe is a MEASUREMENT tool; these tests pin what it reports, not the
 checker's signal.
 """
+import json
 import os
 import sys
 import tempfile
@@ -30,8 +31,13 @@ def check(name, ok, detail=""):
         FAILS.append(name)
 
 
-def simple_font(pdf, differences, to_unicode=None):
-    """A TrueType simple font with /Differences names (no font program needed)."""
+def simple_font(pdf, differences, to_unicode=None, flags=32):
+    """A TrueType simple font with /Differences names (no font program needed).
+
+    flags=32 is non-symbolic: the /Differences names carry the meaning, as in
+    A-chrome. flags=4 is symbolic: the code is font-specific, the guard's
+    separate case. The test suite must be able to tell which guard fired.
+    """
     font = pikepdf.Dictionary({
         "/Type": pikepdf.Name("/Font"), "/Subtype": pikepdf.Name("/TrueType"),
         "/BaseFont": pikepdf.Name("/TestArabic"),
@@ -44,7 +50,7 @@ def simple_font(pdf, differences, to_unicode=None):
         }),
         "/FontDescriptor": pikepdf.Dictionary({
             "/Type": pikepdf.Name("/FontDescriptor"), "/FontName": pikepdf.Name("/TestArabic"),
-            "/Flags": 4, "/FontBBox": pikepdf.Array([0, -200, 1000, 800]),
+            "/Flags": flags, "/FontBBox": pikepdf.Array([0, -200, 1000, 800]),
             "/ItalicAngle": 0, "/Ascent": 800, "/Descent": -200, "/CapHeight": 700,
             "/StemV": 80,
         }),
@@ -85,7 +91,8 @@ def type0_font(pdf):
 
 
 def make_pdf(path, value, codes, need=False, with_form=True, ap=True,
-             font="simple", differences=None, tu=None, stale=None):
+             font="simple", differences=None, tu=None, stale=None,
+             cm=None, font_flags=32):
     pdf = pikepdf.new()
     page = pdf.add_blank_page(page_size=(400, 200))
     if not with_form:
@@ -97,14 +104,17 @@ def make_pdf(path, value, codes, need=False, with_form=True, ap=True,
         content = (b"/Tx BMC\nq\nBT\n0 0 0 rg\n120 10 Td\n/F1 12 Tf\n<"
                    + raw.hex().encode() + b"> Tj\nET\nQ\nEMC\n")
     else:
-        f = simple_font(pdf, differences or [128, "/afii57433"], tu)
+        f = simple_font(pdf, differences or [128, "/afii57433"], tu, flags=font_flags)
         parts = []
         for i, code in enumerate(codes):
             if i:
                 parts.append(b"-6 0 Td\n")
             parts.append(b"(" + bytes([code]) + b") Tj\n")
-        content = (b"/Tx BMC\nq\nBT\n0 0 0 rg\n120 10 Td\n/F1 12 Tf\n"
-                   + b"".join(parts) + b"ET\nQ\nEMC\n")
+        content = b"/Tx BMC\nq\n"
+        if cm:
+            content += cm.encode("ascii") + b" cm\n"
+        content += (b"BT\n0 0 0 rg\n120 10 Td\n/F1 12 Tf\n"
+                    + b"".join(parts) + b"ET\nQ\nEMC\n")
     ap_stream = pdf.make_stream(content)
     ap_stream["/Type"] = pikepdf.Name("/XObject")
     ap_stream["/Subtype"] = pikepdf.Name("/Form")
@@ -164,8 +174,58 @@ def main() -> int:
              tu=tu_cmap({0xC8: "ب", 0xC9: "ب"}))
     rec, f = field(p)
     check("shaped: code verdict", f and f["code_verdict"] == "shaped")
+    check("shaped: non-symbolic (so code_verdict is the guard)", f and f["ap_symbolic"] is False)
     check("shaped: declared rule fires", f and pr15_fields.would_fire(f, guarded=False))
     check("shaped: guarded refuses", f and not pr15_fields.would_fire(f, guarded=True))
+    check("shaped: rule_inputs literal/raw/guarded",
+          f and f["rule_inputs"]["would_fire_literal"] is True
+          and f["rule_inputs"]["would_fire_raw"] is True
+          and f["rule_inputs"]["would_fire_guarded"] is False)
+
+    # B3: a genuinely broken simple appearance with join_pairs >= 3. Positive
+    # control for the declared/raw/guarded rule (the shaped fixture is not one).
+    p = os.path.join(tmp, "broken3.pdf")
+    make_pdf(p, "بببب", [0xC8, 0xC8, 0xC8, 0xC8],
+             differences=[128, "/Euro"], tu=tu_cmap({0xC8: "ب"}))
+    rec, f = field(p)
+    check("broken3: join_pairs 3", f and f["join_pairs"] == 3)
+    check("broken3: literal fires", f and pr15_fields.literal_fire(f))
+    check("broken3: raw fires", f and pr15_fields.raw_fire(f))
+    check("broken3: guarded fires", f and pr15_fields.would_fire(f))
+    check("broken3: ap_forms presentation 0",
+          f and f["ap_forms"]["declared"]["presentation"] == 0)
+
+    # B4: pypdf-like — the AP's font is simple but draws no Arabic (?????).
+    # The literal rule fires because ap_font_kind is simple; raw/guarded do not
+    # because the font that draws Arabic is `none`. This is the separating case.
+    p = os.path.join(tmp, "pypdflike.pdf")
+    make_pdf(p, "بببب", [0x3F, 0x3F, 0x3F, 0x3F],
+             differences=[128, "/Euro"], tu=tu_cmap({0x3F: "?"}))
+    rec, f = field(p)
+    check("pypdflike: literal fires", f and pr15_fields.literal_fire(f))
+    check("pypdflike: raw silent", f and not pr15_fields.raw_fire(f))
+    check("pypdflike: guarded silent", f and not pr15_fields.would_fire(f))
+
+    # B5: symbolic font (flags=4) — the guard must refuse it on its own.
+    p = os.path.join(tmp, "symbolic.pdf")
+    make_pdf(p, "بببب", [0xC8, 0xC8, 0xC8, 0xC8], font_flags=4,
+             differences=[128, "/Euro"], tu=tu_cmap({0xC8: "ب"}))
+    rec, f = field(p)
+    check("symbolic: ap_symbolic", f and f["ap_symbolic"] is True)
+    check("symbolic: raw fires", f and pr15_fields.raw_fire(f))
+    check("symbolic: guarded refuses", f and not pr15_fields.would_fire(f))
+
+    # B6: a flip CTM — the AP's letters are in reverse x-order. The guarded
+    # rule must not call this "separated"; the eye would call it "reversed".
+    p = os.path.join(tmp, "reversed.pdf")
+    make_pdf(p, "بنبن", [0xC8, 0xE4, 0xC8, 0xE4], cm="-1 0 0 1 400 0",
+             differences=[128, "/Euro"], tu=tu_cmap({0xC8: "ب", 0xE4: "ن"}))
+    rec, f = field(p)
+    check("reversed: glyph_order", f and f["glyph_order"] == "reversed")
+    check("reversed: ap_matches false", f and f["ap_matches_value"] is False)
+    check("reversed: literal/raw fire",
+          f and pr15_fields.literal_fire(f) and pr15_fields.raw_fire(f))
+    check("reversed: guarded refuses", f and not pr15_fields.would_fire(f))
 
     # B: presentation form in the appearance → no signal.
     p = os.path.join(tmp, "forms.pdf")
@@ -236,6 +296,32 @@ def main() -> int:
     import hashlib
     got = hashlib.sha256(open(pr15_fields.DATA, "rb").read()).hexdigest()
     check("data sha256 pinned", got == pr15_fields.DATA_SHA256, got)
+
+    # K: stage boundary — the shipped checker must not import the probe.
+    from pathlib import Path
+    checker_src = Path(REPO) / "arabic_pdf_check"
+    hits = [str(p) for p in checker_src.rglob("*.py")
+            if "pr15_fields" in p.read_text(encoding="utf-8")]
+    check("stage: checker does not import the probe", not hits, ", ".join(hits))
+
+    # L: the committed evidence artifacts are the generator's, not a hand copy.
+    M = os.path.join(REPO, "docs", "checker-v0", "measurements", "pr15")
+    evidence = json.load(open(os.path.join(M, "fields.json"), encoding="utf-8"))
+    labels = {f.get("label") for f in evidence.get("files", [])}
+    check("evidence: labels", {"A-chrome", "Preview", "LibreOffice", "C-ours-flat"} <= labels)
+    check("evidence: command", str(evidence.get("command", "")).startswith("env -u PYTHONPATH"))
+    check("evidence: rule_inputs",
+          all("rule_inputs" in fld for f in evidence.get("files", [])
+              for fld in (f.get("fields") or [])))
+    check("evidence: ap_forms presentation",
+          all("presentation" in fld.get("ap_forms", {}).get("declared", {})
+              for f in evidence.get("files", [])
+              for fld in (f.get("fields") or [])))
+    eye = json.load(open(os.path.join(M, "eye-verdicts.json"), encoding="utf-8"))
+    eye_fields = json.load(open(os.path.join(M, "eye", "fields.json"), encoding="utf-8"))
+    sha = {f["label"]: f.get("sha256") for f in eye_fields.get("files", [])}
+    check("evidence: eye source_sha",
+          all(f.get("source_sha256") == sha.get(f.get("label")) for f in eye.get("files", [])))
 
     print()
     if FAILS:

@@ -39,7 +39,8 @@
      "poppler": "separated"
     }
    ],
-   "label": "A-chrome"
+   "label": "A-chrome",
+   "source_sha256": "c84e142a53f84776cdaefb032b0398e149e381126dab5692d0b981532e27b934"
   },
   {
    "fields": [
@@ -79,7 +80,8 @@
      "poppler": "separated"
     }
    ],
-   "label": "A-rebuilt"
+   "label": "A-rebuilt",
+   "source_sha256": "2abb8b0555ef92a3264705e0845cfaf6116be23cd277b63c2374f24815acb748"
   },
   {
    "fields": [
@@ -119,7 +121,8 @@
      "poppler": "empty"
     }
    ],
-   "label": "A-needtrue"
+   "label": "A-needtrue",
+   "source_sha256": "0e3bd50c687e9eee89c9f31d23be2c68728dbb2138846b45f853c7425a980f16"
   },
   {
    "fields": [
@@ -159,7 +162,8 @@
      "poppler": "connected"
     }
    ],
-   "label": "Latin"
+   "label": "Latin",
+   "source_sha256": "d1910ce78c5a2880c61cafe588545f9682ea0d139db2592435a71f8ef48b60d0"
   },
   {
    "fields": [
@@ -199,7 +203,8 @@
      "poppler": "empty"
     }
    ],
-   "label": "Empty"
+   "label": "Empty",
+   "source_sha256": "6eb45c3644604d1d000ea4ab41af612c8bf9b53f2c0a85bd18dcc3a5fced744b"
   },
   {
    "fields": [
@@ -239,7 +244,8 @@
      "poppler": "connected"
     }
    ],
-   "label": "Preview"
+   "label": "Preview",
+   "source_sha256": "5635ebd226c32b13b677b0161c4c2f85c90effeb6e68d361601b7039c4b110ac"
   },
   {
    "fields": [
@@ -279,7 +285,8 @@
      "poppler": "empty"
     }
    ],
-   "label": "pypdf-true"
+   "label": "pypdf-true",
+   "source_sha256": "55bf7464d455bfe2b6e2f325a6d2e0d84b5b6477d88666c48a728d65ce8020ab"
   },
   {
    "fields": [
@@ -319,7 +326,8 @@
      "poppler": "missing-glyph"
     }
    ],
-   "label": "pypdf-false"
+   "label": "pypdf-false",
+   "source_sha256": "e850d42b50bf068ce43bfb9146858acafe7a76566b94314a0914664e6c32a57e"
   },
   {
    "fields": [
@@ -359,13 +367,17 @@
      "poppler": "digits"
     }
    ],
-   "label": "LibreOffice"
+   "label": "LibreOffice",
+   "source_sha256": "ffa5aeb06e81c78ebae0665790790d60cc35dc4e5e8327dba63fe7135ee9f57b"
   },
   {
    "fields": [],
-   "label": "C-ours-flat"
+   "label": "C-ours-flat",
+   "source_sha256": "add6ca1831dcc2ca4047166f094238e7c70a131397992385eb94de3a6bd980cd"
   }
  ],
- "method": "300 dpi crops in eye/*.png, read by the owner; viewers: pdfium (init_forms), mupdf, poppler",
+ "method": "300 dpi crops in eye/*.png, read by the agent (vision_analyze), not the owner; viewers: pdfium (init_forms), mupdf, poppler. The owner reviews the table, not the eye.",
+ "read_at": "2026-12-02",
+ "reader": "agent:vision_analyze (the assignment requires the agent's eye, not the owner's)",
  "schema": "pr15-eye-verdicts/1"
 }

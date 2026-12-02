@@ -14,6 +14,8 @@ import html
 import json
 import os
 
+import pr15_fields
+
 M = "docs/checker-v0/measurements/pr15"
 LABEL = {
     "A-chrome": "Chrome/PDFium (A الأصلي)",
@@ -47,17 +49,10 @@ CROPS = {
 
 
 def counts(record):
-    literal = raw = 0
-    for f in record.get("fields") or []:
-        if not f.get("has_arabic"):
-            continue
-        if f.get("ap_font_kind") == "simple" and f["join_pairs"] >= 3 and \
-                f.get("forms", {}).get("declared", {}).get("presentation", 0) == 0:
-            literal += 1
-        if f.get("ap_font_kind_arabic") == "simple" and f["join_pairs"] >= 3 and \
-                f.get("forms", {}).get("declared", {}).get("presentation", 0) == 0:
-            raw += 1
-    return literal, raw, record.get("summary", {}).get("fields_broken_guarded", 0)
+    fields = record.get("fields") or []
+    return (sum(1 for f in fields if pr15_fields.literal_fire(f)),
+            sum(1 for f in fields if pr15_fields.raw_fire(f)),
+            record.get("summary", {}).get("fields_broken_guarded", 0))
 
 
 def ap_text(record):
@@ -75,26 +70,30 @@ def eye_for(eye, label, field=1):
             for f in e["fields"]:
                 if f["field"] == field:
                     return EYE.get(f["pdfium"], f["pdfium"]), EYE.get(f["mupdf"], f["mupdf"]), EYE.get(f["poppler"], f["poppler"])
-    return "—", "—", "—"
+    return "غير مُتحقق", "غير مُتحقق", "غير مُتحقق"
 
 
-def img(path, standalone):
+def img(path, standalone, base):
     if not os.path.exists(path):
         return ""
     if standalone:
         data = base64.b64encode(open(path, "rb").read()).decode("ascii")
         return f"data:image/png;base64,{data}"
-    return os.path.relpath(path, start=M)
+    return os.path.relpath(path, start=base)
 
 
 def main() -> int:
     ap = argparse.ArgumentParser()
+    ap.add_argument("--fields", default=os.path.join(M, "fields.json"))
+    ap.add_argument("--eye", default=os.path.join(M, "eye-verdicts.json"))
+    ap.add_argument("--population", default=os.path.join(M, "population.json"))
+    ap.add_argument("--base", default=M, help="directory the HTML's relative crops live under")
     ap.add_argument("--out", default=os.path.join(M, "human-review.html"))
     ap.add_argument("--standalone", default="")
     a = ap.parse_args()
-    fields = json.load(open(f"{M}/fields.json", encoding="utf-8"))["files"]
-    eye = json.load(open(f"{M}/eye-verdicts.json", encoding="utf-8"))
-    pop = json.load(open(f"{M}/population.json", encoding="utf-8"))
+    fields = json.load(open(a.fields, encoding="utf-8"))["files"]
+    eye = json.load(open(a.eye, encoding="utf-8"))
+    pop = json.load(open(a.population, encoding="utf-8"))
     rows = []
     for r in fields:
         label = r["label"]
@@ -115,8 +114,8 @@ def main() -> int:
     for label, stem in CROPS.items():
         cells = []
         for v in ("pdfium", "mupdf", "poppler"):
-            p = f"{M}/eye/crops/{stem}-{v}.png"
-            src = img(p, bool(a.standalone))
+            p = os.path.join(a.base, "eye", "crops", f"{stem}-{v}.png")
+            src = img(p, bool(a.standalone), a.base)
             if src:
                 cells.append(f"<figure><img src='{src}' alt='{label} {v}'><figcaption>{v}</figcaption></figure>")
         if cells:
@@ -126,11 +125,12 @@ def main() -> int:
                 f"<p class='muted'><a href='eye/{stem}-sheet.png'>الشريحة الكاملة (300 dpi)</a></p></section>")
     preview_exc = []
     for v in ("pdfium", "mupdf", "poppler"):
-        p = f"{M}/eye/crops/Preview-2-{v}.png"
-        src = img(p, bool(a.standalone))
+        p = os.path.join(a.base, "eye", "crops", f"Preview-2-{v}.png")
+        src = img(p, bool(a.standalone), a.base)
         if src:
             preview_exc.append(f"<figure><img src='{src}' alt='Preview org {v}'><figcaption>{v}</figcaption></figure>")
-    flat = img(f"{M}/eye/crops/C-ours-flat-page.png", bool(a.standalone))
+    flat = img(os.path.join(a.base, "eye", "crops", "C-ours-flat-page.png"),
+               bool(a.standalone), a.base)
     g = pop.get("groups", {})
     t = pop.get("totals", {})
     doc = f"""<!doctype html>
@@ -165,12 +165,12 @@ ul {{ padding-right: 1.4em; }}
 </style></head><body>
 <h1>PR-15 · المرحلة أ — خانات النماذج العربية المعطوبة</h1>
 <p class="muted">2026-12-02 · <code>feat/form-field-appearance</code> · قاعدة <code>c3ed4ca</code></p>
-<div class="stop"><strong>توقف إلزامي.</strong> القاعدة المعلنة تنجح على الموجب المعروف، لكنها تفشل على LibreOffice وpypdf (مظهر فارغ + NeedAppearances)، وتُطلق خطأً على مظهر Preview المشكَّل. لا كود في المدقق قبل قرار المالك.</div>
-<div class="note"><strong>الخلاصة:</strong> A وA-rebuilt وA-needtrue = TP. Preview = FP حرفي يمسكه الحارس. LibreOffice وpypdf-true = FN (PDFium يبني المظهر منفصلًا). pypdf-false = FN من نوع آخر (<code>?????</code>). Latin وEmpty وC-ours-flat = TN. <strong>لا قاعدة واحدة دقيقة وكاملة.</strong></div>
+<div class="stop"><strong>توقف إلزامي.</strong> القاعدة المعلنة تنجح على الموجب المعروف، لكنها تفشل على LibreOffice (مظهر فارغ + NeedAppearances) وpypdf (مظهر Helvetica يحمل <code>?????</code> + NeedAppearances)، وتُطلق خطأً على مظهر Preview المشكَّل. لا كود في المدقق قبل قرار المالك.</div>
+<div class="note"><strong>الخلاصة:</strong> A وA-rebuilt وA-needtrue = TP. Preview = FP حرفي يمسكه الحارس. LibreOffice = FN (مظهر فارغ؛ PDFium يبنيه منفصلًا). pypdf-true = FN (مظهر Helvetica بلا حروف عربية؛ PDFium مع <code>true</code> يعيد البناء منفصلًا). pypdf-false = FN (المظهر المحفوظ <code>?????</code>). Latin وEmpty وC-ours-flat = TN. <strong>لا قاعدة واحدة دقيقة وكاملة.</strong></div>
 <h2>1. جدول المنتجين</h2>
 <table><thead><tr><th>المنتِج</th><th>خانات نص</th><th>عربية</th><th>type0</th><th>NeedApp</th><th>AP</th><th>حرفي/خام/محروس</th><th>العين: PDFium · MuPDF · poppler</th><th>التصنيف</th></tr></thead>
 <tbody>{''.join(rows)}</tbody></table>
-<p class="muted">«حرفي» = نصّ التكليف (<code>ap_font_kind</code>). «خام» = <code>ap_font_kind_arabic</code> بلا حارس. «محروس» = بعد <code>code_verdict</code> و<code>ap_matches_value</code> و<code>ap_present</code>… العين على الحقل العربي الأول؛ الاستثناء الوحيد: Preview الحقل <code>org</code> فارغ في MuPDF.</p>
+<p class="muted">«حرفي» = نصّ التكليف (<code>ap_font_kind</code>). «خام» = <code>ap_font_kind_arabic</code> بلا حارس. «محروس» = بعد <code>code_verdict</code> و<code>ap_matches_value</code> و<code>ap_present</code>… العين على الحقل العربي الأول، والحقول كلها في <code>eye/crops</code>؛ الاستثناء الوحيد: Preview الحقل <code>org</code> فارغ في MuPDF.</p>
 <h2>2. حوافز العين — 300 dpi</h2>
 <p>كل صف: PDFium / MuPDF / poppler. الصور قصّ من الصفحة عند 300 dpi؛ الحكم للعين لا للأداة.</p>
 {''.join(sheet_rows)}
@@ -199,6 +199,7 @@ ul {{ padding-right: 1.4em; }}
 <tr><td>الفرق</td><td class="num">{pop.get('difference_from_declared', 0)}</td></tr>
 </tbody></table>
 <p><strong>{t.get('files_with_acroform', 0)}</strong> ملفات AcroForm · <strong>{t.get('text_fields', 0)}</strong> خانات نص · <strong>{t.get('arabic_fields', 0)}</strong> عربية · <strong>{t.get('empty_ap', 0)}</strong> مظاهر فارغة · <strong>{t.get('unjudged_type0', 0)}</strong> type0. الحياد على المجموعة <strong>بنيوي</strong>.</p>
+<p class="muted">المعلن 161 = 70 نظيفة + 4 بيت + 55 مالك + 2 معايرة + 14 owner-tmp + 16 SDK. المقيس 155 = 66 نظيفة + 4 بيت + 55 مالك + 14 owner-tmp + 16 SDK. الفرق: 4 نظيفة غير موجودة في <code>conformance/corpus</code> الحالي (66 حالة فقط)، و2 معايرة/مالك غير قابلتين للفصل بلا <code>calibration.json</code> — <strong>مجهول</strong>، لا ملف مفقود مُثبت.</p>
 <h2>5. القرار المطلوب</h2>
 <ol>
 <li><strong>تضييق النطاق</strong> إلى المظهر المحفوظ، وإعلان المظهر الفارغ «غير محكوم» — أرخص وأصدق.</li>
@@ -212,12 +213,14 @@ ul {{ padding-right: 1.4em; }}
 <li>سلوك Chrome/PDFium الرسمي: مُقاس فقط؛ تذكرة Chromium محجوبة (تنتهي 2027-03-02).</li>
 <li><code>code_verdict=shaped</code> قد يفلت خطًا برمز واحد لكل صيغة + ToUnicode للأساس (2027-03-02).</li>
 <li>مسار pypdf إلى <code>?</code> ومسار poppler إلى الفراغ: مُقاسان، غير موثَّقين (2027-03-02).</li>
-<li>الفرق 161 − 155 = 6: <strong>مجهول</strong> (حتى يعلنه المالك).</li>
+<li>الفرق 161 − 155 = 6: <strong>4 نظيفة مقيسة</strong> (66 لا 70) + <strong>2 معايرة/مالك غير مفصولتين</strong> (مجهول)؛ لا ملف مفقود مُثبت (2027-03-02 أو حتى يُقدَّم <code>calibration.json</code>).</li>
 <li>لا <code>type0</code> معطوب في المجموعة؛ لا حكم ولا ادعاء (حتى تظهر عينة).</li>
 <li>A وA-rebuilt: البنية والقياس متطابقان، البايتات لا (دائم لهذا الزوج).</li>
 </ul>
 <h2>7. الأوامر</h2>
 <pre class="small"><code>env -u PYTHONPATH .venv/bin/python scripts/test_pr15_fields.py
+env -u PYTHONPATH .venv/bin/python scripts/pr15_collect.py
+env -u PYTHONPATH .venv/bin/python scripts/human_review.py
 bash docs/checker-v0/measurements/pr15/scripts/build_all.sh
 OWNER_CORPUS_DIR=$OWNER_DIR env -u PYTHONPATH .venv/bin/python scripts/pr15_population.py</code></pre>
 <p class="muted">القيم وهمية؛ لا نص مالك ولا مسار جهاز. التفاصيل في <code>docs/checker-v0/measurements/pr15/README.md</code>.</p>

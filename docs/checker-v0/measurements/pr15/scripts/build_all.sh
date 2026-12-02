@@ -1,17 +1,34 @@
 #!/usr/bin/env bash
-# PR-15 stage A — rebuild every producer fixture and the eye sheets.
+# PR-15 stage A — rebuild every producer fixture, the eye sheets, the labelled
+# fields.json and the human-review page.
 #
-#   ./build_all.sh [OUT]        (default /tmp/pr15-lo)
+#   ./build_all.sh [OUT]            build into OUT (default /tmp/pr15-lo)
+#   ./build_all.sh --install        build, then refresh the committed evidence
 #
 # The pypdf producer is installed in its own venv under OUT: pypdf is not a
 # project dependency. The LibreOffice producer uses a THROWAWAY profile and a
 # Basic macro; the owner's LibreOffice profile is never touched.
+#
+# The population sweep is NOT part of this script: it needs the owner corpus
+# outside the repository (`OWNER_CORPUS_DIR`); see the README.
 set -euo pipefail
 REPO="$(cd "$(dirname "$0")/../../../../.." && pwd)"
-OUT="${1:-/tmp/pr15-lo}"
 HERE="$REPO/docs/checker-v0/measurements/pr15"
 PY="$REPO/.venv/bin/python"
+OUT="/tmp/pr15-lo"
+INSTALL=0
+for arg in "$@"; do
+  case "$arg" in
+    --install) INSTALL=1 ;;
+    -*) echo "REFUSED — unknown option: $arg" >&2; exit 2 ;;
+    *) OUT="$arg" ;;
+  esac
+done
 mkdir -p "$OUT"
+
+for tool in swift soffice mutool pdftoppm; do
+  command -v "$tool" >/dev/null || { echo "REFUSED — missing tool: $tool" >&2; exit 1; }
+done
 
 echo "== PDFium: Arabic and Latin =="
 "$PY" "$HERE/scripts/fill_pdfium.py" --in "$HERE/fixtures/form-empty.pdf" \
@@ -23,12 +40,12 @@ echo "== Preview (PDFKit) =="
 swift "$HERE/scripts/fill_preview.swift" "$HERE/fixtures/form-empty.pdf" \
   "$OUT/preview-rebuilt.pdf" "$HERE/values.json"
 
-echo "== pypdf 7.2.0 (isolated venv) =="
+echo "== pypdf 7.2.0 (isolated venv, helpers pinned) =="
 PYPdf="${PYPDF_VENV:-$OUT/pypdf-venv}"
 if [ ! -x "$PYPdf/bin/python" ]; then
   python3 -m venv "$PYPdf"
-  "$PYPdf/bin/pip" install -q "pypdf==7.2.0" arabic-reshaper python-bidi
 fi
+"$PYPdf/bin/pip" install -q "pypdf==7.2.0" "arabic-reshaper==3.1.0" "python-bidi==0.6.12"
 "$PYPdf/bin/python" "$HERE/scripts/fill_pypdf.py" --in "$HERE/fixtures/form-empty.pdf" \
   --out "$OUT/pypdf-true-rebuilt.pdf" --values "$HERE/values.json" --auto-regenerate
 "$PYPdf/bin/python" "$HERE/scripts/fill_pypdf.py" --in "$HERE/fixtures/form-empty.pdf" \
@@ -41,7 +58,67 @@ echo "== the same broken AP with /NeedAppearances true =="
 "$PY" "$HERE/scripts/make_needtrue.py" --in "$HERE/fixtures/A-chrome-filled.pdf" \
   --out "$OUT/A-needtrue.pdf"
 
+echo "== collect the build under the committed names =="
+mkdir -p "$OUT/fixtures"
+cp "$HERE/fixtures/A-chrome-filled.pdf" "$HERE/fixtures/form-empty.pdf" \
+   "$HERE/fixtures/C-ours-flat.pdf" "$OUT/fixtures/"
+cp "$OUT/A-rebuilt.pdf" "$OUT/fixtures/A-rebuilt.pdf"
+cp "$OUT/A-needtrue.pdf" "$OUT/fixtures/A-needtrue.pdf"
+cp "$OUT/latin-rebuilt.pdf" "$OUT/fixtures/latin-filled.pdf"
+cp "$OUT/preview-rebuilt.pdf" "$OUT/fixtures/preview-filled.pdf"
+cp "$OUT/pypdf-true-rebuilt.pdf" "$OUT/fixtures/pypdf-true.pdf"
+cp "$OUT/pypdf-false-rebuilt.pdf" "$OUT/fixtures/pypdf-false.pdf"
+cp "$OUT/lo-rebuilt.pdf" "$OUT/fixtures/lo-form.pdf"
+
 echo "== eye sheets (300 dpi, PDFium / MuPDF / poppler) =="
-env -u PYTHONPATH "$PY" "$HERE/scripts/eye_check.py" --out-dir "$OUT/eye" --fixtures "$HERE/fixtures"
+rm -rf "$OUT/eye"
+env -u PYTHONPATH "$PY" "$HERE/scripts/eye_check.py" \
+  --built-dir "$OUT" --fixtures "$OUT/fixtures" --out-dir "$OUT/eye"
+
+echo "== fields.json from the labelled fixtures =="
+env -u PYTHONPATH "$PY" "$REPO/scripts/pr15_collect.py" \
+  --fixtures "$OUT/fixtures" --out "$OUT/fields.json"
+
+echo "== human-review page =="
+env -u PYTHONPATH "$PY" "$REPO/scripts/human_review.py" \
+  --fields "$OUT/fields.json" --eye "$HERE/eye-verdicts.json" \
+  --population "$HERE/population.json" --base "$OUT" \
+  --out "$OUT/human-review.html"
+
+echo "== versions =="
+{
+  echo "PR-15 stage A build — $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+  "$PY" - "$PYPdf" <<'PY'
+import subprocess, sys
+import pypdfium2
+from importlib.metadata import version
+
+def sub(venv, code):
+    return subprocess.run([venv + "/bin/python", "-c", code],
+                          capture_output=True, text=True).stdout.strip()
+
+print("python", sys.version.split()[0])
+print("pypdfium2", pypdfium2.PDFIUM_INFO.version)
+print("pypdf", sub(sys.argv[1], "import pypdf; print(pypdf.__version__)"))
+print("arabic-reshaper", sub(sys.argv[1], "import arabic_reshaper; print(arabic_reshaper.__version__)"))
+print("python-bidi", sub(sys.argv[1], "from importlib.metadata import version; print(version('python-bidi'))"))
+PY
+  mutool -v 2>&1 | head -1
+  pdftoppm -v 2>&1 | head -1
+  soffice --version 2>&1 | head -1
+  swift --version 2>&1 | head -1
+} > "$OUT/versions.txt"
+cat "$OUT/versions.txt"
+
+if [ "$INSTALL" = "1" ]; then
+  echo "== install: refresh the committed evidence =="
+  cp "$OUT/fixtures/"*.pdf "$HERE/fixtures/"
+  cp "$OUT/fields.json" "$HERE/fields.json"
+  cp "$OUT/human-review.html" "$HERE/human-review.html"
+  cp "$OUT/versions.txt" "$HERE/versions.txt"
+  rm -rf "$HERE/eye"
+  mkdir -p "$HERE/eye"
+  cp -R "$OUT/eye/." "$HERE/eye/"
+fi
 
 echo "done: $OUT"

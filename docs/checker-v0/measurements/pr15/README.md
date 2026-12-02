@@ -9,8 +9,8 @@
 
 1. **الموجب المعروف يُكتشف.** `A-chrome-filled.pdf` (Chrome/PDFium): 4 خانات عربية، مظهر محفوظ بخط بسيط غير مضمَّن، حروف أساسية فقط، `join_pairs` = 11/11/14/17. القاعدة الحرفية والقاعدة المحروسة تُطلقان على الأربع (TP). والملف نفسه أعيد بناؤه بـPDFium `FORM_OnChar` فأعطى **البنية نفسها** (`A-rebuilt.pdf`).
 2. **مظهر Preview المشكَّل يُطلق القاعدة الحرفية خطأً.** PDFKit على الماك يبني مظهرًا لخط بسيط **مضمَّن رمزي**، رموزه **مشكَّلة** (كل حرف برمزين أو أكثر)، و`ToUnicode` يعيدها إلى الحروف الأساسية. فعدد صيغ العرض في `declared` = **صفر**، مثل A تمامًا. القاعدة الحرفية تُطلق (4/4) والعين ترى النص **متصلًا** ⇒ **FP**. الحارس `code_verdict == "shaped"` يمسكه (`code_guarded = 0`).
-3. **منتِجان يصنعان العيب بلا مظهر محفوظ.** LibreOffice (Writer → PDF) وpypdf 7.2.0 (بإعادة توليد) يتركان مظهر الخانة **فارغًا** و`/NeedAppearances` = true؛ فيعيد PDFium بناء المظهر **منفصلًا** (4/4). القاعدة لا تراهما لأن `ap_font_kind = none` ⇒ **FN**. هذا هو **فشل الشرط ب**.
-4. **pypdf بلا إعادة توليد يكتب `?????`.** المظهر المحفوظ بـHelvetica يحمل علامات استفهام بدل الحروف؛ العين ترى `?????` في PDFium وMuPDF وpoppler. القاعدة لا تقيسه (لا توجد حروف عربية في المظهر) ⇒ **FN من نوع ثالث** (حروف مفقودة، لا منفصلة). القاعدة الحرفية تُطلق عليه **لسبب خاطئ** لأنها تقرأ الخط البسيط من `/DA` ولا تقرأ أن المظهر خالٍ من العربية.
+3. **LibreOffice وpypdf-TRUE: عيبان مختلفان، لا «مظهر فارغ» واحد.** LibreOffice يترك `/AP` **فارغًا** + `NeedAppearances`؛ pypdf 7.2.0 (بإعادة توليد) يكتب `/AP` بخط **Helvetica يرسم `?`** (ليس فارغًا) + `NeedAppearances`. في الحالتين لا يرسم المظهر حرفًا عربيًا، فالقاعدة لا تراه؛ PDFium مع `true` **يعيد بناء** المظهر منفصلًا (4/4) ⇒ **FN**. هذا هو **فشل الشرط ب**.
+4. **pypdf بلا إعادة توليد يكتب `?????`.** المظهر المحفوظ بـHelvetica يحمل علامات استفهام بدل الحروف؛ العين ترى `?????` في PDFium وMuPDF وpoppler. القاعدة لا تقيسه (لا توجد حروف عربية في المظهر) ⇒ **FN من نوع ثالث** (حروف مفقودة، لا منفصلة). القاعدة الحرفية تُطلق عليه **لسبب خاطئ** لأنها ترى خط المظهر بسيطًا (Helvetica) ولا ترى أن المظهر خالٍ من العربية؛ `/DA` لا يُقرأ أصلًا.
 5. **`NeedAppearances` صحيح في الاتجاه.** A نفسه مع `false` (الحالة الأصلية) ومع `true` (النسخة `A-needtrue.pdf`) يحملان المظهر المعطوب ذاته. مع `false`: PDFium منفصل، MuPDF **مشوَّش** (خط غير مضمَّن)، poppler منفصل. مع `true`: PDFium منفصل، MuPDF **متصل**، poppler **فارغ**. أي أن العلم لا يصلح المظهر؛ يغيّر سلوك العارض. «عالٍ» مع `false` و«متوسط» مع `true` يتوافقان مع القياس.
 6. **الخبر الجيد:** المجموعة الكاملة (155 ملفًا على القرص) فيها **5** ملفات AcroForm، و**8** خانات نص، و**صفر** خانة عربية. الحياد على المجموعة مضمون بالبناء، لا بالإحصاء.
 7. **القرار المطلوب:** لا تُبنى المرحلة ب على القاعدة الحالية. الخيارات في §8؛ القرار للمالك.
@@ -30,7 +30,7 @@
 | Unicode 18.0.0 | `DerivedJoiningType-18.0.0.txt` | `join_pairs` يُحسب من هذه البيانات، لا من قائمة يدوية |
 
 - ملف المواصفة الرسمي: `https://opensource.adobe.com/dc-acrobat-sdk-docs/pdfstandards/PDF32000_2008.pdf` (756 صفحة).
-- ملف Unicode: `https://www.unicode.org/Public/UCD/latest/ucd/extracted/DerivedJoiningType.txt` — الإصدار 18.0.0، `# Date: 2026-06-29`، 3,057 مدى، والـsha256 المثبَّت في الاختبار: `e2408ff2c92b175b0f7bf62c989bbb54c7b077528fe31f8d69b96fa09e7d61ed`.
+- ملف Unicode: `https://www.unicode.org/Public/UCD/latest/ucd/extracted/DerivedJoiningType.txt` — الإصدار 18.0.0، `# Date: 2026-06-29`، **546 مدى و3,057 نقطة كود** (مجموع سطور `# Total code points`)، والـsha256 المثبَّت في الاختبار: `e2408ff2c92b175b0f7bf62c989bbb54c7b077528fe31f8d69b96fa09e7d61ed`.
 - pypdf 7.2.0: `pypdf/generic/_appearance_stream.py` — `arabic_reshaper.reshape` ثم `get_display(..., base_dir="L")` ثم `/ActualText` (PR #3831). هذا يثبت أن pypdf **يحاول** العربية في الإصدار الجديد، لا أنه ينجح في كل مسار.
 - PDFium: `FORM_OnChar` لكل وحدة UTF-16 ثم `FORM_ForceToKillFocus` ثم الحفظ؛ النسخة `159.0.8149.0@sourcebuild-toolchained`.
 - **ما لم يُستخدم كمصدر:** `issues.chromium.org/issues/40115028` — «Access is denied to this issue». سلوك Chrome مُقاس فقط، لا مُوثَّق رسميًا.
@@ -83,7 +83,7 @@ AND  ap_forms["declared"]["presentation"] == 0
 has_arabic  AND  ap_font_kind_arabic == "simple"  AND  join_pairs >= 3
 AND  ap_forms["declared"]["presentation"] == 0
 ```
-`ap_font_kind_arabic` يقيس **حروف المظهر نفسها**، لا الخط المعلن في `/DA`. الفرق بين القاعدة الحرفية والخام هو أول نتيجة في هذا التقرير: الحرفية تُطلق على pypdf لأن `/DA` يعلن Helvetica، والخام يصمت لأن المظهر لا يرسم حرفًا عربيًا.
+`ap_font_kind_arabic` يقيس **حروف المظهر نفسها**، لا الخط المعلن في `/DA`. الفرق بين القاعدة الحرفية والخام هو أول نتيجة في هذا التقرير: الحرفية تُطلق على pypdf لأن **خط المظهر** (AP) Helvetica بسيط، والخام يصمت لأن المظهر لا يرسم حرفًا عربيًا. **الأداة لا تقرأ `/DA` إطلاقًا**؛ العمودان من موارد `/AP`، و`ap_font_kind_arabic` من الحروف المرسومة.
 
 ### قاعدة الأداة المحروسة
 ```
@@ -116,9 +116,9 @@ raw  AND  not ap_type3  AND  not ap_symbolic  AND  not comb  AND  not hidden
 
 ## 3. جدول المرحلة أ — المنتِجون المبنية
 
-**كل الملفات وهمية.** `A-chrome-filled.pdf` هو الموجب الأصلي من تجربة المالك؛ `A-rebuilt.pdf` أعاده سكربت PDFium؛ والباقي مبنيّ من `form-empty.pdf` بالقيم نفسها. الأعمدة `forms` هي `presentation/base` للحقول العربية الأربعة بالترتيب (`name/org/addr/note`، و`vat` رقمي).
+**كل الملفات وهمية.** `A-chrome-filled.pdf` هو الموجب الأصلي من تجربة المالك؛ `A-rebuilt.pdf` أعاده سكربت PDFium؛ والباقي مبنيّ من `form-empty.pdf` بالقيم نفسها. الأعمدة `ap_forms` هي `presentation/base` للحقول العربية الأربعة بالترتيب (`name/org/addr/note`، و`vat` رقمي).
 
-| المنتِج | الملف | NeedApp | AP | نوع الخط | مضمَّن | رمزي | forms (pres/base) | دلالي موضعي | code | join_pairs | الترتيب | مطابق `/V` | حرفي/خام/محروس | العين: PDFium / MuPDF / poppler | التصنيف |
+| المنتِج | الملف | NeedApp | AP | نوع الخط | مضمَّن | رمزي | `ap_forms` (pres/base) | دلالي موضعي | code | join_pairs | الترتيب | مطابق `/V` | حرفي/خام/محروس | العين: PDFium / MuPDF / poppler | التصنيف |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | Chrome/PDFium (الأصل) | `A-chrome-filled.pdf` | false | stream | simple | **لا** | لا | 0/19 · 0/17 · 0/31 · 0/30 | base 19/17/31/30 | **unshaped** | 11/11/14/17 | matches | true | **4/4/4** | **منفصلة / مشوَّشة / منفصلة** | **TP** |
 | PDFium (إعادة بناء) | `A-rebuilt.pdf` | false | stream | simple | لا | لا | 0/19 · 0/17 · 0/31 · 0/30 | base | unshaped | 11/11/14/17 | matches | true | 4/4/4 | منفصلة / مشوَّشة / منفصلة | TP (إعادة إنتاج) |
@@ -132,17 +132,18 @@ raw  AND  not ap_type3  AND  not ap_symbolic  AND  not comb  AND  not hidden
 | مراقبة مُسطَّحة | `C-ours-flat.pdf` | false | — | — | — | — | — | — | — | — | — | — | — | **لا خانات ⇒ لا قياس** | **TN بالبناء** |
 
 **ملاحظات الجدول، بلا تجميل:**
+- `ap_forms` في `fields.json` هو `forms` نفسه مع إظهار الأصفار صراحةً (`presentation: 0`)، ومعه `rule_inputs` (حرفي/خام/محروس) لكل حقل.
 - **A غير مضمَّن الخط.** الخط `FreeSerif,Bold` غير مضمَّن؛ PDFium/poppler يستبدلانه فيظهر النص منفصلًا، وMuPDF يشوّهه. هذا عيب ملف قائم بذاته، فوق عيب الانفصال.
 - **Preview ليس `type0`.** خطه **بسيط رمزي مضمَّن**؛ لذلك `by_name` كله `other`، و`declared` يُعيد الحروف الأساسية، و`code_verdict` هو ما يكشف التشكيل. لو اعتمدنا `ap_forms` وحدها لكان Preview وA متطابقين في هذا العمود.
 - **pypdf «true» و«false» لهما المظهر نفسه** (`Helv` + `?`). الفرق أن PDFium مع `true` **يعيد بناء** المظهر (فيظهر منفصلًا)، ومع `false` **يرسم** المظهر المحفوظ (فيظهر `?????`). MuPDF مع `true` يشكّل، ومع `false` يرسم `?????`.
-- **LibreOffice وpypdf يتركان المظهر فارغًا/بلا حروف عربية**؛ القاعدة لا ترى العيب لأنها تقرأ المظهر، لا ما سيبنيه العارض.
+- **LibreOffice يترك AP فارغًا، وpypdf يترك AP بخط Helvetica يرسم `?`**؛ القاعدة لا ترى العيب لأنها تقرأ المظهر، لا ما سيبنيه العارض. الحالتان مختلفتان، ولا يجوز وصفهما بـ«مظهر فارغ» معًا.
 - **`join_pairs` في LibreOffice** بالترتيب `name/addr/note/org/vat` = 11/14/17/11/0؛ في pypdf/PDFium بالترتيب `name/org/addr/vat/note` = 11/11/14/0/17.
 
 ---
 
 ## 4. جدول العين — 300 dpi، ثلاثة عارضين
 
-**الطريقة:** لقطة 300 dpi لكل خانة، ثلاثة عارضين: PDFium بـ`may_draw_forms=True` بعد `init_forms()`، MuPDF (`mutool draw`)، poppler (`pdftoppm`). الحكم للعين لا للأداة؛ الصور في `eye/` والشرائح `*-sheet.png`. الحالات خارج الفئات الأربع المعلنة: **مشوَّشة** (خط غير مضمَّن) و**`?????`** (حروف مستبدلة) — لا نطويها في «منفصلة».
+**الطريقة:** لقطة 300 dpi لكل خانة، ثلاثة عارضين: PDFium بـ`may_draw_forms=True` بعد `init_forms()`، MuPDF (`mutool draw`)، poppler (`pdftoppm`). الحكم للعين لا للأداة؛ الصور في `eye/crops/` (كل حقل) والشرائح `eye/*-sheet.png`. الحالات خارج الفئات الأربع المعلنة: **مشوَّشة** (خط غير مضمَّن) و**`?????`** (حروف مستبدلة) — لا نطويها في «منفصلة».
 
 | المنتِج | الحقول العربية | PDFium | MuPDF | poppler | الحقل الرقمي (vat) |
 |---|---|---|---|---|---|
@@ -179,7 +180,7 @@ raw  AND  not ap_type3  AND  not ap_symbolic  AND  not comb  AND  not hidden
 | **تُطلق** | A · A-rebuilt · A-needtrue · **pypdf-true** · **pypdf-false** | **Preview** |
 | **لا تُطلق** | **LibreOffice** | Latin · Empty · C-ours-flat |
 
-- الإيجابيات الحقيقية: A وA-rebuilt وA-needtrue. **pypdf-true** يُطلق لأن `/DA` يعلن Helvetica بسيطة والمظهر خالٍ من العربية، لا لأن الحروف منفصلة؛ و**pypdf-false** كذلك. العبارة «الحروف منفصلة» ستكون **خاطئة** عليهما.
+- الإيجابيات الحقيقية: A وA-rebuilt وA-needtrue. **pypdf-true** يُطلق لأن **خط المظهر** Helvetica بسيط والمظهر خالٍ من العربية (لا `/DA`)، لا لأن الحروف منفصلة؛ و**pypdf-false** كذلك. العبارة «الحروف منفصلة» ستكون **خاطئة** عليهما.
 - الإيجابية الزائفة: Preview. سبع كلمات: مظهر مشكَّل، رمزي، مضمَّن، `ToUnicode` إلى الأساس، فالقاعدة تراه كالأصل.
 - السلبية الحقيقية: LibreOffice. مظهر فارغ + `NeedAppearances`؛ PDFium يبني منفصلًا.
 
@@ -190,7 +191,7 @@ raw  AND  not ap_type3  AND  not ap_symbolic  AND  not comb  AND  not hidden
 | **لا تُطلق** | **LibreOffice** · **pypdf-true** · **pypdf-false** | Preview · Latin · Empty · C-ours-flat |
 
 - **صفر إيجابيات زائفة** على المجموعة المبنية؛ الحارس `code_verdict == shaped` هو الذي يمسك Preview.
-- **ثلاث سلبيات**: LibreOffice وpypdf-true (مظهر فارغ، العارض يبنيه منفصلًا) وpypdf-false (حروف مفقودة). الأولى داخل نطاق «الانفصال»؛ الثانية والثالثة عيبان مختلفان عن العنوان المعلن.
+- **ثلاث سلبيات**: LibreOffice (AP فارغ + NeedAppearances؛ PDFium يبنيه منفصلًا) وpypdf-true (AP Helvetica بلا عربية + NeedAppearances؛ PDFium يعيد البناء منفصلًا) وpypdf-false (AP المحفوظ `?????`). الأولى والثانية داخل نطاق «الانفصال» عند العارض، والثالثة «حروف مفقودة».
 
 **الاستنتاج الذي لا يُجادل فيه بعد هذا الجدول:** لا توجد قاعدة واحدة على `/AP` فقط تكون **دقيقة** (لا FP على Preview) و**كاملة** (لا FN على LibreOffice) في الوقت نفسه. إما نضيف فرعًا ثانيًا لغياب المظهر، أو نُعلن أن الإشارة لا ترى إلا المظهر المحفوظ ونسجّل السلبية. القرار للمالك.
 
@@ -224,17 +225,17 @@ raw  AND  not ap_type3  AND  not ap_symbolic  AND  not comb  AND  not hidden
 - **5** ملفات فيها AcroForm: `doc:guide` (خانة واحدة)، `doc:report` (3)، `doc:print` (3)، `owner-37` (AcroForm بلا خانات نص)، `tmp-02` (خانة واحدة). المجموع **8 خانات نص**.
 - **صفر** خانة عربية، **صفر** `type0`، **صفر** `NeedAppearances`، **8** مظاهر فارغة.
 - الحياد على المجموعة **بنيوي**: لا خانة عربية ⇒ لا إطلاق. هذا لا يُغني عن إعادة القياس بعد أي إضافة.
-- **تفكيك الفرق −6 (مقيس، لا تخمين):** المعلن 161 = 70 نظيفة + 4 بيت + 55 مالك + **2 معايرة** + 14 owner-tmp + 16 SDK. المقيس 155 = **66 نظيفة** + 4 بيت + **55 مالك** + 14 owner-tmp + 16 SDK. أي:
-  - **4 نظيفة** في رقم التكليف لا وجود لها في `conformance/corpus` الحالي (كل الحالات الـ66 الموجودة قِيست؛ لا ملف ناقص على القرص).
-  - **2 معايرة** معلنة منفصلة، ومدير المالك فيه 55 ملفًا بلا `calibration.json`، فلم تُفصل المعايرة عن المالك؛ العدد الكلي لا يتغيّر.
-  - **لا ملف مفقود** في المجموعة المقيسة؛ الرقمان يختلفان لأن أحدهما يعدّ تصنيفًا قديمًا (70/2) والآخر يعدّ ما على القرص (66/0). لا نعادل 161 بتخمين.
+- **تفكيك الفرق −6 (ما قِيس وما لم يُقَس):** المعلن 161 = 70 نظيفة + 4 بيت + 55 مالك + **2 معايرة** + 14 owner-tmp + 16 SDK. المقيس 155 = **66 نظيفة** + 4 بيت + **55 مالك** + 14 owner-tmp + 16 SDK.
+  - **4 نظيفة** في رقم التكليف لا وجود لها في `conformance/corpus` الحالي (الحالات كلها 66، وكلها موجودة وقِيست).
+  - **2 معايرة** معلنة منفصلة، ومدير المالك فيه 55 ملفًا بلا `calibration.json`، فلم تُفصل. **لا نعرف** — بهذا الأثر — إن كانت داخل الـ55 (فيكون ملفان من المالك غير مقيسين) أم خارجه (فيكون ملفا المعايرة غير مقيسين). الجزء 2 **مجهول** حتى يُقدَّم `calibration.json` أو قائمة المالك؛ لا ملف مفقود **مُثبت**.
+  - لا نعادل 161 بتخمين.
 
 ---
 
 ## 8. ما يعنيه هذا للمرحلة ب — خيارات، لا قرار
 
 1. **تضييق النطاق (الأرخص، والأصدق):** الإشارة تخص **المظهر المحفوظ** فقط. تُبقي `code_verdict`/`ap_symbolic`/`ap_matches_value`، وتُعلن في SPEC أن المظهر الفارغ مع `NeedAppearances` **خارج النطاق**، مع سطر «غير محكوم» في الدليل. النتيجة: صفر FP، وسلبية معلنة على LibreOffice/pypdf. التكلفة: لا يكتشف أشهر منتِج (LibreOffice).
-2. **فرع ثانٍ للظهر الفارغ:** إن كان `ap_empty` و`NeedAppearances = true` و`join_pairs ≥ 3`، أطلق إشارة **منفصلة** باسم `form-field-empty-appearance`، بمستوى **متوسط**، وجملة «العارض يبني المظهر؛ بعض العارضين يبنيه منفصلًا». تحتاج قياس PDFium في المدقق أو الاعتماد على سلوك موثَّق — وهذا يخالف «إشارة ملف» الحالية. التكلفة: إشارة تعتمد على العارض.
+2. **فرع ثانٍ للظهر الفارغ:** إن كان `ap_empty` و`NeedAppearances = true` و`join_pairs ≥ 3`، أطلق إشارة **منفصلة** باسم `form-field-empty-appearance`، بمستوى **متوسط**، وجملة «العارض يبني المظهر؛ بعض العارضين يبنيه منفصلًا». **هذا يكشف LibreOffice فقط، لا pypdf-true** (AP غير فارغ)؛ لذا يلزمه الخيار 4 أيضًا. تحتاج قياس PDFium في المدقق أو الاعتماد على سلوك موثَّق — وهذا يخالف «إشارة ملف» الحالية. التكلفة: إشارة تعتمد على العارض.
 3. **إشارة العارض (الأصدق تجربةً، والأثقل):** يبني المدقق المظهر بـPDFium (المكتبة موجودة في `requirements.txt`) ويقيس الرموز. تكشف LibreOffice وpypdf-true، لكنها تصبح «إشارة قارئ» لا «إشارة ملف»، وتحتاج بوابة أداء وثبات بين الهيئتين.
 4. **إضافة إشارة «حروف مفقودة»:** `has_arabic` + `ap_font_kind_arabic == none` + `ap_matches_value == false` ⇒ `form-field-missing-glyphs`. تكشف pypdf-false. لا علاقة لها بالانفصال؛ تحتاج اسمها وجملتها.
 5. **إبقاء القاعدة الحرفية:** مرفوض بالجدول: FP على Preview، وعبارة خاطئة على pypdf.
@@ -244,30 +245,36 @@ raw  AND  not ap_type3  AND  not ap_symbolic  AND  not comb  AND  not hidden
 ## 9. الأوامر وإعادة البناء
 
 ```bash
-# 1) الاختبار الذاتي لأداة القياس (28 فحصًا)
+# 1) الاختبار الذاتي لأداة القياس (51 فحصًا)
 env -u PYTHONPATH .venv/bin/python scripts/test_pr15_fields.py
 
 # 2) قياس ملف واحد (قيم وهمية فقط)
 env -u PYTHONPATH .venv/bin/python scripts/pr15_fields.py \
   docs/checker-v0/measurements/pr15/fixtures/A-chrome-filled.pdf --allow-text
 
-# 3) إعادة بناء كل المنتجين + شرائح العين (PDFium/Preview/pypdf/LibreOffice)
+# 3) إعادة بناء كل المنتجين + شرائح العين + fields.json + صفحة المراجعة
 bash docs/checker-v0/measurements/pr15/scripts/build_all.sh
+#    ولتحديث الأدلة المودَعة (fixtures/fields/eye/HTML/versions):
+bash docs/checker-v0/measurements/pr15/scripts/build_all.sh --install
 
-# 4) المجموعة الكاملة (تحتاج مجلد المالك خارج المستودع)
+# 4) المجموعة الكاملة (تحتاج مجلد المالك خارج المستودع؛ ليست داخل build_all)
 OWNER_CORPUS_DIR="$OWNER_DIR" env -u PYTHONPATH .venv/bin/python scripts/pr15_population.py
+
+# 5) مولّدات الأدلة المودَعة (تعمل على fixtures المودَعة)
+env -u PYTHONPATH .venv/bin/python scripts/pr15_collect.py
+env -u PYTHONPATH .venv/bin/python scripts/human_review.py
 ```
 
-- `build_all.sh` ينشئ بيئة pypdf معزولة تحت `/tmp/pr15-lo/pypdf-venv`، ويستخدم ملف LibreOffice مؤقتًا (لا يلمس ملف المالك).
-- `eye_check.py` هو من ينتج `eye/*.png` و`eye/fields.json`؛ `eye-verdicts.json` حكم العين المكتوب بعد القراءة، لا مخرَج الأداة.
-- `fields.json` هو مخرَج الأداة على الملفات المبنية، بلا مسارات جهاز.
+- `build_all.sh` ينشئ بيئة pypdf معزولة تحت `/tmp/pr15-lo/pypdf-venv` (pypdf 7.2.0 · arabic-reshaper 3.1.0 · python-bidi 0.6.12)، ويستخدم ملف LibreOffice مؤقتًا (لا يلمس ملف المالك)، ويكتب `versions.txt` بكل إصدار وأداة. `--install` ينسخ المنتجات والأدلة المولَّدة إلى المستودع.
+- `eye_check.py` هو من ينتج `eye/*.png` و`eye/fields.json`، ويقبل `--built-dir` فلا يقرأ مسارًا صلبًا؛ `eye-verdicts.json` حكم العين الذي قرأه الوكيل (`vision_analyze`)، لا مخرَج الأداة، ومعه `reader` و`read_at` و`source_sha256`.
+- `fields.json` ينتجه `scripts/pr15_collect.py` من الـfixtures المودَعة (label بدل المسار، و`command` قابل للتشغيل).
 
 ---
 
 ## 10. الخصوصية
 
 - كل القيم وهمية: الاسم والعنوان والرقم الضريبي والملاحظات من `values.json`، واللاتينية من `values-latin.json`.
-- `fields.json` يحمل القيم الوهمية فقط؛ `population.json` أعداد فقط، بلا قيم أو أسماء خانات.
+- `fields.json` يحمل القيم الوهمية فقط؛ `population.json` يحمل أعدادًا وشارات (hash/label/verdict) فقط، بلا قيم أو أسماء خانات أو مسارات.
 - لا مسار جهاز في أي أثر: `build_all.sh` و`README` يستخدمان `/tmp` و`$OWNER_DIR`؛ لا `/Users/` ولا `/home/`.
 - `test_no_owner_names` يُشغَّل بعد الإضافة؛ حارس المسار يغطي `measurements/` كلها.
 - `A-chrome-filled.pdf` و`C-ours-flat.pdf` من تجربة المالك، وقيمهما وهمية؛ لا ملف مالك حقيقي.
@@ -286,6 +293,10 @@ OWNER_CORPUS_DIR="$OWNER_DIR" env -u PYTHONPATH .venv/bin/python scripts/pr15_po
 | وجود `type0` معطوب في المجموعة | **لم يظهر**؛ لا حكم ولا ادعاء | حتى تظهر عينة |
 | أن A وA-rebuilt متطابقان بايتًا | **لا**؛ البنية والقياس متطابقان، البايتات لا | دائم لهذا الزوج |
 | أن العين كافية وحدها بلا `truth` من HarfBuzz | العين هي المرجع في هذا التقرير؛ عمود `truth` لم يُبنَ (لا `uharfbuzz` في `.venv`؛ `hb-shape` متاح) | 2027-03-02 |
+| أن «منفصلة» في A سببها رموز AP لا استبدال الخط | الخط غير مضمَّن؛ PDFium/poppler يستبدلانه. `code_verdict=unshaped` يقيس الرموز، والعين تؤكد؛ لم نعزل بالتوأم المضمَّن | 2027-03-02 |
+| الجزء 2 من الفرق 161−155 = 6 (المعايرة/المالك) | **مجهول**: 55 مالكًا بلا `calibration.json`؛ قد يكون ملفان ناقصين أو داخل الـ55 | حتى يُقدَّم `calibration.json` أو قائمة المالك |
+| وجود خانة مقلوبة حقيقية | لا منتِج حقيقي أنتجها؛ الاختبار `reversed` اصطناعي فقط | 2027-03-02 |
+| أصل `A-chrome-filled.pdf` و`C-ours-flat.pdf` | مُقاس داخل المستودع؛ مولّدهما في `tmp-forms/` خارج git | حتى يُودَع المولّد أو ملاحظة الأصل |
 
 ---
 
@@ -294,23 +305,26 @@ OWNER_CORPUS_DIR="$OWNER_DIR" env -u PYTHONPATH .venv/bin/python scripts/pr15_po
 | المسار | ما هو |
 |---|---|
 | `scripts/pr15_fields.py` | أداة القياس (قراءة `/AP`، الخط، `ToUnicode`، three views، `join_pairs`، الحارس) — **ليست** المدقق |
-| `scripts/test_pr15_fields.py` | 28 فحصًا اصطناعيًا، بما فيها sha256 لبيانات Unicode |
-| `scripts/pr15_population.py` | مسح المجموعة؛ أعداد فقط |
+| `scripts/test_pr15_fields.py` | 51 فحصًا اصطناعيًا، بما فيها sha256 لبيانات Unicode وحدود المرحلة |
+| `scripts/pr15_population.py` | مسح المجموعة: أعداد وشارات عامة وverdicts |
 | `fixtures/form-empty.pdf` | النموذج الفارغ (5 خانات) |
 | `fixtures/A-chrome-filled.pdf` | الموجب الأصلي (Chrome) |
 | `fixtures/A-rebuilt.pdf` | إعادة بناء PDFium |
 | `fixtures/A-needtrue.pdf` | A نفسه مع `NeedAppearances` = true |
 | `fixtures/preview-filled.pdf` | مظهر PDFKit المشكَّل |
 | `fixtures/lo-form.pdf` | LibreOffice، مظهر فارغ |
-| `fixtures/pypdf-true.pdf` / `pypdf-false.pdf` | pypdf 7.2.0، بإعادة توليد وبلا إعادة |
+| `fixtures/pypdf-true.pdf` / `pypdf-false.pdf` | pypdf 7.2.0: AP Helvetica يرسم `?`، مع `NeedAppearances` وبلا إعادة |
 | `fixtures/latin-filled.pdf` | مراقبة لاتينية |
 | `fixtures/C-ours-flat.pdf` | مراقبة مُسطَّحة بلا خانات |
-| `fields.json` | مخرَج الأداة على الملفات المبنية |
+| `fields.json` | مخرَج `pr15_collect.py`: label + قياس + `ap_forms` + `rule_inputs`، بلا مسار جهاز |
 | `eye/fields.json` | بيانات القصّ (rect/page/sha256) بلا نص |
-| `eye-verdicts.json` | حكم العين لكل حقل وكل عارض |
-| `eye/*-sheet.png` | شرائح العين (3 صفوف × 5 حقول) |
-| `population.json` | المجموعة الكاملة (أعداد فقط) |
-| `scripts/build_all.sh` | إعادة بناء كل شيء بأمر واحد |
+| `eye-verdicts.json` | حكم العين لكل حقل وكل عارض، مع `reader`/`read_at`/`source_sha256` |
+| `eye/*-sheet.png` و`eye/crops/*` | شرائح العين وقصّ الحقول كلها عند 300 dpi |
+| `population.json` | المجموعة الكاملة: أعداد وشارات عامة وverdicts، بلا قيم/أسماء/مسارات |
+| `scripts/build_all.sh` | إعادة بناء المنتِجين والشرائح و`fields.json` وHTML؛ `--install` يحدّث الأدلة المودَعة |
+| `scripts/pr15_collect.py` | مولّد `fields.json` من الـfixtures المودَعة |
+| `scripts/human_review.py` | مولّد `human-review.html` من JSON؛ لا يكتب أي قيمة |
+| `versions.txt` | إصدارات PDFium/pypdf/arabic-reshaper/python-bidi/mutool/poppler/LibreOffice/swift |
 | `scripts/fill_pdfium.py` / `fill_preview.swift` / `fill_pypdf.py` / `fill_libreoffice.py` / `make_needtrue.py` | منتِجو العيّنات، كلٌّ بأمره |
 
 ---
@@ -320,7 +334,7 @@ OWNER_CORPUS_DIR="$OWNER_DIR" env -u PYTHONPATH .venv/bin/python scripts/pr15_po
 | الشرط | الحالة |
 |---|---|
 | أ — القاعدة/المستوى/الاستثناءات في docstring وSPEC قبل القياس | **المرحلة ب لم تبدأ**؛ لا كود في المدقق |
-| ب — كل موجب «منفصلة» يحمل الإشارة | **فشل**: LibreOffice وpypdf-true منفصلان في PDFium بلا إشارة؛ Preview إيجابية زائفة حرفية |
+| ب — كل موجب «منفصلة» يحمل الإشارة | **فشل**: LibreOffice (AP فارغ) وpypdf-true (AP Helv بلا عربية) منفصلان في PDFium بلا إشارة؛ Preview إيجابية زائفة حرفية |
 | ج — صفر إشارة على المراقبات | **مُتحقِّق على القاعدة الخام**: Latin/Empty/C-ours-flat = 0؛ الإشارة نفسها غير منفَّذة |
 | د — حياد PR-12 على 155 | لا تغيير في المدقق؛ لا ينطبق بعد |
 | هـ — ثبات mac6/linux4 | لا تغيير في المدقق؛ لا ينطبق بعد |

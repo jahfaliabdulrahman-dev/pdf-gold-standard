@@ -1,5 +1,5 @@
 {
- "command": "env -u PYTHONPATH .venv/bin/python scripts/pr15_fields.py --allow-text — see README",
+ "command": "env -u PYTHONPATH .venv/bin/python scripts/pr15_collect.py --fixtures docs/checker-v0/measurements/pr15/fixtures --out docs/checker-v0/measurements/pr15/fields.json",
  "data_sha256": "e2408ff2c92b175b0f7bf62c989bbb54c7b077528fe31f8d69b96fa09e7d61ed",
  "files": [
   {
@@ -15,6 +15,32 @@
       "TrueType",
       "Type1"
      ],
+     "ap_forms": {
+      "by_name": {
+       "base": 19,
+       "isolated": 0,
+       "joining": 0,
+       "ligature": 0,
+       "other": 3,
+       "presentation": 0
+      },
+      "declared": {
+       "base": 19,
+       "isolated": 0,
+       "joining": 0,
+       "ligature": 0,
+       "other": 3,
+       "presentation": 0
+      },
+      "positional": {
+       "base": 19,
+       "isolated": 0,
+       "joining": 0,
+       "ligature": 0,
+       "other": 3,
+       "presentation": 0
+      }
+     },
      "ap_kind": "stream",
      "ap_matches_value": true,
      "ap_mixed_fonts": false,
@@ -156,6 +182,21 @@
      ],
      "resource_missing": false,
      "resource_source": "ap",
+     "rule_inputs": {
+      "ap_empty": false,
+      "ap_font_kind": "simple",
+      "ap_font_kind_arabic": "simple",
+      "ap_matches_value": true,
+      "ap_present": true,
+      "code_verdict": "unshaped",
+      "glyph_order": "matches",
+      "has_arabic": true,
+      "join_pairs": 11,
+      "presentation_declared": 0,
+      "would_fire_guarded": true,
+      "would_fire_literal": true,
+      "would_fire_raw": true
+     },
      "value": "عبدالله بن محمد الأحمد",
      "value_kind": "string",
      "value_len": 22,
@@ -171,6 +212,32 @@
       "TrueType",
       "Type1"
      ],
+     "ap_forms": {
+      "by_name": {
+       "base": 17,
+       "isolated": 0,
+       "joining": 0,
+       "ligature": 0,
+       "other": 2,
+       "presentation": 0
+      },
+      "declared": {
+       "base": 17,
+       "isolated": 0,
+       "joining": 0,
+       "ligature": 0,
+       "other": 2,
+       "presentation": 0
+      },
+      "positional": {
+       "base": 17,
+       "isolated": 0,
+       "joining": 0,
+       "ligature": 0,
+       "other": 2,
+       "presentation": 0
+      }
+     },
      "ap_kind": "stream",
      "ap_matches_value": true,
      "ap_mixed_fonts": false,
@@ -325,6 +392,21 @@
      ],
      "resource_missing": false,
      "resource_source": "ap",
+     "rule_inputs": {
+      "ap_empty": false,
+      "ap_font_kind": "simple",
+      "ap_font_kind_arabic": "simple",
+      "ap_matches_value": true,
+      "ap_present": true,
+      "code_verdict": "unshaped",
+      "glyph_order": "matches",
+      "has_arabic": true,
+      "join_pairs": 11,
+      "presentation_declared": 0,
+      "would_fire_guarded": true,
+      "would_fire_literal": true,
+      "would_fire_raw": true
+     },
      "value": "مؤسسة الأفق للتقنية",
      "value_kind": "string",
      "value_len": 19,
@@ -340,6 +422,32 @@
       "TrueType",
       "Type1"
      ],
+     "ap_forms": {
+      "by_name": {
+       "base": 31,
+       "isolated": 0,
+       "joining": 0,
+       "ligature": 0,
+       "other": 5,
+       "presentation": 0
+      },
+      "declared": {
+       "base": 31,
+       "isolated": 0,
+       "joining": 0,
+       "ligature": 0,
+       "other": 5,
+       "presentation": 0
+      },
+      "positional": {
+       "base": 31,
+       "isolated": 0,
+       "joining": 0,
+       "ligature": 0,
+       "other": 5,
+       "presentation": 0
+      }
+     },
      "ap_kind": "stream",
      "ap_matches_value": true,
      "ap_mixed_fonts": false,
@@ -522,6 +630,21 @@
      ],
      "resource_missing": false,
      "resource_source": "ap",
+     "rule_inputs": {
+      "ap_empty": false,
+      "ap_font_kind": "simple",
+      "ap_font_kind_arabic": "simple",
+      "ap_matches_value": true,
+      "ap_present": true,
+      "code_verdict": "unshaped",
+      "glyph_order": "matches",
+      "has_arabic": true,
+      "join_pairs": 14,
+      "presentation_declared": 0,
+      "would_fire_guarded": true,
+      "would_fire_literal": true,
+      "would_fire_raw": true
+     },
      "value": "الرياض، حي النخيل، شارع الأمير سلطان",
      "value_kind": "string",
      "value_len": 36,
@@ -536,6 +659,32 @@
      "ap_font_subtypes": [
       "Type1"
      ],
+     "ap_forms": {
+      "by_name": {
+       "base": 0,
+       "isolated": 0,
+       "joining": 0,
+       "ligature": 0,
+       "other": 15,
+       "presentation": 0
+      },
+      "declared": {
+       "base": 0,
+       "isolated": 0,
+       "joining": 0,
+       "ligature": 0,
+       "other": 15,
+       "presentation": 0
+      },
+      "positional": {
+       "base": 0,
+       "isolated": 0,
+       "joining": 0,
+       "ligature": 0,
+       "other": 15,
+       "presentation": 0
+      }
+     },
      "ap_kind": "stream",
      "ap_matches_value": null,
      "ap_mixed_fonts": false,
@@ -581,6 +730,21 @@
      ],
      "resource_missing": false,
      "resource_source": "ap",
+     "rule_inputs": {
+      "ap_empty": false,
+      "ap_font_kind": "simple",
+      "ap_font_kind_arabic": "none",
+      "ap_matches_value": null,
+      "ap_present": true,
+      "code_verdict": "insufficient",
+      "glyph_order": "undecidable",
+      "has_arabic": false,
+      "join_pairs": 0,
+      "presentation_declared": 0,
+      "would_fire_guarded": false,
+      "would_fire_literal": false,
+      "would_fire_raw": false
+     },
      "value": "300123456700003",
      "value_kind": "string",
      "value_len": 15,
@@ -596,6 +760,32 @@
       "TrueType",
       "Type1"
      ],
+     "ap_forms": {
+      "by_name": {
+       "base": 30,
+       "isolated": 0,
+       "joining": 0,
+       "ligature": 0,
+       "other": 5,
+       "presentation": 0
+      },
+      "declared": {
+       "base": 30,
+       "isolated": 0,
+       "joining": 0,
+       "ligature": 0,
+       "other": 5,
+       "presentation": 0
+      },
+      "positional": {
+       "base": 30,
+       "isolated": 0,
+       "joining": 0,
+       "ligature": 0,
+       "other": 5,
+       "presentation": 0
+      }
+     },
      "ap_kind": "stream",
      "ap_matches_value": true,
      "ap_mixed_fonts": false,
@@ -799,6 +989,21 @@
      ],
      "resource_missing": false,
      "resource_source": "ap",
+     "rule_inputs": {
+      "ap_empty": false,
+      "ap_font_kind": "simple",
+      "ap_font_kind_arabic": "simple",
+      "ap_matches_value": true,
+      "ap_present": true,
+      "code_verdict": "unshaped",
+      "glyph_order": "matches",
+      "has_arabic": true,
+      "join_pairs": 17,
+      "presentation_declared": 0,
+      "would_fire_guarded": true,
+      "would_fire_literal": true,
+      "would_fire_raw": true
+     },
      "value": "يرجى تسليم الفاتورة قبل نهاية الشهر",
      "value_kind": "string",
      "value_len": 35,
@@ -817,6 +1022,7 @@
     "fields_arabic": 4,
     "fields_broken": 4,
     "fields_broken_guarded": 4,
+    "fields_broken_literal": 4,
     "fields_empty_ap": 0,
     "fields_no_ap": 0,
     "fields_text": 5,
@@ -838,6 +1044,32 @@
       "TrueType",
       "Type1"
      ],
+     "ap_forms": {
+      "by_name": {
+       "base": 19,
+       "isolated": 0,
+       "joining": 0,
+       "ligature": 0,
+       "other": 3,
+       "presentation": 0
+      },
+      "declared": {
+       "base": 19,
+       "isolated": 0,
+       "joining": 0,
+       "ligature": 0,
+       "other": 3,
+       "presentation": 0
+      },
+      "positional": {
+       "base": 19,
+       "isolated": 0,
+       "joining": 0,
+       "ligature": 0,
+       "other": 3,
+       "presentation": 0
+      }
+     },
      "ap_kind": "stream",
      "ap_matches_value": true,
      "ap_mixed_fonts": false,
@@ -979,6 +1211,21 @@
      ],
      "resource_missing": false,
      "resource_source": "ap",
+     "rule_inputs": {
+      "ap_empty": false,
+      "ap_font_kind": "simple",
+      "ap_font_kind_arabic": "simple",
+      "ap_matches_value": true,
+      "ap_present": true,
+      "code_verdict": "unshaped",
+      "glyph_order": "matches",
+      "has_arabic": true,
+      "join_pairs": 11,
+      "presentation_declared": 0,
+      "would_fire_guarded": true,
+      "would_fire_literal": true,
+      "would_fire_raw": true
+     },
      "value": "عبدالله بن محمد الأحمد",
      "value_kind": "string",
      "value_len": 22,
@@ -994,6 +1241,32 @@
       "TrueType",
       "Type1"
      ],
+     "ap_forms": {
+      "by_name": {
+       "base": 17,
+       "isolated": 0,
+       "joining": 0,
+       "ligature": 0,
+       "other": 2,
+       "presentation": 0
+      },
+      "declared": {
+       "base": 17,
+       "isolated": 0,
+       "joining": 0,
+       "ligature": 0,
+       "other": 2,
+       "presentation": 0
+      },
+      "positional": {
+       "base": 17,
+       "isolated": 0,
+       "joining": 0,
+       "ligature": 0,
+       "other": 2,
+       "presentation": 0
+      }
+     },
      "ap_kind": "stream",
      "ap_matches_value": true,
      "ap_mixed_fonts": false,
@@ -1148,6 +1421,21 @@
      ],
      "resource_missing": false,
      "resource_source": "ap",
+     "rule_inputs": {
+      "ap_empty": false,
+      "ap_font_kind": "simple",
+      "ap_font_kind_arabic": "simple",
+      "ap_matches_value": true,
+      "ap_present": true,
+      "code_verdict": "unshaped",
+      "glyph_order": "matches",
+      "has_arabic": true,
+      "join_pairs": 11,
+      "presentation_declared": 0,
+      "would_fire_guarded": true,
+      "would_fire_literal": true,
+      "would_fire_raw": true
+     },
      "value": "مؤسسة الأفق للتقنية",
      "value_kind": "string",
      "value_len": 19,
@@ -1163,6 +1451,32 @@
       "TrueType",
       "Type1"
      ],
+     "ap_forms": {
+      "by_name": {
+       "base": 31,
+       "isolated": 0,
+       "joining": 0,
+       "ligature": 0,
+       "other": 5,
+       "presentation": 0
+      },
+      "declared": {
+       "base": 31,
+       "isolated": 0,
+       "joining": 0,
+       "ligature": 0,
+       "other": 5,
+       "presentation": 0
+      },
+      "positional": {
+       "base": 31,
+       "isolated": 0,
+       "joining": 0,
+       "ligature": 0,
+       "other": 5,
+       "presentation": 0
+      }
+     },
      "ap_kind": "stream",
      "ap_matches_value": true,
      "ap_mixed_fonts": false,
@@ -1345,6 +1659,21 @@
      ],
      "resource_missing": false,
      "resource_source": "ap",
+     "rule_inputs": {
+      "ap_empty": false,
+      "ap_font_kind": "simple",
+      "ap_font_kind_arabic": "simple",
+      "ap_matches_value": true,
+      "ap_present": true,
+      "code_verdict": "unshaped",
+      "glyph_order": "matches",
+      "has_arabic": true,
+      "join_pairs": 14,
+      "presentation_declared": 0,
+      "would_fire_guarded": true,
+      "would_fire_literal": true,
+      "would_fire_raw": true
+     },
      "value": "الرياض، حي النخيل، شارع الأمير سلطان",
      "value_kind": "string",
      "value_len": 36,
@@ -1359,6 +1688,32 @@
      "ap_font_subtypes": [
       "Type1"
      ],
+     "ap_forms": {
+      "by_name": {
+       "base": 0,
+       "isolated": 0,
+       "joining": 0,
+       "ligature": 0,
+       "other": 15,
+       "presentation": 0
+      },
+      "declared": {
+       "base": 0,
+       "isolated": 0,
+       "joining": 0,
+       "ligature": 0,
+       "other": 15,
+       "presentation": 0
+      },
+      "positional": {
+       "base": 0,
+       "isolated": 0,
+       "joining": 0,
+       "ligature": 0,
+       "other": 15,
+       "presentation": 0
+      }
+     },
      "ap_kind": "stream",
      "ap_matches_value": null,
      "ap_mixed_fonts": false,
@@ -1404,6 +1759,21 @@
      ],
      "resource_missing": false,
      "resource_source": "ap",
+     "rule_inputs": {
+      "ap_empty": false,
+      "ap_font_kind": "simple",
+      "ap_font_kind_arabic": "none",
+      "ap_matches_value": null,
+      "ap_present": true,
+      "code_verdict": "insufficient",
+      "glyph_order": "undecidable",
+      "has_arabic": false,
+      "join_pairs": 0,
+      "presentation_declared": 0,
+      "would_fire_guarded": false,
+      "would_fire_literal": false,
+      "would_fire_raw": false
+     },
      "value": "300123456700003",
      "value_kind": "string",
      "value_len": 15,
@@ -1419,6 +1789,32 @@
       "TrueType",
       "Type1"
      ],
+     "ap_forms": {
+      "by_name": {
+       "base": 30,
+       "isolated": 0,
+       "joining": 0,
+       "ligature": 0,
+       "other": 5,
+       "presentation": 0
+      },
+      "declared": {
+       "base": 30,
+       "isolated": 0,
+       "joining": 0,
+       "ligature": 0,
+       "other": 5,
+       "presentation": 0
+      },
+      "positional": {
+       "base": 30,
+       "isolated": 0,
+       "joining": 0,
+       "ligature": 0,
+       "other": 5,
+       "presentation": 0
+      }
+     },
      "ap_kind": "stream",
      "ap_matches_value": true,
      "ap_mixed_fonts": false,
@@ -1622,6 +2018,21 @@
      ],
      "resource_missing": false,
      "resource_source": "ap",
+     "rule_inputs": {
+      "ap_empty": false,
+      "ap_font_kind": "simple",
+      "ap_font_kind_arabic": "simple",
+      "ap_matches_value": true,
+      "ap_present": true,
+      "code_verdict": "unshaped",
+      "glyph_order": "matches",
+      "has_arabic": true,
+      "join_pairs": 17,
+      "presentation_declared": 0,
+      "would_fire_guarded": true,
+      "would_fire_literal": true,
+      "would_fire_raw": true
+     },
      "value": "يرجى تسليم الفاتورة قبل نهاية الشهر",
      "value_kind": "string",
      "value_len": 35,
@@ -1635,11 +2046,12 @@
    "pages": 1,
    "path": "A-rebuilt",
    "pdf_version": "PDF-1.4",
-   "sha256": "be366dd47bfd4b6cc23c2454fe9b6d3e188b873e25680dcf85aea9ec4781eb95",
+   "sha256": "2abb8b0555ef92a3264705e0845cfaf6116be23cd277b63c2374f24815acb748",
    "summary": {
     "fields_arabic": 4,
     "fields_broken": 4,
     "fields_broken_guarded": 4,
+    "fields_broken_literal": 4,
     "fields_empty_ap": 0,
     "fields_no_ap": 0,
     "fields_text": 5,
@@ -1661,6 +2073,32 @@
       "TrueType",
       "Type1"
      ],
+     "ap_forms": {
+      "by_name": {
+       "base": 19,
+       "isolated": 0,
+       "joining": 0,
+       "ligature": 0,
+       "other": 3,
+       "presentation": 0
+      },
+      "declared": {
+       "base": 19,
+       "isolated": 0,
+       "joining": 0,
+       "ligature": 0,
+       "other": 3,
+       "presentation": 0
+      },
+      "positional": {
+       "base": 19,
+       "isolated": 0,
+       "joining": 0,
+       "ligature": 0,
+       "other": 3,
+       "presentation": 0
+      }
+     },
      "ap_kind": "stream",
      "ap_matches_value": true,
      "ap_mixed_fonts": false,
@@ -1802,6 +2240,21 @@
      ],
      "resource_missing": false,
      "resource_source": "ap",
+     "rule_inputs": {
+      "ap_empty": false,
+      "ap_font_kind": "simple",
+      "ap_font_kind_arabic": "simple",
+      "ap_matches_value": true,
+      "ap_present": true,
+      "code_verdict": "unshaped",
+      "glyph_order": "matches",
+      "has_arabic": true,
+      "join_pairs": 11,
+      "presentation_declared": 0,
+      "would_fire_guarded": true,
+      "would_fire_literal": true,
+      "would_fire_raw": true
+     },
      "value": "عبدالله بن محمد الأحمد",
      "value_kind": "string",
      "value_len": 22,
@@ -1817,6 +2270,32 @@
       "TrueType",
       "Type1"
      ],
+     "ap_forms": {
+      "by_name": {
+       "base": 17,
+       "isolated": 0,
+       "joining": 0,
+       "ligature": 0,
+       "other": 2,
+       "presentation": 0
+      },
+      "declared": {
+       "base": 17,
+       "isolated": 0,
+       "joining": 0,
+       "ligature": 0,
+       "other": 2,
+       "presentation": 0
+      },
+      "positional": {
+       "base": 17,
+       "isolated": 0,
+       "joining": 0,
+       "ligature": 0,
+       "other": 2,
+       "presentation": 0
+      }
+     },
      "ap_kind": "stream",
      "ap_matches_value": true,
      "ap_mixed_fonts": false,
@@ -1971,6 +2450,21 @@
      ],
      "resource_missing": false,
      "resource_source": "ap",
+     "rule_inputs": {
+      "ap_empty": false,
+      "ap_font_kind": "simple",
+      "ap_font_kind_arabic": "simple",
+      "ap_matches_value": true,
+      "ap_present": true,
+      "code_verdict": "unshaped",
+      "glyph_order": "matches",
+      "has_arabic": true,
+      "join_pairs": 11,
+      "presentation_declared": 0,
+      "would_fire_guarded": true,
+      "would_fire_literal": true,
+      "would_fire_raw": true
+     },
      "value": "مؤسسة الأفق للتقنية",
      "value_kind": "string",
      "value_len": 19,
@@ -1986,6 +2480,32 @@
       "TrueType",
       "Type1"
      ],
+     "ap_forms": {
+      "by_name": {
+       "base": 31,
+       "isolated": 0,
+       "joining": 0,
+       "ligature": 0,
+       "other": 5,
+       "presentation": 0
+      },
+      "declared": {
+       "base": 31,
+       "isolated": 0,
+       "joining": 0,
+       "ligature": 0,
+       "other": 5,
+       "presentation": 0
+      },
+      "positional": {
+       "base": 31,
+       "isolated": 0,
+       "joining": 0,
+       "ligature": 0,
+       "other": 5,
+       "presentation": 0
+      }
+     },
      "ap_kind": "stream",
      "ap_matches_value": true,
      "ap_mixed_fonts": false,
@@ -2168,6 +2688,21 @@
      ],
      "resource_missing": false,
      "resource_source": "ap",
+     "rule_inputs": {
+      "ap_empty": false,
+      "ap_font_kind": "simple",
+      "ap_font_kind_arabic": "simple",
+      "ap_matches_value": true,
+      "ap_present": true,
+      "code_verdict": "unshaped",
+      "glyph_order": "matches",
+      "has_arabic": true,
+      "join_pairs": 14,
+      "presentation_declared": 0,
+      "would_fire_guarded": true,
+      "would_fire_literal": true,
+      "would_fire_raw": true
+     },
      "value": "الرياض، حي النخيل، شارع الأمير سلطان",
      "value_kind": "string",
      "value_len": 36,
@@ -2182,6 +2717,32 @@
      "ap_font_subtypes": [
       "Type1"
      ],
+     "ap_forms": {
+      "by_name": {
+       "base": 0,
+       "isolated": 0,
+       "joining": 0,
+       "ligature": 0,
+       "other": 15,
+       "presentation": 0
+      },
+      "declared": {
+       "base": 0,
+       "isolated": 0,
+       "joining": 0,
+       "ligature": 0,
+       "other": 15,
+       "presentation": 0
+      },
+      "positional": {
+       "base": 0,
+       "isolated": 0,
+       "joining": 0,
+       "ligature": 0,
+       "other": 15,
+       "presentation": 0
+      }
+     },
      "ap_kind": "stream",
      "ap_matches_value": null,
      "ap_mixed_fonts": false,
@@ -2227,6 +2788,21 @@
      ],
      "resource_missing": false,
      "resource_source": "ap",
+     "rule_inputs": {
+      "ap_empty": false,
+      "ap_font_kind": "simple",
+      "ap_font_kind_arabic": "none",
+      "ap_matches_value": null,
+      "ap_present": true,
+      "code_verdict": "insufficient",
+      "glyph_order": "undecidable",
+      "has_arabic": false,
+      "join_pairs": 0,
+      "presentation_declared": 0,
+      "would_fire_guarded": false,
+      "would_fire_literal": false,
+      "would_fire_raw": false
+     },
      "value": "300123456700003",
      "value_kind": "string",
      "value_len": 15,
@@ -2242,6 +2818,32 @@
       "TrueType",
       "Type1"
      ],
+     "ap_forms": {
+      "by_name": {
+       "base": 30,
+       "isolated": 0,
+       "joining": 0,
+       "ligature": 0,
+       "other": 5,
+       "presentation": 0
+      },
+      "declared": {
+       "base": 30,
+       "isolated": 0,
+       "joining": 0,
+       "ligature": 0,
+       "other": 5,
+       "presentation": 0
+      },
+      "positional": {
+       "base": 30,
+       "isolated": 0,
+       "joining": 0,
+       "ligature": 0,
+       "other": 5,
+       "presentation": 0
+      }
+     },
      "ap_kind": "stream",
      "ap_matches_value": true,
      "ap_mixed_fonts": false,
@@ -2445,6 +3047,21 @@
      ],
      "resource_missing": false,
      "resource_source": "ap",
+     "rule_inputs": {
+      "ap_empty": false,
+      "ap_font_kind": "simple",
+      "ap_font_kind_arabic": "simple",
+      "ap_matches_value": true,
+      "ap_present": true,
+      "code_verdict": "unshaped",
+      "glyph_order": "matches",
+      "has_arabic": true,
+      "join_pairs": 17,
+      "presentation_declared": 0,
+      "would_fire_guarded": true,
+      "would_fire_literal": true,
+      "would_fire_raw": true
+     },
      "value": "يرجى تسليم الفاتورة قبل نهاية الشهر",
      "value_kind": "string",
      "value_len": 35,
@@ -2458,11 +3075,12 @@
    "pages": 1,
    "path": "A-needtrue",
    "pdf_version": "PDF-1.4",
-   "sha256": "4fca0edd53527cf92b67368386780066138d4d6436499b9e6b3e0853b4949676",
+   "sha256": "0e3bd50c687e9eee89c9f31d23be2c68728dbb2138846b45f853c7425a980f16",
    "summary": {
     "fields_arabic": 4,
     "fields_broken": 4,
     "fields_broken_guarded": 4,
+    "fields_broken_literal": 4,
     "fields_empty_ap": 0,
     "fields_no_ap": 0,
     "fields_text": 5,
@@ -2483,6 +3101,32 @@
      "ap_font_subtypes": [
       "Type1"
      ],
+     "ap_forms": {
+      "by_name": {
+       "base": 0,
+       "isolated": 0,
+       "joining": 0,
+       "ligature": 0,
+       "other": 30,
+       "presentation": 0
+      },
+      "declared": {
+       "base": 0,
+       "isolated": 0,
+       "joining": 0,
+       "ligature": 0,
+       "other": 30,
+       "presentation": 0
+      },
+      "positional": {
+       "base": 0,
+       "isolated": 0,
+       "joining": 0,
+       "ligature": 0,
+       "other": 30,
+       "presentation": 0
+      }
+     },
      "ap_kind": "stream",
      "ap_matches_value": null,
      "ap_mixed_fonts": false,
@@ -2528,6 +3172,21 @@
      ],
      "resource_missing": false,
      "resource_source": "ap",
+     "rule_inputs": {
+      "ap_empty": false,
+      "ap_font_kind": "simple",
+      "ap_font_kind_arabic": "none",
+      "ap_matches_value": null,
+      "ap_present": true,
+      "code_verdict": "insufficient",
+      "glyph_order": "undecidable",
+      "has_arabic": false,
+      "join_pairs": 0,
+      "presentation_declared": 0,
+      "would_fire_guarded": false,
+      "would_fire_literal": false,
+      "would_fire_raw": false
+     },
      "value": "Abdullah bin Muhammad Al-Ahmad",
      "value_kind": "string",
      "value_len": 30,
@@ -2542,6 +3201,32 @@
      "ap_font_subtypes": [
       "Type1"
      ],
+     "ap_forms": {
+      "by_name": {
+       "base": 0,
+       "isolated": 0,
+       "joining": 0,
+       "ligature": 0,
+       "other": 23,
+       "presentation": 0
+      },
+      "declared": {
+       "base": 0,
+       "isolated": 0,
+       "joining": 0,
+       "ligature": 0,
+       "other": 23,
+       "presentation": 0
+      },
+      "positional": {
+       "base": 0,
+       "isolated": 0,
+       "joining": 0,
+       "ligature": 0,
+       "other": 23,
+       "presentation": 0
+      }
+     },
      "ap_kind": "stream",
      "ap_matches_value": null,
      "ap_mixed_fonts": false,
@@ -2587,6 +3272,21 @@
      ],
      "resource_missing": false,
      "resource_source": "ap",
+     "rule_inputs": {
+      "ap_empty": false,
+      "ap_font_kind": "simple",
+      "ap_font_kind_arabic": "none",
+      "ap_matches_value": null,
+      "ap_present": true,
+      "code_verdict": "insufficient",
+      "glyph_order": "undecidable",
+      "has_arabic": false,
+      "join_pairs": 0,
+      "presentation_declared": 0,
+      "would_fire_guarded": false,
+      "would_fire_literal": false,
+      "would_fire_raw": false
+     },
      "value": "Al-Ufuq Technology Est.",
      "value_kind": "string",
      "value_len": 23,
@@ -2601,6 +3301,32 @@
      "ap_font_subtypes": [
       "Type1"
      ],
+     "ap_forms": {
+      "by_name": {
+       "base": 0,
+       "isolated": 0,
+       "joining": 0,
+       "ligature": 0,
+       "other": 36,
+       "presentation": 0
+      },
+      "declared": {
+       "base": 0,
+       "isolated": 0,
+       "joining": 0,
+       "ligature": 0,
+       "other": 36,
+       "presentation": 0
+      },
+      "positional": {
+       "base": 0,
+       "isolated": 0,
+       "joining": 0,
+       "ligature": 0,
+       "other": 36,
+       "presentation": 0
+      }
+     },
      "ap_kind": "stream",
      "ap_matches_value": null,
      "ap_mixed_fonts": false,
@@ -2646,6 +3372,21 @@
      ],
      "resource_missing": false,
      "resource_source": "ap",
+     "rule_inputs": {
+      "ap_empty": false,
+      "ap_font_kind": "simple",
+      "ap_font_kind_arabic": "none",
+      "ap_matches_value": null,
+      "ap_present": true,
+      "code_verdict": "insufficient",
+      "glyph_order": "undecidable",
+      "has_arabic": false,
+      "join_pairs": 0,
+      "presentation_declared": 0,
+      "would_fire_guarded": false,
+      "would_fire_literal": false,
+      "would_fire_raw": false
+     },
      "value": "Riyadh, Al-Nakhil, Prince Sultan St.",
      "value_kind": "string",
      "value_len": 36,
@@ -2660,6 +3401,32 @@
      "ap_font_subtypes": [
       "Type1"
      ],
+     "ap_forms": {
+      "by_name": {
+       "base": 0,
+       "isolated": 0,
+       "joining": 0,
+       "ligature": 0,
+       "other": 15,
+       "presentation": 0
+      },
+      "declared": {
+       "base": 0,
+       "isolated": 0,
+       "joining": 0,
+       "ligature": 0,
+       "other": 15,
+       "presentation": 0
+      },
+      "positional": {
+       "base": 0,
+       "isolated": 0,
+       "joining": 0,
+       "ligature": 0,
+       "other": 15,
+       "presentation": 0
+      }
+     },
      "ap_kind": "stream",
      "ap_matches_value": null,
      "ap_mixed_fonts": false,
@@ -2705,6 +3472,21 @@
      ],
      "resource_missing": false,
      "resource_source": "ap",
+     "rule_inputs": {
+      "ap_empty": false,
+      "ap_font_kind": "simple",
+      "ap_font_kind_arabic": "none",
+      "ap_matches_value": null,
+      "ap_present": true,
+      "code_verdict": "insufficient",
+      "glyph_order": "undecidable",
+      "has_arabic": false,
+      "join_pairs": 0,
+      "presentation_declared": 0,
+      "would_fire_guarded": false,
+      "would_fire_literal": false,
+      "would_fire_raw": false
+     },
      "value": "300123456700003",
      "value_kind": "string",
      "value_len": 15,
@@ -2719,6 +3501,32 @@
      "ap_font_subtypes": [
       "Type1"
      ],
+     "ap_forms": {
+      "by_name": {
+       "base": 0,
+       "isolated": 0,
+       "joining": 0,
+       "ligature": 0,
+       "other": 43,
+       "presentation": 0
+      },
+      "declared": {
+       "base": 0,
+       "isolated": 0,
+       "joining": 0,
+       "ligature": 0,
+       "other": 43,
+       "presentation": 0
+      },
+      "positional": {
+       "base": 0,
+       "isolated": 0,
+       "joining": 0,
+       "ligature": 0,
+       "other": 43,
+       "presentation": 0
+      }
+     },
      "ap_kind": "stream",
      "ap_matches_value": null,
      "ap_mixed_fonts": false,
@@ -2764,6 +3572,21 @@
      ],
      "resource_missing": false,
      "resource_source": "ap",
+     "rule_inputs": {
+      "ap_empty": false,
+      "ap_font_kind": "simple",
+      "ap_font_kind_arabic": "none",
+      "ap_matches_value": null,
+      "ap_present": true,
+      "code_verdict": "insufficient",
+      "glyph_order": "undecidable",
+      "has_arabic": false,
+      "join_pairs": 0,
+      "presentation_declared": 0,
+      "would_fire_guarded": false,
+      "would_fire_literal": false,
+      "would_fire_raw": false
+     },
      "value": "Please deliver the invoice before month end",
      "value_kind": "string",
      "value_len": 43,
@@ -2777,11 +3600,12 @@
    "pages": 1,
    "path": "Latin",
    "pdf_version": "PDF-1.4",
-   "sha256": "daff5cd2491c029138e21aaff80596f7ebffea5a4480978149e8d1eba7d3e6d0",
+   "sha256": "d1910ce78c5a2880c61cafe588545f9682ea0d139db2592435a71f8ef48b60d0",
    "summary": {
     "fields_arabic": 0,
     "fields_broken": 0,
     "fields_broken_guarded": 0,
+    "fields_broken_literal": 0,
     "fields_empty_ap": 0,
     "fields_no_ap": 0,
     "fields_text": 5,
@@ -2800,6 +3624,32 @@
      "ap_font_kind": "none",
      "ap_font_kind_arabic": "none",
      "ap_font_subtypes": [],
+     "ap_forms": {
+      "by_name": {
+       "base": 0,
+       "isolated": 0,
+       "joining": 0,
+       "ligature": 0,
+       "other": 0,
+       "presentation": 0
+      },
+      "declared": {
+       "base": 0,
+       "isolated": 0,
+       "joining": 0,
+       "ligature": 0,
+       "other": 0,
+       "presentation": 0
+      },
+      "positional": {
+       "base": 0,
+       "isolated": 0,
+       "joining": 0,
+       "ligature": 0,
+       "other": 0,
+       "presentation": 0
+      }
+     },
      "ap_kind": "stream",
      "ap_matches_value": null,
      "ap_mixed_fonts": false,
@@ -2809,6 +3659,7 @@
      "ap_text_len": 0,
      "ap_type3": false,
      "code_by_letter": {},
+     "code_verdict": null,
      "comb": false,
      "decode_path": "none",
      "field": 1,
@@ -2840,6 +3691,21 @@
      ],
      "resource_missing": false,
      "resource_source": "ap",
+     "rule_inputs": {
+      "ap_empty": true,
+      "ap_font_kind": "none",
+      "ap_font_kind_arabic": "none",
+      "ap_matches_value": null,
+      "ap_present": true,
+      "code_verdict": null,
+      "glyph_order": "none",
+      "has_arabic": false,
+      "join_pairs": 0,
+      "presentation_declared": 0,
+      "would_fire_guarded": false,
+      "would_fire_literal": false,
+      "would_fire_raw": false
+     },
      "value": "",
      "value_kind": "absent",
      "value_len": 0,
@@ -2852,6 +3718,32 @@
      "ap_font_kind": "none",
      "ap_font_kind_arabic": "none",
      "ap_font_subtypes": [],
+     "ap_forms": {
+      "by_name": {
+       "base": 0,
+       "isolated": 0,
+       "joining": 0,
+       "ligature": 0,
+       "other": 0,
+       "presentation": 0
+      },
+      "declared": {
+       "base": 0,
+       "isolated": 0,
+       "joining": 0,
+       "ligature": 0,
+       "other": 0,
+       "presentation": 0
+      },
+      "positional": {
+       "base": 0,
+       "isolated": 0,
+       "joining": 0,
+       "ligature": 0,
+       "other": 0,
+       "presentation": 0
+      }
+     },
      "ap_kind": "stream",
      "ap_matches_value": null,
      "ap_mixed_fonts": false,
@@ -2861,6 +3753,7 @@
      "ap_text_len": 0,
      "ap_type3": false,
      "code_by_letter": {},
+     "code_verdict": null,
      "comb": false,
      "decode_path": "none",
      "field": 2,
@@ -2892,6 +3785,21 @@
      ],
      "resource_missing": false,
      "resource_source": "ap",
+     "rule_inputs": {
+      "ap_empty": true,
+      "ap_font_kind": "none",
+      "ap_font_kind_arabic": "none",
+      "ap_matches_value": null,
+      "ap_present": true,
+      "code_verdict": null,
+      "glyph_order": "none",
+      "has_arabic": false,
+      "join_pairs": 0,
+      "presentation_declared": 0,
+      "would_fire_guarded": false,
+      "would_fire_literal": false,
+      "would_fire_raw": false
+     },
      "value": "",
      "value_kind": "absent",
      "value_len": 0,
@@ -2904,6 +3812,32 @@
      "ap_font_kind": "none",
      "ap_font_kind_arabic": "none",
      "ap_font_subtypes": [],
+     "ap_forms": {
+      "by_name": {
+       "base": 0,
+       "isolated": 0,
+       "joining": 0,
+       "ligature": 0,
+       "other": 0,
+       "presentation": 0
+      },
+      "declared": {
+       "base": 0,
+       "isolated": 0,
+       "joining": 0,
+       "ligature": 0,
+       "other": 0,
+       "presentation": 0
+      },
+      "positional": {
+       "base": 0,
+       "isolated": 0,
+       "joining": 0,
+       "ligature": 0,
+       "other": 0,
+       "presentation": 0
+      }
+     },
      "ap_kind": "stream",
      "ap_matches_value": null,
      "ap_mixed_fonts": false,
@@ -2913,6 +3847,7 @@
      "ap_text_len": 0,
      "ap_type3": false,
      "code_by_letter": {},
+     "code_verdict": null,
      "comb": false,
      "decode_path": "none",
      "field": 3,
@@ -2944,6 +3879,21 @@
      ],
      "resource_missing": false,
      "resource_source": "ap",
+     "rule_inputs": {
+      "ap_empty": true,
+      "ap_font_kind": "none",
+      "ap_font_kind_arabic": "none",
+      "ap_matches_value": null,
+      "ap_present": true,
+      "code_verdict": null,
+      "glyph_order": "none",
+      "has_arabic": false,
+      "join_pairs": 0,
+      "presentation_declared": 0,
+      "would_fire_guarded": false,
+      "would_fire_literal": false,
+      "would_fire_raw": false
+     },
      "value": "",
      "value_kind": "absent",
      "value_len": 0,
@@ -2956,6 +3906,32 @@
      "ap_font_kind": "none",
      "ap_font_kind_arabic": "none",
      "ap_font_subtypes": [],
+     "ap_forms": {
+      "by_name": {
+       "base": 0,
+       "isolated": 0,
+       "joining": 0,
+       "ligature": 0,
+       "other": 0,
+       "presentation": 0
+      },
+      "declared": {
+       "base": 0,
+       "isolated": 0,
+       "joining": 0,
+       "ligature": 0,
+       "other": 0,
+       "presentation": 0
+      },
+      "positional": {
+       "base": 0,
+       "isolated": 0,
+       "joining": 0,
+       "ligature": 0,
+       "other": 0,
+       "presentation": 0
+      }
+     },
      "ap_kind": "stream",
      "ap_matches_value": null,
      "ap_mixed_fonts": false,
@@ -2965,6 +3941,7 @@
      "ap_text_len": 0,
      "ap_type3": false,
      "code_by_letter": {},
+     "code_verdict": null,
      "comb": false,
      "decode_path": "none",
      "field": 4,
@@ -2996,6 +3973,21 @@
      ],
      "resource_missing": false,
      "resource_source": "ap",
+     "rule_inputs": {
+      "ap_empty": true,
+      "ap_font_kind": "none",
+      "ap_font_kind_arabic": "none",
+      "ap_matches_value": null,
+      "ap_present": true,
+      "code_verdict": null,
+      "glyph_order": "none",
+      "has_arabic": false,
+      "join_pairs": 0,
+      "presentation_declared": 0,
+      "would_fire_guarded": false,
+      "would_fire_literal": false,
+      "would_fire_raw": false
+     },
      "value": "",
      "value_kind": "absent",
      "value_len": 0,
@@ -3008,6 +4000,32 @@
      "ap_font_kind": "none",
      "ap_font_kind_arabic": "none",
      "ap_font_subtypes": [],
+     "ap_forms": {
+      "by_name": {
+       "base": 0,
+       "isolated": 0,
+       "joining": 0,
+       "ligature": 0,
+       "other": 0,
+       "presentation": 0
+      },
+      "declared": {
+       "base": 0,
+       "isolated": 0,
+       "joining": 0,
+       "ligature": 0,
+       "other": 0,
+       "presentation": 0
+      },
+      "positional": {
+       "base": 0,
+       "isolated": 0,
+       "joining": 0,
+       "ligature": 0,
+       "other": 0,
+       "presentation": 0
+      }
+     },
      "ap_kind": "stream",
      "ap_matches_value": null,
      "ap_mixed_fonts": false,
@@ -3017,6 +4035,7 @@
      "ap_text_len": 0,
      "ap_type3": false,
      "code_by_letter": {},
+     "code_verdict": null,
      "comb": false,
      "decode_path": "none",
      "field": 5,
@@ -3048,6 +4067,21 @@
      ],
      "resource_missing": false,
      "resource_source": "ap",
+     "rule_inputs": {
+      "ap_empty": true,
+      "ap_font_kind": "none",
+      "ap_font_kind_arabic": "none",
+      "ap_matches_value": null,
+      "ap_present": true,
+      "code_verdict": null,
+      "glyph_order": "none",
+      "has_arabic": false,
+      "join_pairs": 0,
+      "presentation_declared": 0,
+      "would_fire_guarded": false,
+      "would_fire_literal": false,
+      "would_fire_raw": false
+     },
      "value": "",
      "value_kind": "absent",
      "value_len": 0,
@@ -3066,6 +4100,7 @@
     "fields_arabic": 0,
     "fields_broken": 0,
     "fields_broken_guarded": 0,
+    "fields_broken_literal": 0,
     "fields_empty_ap": 5,
     "fields_no_ap": 0,
     "fields_text": 5,
@@ -3086,6 +4121,32 @@
      "ap_font_subtypes": [
       "TrueType"
      ],
+     "ap_forms": {
+      "by_name": {
+       "base": 0,
+       "isolated": 0,
+       "joining": 0,
+       "ligature": 0,
+       "other": 19,
+       "presentation": 0
+      },
+      "declared": {
+       "base": 16,
+       "isolated": 0,
+       "joining": 0,
+       "ligature": 0,
+       "other": 3,
+       "presentation": 0
+      },
+      "positional": {
+       "base": 16,
+       "isolated": 0,
+       "joining": 0,
+       "ligature": 0,
+       "other": 3,
+       "presentation": 0
+      }
+     },
      "ap_kind": "stream",
      "ap_matches_value": true,
      "ap_mixed_fonts": false,
@@ -3227,6 +4288,21 @@
      ],
      "resource_missing": false,
      "resource_source": "ap",
+     "rule_inputs": {
+      "ap_empty": false,
+      "ap_font_kind": "simple",
+      "ap_font_kind_arabic": "simple",
+      "ap_matches_value": true,
+      "ap_present": true,
+      "code_verdict": "shaped",
+      "glyph_order": "matches",
+      "has_arabic": true,
+      "join_pairs": 11,
+      "presentation_declared": 0,
+      "would_fire_guarded": false,
+      "would_fire_literal": true,
+      "would_fire_raw": true
+     },
      "value": "عبدالله بن محمد الأحمد",
      "value_kind": "string",
      "value_len": 22,
@@ -3241,6 +4317,32 @@
      "ap_font_subtypes": [
       "TrueType"
      ],
+     "ap_forms": {
+      "by_name": {
+       "base": 0,
+       "isolated": 0,
+       "joining": 0,
+       "ligature": 0,
+       "other": 18,
+       "presentation": 0
+      },
+      "declared": {
+       "base": 16,
+       "isolated": 0,
+       "joining": 0,
+       "ligature": 0,
+       "other": 2,
+       "presentation": 0
+      },
+      "positional": {
+       "base": 16,
+       "isolated": 0,
+       "joining": 0,
+       "ligature": 0,
+       "other": 2,
+       "presentation": 0
+      }
+     },
      "ap_kind": "stream",
      "ap_matches_value": true,
      "ap_mixed_fonts": false,
@@ -3395,6 +4497,21 @@
      ],
      "resource_missing": false,
      "resource_source": "ap",
+     "rule_inputs": {
+      "ap_empty": false,
+      "ap_font_kind": "simple",
+      "ap_font_kind_arabic": "simple",
+      "ap_matches_value": true,
+      "ap_present": true,
+      "code_verdict": "shaped",
+      "glyph_order": "matches",
+      "has_arabic": true,
+      "join_pairs": 11,
+      "presentation_declared": 0,
+      "would_fire_guarded": false,
+      "would_fire_literal": true,
+      "would_fire_raw": true
+     },
      "value": "مؤسسة الأفق للتقنية",
      "value_kind": "string",
      "value_len": 19,
@@ -3409,6 +4526,32 @@
      "ap_font_subtypes": [
       "TrueType"
      ],
+     "ap_forms": {
+      "by_name": {
+       "base": 0,
+       "isolated": 0,
+       "joining": 0,
+       "ligature": 0,
+       "other": 35,
+       "presentation": 0
+      },
+      "declared": {
+       "base": 30,
+       "isolated": 0,
+       "joining": 0,
+       "ligature": 0,
+       "other": 5,
+       "presentation": 0
+      },
+      "positional": {
+       "base": 30,
+       "isolated": 0,
+       "joining": 0,
+       "ligature": 0,
+       "other": 5,
+       "presentation": 0
+      }
+     },
      "ap_kind": "stream",
      "ap_matches_value": true,
      "ap_mixed_fonts": false,
@@ -3591,6 +4734,21 @@
      ],
      "resource_missing": false,
      "resource_source": "ap",
+     "rule_inputs": {
+      "ap_empty": false,
+      "ap_font_kind": "simple",
+      "ap_font_kind_arabic": "simple",
+      "ap_matches_value": true,
+      "ap_present": true,
+      "code_verdict": "shaped",
+      "glyph_order": "matches",
+      "has_arabic": true,
+      "join_pairs": 14,
+      "presentation_declared": 0,
+      "would_fire_guarded": false,
+      "would_fire_literal": true,
+      "would_fire_raw": true
+     },
      "value": "الرياض، حي النخيل، شارع الأمير سلطان",
      "value_kind": "string",
      "value_len": 36,
@@ -3605,6 +4763,32 @@
      "ap_font_subtypes": [
       "TrueType"
      ],
+     "ap_forms": {
+      "by_name": {
+       "base": 0,
+       "isolated": 0,
+       "joining": 0,
+       "ligature": 0,
+       "other": 15,
+       "presentation": 0
+      },
+      "declared": {
+       "base": 0,
+       "isolated": 0,
+       "joining": 0,
+       "ligature": 0,
+       "other": 15,
+       "presentation": 0
+      },
+      "positional": {
+       "base": 0,
+       "isolated": 0,
+       "joining": 0,
+       "ligature": 0,
+       "other": 15,
+       "presentation": 0
+      }
+     },
      "ap_kind": "stream",
      "ap_matches_value": null,
      "ap_mixed_fonts": false,
@@ -3650,6 +4834,21 @@
      ],
      "resource_missing": false,
      "resource_source": "ap",
+     "rule_inputs": {
+      "ap_empty": false,
+      "ap_font_kind": "simple",
+      "ap_font_kind_arabic": "none",
+      "ap_matches_value": null,
+      "ap_present": true,
+      "code_verdict": "insufficient",
+      "glyph_order": "undecidable",
+      "has_arabic": false,
+      "join_pairs": 0,
+      "presentation_declared": 0,
+      "would_fire_guarded": false,
+      "would_fire_literal": false,
+      "would_fire_raw": false
+     },
      "value": "300123456700003",
      "value_kind": "string",
      "value_len": 15,
@@ -3664,6 +4863,32 @@
      "ap_font_subtypes": [
       "TrueType"
      ],
+     "ap_forms": {
+      "by_name": {
+       "base": 0,
+       "isolated": 0,
+       "joining": 0,
+       "ligature": 0,
+       "other": 35,
+       "presentation": 0
+      },
+      "declared": {
+       "base": 30,
+       "isolated": 0,
+       "joining": 0,
+       "ligature": 0,
+       "other": 5,
+       "presentation": 0
+      },
+      "positional": {
+       "base": 30,
+       "isolated": 0,
+       "joining": 0,
+       "ligature": 0,
+       "other": 5,
+       "presentation": 0
+      }
+     },
      "ap_kind": "stream",
      "ap_matches_value": true,
      "ap_mixed_fonts": false,
@@ -3866,6 +5091,21 @@
      ],
      "resource_missing": false,
      "resource_source": "ap",
+     "rule_inputs": {
+      "ap_empty": false,
+      "ap_font_kind": "simple",
+      "ap_font_kind_arabic": "simple",
+      "ap_matches_value": true,
+      "ap_present": true,
+      "code_verdict": "shaped",
+      "glyph_order": "matches",
+      "has_arabic": true,
+      "join_pairs": 17,
+      "presentation_declared": 0,
+      "would_fire_guarded": false,
+      "would_fire_literal": true,
+      "would_fire_raw": true
+     },
      "value": "يرجى تسليم الفاتورة قبل نهاية الشهر",
      "value_kind": "string",
      "value_len": 35,
@@ -3879,11 +5119,12 @@
    "pages": 1,
    "path": "Preview",
    "pdf_version": "PDF-1.4",
-   "sha256": "b6b2023b73c5c8367315873713395e911c493d835c823736e8b353ee9c853fbe",
+   "sha256": "5635ebd226c32b13b677b0161c4c2f85c90effeb6e68d361601b7039c4b110ac",
    "summary": {
     "fields_arabic": 4,
     "fields_broken": 4,
     "fields_broken_guarded": 0,
+    "fields_broken_literal": 4,
     "fields_empty_ap": 0,
     "fields_no_ap": 0,
     "fields_text": 5,
@@ -3904,6 +5145,32 @@
      "ap_font_subtypes": [
       "Type1"
      ],
+     "ap_forms": {
+      "by_name": {
+       "base": 0,
+       "isolated": 0,
+       "joining": 0,
+       "ligature": 0,
+       "other": 18,
+       "presentation": 0
+      },
+      "declared": {
+       "base": 0,
+       "isolated": 0,
+       "joining": 0,
+       "ligature": 0,
+       "other": 18,
+       "presentation": 0
+      },
+      "positional": {
+       "base": 0,
+       "isolated": 0,
+       "joining": 0,
+       "ligature": 0,
+       "other": 18,
+       "presentation": 0
+      }
+     },
      "ap_kind": "stream",
      "ap_matches_value": false,
      "ap_mixed_fonts": false,
@@ -3949,6 +5216,21 @@
      ],
      "resource_missing": false,
      "resource_source": "ap",
+     "rule_inputs": {
+      "ap_empty": false,
+      "ap_font_kind": "simple",
+      "ap_font_kind_arabic": "none",
+      "ap_matches_value": false,
+      "ap_present": true,
+      "code_verdict": "insufficient",
+      "glyph_order": "undecidable",
+      "has_arabic": true,
+      "join_pairs": 11,
+      "presentation_declared": 0,
+      "would_fire_guarded": false,
+      "would_fire_literal": true,
+      "would_fire_raw": false
+     },
      "value": "عبدالله بن محمد الأحمد",
      "value_kind": "string",
      "value_len": 22,
@@ -3963,6 +5245,32 @@
      "ap_font_subtypes": [
       "Type1"
      ],
+     "ap_forms": {
+      "by_name": {
+       "base": 0,
+       "isolated": 0,
+       "joining": 0,
+       "ligature": 0,
+       "other": 18,
+       "presentation": 0
+      },
+      "declared": {
+       "base": 0,
+       "isolated": 0,
+       "joining": 0,
+       "ligature": 0,
+       "other": 18,
+       "presentation": 0
+      },
+      "positional": {
+       "base": 0,
+       "isolated": 0,
+       "joining": 0,
+       "ligature": 0,
+       "other": 18,
+       "presentation": 0
+      }
+     },
      "ap_kind": "stream",
      "ap_matches_value": false,
      "ap_mixed_fonts": false,
@@ -4008,6 +5316,21 @@
      ],
      "resource_missing": false,
      "resource_source": "ap",
+     "rule_inputs": {
+      "ap_empty": false,
+      "ap_font_kind": "simple",
+      "ap_font_kind_arabic": "none",
+      "ap_matches_value": false,
+      "ap_present": true,
+      "code_verdict": "insufficient",
+      "glyph_order": "undecidable",
+      "has_arabic": true,
+      "join_pairs": 11,
+      "presentation_declared": 0,
+      "would_fire_guarded": false,
+      "would_fire_literal": true,
+      "would_fire_raw": false
+     },
      "value": "مؤسسة الأفق للتقنية",
      "value_kind": "string",
      "value_len": 19,
@@ -4022,6 +5345,32 @@
      "ap_font_subtypes": [
       "Type1"
      ],
+     "ap_forms": {
+      "by_name": {
+       "base": 0,
+       "isolated": 0,
+       "joining": 0,
+       "ligature": 0,
+       "other": 35,
+       "presentation": 0
+      },
+      "declared": {
+       "base": 0,
+       "isolated": 0,
+       "joining": 0,
+       "ligature": 0,
+       "other": 35,
+       "presentation": 0
+      },
+      "positional": {
+       "base": 0,
+       "isolated": 0,
+       "joining": 0,
+       "ligature": 0,
+       "other": 35,
+       "presentation": 0
+      }
+     },
      "ap_kind": "stream",
      "ap_matches_value": false,
      "ap_mixed_fonts": false,
@@ -4067,6 +5416,21 @@
      ],
      "resource_missing": false,
      "resource_source": "ap",
+     "rule_inputs": {
+      "ap_empty": false,
+      "ap_font_kind": "simple",
+      "ap_font_kind_arabic": "none",
+      "ap_matches_value": false,
+      "ap_present": true,
+      "code_verdict": "insufficient",
+      "glyph_order": "undecidable",
+      "has_arabic": true,
+      "join_pairs": 14,
+      "presentation_declared": 0,
+      "would_fire_guarded": false,
+      "would_fire_literal": true,
+      "would_fire_raw": false
+     },
      "value": "الرياض، حي النخيل، شارع الأمير سلطان",
      "value_kind": "string",
      "value_len": 36,
@@ -4081,6 +5445,32 @@
      "ap_font_subtypes": [
       "Type1"
      ],
+     "ap_forms": {
+      "by_name": {
+       "base": 0,
+       "isolated": 0,
+       "joining": 0,
+       "ligature": 0,
+       "other": 15,
+       "presentation": 0
+      },
+      "declared": {
+       "base": 0,
+       "isolated": 0,
+       "joining": 0,
+       "ligature": 0,
+       "other": 15,
+       "presentation": 0
+      },
+      "positional": {
+       "base": 0,
+       "isolated": 0,
+       "joining": 0,
+       "ligature": 0,
+       "other": 15,
+       "presentation": 0
+      }
+     },
      "ap_kind": "stream",
      "ap_matches_value": null,
      "ap_mixed_fonts": false,
@@ -4126,6 +5516,21 @@
      ],
      "resource_missing": false,
      "resource_source": "ap",
+     "rule_inputs": {
+      "ap_empty": false,
+      "ap_font_kind": "simple",
+      "ap_font_kind_arabic": "none",
+      "ap_matches_value": null,
+      "ap_present": true,
+      "code_verdict": "insufficient",
+      "glyph_order": "undecidable",
+      "has_arabic": false,
+      "join_pairs": 0,
+      "presentation_declared": 0,
+      "would_fire_guarded": false,
+      "would_fire_literal": false,
+      "would_fire_raw": false
+     },
      "value": "300123456700003",
      "value_kind": "string",
      "value_len": 15,
@@ -4140,6 +5545,32 @@
      "ap_font_subtypes": [
       "Type1"
      ],
+     "ap_forms": {
+      "by_name": {
+       "base": 0,
+       "isolated": 0,
+       "joining": 0,
+       "ligature": 0,
+       "other": 35,
+       "presentation": 0
+      },
+      "declared": {
+       "base": 0,
+       "isolated": 0,
+       "joining": 0,
+       "ligature": 0,
+       "other": 35,
+       "presentation": 0
+      },
+      "positional": {
+       "base": 0,
+       "isolated": 0,
+       "joining": 0,
+       "ligature": 0,
+       "other": 35,
+       "presentation": 0
+      }
+     },
      "ap_kind": "stream",
      "ap_matches_value": false,
      "ap_mixed_fonts": false,
@@ -4185,6 +5616,21 @@
      ],
      "resource_missing": false,
      "resource_source": "ap",
+     "rule_inputs": {
+      "ap_empty": false,
+      "ap_font_kind": "simple",
+      "ap_font_kind_arabic": "none",
+      "ap_matches_value": false,
+      "ap_present": true,
+      "code_verdict": "insufficient",
+      "glyph_order": "undecidable",
+      "has_arabic": true,
+      "join_pairs": 17,
+      "presentation_declared": 0,
+      "would_fire_guarded": false,
+      "would_fire_literal": true,
+      "would_fire_raw": false
+     },
      "value": "يرجى تسليم الفاتورة قبل نهاية الشهر",
      "value_kind": "string",
      "value_len": 35,
@@ -4203,6 +5649,7 @@
     "fields_arabic": 4,
     "fields_broken": 0,
     "fields_broken_guarded": 0,
+    "fields_broken_literal": 4,
     "fields_empty_ap": 0,
     "fields_no_ap": 0,
     "fields_text": 5,
@@ -4223,6 +5670,32 @@
      "ap_font_subtypes": [
       "Type1"
      ],
+     "ap_forms": {
+      "by_name": {
+       "base": 0,
+       "isolated": 0,
+       "joining": 0,
+       "ligature": 0,
+       "other": 18,
+       "presentation": 0
+      },
+      "declared": {
+       "base": 0,
+       "isolated": 0,
+       "joining": 0,
+       "ligature": 0,
+       "other": 18,
+       "presentation": 0
+      },
+      "positional": {
+       "base": 0,
+       "isolated": 0,
+       "joining": 0,
+       "ligature": 0,
+       "other": 18,
+       "presentation": 0
+      }
+     },
      "ap_kind": "stream",
      "ap_matches_value": false,
      "ap_mixed_fonts": false,
@@ -4268,6 +5741,21 @@
      ],
      "resource_missing": false,
      "resource_source": "ap",
+     "rule_inputs": {
+      "ap_empty": false,
+      "ap_font_kind": "simple",
+      "ap_font_kind_arabic": "none",
+      "ap_matches_value": false,
+      "ap_present": true,
+      "code_verdict": "insufficient",
+      "glyph_order": "undecidable",
+      "has_arabic": true,
+      "join_pairs": 11,
+      "presentation_declared": 0,
+      "would_fire_guarded": false,
+      "would_fire_literal": true,
+      "would_fire_raw": false
+     },
      "value": "عبدالله بن محمد الأحمد",
      "value_kind": "string",
      "value_len": 22,
@@ -4282,6 +5770,32 @@
      "ap_font_subtypes": [
       "Type1"
      ],
+     "ap_forms": {
+      "by_name": {
+       "base": 0,
+       "isolated": 0,
+       "joining": 0,
+       "ligature": 0,
+       "other": 18,
+       "presentation": 0
+      },
+      "declared": {
+       "base": 0,
+       "isolated": 0,
+       "joining": 0,
+       "ligature": 0,
+       "other": 18,
+       "presentation": 0
+      },
+      "positional": {
+       "base": 0,
+       "isolated": 0,
+       "joining": 0,
+       "ligature": 0,
+       "other": 18,
+       "presentation": 0
+      }
+     },
      "ap_kind": "stream",
      "ap_matches_value": false,
      "ap_mixed_fonts": false,
@@ -4327,6 +5841,21 @@
      ],
      "resource_missing": false,
      "resource_source": "ap",
+     "rule_inputs": {
+      "ap_empty": false,
+      "ap_font_kind": "simple",
+      "ap_font_kind_arabic": "none",
+      "ap_matches_value": false,
+      "ap_present": true,
+      "code_verdict": "insufficient",
+      "glyph_order": "undecidable",
+      "has_arabic": true,
+      "join_pairs": 11,
+      "presentation_declared": 0,
+      "would_fire_guarded": false,
+      "would_fire_literal": true,
+      "would_fire_raw": false
+     },
      "value": "مؤسسة الأفق للتقنية",
      "value_kind": "string",
      "value_len": 19,
@@ -4341,6 +5870,32 @@
      "ap_font_subtypes": [
       "Type1"
      ],
+     "ap_forms": {
+      "by_name": {
+       "base": 0,
+       "isolated": 0,
+       "joining": 0,
+       "ligature": 0,
+       "other": 35,
+       "presentation": 0
+      },
+      "declared": {
+       "base": 0,
+       "isolated": 0,
+       "joining": 0,
+       "ligature": 0,
+       "other": 35,
+       "presentation": 0
+      },
+      "positional": {
+       "base": 0,
+       "isolated": 0,
+       "joining": 0,
+       "ligature": 0,
+       "other": 35,
+       "presentation": 0
+      }
+     },
      "ap_kind": "stream",
      "ap_matches_value": false,
      "ap_mixed_fonts": false,
@@ -4386,6 +5941,21 @@
      ],
      "resource_missing": false,
      "resource_source": "ap",
+     "rule_inputs": {
+      "ap_empty": false,
+      "ap_font_kind": "simple",
+      "ap_font_kind_arabic": "none",
+      "ap_matches_value": false,
+      "ap_present": true,
+      "code_verdict": "insufficient",
+      "glyph_order": "undecidable",
+      "has_arabic": true,
+      "join_pairs": 14,
+      "presentation_declared": 0,
+      "would_fire_guarded": false,
+      "would_fire_literal": true,
+      "would_fire_raw": false
+     },
      "value": "الرياض، حي النخيل، شارع الأمير سلطان",
      "value_kind": "string",
      "value_len": 36,
@@ -4400,6 +5970,32 @@
      "ap_font_subtypes": [
       "Type1"
      ],
+     "ap_forms": {
+      "by_name": {
+       "base": 0,
+       "isolated": 0,
+       "joining": 0,
+       "ligature": 0,
+       "other": 15,
+       "presentation": 0
+      },
+      "declared": {
+       "base": 0,
+       "isolated": 0,
+       "joining": 0,
+       "ligature": 0,
+       "other": 15,
+       "presentation": 0
+      },
+      "positional": {
+       "base": 0,
+       "isolated": 0,
+       "joining": 0,
+       "ligature": 0,
+       "other": 15,
+       "presentation": 0
+      }
+     },
      "ap_kind": "stream",
      "ap_matches_value": null,
      "ap_mixed_fonts": false,
@@ -4445,6 +6041,21 @@
      ],
      "resource_missing": false,
      "resource_source": "ap",
+     "rule_inputs": {
+      "ap_empty": false,
+      "ap_font_kind": "simple",
+      "ap_font_kind_arabic": "none",
+      "ap_matches_value": null,
+      "ap_present": true,
+      "code_verdict": "insufficient",
+      "glyph_order": "undecidable",
+      "has_arabic": false,
+      "join_pairs": 0,
+      "presentation_declared": 0,
+      "would_fire_guarded": false,
+      "would_fire_literal": false,
+      "would_fire_raw": false
+     },
      "value": "300123456700003",
      "value_kind": "string",
      "value_len": 15,
@@ -4459,6 +6070,32 @@
      "ap_font_subtypes": [
       "Type1"
      ],
+     "ap_forms": {
+      "by_name": {
+       "base": 0,
+       "isolated": 0,
+       "joining": 0,
+       "ligature": 0,
+       "other": 35,
+       "presentation": 0
+      },
+      "declared": {
+       "base": 0,
+       "isolated": 0,
+       "joining": 0,
+       "ligature": 0,
+       "other": 35,
+       "presentation": 0
+      },
+      "positional": {
+       "base": 0,
+       "isolated": 0,
+       "joining": 0,
+       "ligature": 0,
+       "other": 35,
+       "presentation": 0
+      }
+     },
      "ap_kind": "stream",
      "ap_matches_value": false,
      "ap_mixed_fonts": false,
@@ -4504,6 +6141,21 @@
      ],
      "resource_missing": false,
      "resource_source": "ap",
+     "rule_inputs": {
+      "ap_empty": false,
+      "ap_font_kind": "simple",
+      "ap_font_kind_arabic": "none",
+      "ap_matches_value": false,
+      "ap_present": true,
+      "code_verdict": "insufficient",
+      "glyph_order": "undecidable",
+      "has_arabic": true,
+      "join_pairs": 17,
+      "presentation_declared": 0,
+      "would_fire_guarded": false,
+      "would_fire_literal": true,
+      "would_fire_raw": false
+     },
      "value": "يرجى تسليم الفاتورة قبل نهاية الشهر",
      "value_kind": "string",
      "value_len": 35,
@@ -4522,6 +6174,7 @@
     "fields_arabic": 4,
     "fields_broken": 0,
     "fields_broken_guarded": 0,
+    "fields_broken_literal": 4,
     "fields_empty_ap": 0,
     "fields_no_ap": 0,
     "fields_text": 5,
@@ -4540,6 +6193,32 @@
      "ap_font_kind": "none",
      "ap_font_kind_arabic": "none",
      "ap_font_subtypes": [],
+     "ap_forms": {
+      "by_name": {
+       "base": 0,
+       "isolated": 0,
+       "joining": 0,
+       "ligature": 0,
+       "other": 0,
+       "presentation": 0
+      },
+      "declared": {
+       "base": 0,
+       "isolated": 0,
+       "joining": 0,
+       "ligature": 0,
+       "other": 0,
+       "presentation": 0
+      },
+      "positional": {
+       "base": 0,
+       "isolated": 0,
+       "joining": 0,
+       "ligature": 0,
+       "other": 0,
+       "presentation": 0
+      }
+     },
      "ap_kind": "stream",
      "ap_matches_value": null,
      "ap_mixed_fonts": false,
@@ -4549,6 +6228,7 @@
      "ap_text_len": 0,
      "ap_type3": false,
      "code_by_letter": {},
+     "code_verdict": null,
      "comb": false,
      "decode_path": "none",
      "field": 1,
@@ -4580,6 +6260,21 @@
      ],
      "resource_missing": false,
      "resource_source": "ap",
+     "rule_inputs": {
+      "ap_empty": true,
+      "ap_font_kind": "none",
+      "ap_font_kind_arabic": "none",
+      "ap_matches_value": null,
+      "ap_present": true,
+      "code_verdict": null,
+      "glyph_order": "none",
+      "has_arabic": true,
+      "join_pairs": 11,
+      "presentation_declared": 0,
+      "would_fire_guarded": false,
+      "would_fire_literal": false,
+      "would_fire_raw": false
+     },
      "value": "عبدالله بن محمد الأحمد",
      "value_kind": "string",
      "value_len": 22,
@@ -4592,6 +6287,32 @@
      "ap_font_kind": "none",
      "ap_font_kind_arabic": "none",
      "ap_font_subtypes": [],
+     "ap_forms": {
+      "by_name": {
+       "base": 0,
+       "isolated": 0,
+       "joining": 0,
+       "ligature": 0,
+       "other": 0,
+       "presentation": 0
+      },
+      "declared": {
+       "base": 0,
+       "isolated": 0,
+       "joining": 0,
+       "ligature": 0,
+       "other": 0,
+       "presentation": 0
+      },
+      "positional": {
+       "base": 0,
+       "isolated": 0,
+       "joining": 0,
+       "ligature": 0,
+       "other": 0,
+       "presentation": 0
+      }
+     },
      "ap_kind": "stream",
      "ap_matches_value": null,
      "ap_mixed_fonts": false,
@@ -4601,6 +6322,7 @@
      "ap_text_len": 0,
      "ap_type3": false,
      "code_by_letter": {},
+     "code_verdict": null,
      "comb": false,
      "decode_path": "none",
      "field": 2,
@@ -4632,6 +6354,21 @@
      ],
      "resource_missing": false,
      "resource_source": "ap",
+     "rule_inputs": {
+      "ap_empty": true,
+      "ap_font_kind": "none",
+      "ap_font_kind_arabic": "none",
+      "ap_matches_value": null,
+      "ap_present": true,
+      "code_verdict": null,
+      "glyph_order": "none",
+      "has_arabic": true,
+      "join_pairs": 14,
+      "presentation_declared": 0,
+      "would_fire_guarded": false,
+      "would_fire_literal": false,
+      "would_fire_raw": false
+     },
      "value": "الرياض، حي النخيل، شارع الأمير سلطان",
      "value_kind": "string",
      "value_len": 36,
@@ -4644,6 +6381,32 @@
      "ap_font_kind": "none",
      "ap_font_kind_arabic": "none",
      "ap_font_subtypes": [],
+     "ap_forms": {
+      "by_name": {
+       "base": 0,
+       "isolated": 0,
+       "joining": 0,
+       "ligature": 0,
+       "other": 0,
+       "presentation": 0
+      },
+      "declared": {
+       "base": 0,
+       "isolated": 0,
+       "joining": 0,
+       "ligature": 0,
+       "other": 0,
+       "presentation": 0
+      },
+      "positional": {
+       "base": 0,
+       "isolated": 0,
+       "joining": 0,
+       "ligature": 0,
+       "other": 0,
+       "presentation": 0
+      }
+     },
      "ap_kind": "stream",
      "ap_matches_value": null,
      "ap_mixed_fonts": false,
@@ -4653,6 +6416,7 @@
      "ap_text_len": 0,
      "ap_type3": false,
      "code_by_letter": {},
+     "code_verdict": null,
      "comb": false,
      "decode_path": "none",
      "field": 3,
@@ -4684,6 +6448,21 @@
      ],
      "resource_missing": false,
      "resource_source": "ap",
+     "rule_inputs": {
+      "ap_empty": true,
+      "ap_font_kind": "none",
+      "ap_font_kind_arabic": "none",
+      "ap_matches_value": null,
+      "ap_present": true,
+      "code_verdict": null,
+      "glyph_order": "none",
+      "has_arabic": true,
+      "join_pairs": 17,
+      "presentation_declared": 0,
+      "would_fire_guarded": false,
+      "would_fire_literal": false,
+      "would_fire_raw": false
+     },
      "value": "يرجى تسليم الفاتورة قبل نهاية الشهر",
      "value_kind": "string",
      "value_len": 35,
@@ -4696,6 +6475,32 @@
      "ap_font_kind": "none",
      "ap_font_kind_arabic": "none",
      "ap_font_subtypes": [],
+     "ap_forms": {
+      "by_name": {
+       "base": 0,
+       "isolated": 0,
+       "joining": 0,
+       "ligature": 0,
+       "other": 0,
+       "presentation": 0
+      },
+      "declared": {
+       "base": 0,
+       "isolated": 0,
+       "joining": 0,
+       "ligature": 0,
+       "other": 0,
+       "presentation": 0
+      },
+      "positional": {
+       "base": 0,
+       "isolated": 0,
+       "joining": 0,
+       "ligature": 0,
+       "other": 0,
+       "presentation": 0
+      }
+     },
      "ap_kind": "stream",
      "ap_matches_value": null,
      "ap_mixed_fonts": false,
@@ -4705,6 +6510,7 @@
      "ap_text_len": 0,
      "ap_type3": false,
      "code_by_letter": {},
+     "code_verdict": null,
      "comb": false,
      "decode_path": "none",
      "field": 4,
@@ -4736,6 +6542,21 @@
      ],
      "resource_missing": false,
      "resource_source": "ap",
+     "rule_inputs": {
+      "ap_empty": true,
+      "ap_font_kind": "none",
+      "ap_font_kind_arabic": "none",
+      "ap_matches_value": null,
+      "ap_present": true,
+      "code_verdict": null,
+      "glyph_order": "none",
+      "has_arabic": true,
+      "join_pairs": 11,
+      "presentation_declared": 0,
+      "would_fire_guarded": false,
+      "would_fire_literal": false,
+      "would_fire_raw": false
+     },
      "value": "مؤسسة الأفق للتقنية",
      "value_kind": "string",
      "value_len": 19,
@@ -4748,6 +6569,32 @@
      "ap_font_kind": "none",
      "ap_font_kind_arabic": "none",
      "ap_font_subtypes": [],
+     "ap_forms": {
+      "by_name": {
+       "base": 0,
+       "isolated": 0,
+       "joining": 0,
+       "ligature": 0,
+       "other": 0,
+       "presentation": 0
+      },
+      "declared": {
+       "base": 0,
+       "isolated": 0,
+       "joining": 0,
+       "ligature": 0,
+       "other": 0,
+       "presentation": 0
+      },
+      "positional": {
+       "base": 0,
+       "isolated": 0,
+       "joining": 0,
+       "ligature": 0,
+       "other": 0,
+       "presentation": 0
+      }
+     },
      "ap_kind": "stream",
      "ap_matches_value": null,
      "ap_mixed_fonts": false,
@@ -4757,6 +6604,7 @@
      "ap_text_len": 0,
      "ap_type3": false,
      "code_by_letter": {},
+     "code_verdict": null,
      "comb": false,
      "decode_path": "none",
      "field": 5,
@@ -4788,6 +6636,21 @@
      ],
      "resource_missing": false,
      "resource_source": "ap",
+     "rule_inputs": {
+      "ap_empty": true,
+      "ap_font_kind": "none",
+      "ap_font_kind_arabic": "none",
+      "ap_matches_value": null,
+      "ap_present": true,
+      "code_verdict": null,
+      "glyph_order": "none",
+      "has_arabic": false,
+      "join_pairs": 0,
+      "presentation_declared": 0,
+      "would_fire_guarded": false,
+      "would_fire_literal": false,
+      "would_fire_raw": false
+     },
      "value": "300123456700003",
      "value_kind": "string",
      "value_len": 15,
@@ -4801,11 +6664,12 @@
    "pages": 2,
    "path": "LibreOffice",
    "pdf_version": "PDF-1.7",
-   "sha256": "a4f8d58f075d94b9438d5d91b97a45e0e4ae7d3b6e3b68bb5a67b38e720d3f12",
+   "sha256": "ffa5aeb06e81c78ebae0665790790d60cc35dc4e5e8327dba63fe7135ee9f57b",
    "summary": {
     "fields_arabic": 4,
     "fields_broken": 0,
     "fields_broken_guarded": 0,
+    "fields_broken_literal": 0,
     "fields_empty_ap": 5,
     "fields_no_ap": 0,
     "fields_text": 5,
@@ -4829,6 +6693,7 @@
     "fields_arabic": 0,
     "fields_broken": 0,
     "fields_broken_guarded": 0,
+    "fields_broken_literal": 0,
     "fields_empty_ap": 0,
     "fields_no_ap": 0,
     "fields_text": 0,
