@@ -98,7 +98,10 @@ def main() -> int:
     for r in fields:
         label = r["label"]
         lit, raw, guard = counts(r)
-        e = eye_for(eye, label)
+        if not (r.get("fields") or []):
+            e = ("لا خانات", "لا خانات", "لا خانات")
+        else:
+            e = eye_for(eye, label)
         note = " · org فارغ في MuPDF" if label == "Preview" else ""
         rows.append(
             f"<tr><td>{html.escape(LABEL.get(label, label))}</td>"
@@ -122,7 +125,7 @@ def main() -> int:
             sheet_rows.append(
                 f"<section class='prod'><h3>{html.escape(LABEL.get(label, label))}</h3>"
                 f"<div class='crops'>{''.join(cells)}</div>"
-                f"<p class='muted'><a href='eye/{stem}-sheet.png'>الشريحة الكاملة (300 dpi)</a></p></section>")
+                f"<p class='muted'><a href='eye/{label}-sheet.png'>الشريحة الكاملة (300 dpi)</a></p></section>")
     preview_exc = []
     for v in ("pdfium", "mupdf", "poppler"):
         p = os.path.join(a.base, "eye", "crops", f"Preview-2-{v}.png")
@@ -205,7 +208,7 @@ ul {{ padding-right: 1.4em; }}
 <li><strong>تضييق النطاق</strong> إلى المظهر المحفوظ، وإعلان المظهر الفارغ «غير محكوم» — أرخص وأصدق.</li>
 <li><strong>فرع ثانٍ</strong> للظهر الفارغ + NeedAppearances، بمستوى متوسط وجملة تعتمد على العارض.</li>
 <li><strong>إشارة عارض</strong> تبني المظهر بـPDFium — تكشف LibreOffice وpypdf-true، لكنها تغيّر نوع الإشارة.</li>
-<li><strong>إشارة «حروف مفقودة»</strong> منفصلة لـ<code>?????</code>.</li>
+<li><strong>إشارة «حروف مفقودة»</strong> منفصلة لـ<code>?????</code> (pypdf-true وpypdf-false).</li>
 <li><strong>إبقاء القاعدة الحرفية</strong> — مرفوض بالجدول (FP و«إجابة بالخطأ»).</li>
 </ol>
 <h2>6. ما لم يُثبت</h2>

@@ -1,4 +1,4 @@
-PR-15 stage A build — 2026-12-02T20:32:55Z
+PR-15 stage A build — 2026-12-02T20:40:36Z
 python 3.12.12
 pypdfium2 159.0.8149.0@sourcebuild-toolchained
 pypdf 7.2.0

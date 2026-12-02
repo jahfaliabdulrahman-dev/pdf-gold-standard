@@ -237,7 +237,7 @@ raw  AND  not ap_type3  AND  not ap_symbolic  AND  not comb  AND  not hidden
 1. **تضييق النطاق (الأرخص، والأصدق):** الإشارة تخص **المظهر المحفوظ** فقط. تُبقي `code_verdict`/`ap_symbolic`/`ap_matches_value`، وتُعلن في SPEC أن المظهر الفارغ مع `NeedAppearances` **خارج النطاق**، مع سطر «غير محكوم» في الدليل. النتيجة: صفر FP، وسلبية معلنة على LibreOffice/pypdf. التكلفة: لا يكتشف أشهر منتِج (LibreOffice).
 2. **فرع ثانٍ للظهر الفارغ:** إن كان `ap_empty` و`NeedAppearances = true` و`join_pairs ≥ 3`، أطلق إشارة **منفصلة** باسم `form-field-empty-appearance`، بمستوى **متوسط**، وجملة «العارض يبني المظهر؛ بعض العارضين يبنيه منفصلًا». **هذا يكشف LibreOffice فقط، لا pypdf-true** (AP غير فارغ)؛ لذا يلزمه الخيار 4 أيضًا. تحتاج قياس PDFium في المدقق أو الاعتماد على سلوك موثَّق — وهذا يخالف «إشارة ملف» الحالية. التكلفة: إشارة تعتمد على العارض.
 3. **إشارة العارض (الأصدق تجربةً، والأثقل):** يبني المدقق المظهر بـPDFium (المكتبة موجودة في `requirements.txt`) ويقيس الرموز. تكشف LibreOffice وpypdf-true، لكنها تصبح «إشارة قارئ» لا «إشارة ملف»، وتحتاج بوابة أداء وثبات بين الهيئتين.
-4. **إضافة إشارة «حروف مفقودة»:** `has_arabic` + `ap_font_kind_arabic == none` + `ap_matches_value == false` ⇒ `form-field-missing-glyphs`. تكشف pypdf-false. لا علاقة لها بالانفصال؛ تحتاج اسمها وجملتها.
+4. **إضافة إشارة «حروف مفقودة»:** `has_arabic` + `ap_font_kind_arabic == none` + `ap_matches_value == false` ⇒ `form-field-missing-glyphs`. تكشف pypdf-true وpypdf-false (كلاهما `ap_font_kind_arabic=none` و`ap_matches_value=false`). لا علاقة لها بالانفصال؛ تحتاج اسمها وجملتها.
 5. **إبقاء القاعدة الحرفية:** مرفوض بالجدول: FP على Preview، وعبارة خاطئة على pypdf.
 
 ---
@@ -245,7 +245,7 @@ raw  AND  not ap_type3  AND  not ap_symbolic  AND  not comb  AND  not hidden
 ## 9. الأوامر وإعادة البناء
 
 ```bash
-# 1) الاختبار الذاتي لأداة القياس (51 فحصًا)
+# 1) الاختبار الذاتي لأداة القياس (54 فحصًا)
 env -u PYTHONPATH .venv/bin/python scripts/test_pr15_fields.py
 
 # 2) قياس ملف واحد (قيم وهمية فقط)
@@ -305,7 +305,7 @@ env -u PYTHONPATH .venv/bin/python scripts/human_review.py
 | المسار | ما هو |
 |---|---|
 | `scripts/pr15_fields.py` | أداة القياس (قراءة `/AP`، الخط، `ToUnicode`، three views، `join_pairs`، الحارس) — **ليست** المدقق |
-| `scripts/test_pr15_fields.py` | 51 فحصًا اصطناعيًا، بما فيها sha256 لبيانات Unicode وحدود المرحلة |
+| `scripts/test_pr15_fields.py` | 54 فحصًا اصطناعيًا، بما فيها sha256 لبيانات Unicode وحدود المرحلة |
 | `scripts/pr15_population.py` | مسح المجموعة: أعداد وشارات عامة وverdicts |
 | `fixtures/form-empty.pdf` | النموذج الفارغ (5 خانات) |
 | `fixtures/A-chrome-filled.pdf` | الموجب الأصلي (Chrome) |
@@ -324,6 +324,7 @@ env -u PYTHONPATH .venv/bin/python scripts/human_review.py
 | `scripts/build_all.sh` | إعادة بناء المنتِجين والشرائح و`fields.json` وHTML؛ `--install` يحدّث الأدلة المودَعة |
 | `scripts/pr15_collect.py` | مولّد `fields.json` من الـfixtures المودَعة |
 | `scripts/human_review.py` | مولّد `human-review.html` من JSON؛ لا يكتب أي قيمة |
+| `scripts/pr15_verdicts.py` | يحدّث `source_sha256` في `eye-verdicts.json` من `fields.json` بعد كل بناء |
 | `versions.txt` | إصدارات PDFium/pypdf/arabic-reshaper/python-bidi/mutool/poppler/LibreOffice/swift |
 | `scripts/fill_pdfium.py` / `fill_preview.swift` / `fill_pypdf.py` / `fill_libreoffice.py` / `make_needtrue.py` | منتِجو العيّنات، كلٌّ بأمره |
 

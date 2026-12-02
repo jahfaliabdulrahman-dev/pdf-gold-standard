@@ -113,7 +113,7 @@
    ],
    "label": "A-rebuilt",
    "need_appearances": false,
-   "sha256": "2abb8b0555ef92a3264705e0845cfaf6116be23cd277b63c2374f24815acb748",
+   "sha256": "c3c93ef50f937e138dfbffaf7bf510630b7e849191520a7335c78de93cbedefc",
    "sheet": "A-rebuilt-sheet.png"
   },
   {
@@ -171,7 +171,7 @@
    ],
    "label": "A-needtrue",
    "need_appearances": true,
-   "sha256": "0e3bd50c687e9eee89c9f31d23be2c68728dbb2138846b45f853c7425a980f16",
+   "sha256": "15d8d617c551e7b09752701408d85bfc73a9c7fae955ecb9322e1e6ad9a2b721",
    "sheet": "A-needtrue-sheet.png"
   },
   {
@@ -229,7 +229,7 @@
    ],
    "label": "Latin",
    "need_appearances": false,
-   "sha256": "d1910ce78c5a2880c61cafe588545f9682ea0d139db2592435a71f8ef48b60d0",
+   "sha256": "9a58c280ab60649619f3fcf14389d751d8f2192ba5f2d08820224d360f1396ee",
    "sheet": "Latin-sheet.png"
   },
   {
@@ -345,7 +345,7 @@
    ],
    "label": "Preview",
    "need_appearances": false,
-   "sha256": "5635ebd226c32b13b677b0161c4c2f85c90effeb6e68d361601b7039c4b110ac",
+   "sha256": "cec8ce60438b0581edd34f92dbb48540ca8c66664038004534ee6ff29a505832",
    "sheet": "Preview-sheet.png"
   },
   {
@@ -519,7 +519,7 @@
    ],
    "label": "LibreOffice",
    "need_appearances": true,
-   "sha256": "ffa5aeb06e81c78ebae0665790790d60cc35dc4e5e8327dba63fe7135ee9f57b",
+   "sha256": "df3ff0791b50b9f41c845f855ad2c2912c607839efb22cf53e0d8734310c945e",
    "sheet": "LibreOffice-sheet.png"
   },
   {

@@ -112,6 +112,8 @@ cat "$OUT/versions.txt"
 
 if [ "$INSTALL" = "1" ]; then
   echo "== install: refresh the committed evidence =="
+  env -u PYTHONPATH "$PY" "$REPO/scripts/pr15_verdicts.py" \
+    --verdicts "$HERE/eye-verdicts.json" --fields "$OUT/fields.json"
   cp "$OUT/fixtures/"*.pdf "$HERE/fixtures/"
   cp "$OUT/fields.json" "$HERE/fields.json"
   cp "$OUT/human-review.html" "$HERE/human-review.html"

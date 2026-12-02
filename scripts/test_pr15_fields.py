@@ -21,6 +21,7 @@ sys.path.insert(0, REPO)
 sys.path.insert(0, os.path.join(REPO, "scripts"))
 
 import pr15_fields  # noqa: E402
+import pr15_collect  # noqa: E402
 
 FAILS = []
 
@@ -319,9 +320,19 @@ def main() -> int:
               for fld in (f.get("fields") or [])))
     eye = json.load(open(os.path.join(M, "eye-verdicts.json"), encoding="utf-8"))
     eye_fields = json.load(open(os.path.join(M, "eye", "fields.json"), encoding="utf-8"))
-    sha = {f["label"]: f.get("sha256") for f in eye_fields.get("files", [])}
-    check("evidence: eye source_sha",
-          all(f.get("source_sha256") == sha.get(f.get("label")) for f in eye.get("files", [])))
+    live = {label: hashlib.sha256(open(os.path.join(M, "fixtures", name), "rb").read()).hexdigest()
+            for label, name in pr15_collect.LABELS}
+    check("evidence: fields live sha",
+          all(f.get("sha256") == live.get(f.get("label")) for f in evidence.get("files", [])))
+    check("evidence: eye live sha",
+          all(f.get("sha256") == live.get(f.get("label")) for f in eye_fields.get("files", [])))
+    check("evidence: verdicts live sha",
+          all(f.get("source_sha256") == live.get(f.get("label")) for f in eye.get("files", [])))
+    mut = os.path.join(tmp, "mut.pdf")
+    with open(os.path.join(M, "fixtures", "A-rebuilt.pdf"), "rb") as src, open(mut, "wb") as dst:
+        dst.write(src.read() + b"\0")
+    check("evidence: mutation control",
+          hashlib.sha256(open(mut, "rb").read()).hexdigest() != live["A-rebuilt"])
 
     print()
     if FAILS:
