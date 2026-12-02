@@ -131,6 +131,10 @@ def main() -> int:
             "file_level": report["risk"]["file"]["level"],
             "overall_level": report["risk"]["level"],
             "causes": report["risk"]["causes"],
+            # The FILE's own findings, not only the readers'. Without them the neutrality comparison cannot
+            # see a file-level signal being added — and the round-2 rule adds exactly one.
+            "file_signals": [{"id": s["id"], "level": s["level"], "cause": s["cause"]}
+                             for s in report["signals"]],
             "readers": readers,
             "seconds": round(time.time() - t0, 2),
         })

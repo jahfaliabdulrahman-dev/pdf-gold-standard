@@ -32,8 +32,14 @@ def index(payload: dict) -> dict[tuple[str, str], dict]:
 
 
 def signals(row: dict) -> dict[str, dict[str, tuple[str, str]]]:
-    return {name: {s["id"]: (s["level"], s["cause"]) for s in r["signals"]}
-            for name, r in row["readers"].items()}
+    out = {name: {s["id"]: (s["level"], s["cause"]) for s in r["signals"]}
+           for name, r in row["readers"].items()}
+    # The file's own findings are compared too, under the reserved reader name `<file>`: a file-level signal
+    # appearing or vanishing is exactly the change round 2 might make, and a comparison that cannot see it is
+    # a comparison that would report NEUTRAL while the report grew a new claim.
+    if "file_signals" in row:
+        out["<file>"] = {s["id"]: (s["level"], s["cause"]) for s in row["file_signals"]}
+    return out
 
 
 def main() -> int:
