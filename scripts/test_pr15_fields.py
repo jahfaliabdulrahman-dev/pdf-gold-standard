@@ -363,6 +363,9 @@ def main() -> int:
     check("evidence: eye labels set",
           {f["label"] for f in eye.get("files", [])} ==
           {label for label, _ in pr15_collect.LABELS})
+    check("evidence: eye pair set",
+          {(f["label"], x["field"]) for f in evidence.get("files", []) for x in f.get("fields", [])}
+          == {(e["label"], x["field"]) for e in eye.get("files", []) for x in e.get("fields", [])})
     all_fields = [x for file in evidence.get("files", []) for x in file.get("fields", [])]
     canonical = [f.get("field") for f in all_fields
                  if (f.get("rule_inputs") or {}).get("would_fire_literal") != pr15_fields.literal_fire(f)
@@ -442,6 +445,15 @@ def main() -> int:
                            "--verdicts", orphan, "--fields", fields_path],
                           capture_output=True, text=True)
     check("verdicts: orphan verdict refused", proc.returncode == 1)
+    short = os.path.join(tmp, "eye-short.json")
+    short_data = json.load(open(good, encoding="utf-8"))
+    short_data["files"][0]["fields"] = short_data["files"][0]["fields"][:-1]
+    with open(short, "w", encoding="utf-8") as fh:
+        json.dump(short_data, fh)
+    proc = subprocess.run([sys.executable, pr15_verdicts.__file__,
+                           "--verdicts", short, "--fields", fields_path],
+                          capture_output=True, text=True)
+    check("verdicts: missing field refused", proc.returncode == 1)
 
     # A refused render must not write (the default --out is the committed page).
     stale_human = os.path.join(tmp, "eye-stale-human.json")

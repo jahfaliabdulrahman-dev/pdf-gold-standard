@@ -125,10 +125,12 @@ if [ "$INSTALL" = "1" ]; then
   echo "== install: refresh the committed evidence =="
   ACCEPT_ARG=""
   if [ "$ACCEPT" = "1" ]; then ACCEPT_ARG="--accept-eye"; fi
+  STAGED="$OUT/eye-verdicts.json"
   env -u PYTHONPATH "$PY" "$REPO/scripts/pr15_verdicts.py" \
-    --verdicts "$HERE/eye-verdicts.json" --fields "$OUT/fields.json" $ACCEPT_ARG
+    --verdicts "$HERE/eye-verdicts.json" --fields "$OUT/fields.json" \
+    --out "$STAGED" $ACCEPT_ARG
   env -u PYTHONPATH "$PY" "$REPO/scripts/human_review.py" \
-    --fields "$OUT/fields.json" --eye "$HERE/eye-verdicts.json" \
+    --fields "$OUT/fields.json" --eye "$STAGED" \
     --population "$HERE/population.json" --base "$OUT" \
     --out "$OUT/human-review.html"
   cp "$OUT/fixtures/"*.pdf "$HERE/fixtures/"
@@ -138,6 +140,9 @@ if [ "$INSTALL" = "1" ]; then
   rm -rf "$HERE/eye"
   mkdir -p "$HERE/eye"
   cp -R "$OUT/eye/." "$HERE/eye/"
+  # The verdicts are written last: a failed check/copy leaves the committed
+  # verdicts pinned to the committed fixtures, never to a half-applied set.
+  cp "$STAGED" "$HERE/eye-verdicts.json"
 fi
 
 echo "done: $OUT"

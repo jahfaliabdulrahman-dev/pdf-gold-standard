@@ -100,6 +100,10 @@ def main() -> int:
     sha = {f["label"]: f.get("sha256") for f in fields}
     stale = [e["label"] for e in eye.get("files", [])
              if e.get("source_sha256") != sha.get(e.get("label"))]
+    field_pairs = {(f["label"], x["field"]) for f in fields for x in (f.get("fields") or [])}
+    verdict_pairs = {(e["label"], x["field"]) for e in eye.get("files", [])
+                     for x in (e.get("fields") or [])}
+    stale += [f"{a}:{b}" for a, b in sorted(field_pairs - verdict_pairs)]
     if stale:
         print("eye verdicts stale for: " + ", ".join(stale))
     pop = json.load(open(a.population, encoding="utf-8"))
