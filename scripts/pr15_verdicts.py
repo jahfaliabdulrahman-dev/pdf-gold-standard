@@ -28,9 +28,14 @@ def main() -> int:
     fields = json.load(open(a.fields, encoding="utf-8"))
     sha = {f["label"]: f.get("sha256") for f in fields.get("files", [])}
     verdicts = json.load(open(a.verdicts, encoding="utf-8"))
-    missing = [f.get("label") for f in verdicts.get("files", []) if f.get("label") not in sha]
-    if missing:
-        raise SystemExit("REFUSED — labels absent from fields.json: " + ", ".join(missing))
+    field_labels = set(sha)
+    verdict_labels = {f.get("label") for f in verdicts.get("files", [])}
+    if field_labels != verdict_labels:
+        extra = sorted(field_labels - verdict_labels)
+        unknown = sorted(verdict_labels - field_labels)
+        raise SystemExit("REFUSED — label sets differ; fields without a verdict: "
+                         + (", ".join(extra) or "—") + "; verdicts without a field: "
+                         + (", ".join(unknown) or "—"))
     stale = [f.get("label") for f in verdicts.get("files", [])
              if f.get("source_sha256") != sha.get(f.get("label"))]
     if not a.accept_eye:

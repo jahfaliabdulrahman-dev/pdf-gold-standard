@@ -11,6 +11,7 @@ checker's signal.
 """
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -23,6 +24,7 @@ sys.path.insert(0, os.path.join(REPO, "scripts"))
 
 import pr15_fields  # noqa: E402
 import pr15_collect  # noqa: E402
+import pr15_verdicts  # noqa: E402
 
 FAILS = []
 
@@ -357,6 +359,9 @@ def main() -> int:
     check("evidence: labels set",
           {f["label"] for f in evidence.get("files", [])} ==
           {label for label, _ in pr15_collect.LABELS})
+    check("evidence: eye labels set",
+          {f["label"] for f in eye.get("files", [])} ==
+          {label for label, _ in pr15_collect.LABELS})
     all_fields = [x for file in evidence.get("files", []) for x in file.get("fields", [])]
     canonical = [f.get("field") for f in all_fields
                  if (f.get("rule_inputs") or {}).get("would_fire_literal") != pr15_fields.literal_fire(f)
@@ -391,6 +396,42 @@ def main() -> int:
         dst.write(src.read() + b"\0")
     check("evidence: mutation control",
           hashlib.sha256(open(mut, "rb").read()).hexdigest() != live["A-rebuilt"])
+
+    # The install gate itself: consistent, stale, accepted, and an unread field.
+    fields_path = os.path.join(M, "fields.json")
+    verdicts_path = os.path.join(M, "eye-verdicts.json")
+    good = os.path.join(tmp, "eye-good.json")
+    shutil.copyfile(verdicts_path, good)
+    proc = subprocess.run([sys.executable, pr15_verdicts.__file__,
+                           "--verdicts", good, "--fields", fields_path],
+                          capture_output=True, text=True)
+    check("verdicts: consistent 0", proc.returncode == 0)
+    stale = os.path.join(tmp, "eye-stale.json")
+    stale_data = json.load(open(good, encoding="utf-8"))
+    stale_data["files"][0]["source_sha256"] = "0" * 64
+    with open(stale, "w", encoding="utf-8") as fh:
+        json.dump(stale_data, fh)
+    proc = subprocess.run([sys.executable, pr15_verdicts.__file__,
+                           "--verdicts", stale, "--fields", fields_path],
+                          capture_output=True, text=True)
+    check("verdicts: stale 1", proc.returncode == 1)
+    proc = subprocess.run([sys.executable, pr15_verdicts.__file__,
+                           "--verdicts", stale, "--fields", fields_path,
+                           "--accept-eye"], capture_output=True, text=True)
+    check("verdicts: accept 0", proc.returncode == 0)
+    sha_map = {f["label"]: f["sha256"] for f in json.load(open(fields_path, encoding="utf-8"))["files"]}
+    check("verdicts: accepted sha",
+          all(f["source_sha256"] == sha_map[f["label"]]
+              for f in json.load(open(stale, encoding="utf-8"))["files"]))
+    extra = os.path.join(tmp, "fields-extra.json")
+    extra_data = json.load(open(fields_path, encoding="utf-8"))
+    extra_data["files"].append({"label": "NEW-unread", "sha256": "0" * 64})
+    with open(extra, "w", encoding="utf-8") as fh:
+        json.dump(extra_data, fh)
+    proc = subprocess.run([sys.executable, pr15_verdicts.__file__,
+                           "--verdicts", good, "--fields", extra],
+                          capture_output=True, text=True)
+    check("verdicts: unread field refused", proc.returncode == 1)
 
     print()
     if FAILS:
