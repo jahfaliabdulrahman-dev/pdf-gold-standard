@@ -106,6 +106,36 @@ def tracked(root: str) -> list[str]:
     return [p for p in out.decode("utf-8").split("\0") if p]
 
 
+def device_path_leaks(root: str, prefix: str) -> list[tuple[str, int, str]]:
+    """`/Users/...` or `/home/...` in a MEASUREMENT artifact — a device path is a device spoke, not a number.
+
+    The measurement directories are the ones that get pasted into PR bodies, so the rule is scanned there
+    rather than trusted to review. `/tmp/...` is not a device path: a scratch directory says nothing about who
+    ran it.
+
+    THE SCOPE IS THIS PR'S DIRECTORY, deliberately: `pr7/thresholds.json`, `pr7/lexical-before-after.json` and
+    `segment-order.json` already carry device paths, and cleaning them is a declared LATER task — retrofitting
+    them here would mix an unrelated rewrite into this diff, and a guard that cannot pass on its own branch is
+    a guard that gets deleted. Once that cleanup lands, widen `prefix` to `docs/checker-v0/measurements/`.
+    """
+    out = []
+    for rel in tracked(root):
+        if not rel.startswith(prefix):
+            continue
+        if rel.lower().endswith(BINARY):
+            continue
+        path = os.path.join(root, rel)
+        try:
+            with open(path, encoding="utf-8") as fh:
+                for lineno, line in enumerate(fh, 1):
+                    for token in ("/Users/", "/home/"):
+                        if token in line:
+                            out.append((rel, lineno, token))
+        except (UnicodeDecodeError, FileNotFoundError):
+            continue
+    return out
+
+
 def violations(root: str) -> tuple[list[tuple[str, int, str]], list[str]]:
     """(leaks in text, leaks in path names) — a path is a claim about a name even when its bytes are binary."""
     leaks, paths = [], []
@@ -182,6 +212,16 @@ def main() -> int:
     if leaks or paths:
         print("OWNER-NAME GUARD FAILED — a filename outside the exemption list is in the tree")
         return 1
+    # A device path in a measurement artifact names the machine that measured, and these artifacts are pasted
+    # into PR bodies. The scan is over tracked files under docs/checker-v0/measurements/, not the whole tree:
+    # the rule is about what ships as evidence.
+    dev = device_path_leaks(REPO, "docs/checker-v0/measurements/pr14/")
+    for rel, lineno, token in dev[:20]:
+        print(f"  device-path leak: {rel}:{lineno}: {token}")
+    if dev:
+        print("OWNER-NAME GUARD FAILED — a measurement artifact carries a device path")
+        return 1
+    print(f"DEVICE-PATH GUARD PASSED — 0 device path(s) in the pr14 measurement artifacts")
     print("OWNER-NAME GUARD PASSED — every non-ASCII PDF name in the tree is a declared exemption")
     return 0
 

@@ -176,6 +176,33 @@ def letter_reversal_sentence(numbers: dict) -> str:
             f"{numbers['words_judged']} كلمة")
 
 
+def letter_reversal_file_sentence(numbers: dict) -> str:
+    """The same claim when EVERY judged reader reverses it: then the file is what is wrong, not the program.
+
+    The numbers are the worst reader's (largest `letter_reversed`, ties broken by the larger denominator), and
+    that choice is declared here rather than made after seeing which reader it lands on.
+    """
+    return (f"الملف نفسه يُخرج حروف بعض الكلمات مقلوبة عند النسخ في كل البرامج: {numbers['letter_reversed']} "
+            f"من {numbers['words_judged']} كلمة")
+
+
+def letter_reversal_attribution(judged: list[str], carriers: list[str], sentenced: bool) -> dict:
+    """Whose defect is it — the file's or the program's? A pure function, so the rule is testable without a PDF.
+
+    THE RULE, declared before this round was measured:
+      · `judged` is every reader that judged words (pdfminer excluded by name; `words_judged == 0` is not a
+        judge). `carriers` is those whose count reached the threshold.
+      · EVERY judge carrying it, and at least two, means the same words come out reversed in every program ⇒
+        the file's defect, ONE sentence at file level, and the per-reader findings collapse into it.
+      · Anything less — one reader of five, or a single judge — is that program's defect, and the sentence
+        names the program. `sentenced` says a real reader already carries a `visual-order` sentence on this
+        file; then rule 5 wins and the numbers stay evidence, never a second sentence.
+    """
+    if len(judged) >= 2 and sorted(judged) == sorted(carriers) and not sentenced:
+        return {"cause": "file"}
+    return {"cause": "reader", "readers_judged": len(judged), "readers_carrying": len(carriers)}
+
+
 def visual_orders(texts: dict, th: dict) -> dict:
     """arafix's diagnosis per reader, with the manifest's thresholds PASSED (not assumed)."""
     thresholds = {"visual_order": th["visual_order"]["value"],
@@ -184,13 +211,14 @@ def visual_orders(texts: dict, th: dict) -> dict:
     return {name: visual_order.inspect(text, thresholds) for name, text in texts.items()}
 
 
-def _copy_order(orders: dict, threshold: float, missing: dict) -> dict:
+def _copy_order(orders: dict, threshold: float, missing: dict, reversals: dict | None = None) -> dict:
     """{'rows', 'reversed', 'logical', 'inconclusive', 'missing'} — what the copy looks like, per reader.
 
     `reversed` and `logical` are the two ends; a score between the two thresholds is `inconclusive`, which is a
     real answer and not a quiet `logical`. The Arabic names are NOT here: this is data, and the report's words
     live in `markdown.py` (`READER_AR`), so a renamed reader cannot leave two spellings behind.
     """
+    reversals = reversals or {}
     rows = []
     for name, got in orders.items():
         score = got.get("score")
@@ -200,8 +228,14 @@ def _copy_order(orders: dict, threshold: float, missing: dict) -> dict:
             order = "logical"
         else:
             order = "inconclusive"
+        # WORDS, beside the line: the table's question is «does my employee paste garbage?», and the order
+        # column answers it for the line while these two answer it for the words inside it. `None` is «not
+        # judged» and prints as a dash — a zero the reader did not earn is the accuracy paradox in a cell.
+        nums = reversals.get(name)
         rows.append({"reader": name, "order": order, "score": score,
-                     "confidence": got.get("confidence")})
+                     "confidence": got.get("confidence"),
+                     "words_judged": (nums or {}).get("words_judged"),
+                     "letters_reversed": (nums or {}).get("letter_reversed")})
     return {
         "rows": rows,
         "reversed": [r["reader"] for r in rows if r["order"] == "reversed"],
@@ -470,7 +504,11 @@ def check(pdf_path: str, thresholds: dict, lexicon_path: str = lexical.SHIPPED_D
     need_visual = majority_needed(len(ok))
     # The rows are built ONCE, from the measurement, and every surface (JSON, Markdown, tests) reads them — a
     # second derivation of "who reversed" is how one page starts disagreeing with another.
-    copy_order = _copy_order(orders, th["visual_order"]["value"], missing)
+    # The words, per reader, beside the line: `None` where the reader was not judged (pdfminer, or nothing
+    # read), so the table can print a dash instead of a zero it did not earn.
+    _reversals = {n: {"words_judged": r.get("words_judged"), "letter_reversed": r.get("letter_reversed")}
+                  for n, r in (reversal_rows or {}).items() if n not in REVERSAL_EXCLUDED}
+    copy_order = _copy_order(orders, th["visual_order"]["value"], missing, reversals=_reversals)
     # Lexical validity: the words themselves. A majority of the readers that can judge words is a file
     # finding; one failing reader is that reader's risk and never the file's.
     lexical_file_high = need_lex is not None and len(lexical_failing) >= need_lex
@@ -511,6 +549,8 @@ def check(pdf_path: str, thresholds: dict, lexicon_path: str = lexical.SHIPPED_D
     # a clean file from a broken one. What remains is a fact with no threshold: a page this reader returns
     # empty while two or more readers read it.
     reader_signals, examples = {}, {}
+    # readers whose numbers must fire as a finding (not as evidence under `visual-order`), filled in the loop
+    reversal_carriers: dict[str, dict] = {}
     reversal_dedup: set[str] = set()
     gaps_by_reader = empty_pages_for(pages, list(ok))
     for name, text in texts.items():
@@ -593,6 +633,7 @@ def check(pdf_path: str, thresholds: dict, lexicon_path: str = lexical.SHIPPED_D
                    else letter_reversal_evidence(reversal_rows.get(name),
                                                  th["letter_reversal_min"]["value"]))
         if numbers:
+            reversal_carriers[name] = numbers
             existing_visual = next((s for s in signals if s["id"] == "visual-order"), None)
             if existing_visual is not None:
                 # Deduplication: the numbers ride inside the finding that already exists. `dict.setdefault`
@@ -617,6 +658,45 @@ def check(pdf_path: str, thresholds: dict, lexicon_path: str = lexical.SHIPPED_D
             else (lambda ln: bool(ARABIC.search(ln)))
         examples[name] = _examples(text, pages[name], predicate=predicate) if signals else []
         reader_signals[name] = signals
+
+    # ---- attribution: the file, or the program --------------------------------------------------
+    # THE RULE, declared before this round was measured: when EVERY judged reader on a file carries the
+    # signal — pdfminer excluded by name, and a reader with `words_judged == 0` is not a judge — the same
+    # words come out reversed in every program, so the defect is the FILE's. Then the per-reader findings
+    # collapse into ONE file-level finding with ONE sentence, and the numbers stay per reader in the
+    # copy-order table. Otherwise each reader keeps its own finding and the sentence blames that program.
+    #
+    # THE LEVEL DOES NOT MOVE, and that is arithmetic, not a promise: the finding is `low`, and `_top` returns
+    # `low` for an empty list, so max(...) cannot rise; its confidence is `medium`, which is exactly what
+    # `_confidence` answers for an empty list. And it is only emitted when no `visual-order` sentence exists,
+    # because two sentences about one defect is what rule 5 forbids.
+    _judged = sorted(n for n, r in (reversal_rows or {}).items()
+                     if n not in REVERSAL_EXCLUDED and (r.get("words_judged") or 0) > 0)
+    _carriers = sorted(reversal_carriers)
+    # Rule 5's «one sentence» test is about a REAL reader's copy. pdfminer's `visual-order` is the reference's
+    # own reversed reading — it is excluded from the judgement above, so it cannot be the sentence this rule
+    # defers to; counting it would let the probe silence the finding it is the probe for.
+    _sentenced = any(s["id"] == "visual-order" for n, sigs in reader_signals.items()
+                     if n not in REVERSAL_EXCLUDED for s in sigs)
+    _verdict = letter_reversal_attribution(_judged, _carriers, _sentenced)
+    if _verdict["cause"] == "file":
+        _worst = max(_carriers, key=lambda n: (reversal_carriers[n]["letter_reversed"],
+                                               reversal_carriers[n]["words_judged"]))
+        _nums = reversal_carriers[_worst]
+        file_signals.append(_finding(
+            "letter-reversal", "low", "file", "medium", letter_reversal_file_sentence(_nums), **_nums,
+            readers_judged=len(_carriers), readers_carrying=len(_carriers)))
+        for _name in reader_signals:
+            reader_signals[_name] = [s for s in reader_signals[_name] if s["id"] != "letter-reversal"]
+    else:
+        # Not every judge agrees: the numbers were counted above, and the reader that does not agree is what
+        # makes this the program's defect — the sentence stays that program's. `readers_judged` and
+        # `readers_carrying` are published so a reader of the artifact can check the rule, not trust it.
+        for _name in reader_signals:
+            for _sig in reader_signals[_name]:
+                if _sig["id"] == "letter-reversal":
+                    _sig["evidence"]["readers_judged"] = _verdict["readers_judged"]
+                    _sig["evidence"]["readers_carrying"] = _verdict["readers_carrying"]
 
     # ---- risk, both claims ---------------------------------------------------------------------
     # A file-level claim is an accusation, so it needs a jury: a majority of those who voted AND

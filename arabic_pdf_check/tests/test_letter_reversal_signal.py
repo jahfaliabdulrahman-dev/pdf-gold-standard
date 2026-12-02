@@ -144,6 +144,49 @@ def main() -> int:
             check(f"evidence without {missing} is refused by the contract", True)
         else:
             check(f"evidence without {missing} is refused by the contract", False, "accepted")
+
+    # ---- 9. WHOSE defect: the file, or the program (round 2, declared before the round was measured) -----
+    five = ["pdfium", "pdfjs", "mupdf", "poppler", "pdfkit"]
+    check("every judge carries it ⇒ the file",
+          blind.letter_reversal_attribution(five, five, False)["cause"] == "file",
+          str(blind.letter_reversal_attribution(five, five, False)))
+    two = blind.letter_reversal_attribution(five, ["pdfium", "pdfjs"], False)
+    check("two of five ⇒ the program, with the counts published",
+          two["cause"] == "reader" and two["readers_judged"] == 5 and two["readers_carrying"] == 2, str(two))
+    one = blind.letter_reversal_attribution(["pdfium"], ["pdfium"], False)
+    check("one judge only ⇒ the program (fewer than two is not a jury)",
+          one["cause"] == "reader" and one["readers_judged"] == 1, str(one))
+    check("pdfminer alone is not a judge at all",
+          blind.letter_reversal_attribution([], [], False)["cause"] == "reader"
+          and blind.letter_reversal_attribution([], [], False)["readers_judged"] == 0)
+    check("a visual-order sentence already on the file wins (rule 5, no second sentence)",
+          blind.letter_reversal_attribution(five, five, True)["cause"] == "reader")
+
+    # the two sentences are different claims and must not be swapped
+    check("the file sentence blames the file", "الملف نفسه" in blind.letter_reversal_file_sentence(three)
+          and "البرنامج" not in blind.letter_reversal_file_sentence(three),
+          blind.letter_reversal_file_sentence(three))
+    check("the reader sentence blames the program", "هذا البرنامج" in blind.letter_reversal_sentence(three)
+          and "الملف" not in blind.letter_reversal_sentence(three), blind.letter_reversal_sentence(three))
+    file_finding = blind._finding("letter-reversal", "low", "file", "medium", "machine", **three,
+                                  readers_judged=5, readers_carrying=5)
+    jsonschema.validate(file_finding, signal_schema)
+    check("the file finding validates and prints the file sentence",
+          markdown._statement(file_finding) == blind.letter_reversal_file_sentence(three),
+          markdown._statement(file_finding))
+    check("a `low` finding cannot raise a file level (the arithmetic the no-move rule rests on)",
+          blind._top([file_finding]) == "low" and blind._confidence([file_finding]) == "medium",
+          f"{blind._top([file_finding])}/{blind._confidence([file_finding])}")
+
+    # ---- 10. the copy-order table carries the numbers, and a dash where nobody judged ----------------
+    no_numbers = blind._copy_order({"pdfium": {"score": 0.61, "visual": True}}, 0.30, {})
+    with_numbers = blind._copy_order({"pdfium": {"score": 0.61, "visual": True}}, 0.30, {},
+                                     reversals={"pdfium": {"words_judged": 105, "letter_reversed": 78}})
+    report = {"copy_order": with_numbers}
+    line = [ln for ln in markdown._copy_order_section(report) if ln.startswith("| PDFium")]
+    check("the row prints «N of M word»", bool(line) and "78 من 105 كلمة" in line[0], str(line))
+    dash = [ln for ln in markdown._copy_order_section({"copy_order": no_numbers}) if ln.startswith("| PDFium")]
+    check("a reader nobody judged prints a dash, never a zero", bool(dash) and "—" in dash[0], str(dash))
     print(f"\n{passed} checks passed")
     return 0
 

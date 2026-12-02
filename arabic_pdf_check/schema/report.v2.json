@@ -586,6 +586,22 @@
                   "string",
                   "null"
                 ]
+              },
+              "words_judged": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0,
+                "description": "How many of this reader's words the page could judge. null = not judged (pdfminer, or nothing read) and prints as a dash — a zero it did not earn would read as «this program is fine» on a file nobody judged."
+              },
+              "letters_reversed": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0,
+                "description": "How many of those words are the EXACT reverse of the word the page shows."
               }
             }
           }
@@ -837,6 +853,16 @@
                       }
                     },
                     "description": "The three refusals, COUNTED and never judged. Numbers only."
+                  },
+                  "readers_judged": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "How many readers judged words on this file (pdfminer excluded: it is the reference). Published so the attribution rule can be checked, not trusted."
+                  },
+                  "readers_carrying": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "How many of those carried the signal. Equal to readers_judged means every program reverses it, which is the file's defect; anything less is the program's."
                   }
                 }
               }

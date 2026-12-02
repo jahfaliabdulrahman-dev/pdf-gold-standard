@@ -71,6 +71,11 @@ def main() -> int:
 
     # only `letter-reversal` may appear; anything else is a regression this PR must not ship
     unexpected = [x for x in added if x["signal"] != "letter-reversal"]
+    stray_removed = [x for x in removed if x["signal"] != "letter-reversal"]
+    stray_changed = [x for x in reread if x["signal"] != "letter-reversal"]
+    # ROUND 2 declares one more permitted move: when every judged reader carries the words, the per-reader
+    # findings collapse into ONE file-level finding. So `letter-reversal` may be added, removed or changed —
+    # and nothing else may. The four floors are computed on top of that declaration, never relaxed by it.
     payload = {
         "before_head": before.get("head"), "after_head": after.get("head"),
         "files_before": len(before["files"]), "files_after": len(after["files"]),
@@ -78,9 +83,18 @@ def main() -> int:
         "file_level_changed": changed_level,
         "overall_level_changed": changed_overall,
         "signals_added": added, "signals_added_unexpected": unexpected,
-        "signals_removed": removed, "signals_changed": reread,
-        "verdict": "NEUTRAL" if (not changed_level and not unexpected and not removed and not reread
-                                 and not missing and not extra) else "MOVED",
+        "signals_removed": removed, "signals_removed_unexpected": stray_removed,
+        "signals_changed": reread, "signals_changed_unexpected": stray_changed,
+        "declared_delta": {
+            "rule": "letter-reversal may move: per-reader findings collapse into one file-level finding when "
+                    "every judged reader carries the words (round 2, declared before the round was measured)",
+            "added": sum(1 for x in added if x["signal"] == "letter-reversal"),
+            "removed": sum(1 for x in removed if x["signal"] == "letter-reversal"),
+            "changed": sum(1 for x in reread if x["signal"] == "letter-reversal"),
+        },
+        "verdict": ("NEUTRAL" if (not changed_level and not changed_overall and not unexpected
+                                  and not stray_removed and not stray_changed and not missing and not extra)
+                    else "MOVED"),
     }
     os.makedirs(os.path.dirname(os.path.abspath(a.out)), exist_ok=True)
     with open(a.out, "w", encoding="utf-8") as fh:
@@ -89,7 +103,10 @@ def main() -> int:
     print(f"{len(b)} file(s) compared · verdict {payload['verdict']}")
     print(f"  file level changed: {len(changed_level)} · overall changed: {len(changed_overall)}")
     print(f"  signals added: {len(added)} (unexpected {len(unexpected)}) · removed {len(removed)} "
-          f"· changed {len(reread)} · missing {len(missing)} · extra {len(extra)}")
+          f"(unexpected {len(stray_removed)}) · changed {len(reread)} (unexpected {len(stray_changed)}) "
+          f"· missing {len(missing)} · extra {len(extra)}")
+    print(f"  declared letter-reversal delta: added {payload['declared_delta']['added']} · "
+          f"removed {payload['declared_delta']['removed']} · changed {payload['declared_delta']['changed']}")
     return 0 if payload["verdict"] == "NEUTRAL" else 1
 
 

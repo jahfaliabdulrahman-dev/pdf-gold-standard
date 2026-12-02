@@ -44,12 +44,20 @@ def _copy_order_section(report: dict) -> list[str]:
     head = "؛ ".join(parts) if parts else "لم يُقرأ الملف بعد."
     out = ["## ترتيب النص عند النسخ", "", head + ".",
            "الانعكاس صفة نسخة القارئ لا عيب في الملف: التقرير يسمّي البرامج ولا يتّهم الملف.", "",
-           "| القارئ | عند النسخ | الدرجة |", "|---|---|---|"]
+           "| القارئ | عند النسخ | الدرجة | مقلوبة الحروف |", "|---|---|---|---|"]
     for row in rows:
         score = row.get("score")
-        shown = "—" if score is None else f"{score:+.2f}"
+        # BIDI: a signed number in an RTL table renders as «0.61+» without an isolate, which reads as a
+        # different number to an Arabic eye. LRI…PDI fences it so the sign stays where it was written.
+        shown = "—" if score is None else f"\u2066{score:+.2f}\u2069"
+        # WORDS: the order column answers for the line, this one for the words inside it. A reader that was
+        # not judged gets a dash — a zero it did not earn would read as «this program is fine» on a file
+        # nobody could judge.
+        words = row.get("words_judged")
+        revd = row.get("letters_reversed")
+        letters = "—" if not words or revd is None else f"{revd} من {words} كلمة"
         out.append(f"| {_cell(READER_AR.get(row['reader'], row['reader']))} | "
-                   f"{ORDER_AR.get(row['order'], row['order'])} | {shown} |")
+                   f"{ORDER_AR.get(row['order'], row['order'])} | {shown} | {letters} |")
     missing = order.get("missing") or {}
     if missing:
         reasons = (report.get("missing_reasons") or {})
@@ -76,9 +84,13 @@ def _statement(sig: dict) -> str:
         # One line, two numbers, no page and no word: the customer's question is «will my employee paste
         # garbage?», and the answer is how many of how many words come out letter-reversed. The sentence is
         # built by the checker (single source) and imported here rather than copied, so the branch that fired
-        # and the sentence that prints can never disagree.
-        from .blind import letter_reversal_sentence
-        return letter_reversal_sentence(sig.get("evidence") or {})
+        # and the sentence that prints can never disagree. TWO causes, two sentences: every program reverses
+        # these words, or this one does — blaming five programs for a file's defect sends the customer to fix
+        # the wrong thing, and blaming the file when one reader disagrees hides a reader.
+        from .blind import letter_reversal_file_sentence, letter_reversal_sentence
+        numbers = sig.get("evidence") or {}
+        return (letter_reversal_file_sentence(numbers) if sig.get("cause") == "file"
+                else letter_reversal_sentence(numbers))
     if sig["id"] == "segment-order":
         # The judge is the page, so the sentence says so: a reader whose line reverses what the page shows.
         # The page and the segment number are numbers only — the place a human can look at.
