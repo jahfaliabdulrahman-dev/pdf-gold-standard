@@ -240,6 +240,7 @@ jobs:
           python3 arabic_pdf_check/tests/test_blind.py
           python3 scripts/test_copy_order.py
           python3 arabic_pdf_check/tests/test_lam_alef_signal.py
+          python3 arabic_pdf_check/tests/test_letter_reversal_signal.py
           python3 arabic_pdf_check/tests/test_segment_order.py
           python3 scripts/build_wiki_lexicon.py --verify-source
           python3 scripts/test_build_wiki_lexicon.py
@@ -390,6 +391,7 @@ jobs:
           python3 arabic_pdf_check/tests/test_pages.py
           python3 arabic_pdf_check/tests/test_controls.py
           python3 arabic_pdf_check/tests/test_lam_alef_signal.py
+          python3 arabic_pdf_check/tests/test_letter_reversal_signal.py
           python3 arabic_pdf_check/tests/test_segment_order.py
           python3 arabic_pdf_check/tests/test_partial_reversal.py
           python3 arabic_pdf_check/tests/test_packaging.py

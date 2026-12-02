@@ -72,6 +72,13 @@ def _statement(sig: dict) -> str:
         shown = "—" if score is None else f"{score:+.2f}"
         return (f"يعيد النص معكوسًا عند النسخ (الدرجة {shown}؛ +1 معكوس، −1 منطقي) — "
                 f"صفّ هذا القارئ في جدول «ترتيب النص عند النسخ»")
+    if sig["id"] == "letter-reversal":
+        # One line, two numbers, no page and no word: the customer's question is «will my employee paste
+        # garbage?», and the answer is how many of how many words come out letter-reversed. The sentence is
+        # built by the checker (single source) and imported here rather than copied, so the branch that fired
+        # and the sentence that prints can never disagree.
+        from .blind import letter_reversal_sentence
+        return letter_reversal_sentence(sig.get("evidence") or {})
     if sig["id"] == "segment-order":
         # The judge is the page, so the sentence says so: a reader whose line reverses what the page shows.
         # The page and the segment number are numbers only — the place a human can look at.

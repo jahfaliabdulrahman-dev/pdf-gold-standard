@@ -656,7 +656,8 @@
             "numerals-mixed",
             "no-text-layer",
             "lam-alef-transposition",
-            "segment-order"
+            "segment-order",
+            "letter-reversal"
           ]
         },
         "level": {
@@ -762,6 +763,80 @@
                   "example": {
                     "type": "object",
                     "description": "The reader's words as displayed (bounded), the reference order they reverse, and the comparison keys — the same shape every other signal's example has."
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "id": {
+                "const": "letter-reversal"
+              }
+            },
+            "required": [
+              "id"
+            ]
+          },
+          "then": {
+            "properties": {
+              "evidence": {
+                "additionalProperties": false,
+                "required": [
+                  "words_judged",
+                  "letter_reversed",
+                  "ratio",
+                  "threshold",
+                  "excluded"
+                ],
+                "properties": {
+                  "words_judged": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "description": "same + letter-reversed. At least one: a reader with nothing judged carries no signal at all — vacuity is not a zero."
+                  },
+                  "letter_reversed": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "ratio": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "threshold": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "description": "letter_reversal_min, read from the manifest. Declared in PR-13 before this rule was measured, and not re-fitted since."
+                  },
+                  "excluded": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "palindrome",
+                      "ambiguous",
+                      "anagram"
+                    ],
+                    "properties": {
+                      "palindrome": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "ambiguous": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "anagram": {
+                        "type": "integer",
+                        "minimum": 0
+                      }
+                    },
+                    "description": "The three refusals, COUNTED and never judged. Numbers only."
                   }
                 }
               }

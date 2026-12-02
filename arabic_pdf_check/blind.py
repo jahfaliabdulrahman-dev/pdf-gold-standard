@@ -21,7 +21,7 @@ import re
 from conformance import certificate as cert_mod
 from conformance import reference
 from conformance import readers
-from conformance.checks import lexical, mcid_text, metrics, structure, visual_order
+from conformance.checks import lexical, mcid_text, metrics, partial_reversal, structure, visual_order
 from conformance.checks import segment_order
 from conformance.checks.metrics import arabic_count, pf_count, pf_share
 from conformance.hashing import sha256_file
@@ -131,6 +131,49 @@ def lam_alef_majority(judged: dict, rate: float, min_runs: int) -> tuple[dict[st
     rates = {n: v["lam_alef"] / v["runs"] * 1000.0 for n, v in judged.items() if v["runs"] >= min_runs}
     over = {n: r for n, r in rates.items() if r >= rate}
     return rates, over, majority_needed(len(rates))
+
+
+#: The reference probe itself. Its reading is the geometry the others are judged against, and it reverses every
+#: Arabic word by construction — judging it would be judging the reference.
+REVERSAL_EXCLUDED = ("pdfminer",)
+
+
+def letter_reversal_evidence(row: dict | None, threshold: int) -> dict | None:
+    """The numbers behind one reader's `letter-reversal`, or None when it must not fire.
+
+    THE RULE, declared before any population was measured (PR-14):
+      · a reader carries the signal when `letter_reversed >= threshold`, and `threshold` is
+        `letter_reversal_min` from the manifest — 3, a number PR-13 declared before measuring. No RATIO
+        floor: three reversed words in a long invoice are a real defect on copy, and a ratio hides them.
+      · the judgement is PR-13's four-class classifier unchanged: `words_judged = same + letter-reversed`,
+        and the three exclusions (palindrome, ambiguous, and the reported `anagram` bucket) are COUNTED and
+        never judged.
+      · VACUITY IS NOT A ZERO. A reader that returned no run, or a file whose segments all failed to pair,
+        has `words_judged == 0`; it carries NO signal and its ratio is `null`. A zero it did not earn would
+        lower every derived threshold and hide the next regression.
+      · pdfminer never enters: it is the geometry probe itself and reverses every Arabic word by
+        construction, so judging it would be judging the reference.
+      · DEDUPLICATION: when the same reader already has a `visual-order` finding on the same file, these
+        numbers are attached INSIDE that finding as evidence and no second finding and no second sentence
+        are added — the customer reads one sentence about one defect.
+    The evidence is numbers only: no word text, no page position.
+    """
+    if not row:
+        return None
+    judged = row.get("words_judged") or 0
+    reversed_words = row.get("letter_reversed") or 0
+    if judged == 0 or reversed_words < threshold:
+        return None
+    counts = row.get("counts") or {}
+    return {"words_judged": judged, "letter_reversed": reversed_words,
+            "ratio": row.get("ratio"), "threshold": threshold,
+            "excluded": {name: counts.get(name, 0) for name in ("palindrome", "ambiguous", "anagram")}}
+
+
+def letter_reversal_sentence(numbers: dict) -> str:
+    """The customer's Arabic sentence — one line, no page, no word: N of M words come out letter-reversed."""
+    return (f"هذا البرنامج يقلب حروف بعض الكلمات عند النسخ: {numbers['letter_reversed']} من "
+            f"{numbers['words_judged']} كلمة")
 
 
 def visual_orders(texts: dict, th: dict) -> dict:
@@ -357,6 +400,12 @@ def check(pdf_path: str, thresholds: dict, lexicon_path: str = lexical.SHIPPED_D
     # `not_judged` — a silent signal with no reason would read as «nothing reversed».
     geometry, geometry_why = geometry_reference(pdf_path, ok)
     seg_findings, seg_stats = segment_order.evaluate({n: texts[n] for n in ok}, lexicon, geometry, pages)
+    # `letter-reversal` reads the SAME reference and the same page views as `segment-order` — one probe, and one
+    # reason for its absence. It is computed here, once, so no second `geometry_reference` call can produce a
+    # second reference; `partial_reversal.evaluate` requires the reference (no default) and reports «absent»
+    # when it is missing, exactly as `segment_order.evaluate` does.
+    reversal_rows, _reversal_stats = partial_reversal.evaluate({n: texts[n] for n in ok}, lexicon,
+                                                               geometry, pages)
     lex = {name: lexical.validity(text, lexicon) for name, text in texts.items()}
     # A short reading is not judged: 20 runs is the declared floor, below it a report about words is not
     # about this file. The map-recovery question is answered only by the readers that can judge words.
@@ -462,6 +511,7 @@ def check(pdf_path: str, thresholds: dict, lexicon_path: str = lexical.SHIPPED_D
     # a clean file from a broken one. What remains is a fact with no threshold: a page this reader returns
     # empty while two or more readers read it.
     reader_signals, examples = {}, {}
+    reversal_dedup: set[str] = set()
     gaps_by_reader = empty_pages_for(pages, list(ok))
     for name, text in texts.items():
         signals = []
@@ -522,6 +572,10 @@ def check(pdf_path: str, thresholds: dict, lexicon_path: str = lexical.SHIPPED_D
                 f"(score {order['score']:+.2f}; +1 reversed, −1 logical) — "
                 f"{len(visual_readers)} of {len(ok)} readers that read return reversed text",
                 score=order["score"], votes=order["evidence"]))
+            # A DETAIL BELOW, NOT A SECOND FINDING: the same reader on the same file already carries an
+            # accusation — naming the letters as well is evidence for that one, and the customer must read one
+            # sentence about one defect, not two about two. (Counted per group in the measurement README.)
+            reversal_dedup.add(name)
         arabic = arabic_count(text)
         forms_r = pf_count(text)
         if pf_share(text) > th["presentation_forms"]["value"]:
@@ -533,6 +587,24 @@ def check(pdf_path: str, thresholds: dict, lexicon_path: str = lexical.SHIPPED_D
                 "file" if any(s["id"] == "presentation-forms" for s in file_signals) else "reader", "high",
                 f"{forms_r} presentation-form character(s) in this reader's text of {arabic + forms_r} Arabic "
                 f"character(s)", forms=forms_r, arabic=arabic + forms_r))
+        # `letter-reversal`: the words themselves. pdfminer is excluded by name — it is the geometry probe, and
+        # its reading is the reference the other readers are judged against.
+        numbers = (None if name in REVERSAL_EXCLUDED
+                   else letter_reversal_evidence(reversal_rows.get(name),
+                                                 th["letter_reversal_min"]["value"]))
+        if numbers:
+            existing_visual = next((s for s in signals if s["id"] == "visual-order"), None)
+            if existing_visual is not None:
+                # Deduplication: the numbers ride inside the finding that already exists. `dict.setdefault`
+                # rather than an assignment, so a future second writer cannot silently overwrite them.
+                existing_visual["evidence"].setdefault("letter_reversal", numbers)
+            else:
+                signals.append(_finding(
+                    "letter-reversal", "high", "reader", "medium",
+                    f"{numbers['letter_reversed']} of {numbers['words_judged']} judged Arabic word(s) are the "
+                    f"exact reverse of the word the page shows (threshold {numbers['threshold']}, reference: "
+                    f"glyph positions, no reader voted) — the letters are shaped and the words copy reversed",
+                    **numbers))
         # a page this reader returns empty while two others read it — deterministic, no threshold
         empty_pages = gaps_by_reader[name]
         if empty_pages:
@@ -671,6 +743,11 @@ def check(pdf_path: str, thresholds: dict, lexicon_path: str = lexical.SHIPPED_D
             "لا يُحكم عليه ولا يُتّهم به أحد، ولا رجوع إلى الأغلبية (حدّ معلن)",
             (f"ترتيب المقاطع صامت على هذا الملف: {geometry_why} — لا مرجع هندسي، فلم يُحكم على قارئ "
              f"ولم يُتّهم أحد" if geometry_why else ""),
+            (f"قلب حروف الكلمات صامت على هذا الملف: {geometry_why} — لا مرجع هندسي" if geometry_why else ""),
+            "قلب حروف الكلمات يُحكم على **الصفحة** لا على السطر: سطران متساويا الطول على صفحة واحدة قد "
+            "يتبادلان، فتُتَّهم كلمة صحيحة — والفحص البصري هو الحارس، لا العتبة",
+            "قلب حروف الكلمات يُقاس بقراءة ثانية تعمل بلا إصلاح معجمي؛ قارئ لم يُنتج تشغيلًا لا يُحكم عليه "
+            "(نسبته فارغة، لا صفرًا)",
             (f"{seg_stats['unmatched']} سطرًا لم تجد مطابقًا هندسيًا فلم تُحكم؛ حُكم على {seg_stats['judged']} "
              f"سطرًا ({seg_stats['correct']} منها بترتيب الصفحة نفسه)" if seg_stats["unmatched"] else ""),
             (f"مفتاح السطر عبر الجزيرة (إشارة segment-order، نطاق line-across-ltr): "
