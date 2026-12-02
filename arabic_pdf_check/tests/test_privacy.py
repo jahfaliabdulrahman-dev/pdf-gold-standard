@@ -53,7 +53,8 @@ check("report-keys-exact", set(report) == {"schema_version", "mode", "file", "to
 _order_blob = json.dumps(report["copy_order"], ensure_ascii=False)
 check("copy-order-carries-no-text",
       not blind.ARABIC.search(_order_blob)
-      and all(set(r) <= {"reader", "order", "score", "confidence"} for r in report["copy_order"]["rows"])
+      and all(set(r) <= {"reader", "order", "score", "confidence",
+                          "words_judged", "letters_reversed"} for r in report["copy_order"]["rows"])
       and all("/" not in str(v) and "\\" not in str(v) for v in report["copy_order"]["missing"].values()),
       _order_blob[:200])
 check("file-block-is-hash-only", set(report["file"]) == {"sha256", "bytes", "pages"}, str(report["file"]))

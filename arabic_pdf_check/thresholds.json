@@ -48,6 +48,11 @@
       "value": 2,
       "declared": 2,
       "source": "derived: clean maximum + 1 (declared floor 2). Re-derived for PR-8 from docs/checker-v0/measurements/pr8/segment-order-before-after.json (161 rows, geometric rule): the clean set (70 files) measures at most 1 position per reader per file outside the pdf.js exemption — 5 files carry one each, all readers together (a reader that reverses a segment around a number or a Latin run), not file defects. pdf.js is outside this maximum: it carries 32 positions on 13 clean files, and its text equals a hand copy from Firefox (measurements/pr5c/firefox-compare.json, which includes a reversed mixed line on guide page 5), so those are Firefox copy defects on clean files that the signal reports at reader level. Broken side: PDFium returns 55 positions on 11 of the 16 SDK samples (52 before this PR, none lost), and the signal fires at count >= value, so 1 < 2 <= 2 separates. A reader signal: it never raises the file level."
+    },
+    "letter_reversal_min": {
+      "value": 3,
+      "declared": 3,
+      "source": "declared policy, NOT derived from the positive files: three reversed words in a long invoice are a real defect on copy, and a ratio would hide them. The number 3 was declared in PR-13 (docs/checker-v0/measurements/pr13/README.md, the Phase-B gate) BEFORE any population of this rule was measured, and it is not re-fitted here. The measured separation it sits inside: the clean set (70 files) and the house documents (4) read 0 reversed words for every reader, the eleven non-target ZATCA samples read 0, and the five targets read 67-84 of 88-119 (64-77%). The guard against a wrong accusation is the visual check, not this floor: pairing is per PAGE, so two equal-length lines on one page can put a correct word in the wrong band."
     }
   },
   "observed": {

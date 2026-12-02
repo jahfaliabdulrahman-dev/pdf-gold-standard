@@ -1,0 +1,10692 @@
+{
+ "command": "env -u PYTHONPATH .venv/bin/python scripts/pr14_measure.py --out /tmp/pr14.json",
+ "dedup_by_group": {
+  "owner": 16,
+  "owner-tmp": 9,
+  "zatca": 10
+ },
+ "dirty": false,
+ "elapsed_seconds": 671.8,
+ "files": [
+  {
+   "causes": [
+    "file",
+    "reader"
+   ],
+   "file_level": "high",
+   "file_signals": [
+    {
+     "cause": "file",
+     "id": "presentation-forms",
+     "level": "high"
+    }
+   ],
+   "group": "zatca",
+   "label": "zatca-01",
+   "overall_level": "high",
+   "readers": {
+    "mupdf": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfium": {
+     "risk": "medium",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "segment-order",
+       "level": "medium"
+      }
+     ]
+    },
+    "pdfjs": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfkit": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfminer": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      },
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "poppler": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    }
+   },
+   "seconds": 9.35,
+   "sha256": "d2f30f0b0b310c5a68bb1659f4c5b83ced2d3ab70d26992cd7ca9ed24c2fa918"
+  },
+  {
+   "causes": [
+    "file",
+    "reader"
+   ],
+   "file_level": "high",
+   "file_signals": [
+    {
+     "cause": "file",
+     "id": "presentation-forms",
+     "level": "high"
+    }
+   ],
+   "group": "zatca",
+   "label": "zatca-02",
+   "overall_level": "high",
+   "readers": {
+    "mupdf": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfium": {
+     "risk": "medium",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "segment-order",
+       "level": "medium"
+      }
+     ]
+    },
+    "pdfjs": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfkit": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfminer": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      },
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "poppler": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    }
+   },
+   "seconds": 8.02,
+   "sha256": "763f381669553d1b2648587e5a44848caec545ea0e6232c924730aef619e1fe2"
+  },
+  {
+   "causes": [
+    "file",
+    "reader"
+   ],
+   "file_level": "high",
+   "file_signals": [
+    {
+     "cause": "file",
+     "id": "presentation-forms",
+     "level": "high"
+    }
+   ],
+   "group": "zatca",
+   "label": "zatca-03",
+   "overall_level": "high",
+   "readers": {
+    "mupdf": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfium": {
+     "risk": "medium",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "segment-order",
+       "level": "medium"
+      }
+     ]
+    },
+    "pdfjs": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfkit": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfminer": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      },
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "poppler": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    }
+   },
+   "seconds": 8.04,
+   "sha256": "c4ea556b4aba97e56d7dafa31c5e73910636114d38b62b68a4939fc8954317cd"
+  },
+  {
+   "causes": [
+    "file",
+    "reader"
+   ],
+   "file_level": "high",
+   "file_signals": [
+    {
+     "cause": "file",
+     "id": "presentation-forms",
+     "level": "high"
+    }
+   ],
+   "group": "zatca",
+   "label": "zatca-04",
+   "overall_level": "high",
+   "readers": {
+    "mupdf": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfium": {
+     "risk": "medium",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "segment-order",
+       "level": "medium"
+      }
+     ]
+    },
+    "pdfjs": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfkit": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfminer": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      },
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "poppler": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    }
+   },
+   "seconds": 4.91,
+   "sha256": "9c6422699b841738c4f6e5b22b3183020a13f62ae660662c6dbf85df0e5711ad"
+  },
+  {
+   "causes": [
+    "file",
+    "reader"
+   ],
+   "file_level": "high",
+   "file_signals": [
+    {
+     "cause": "file",
+     "id": "presentation-forms",
+     "level": "high"
+    }
+   ],
+   "group": "zatca",
+   "label": "zatca-05",
+   "overall_level": "high",
+   "readers": {
+    "mupdf": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfium": {
+     "risk": "medium",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "segment-order",
+       "level": "medium"
+      }
+     ]
+    },
+    "pdfjs": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfkit": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfminer": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      },
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "poppler": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    }
+   },
+   "seconds": 6.8,
+   "sha256": "9065cb2d2b32d6ffb0034ccc3c497c9fbf4a12e18d07790d113ede63a2bbf830"
+  },
+  {
+   "causes": [
+    "file",
+    "reader"
+   ],
+   "file_level": "high",
+   "file_signals": [
+    {
+     "cause": "file",
+     "id": "presentation-forms",
+     "level": "high"
+    }
+   ],
+   "group": "zatca",
+   "label": "zatca-06",
+   "overall_level": "high",
+   "readers": {
+    "mupdf": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfium": {
+     "risk": "medium",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "segment-order",
+       "level": "medium"
+      }
+     ]
+    },
+    "pdfjs": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfkit": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfminer": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      },
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "poppler": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    }
+   },
+   "seconds": 6.49,
+   "sha256": "857ffd3ad08f3f97e7c7715772c5f77feaad4fe0cc2ab20b94bc11a927c78295"
+  },
+  {
+   "causes": [
+    "file",
+    "reader"
+   ],
+   "file_level": "high",
+   "file_signals": [
+    {
+     "cause": "file",
+     "id": "presentation-forms",
+     "level": "high"
+    }
+   ],
+   "group": "zatca",
+   "label": "zatca-07",
+   "overall_level": "high",
+   "readers": {
+    "mupdf": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfium": {
+     "risk": "medium",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "segment-order",
+       "level": "medium"
+      }
+     ]
+    },
+    "pdfjs": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfkit": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfminer": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      },
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "poppler": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    }
+   },
+   "seconds": 4.5,
+   "sha256": "d0e3b9298455e37e99e8d1321607b33cef384a6bda37d7bd3df34c8593d4f493"
+  },
+  {
+   "causes": [
+    "file",
+    "reader"
+   ],
+   "file_level": "high",
+   "file_signals": [
+    {
+     "cause": "file",
+     "id": "presentation-forms",
+     "level": "high"
+    }
+   ],
+   "group": "zatca",
+   "label": "zatca-08",
+   "overall_level": "high",
+   "readers": {
+    "mupdf": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfium": {
+     "risk": "medium",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "segment-order",
+       "level": "medium"
+      }
+     ]
+    },
+    "pdfjs": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfkit": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfminer": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      },
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "poppler": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    }
+   },
+   "seconds": 6.89,
+   "sha256": "1ef4ce4c1f35de0d63b8debc19959441660eaf43983e720925259b20c5fb67ac"
+  },
+  {
+   "causes": [
+    "file",
+    "reader"
+   ],
+   "file_level": "high",
+   "file_signals": [
+    {
+     "cause": "file",
+     "id": "presentation-forms",
+     "level": "high"
+    }
+   ],
+   "group": "zatca",
+   "label": "zatca-09",
+   "overall_level": "high",
+   "readers": {
+    "mupdf": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfium": {
+     "letter_reversal": {
+      "excluded": {
+       "ambiguous": 0,
+       "anagram": 0,
+       "palindrome": 0
+      },
+      "letter_reversed": 78,
+      "ratio": 0.742857,
+      "threshold": 3,
+      "words_judged": 105
+     },
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfjs": {
+     "letter_reversal": {
+      "excluded": {
+       "ambiguous": 0,
+       "anagram": 7,
+       "palindrome": 0
+      },
+      "letter_reversed": 69,
+      "ratio": 0.775281,
+      "threshold": 3,
+      "words_judged": 89
+     },
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      },
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfkit": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfminer": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      },
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "poppler": {
+     "risk": "low",
+     "signals": []
+    }
+   },
+   "seconds": 2.4,
+   "sha256": "700c7aca568dc013562cc66afe8c801e9ba261a11b4f9529fe446584cfc539ce"
+  },
+  {
+   "causes": [
+    "file",
+    "reader"
+   ],
+   "file_level": "high",
+   "file_signals": [
+    {
+     "cause": "file",
+     "id": "presentation-forms",
+     "level": "high"
+    }
+   ],
+   "group": "zatca",
+   "label": "zatca-10",
+   "overall_level": "high",
+   "readers": {
+    "mupdf": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfium": {
+     "risk": "medium",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "segment-order",
+       "level": "medium"
+      }
+     ]
+    },
+    "pdfjs": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfkit": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfminer": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      },
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "poppler": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    }
+   },
+   "seconds": 4.97,
+   "sha256": "10c6bf8b67c246c4ed8f608738bda73557af8f97c3ba5b89d268c9e5e76b2bba"
+  },
+  {
+   "causes": [
+    "file",
+    "reader"
+   ],
+   "file_level": "high",
+   "file_signals": [
+    {
+     "cause": "file",
+     "id": "presentation-forms",
+     "level": "high"
+    }
+   ],
+   "group": "zatca",
+   "label": "zatca-11",
+   "overall_level": "high",
+   "readers": {
+    "mupdf": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfium": {
+     "letter_reversal": {
+      "excluded": {
+       "ambiguous": 0,
+       "anagram": 0,
+       "palindrome": 0
+      },
+      "letter_reversed": 67,
+      "ratio": 0.761364,
+      "threshold": 3,
+      "words_judged": 88
+     },
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfjs": {
+     "letter_reversal": {
+      "excluded": {
+       "ambiguous": 0,
+       "anagram": 7,
+       "palindrome": 0
+      },
+      "letter_reversed": 65,
+      "ratio": 0.802469,
+      "threshold": 3,
+      "words_judged": 81
+     },
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      },
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfkit": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfminer": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      },
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "poppler": {
+     "risk": "low",
+     "signals": []
+    }
+   },
+   "seconds": 2.19,
+   "sha256": "e608fff54d6b88eee2f4ec68c79291e433b5971de4846806be3bb581b4aa5021"
+  },
+  {
+   "causes": [
+    "file",
+    "reader"
+   ],
+   "file_level": "high",
+   "file_signals": [
+    {
+     "cause": "file",
+     "id": "presentation-forms",
+     "level": "high"
+    }
+   ],
+   "group": "zatca",
+   "label": "zatca-12",
+   "overall_level": "high",
+   "readers": {
+    "mupdf": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfium": {
+     "letter_reversal": {
+      "excluded": {
+       "ambiguous": 0,
+       "anagram": 0,
+       "palindrome": 0
+      },
+      "letter_reversed": 84,
+      "ratio": 0.705882,
+      "threshold": 3,
+      "words_judged": 119
+     },
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfjs": {
+     "letter_reversal": {
+      "excluded": {
+       "ambiguous": 0,
+       "anagram": 7,
+       "palindrome": 0
+      },
+      "letter_reversed": 72,
+      "ratio": 0.712871,
+      "threshold": 3,
+      "words_judged": 101
+     },
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      },
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfkit": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfminer": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      },
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "poppler": {
+     "risk": "low",
+     "signals": []
+    }
+   },
+   "seconds": 2.51,
+   "sha256": "f43ab98e6a1ba09924ef62ee1bb3dc8f8ca44d310b29d999941e70bd337fa011"
+  },
+  {
+   "causes": [
+    "file",
+    "reader"
+   ],
+   "file_level": "high",
+   "file_signals": [
+    {
+     "cause": "file",
+     "id": "presentation-forms",
+     "level": "high"
+    }
+   ],
+   "group": "zatca",
+   "label": "zatca-13",
+   "overall_level": "high",
+   "readers": {
+    "mupdf": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfium": {
+     "letter_reversal": {
+      "excluded": {
+       "ambiguous": 0,
+       "anagram": 0,
+       "palindrome": 0
+      },
+      "letter_reversed": 84,
+      "ratio": 0.705882,
+      "threshold": 3,
+      "words_judged": 119
+     },
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfjs": {
+     "letter_reversal": {
+      "excluded": {
+       "ambiguous": 0,
+       "anagram": 7,
+       "palindrome": 0
+      },
+      "letter_reversed": 72,
+      "ratio": 0.712871,
+      "threshold": 3,
+      "words_judged": 101
+     },
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      },
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfkit": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfminer": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      },
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "poppler": {
+     "risk": "low",
+     "signals": []
+    }
+   },
+   "seconds": 2.52,
+   "sha256": "7d0c71c828c5b6f5ea533501813695548e84da2de2e6568fed238d6757da32c6"
+  },
+  {
+   "causes": [
+    "file",
+    "reader"
+   ],
+   "file_level": "high",
+   "file_signals": [
+    {
+     "cause": "file",
+     "id": "presentation-forms",
+     "level": "high"
+    }
+   ],
+   "group": "zatca",
+   "label": "zatca-14",
+   "overall_level": "high",
+   "readers": {
+    "mupdf": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfium": {
+     "letter_reversal": {
+      "excluded": {
+       "ambiguous": 0,
+       "anagram": 0,
+       "palindrome": 0
+      },
+      "letter_reversed": 84,
+      "ratio": 0.763636,
+      "threshold": 3,
+      "words_judged": 110
+     },
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfjs": {
+     "letter_reversal": {
+      "excluded": {
+       "ambiguous": 0,
+       "anagram": 8,
+       "palindrome": 0
+      },
+      "letter_reversed": 75,
+      "ratio": 0.797872,
+      "threshold": 3,
+      "words_judged": 94
+     },
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      },
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfkit": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfminer": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      },
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "poppler": {
+     "risk": "low",
+     "signals": []
+    }
+   },
+   "seconds": 2.43,
+   "sha256": "21efd17554d67051cb79940c8e7049859b1b6ca42cd3f1ec0b6f9d4edf16a304"
+  },
+  {
+   "causes": [
+    "file",
+    "reader"
+   ],
+   "file_level": "high",
+   "file_signals": [
+    {
+     "cause": "file",
+     "id": "presentation-forms",
+     "level": "high"
+    }
+   ],
+   "group": "zatca",
+   "label": "zatca-15",
+   "overall_level": "high",
+   "readers": {
+    "mupdf": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfium": {
+     "risk": "medium",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "segment-order",
+       "level": "medium"
+      }
+     ]
+    },
+    "pdfjs": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfkit": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfminer": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      },
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "poppler": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    }
+   },
+   "seconds": 6.82,
+   "sha256": "d17f1ff19629fa159a1e101fb6b3de71dae6a5a193feb1119a9e6ded3ad38689"
+  },
+  {
+   "causes": [
+    "file",
+    "reader"
+   ],
+   "file_level": "high",
+   "file_signals": [
+    {
+     "cause": "file",
+     "id": "presentation-forms",
+     "level": "high"
+    }
+   ],
+   "group": "zatca",
+   "label": "zatca-16",
+   "overall_level": "high",
+   "readers": {
+    "mupdf": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfium": {
+     "risk": "medium",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "segment-order",
+       "level": "medium"
+      }
+     ]
+    },
+    "pdfjs": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfkit": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfminer": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      },
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "poppler": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    }
+   },
+   "seconds": 6.18,
+   "sha256": "8b0ac8ab496bc9f92553355fc3e64b5b76d5ff2eb39bde4da799c159e16e65d9"
+  },
+  {
+   "causes": [
+    "reader"
+   ],
+   "file_level": "low",
+   "file_signals": [],
+   "group": "house",
+   "label": "doc:guide",
+   "overall_level": "high",
+   "readers": {
+    "mupdf": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfium": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfjs": {
+     "risk": "medium",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "segment-order",
+       "level": "medium"
+      }
+     ]
+    },
+    "pdfkit": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfminer": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      }
+     ]
+    },
+    "poppler": {
+     "risk": "low",
+     "signals": []
+    }
+   },
+   "seconds": 3.0,
+   "sha256": "10af891fe838c9726100df5dcb6cfde91b92ae07da89adb920b67b13543a5bcc"
+  },
+  {
+   "causes": [
+    "reader"
+   ],
+   "file_level": "low",
+   "file_signals": [],
+   "group": "house",
+   "label": "doc:report",
+   "overall_level": "high",
+   "readers": {
+    "mupdf": {
+     "risk": "low",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "lam-alef-transposition",
+       "level": "low"
+      }
+     ]
+    },
+    "pdfium": {
+     "risk": "low",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "lam-alef-transposition",
+       "level": "low"
+      }
+     ]
+    },
+    "pdfjs": {
+     "risk": "medium",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "segment-order",
+       "level": "medium"
+      },
+      {
+       "cause": "reader",
+       "id": "lam-alef-transposition",
+       "level": "low"
+      }
+     ]
+    },
+    "pdfkit": {
+     "risk": "low",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "lam-alef-transposition",
+       "level": "low"
+      }
+     ]
+    },
+    "pdfminer": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      }
+     ]
+    },
+    "poppler": {
+     "risk": "low",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "lam-alef-transposition",
+       "level": "low"
+      }
+     ]
+    }
+   },
+   "seconds": 4.08,
+   "sha256": "083f133efd2dff8fe1c991b9d031d2d9fc600d886932c90c1fe03bfe3951b69d"
+  },
+  {
+   "causes": [
+    "reader"
+   ],
+   "file_level": "low",
+   "file_signals": [],
+   "group": "house",
+   "label": "doc:najd",
+   "overall_level": "high",
+   "readers": {
+    "mupdf": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfium": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfjs": {
+     "risk": "medium",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "segment-order",
+       "level": "medium"
+      }
+     ]
+    },
+    "pdfkit": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfminer": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      }
+     ]
+    },
+    "poppler": {
+     "risk": "low",
+     "signals": []
+    }
+   },
+   "seconds": 3.17,
+   "sha256": "72f41bbedace37037ec1f7b5c7d2bb6d192d79579b38130915ec0a0a353e5f37"
+  },
+  {
+   "causes": [
+    "reader"
+   ],
+   "file_level": "low",
+   "file_signals": [],
+   "group": "house",
+   "label": "doc:print",
+   "overall_level": "high",
+   "readers": {
+    "mupdf": {
+     "risk": "low",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "lam-alef-transposition",
+       "level": "low"
+      }
+     ]
+    },
+    "pdfium": {
+     "risk": "low",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "lam-alef-transposition",
+       "level": "low"
+      }
+     ]
+    },
+    "pdfjs": {
+     "risk": "medium",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "segment-order",
+       "level": "medium"
+      },
+      {
+       "cause": "reader",
+       "id": "lam-alef-transposition",
+       "level": "low"
+      }
+     ]
+    },
+    "pdfkit": {
+     "risk": "low",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "lam-alef-transposition",
+       "level": "low"
+      }
+     ]
+    },
+    "pdfminer": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      }
+     ]
+    },
+    "poppler": {
+     "risk": "low",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "lam-alef-transposition",
+       "level": "low"
+      }
+     ]
+    }
+   },
+   "seconds": 4.08,
+   "sha256": "b7a219c022613c9c0ecf4360ff57eddb8a12eac1fdfc16c4f5920643d388f8b0"
+  },
+  {
+   "causes": [
+    "reader"
+   ],
+   "file_level": "low",
+   "file_signals": [],
+   "group": "clean",
+   "label": "bld-heading",
+   "overall_level": "high",
+   "readers": {
+    "mupdf": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfium": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfjs": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfkit": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfminer": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      }
+     ]
+    },
+    "poppler": {
+     "risk": "low",
+     "signals": []
+    }
+   },
+   "seconds": 1.64,
+   "sha256": "b00165aba7e931d1f2b4b46da9c0604bc5905820c344b9077520aa7a55d8d48c"
+  },
+  {
+   "causes": [
+    "reader"
+   ],
+   "file_level": "low",
+   "file_signals": [],
+   "group": "clean",
+   "label": "bld-th",
+   "overall_level": "high",
+   "readers": {
+    "mupdf": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfium": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfjs": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfkit": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfminer": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      }
+     ]
+    },
+    "poppler": {
+     "risk": "low",
+     "signals": []
+    }
+   },
+   "seconds": 1.65,
+   "sha256": "2c458a8aeae2da5bbc419827b67e2991a82715213c410b26c33bbcff7b4fe293"
+  },
+  {
+   "causes": [
+    "reader"
+   ],
+   "file_level": "low",
+   "file_signals": [],
+   "group": "clean",
+   "label": "bld-word",
+   "overall_level": "high",
+   "readers": {
+    "mupdf": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfium": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfjs": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfkit": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfminer": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      }
+     ]
+    },
+    "poppler": {
+     "risk": "low",
+     "signals": []
+    }
+   },
+   "seconds": 1.64,
+   "sha256": "f4e05f78c8bde0da454e584599da1f194bcbfd61a36ac5ceed1ef43218605b83"
+  },
+  {
+   "causes": [
+    "reader"
+   ],
+   "file_level": "low",
+   "file_signals": [],
+   "group": "clean",
+   "label": "dig-article",
+   "overall_level": "high",
+   "readers": {
+    "mupdf": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfium": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfjs": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfkit": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfminer": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      }
+     ]
+    },
+    "poppler": {
+     "risk": "low",
+     "signals": []
+    }
+   },
+   "seconds": 1.64,
+   "sha256": "cd22b651571b07ef667976383334d4d9da72d3e518748f6ebfdbd430fc092628"
+  },
+  {
+   "causes": [
+    "reader"
+   ],
+   "file_level": "low",
+   "file_signals": [],
+   "group": "clean",
+   "label": "dig-date-hindi",
+   "overall_level": "high",
+   "readers": {
+    "mupdf": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfium": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfjs": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfkit": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfminer": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      }
+     ]
+    },
+    "poppler": {
+     "risk": "low",
+     "signals": []
+    }
+   },
+   "seconds": 1.64,
+   "sha256": "238dddb6002a8695dd8d70a8fc82cd903149ecaf2df437538c53fecd733aa020"
+  },
+  {
+   "causes": [
+    "reader"
+   ],
+   "file_level": "low",
+   "file_signals": [],
+   "group": "clean",
+   "label": "dig-in-table",
+   "overall_level": "high",
+   "readers": {
+    "mupdf": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfium": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfjs": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfkit": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfminer": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      }
+     ]
+    },
+    "poppler": {
+     "risk": "low",
+     "signals": []
+    }
+   },
+   "seconds": 1.67,
+   "sha256": "9d7fae1f53b88fc3e34001b159e2fa60cba6922c9154f7b2b467a692e221216a"
+  },
+  {
+   "causes": [
+    "reader"
+   ],
+   "file_level": "low",
+   "file_signals": [],
+   "group": "clean",
+   "label": "dig-mixed-order",
+   "overall_level": "high",
+   "readers": {
+    "mupdf": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfium": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfjs": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfkit": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfminer": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      }
+     ]
+    },
+    "poppler": {
+     "risk": "low",
+     "signals": []
+    }
+   },
+   "seconds": 1.64,
+   "sha256": "bad2a4f8ee2ff22696242c0cd71486e366787b564cc921f5bc1a63cd0509dc2d"
+  },
+  {
+   "causes": [
+    "reader"
+   ],
+   "file_level": "low",
+   "file_signals": [],
+   "group": "clean",
+   "label": "dig-mixed-scripts",
+   "overall_level": "high",
+   "readers": {
+    "mupdf": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfium": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfjs": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfkit": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfminer": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      }
+     ]
+    },
+    "poppler": {
+     "risk": "low",
+     "signals": []
+    }
+   },
+   "seconds": 1.66,
+   "sha256": "b095829aa47bd7fd7fbce1c5e9a9ba997a72e7187da38f32f7f832766fb4503c"
+  },
+  {
+   "causes": [
+    "reader"
+   ],
+   "file_level": "low",
+   "file_signals": [],
+   "group": "clean",
+   "label": "dig-paren-eol",
+   "overall_level": "high",
+   "readers": {
+    "mupdf": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfium": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfjs": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfkit": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfminer": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      }
+     ]
+    },
+    "poppler": {
+     "risk": "low",
+     "signals": []
+    }
+   },
+   "seconds": 1.72,
+   "sha256": "09ab6a099038716ec0a9c919c198488122b2a7642950d3059426c7c59f88964b"
+  },
+  {
+   "causes": [
+    "reader"
+   ],
+   "file_level": "low",
+   "file_signals": [],
+   "group": "clean",
+   "label": "dig-percent",
+   "overall_level": "high",
+   "readers": {
+    "mupdf": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfium": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfjs": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfkit": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfminer": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      }
+     ]
+    },
+    "poppler": {
+     "risk": "low",
+     "signals": []
+    }
+   },
+   "seconds": 1.65,
+   "sha256": "3fa489df7727f6b6b5929a4f7bbfd6b03154811bc5724aab575f15a758b2a428"
+  },
+  {
+   "causes": [],
+   "file_level": "low",
+   "file_signals": [],
+   "group": "clean",
+   "label": "dig-phone",
+   "overall_level": "low",
+   "readers": {
+    "mupdf": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfium": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfjs": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfkit": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfminer": {
+     "risk": "low",
+     "signals": []
+    },
+    "poppler": {
+     "risk": "low",
+     "signals": []
+    }
+   },
+   "seconds": 1.66,
+   "sha256": "c3f51e5be2cd765af541998b2e28dbd930a13e8a9344ed819c902be5aa602614"
+  },
+  {
+   "causes": [
+    "reader"
+   ],
+   "file_level": "low",
+   "file_signals": [],
+   "group": "clean",
+   "label": "dig-year",
+   "overall_level": "high",
+   "readers": {
+    "mupdf": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfium": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfjs": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfkit": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfminer": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      }
+     ]
+    },
+    "poppler": {
+     "risk": "low",
+     "signals": []
+    }
+   },
+   "seconds": 1.66,
+   "sha256": "200428f3fe2f6ec0043a98f3d8345db15de70433239034470c4653b80e399543"
+  },
+  {
+   "causes": [
+    "reader"
+   ],
+   "file_level": "low",
+   "file_signals": [],
+   "group": "clean",
+   "label": "head-deep",
+   "overall_level": "high",
+   "readers": {
+    "mupdf": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfium": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfjs": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfkit": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfminer": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      }
+     ]
+    },
+    "poppler": {
+     "risk": "low",
+     "signals": []
+    }
+   },
+   "seconds": 1.66,
+   "sha256": "0a79e4b7d6775c84087598daefc4a0453b08ce1e46761e7c68e56bae4f576055"
+  },
+  {
+   "causes": [
+    "reader"
+   ],
+   "file_level": "low",
+   "file_signals": [],
+   "group": "clean",
+   "label": "head-h1-h3",
+   "overall_level": "high",
+   "readers": {
+    "mupdf": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfium": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfjs": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfkit": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfminer": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      }
+     ]
+    },
+    "poppler": {
+     "risk": "low",
+     "signals": []
+    }
+   },
+   "seconds": 1.66,
+   "sha256": "61a65633d8c03465157e9e9699be05485638fd8cb88b94c80618231e7ba9cdda"
+  },
+  {
+   "causes": [
+    "reader"
+   ],
+   "file_level": "low",
+   "file_signals": [],
+   "group": "clean",
+   "label": "head-latin",
+   "overall_level": "high",
+   "readers": {
+    "mupdf": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfium": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfjs": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfkit": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfminer": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      }
+     ]
+    },
+    "poppler": {
+     "risk": "low",
+     "signals": []
+    }
+   },
+   "seconds": 1.71,
+   "sha256": "92dd6431b6623fbf5dac7f5a16c1374fb7fe4bb2a3ad5d0f8b93cfbfbd23ff14"
+  },
+  {
+   "causes": [
+    "reader"
+   ],
+   "file_level": "low",
+   "file_signals": [],
+   "group": "clean",
+   "label": "head-numbered",
+   "overall_level": "high",
+   "readers": {
+    "mupdf": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfium": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfjs": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfkit": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfminer": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      }
+     ]
+    },
+    "poppler": {
+     "risk": "low",
+     "signals": []
+    }
+   },
+   "seconds": 1.65,
+   "sha256": "fd2d352e7690efba9d7aeb5f340ebb746bafcab427b183b2976a9f3ea912fdbf"
+  },
+  {
+   "causes": [
+    "reader"
+   ],
+   "file_level": "low",
+   "file_signals": [],
+   "group": "clean",
+   "label": "kash-explicit",
+   "overall_level": "high",
+   "readers": {
+    "mupdf": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfium": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfjs": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfkit": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfminer": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      }
+     ]
+    },
+    "poppler": {
+     "risk": "low",
+     "signals": []
+    }
+   },
+   "seconds": 1.65,
+   "sha256": "3a9211557103d2943638cc5adb07026b208f308418d720a8fcaa6ba7fbc1ea12"
+  },
+  {
+   "causes": [
+    "reader"
+   ],
+   "file_level": "low",
+   "file_signals": [],
+   "group": "clean",
+   "label": "kash-justify-tatweel",
+   "overall_level": "high",
+   "readers": {
+    "mupdf": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfium": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfjs": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfkit": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfminer": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      }
+     ]
+    },
+    "poppler": {
+     "risk": "low",
+     "signals": []
+    }
+   },
+   "seconds": 1.68,
+   "sha256": "d088bdd4b6c174afc81904bb0dd21c102c001b607561eb99ae4818ce40771fa3"
+  },
+  {
+   "causes": [
+    "reader"
+   ],
+   "file_level": "low",
+   "file_signals": [],
+   "group": "clean",
+   "label": "kash-justify",
+   "overall_level": "high",
+   "readers": {
+    "mupdf": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfium": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfjs": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfkit": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfminer": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      }
+     ]
+    },
+    "poppler": {
+     "risk": "low",
+     "signals": []
+    }
+   },
+   "seconds": 1.69,
+   "sha256": "a8652a4e8686db17d451e3b30372fda5ee48fe31397f1e7c054392ae862f7f39"
+  },
+  {
+   "causes": [
+    "reader"
+   ],
+   "file_level": "low",
+   "file_signals": [],
+   "group": "clean",
+   "label": "lst-bullet",
+   "overall_level": "high",
+   "readers": {
+    "mupdf": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfium": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfjs": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfkit": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfminer": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      }
+     ]
+    },
+    "poppler": {
+     "risk": "low",
+     "signals": []
+    }
+   },
+   "seconds": 1.65,
+   "sha256": "4262023254e301e054e00f860bc4e9e148e623522e60c75daa92d159d3f47636"
+  },
+  {
+   "causes": [
+    "reader"
+   ],
+   "file_level": "low",
+   "file_signals": [],
+   "group": "clean",
+   "label": "lst-ordered",
+   "overall_level": "high",
+   "readers": {
+    "mupdf": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfium": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfjs": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfkit": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfminer": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      }
+     ]
+    },
+    "poppler": {
+     "risk": "low",
+     "signals": []
+    }
+   },
+   "seconds": 1.65,
+   "sha256": "7cc8e4ccefccc852b8136e3c10c325dd86609ee1682df245ba0d8dac2c6eced2"
+  },
+  {
+   "causes": [],
+   "file_level": "low",
+   "file_signals": [],
+   "group": "clean",
+   "label": "mix-acronym",
+   "overall_level": "low",
+   "readers": {
+    "mupdf": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfium": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfjs": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfkit": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfminer": {
+     "risk": "low",
+     "signals": []
+    },
+    "poppler": {
+     "risk": "low",
+     "signals": []
+    }
+   },
+   "seconds": 1.64,
+   "sha256": "c269741da594b717716974136e5c3c64ee2df4cbeab0209686b4229ddef3c349"
+  },
+  {
+   "causes": [
+    "reader"
+   ],
+   "file_level": "low",
+   "file_signals": [],
+   "group": "clean",
+   "label": "mix-email-url",
+   "overall_level": "high",
+   "readers": {
+    "mupdf": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfium": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfjs": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfkit": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfminer": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      }
+     ]
+    },
+    "poppler": {
+     "risk": "low",
+     "signals": []
+    }
+   },
+   "seconds": 1.65,
+   "sha256": "a296bf44060f974251c3d2041b2dd2b481a3a83619637c21bfc559aa8990df61"
+  },
+  {
+   "causes": [
+    "reader"
+   ],
+   "file_level": "low",
+   "file_signals": [],
+   "group": "clean",
+   "label": "mix-latin-sentence",
+   "overall_level": "high",
+   "readers": {
+    "mupdf": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfium": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfjs": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfkit": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfminer": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      }
+     ]
+    },
+    "poppler": {
+     "risk": "low",
+     "signals": []
+    }
+   },
+   "seconds": 1.69,
+   "sha256": "19f5c4b11702b8f3a9c200b00e6497de358353e32509bde126b08c83b46de1dc"
+  },
+  {
+   "causes": [
+    "reader"
+   ],
+   "file_level": "low",
+   "file_signals": [],
+   "group": "clean",
+   "label": "mix-latin-word",
+   "overall_level": "high",
+   "readers": {
+    "mupdf": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfium": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfjs": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfkit": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfminer": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      }
+     ]
+    },
+    "poppler": {
+     "risk": "low",
+     "signals": []
+    }
+   },
+   "seconds": 1.72,
+   "sha256": "b81e53ba16a5e044d484b06adde683264041647ccbacbfafd5c1a2846d889b21"
+  },
+  {
+   "causes": [
+    "reader"
+   ],
+   "file_level": "low",
+   "file_signals": [],
+   "group": "clean",
+   "label": "mix-numbers-ltr",
+   "overall_level": "high",
+   "readers": {
+    "mupdf": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfium": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfjs": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfkit": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfminer": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      }
+     ]
+    },
+    "poppler": {
+     "risk": "low",
+     "signals": []
+    }
+   },
+   "seconds": 1.65,
+   "sha256": "fe0e1f26f1b8d2a2a74de977ab888becfcc7670d7a2ba3ad53cf1462ace299ad"
+  },
+  {
+   "causes": [
+    "reader"
+   ],
+   "file_level": "low",
+   "file_signals": [],
+   "group": "clean",
+   "label": "mix-parens",
+   "overall_level": "high",
+   "readers": {
+    "mupdf": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfium": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfjs": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfkit": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfminer": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      }
+     ]
+    },
+    "poppler": {
+     "risk": "low",
+     "signals": []
+    }
+   },
+   "seconds": 1.66,
+   "sha256": "35f3b81c667077db2af2e03ce0011e12a5d6a34dd59ca8761c9ed6dc5e1957ad"
+  },
+  {
+   "causes": [
+    "reader"
+   ],
+   "file_level": "low",
+   "file_signals": [],
+   "group": "clean",
+   "label": "mix-version",
+   "overall_level": "high",
+   "readers": {
+    "mupdf": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfium": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfjs": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfkit": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfminer": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      }
+     ]
+    },
+    "poppler": {
+     "risk": "low",
+     "signals": []
+    }
+   },
+   "seconds": 1.64,
+   "sha256": "406675f75c62428a6e7b21185fd65a33fe4820a6d24872e12860e297ab5fc9c9"
+  },
+  {
+   "causes": [
+    "reader"
+   ],
+   "file_level": "low",
+   "file_signals": [],
+   "group": "clean",
+   "label": "mon-decimal-table",
+   "overall_level": "high",
+   "readers": {
+    "mupdf": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfium": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfjs": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfkit": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfminer": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      }
+     ]
+    },
+    "poppler": {
+     "risk": "low",
+     "signals": []
+    }
+   },
+   "seconds": 1.65,
+   "sha256": "4eca058b964f76cb426db51aadfcb03fe16768d823b9788143aca4c87a0d2045"
+  },
+  {
+   "causes": [
+    "file"
+   ],
+   "file_level": "low",
+   "file_signals": [
+    {
+     "cause": "file",
+     "id": "no-text-layer",
+     "level": "low"
+    }
+   ],
+   "group": "clean",
+   "label": "mon-iban",
+   "overall_level": "low",
+   "readers": {
+    "mupdf": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfium": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfjs": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfkit": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfminer": {
+     "risk": "low",
+     "signals": []
+    },
+    "poppler": {
+     "risk": "low",
+     "signals": []
+    }
+   },
+   "seconds": 1.64,
+   "sha256": "bc1ac6160d74afc1e9e44e8c51920109d05ac8a0df240963956823465436fee4"
+  },
+  {
+   "causes": [
+    "reader"
+   ],
+   "file_level": "low",
+   "file_signals": [],
+   "group": "clean",
+   "label": "mon-negative-hindi",
+   "overall_level": "high",
+   "readers": {
+    "mupdf": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfium": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfjs": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfkit": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfminer": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      }
+     ]
+    },
+    "poppler": {
+     "risk": "low",
+     "signals": []
+    }
+   },
+   "seconds": 1.64,
+   "sha256": "43188df9c207d3d157dc98d56e566e036fbcec8711a7a79cf1c17aa8fa328cd5"
+  },
+  {
+   "causes": [
+    "reader"
+   ],
+   "file_level": "low",
+   "file_signals": [],
+   "group": "clean",
+   "label": "mon-negative-line-start",
+   "overall_level": "high",
+   "readers": {
+    "mupdf": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfium": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfjs": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfkit": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfminer": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      }
+     ]
+    },
+    "poppler": {
+     "risk": "low",
+     "signals": []
+    }
+   },
+   "seconds": 1.64,
+   "sha256": "a32b1203b1b78d59f6ebdead676f8e9d2a169dfc17976ededa2e107df9503cfa"
+  },
+  {
+   "causes": [
+    "reader"
+   ],
+   "file_level": "low",
+   "file_signals": [],
+   "group": "clean",
+   "label": "mon-negative-table",
+   "overall_level": "high",
+   "readers": {
+    "mupdf": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfium": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfjs": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfkit": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfminer": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      }
+     ]
+    },
+    "poppler": {
+     "risk": "low",
+     "signals": []
+    }
+   },
+   "seconds": 1.65,
+   "sha256": "e2a13ae56608f35ddf438bf273f9d53c5fb08227e344817888f8fde50ad16590"
+  },
+  {
+   "causes": [
+    "reader"
+   ],
+   "file_level": "low",
+   "file_signals": [],
+   "group": "clean",
+   "label": "mon-riyal-sign",
+   "overall_level": "high",
+   "readers": {
+    "mupdf": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfium": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfjs": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfkit": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfminer": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      }
+     ]
+    },
+    "poppler": {
+     "risk": "low",
+     "signals": []
+    }
+   },
+   "seconds": 1.71,
+   "sha256": "83698a4d2a2910b1a06a5ff501a2d7ceadf3aaaab174f52859a4851edb18ca85"
+  },
+  {
+   "causes": [
+    "reader"
+   ],
+   "file_level": "low",
+   "file_signals": [],
+   "group": "clean",
+   "label": "mon-rs-abbrev",
+   "overall_level": "high",
+   "readers": {
+    "mupdf": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfium": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfjs": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfkit": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfminer": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      }
+     ]
+    },
+    "poppler": {
+     "risk": "low",
+     "signals": []
+    }
+   },
+   "seconds": 1.65,
+   "sha256": "f531b293dbefe85eb8aae2657d6022d04ea1bdad71746701766059ec906e18e7"
+  },
+  {
+   "causes": [
+    "reader"
+   ],
+   "file_level": "low",
+   "file_signals": [],
+   "group": "clean",
+   "label": "mon-thousands",
+   "overall_level": "high",
+   "readers": {
+    "mupdf": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfium": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfjs": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfkit": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfminer": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      }
+     ]
+    },
+    "poppler": {
+     "risk": "low",
+     "signals": []
+    }
+   },
+   "seconds": 1.64,
+   "sha256": "1ca8aa743bd6d5399db67fe7e6156fce6b406dc4bc69b6f3c6482af9d9652948"
+  },
+  {
+   "causes": [
+    "reader"
+   ],
+   "file_level": "low",
+   "file_signals": [],
+   "group": "clean",
+   "label": "num-ids-latn-in-arab",
+   "overall_level": "high",
+   "readers": {
+    "mupdf": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfium": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfjs": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfkit": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfminer": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      }
+     ]
+    },
+    "poppler": {
+     "risk": "low",
+     "signals": []
+    }
+   },
+   "seconds": 1.67,
+   "sha256": "591481b61f215dbde140a19d4576cd229dd1332d31e16ca53440ca746c33a897"
+  },
+  {
+   "causes": [
+    "reader"
+   ],
+   "file_level": "low",
+   "file_signals": [],
+   "group": "clean",
+   "label": "num-invoice-arab",
+   "overall_level": "high",
+   "readers": {
+    "mupdf": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfium": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfjs": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfkit": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfminer": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      }
+     ]
+    },
+    "poppler": {
+     "risk": "low",
+     "signals": []
+    }
+   },
+   "seconds": 1.64,
+   "sha256": "827ebfd3f0ea39f389461d6e2e9e2600ece53a4acfb34c97912770475f4f3f2c"
+  },
+  {
+   "causes": [
+    "reader"
+   ],
+   "file_level": "low",
+   "file_signals": [],
+   "group": "clean",
+   "label": "num-invoice-kv-table",
+   "overall_level": "high",
+   "readers": {
+    "mupdf": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfium": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfjs": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfkit": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfminer": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      }
+     ]
+    },
+    "poppler": {
+     "risk": "low",
+     "signals": []
+    }
+   },
+   "seconds": 1.66,
+   "sha256": "8fc8e83425c29bda854226473efe275be5b8b1780bcd6410d64dc1bc37bf9000"
+  },
+  {
+   "causes": [
+    "reader"
+   ],
+   "file_level": "low",
+   "file_signals": [],
+   "group": "clean",
+   "label": "num-invoice-latn",
+   "overall_level": "high",
+   "readers": {
+    "mupdf": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfium": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfjs": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfkit": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfminer": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      }
+     ]
+    },
+    "poppler": {
+     "risk": "low",
+     "signals": []
+    }
+   },
+   "seconds": 1.66,
+   "sha256": "bf708f716fdd766eab05a6efcc5b87e64ac383cf8dec7b4fb0cbde0d5fbc3495"
+  },
+  {
+   "causes": [
+    "reader"
+   ],
+   "file_level": "low",
+   "file_signals": [],
+   "group": "clean",
+   "label": "num-negative-arab",
+   "overall_level": "high",
+   "readers": {
+    "mupdf": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfium": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfjs": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfkit": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfminer": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      }
+     ]
+    },
+    "poppler": {
+     "risk": "low",
+     "signals": []
+    }
+   },
+   "seconds": 1.64,
+   "sha256": "c25d3027c6d4d90952c8eee95699b7c02739a56d41676baf514a99ac82ac0c33"
+  },
+  {
+   "causes": [
+    "reader"
+   ],
+   "file_level": "low",
+   "file_signals": [],
+   "group": "clean",
+   "label": "pun-comma",
+   "overall_level": "high",
+   "readers": {
+    "mupdf": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfium": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfjs": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfkit": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfminer": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      }
+     ]
+    },
+    "poppler": {
+     "risk": "low",
+     "signals": []
+    }
+   },
+   "seconds": 1.65,
+   "sha256": "c02ea5cf5a3df6887ed80773e7db38030819fc4f95e382e743a9db40050ca185"
+  },
+  {
+   "causes": [
+    "reader"
+   ],
+   "file_level": "low",
+   "file_signals": [],
+   "group": "clean",
+   "label": "pun-edge",
+   "overall_level": "high",
+   "readers": {
+    "mupdf": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfium": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfjs": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfkit": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfminer": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      }
+     ]
+    },
+    "poppler": {
+     "risk": "low",
+     "signals": []
+    }
+   },
+   "seconds": 1.68,
+   "sha256": "6897beb1f7d2ce9f654bcfa4fb5e5152139d272f97badd15e9757d0626f9805a"
+  },
+  {
+   "causes": [
+    "reader"
+   ],
+   "file_level": "low",
+   "file_signals": [],
+   "group": "clean",
+   "label": "pun-quotes",
+   "overall_level": "high",
+   "readers": {
+    "mupdf": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfium": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfjs": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfkit": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfminer": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      }
+     ]
+    },
+    "poppler": {
+     "risk": "low",
+     "signals": []
+    }
+   },
+   "seconds": 1.64,
+   "sha256": "412e93f958f954e45cad493d5fdb8ee63e23d08e7e19366f865de74eabf8a7c3"
+  },
+  {
+   "causes": [
+    "reader"
+   ],
+   "file_level": "low",
+   "file_signals": [],
+   "group": "clean",
+   "label": "pun-semicolon-question",
+   "overall_level": "high",
+   "readers": {
+    "mupdf": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfium": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfjs": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfkit": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfminer": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      }
+     ]
+    },
+    "poppler": {
+     "risk": "low",
+     "signals": []
+    }
+   },
+   "seconds": 1.65,
+   "sha256": "43cec4cf50cb505be31cbf33c5bc6896c52951c8f6c8df9322c92c5a6f2439d3"
+  },
+  {
+   "causes": [
+    "reader"
+   ],
+   "file_level": "low",
+   "file_signals": [],
+   "group": "clean",
+   "label": "shp-allah-sentence",
+   "overall_level": "high",
+   "readers": {
+    "mupdf": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfium": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfjs": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfkit": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfminer": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      }
+     ]
+    },
+    "poppler": {
+     "risk": "low",
+     "signals": []
+    }
+   },
+   "seconds": 1.65,
+   "sha256": "39dfe88ac94505c8e68b959a773fdcc0f438252447c669a8a6ffbd8458c2f1de"
+  },
+  {
+   "causes": [
+    "reader"
+   ],
+   "file_level": "low",
+   "file_signals": [],
+   "group": "clean",
+   "label": "shp-allah",
+   "overall_level": "high",
+   "readers": {
+    "mupdf": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfium": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfjs": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfkit": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfminer": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      }
+     ]
+    },
+    "poppler": {
+     "risk": "low",
+     "signals": []
+    }
+   },
+   "seconds": 1.64,
+   "sha256": "2dbbb7be014eccfcf5032e8ed10ca9d7843ed6b1c58ce75cb409a7ddb9b9aefa"
+  },
+  {
+   "causes": [
+    "reader"
+   ],
+   "file_level": "low",
+   "file_signals": [],
+   "group": "clean",
+   "label": "shp-kaf-kitaba",
+   "overall_level": "high",
+   "readers": {
+    "mupdf": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfium": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfjs": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfkit": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfminer": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      }
+     ]
+    },
+    "poppler": {
+     "risk": "low",
+     "signals": []
+    }
+   },
+   "seconds": 1.64,
+   "sha256": "cc487bfe8f5ec049438d9c8d4708896aadc812839d8967ec36d7bc31e104691d"
+  },
+  {
+   "causes": [
+    "reader"
+   ],
+   "file_level": "low",
+   "file_signals": [],
+   "group": "clean",
+   "label": "shp-lam-alef-forms",
+   "overall_level": "high",
+   "readers": {
+    "mupdf": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfium": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfjs": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfkit": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfminer": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      }
+     ]
+    },
+    "poppler": {
+     "risk": "low",
+     "signals": []
+    }
+   },
+   "seconds": 1.66,
+   "sha256": "5ac72a54d152e39e3f4eba681a685d0b29a50af80373d27f425529aee70cb1fc"
+  },
+  {
+   "causes": [
+    "reader"
+   ],
+   "file_level": "low",
+   "file_signals": [],
+   "group": "clean",
+   "label": "shp-nonjoining",
+   "overall_level": "high",
+   "readers": {
+    "mupdf": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfium": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfjs": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfkit": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfminer": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      }
+     ]
+    },
+    "poppler": {
+     "risk": "low",
+     "signals": []
+    }
+   },
+   "seconds": 1.7,
+   "sha256": "f5fced53260f2c61ed13a8972b9f5fb76e6a4488442fbfa1cb8e492ccefa8f9f"
+  },
+  {
+   "causes": [
+    "reader"
+   ],
+   "file_level": "low",
+   "file_signals": [],
+   "group": "clean",
+   "label": "shp-single-letter",
+   "overall_level": "high",
+   "readers": {
+    "mupdf": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfium": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfjs": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfkit": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfminer": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      }
+     ]
+    },
+    "poppler": {
+     "risk": "low",
+     "signals": []
+    }
+   },
+   "seconds": 1.65,
+   "sha256": "360102fb965391c76926bcbfb57fafd9eb4205c3bba43f31d670cf44051669d2"
+  },
+  {
+   "causes": [
+    "reader"
+   ],
+   "file_level": "low",
+   "file_signals": [],
+   "group": "clean",
+   "label": "tbl-2col",
+   "overall_level": "high",
+   "readers": {
+    "mupdf": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfium": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfjs": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfkit": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfminer": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      }
+     ]
+    },
+    "poppler": {
+     "risk": "low",
+     "signals": []
+    }
+   },
+   "seconds": 1.66,
+   "sha256": "3463ed2f6cd16d63f4e7f64a0188f9f37354887726b89e6668b8b24807d4268b"
+  },
+  {
+   "causes": [
+    "reader"
+   ],
+   "file_level": "low",
+   "file_signals": [],
+   "group": "clean",
+   "label": "tbl-5col",
+   "overall_level": "high",
+   "readers": {
+    "mupdf": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfium": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfjs": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfkit": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfminer": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      }
+     ]
+    },
+    "poppler": {
+     "risk": "low",
+     "signals": []
+    }
+   },
+   "seconds": 1.66,
+   "sha256": "91c064b478d1b8e0005c346a6676e7196c6643d6796e4bd01b3315ee3fa178f3"
+  },
+  {
+   "causes": [
+    "reader"
+   ],
+   "file_level": "low",
+   "file_signals": [],
+   "group": "clean",
+   "label": "tbl-empty-cell",
+   "overall_level": "high",
+   "readers": {
+    "mupdf": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfium": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfjs": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfkit": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfminer": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      }
+     ]
+    },
+    "poppler": {
+     "risk": "low",
+     "signals": []
+    }
+   },
+   "seconds": 1.65,
+   "sha256": "624bbfb06bfe7daca19ccbed35717570ff11c6ae119eb5de171632a78a1649ae"
+  },
+  {
+   "causes": [
+    "reader"
+   ],
+   "file_level": "low",
+   "file_signals": [],
+   "group": "clean",
+   "label": "tbl-page-break",
+   "overall_level": "high",
+   "readers": {
+    "mupdf": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfium": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfjs": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfkit": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfminer": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      }
+     ]
+    },
+    "poppler": {
+     "risk": "low",
+     "signals": []
+    }
+   },
+   "seconds": 1.8,
+   "sha256": "9245230dc8dbfcf75ce5de78655cf26fb25c564206c9fd85674fc0f74b61049d"
+  },
+  {
+   "causes": [
+    "reader"
+   ],
+   "file_level": "low",
+   "file_signals": [],
+   "group": "clean",
+   "label": "tbl-plain-fragment",
+   "overall_level": "high",
+   "readers": {
+    "mupdf": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfium": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfjs": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfkit": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfminer": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      }
+     ]
+    },
+    "poppler": {
+     "risk": "low",
+     "signals": []
+    }
+   },
+   "seconds": 1.65,
+   "sha256": "7df915f29dbb2bce5912a33e3a34e76218a68f61923f343e5d0851115d85eb64"
+  },
+  {
+   "causes": [
+    "reader"
+   ],
+   "file_level": "low",
+   "file_signals": [],
+   "group": "clean",
+   "label": "tbl-two-header-rows",
+   "overall_level": "high",
+   "readers": {
+    "mupdf": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfium": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfjs": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfkit": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfminer": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      }
+     ]
+    },
+    "poppler": {
+     "risk": "low",
+     "signals": []
+    }
+   },
+   "seconds": 1.64,
+   "sha256": "5d94d920fc27f3de07f6981040786d12142329cfe40f1e7a69ecb685c89dc142"
+  },
+  {
+   "causes": [
+    "reader"
+   ],
+   "file_level": "low",
+   "file_signals": [],
+   "group": "clean",
+   "label": "tbl-two-line-cell",
+   "overall_level": "high",
+   "readers": {
+    "mupdf": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfium": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfjs": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfkit": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfminer": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      }
+     ]
+    },
+    "poppler": {
+     "risk": "low",
+     "signals": []
+    }
+   },
+   "seconds": 1.66,
+   "sha256": "e7fe7caf94ee8db7a14ed6a998e8bac67de92d0ae90b5daae8be1dbdf0e8b944"
+  },
+  {
+   "causes": [
+    "reader"
+   ],
+   "file_level": "low",
+   "file_signals": [],
+   "group": "clean",
+   "label": "tbl-width-100",
+   "overall_level": "high",
+   "readers": {
+    "mupdf": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfium": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfjs": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfkit": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfminer": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      }
+     ]
+    },
+    "poppler": {
+     "risk": "low",
+     "signals": []
+    }
+   },
+   "seconds": 1.64,
+   "sha256": "f5eae8746ac05b7b0545e702497d90628f1af6f10739d79a49bcc361b5d8090c"
+  },
+  {
+   "causes": [],
+   "file_level": "low",
+   "file_signals": [],
+   "group": "clean",
+   "label": "voc-full",
+   "overall_level": "low",
+   "readers": {
+    "mupdf": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfium": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfjs": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfkit": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfminer": {
+     "risk": "low",
+     "signals": []
+    },
+    "poppler": {
+     "risk": "low",
+     "signals": []
+    }
+   },
+   "seconds": 1.67,
+   "sha256": "0796606b61e270f9b3dd4e6c810b9c0f00960ca30833b2aeba1496aae39d5c6b"
+  },
+  {
+   "causes": [
+    "reader"
+   ],
+   "file_level": "low",
+   "file_signals": [],
+   "group": "clean",
+   "label": "voc-lam-alef-marks",
+   "overall_level": "high",
+   "readers": {
+    "mupdf": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfium": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfjs": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfkit": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfminer": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      }
+     ]
+    },
+    "poppler": {
+     "risk": "low",
+     "signals": []
+    }
+   },
+   "seconds": 1.66,
+   "sha256": "02913a141f5de89655d3d9ab02fe5b7926ea0c39912a7ac15c5d90c8e179706d"
+  },
+  {
+   "causes": [],
+   "file_level": "low",
+   "file_signals": [],
+   "group": "clean",
+   "label": "voc-no-heading",
+   "overall_level": "low",
+   "readers": {
+    "mupdf": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfium": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfjs": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfkit": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfminer": {
+     "risk": "low",
+     "signals": []
+    },
+    "poppler": {
+     "risk": "low",
+     "signals": []
+    }
+   },
+   "seconds": 1.65,
+   "sha256": "77735612abd03d9ade6845c1dbdfc1f6216f1f1d400217eb82727665ff1835f5"
+  },
+  {
+   "causes": [
+    "reader"
+   ],
+   "file_level": "low",
+   "file_signals": [],
+   "group": "clean",
+   "label": "voc-partial",
+   "overall_level": "high",
+   "readers": {
+    "mupdf": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfium": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfjs": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfkit": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfminer": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      }
+     ]
+    },
+    "poppler": {
+     "risk": "low",
+     "signals": []
+    }
+   },
+   "seconds": 1.67,
+   "sha256": "b858e3b1fd04757717d7796489ce1318c525fcf4704218574e3320b87ef1469e"
+  },
+  {
+   "causes": [
+    "reader"
+   ],
+   "file_level": "low",
+   "file_signals": [],
+   "group": "clean",
+   "label": "voc-shadda-tanween",
+   "overall_level": "high",
+   "readers": {
+    "mupdf": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfium": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfjs": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfkit": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfminer": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      }
+     ]
+    },
+    "poppler": {
+     "risk": "low",
+     "signals": []
+    }
+   },
+   "seconds": 1.65,
+   "sha256": "731ead367a1141514cec1c17f47a4e6989ec9f0ded2235c5640ad01d41987565"
+  },
+  {
+   "causes": [
+    "reader"
+   ],
+   "file_level": "low",
+   "file_signals": [],
+   "group": "clean",
+   "label": "voc-shadda",
+   "overall_level": "high",
+   "readers": {
+    "mupdf": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfium": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfjs": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfkit": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfminer": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      }
+     ]
+    },
+    "poppler": {
+     "risk": "low",
+     "signals": []
+    }
+   },
+   "seconds": 1.65,
+   "sha256": "ee7af867f647d5756dde03f221052c6bd30f5340fa133144964ea9883c973366"
+  },
+  {
+   "causes": [],
+   "file_level": "low",
+   "file_signals": [],
+   "group": "clean",
+   "label": "voc-tanween",
+   "overall_level": "low",
+   "readers": {
+    "mupdf": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfium": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfjs": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfkit": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfminer": {
+     "risk": "low",
+     "signals": []
+    },
+    "poppler": {
+     "risk": "low",
+     "signals": []
+    }
+   },
+   "seconds": 1.65,
+   "sha256": "62c5bb820267b6cfee78fbe9be5c38f6e50ddd36a2334c93179145af2cb2e1aa"
+  },
+  {
+   "causes": [
+    "reader"
+   ],
+   "file_level": "medium",
+   "file_signals": [
+    {
+     "cause": "file",
+     "id": "lam-alef-transposition",
+     "level": "medium"
+    }
+   ],
+   "group": "owner",
+   "label": "owner-01",
+   "overall_level": "high",
+   "readers": {
+    "mupdf": {
+     "risk": "medium",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "segment-order",
+       "level": "medium"
+      }
+     ]
+    },
+    "pdfium": {
+     "risk": "medium",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "segment-order",
+       "level": "medium"
+      }
+     ]
+    },
+    "pdfjs": {
+     "risk": "medium",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "segment-order",
+       "level": "medium"
+      }
+     ]
+    },
+    "pdfkit": {
+     "risk": "medium",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "segment-order",
+       "level": "medium"
+      }
+     ]
+    },
+    "pdfminer": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      }
+     ]
+    },
+    "poppler": {
+     "risk": "low",
+     "signals": []
+    }
+   },
+   "seconds": 4.28,
+   "sha256": "d2a5f386b83e91b7a200c1cce555670ad818c3b6f1d80f90727d882b6b4d0309"
+  },
+  {
+   "causes": [
+    "file",
+    "reader"
+   ],
+   "file_level": "high",
+   "file_signals": [
+    {
+     "cause": "file",
+     "id": "tounicode-gaps",
+     "level": "medium"
+    },
+    {
+     "cause": "file",
+     "id": "presentation-forms",
+     "level": "high"
+    }
+   ],
+   "group": "owner",
+   "label": "owner-02",
+   "overall_level": "high",
+   "readers": {
+    "mupdf": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfium": {
+     "letter_reversal": {
+      "excluded": {
+       "ambiguous": 0,
+       "anagram": 0,
+       "palindrome": 0
+      },
+      "letter_reversed": 8,
+      "ratio": 0.106667,
+      "threshold": 3,
+      "words_judged": 75
+     },
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfjs": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "lexical-validity",
+       "level": "high"
+      },
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfkit": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      },
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfminer": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "lexical-validity",
+       "level": "high"
+      },
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      },
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "poppler": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    }
+   },
+   "seconds": 6.49,
+   "sha256": "32d1ce372efeaf33b7b119ecffa548fcf987beac61c07da27ab12f0969c84bfe"
+  },
+  {
+   "causes": [
+    "reader"
+   ],
+   "file_level": "medium",
+   "file_signals": [
+    {
+     "cause": "file",
+     "id": "lam-alef-transposition",
+     "level": "medium"
+    }
+   ],
+   "group": "owner",
+   "label": "owner-03",
+   "overall_level": "high",
+   "readers": {
+    "mupdf": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfium": {
+     "risk": "medium",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "segment-order",
+       "level": "medium"
+      }
+     ]
+    },
+    "pdfjs": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfkit": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfminer": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      }
+     ]
+    },
+    "poppler": {
+     "risk": "low",
+     "signals": []
+    }
+   },
+   "seconds": 4.94,
+   "sha256": "e2c8ea9546bf86cce69b7039e074e351488fffc52220ea91c5cb9d892ede4a47"
+  },
+  {
+   "causes": [
+    "reader"
+   ],
+   "file_level": "medium",
+   "file_signals": [
+    {
+     "cause": "file",
+     "id": "lam-alef-transposition",
+     "level": "medium"
+    }
+   ],
+   "group": "owner",
+   "label": "owner-04",
+   "overall_level": "high",
+   "readers": {
+    "mupdf": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfium": {
+     "risk": "medium",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "segment-order",
+       "level": "medium"
+      }
+     ]
+    },
+    "pdfjs": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfkit": {
+     "risk": "low",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "lam-alef-transposition",
+       "level": "low"
+      }
+     ]
+    },
+    "pdfminer": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "lam-alef-transposition",
+       "level": "low"
+      },
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      }
+     ]
+    },
+    "poppler": {
+     "risk": "low",
+     "signals": []
+    }
+   },
+   "seconds": 6.13,
+   "sha256": "c537941f0f2606aa23f3942d8478f2b64d6a038aa415bacfbe86095d1d6db421"
+  },
+  {
+   "causes": [
+    "reader"
+   ],
+   "file_level": "medium",
+   "file_signals": [
+    {
+     "cause": "file",
+     "id": "lam-alef-transposition",
+     "level": "medium"
+    }
+   ],
+   "group": "owner",
+   "label": "owner-05",
+   "overall_level": "high",
+   "readers": {
+    "mupdf": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfium": {
+     "risk": "medium",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "segment-order",
+       "level": "medium"
+      }
+     ]
+    },
+    "pdfjs": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfkit": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfminer": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      }
+     ]
+    },
+    "poppler": {
+     "risk": "low",
+     "signals": []
+    }
+   },
+   "seconds": 4.87,
+   "sha256": "f4b89076090d636b5a955251b6f7fbd97dd36bf443cd41dfe108916550a83277"
+  },
+  {
+   "causes": [
+    "reader"
+   ],
+   "file_level": "medium",
+   "file_signals": [
+    {
+     "cause": "file",
+     "id": "lam-alef-transposition",
+     "level": "medium"
+    }
+   ],
+   "group": "owner",
+   "label": "owner-06",
+   "overall_level": "high",
+   "readers": {
+    "mupdf": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfium": {
+     "risk": "medium",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "segment-order",
+       "level": "medium"
+      }
+     ]
+    },
+    "pdfjs": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfkit": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfminer": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      }
+     ]
+    },
+    "poppler": {
+     "risk": "low",
+     "signals": []
+    }
+   },
+   "seconds": 5.35,
+   "sha256": "c0af8389e18b22b27947135846dd69fc30559a6222c8d245ecdbba1774982bd7"
+  },
+  {
+   "causes": [
+    "file",
+    "reader"
+   ],
+   "file_level": "high",
+   "file_signals": [
+    {
+     "cause": "file",
+     "id": "tounicode-gaps",
+     "level": "medium"
+    },
+    {
+     "cause": "file",
+     "id": "presentation-forms",
+     "level": "high"
+    }
+   ],
+   "group": "owner",
+   "label": "owner-07",
+   "overall_level": "high",
+   "readers": {
+    "mupdf": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfium": {
+     "letter_reversal": {
+      "excluded": {
+       "ambiguous": 0,
+       "anagram": 8,
+       "palindrome": 3
+      },
+      "letter_reversed": 102,
+      "ratio": 0.517766,
+      "threshold": 3,
+      "words_judged": 197
+     },
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfjs": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "lexical-validity",
+       "level": "high"
+      },
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfkit": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      },
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfminer": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "lexical-validity",
+       "level": "high"
+      },
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      },
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "poppler": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    }
+   },
+   "seconds": 4.21,
+   "sha256": "8b6485a2d30fd17de0e7dd148950f9a3b6c3f5b3f47613a5987021c6ca487a5e"
+  },
+  {
+   "causes": [
+    "reader"
+   ],
+   "file_level": "medium",
+   "file_signals": [
+    {
+     "cause": "file",
+     "id": "lam-alef-transposition",
+     "level": "medium"
+    }
+   ],
+   "group": "owner",
+   "label": "owner-08",
+   "overall_level": "high",
+   "readers": {
+    "mupdf": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfium": {
+     "risk": "medium",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "segment-order",
+       "level": "medium"
+      }
+     ]
+    },
+    "pdfjs": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfkit": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfminer": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      }
+     ]
+    },
+    "poppler": {
+     "risk": "low",
+     "signals": []
+    }
+   },
+   "seconds": 4.23,
+   "sha256": "51ca3dd6ef42fb003b2b837e8e011cb082717a45e775beea1e0272f44d24e316"
+  },
+  {
+   "causes": [
+    "reader"
+   ],
+   "file_level": "medium",
+   "file_signals": [
+    {
+     "cause": "file",
+     "id": "lam-alef-transposition",
+     "level": "medium"
+    }
+   ],
+   "group": "owner",
+   "label": "owner-09",
+   "overall_level": "high",
+   "readers": {
+    "mupdf": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfium": {
+     "risk": "medium",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "segment-order",
+       "level": "medium"
+      }
+     ]
+    },
+    "pdfjs": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfkit": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfminer": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      }
+     ]
+    },
+    "poppler": {
+     "risk": "low",
+     "signals": []
+    }
+   },
+   "seconds": 5.19,
+   "sha256": "b8d3a3bf15993fd68262b769172f4722adbdf24bbbc530ac24ccba4e1743fd07"
+  },
+  {
+   "causes": [
+    "reader"
+   ],
+   "file_level": "medium",
+   "file_signals": [
+    {
+     "cause": "file",
+     "id": "lam-alef-transposition",
+     "level": "medium"
+    }
+   ],
+   "group": "owner",
+   "label": "owner-10",
+   "overall_level": "high",
+   "readers": {
+    "mupdf": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfium": {
+     "risk": "medium",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "segment-order",
+       "level": "medium"
+      }
+     ]
+    },
+    "pdfjs": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfkit": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfminer": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      }
+     ]
+    },
+    "poppler": {
+     "risk": "low",
+     "signals": []
+    }
+   },
+   "seconds": 2.98,
+   "sha256": "b6fc7d00f8aa37e431a95f06de42fe78870383aa27731b0cb207217d2bb5b78e"
+  },
+  {
+   "causes": [
+    "file",
+    "reader"
+   ],
+   "file_level": "high",
+   "file_signals": [
+    {
+     "cause": "file",
+     "id": "tounicode-gaps",
+     "level": "medium"
+    },
+    {
+     "cause": "file",
+     "id": "presentation-forms",
+     "level": "high"
+    }
+   ],
+   "group": "owner",
+   "label": "owner-11",
+   "overall_level": "high",
+   "readers": {
+    "mupdf": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfium": {
+     "letter_reversal": {
+      "excluded": {
+       "ambiguous": 0,
+       "anagram": 0,
+       "palindrome": 6
+      },
+      "letter_reversed": 15,
+      "ratio": 0.099338,
+      "threshold": 3,
+      "words_judged": 151
+     },
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfjs": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "lexical-validity",
+       "level": "high"
+      },
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfkit": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      },
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfminer": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "lexical-validity",
+       "level": "high"
+      },
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      },
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "poppler": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    }
+   },
+   "seconds": 5.07,
+   "sha256": "0a8ad29f82bc9207cd3539e1fa6677c00bd8caa1b22d87e1b521585c950cd635"
+  },
+  {
+   "causes": [
+    "file",
+    "reader"
+   ],
+   "file_level": "high",
+   "file_signals": [
+    {
+     "cause": "file",
+     "id": "lexical-validity",
+     "level": "high"
+    },
+    {
+     "cause": "file",
+     "id": "lam-alef-transposition",
+     "level": "medium"
+    }
+   ],
+   "group": "owner",
+   "label": "owner-12",
+   "overall_level": "high",
+   "readers": {
+    "mupdf": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "file",
+       "id": "lexical-validity",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfium": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "file",
+       "id": "lexical-validity",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfjs": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "file",
+       "id": "lexical-validity",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfkit": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "file",
+       "id": "lexical-validity",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfminer": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "file",
+       "id": "lexical-validity",
+       "level": "high"
+      },
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      }
+     ]
+    },
+    "poppler": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "file",
+       "id": "lexical-validity",
+       "level": "high"
+      }
+     ]
+    }
+   },
+   "seconds": 4.66,
+   "sha256": "14e5cee6443c18cbfd775bc5cd2ca9c27afd4b0f29a7882c56ad1db63565f7cf"
+  },
+  {
+   "causes": [
+    "reader"
+   ],
+   "file_level": "medium",
+   "file_signals": [
+    {
+     "cause": "file",
+     "id": "lam-alef-transposition",
+     "level": "medium"
+    }
+   ],
+   "group": "owner",
+   "label": "owner-13",
+   "overall_level": "high",
+   "readers": {
+    "mupdf": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfium": {
+     "risk": "medium",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "segment-order",
+       "level": "medium"
+      }
+     ]
+    },
+    "pdfjs": {
+     "risk": "medium",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "segment-order",
+       "level": "medium"
+      }
+     ]
+    },
+    "pdfkit": {
+     "risk": "low",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "lam-alef-transposition",
+       "level": "low"
+      }
+     ]
+    },
+    "pdfminer": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "lam-alef-transposition",
+       "level": "low"
+      },
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      }
+     ]
+    },
+    "poppler": {
+     "risk": "low",
+     "signals": []
+    }
+   },
+   "seconds": 4.73,
+   "sha256": "8d09d7aa4a6381177456116f14b3fdbaf008f27f80839b5b53d556f608f2a137"
+  },
+  {
+   "causes": [
+    "file",
+    "reader"
+   ],
+   "file_level": "high",
+   "file_signals": [
+    {
+     "cause": "file",
+     "id": "tounicode-gaps",
+     "level": "medium"
+    },
+    {
+     "cause": "file",
+     "id": "presentation-forms",
+     "level": "high"
+    }
+   ],
+   "group": "owner",
+   "label": "owner-14",
+   "overall_level": "high",
+   "readers": {
+    "mupdf": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfium": {
+     "letter_reversal": {
+      "excluded": {
+       "ambiguous": 0,
+       "anagram": 10,
+       "palindrome": 9
+      },
+      "letter_reversed": 174,
+      "ratio": 0.656604,
+      "threshold": 3,
+      "words_judged": 265
+     },
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfjs": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "lexical-validity",
+       "level": "high"
+      },
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfkit": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      },
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfminer": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "lexical-validity",
+       "level": "high"
+      },
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      },
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "poppler": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    }
+   },
+   "seconds": 4.66,
+   "sha256": "64abf3198dec3e651277bbd2be28c2dea5d0f8d8ac0eed39d5f4b8207118cc8f"
+  },
+  {
+   "causes": [
+    "file",
+    "reader"
+   ],
+   "file_level": "high",
+   "file_signals": [
+    {
+     "cause": "file",
+     "id": "tounicode-gaps",
+     "level": "medium"
+    },
+    {
+     "cause": "file",
+     "id": "presentation-forms",
+     "level": "high"
+    }
+   ],
+   "group": "owner",
+   "label": "owner-15",
+   "overall_level": "high",
+   "readers": {
+    "mupdf": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfium": {
+     "letter_reversal": {
+      "excluded": {
+       "ambiguous": 0,
+       "anagram": 3,
+       "palindrome": 2
+      },
+      "letter_reversed": 61,
+      "ratio": 0.445255,
+      "threshold": 3,
+      "words_judged": 137
+     },
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfjs": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "lexical-validity",
+       "level": "high"
+      },
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfkit": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      },
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfminer": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "lexical-validity",
+       "level": "high"
+      },
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      },
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "poppler": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    }
+   },
+   "seconds": 3.81,
+   "sha256": "a9de84ba8b95de7be25856d88cda432f74d3357acf8e85a3ca7358a4dc86ea6b"
+  },
+  {
+   "causes": [
+    "reader"
+   ],
+   "file_level": "medium",
+   "file_signals": [
+    {
+     "cause": "file",
+     "id": "lam-alef-transposition",
+     "level": "medium"
+    }
+   ],
+   "group": "owner",
+   "label": "owner-16",
+   "overall_level": "high",
+   "readers": {
+    "mupdf": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfium": {
+     "risk": "medium",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "segment-order",
+       "level": "medium"
+      }
+     ]
+    },
+    "pdfjs": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfkit": {
+     "risk": "medium",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "segment-order",
+       "level": "medium"
+      }
+     ]
+    },
+    "pdfminer": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      }
+     ]
+    },
+    "poppler": {
+     "risk": "low",
+     "signals": []
+    }
+   },
+   "seconds": 7.95,
+   "sha256": "a8dbc64c249b118717a6c9378734399290ec1be113d7f05342857bac6a8a711c"
+  },
+  {
+   "causes": [
+    "file",
+    "reader"
+   ],
+   "file_level": "high",
+   "file_signals": [
+    {
+     "cause": "file",
+     "id": "tounicode-gaps",
+     "level": "medium"
+    },
+    {
+     "cause": "file",
+     "id": "tounicode-gaps",
+     "level": "medium"
+    },
+    {
+     "cause": "file",
+     "id": "tounicode-gaps",
+     "level": "medium"
+    },
+    {
+     "cause": "file",
+     "id": "tounicode-gaps",
+     "level": "medium"
+    },
+    {
+     "cause": "file",
+     "id": "tounicode-gaps",
+     "level": "medium"
+    },
+    {
+     "cause": "file",
+     "id": "tounicode-gaps",
+     "level": "medium"
+    },
+    {
+     "cause": "file",
+     "id": "presentation-forms",
+     "level": "high"
+    }
+   ],
+   "group": "owner",
+   "label": "owner-17",
+   "overall_level": "high",
+   "readers": {
+    "mupdf": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfium": {
+     "risk": "medium",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "segment-order",
+       "level": "medium"
+      }
+     ]
+    },
+    "pdfjs": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "lexical-validity",
+       "level": "high"
+      },
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfkit": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "segment-order",
+       "level": "medium"
+      },
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfminer": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      },
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "poppler": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    }
+   },
+   "seconds": 5.98,
+   "sha256": "2feb51e3fb796b077de916bba9ca7d6de21e778cf30f67fa4103abdc3e7bb5b2"
+  },
+  {
+   "causes": [
+    "file",
+    "reader"
+   ],
+   "file_level": "high",
+   "file_signals": [
+    {
+     "cause": "file",
+     "id": "tounicode-gaps",
+     "level": "medium"
+    },
+    {
+     "cause": "file",
+     "id": "tounicode-gaps",
+     "level": "medium"
+    },
+    {
+     "cause": "file",
+     "id": "tounicode-gaps",
+     "level": "medium"
+    },
+    {
+     "cause": "file",
+     "id": "tounicode-gaps",
+     "level": "medium"
+    },
+    {
+     "cause": "file",
+     "id": "tounicode-gaps",
+     "level": "medium"
+    },
+    {
+     "cause": "file",
+     "id": "tounicode-gaps",
+     "level": "medium"
+    },
+    {
+     "cause": "file",
+     "id": "presentation-forms",
+     "level": "high"
+    }
+   ],
+   "group": "owner",
+   "label": "owner-18",
+   "overall_level": "high",
+   "readers": {
+    "mupdf": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfium": {
+     "risk": "medium",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "segment-order",
+       "level": "medium"
+      }
+     ]
+    },
+    "pdfjs": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "segment-order",
+       "level": "medium"
+      },
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfkit": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "segment-order",
+       "level": "medium"
+      },
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfminer": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      },
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "poppler": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "segment-order",
+       "level": "medium"
+      },
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    }
+   },
+   "seconds": 6.37,
+   "sha256": "7cd716296febf1626b0fb78812446893c731b1efb94471b0fc6cf0d6b6fb268f"
+  },
+  {
+   "causes": [
+    "file",
+    "reader"
+   ],
+   "file_level": "high",
+   "file_signals": [
+    {
+     "cause": "file",
+     "id": "tounicode-gaps",
+     "level": "medium"
+    },
+    {
+     "cause": "file",
+     "id": "tounicode-gaps",
+     "level": "medium"
+    },
+    {
+     "cause": "file",
+     "id": "tounicode-gaps",
+     "level": "medium"
+    },
+    {
+     "cause": "file",
+     "id": "tounicode-gaps",
+     "level": "medium"
+    },
+    {
+     "cause": "file",
+     "id": "presentation-forms",
+     "level": "high"
+    }
+   ],
+   "group": "owner",
+   "label": "owner-19",
+   "overall_level": "high",
+   "readers": {
+    "mupdf": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfium": {
+     "risk": "medium",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "segment-order",
+       "level": "medium"
+      }
+     ]
+    },
+    "pdfjs": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfkit": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "segment-order",
+       "level": "medium"
+      },
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfminer": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      },
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "poppler": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    }
+   },
+   "seconds": 5.49,
+   "sha256": "d3aec8c7f43d7d845f0acae532a7194a20dd13105392bf58f3e187f0515ec556"
+  },
+  {
+   "causes": [
+    "reader"
+   ],
+   "file_level": "medium",
+   "file_signals": [
+    {
+     "cause": "file",
+     "id": "lam-alef-transposition",
+     "level": "medium"
+    }
+   ],
+   "group": "owner",
+   "label": "owner-20",
+   "overall_level": "high",
+   "readers": {
+    "mupdf": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfium": {
+     "risk": "medium",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "segment-order",
+       "level": "medium"
+      }
+     ]
+    },
+    "pdfjs": {
+     "risk": "medium",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "segment-order",
+       "level": "medium"
+      }
+     ]
+    },
+    "pdfkit": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfminer": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      }
+     ]
+    },
+    "poppler": {
+     "risk": "low",
+     "signals": []
+    }
+   },
+   "seconds": 8.74,
+   "sha256": "2755ef33d667002d78bd85a95e5b84d5cb8640c24d0775f227e449209cb9dd1d"
+  },
+  {
+   "causes": [
+    "reader"
+   ],
+   "file_level": "medium",
+   "file_signals": [
+    {
+     "cause": "file",
+     "id": "lam-alef-transposition",
+     "level": "medium"
+    }
+   ],
+   "group": "owner",
+   "label": "owner-21",
+   "overall_level": "high",
+   "readers": {
+    "mupdf": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfium": {
+     "risk": "medium",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "segment-order",
+       "level": "medium"
+      }
+     ]
+    },
+    "pdfjs": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfkit": {
+     "risk": "medium",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "segment-order",
+       "level": "medium"
+      }
+     ]
+    },
+    "pdfminer": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      }
+     ]
+    },
+    "poppler": {
+     "risk": "low",
+     "signals": []
+    }
+   },
+   "seconds": 6.73,
+   "sha256": "3743baba362fef02900494427e66539ca1f10c6fe55646abbdc3a2d3127e96cd"
+  },
+  {
+   "causes": [
+    "reader"
+   ],
+   "file_level": "medium",
+   "file_signals": [
+    {
+     "cause": "file",
+     "id": "lam-alef-transposition",
+     "level": "medium"
+    }
+   ],
+   "group": "owner",
+   "label": "owner-22",
+   "overall_level": "high",
+   "readers": {
+    "mupdf": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfium": {
+     "risk": "medium",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "segment-order",
+       "level": "medium"
+      }
+     ]
+    },
+    "pdfjs": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfkit": {
+     "risk": "medium",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "segment-order",
+       "level": "medium"
+      }
+     ]
+    },
+    "pdfminer": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      }
+     ]
+    },
+    "poppler": {
+     "risk": "low",
+     "signals": []
+    }
+   },
+   "seconds": 8.35,
+   "sha256": "a3b892071e8c8c36a9e5a080980f0a926b7d1e3d000b6c27860da577a7ef862b"
+  },
+  {
+   "causes": [
+    "file",
+    "reader"
+   ],
+   "file_level": "high",
+   "file_signals": [
+    {
+     "cause": "file",
+     "id": "tounicode-gaps",
+     "level": "medium"
+    },
+    {
+     "cause": "file",
+     "id": "tounicode-gaps",
+     "level": "medium"
+    },
+    {
+     "cause": "file",
+     "id": "tounicode-gaps",
+     "level": "medium"
+    },
+    {
+     "cause": "file",
+     "id": "tounicode-gaps",
+     "level": "medium"
+    },
+    {
+     "cause": "file",
+     "id": "tounicode-gaps",
+     "level": "medium"
+    },
+    {
+     "cause": "file",
+     "id": "tounicode-gaps",
+     "level": "medium"
+    },
+    {
+     "cause": "file",
+     "id": "presentation-forms",
+     "level": "high"
+    }
+   ],
+   "group": "owner",
+   "label": "owner-23",
+   "overall_level": "high",
+   "readers": {
+    "mupdf": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfium": {
+     "risk": "medium",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "segment-order",
+       "level": "medium"
+      }
+     ]
+    },
+    "pdfjs": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfkit": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "segment-order",
+       "level": "medium"
+      },
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfminer": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      },
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "poppler": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    }
+   },
+   "seconds": 4.83,
+   "sha256": "7866ae8e08202e3ad58b7dfc1d89a3e1ef395b6823accb80f2a7890de32793ec"
+  },
+  {
+   "causes": [
+    "reader"
+   ],
+   "file_level": "medium",
+   "file_signals": [
+    {
+     "cause": "file",
+     "id": "lam-alef-transposition",
+     "level": "medium"
+    }
+   ],
+   "group": "owner",
+   "label": "owner-24",
+   "overall_level": "high",
+   "readers": {
+    "mupdf": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfium": {
+     "risk": "medium",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "segment-order",
+       "level": "medium"
+      }
+     ]
+    },
+    "pdfjs": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfkit": {
+     "risk": "medium",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "segment-order",
+       "level": "medium"
+      }
+     ]
+    },
+    "pdfminer": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      }
+     ]
+    },
+    "poppler": {
+     "risk": "low",
+     "signals": []
+    }
+   },
+   "seconds": 5.58,
+   "sha256": "c2feeddf24ad4f49e6ece58fa17952e27090130cabaf588f243a514251fb0fad"
+  },
+  {
+   "causes": [
+    "reader"
+   ],
+   "file_level": "medium",
+   "file_signals": [
+    {
+     "cause": "file",
+     "id": "lam-alef-transposition",
+     "level": "medium"
+    }
+   ],
+   "group": "owner",
+   "label": "owner-25",
+   "overall_level": "high",
+   "readers": {
+    "mupdf": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfium": {
+     "risk": "medium",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "segment-order",
+       "level": "medium"
+      }
+     ]
+    },
+    "pdfjs": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfkit": {
+     "risk": "medium",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "segment-order",
+       "level": "medium"
+      },
+      {
+       "cause": "reader",
+       "id": "lam-alef-transposition",
+       "level": "low"
+      }
+     ]
+    },
+    "pdfminer": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      }
+     ]
+    },
+    "poppler": {
+     "risk": "low",
+     "signals": []
+    }
+   },
+   "seconds": 4.73,
+   "sha256": "1ce000040c94477623eba3934f4f363749f1111e31d51a2962217c87b83fe766"
+  },
+  {
+   "causes": [
+    "reader"
+   ],
+   "file_level": "medium",
+   "file_signals": [
+    {
+     "cause": "file",
+     "id": "lam-alef-transposition",
+     "level": "medium"
+    }
+   ],
+   "group": "owner",
+   "label": "owner-26",
+   "overall_level": "high",
+   "readers": {
+    "mupdf": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfium": {
+     "risk": "medium",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "segment-order",
+       "level": "medium"
+      }
+     ]
+    },
+    "pdfjs": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfkit": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfminer": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      }
+     ]
+    },
+    "poppler": {
+     "risk": "low",
+     "signals": []
+    }
+   },
+   "seconds": 4.63,
+   "sha256": "2b36d249d8c2b842d683fef119a07291862072976011780c948059df2bba8e79"
+  },
+  {
+   "causes": [
+    "reader"
+   ],
+   "file_level": "medium",
+   "file_signals": [
+    {
+     "cause": "file",
+     "id": "lam-alef-transposition",
+     "level": "medium"
+    }
+   ],
+   "group": "owner",
+   "label": "owner-27",
+   "overall_level": "high",
+   "readers": {
+    "mupdf": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfium": {
+     "risk": "medium",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "segment-order",
+       "level": "medium"
+      }
+     ]
+    },
+    "pdfjs": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfkit": {
+     "risk": "medium",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "segment-order",
+       "level": "medium"
+      }
+     ]
+    },
+    "pdfminer": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      }
+     ]
+    },
+    "poppler": {
+     "risk": "low",
+     "signals": []
+    }
+   },
+   "seconds": 6.26,
+   "sha256": "d75ca7e272525562ce6d573adaa39f3151f05b1ddac5ec85b98d9ac1f1f6f30f"
+  },
+  {
+   "causes": [
+    "file",
+    "reader"
+   ],
+   "file_level": "high",
+   "file_signals": [
+    {
+     "cause": "file",
+     "id": "tounicode-gaps",
+     "level": "medium"
+    },
+    {
+     "cause": "file",
+     "id": "presentation-forms",
+     "level": "high"
+    }
+   ],
+   "group": "owner",
+   "label": "owner-28",
+   "overall_level": "high",
+   "readers": {
+    "mupdf": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfium": {
+     "letter_reversal": {
+      "excluded": {
+       "ambiguous": 0,
+       "anagram": 33,
+       "palindrome": 9
+      },
+      "letter_reversed": 474,
+      "ratio": 0.846429,
+      "threshold": 3,
+      "words_judged": 560
+     },
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfjs": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "lexical-validity",
+       "level": "high"
+      },
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfkit": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      },
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfminer": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      },
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "poppler": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    }
+   },
+   "seconds": 7.24,
+   "sha256": "6657931c918ab573da790ea1aaccfbda25feb35542b92276a46a8d5200771e60"
+  },
+  {
+   "causes": [
+    "file",
+    "reader"
+   ],
+   "file_level": "high",
+   "file_signals": [
+    {
+     "cause": "file",
+     "id": "tounicode-gaps",
+     "level": "medium"
+    },
+    {
+     "cause": "file",
+     "id": "presentation-forms",
+     "level": "high"
+    }
+   ],
+   "group": "owner",
+   "label": "owner-29",
+   "overall_level": "high",
+   "readers": {
+    "mupdf": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfium": {
+     "letter_reversal": {
+      "excluded": {
+       "ambiguous": 0,
+       "anagram": 27,
+       "palindrome": 7
+      },
+      "letter_reversed": 389,
+      "ratio": 0.884091,
+      "threshold": 3,
+      "words_judged": 440
+     },
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfjs": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "lexical-validity",
+       "level": "high"
+      },
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfkit": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      },
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfminer": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      },
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "poppler": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    }
+   },
+   "seconds": 7.2,
+   "sha256": "a8e2d63d674aef36629c34edaecd4f236317422c47b37399f63213d9fe28731f"
+  },
+  {
+   "causes": [
+    "file",
+    "reader"
+   ],
+   "file_level": "high",
+   "file_signals": [
+    {
+     "cause": "file",
+     "id": "tounicode-gaps",
+     "level": "medium"
+    },
+    {
+     "cause": "file",
+     "id": "tounicode-gaps",
+     "level": "high"
+    },
+    {
+     "cause": "file",
+     "id": "tounicode-gaps",
+     "level": "medium"
+    },
+    {
+     "cause": "file",
+     "id": "tounicode-gaps",
+     "level": "medium"
+    },
+    {
+     "cause": "file",
+     "id": "presentation-forms",
+     "level": "high"
+    }
+   ],
+   "group": "owner",
+   "label": "owner-30",
+   "overall_level": "high",
+   "readers": {
+    "mupdf": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfium": {
+     "risk": "medium",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "segment-order",
+       "level": "medium"
+      }
+     ]
+    },
+    "pdfjs": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfkit": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "segment-order",
+       "level": "medium"
+      },
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfminer": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      },
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "poppler": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    }
+   },
+   "seconds": 6.25,
+   "sha256": "8c053fa37ff8746ab58362140a9727a0519c95ca30e91d9d810a05be4fc13f78"
+  },
+  {
+   "causes": [
+    "file",
+    "reader"
+   ],
+   "file_level": "high",
+   "file_signals": [
+    {
+     "cause": "file",
+     "id": "tounicode-gaps",
+     "level": "medium"
+    },
+    {
+     "cause": "file",
+     "id": "tounicode-gaps",
+     "level": "medium"
+    },
+    {
+     "cause": "file",
+     "id": "tounicode-gaps",
+     "level": "medium"
+    },
+    {
+     "cause": "file",
+     "id": "tounicode-gaps",
+     "level": "medium"
+    },
+    {
+     "cause": "file",
+     "id": "tounicode-gaps",
+     "level": "medium"
+    },
+    {
+     "cause": "file",
+     "id": "tounicode-gaps",
+     "level": "medium"
+    },
+    {
+     "cause": "file",
+     "id": "presentation-forms",
+     "level": "high"
+    }
+   ],
+   "group": "owner",
+   "label": "owner-31",
+   "overall_level": "high",
+   "readers": {
+    "mupdf": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfium": {
+     "letter_reversal": {
+      "excluded": {
+       "ambiguous": 0,
+       "anagram": 82,
+       "palindrome": 18
+      },
+      "letter_reversed": 1154,
+      "ratio": 0.849154,
+      "threshold": 3,
+      "words_judged": 1359
+     },
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "segment-order",
+       "level": "medium"
+      },
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfjs": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "lexical-validity",
+       "level": "high"
+      },
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfkit": {
+     "letter_reversal": {
+      "excluded": {
+       "ambiguous": 0,
+       "anagram": 3,
+       "palindrome": 1
+      },
+      "letter_reversed": 29,
+      "ratio": 0.763158,
+      "threshold": 3,
+      "words_judged": 38
+     },
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      },
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfminer": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      },
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "poppler": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    }
+   },
+   "seconds": 5.54,
+   "sha256": "768d12c6923dc4bc825314577524aeaa2998e03261431208ce871d6c6a3b8928"
+  },
+  {
+   "causes": [
+    "file",
+    "reader"
+   ],
+   "file_level": "high",
+   "file_signals": [
+    {
+     "cause": "file",
+     "id": "tounicode-gaps",
+     "level": "medium"
+    },
+    {
+     "cause": "file",
+     "id": "tounicode-gaps",
+     "level": "medium"
+    },
+    {
+     "cause": "file",
+     "id": "presentation-forms",
+     "level": "high"
+    }
+   ],
+   "group": "owner",
+   "label": "owner-32",
+   "overall_level": "high",
+   "readers": {
+    "mupdf": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfium": {
+     "letter_reversal": {
+      "excluded": {
+       "ambiguous": 0,
+       "anagram": 48,
+       "palindrome": 5
+      },
+      "letter_reversed": 675,
+      "ratio": 0.884666,
+      "threshold": 3,
+      "words_judged": 763
+     },
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfjs": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "lexical-validity",
+       "level": "high"
+      },
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfkit": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      },
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfminer": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      },
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "poppler": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    }
+   },
+   "seconds": 9.06,
+   "sha256": "f1d790218ef0d3d7ad194336a7f8ae427a0f90f62e87dbd30752e9a07ed2bdb5"
+  },
+  {
+   "causes": [
+    "file",
+    "reader"
+   ],
+   "file_level": "high",
+   "file_signals": [
+    {
+     "cause": "file",
+     "id": "tounicode-gaps",
+     "level": "medium"
+    },
+    {
+     "cause": "file",
+     "id": "presentation-forms",
+     "level": "high"
+    }
+   ],
+   "group": "owner",
+   "label": "owner-33",
+   "overall_level": "high",
+   "readers": {
+    "mupdf": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfium": {
+     "letter_reversal": {
+      "excluded": {
+       "ambiguous": 0,
+       "anagram": 59,
+       "palindrome": 7
+      },
+      "letter_reversed": 668,
+      "ratio": 0.87664,
+      "threshold": 3,
+      "words_judged": 762
+     },
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfjs": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "lexical-validity",
+       "level": "high"
+      },
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfkit": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      },
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfminer": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      },
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "poppler": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    }
+   },
+   "seconds": 9.92,
+   "sha256": "e52f99260aaed4552e3e7ba98a1b41c0bbd47e0a9436408c2d5a6ff1a4724716"
+  },
+  {
+   "causes": [
+    "file",
+    "reader"
+   ],
+   "file_level": "high",
+   "file_signals": [
+    {
+     "cause": "file",
+     "id": "tounicode-gaps",
+     "level": "medium"
+    },
+    {
+     "cause": "file",
+     "id": "presentation-forms",
+     "level": "high"
+    }
+   ],
+   "group": "owner",
+   "label": "owner-34",
+   "overall_level": "high",
+   "readers": {
+    "mupdf": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfium": {
+     "letter_reversal": {
+      "excluded": {
+       "ambiguous": 0,
+       "anagram": 45,
+       "palindrome": 2
+      },
+      "letter_reversed": 452,
+      "ratio": 0.860952,
+      "threshold": 3,
+      "words_judged": 525
+     },
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfjs": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "lexical-validity",
+       "level": "high"
+      },
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfkit": {
+     "letter_reversal": {
+      "excluded": {
+       "ambiguous": 0,
+       "anagram": 0,
+       "palindrome": 0
+      },
+      "letter_reversed": 4,
+      "ratio": 1.0,
+      "threshold": 3,
+      "words_judged": 4
+     },
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      },
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfminer": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      },
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "poppler": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    }
+   },
+   "seconds": 8.27,
+   "sha256": "c3270c712d37c11fb9aa1d733d15b38d0e1a70f264e8ec4bd2e00a8c86b16fde"
+  },
+  {
+   "causes": [
+    "reader"
+   ],
+   "file_level": "medium",
+   "file_signals": [
+    {
+     "cause": "file",
+     "id": "numerals-mixed",
+     "level": "medium"
+    },
+    {
+     "cause": "file",
+     "id": "lam-alef-transposition",
+     "level": "medium"
+    }
+   ],
+   "group": "owner",
+   "label": "owner-35",
+   "overall_level": "high",
+   "readers": {
+    "mupdf": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfium": {
+     "risk": "medium",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "segment-order",
+       "level": "medium"
+      }
+     ]
+    },
+    "pdfjs": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfkit": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfminer": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      }
+     ]
+    },
+    "poppler": {
+     "risk": "low",
+     "signals": []
+    }
+   },
+   "seconds": 5.3,
+   "sha256": "7eeea27abb29f11042875c2cf958043841c7527036f77aa8568d0c2d2f985606"
+  },
+  {
+   "causes": [
+    "file",
+    "reader"
+   ],
+   "file_level": "high",
+   "file_signals": [
+    {
+     "cause": "file",
+     "id": "tounicode-gaps",
+     "level": "medium"
+    },
+    {
+     "cause": "file",
+     "id": "presentation-forms",
+     "level": "high"
+    }
+   ],
+   "group": "owner",
+   "label": "owner-36",
+   "overall_level": "high",
+   "readers": {
+    "mupdf": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfium": {
+     "letter_reversal": {
+      "excluded": {
+       "ambiguous": 0,
+       "anagram": 14,
+       "palindrome": 4
+      },
+      "letter_reversed": 159,
+      "ratio": 0.602273,
+      "threshold": 3,
+      "words_judged": 264
+     },
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfjs": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "lexical-validity",
+       "level": "high"
+      },
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfkit": {
+     "letter_reversal": {
+      "excluded": {
+       "ambiguous": 0,
+       "anagram": 0,
+       "palindrome": 0
+      },
+      "letter_reversed": 7,
+      "ratio": 0.875,
+      "threshold": 3,
+      "words_judged": 8
+     },
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      },
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfminer": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "lexical-validity",
+       "level": "high"
+      },
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      },
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "poppler": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    }
+   },
+   "seconds": 9.42,
+   "sha256": "602a9c1bbe116e62e8293c20f23cbaa498f0c4edafe0e164ee1907bad1599005"
+  },
+  {
+   "causes": [
+    "file",
+    "reader"
+   ],
+   "file_level": "high",
+   "file_signals": [
+    {
+     "cause": "file",
+     "id": "presentation-forms",
+     "level": "high"
+    }
+   ],
+   "group": "owner",
+   "label": "owner-37",
+   "overall_level": "high",
+   "readers": {
+    "mupdf": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      },
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfium": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfjs": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "segment-order",
+       "level": "medium"
+      },
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      },
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfkit": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      },
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfminer": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      },
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "poppler": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      },
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    }
+   },
+   "seconds": 1.96,
+   "sha256": "b8dd49702e6d97b84fcaafa3e1258b8e9ab90f1c9c6265422f7900c8b48733b5"
+  },
+  {
+   "causes": [
+    "reader"
+   ],
+   "file_level": "medium",
+   "file_signals": [
+    {
+     "cause": "file",
+     "id": "tounicode-gaps",
+     "level": "medium"
+    }
+   ],
+   "group": "owner",
+   "label": "owner-38",
+   "overall_level": "high",
+   "readers": {
+    "mupdf": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfium": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfjs": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfkit": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfminer": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      }
+     ]
+    },
+    "poppler": {
+     "risk": "low",
+     "signals": []
+    }
+   },
+   "seconds": 65.34,
+   "sha256": "52d2e7b8e4f43140d7ce4d93664254b45ccc5698390cb1c1f26ebfec3dde8f16"
+  },
+  {
+   "causes": [
+    "file",
+    "reader"
+   ],
+   "file_level": "high",
+   "file_signals": [
+    {
+     "cause": "file",
+     "id": "tounicode-gaps",
+     "level": "medium"
+    },
+    {
+     "cause": "file",
+     "id": "tounicode-gaps",
+     "level": "high"
+    },
+    {
+     "cause": "file",
+     "id": "tounicode-gaps",
+     "level": "high"
+    },
+    {
+     "cause": "file",
+     "id": "presentation-forms",
+     "level": "high"
+    }
+   ],
+   "group": "owner",
+   "label": "owner-39",
+   "overall_level": "high",
+   "readers": {
+    "mupdf": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "segment-order",
+       "level": "medium"
+      },
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfium": {
+     "risk": "medium",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "segment-order",
+       "level": "medium"
+      }
+     ]
+    },
+    "pdfjs": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfkit": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfminer": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      },
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "poppler": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    }
+   },
+   "seconds": 6.65,
+   "sha256": "e6845462ae54cc5ced6871be3d3420f96068f34f1465682428d98073ed53f121"
+  },
+  {
+   "causes": [
+    "file",
+    "reader"
+   ],
+   "file_level": "high",
+   "file_signals": [
+    {
+     "cause": "file",
+     "id": "presentation-forms",
+     "level": "high"
+    }
+   ],
+   "group": "owner",
+   "label": "owner-40",
+   "overall_level": "high",
+   "readers": {
+    "mupdf": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "segment-order",
+       "level": "medium"
+      },
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfium": {
+     "risk": "low",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "lam-alef-transposition",
+       "level": "low"
+      }
+     ]
+    },
+    "pdfjs": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "segment-order",
+       "level": "medium"
+      },
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfkit": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfminer": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      },
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "poppler": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    }
+   },
+   "seconds": 3.49,
+   "sha256": "875524a41ea911753019187a372c52a126e8809faf16591233220d5d13758f08"
+  },
+  {
+   "causes": [
+    "file",
+    "reader"
+   ],
+   "file_level": "high",
+   "file_signals": [
+    {
+     "cause": "file",
+     "id": "tounicode-gaps",
+     "level": "medium"
+    },
+    {
+     "cause": "file",
+     "id": "tounicode-gaps",
+     "level": "high"
+    },
+    {
+     "cause": "file",
+     "id": "tounicode-gaps",
+     "level": "high"
+    },
+    {
+     "cause": "file",
+     "id": "tounicode-gaps",
+     "level": "medium"
+    },
+    {
+     "cause": "file",
+     "id": "tounicode-gaps",
+     "level": "high"
+    },
+    {
+     "cause": "file",
+     "id": "tounicode-gaps",
+     "level": "medium"
+    },
+    {
+     "cause": "file",
+     "id": "lexical-validity",
+     "level": "high"
+    },
+    {
+     "cause": "file",
+     "id": "lam-alef-transposition",
+     "level": "medium"
+    },
+    {
+     "cause": "file",
+     "id": "letter-reversal",
+     "level": "low"
+    }
+   ],
+   "group": "owner",
+   "label": "owner-41",
+   "overall_level": "high",
+   "readers": {
+    "mupdf": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "file",
+       "id": "lexical-validity",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfium": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "file",
+       "id": "lexical-validity",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfjs": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "segment-order",
+       "level": "medium"
+      },
+      {
+       "cause": "file",
+       "id": "lexical-validity",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfkit": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "segment-order",
+       "level": "medium"
+      },
+      {
+       "cause": "file",
+       "id": "lexical-validity",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfminer": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "segment-order",
+       "level": "medium"
+      },
+      {
+       "cause": "file",
+       "id": "lexical-validity",
+       "level": "high"
+      },
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      }
+     ]
+    },
+    "poppler": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "file",
+       "id": "lexical-validity",
+       "level": "high"
+      }
+     ]
+    }
+   },
+   "seconds": 39.04,
+   "sha256": "e8453f28e7184760c34da2a3d7b0d8896916855a5f1e10499fa48bddb5580a45"
+  },
+  {
+   "causes": [
+    "file",
+    "reader"
+   ],
+   "file_level": "high",
+   "file_signals": [
+    {
+     "cause": "file",
+     "id": "presentation-forms",
+     "level": "high"
+    },
+    {
+     "cause": "file",
+     "id": "numerals-mixed",
+     "level": "medium"
+    }
+   ],
+   "group": "owner",
+   "label": "owner-42",
+   "overall_level": "high",
+   "readers": {
+    "mupdf": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "segment-order",
+       "level": "medium"
+      },
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfium": {
+     "risk": "medium",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "segment-order",
+       "level": "medium"
+      }
+     ]
+    },
+    "pdfjs": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "segment-order",
+       "level": "medium"
+      },
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfkit": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfminer": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      },
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "poppler": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    }
+   },
+   "seconds": 5.97,
+   "sha256": "57489e3aab17c03ca3332d7955c3fce80cd5a19698e6c69532ac44f1030dc8ba"
+  },
+  {
+   "causes": [
+    "file",
+    "reader"
+   ],
+   "file_level": "high",
+   "file_signals": [
+    {
+     "cause": "file",
+     "id": "tounicode-gaps",
+     "level": "medium"
+    },
+    {
+     "cause": "file",
+     "id": "tounicode-gaps",
+     "level": "high"
+    },
+    {
+     "cause": "file",
+     "id": "tounicode-gaps",
+     "level": "medium"
+    },
+    {
+     "cause": "file",
+     "id": "tounicode-gaps",
+     "level": "medium"
+    },
+    {
+     "cause": "file",
+     "id": "presentation-forms",
+     "level": "high"
+    }
+   ],
+   "group": "owner",
+   "label": "owner-43",
+   "overall_level": "high",
+   "readers": {
+    "mupdf": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfium": {
+     "risk": "medium",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "segment-order",
+       "level": "medium"
+      }
+     ]
+    },
+    "pdfjs": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfkit": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "segment-order",
+       "level": "medium"
+      },
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfminer": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      },
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "poppler": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    }
+   },
+   "seconds": 7.14,
+   "sha256": "1a7d5423b1e9880f04846b018f0672d1ce47f7093269fbf755bee19a949fc8db"
+  },
+  {
+   "causes": [
+    "reader"
+   ],
+   "file_level": "medium",
+   "file_signals": [
+    {
+     "cause": "file",
+     "id": "lam-alef-transposition",
+     "level": "medium"
+    }
+   ],
+   "group": "owner",
+   "label": "owner-44",
+   "overall_level": "high",
+   "readers": {
+    "mupdf": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfium": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfjs": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfkit": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfminer": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      }
+     ]
+    },
+    "poppler": {
+     "risk": "low",
+     "signals": []
+    }
+   },
+   "seconds": 6.78,
+   "sha256": "f48c58ac4c32bb98bc0ecace811d5fe6ab202ec39d48ecc3ab21346efb0d6c66"
+  },
+  {
+   "causes": [
+    "file",
+    "reader"
+   ],
+   "file_level": "high",
+   "file_signals": [
+    {
+     "cause": "file",
+     "id": "tounicode-gaps",
+     "level": "medium"
+    },
+    {
+     "cause": "file",
+     "id": "tounicode-gaps",
+     "level": "high"
+    },
+    {
+     "cause": "file",
+     "id": "tounicode-gaps",
+     "level": "medium"
+    },
+    {
+     "cause": "file",
+     "id": "tounicode-gaps",
+     "level": "medium"
+    },
+    {
+     "cause": "file",
+     "id": "presentation-forms",
+     "level": "high"
+    }
+   ],
+   "group": "owner",
+   "label": "owner-45",
+   "overall_level": "high",
+   "readers": {
+    "mupdf": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfium": {
+     "risk": "medium",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "segment-order",
+       "level": "medium"
+      }
+     ]
+    },
+    "pdfjs": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfkit": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "segment-order",
+       "level": "medium"
+      },
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfminer": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      },
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "poppler": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    }
+   },
+   "seconds": 8.17,
+   "sha256": "ed110c0aa7a57ff522dc6b134db1770b5757475b2adfcb1b6431222f91ccf4d2"
+  },
+  {
+   "causes": [
+    "reader"
+   ],
+   "file_level": "medium",
+   "file_signals": [
+    {
+     "cause": "file",
+     "id": "lam-alef-transposition",
+     "level": "medium"
+    }
+   ],
+   "group": "owner",
+   "label": "owner-46",
+   "overall_level": "high",
+   "readers": {
+    "mupdf": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfium": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfjs": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfkit": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfminer": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      }
+     ]
+    },
+    "poppler": {
+     "risk": "low",
+     "signals": []
+    }
+   },
+   "seconds": 4.86,
+   "sha256": "abafddeb4293d622d6da675602a334b00dfd1b58927b85ca1b24f3adf3d20116"
+  },
+  {
+   "causes": [
+    "file",
+    "reader"
+   ],
+   "file_level": "high",
+   "file_signals": [
+    {
+     "cause": "file",
+     "id": "presentation-forms",
+     "level": "high"
+    }
+   ],
+   "group": "owner",
+   "label": "owner-47",
+   "overall_level": "high",
+   "readers": {
+    "mupdf": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "segment-order",
+       "level": "medium"
+      },
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfium": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfjs": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "segment-order",
+       "level": "medium"
+      },
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfkit": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfminer": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      },
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "poppler": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    }
+   },
+   "seconds": 1.99,
+   "sha256": "bcf7bbf6ed980b14f399aacd859c18da45abeb46dd2227ea953cc20d7d182101"
+  },
+  {
+   "causes": [
+    "file",
+    "reader"
+   ],
+   "file_level": "high",
+   "file_signals": [
+    {
+     "cause": "file",
+     "id": "presentation-forms",
+     "level": "high"
+    }
+   ],
+   "group": "owner",
+   "label": "owner-48",
+   "overall_level": "high",
+   "readers": {
+    "mupdf": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfium": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfjs": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfkit": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfminer": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      },
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "poppler": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    }
+   },
+   "seconds": 2.91,
+   "sha256": "9d87a287a2bcf509d8db954a2df22fea21cc6ea327f7c313370d508e605e46f7"
+  },
+  {
+   "causes": [
+    "file",
+    "reader"
+   ],
+   "file_level": "high",
+   "file_signals": [
+    {
+     "cause": "file",
+     "id": "presentation-forms",
+     "level": "high"
+    }
+   ],
+   "group": "owner",
+   "label": "owner-49",
+   "overall_level": "high",
+   "readers": {
+    "mupdf": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfium": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfjs": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfkit": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfminer": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      },
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "poppler": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    }
+   },
+   "seconds": 4.63,
+   "sha256": "8db61cab8f9a95f2870ad062d61a6d60e88f9172ac80d9f1281fe1a265a7ce16"
+  },
+  {
+   "causes": [
+    "file",
+    "reader"
+   ],
+   "file_level": "high",
+   "file_signals": [
+    {
+     "cause": "file",
+     "id": "tounicode-gaps",
+     "level": "high"
+    },
+    {
+     "cause": "file",
+     "id": "tounicode-gaps",
+     "level": "high"
+    },
+    {
+     "cause": "file",
+     "id": "tounicode-gaps",
+     "level": "high"
+    },
+    {
+     "cause": "file",
+     "id": "tounicode-gaps",
+     "level": "high"
+    },
+    {
+     "cause": "file",
+     "id": "tounicode-gaps",
+     "level": "high"
+    },
+    {
+     "cause": "file",
+     "id": "tounicode-gaps",
+     "level": "high"
+    },
+    {
+     "cause": "file",
+     "id": "tounicode-gaps",
+     "level": "high"
+    },
+    {
+     "cause": "file",
+     "id": "tounicode-gaps",
+     "level": "high"
+    },
+    {
+     "cause": "file",
+     "id": "presentation-forms",
+     "level": "high"
+    }
+   ],
+   "group": "owner",
+   "label": "owner-50",
+   "overall_level": "high",
+   "readers": {
+    "mupdf": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfium": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfjs": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfkit": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfminer": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      },
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "poppler": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    }
+   },
+   "seconds": 2.3,
+   "sha256": "a752580ad5c537563420e88cdc866ec0cac74ae75ed2ac61d47ebf3c02c2feea"
+  },
+  {
+   "causes": [
+    "reader"
+   ],
+   "file_level": "medium",
+   "file_signals": [
+    {
+     "cause": "file",
+     "id": "numerals-mixed",
+     "level": "medium"
+    },
+    {
+     "cause": "file",
+     "id": "lam-alef-transposition",
+     "level": "medium"
+    }
+   ],
+   "group": "owner",
+   "label": "owner-51",
+   "overall_level": "high",
+   "readers": {
+    "mupdf": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "letter-reversal",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfium": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "letter-reversal",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfjs": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "letter-reversal",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfkit": {
+     "risk": "medium",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "segment-order",
+       "level": "medium"
+      }
+     ]
+    },
+    "pdfminer": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "lam-alef-transposition",
+       "level": "low"
+      },
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      }
+     ]
+    },
+    "poppler": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "letter-reversal",
+       "level": "high"
+      }
+     ]
+    }
+   },
+   "seconds": 26.99,
+   "sha256": "7e5f9a6159b69cd27a058aed819d0f12404d7a72c79acb16c4026ca25cd1d28e"
+  },
+  {
+   "causes": [
+    "reader"
+   ],
+   "file_level": "low",
+   "file_signals": [
+    {
+     "cause": "file",
+     "id": "no-text-layer",
+     "level": "low"
+    }
+   ],
+   "group": "owner",
+   "label": "owner-52",
+   "overall_level": "high",
+   "readers": {
+    "mupdf": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfium": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfjs": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfkit": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfminer": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      },
+      {
+       "cause": "reader",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "poppler": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    }
+   },
+   "seconds": 3.76,
+   "sha256": "402faf81c1edc87546ca59d8bd9a4b5a7b8e27f674ea8de500034d4946bbdc83"
+  },
+  {
+   "causes": [
+    "file",
+    "reader"
+   ],
+   "file_level": "high",
+   "file_signals": [
+    {
+     "cause": "file",
+     "id": "tounicode-gaps",
+     "level": "medium"
+    },
+    {
+     "cause": "file",
+     "id": "presentation-forms",
+     "level": "high"
+    }
+   ],
+   "group": "owner",
+   "label": "owner-53",
+   "overall_level": "high",
+   "readers": {
+    "mupdf": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfium": {
+     "letter_reversal": {
+      "excluded": {
+       "ambiguous": 0,
+       "anagram": 0,
+       "palindrome": 1
+      },
+      "letter_reversed": 6,
+      "ratio": 0.072289,
+      "threshold": 3,
+      "words_judged": 83
+     },
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfjs": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "lexical-validity",
+       "level": "high"
+      },
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfkit": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      },
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfminer": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "lexical-validity",
+       "level": "high"
+      },
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      },
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "poppler": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    }
+   },
+   "seconds": 4.78,
+   "sha256": "f4a02223c447f84af83b87c749e6792d5805b62f442fbb58a0d96018c3a55600"
+  },
+  {
+   "causes": [
+    "file",
+    "reader"
+   ],
+   "file_level": "high",
+   "file_signals": [
+    {
+     "cause": "file",
+     "id": "tounicode-gaps",
+     "level": "medium"
+    },
+    {
+     "cause": "file",
+     "id": "presentation-forms",
+     "level": "high"
+    }
+   ],
+   "group": "owner",
+   "label": "owner-54",
+   "overall_level": "high",
+   "readers": {
+    "mupdf": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfium": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfjs": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "lexical-validity",
+       "level": "high"
+      },
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfkit": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      },
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfminer": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "lexical-validity",
+       "level": "high"
+      },
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      },
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "poppler": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    }
+   },
+   "seconds": 3.36,
+   "sha256": "59bff446672785bb90c6c58d63bb9dfc3a360903ae54c35e2a6dd9a47b4baf76"
+  },
+  {
+   "causes": [
+    "reader"
+   ],
+   "file_level": "medium",
+   "file_signals": [
+    {
+     "cause": "file",
+     "id": "lam-alef-transposition",
+     "level": "medium"
+    }
+   ],
+   "group": "owner",
+   "label": "owner-55",
+   "overall_level": "high",
+   "readers": {
+    "mupdf": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfium": {
+     "risk": "medium",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "segment-order",
+       "level": "medium"
+      }
+     ]
+    },
+    "pdfjs": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfkit": {
+     "risk": "medium",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "segment-order",
+       "level": "medium"
+      }
+     ]
+    },
+    "pdfminer": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      }
+     ]
+    },
+    "poppler": {
+     "risk": "low",
+     "signals": []
+    }
+   },
+   "seconds": 3.83,
+   "sha256": "2b558d14b6eabcf6bef414c60c737a1b7bfff4d0082cde4b33c786c5081062c6"
+  },
+  {
+   "causes": [
+    "file",
+    "reader"
+   ],
+   "file_level": "high",
+   "file_signals": [
+    {
+     "cause": "file",
+     "id": "presentation-forms",
+     "level": "high"
+    }
+   ],
+   "group": "owner-tmp",
+   "label": "tmp-01",
+   "overall_level": "high",
+   "readers": {
+    "mupdf": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfium": {
+     "letter_reversal": {
+      "excluded": {
+       "ambiguous": 0,
+       "anagram": 0,
+       "palindrome": 0
+      },
+      "letter_reversed": 84,
+      "ratio": 0.763636,
+      "threshold": 3,
+      "words_judged": 110
+     },
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfjs": {
+     "letter_reversal": {
+      "excluded": {
+       "ambiguous": 0,
+       "anagram": 8,
+       "palindrome": 0
+      },
+      "letter_reversed": 75,
+      "ratio": 0.797872,
+      "threshold": 3,
+      "words_judged": 94
+     },
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      },
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfkit": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfminer": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      },
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "poppler": {
+     "risk": "low",
+     "signals": []
+    }
+   },
+   "seconds": 2.43,
+   "sha256": "21efd17554d67051cb79940c8e7049859b1b6ca42cd3f1ec0b6f9d4edf16a304"
+  },
+  {
+   "causes": [
+    "reader"
+   ],
+   "file_level": "low",
+   "file_signals": [],
+   "group": "owner-tmp",
+   "label": "tmp-02",
+   "overall_level": "high",
+   "readers": {
+    "mupdf": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfium": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfjs": {
+     "risk": "medium",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "segment-order",
+       "level": "medium"
+      }
+     ]
+    },
+    "pdfkit": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfminer": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      }
+     ]
+    },
+    "poppler": {
+     "risk": "low",
+     "signals": []
+    }
+   },
+   "seconds": 2.94,
+   "sha256": "10af891fe838c9726100df5dcb6cfde91b92ae07da89adb920b67b13543a5bcc"
+  },
+  {
+   "causes": [
+    "reader"
+   ],
+   "file_level": "medium",
+   "file_signals": [
+    {
+     "cause": "file",
+     "id": "lam-alef-transposition",
+     "level": "medium"
+    }
+   ],
+   "group": "owner-tmp",
+   "label": "tmp-03",
+   "overall_level": "high",
+   "readers": {
+    "mupdf": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfium": {
+     "risk": "medium",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "segment-order",
+       "level": "medium"
+      }
+     ]
+    },
+    "pdfjs": {
+     "risk": "medium",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "segment-order",
+       "level": "medium"
+      }
+     ]
+    },
+    "pdfkit": {
+     "risk": "low",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "lam-alef-transposition",
+       "level": "low"
+      }
+     ]
+    },
+    "pdfminer": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "lam-alef-transposition",
+       "level": "low"
+      },
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      }
+     ]
+    },
+    "poppler": {
+     "risk": "low",
+     "signals": []
+    }
+   },
+   "seconds": 4.25,
+   "sha256": "8d09d7aa4a6381177456116f14b3fdbaf008f27f80839b5b53d556f608f2a137"
+  },
+  {
+   "causes": [
+    "reader"
+   ],
+   "file_level": "low",
+   "file_signals": [],
+   "group": "owner-tmp",
+   "label": "tmp-04",
+   "overall_level": "high",
+   "readers": {
+    "mupdf": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfium": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfjs": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfkit": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfminer": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      }
+     ]
+    },
+    "poppler": {
+     "risk": "low",
+     "signals": []
+    }
+   },
+   "seconds": 1.72,
+   "sha256": "8b1ead75e32b71c1e55d4c74181682b0cf49dc4e3a26fca83b1b921f6e85b0ce"
+  },
+  {
+   "causes": [
+    "file",
+    "reader"
+   ],
+   "file_level": "high",
+   "file_signals": [
+    {
+     "cause": "file",
+     "id": "tounicode-gaps",
+     "level": "high"
+    },
+    {
+     "cause": "file",
+     "id": "tounicode-gaps",
+     "level": "high"
+    },
+    {
+     "cause": "file",
+     "id": "presentation-forms",
+     "level": "high"
+    }
+   ],
+   "group": "owner-tmp",
+   "label": "tmp-05",
+   "overall_level": "high",
+   "readers": {
+    "mupdf": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfium": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfjs": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfkit": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfminer": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      },
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "poppler": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    }
+   },
+   "seconds": 1.99,
+   "sha256": "0f7e290f3864ba5802e6bdca044a9e2a669bba435bedc5ce199372b77f0e4758"
+  },
+  {
+   "causes": [
+    "file",
+    "reader"
+   ],
+   "file_level": "high",
+   "file_signals": [
+    {
+     "cause": "file",
+     "id": "presentation-forms",
+     "level": "high"
+    }
+   ],
+   "group": "owner-tmp",
+   "label": "tmp-06",
+   "overall_level": "high",
+   "readers": {
+    "mupdf": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "segment-order",
+       "level": "medium"
+      },
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfium": {
+     "letter_reversal": {
+      "excluded": {
+       "ambiguous": 0,
+       "anagram": 74,
+       "palindrome": 12
+      },
+      "letter_reversed": 786,
+      "ratio": 0.679931,
+      "threshold": 3,
+      "words_judged": 1156
+     },
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "segment-order",
+       "level": "medium"
+      },
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfjs": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "segment-order",
+       "level": "medium"
+      },
+      {
+       "cause": "reader",
+       "id": "lexical-validity",
+       "level": "high"
+      },
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfkit": {
+     "letter_reversal": {
+      "excluded": {
+       "ambiguous": 0,
+       "anagram": 45,
+       "palindrome": 8
+      },
+      "letter_reversed": 437,
+      "ratio": 0.788809,
+      "threshold": 3,
+      "words_judged": 554
+     },
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      },
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfminer": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      },
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "poppler": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "segment-order",
+       "level": "medium"
+      },
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    }
+   },
+   "seconds": 5.86,
+   "sha256": "0eaa7812bcc01ddcdfade9d8f262d6b56892206f1ed71bc9e005d6036c6a9135"
+  },
+  {
+   "causes": [
+    "reader"
+   ],
+   "file_level": "medium",
+   "file_signals": [
+    {
+     "cause": "file",
+     "id": "lam-alef-transposition",
+     "level": "medium"
+    }
+   ],
+   "group": "owner-tmp",
+   "label": "tmp-07",
+   "overall_level": "high",
+   "readers": {
+    "mupdf": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfium": {
+     "risk": "medium",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "segment-order",
+       "level": "medium"
+      }
+     ]
+    },
+    "pdfjs": {
+     "risk": "medium",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "segment-order",
+       "level": "medium"
+      }
+     ]
+    },
+    "pdfkit": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfminer": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      }
+     ]
+    },
+    "poppler": {
+     "risk": "medium",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "segment-order",
+       "level": "medium"
+      }
+     ]
+    }
+   },
+   "seconds": 6.05,
+   "sha256": "839ea0354c22d718db6480756a4e5d652c697404c566a8757b78d052e8e1431f"
+  },
+  {
+   "causes": [
+    "file",
+    "reader"
+   ],
+   "file_level": "high",
+   "file_signals": [
+    {
+     "cause": "file",
+     "id": "presentation-forms",
+     "level": "high"
+    }
+   ],
+   "group": "owner-tmp",
+   "label": "tmp-08",
+   "overall_level": "high",
+   "readers": {
+    "mupdf": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "segment-order",
+       "level": "medium"
+      },
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfium": {
+     "letter_reversal": {
+      "excluded": {
+       "ambiguous": 0,
+       "anagram": 74,
+       "palindrome": 12
+      },
+      "letter_reversed": 786,
+      "ratio": 0.679931,
+      "threshold": 3,
+      "words_judged": 1156
+     },
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "segment-order",
+       "level": "medium"
+      },
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfjs": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "segment-order",
+       "level": "medium"
+      },
+      {
+       "cause": "reader",
+       "id": "lexical-validity",
+       "level": "high"
+      },
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfkit": {
+     "letter_reversal": {
+      "excluded": {
+       "ambiguous": 0,
+       "anagram": 43,
+       "palindrome": 7
+      },
+      "letter_reversed": 416,
+      "ratio": 0.804642,
+      "threshold": 3,
+      "words_judged": 517
+     },
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      },
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfminer": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      },
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "poppler": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "segment-order",
+       "level": "medium"
+      },
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    }
+   },
+   "seconds": 5.95,
+   "sha256": "79f8b2803eda353ec5a47ce36f50184eeef586be6b21cd64a29109f239fcf879"
+  },
+  {
+   "causes": [
+    "file",
+    "reader"
+   ],
+   "file_level": "high",
+   "file_signals": [
+    {
+     "cause": "file",
+     "id": "presentation-forms",
+     "level": "high"
+    }
+   ],
+   "group": "owner-tmp",
+   "label": "tmp-13",
+   "overall_level": "high",
+   "readers": {
+    "mupdf": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "segment-order",
+       "level": "medium"
+      },
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfium": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfjs": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "segment-order",
+       "level": "medium"
+      },
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfkit": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfminer": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      },
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "poppler": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    }
+   },
+   "seconds": 1.72,
+   "sha256": "a40534ad46455a6c740bc4835789d2c9df5dce3b45de2520e70402798e1b815e"
+  },
+  {
+   "causes": [
+    "file",
+    "reader"
+   ],
+   "file_level": "high",
+   "file_signals": [
+    {
+     "cause": "file",
+     "id": "tounicode-gaps",
+     "level": "high"
+    },
+    {
+     "cause": "file",
+     "id": "tounicode-gaps",
+     "level": "high"
+    },
+    {
+     "cause": "file",
+     "id": "presentation-forms",
+     "level": "high"
+    },
+    {
+     "cause": "file",
+     "id": "lam-alef-transposition",
+     "level": "medium"
+    }
+   ],
+   "group": "owner-tmp",
+   "label": "tmp-14",
+   "overall_level": "high",
+   "readers": {
+    "mupdf": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfium": {
+     "letter_reversal": {
+      "excluded": {
+       "ambiguous": 0,
+       "anagram": 1,
+       "palindrome": 0
+      },
+      "letter_reversed": 9,
+      "ratio": 0.409091,
+      "threshold": 3,
+      "words_judged": 22
+     },
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfjs": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "lexical-validity",
+       "level": "high"
+      },
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      },
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfkit": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "lexical-validity",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfminer": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      },
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "poppler": {
+     "risk": "low",
+     "signals": []
+    }
+   },
+   "seconds": 2.6,
+   "sha256": "ad6f6499b6e67593d0d6c82a6726bcd792c7e814d4de732288f7a07a41bbb5c5"
+  },
+  {
+   "causes": [
+    "file"
+   ],
+   "file_level": "high",
+   "file_signals": [
+    {
+     "cause": "file",
+     "id": "no-text-layer",
+     "level": "high"
+    }
+   ],
+   "group": "owner-tmp",
+   "label": "tmp-15",
+   "overall_level": "high",
+   "readers": {
+    "mupdf": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfium": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfjs": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfkit": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfminer": {
+     "risk": "low",
+     "signals": []
+    },
+    "poppler": {
+     "risk": "low",
+     "signals": []
+    }
+   },
+   "seconds": 1.56,
+   "sha256": "26015237d4fefd70d315ee94100230036e4b0f9638ebe2bd2dfd3861f234a3d2"
+  },
+  {
+   "causes": [
+    "file",
+    "reader"
+   ],
+   "file_level": "high",
+   "file_signals": [
+    {
+     "cause": "file",
+     "id": "tounicode-gaps",
+     "level": "high"
+    },
+    {
+     "cause": "file",
+     "id": "tounicode-gaps",
+     "level": "high"
+    },
+    {
+     "cause": "file",
+     "id": "tounicode-gaps",
+     "level": "high"
+    },
+    {
+     "cause": "file",
+     "id": "presentation-forms",
+     "level": "high"
+    }
+   ],
+   "group": "owner-tmp",
+   "label": "tmp-16",
+   "overall_level": "high",
+   "readers": {
+    "mupdf": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfium": {
+     "letter_reversal": {
+      "excluded": {
+       "ambiguous": 0,
+       "anagram": 0,
+       "palindrome": 2
+      },
+      "letter_reversed": 333,
+      "ratio": 0.637931,
+      "threshold": 3,
+      "words_judged": 522
+     },
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfjs": {
+     "letter_reversal": {
+      "excluded": {
+       "ambiguous": 0,
+       "anagram": 33,
+       "palindrome": 0
+      },
+      "letter_reversed": 208,
+      "ratio": 0.645963,
+      "threshold": 3,
+      "words_judged": 322
+     },
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      },
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "pdfkit": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfminer": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      },
+      {
+       "cause": "file",
+       "id": "presentation-forms",
+       "level": "high"
+      }
+     ]
+    },
+    "poppler": {
+     "risk": "low",
+     "signals": []
+    }
+   },
+   "seconds": 2.83,
+   "sha256": "ba058e65bf5d6705401da79c0191bc711d62979b78c39cc054349a66bf64dc37"
+  },
+  {
+   "causes": [
+    "reader"
+   ],
+   "file_level": "low",
+   "file_signals": [],
+   "group": "owner-tmp",
+   "label": "tmp-17",
+   "overall_level": "high",
+   "readers": {
+    "mupdf": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfium": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfjs": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfkit": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfminer": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      }
+     ]
+    },
+    "poppler": {
+     "risk": "low",
+     "signals": []
+    }
+   },
+   "seconds": 1.8,
+   "sha256": "9e45786c6ddaccf0a662293ae26edd000301ac04ccd251e7b2d581a95392abc3"
+  },
+  {
+   "causes": [
+    "reader"
+   ],
+   "file_level": "low",
+   "file_signals": [],
+   "group": "owner-tmp",
+   "label": "tmp-18",
+   "overall_level": "high",
+   "readers": {
+    "mupdf": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfium": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfjs": {
+     "risk": "medium",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "segment-order",
+       "level": "medium"
+      }
+     ]
+    },
+    "pdfkit": {
+     "risk": "low",
+     "signals": []
+    },
+    "pdfminer": {
+     "risk": "high",
+     "signals": [
+      {
+       "cause": "reader",
+       "id": "visual-order",
+       "level": "high"
+      }
+     ]
+    },
+    "poppler": {
+     "risk": "low",
+     "signals": []
+    }
+   },
+   "seconds": 1.76,
+   "sha256": "778507ba8d8812bbaa987228b5016ce49323708776c452547c323ebc5f2ad1a4"
+  }
+ ],
+ "head": "4dde8bdcc4f4255fb324742ad4d8d5203b4139f8",
+ "measured_at": "2026-12-02T15:05:07Z",
+ "pr": "PR-14",
+ "standalone_by_group": {
+  "owner": 4
+ },
+ "threshold": 3,
+ "thresholds_has_the_key": true,
+ "thresholds_sha256": "ae35835972445347e870ca55805e2c78744995b8a0daddecde6aaea28f570414"
+}

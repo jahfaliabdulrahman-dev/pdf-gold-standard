@@ -1,5 +1,6 @@
 {
   "schema_version": "arabic-pdf-check-thresholds/1",
+  "superseded_by": "docs/checker-v0/measurements/pr14/thresholds.json",
   "command": "python3 scripts/pr8_measure.py --sweep --out docs/checker-v0/measurements/pr8/segment-order-before-after.json",
   "measured_at": "2026-11-30",
   "rule": "PR-8: segment-order is judged by page geometry (pdfminer.six glyph boxes), never by a reader majority; the shipped thresholds are the PR-7 ones with segment_order_min re-derived from the geometric artifact (clean maximum 1, value 2 unchanged)",
