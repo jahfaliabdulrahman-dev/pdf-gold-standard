@@ -599,12 +599,20 @@ def _token_class(token: str) -> str:
     return _kind(token)[0]
 
 
-def runs(text: str, vocab: frozenset[str]) -> list[dict]:
+def runs(text: str, vocab: frozenset[str], repair: bool = True) -> list[dict]:
     """One row per maximal Arabic run of >= 2 words — the reader-side twin of a reference segment.
 
     A run is cut where the reader's own line carries a Latin or a numeric word, exactly as the reference cuts
     a page's run, so the two sides compare the same object. Cutting only one side is what made a bilingual
     line "not judged" (measured: the pdf.js positions on the house documents fell 16 -> 2 before this).
+
+    `repair` is the LEXICON correction, and it is on by default because it is what this rule has always done:
+    a word whose reverse is in the lexicon is stored under its reversed key, so a letter-reversed line can
+    still be counted and then EXCLUDED as a whole (`letter_reversed`). It is a repair, not a reading — the
+    word the reader actually returned is the raw key — so a caller that must see the letters the reader
+    produced (the partial-reversal classifier) passes `repair=False`. Measured on the synthetic cases in
+    `test_partial_reversal.py`: with the repair on, every letter-reversed word arrives here already fixed and
+    no comparison against the page can tell it from a correct one.
     """
     out = []
     for line_no, line in enumerate((text or "").splitlines(), 1):
@@ -632,7 +640,7 @@ def runs(text: str, vocab: frozenset[str]) -> list[dict]:
                 if n in vocab:
                     run.append((word, n))
                 elif n[::-1] in vocab:
-                    run.append((word, n[::-1]))
+                    run.append((word, n[::-1] if repair else n))
                     reversed_count += 1
                 else:
                     run.append((word, n))
