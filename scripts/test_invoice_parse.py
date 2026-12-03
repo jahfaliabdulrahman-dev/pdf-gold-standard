@@ -1,0 +1,311 @@
+#!/usr/bin/env python3
+"""Unit contract for `parse_invoice`: the rejection ORDER, the two-TaxTotal split, and literal text.
+
+Every case here is one that a plausible simpler implementation gets wrong:
+
+  * reading `cac:TaxTotal/cbc:TaxAmount` returns the ACCOUNTING-currency node on the USD sample
+    (1068.75 SAR where the invoice's own total is 285 USD), and the wrong number then prints;
+  * matching `InvoiceTypeCode != 388` before checking presence reports a type problem for a document
+    with no type code at all;
+  * checking required fields per DOCUMENT instead of per LINE lets a second line with no name through;
+  * collapsing `"00.00"` to `"0.00"` is invisible until the printing gate compares strings.
+
+Run: python3 scripts/test_invoice_parse.py
+"""
+from __future__ import annotations
+
+import os
+import re
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+PROJ = os.path.abspath(os.path.join(HERE, ".."))
+sys.path.insert(0, PROJ)
+sys.path.insert(0, HERE)
+
+from pdf_gold.invoice import InvoiceRejected, parse_invoice            # noqa: E402
+from pdf_gold.invoice.errors import RejectionCode                      # noqa: E402
+from invoice_corpus_build import invoice, line, totals                 # noqa: E402
+
+FAILS: list[str] = []
+
+
+def check(name: str, ok: bool, detail: str = "") -> None:
+    print(("PASS " if ok else "FAIL ") + name + (f" — {detail}" if detail and not ok else ""))
+    if not ok:
+        FAILS.append(name)
+
+
+def code_of(data: bytes) -> str:
+    try:
+        parse_invoice(data)
+        return "ACCEPTED"
+    except InvoiceRejected as exc:
+        return exc.code.value
+
+
+def rejection(data: bytes) -> InvoiceRejected:
+    try:
+        parse_invoice(data)
+    except InvoiceRejected as exc:
+        return exc
+    raise AssertionError("expected a rejection, got an invoice")
+
+
+BASE = invoice(body=line(1, "خدمة | Service", "1.00", "1000.00", "1000.00", "150.00", "1150.00")).encode()
+
+# ---- order: safety before identity before scope before completeness ----------------------------
+
+check(
+    "a DTD wins over a missing signature (XML_UNSAFE, not STANDARD_NOT_CLEARED)",
+    code_of(
+        b'<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE x><Invoice'
+        b' xmlns="urn:oasis:names:specification:ubl:schema:xsd:Invoice-2"/>'
+    )
+    == RejectionCode.XML_UNSAFE.value,
+)
+check("not well-formed -> XML_NOT_UBL", code_of(b"<Invoice") == RejectionCode.XML_NOT_UBL.value)
+check(
+    "a CreditNote root -> XML_NOT_UBL",
+    code_of(b'<CreditNote xmlns="urn:oasis:names:specification:ubl:schema:xsd:CreditNote-2"/>')
+    == RejectionCode.XML_NOT_UBL.value,
+)
+check(
+    "a 381 note -> TYPE_UNSUPPORTED_V1",
+    code_of(BASE.replace(b'<cbc:InvoiceTypeCode name="0100000">388<', b'<cbc:InvoiceTypeCode name="0100000">381<'))
+    == RejectionCode.TYPE_UNSUPPORTED_V1.value,
+)
+check(
+    "an absent InvoiceTypeCode -> FIELD_MISSING, NOT TYPE_UNSUPPORTED",
+    code_of(BASE.replace(b'<cbc:InvoiceTypeCode name="0100000">388</cbc:InvoiceTypeCode>', b""))
+    == RejectionCode.FIELD_MISSING.value,
+)
+check(
+    "a malformed transaction code -> XML_NOT_UBL",
+    code_of(BASE.replace(b'name="0100000"', b'name="010000X"')) == RejectionCode.XML_NOT_UBL.value,
+)
+
+# ---- FIELD_MISSING reports every offending path in one round trip -----------------------------
+
+exc = rejection(re.sub(rb"<cbc:ID>[^<]*</cbc:ID>", b"<cbc:ID></cbc:ID>", BASE, count=1))
+check(
+    "an EMPTY required element is a missing field, not a value",
+    exc.code is RejectionCode.FIELD_MISSING and "cbc:ID" in exc.xpaths,
+    f"{exc.code} {exc.xpaths}",
+)
+exc = rejection(re.sub(rb"<cbc:ID>[^<]*</cbc:ID>", b"", BASE, count=1).replace(b"<cbc:IssueDate>2026-12-03</cbc:IssueDate>", b""))
+check(
+    "two missing fields arrive together",
+    exc.code is RejectionCode.FIELD_MISSING and len(exc.xpaths) >= 2,
+    f"{exc.code} {exc.xpaths}",
+)
+
+# ---- per line, not per document --------------------------------------------------------------
+
+two_lines = line(1, "أول | first", "1.00", "500.00", "500.00", "75.00", "575.00") + line(
+    2, "ثاني | second", "1.00", "500.00", "500.00", "75.00", "575.00"
+)
+doc = invoice(body=two_lines).encode()
+exc = rejection(doc.replace("<cbc:Name>ثاني | second</cbc:Name>".encode(), b""))
+check(
+    "a missing name on the SECOND line names line 2",
+    exc.code is RejectionCode.FIELD_MISSING and any(x.startswith("cac:InvoiceLine[2]") for x in exc.xpaths),
+    f"{exc.xpaths}",
+)
+check("the same two lines without the deletion are accepted", code_of(doc) == "ACCEPTED")
+
+# ---- BT-110 vs BT-111: the same XPath, two nodes, opposite meanings --------------------------
+
+twin = invoice(body=line(1, "خدمة | Service", "1.00", "1000.00", "1000.00", "150.00", "1150.00"))
+twin = twin.replace(
+    "<cbc:DocumentCurrencyCode>SAR</cbc:DocumentCurrencyCode>",
+    "<cbc:DocumentCurrencyCode>USD</cbc:DocumentCurrencyCode>",
+).replace(
+    "<cac:TaxTotal>\n    <cbc:TaxAmount currencyID=\"SAR\">150.00</cbc:TaxAmount>\n    <cac:TaxSubtotal>",
+    # the accounting-currency twin comes FIRST, exactly as the official samples order it
+    "<cac:TaxTotal>\n    <cbc:TaxAmount currencyID=\"SAR\">999.99</cbc:TaxAmount>\n  </cac:TaxTotal>\n"
+    "<cac:TaxTotal>\n    <cbc:TaxAmount currencyID=\"USD\">150.00</cbc:TaxAmount>\n    <cac:TaxSubtotal>",
+)
+inv = parse_invoice(twin.encode())
+check(
+    "BT-110 is the total WITH TaxSubtotal, not the first node",
+    inv.totals.vat_total.value == "150.00" and inv.totals.vat_total.currency == "USD",
+    f"got {inv.totals.vat_total}",
+)
+check(
+    "BT-111 is the accounting-currency twin",
+    inv.totals.vat_total_tax_currency.value == "999.99"
+    and inv.totals.vat_total_tax_currency.currency == "SAR",
+    f"got {inv.totals.vat_total_tax_currency}",
+)
+
+# ---- literal text ----------------------------------------------------------------------------
+
+literal = invoice(
+    body=line(1, "خدمة | Service", "1.00", "1000.00", "1000.00", "00.00", "1000.00")
+).replace('currencyID="SAR">1150.00</cbc:PayableAmount>', 'currencyID="SAR">00.00</cbc:PayableAmount>')
+inv = parse_invoice(literal.encode())
+check(
+    'a leading zero survives: "00.00" is not "0.00"',
+    inv.lines[0].vat_amount is not None and inv.lines[0].vat_amount.value == "00.00",
+    f"got {inv.lines[0].vat_amount}",
+)
+check(
+    "an amount's surrounding whitespace is collapsed (xsd:decimal whiteSpace), value unchanged",
+    parse_invoice(BASE.replace(b'currencyID="SAR">1000.00</cbc:PriceAmount>',
+                               b'currencyID="SAR">\n      1000.00   </cbc:PriceAmount>')).lines[0].unit_price.value
+    == "1000.00",
+)
+
+# ---- identity ---------------------------------------------------------------------------------
+
+try:
+    parse_invoice(BASE.decode())
+    check("a str argument is refused", False, "accepted a str")
+except TypeError:
+    check("a str argument is refused", True)
+
+two_tax_totals_with_subtotals = BASE.replace(
+    b"<cac:TaxSubtotal>",
+    b"<cac:TaxSubtotal></cac:TaxSubtotal><cac:TaxSubtotal>",
+    1,
+)
+# the replaced snippet leaves an extra empty subtotal; the count still one TaxTotal -> accepted
+check("a single TaxTotal with two breakdowns is still accepted", code_of(two_tax_totals_with_subtotals) == "ACCEPTED")
+
+# ---- a body is not optional ---------------------------------------------------------------
+no_lines = invoice(body="").encode()
+exc = rejection(no_lines)
+check(
+    "an invoice with ZERO lines is refused, not accepted vacuously",
+    exc.code is RejectionCode.FIELD_MISSING and any(x == "cac:InvoiceLine" for x in exc.xpaths),
+    f"{exc.code} {exc.xpaths}",
+)
+
+# ---- the other half of STANDARD_NOT_CLEARED ------------------------------------------------
+no_qr = BASE.replace(b"<cac:AdditionalDocumentReference><cbc:ID>QR</cbc:ID>", b"<cac:AdditionalDocumentReference><cbc:ID>NOQR</cbc:ID>")
+exc = rejection(no_qr)
+check(
+    "a standard invoice with a signature but NO QR is refused",
+    exc.code is RejectionCode.STANDARD_NOT_CLEARED and any("QR" in x for x in exc.xpaths),
+    f"{exc.code} {exc.xpaths}",
+)
+
+# ---- 383, the debit note ------------------------------------------------------------------
+check(
+    "a 383 debit note -> TYPE_UNSUPPORTED_V1",
+    code_of(BASE.replace(b'name="0100000">388<', b'name="0100000">383<'))
+    == RejectionCode.TYPE_UNSUPPORTED_V1.value,
+)
+
+# ---- order: identity before scope ---------------------------------------------------------
+check(
+    "381 AND a malformed @name reports XML_NOT_UBL, the earlier defect",
+    code_of(BASE.replace(b'name="0100000">388<', b'name="010000X">381<'))
+    == RejectionCode.XML_NOT_UBL.value,
+)
+
+# ---- BR-KSA-63 fires on an EMPTY member, not only on a deleted one -------------------------
+empty_member = invoice(body=line(1, "خدمة | Service", "1.00", "1000.00", "1000.00", "150.00", "1150.00"))
+empty_member = empty_member.replace(
+    "<cbc:BuildingNumber>4321</cbc:BuildingNumber>", "<cbc:BuildingNumber></cbc:BuildingNumber>"
+)
+exc = rejection(empty_member.encode())
+check(
+    "BR-KSA-63: an EMPTY buyer building number is refused, not just a missing one",
+    exc.code is RejectionCode.FIELD_MISSING and any("BuildingNumber" in x for x in exc.xpaths),
+    f"{exc.code} {exc.xpaths}",
+)
+
+# ---- xsd:boolean: `1` is a charge, not a discount -----------------------------------------
+charged = invoice(body=line(1, "خدمة | Service", "1.00", "1000.00", "1000.00", "150.00", "1150.00"))
+charged = charged.replace(
+    '<cac:TaxTotal>\n    <cbc:TaxAmount currencyID="SAR">150.00</cbc:TaxAmount>',
+    '<cac:AllowanceCharge><cbc:ChargeIndicator>1</cbc:ChargeIndicator>'
+    '<cbc:Amount currencyID="SAR">10.00</cbc:Amount></cac:AllowanceCharge>'
+    '<cac:TaxTotal>\n    <cbc:TaxAmount currencyID="SAR">150.00</cbc:TaxAmount>',
+)
+inv = parse_invoice(charged.encode())
+check(
+    'ChargeIndicator "1" is read as a charge (xsd:boolean), and the lexical value is kept',
+    inv.document_allowances and inv.document_allowances[0].is_charge is True
+    and inv.document_allowances[0].charge_indicator == "1",
+    f"got {inv.document_allowances}",
+)
+
+# ---- a non-XSD whitespace character is NOT collapsed --------------------------------------
+nbsp = BASE.replace(b'currencyID="SAR">1000.00</cbc:PriceAmount>',
+                    'currencyID="SAR">1\u00a0000.00</cbc:PriceAmount>'.encode())
+exc = rejection(nbsp)
+check(
+    "U+00A0 inside an amount is REFUSED, not silently collapsed: it is not xsd:decimal whitespace",
+    exc.code is RejectionCode.XML_NOT_UBL and any("PriceAmount" in x for x in exc.xpaths),
+    f"{exc.code} {exc.xpaths}",
+)
+
+# ---- the table IS the read path -----------------------------------------------------------
+import dataclasses                                                    # noqa: E402
+import pdf_gold.invoice.parse as P                                    # noqa: E402
+
+original = P._FIELDS_BY_KEY["seller_vat"]
+original_tuple = P.FIELDS
+try:
+    replaced = dataclasses.replace(
+        original, xpath="cac:AccountingSupplierParty/cac:Party/cbc:NoSuchElement"
+    )
+    P._FIELDS_BY_KEY["seller_vat"] = replaced
+    P.FIELDS = tuple(replaced if f.key == "seller_vat" else f for f in P.FIELDS)
+    moved = rejection(BASE)
+    check(
+        "mutating ONE table xpath changes what the parser reads (no private copy of the path)",
+        moved.code is RejectionCode.FIELD_MISSING
+        and any("NoSuchElement" in x for x in moved.xpaths),
+        f"{moved.code} {moved.xpaths[:3]}",
+    )
+finally:
+    P._FIELDS_BY_KEY["seller_vat"] = original
+    P.FIELDS = original_tuple
+check("the table is restored and the invoice parses again", code_of(BASE) == "ACCEPTED")
+
+# ---- lexical shape of every PRINTED value, before anything is drawn -------------------------
+bad_amount = BASE.replace(b'currencyID="SAR">1150.00</cbc:PayableAmount>', b'currencyID="SAR">abc</cbc:PayableAmount>')
+exc = rejection(bad_amount)
+check(
+    "PayableAmount=\"abc\" is refused before the render, with the field XPath",
+    exc.code is RejectionCode.XML_NOT_UBL and any("PayableAmount" in x for x in exc.xpaths),
+    f"{exc.code} {exc.xpaths}",
+)
+comma = BASE.replace(b'currencyID="SAR">1150.00</cbc:PayableAmount>', b'currencyID="SAR">1,150.00</cbc:PayableAmount>')
+check(
+    "a thousands comma INSIDE the XML is refused (it is ours to add, never the document's)",
+    rejection(comma).code is RejectionCode.XML_NOT_UBL,
+)
+bad_date = BASE.replace(b"<cbc:IssueDate>2026-12-03</cbc:IssueDate>", b"<cbc:IssueDate>2026-13-01</cbc:IssueDate>")
+exc = rejection(bad_date)
+check(
+    "IssueDate=2026-13-01 is refused: the pattern alone would pass, the calendar does not",
+    exc.code is RejectionCode.XML_NOT_UBL and any("IssueDate" in x for x in exc.xpaths),
+    f"{exc.code} {exc.xpaths}",
+)
+check(
+    "a valid date and time still pass",
+    code_of(BASE.replace(b"<cbc:IssueDate>2026-12-03</cbc:IssueDate>", b"<cbc:IssueDate>2026-02-28</cbc:IssueDate>")
+            .replace(b"<cbc:IssueTime>09:30:00</cbc:IssueTime>", b"<cbc:IssueTime>23:59:59</cbc:IssueTime>")) == "ACCEPTED",
+)
+# the declared scope: only PRINTED values are checked. A simplified invoice does not print BT-110,
+# so a malformed one there is out of scope of this pass — recorded, not silently assumed.
+simplified_bad_vat = invoice(mode="simplified", body=line(1, "خدمة | Service", "1.00", "1000.00", "1000.00", "150.00", "1150.00"))
+simplified_bad_vat = simplified_bad_vat.replace('currencyID="SAR">150.00</cbc:TaxAmount>', 'currencyID="SAR">abc</cbc:TaxAmount>', 1)
+check(
+    "the lexical pass covers what the mode PRINTS: a malformed BT-110 on a simplified invoice is not our refusal",
+    code_of(simplified_bad_vat.encode()) == "ACCEPTED",
+)
+
+print()
+if FAILS:
+    print(f"FAILED — {len(FAILS)} check(s): {FAILS}")
+    return_code = 1
+else:
+    print("OK — order, per-line, BT-110/111, literals, emptiness, identity")
+    return_code = 0
+raise SystemExit(return_code)

@@ -1,0 +1,456 @@
+{
+ "rows": {
+  "allowance_total": {
+   "O": "C",
+   "R": "C",
+   "V": "Required, if populated",
+   "W": "Required, if populated",
+   "dd_row": 75,
+   "h": "cac:LegalMonetaryTotal / cbc:AllowanceTotalAmount",
+   "term": "BT-107"
+  },
+  "billing_reference": {
+   "O": "NA",
+   "R": "NA",
+   "V": "Required",
+   "W": "Required",
+   "dd_row": 15,
+   "h": "cac:BillingReference / cac:InvoiceDocumentReference / cbc:ID",
+   "term": "BT-25"
+  },
+  "buyer_building": {
+   "O": "C",
+   "R": "O",
+   "V": "Required",
+   "W": "Not Required",
+   "dd_row": 36,
+   "h": "cac:AccountingCustomerParty / cac:Party / cac:PostalAddress / cbc:BuildingNumber",
+   "term": "KSA-18\n"
+  },
+  "buyer_city": {
+   "O": "M",
+   "R": "O",
+   "V": "Required",
+   "W": "Not Required",
+   "dd_row": 38,
+   "h": "cac:AccountingCustomerParty / cac:Party / cac:PostalAddress / cbc:CityName",
+   "term": "BT-52"
+  },
+  "buyer_country": {
+   "O": "M",
+   "R": "O",
+   "V": "Required",
+   "W": "Not Required",
+   "dd_row": 42,
+   "h": "cac:AccountingCustomerParty / cac:Party / cac:PostalAddress  / cac:Country / cbc:IdentificationCode",
+   "term": "BT-55"
+  },
+  "buyer_district": {
+   "O": "C",
+   "R": "O",
+   "V": "Required",
+   "W": "Not Required",
+   "dd_row": 41,
+   "h": "cac:AccountingCustomerParty / cac:Party / cac:PostalAddress / cbc:CitySubdivisionName",
+   "term": "KSA-4"
+  },
+  "buyer_id": {
+   "O": "C",
+   "R": "C",
+   "V": "Required, if populated",
+   "W": "Required, if populated",
+   "dd_row": 33,
+   "h": "cac:AccountingCustomerParty / cac:Party / cac:PartyIdentification / cbc:ID\n\nwhere attribute \"schemeID\" is according to the description",
+   "term": "BT-46\nBT-46-1"
+  },
+  "buyer_name": {
+   "O": "M",
+   "R": "C",
+   "V": "Required",
+   "W": "Required, if populated",
+   "dd_row": 44,
+   "h": "cac:AccountingCustomerParty / cac:Party /  cac:PartyLegalEntity / cbc:RegistrationName",
+   "term": "BT-44"
+  },
+  "buyer_postal": {
+   "O": "C",
+   "R": "O",
+   "V": "Required",
+   "W": "Not Required",
+   "dd_row": 39,
+   "h": "cac:AccountingCustomerParty / cac:Party / cac:PostalAddress / cbc:PostalZone",
+   "term": "BT-53"
+  },
+  "buyer_street": {
+   "O": "M",
+   "R": "O",
+   "V": "Required",
+   "W": "Not Required",
+   "dd_row": 34,
+   "h": "cac:AccountingCustomerParty / cac:Party / cac:PostalAddress / cbc:StreetName",
+   "term": "BT-50"
+  },
+  "buyer_vat": {
+   "O": "C",
+   "R": "O",
+   "V": "Required",
+   "W": "Not Required",
+   "dd_row": 43,
+   "h": "cac:AccountingCustomerParty / cac:Party / cac:PartyTaxScheme / cbc:CompanyID\n\nwhere  cac:AccountingCustomerParty / cac:Party / cac:PartyTaxScheme / cac:TaxScheme = VAT",
+   "term": "BT-48"
+  },
+  "charge_total": {
+   "O": "C",
+   "R": "C",
+   "V": "Required, if populated",
+   "W": "Required, if populated",
+   "dd_row": 77,
+   "h": "cac:LegalMonetaryTotal / cbc:ChargeTotalAmount",
+   "term": "BT-108"
+  },
+  "currency": {
+   "O": "M",
+   "R": "M",
+   "V": "Not Required",
+   "W": "Not Required",
+   "dd_row": 12,
+   "h": "cbc:DocumentCurrencyCode",
+   "term": "BT-5"
+  },
+  "exemption_reason": {
+   "O": "C",
+   "R": "C",
+   "V": "Required",
+   "W": "Not Required",
+   "dd_row": 100,
+   "h": "cac:TaxTotal / cac:TaxSubtotal /cac:TaxCategory / cbc:TaxExemptionReason",
+   "term": "BT-120"
+  },
+  "invoice_id": {
+   "O": "M",
+   "R": "M",
+   "V": "Required",
+   "W": "Required",
+   "dd_row": 5,
+   "h": "cbc:ID",
+   "term": "BT-1"
+  },
+  "issue_date": {
+   "O": "M",
+   "R": "M",
+   "V": "Required",
+   "W": "Required",
+   "dd_row": 7,
+   "h": "cbc:IssueDate",
+   "term": "BT-2"
+  },
+  "issue_time": {
+   "O": "M",
+   "R": "M",
+   "V": "Not Required",
+   "W": "Not Required",
+   "dd_row": 8,
+   "h": "cbc:IssueTime",
+   "term": "KSA-25"
+  },
+  "line_amount_incl_vat": {
+   "O": "M",
+   "R": "M",
+   "V": "Required",
+   "W": "Required with a statement saying “inclusive of VAT”",
+   "dd_row": 130,
+   "h": "cac:InvoiceLine / cac:TaxTotal / cbc:RoundingAmount",
+   "term": "KSA-12"
+  },
+  "line_extension": {
+   "O": "M",
+   "R": "M",
+   "V": "Required",
+   "W": "Not Required",
+   "dd_row": 110,
+   "h": "cac:InvoiceLine  / cbc:LineExtensionAmount ",
+   "term": "BT-131"
+  },
+  "line_extension_total": {
+   "O": "M",
+   "R": "M",
+   "V": "Not Required",
+   "W": "Not Required",
+   "dd_row": 73,
+   "h": "cac:LegalMonetaryTotal / cbc:LineExtensionAmount",
+   "term": "BT-106"
+  },
+  "line_name": {
+   "O": "M",
+   "R": "M",
+   "V": "Required",
+   "W": "Required",
+   "dd_row": 136,
+   "h": "cac:InvoiceLine / cac:Item / cbc:Name",
+   "term": "BT-153"
+  },
+  "line_quantity": {
+   "O": "M",
+   "R": "M",
+   "V": "Required",
+   "W": "Required",
+   "dd_row": 108,
+   "h": "cac:InvoiceLine / cbc:InvoicedQuantity",
+   "term": "BT-129"
+  },
+  "line_unit_price": {
+   "O": "M",
+   "R": "M",
+   "V": "Required",
+   "W": "Required",
+   "dd_row": 140,
+   "h": "cac:InvoiceLine / cac:Price / cbc:PriceAmount",
+   "term": "BT-146"
+  },
+  "line_vat_amount": {
+   "O": "M",
+   "R": "O",
+   "V": "Required",
+   "W": "Not Required",
+   "dd_row": 128,
+   "h": "cac:InvoiceLine / cac:TaxTotal / cbc:TaxAmount",
+   "term": "KSA-11"
+  },
+  "line_vat_category": {
+   "O": "M",
+   "R": "M",
+   "V": "Not Required",
+   "W": "Not Required",
+   "dd_row": 142,
+   "h": "cac:InvoiceLine / cac:Item / cac:ClassifiedTaxCategory / cbc:ID",
+   "term": "BT-151"
+  },
+  "line_vat_percent": {
+   "O": "M",
+   "R": "M",
+   "V": "Required",
+   "W": "Not Required",
+   "dd_row": 143,
+   "h": "cac:InvoiceLine / cac:Item / cac:ClassifiedTaxCategory / cbc:Percent",
+   "term": "BT-152"
+  },
+  "note_reason": {
+   "O": "NA",
+   "R": "NA",
+   "V": "Required",
+   "W": "Required",
+   "dd_row": 48,
+   "h": "cac:PaymentMeans / cbc:InstructionNote",
+   "term": "KSA-10"
+  },
+  "payable": {
+   "O": "M",
+   "R": "M",
+   "V": "Required, if advanced payment (BT-113) or rounding amount (BT-114) is populated ",
+   "W": "Required, if advanced payment (BT-113) or rounding amount (BT-114) is populated ",
+   "dd_row": 91,
+   "h": "cac:LegalMonetaryTotal / cbc:PayableAmount",
+   "term": "BT-115"
+  },
+  "prepaid": {
+   "O": "O",
+   "R": "O",
+   "V": "Required, if populated",
+   "W": "Required, if populated",
+   "dd_row": 87,
+   "h": "cac:LegalMonetaryTotal / cbc:PrepaidAmount",
+   "term": "BT-113"
+  },
+  "qr": {
+   "O": "M",
+   "R": "M",
+   "V": "Required",
+   "W": "Required",
+   "dd_row": 19,
+   "h": "cac:AdditionalDocumentReference / cac:Attachment / cbc:EmbeddedDocumentBinaryObject\n \n where\n cac:AdditionalDocumentReference / cbc:ID = QR\n cac:AdditionalDocumentReference / cac:Attachment / cbc:EmbeddedDocumentBinaryObject /@mimeCode = text/plain",
+   "term": "KSA-14"
+  },
+  "rounding": {
+   "O": "O",
+   "R": "O",
+   "V": "Required, if populated",
+   "W": "Required, if populated",
+   "dd_row": 89,
+   "h": "cac:LegalMonetaryTotal/cbc:PayableRoundingAmount",
+   "term": "BT-114"
+  },
+  "seller_building": {
+   "O": "M",
+   "R": "M",
+   "V": "Required",
+   "W": "Required",
+   "dd_row": 24,
+   "h": "cac:AccountingSupplierParty / cac:Party / cac:PostalAddress / cbc:BuildingNumber",
+   "term": "KSA-17"
+  },
+  "seller_city": {
+   "O": "M",
+   "R": "M",
+   "V": "Required",
+   "W": "Required",
+   "dd_row": 26,
+   "h": "cac:AccountingSupplierParty / cac:Party / cac:PostalAddress / cbc:CityName",
+   "term": "BT-37"
+  },
+  "seller_country": {
+   "O": "M",
+   "R": "M",
+   "V": "Required",
+   "W": "Required",
+   "dd_row": 30,
+   "h": "cac:AccountingSupplierParty / cac:Party / cac:PostalAddress / cac:Country / cbc:IdentificationCode",
+   "term": "BT-40"
+  },
+  "seller_district": {
+   "O": "M",
+   "R": "M",
+   "V": "Required",
+   "W": "Required",
+   "dd_row": 29,
+   "h": "cac:AccountingSupplierParty / cac:Party / cac:PostalAddress / cbc:CitySubdivisionName",
+   "term": "KSA-3"
+  },
+  "seller_id": {
+   "O": "M",
+   "R": "M",
+   "V": "Required",
+   "W": "Not Required",
+   "dd_row": 21,
+   "h": "cac:AccountingSupplierParty / cac:Party / cac:PartyIdentification / cbc:ID\n\nwhere attribute schemeID is according to the description",
+   "term": "BT-29\nBT-29-1"
+  },
+  "seller_name": {
+   "O": "M",
+   "R": "M",
+   "V": "Required",
+   "W": "Required",
+   "dd_row": 32,
+   "h": "cac:AccountingSupplierParty / cac:Party / cac:PartyLegalEntity / cbc:RegistrationName",
+   "term": "BT-27"
+  },
+  "seller_postal": {
+   "O": "M",
+   "R": "M",
+   "V": "Required",
+   "W": "Required",
+   "dd_row": 27,
+   "h": "cac:AccountingSupplierParty / cac:Party / cac:PostalAddress / cbc:PostalZone",
+   "term": "BT-38"
+  },
+  "seller_street": {
+   "O": "M",
+   "R": "M",
+   "V": "Required",
+   "W": "Required",
+   "dd_row": 22,
+   "h": "cac:AccountingSupplierParty / cac:Party / cac:PostalAddress / cbc:StreetName",
+   "term": "BT-35"
+  },
+  "seller_vat": {
+   "O": "M",
+   "R": "M",
+   "V": "Required",
+   "W": "Required",
+   "dd_row": 31,
+   "h": "cac:AccountingSupplierParty / cac:Party / cac:PartyTaxScheme / cbc:CompanyID\n\nwhere  cac:AccountingSupplierParty / cac:Party / cac:PartyTaxScheme / cac:TaxScheme = VAT",
+   "term": "BT-31"
+  },
+  "supply_date": {
+   "O": "C",
+   "R": "C",
+   "V": "Required",
+   "W": "Required",
+   "dd_row": 45,
+   "h": "cac:Delivery / cbc:ActualDeliveryDate",
+   "term": "KSA-5"
+  },
+  "supply_end_date": {
+   "O": "C",
+   "R": "C",
+   "V": "Required",
+   "W": "Required",
+   "dd_row": 46,
+   "h": "cac:Delivery / cbc:LatestDeliveryDate",
+   "term": "KSA-24"
+  },
+  "tax_currency": {
+   "O": "M",
+   "R": "M",
+   "V": "Required",
+   "W": "Required",
+   "dd_row": 13,
+   "h": "cbc:TaxCurrencyCode",
+   "term": "BT-6"
+  },
+  "tax_exclusive": {
+   "O": "M",
+   "R": "M",
+   "V": "Required",
+   "W": "Required",
+   "dd_row": 79,
+   "h": "cac:LegalMonetaryTotal / cbc:TaxExclusiveAmount",
+   "term": "BT-109"
+  },
+  "tax_inclusive": {
+   "O": "M",
+   "R": "M",
+   "V": "Required",
+   "W": "Required",
+   "dd_row": 85,
+   "h": "cac:LegalMonetaryTotal / cbc:TaxInclusiveAmount",
+   "term": "BT-112"
+  },
+  "transaction_code": {
+   "O": "M",
+   "R": "M",
+   "V": "Not Required - (For Self-billed invoices, it should be marked as \"Self-billed Tax Invoice\" on human readable form in the title)\"\n",
+   "W": "Not Required",
+   "dd_row": 10,
+   "h": "cbc:InvoiceTypeCode / @name",
+   "term": "KSA-2"
+  },
+  "type_code": {
+   "O": "M",
+   "R": "M",
+   "V": "Not Required\n(The invoice type -not the code- will be printed in the title)",
+   "W": "Not Required\n(The invoice type -not the code- will be printed in the title)",
+   "dd_row": 9,
+   "h": "cbc:InvoiceTypeCode",
+   "term": "BT-3"
+  },
+  "uuid": {
+   "O": "M",
+   "R": "M",
+   "V": "Not Required",
+   "W": "Not Required",
+   "dd_row": 6,
+   "h": "cbc:UUID",
+   "term": "KSA-1"
+  },
+  "vat_total": {
+   "O": "M",
+   "R": "M",
+   "V": "Required",
+   "W": "Not Required",
+   "dd_row": 81,
+   "h": "cac:TaxTotal / cbc:TaxAmount",
+   "term": "BT-110"
+  },
+  "vat_total_tax_currency": {
+   "O": "C",
+   "R": "C",
+   "V": "Required, if populated",
+   "W": "Required, if populated",
+   "dd_row": 83,
+   "h": "cac:TaxTotal / cbc:TaxAmount",
+   "term": "BT-111"
+  }
+ },
+ "source_name": "ZATCA Electronic Invoice Data Dictionary, 19 May 2023",
+ "source_sha256": "61148ff46d174e5b1f04471418c2c209192de668198b7ae1de781f7032e9f038"
+}

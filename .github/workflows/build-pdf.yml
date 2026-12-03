@@ -134,6 +134,13 @@ jobs:
           python3 scripts/test_baseline_guard.py
           python3 scripts/test_pdf_model.py
           python3 scripts/test_font_intake.py
+          # F1 stage A — the invoice contract, its corpus, its source provenance, and its licence
+          python3 scripts/test_invoice_parse.py
+          python3 scripts/test_invoice_corpus.py
+          python3 scripts/test_invoice_field_table.py
+          python3 scripts/test_invoice_licence.py
+          # the nineteen official samples are the owner's; in CI this prints NOT RUN and exits 0
+          python3 scripts/invoice_samples.py
           PDF_SPEC=report_spec python3 scripts/artifact_inventory.py report.pdf
           python3 scripts/constructs.py report.pdf
           # the tool ROADMAP cites for the responsible lines must run at this head (it broke once)
