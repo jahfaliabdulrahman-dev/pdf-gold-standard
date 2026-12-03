@@ -29,6 +29,7 @@ as probable, not established, with the check date.
 """
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from enum import Enum
 
@@ -415,3 +416,39 @@ BR_KSA_63_GROUP: tuple[str, ...] = (
     "buyer_district",
     "buyer_country",
 )
+
+#: The UBL type of every value this template PRINTS, so its lexical form can be checked before
+#: anything is drawn. A value that matches is still carried and printed as written — this is a shape
+#: check on the string, never a conversion to a number.
+#:
+#: It lives here, beside the paths, because a second list elsewhere would be a second truth: a field
+#: added without its type would silently skip the check.
+LEXICAL_TYPE: dict[str, str] = {
+    "issue_date": "date",
+    "supply_date": "date",
+    "supply_end_date": "date",
+    "issue_time": "time",
+    "tax_exclusive": "decimal",
+    "tax_inclusive": "decimal",
+    "vat_total": "decimal",
+    "vat_total_tax_currency": "decimal",
+    "line_extension_total": "decimal",
+    "allowance_total": "decimal",
+    "charge_total": "decimal",
+    "prepaid": "decimal",
+    "rounding": "decimal",
+    "payable": "decimal",
+    "line_quantity": "decimal",
+    "line_unit_price": "decimal",
+    "line_extension": "decimal",
+    "line_vat_amount": "decimal",
+    "line_amount_incl_vat": "decimal",
+    "line_vat_percent": "decimal",
+}
+
+#: `xsd:date` and `xsd:time` are range-checked as well: the pattern alone accepts 2026-13-01.
+LEXICAL_PATTERNS = {
+    "decimal": re.compile(r"^[+-]?(\d+(\.\d*)?|\.\d+)$"),
+    "date": re.compile(r"^\d{4}-\d{2}-\d{2}$"),
+    "time": re.compile(r"^\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})?$"),
+}

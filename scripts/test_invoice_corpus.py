@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The eight-case corpus: every fixture must produce its declared verdict, and only that one.
+"""The nine-case corpus: every fixture must produce its declared verdict, and only that one.
 
 Two things are proved here that a verdict table alone would not prove:
 
@@ -56,12 +56,13 @@ EXPECTED = {
     "standard-latin-id.xml": ("ACCEPTED", "standard"),
     "standard-unsigned.xml": ("REJECTED", RejectionCode.STANDARD_NOT_CLEARED.value),
     "xxe.xml": ("REJECTED", RejectionCode.XML_UNSAFE.value),
+    "simplified-unsigned.xml": ("REJECTED", RejectionCode.SIMPLIFIED_NOT_SIGNED.value),
 }
 
 
 def main() -> int:
     files = sorted(os.listdir(CORPUS))
-    check("the corpus holds the eight declared cases", len(files) == 8, f"found {len(files)}: {files}")
+    check("the corpus holds the nine declared cases", len(files) == 9, f"found {len(files)}: {files}")
 
     for name, want in EXPECTED.items():
         path = os.path.join(CORPUS, name)

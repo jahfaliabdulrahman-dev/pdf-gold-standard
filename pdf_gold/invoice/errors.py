@@ -20,6 +20,10 @@ class RejectionCode(str, Enum):
     TYPE_UNSUPPORTED_V1 = "TYPE_UNSUPPORTED_V1"
     #: A standard invoice (`@name` starting `01`) without the clearing structure: signature or QR.
     STANDARD_NOT_CLEARED = "STANDARD_NOT_CLEARED"
+    #: A simplified invoice (`@name` starting `02`) without the signature or the QR. Its own code, not
+    #: a widening of STANDARD_NOT_CLEARED: the owner's decision of 3 Dec made the reason explicit,
+    #: because otherwise relabelling `01` as `02` would pass the clearing check.
+    SIMPLIFIED_NOT_SIGNED = "SIMPLIFIED_NOT_SIGNED"
     #: A field the template prints for this mode is absent. The message carries every XPath.
     FIELD_MISSING = "FIELD_MISSING"
     #: The lines do not fit one A4 page. N is measured in stage B; this code is not raised in stage A.

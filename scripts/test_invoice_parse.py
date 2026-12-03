@@ -236,10 +236,11 @@ check(
 # ---- a non-XSD whitespace character is NOT collapsed --------------------------------------
 nbsp = BASE.replace(b'currencyID="SAR">1000.00</cbc:PriceAmount>',
                     'currencyID="SAR">1\u00a0000.00</cbc:PriceAmount>'.encode())
+exc = rejection(nbsp)
 check(
-    "U+00A0 is preserved: only XML whitespace collapses",
-    parse_invoice(nbsp).lines[0].unit_price.value == "1\u00a0000.00",
-    repr(parse_invoice(nbsp).lines[0].unit_price.value),
+    "U+00A0 inside an amount is REFUSED, not silently collapsed: it is not xsd:decimal whitespace",
+    exc.code is RejectionCode.XML_NOT_UBL and any("PriceAmount" in x for x in exc.xpaths),
+    f"{exc.code} {exc.xpaths}",
 )
 
 # ---- the table IS the read path -----------------------------------------------------------
@@ -265,6 +266,40 @@ finally:
     P._FIELDS_BY_KEY["seller_vat"] = original
     P.FIELDS = original_tuple
 check("the table is restored and the invoice parses again", code_of(BASE) == "ACCEPTED")
+
+# ---- lexical shape of every PRINTED value, before anything is drawn -------------------------
+bad_amount = BASE.replace(b'currencyID="SAR">1150.00</cbc:PayableAmount>', b'currencyID="SAR">abc</cbc:PayableAmount>')
+exc = rejection(bad_amount)
+check(
+    "PayableAmount=\"abc\" is refused before the render, with the field XPath",
+    exc.code is RejectionCode.XML_NOT_UBL and any("PayableAmount" in x for x in exc.xpaths),
+    f"{exc.code} {exc.xpaths}",
+)
+comma = BASE.replace(b'currencyID="SAR">1150.00</cbc:PayableAmount>', b'currencyID="SAR">1,150.00</cbc:PayableAmount>')
+check(
+    "a thousands comma INSIDE the XML is refused (it is ours to add, never the document's)",
+    rejection(comma).code is RejectionCode.XML_NOT_UBL,
+)
+bad_date = BASE.replace(b"<cbc:IssueDate>2026-12-03</cbc:IssueDate>", b"<cbc:IssueDate>2026-13-01</cbc:IssueDate>")
+exc = rejection(bad_date)
+check(
+    "IssueDate=2026-13-01 is refused: the pattern alone would pass, the calendar does not",
+    exc.code is RejectionCode.XML_NOT_UBL and any("IssueDate" in x for x in exc.xpaths),
+    f"{exc.code} {exc.xpaths}",
+)
+check(
+    "a valid date and time still pass",
+    code_of(BASE.replace(b"<cbc:IssueDate>2026-12-03</cbc:IssueDate>", b"<cbc:IssueDate>2026-02-28</cbc:IssueDate>")
+            .replace(b"<cbc:IssueTime>09:30:00</cbc:IssueTime>", b"<cbc:IssueTime>23:59:59</cbc:IssueTime>")) == "ACCEPTED",
+)
+# the declared scope: only PRINTED values are checked. A simplified invoice does not print BT-110,
+# so a malformed one there is out of scope of this pass — recorded, not silently assumed.
+simplified_bad_vat = invoice(mode="simplified", body=line(1, "خدمة | Service", "1.00", "1000.00", "1000.00", "150.00", "1150.00"))
+simplified_bad_vat = simplified_bad_vat.replace('currencyID="SAR">150.00</cbc:TaxAmount>', 'currencyID="SAR">abc</cbc:TaxAmount>', 1)
+check(
+    "the lexical pass covers what the mode PRINTS: a malformed BT-110 on a simplified invoice is not our refusal",
+    code_of(simplified_bad_vat.encode()) == "ACCEPTED",
+)
 
 print()
 if FAILS:

@@ -185,6 +185,10 @@ CASES: dict[str, str] = {
     "standard-latin-id.xml": invoice(invoice_id="INV-2026-001", body=ONE_LINE),
     # 6 — a standard invoice with no signature: STANDARD_NOT_CLEARED
     "standard-unsigned.xml": invoice(signature=False, body=ONE_LINE),
+    # 8 — a simplified invoice with no signature: SIMPLIFIED_NOT_SIGNED. Its own code, because the
+    # owner's 3 Dec decision refuses a paper the buyer cannot verify, and because otherwise a standard
+    # invoice relabelled `02` would walk past the clearing check.
+    "simplified-unsigned.xml": invoice(mode="simplified", signature=False, body=ONE_LINE),
     # 7 — a DTD with an external entity: XML_UNSAFE, and no network request
     "xxe.xml": (
         '<?xml version="1.0" encoding="UTF-8"?>\n'

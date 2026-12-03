@@ -38,6 +38,8 @@ from .errors import InvoiceRejected, RejectionCode
 from .fields import (
     BR_KSA_63_GROUP,
     FIELDS,
+    LEXICAL_PATTERNS,
+    LEXICAL_TYPE,
     LINE_FIELDS,
     SIMPLIFIED,
     STANDARD,
@@ -137,15 +139,21 @@ def parse_invoice(invoice_xml: bytes) -> Invoice:
 
     has_signature = bool(root.xpath(SIGNATURE_XPATH, namespaces=NS))
     has_qr = bool(root.xpath(QR_XPATH, namespaces=NS))
-    if mode == STANDARD and not (has_signature and has_qr):
+    if not (has_signature and has_qr):
         missing = []
         if not has_signature:
             missing.append(SIGNATURE_XPATH)
         if not has_qr:
             missing.append(QR_XPATH)
+        # A simplified invoice needs BOTH as much as a standard one: a printed simplified invoice
+        # without a QR is worthless to the buyer, and BR-KSA-60 requires the stamp. Its own code, so
+        # that relabelling a standard invoice `01` -> `02` cannot walk past the clearing check.
+        code = (
+            RejectionCode.STANDARD_NOT_CLEARED if mode == STANDARD else RejectionCode.SIMPLIFIED_NOT_SIGNED
+        )
         raise InvoiceRejected(
-            RejectionCode.STANDARD_NOT_CLEARED,
-            "a standard invoice must carry the clearing structure: the UBL signature and the QR reference."
+            code,
+            f"a {mode} invoice must carry the clearing structure: the UBL signature and the QR reference."
             " This checks that the structure EXISTS; whether the stamp is cryptographically valid is the"
             " authority SDK's test (F-G10), not ours.",
             tuple(missing),
@@ -157,6 +165,18 @@ def parse_invoice(invoice_xml: bytes) -> Invoice:
             RejectionCode.FIELD_MISSING,
             f"{len(missing)} field(s) that the {mode} template needs are absent, empty, or ambiguous",
             tuple(missing),
+        )
+
+    # LAST, because it accuses a VALUE rather than a missing field: every value this template prints
+    # is checked against its UBL type before anything is drawn. The full schema is NOT validated —
+    # that is the authority SDK's job (F-G10) — so `PayableAmount="abc"` stops here instead of
+    # reaching the paper.
+    bad = _lexical_problems(root, mode)
+    if bad:
+        raise InvoiceRejected(
+            RejectionCode.XML_NOT_UBL,
+            f"{len(bad)} printed value(s) are not lexically valid for their UBL type",
+            tuple(xpath for xpath, _value, _type in bad),
         )
 
     return _build(root, mode, transaction_code, has_signature)
@@ -228,6 +248,66 @@ def _missing(root: etree._Element, mode: str) -> list[str]:
     out.extend(_br_ksa_63(root, mode))
     out.extend(_qr_attachment(root))
     return out
+
+
+def _lexical_problems(root: etree._Element, mode: str) -> list[tuple[str, str, str]]:
+    """(xpath, value, expected type) for every PRINTED value whose lexical form is not its UBL type.
+
+    Range, not shape only: the pattern for `xsd:date` accepts `2026-13-01`, so the calendar decides.
+    """
+    out: list[tuple[str, str, str]] = []
+
+    def inspect(node: etree._Element, key: str, path: str) -> None:
+        expected = LEXICAL_TYPE.get(key)
+        if expected is None:
+            return
+        el = _one(node, path)
+        if el is None or el.text is None:
+            return
+        value = " ".join(el.text.split())
+        if not value:
+            return
+        if not LEXICAL_PATTERNS[expected].match(value) or not _in_range(expected, value):
+            out.append((path, value, expected))
+
+    for f in FIELDS:
+        if f.line_level or mode not in f.printed:
+            continue
+        inspect(root, f.key, f.xpath)
+    for index, line in enumerate(root.findall("cac:InvoiceLine", namespaces=NS), start=1):
+        for f in LINE_FIELDS:
+            if mode not in f.printed:
+                continue
+            inspect(line, f.key, _line_path(f))
+    return out
+
+
+def _in_range(kind: str, value: str) -> bool:
+    """`xsd:date` and `xsd:time` carry a calendar/clock range the pattern cannot express."""
+    if kind == "date":
+        try:
+            int(value[0:4]), int(value[5:7]), int(value[8:10])
+        except (ValueError, IndexError):
+            return False
+        import datetime
+
+        try:
+            datetime.date(int(value[0:4]), int(value[5:7]), int(value[8:10]))
+        except ValueError:
+            return False
+        return True
+    if kind == "time":
+        text = value.rstrip("Z")
+        if "+" in text[2:]:
+            text = text[: text.index("+", 2)]
+        elif "-" in text[2:]:
+            text = text[: text.index("-", 2)]
+        hours, minutes, seconds = (text.split(".")[0].split(":") + ["0", "0"])[:3]
+        try:
+            return int(hours) < 24 and int(minutes) < 60 and float(seconds) < 60
+        except ValueError:
+            return False
+    return True
 
 
 def _br_ksa_63(root: etree._Element, mode: str) -> list[str]:

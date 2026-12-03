@@ -98,6 +98,17 @@ def main() -> int:
         "the visibility classifier refuses an unknown value",
         _refuses_unknown(),
     )
+    # a monetary field is a decimal; the date and time fields are their own types. A new amount added
+    # without a lexical type would silently skip the pre-render check.
+    untyped = [f.key for f in F.FIELDS if f.currency_attr and F.LEXICAL_TYPE.get(f.key) != "decimal"]
+    check("every monetary field is typed decimal", not untyped, str(untyped[:6]))
+    wrong = [
+        (k, F.LEXICAL_TYPE.get(k)) for k, want in
+        (("issue_date", "date"), ("issue_time", "time"), ("line_quantity", "decimal"), ("line_vat_percent", "decimal"))
+        if F.LEXICAL_TYPE.get(k) != want
+    ]
+    check("the date, time, quantity and percentage fields carry their own type", not wrong, str(wrong))
+    check("every lexical key is a real field", not [k for k in F.LEXICAL_TYPE if k not in BY_KEY])
 
     # ---- 2. the document ----------------------------------------------------------------------
     # The generator writes to a TEMPORARY path and the committed file is diffed against it. The

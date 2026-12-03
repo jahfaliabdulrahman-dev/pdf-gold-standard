@@ -123,18 +123,26 @@ def render() -> str:
         "",
         "## الجدول",
         "",
-        "| # | الحقل | BT / KSA | XPath (نسبةً إلى `/ubl:Invoice`) | قياسية | مبسطة | صفّ DD |",
-        "|---|---|---|---|---|---|---|",
+        "| # | الحقل | BT / KSA | XPath (نسبةً إلى `/ubl:Invoice`) | نوع القيمة | قياسية | مبسطة | صفّ DD |",
+        "|---|---|---|---|---|---|---|---|",
     ]
     for i, f in enumerate(F.FIELDS, 1):
         label = AR.get(f.key, f.key)
         terms = " · ".join(f.terms) if f.terms else "—"
         lines.append(
-            f"| {i} | {label} | `{terms}` | `{f.xpath}` | {mode_cell(f, 'standard')} | "
+            f"| {i} | {label} | `{terms}` | `{f.xpath}` | "
+            f"{('`' + F.LEXICAL_TYPE[f.key] + '`') if f.key in F.LEXICAL_TYPE else '—'} | "
+            f"{mode_cell(f, 'standard')} | "
             f"{mode_cell(f, 'simplified')} | {f.dd_row} |"
         )
 
     lines += [
+        "",
+        "## فحص الشكل قبل الرسم",
+        "",
+        "كل قيمة نطبعها تُفحص معجميًا بنوعها في UBL قبل أي رسم، والمخالفة `XML_NOT_UBL` بمسار الحقل:",
+        "`decimal` للمبالغ والكميات والنِّسب، و`date`/`time` للتواريخ والوقت (بمداهما لا بشكلهما فقط).",
+        "**لا نتحقق من مخطط UBL كاملًا** — ذلك عمل SDK الهيئة (F-G10).",
         "",
         "## الأخطاء المصحَّحة في خلايا المصدر",
         "",
