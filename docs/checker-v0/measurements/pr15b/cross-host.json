@@ -1,0 +1,26 @@
+{
+  "command": "the side_patch harness over the JURIES map of scripts/pdfjs_ship_measure.py on the 14 fixtures; each value is the checker's (level, signals) from blind.check",
+  "head": "cf00c0c",
+  "hosts": {
+    "mac6": ["pdfium", "pdfkit", "mupdf", "poppler", "pdfminer", "pdfjs"],
+    "linux4": ["pdfium", "poppler", "pdfminer", "pdfjs"]
+  },
+  "files": [
+    {"file": "A-chrome-filled.pdf", "mac6": {"level": "high", "signals": ["form-field-appearance"]}, "linux4": {"level": "high", "signals": ["form-field-appearance"]}, "same": true},
+    {"file": "A-rebuilt.pdf", "mac6": {"level": "high", "signals": ["form-field-appearance"]}, "linux4": {"level": "high", "signals": ["form-field-appearance"]}, "same": true},
+    {"file": "A-needtrue.pdf", "mac6": {"level": "medium", "signals": ["form-field-appearance"]}, "linux4": {"level": "medium", "signals": ["form-field-appearance"]}, "same": true},
+    {"file": "preview-filled.pdf", "mac6": {"level": "low", "signals": []}, "linux4": {"level": "low", "signals": []}, "same": true},
+    {"file": "pypdf-true.pdf", "mac6": {"level": "medium", "signals": ["form-field-missing-letters"]}, "linux4": {"level": "medium", "signals": ["form-field-missing-letters"]}, "same": true},
+    {"file": "pypdf-false.pdf", "mac6": {"level": "high", "signals": ["form-field-missing-letters"]}, "linux4": {"level": "high", "signals": ["form-field-missing-letters"]}, "same": true},
+    {"file": "lo-form.pdf", "mac6": {"level": "low", "signals": ["form-field-empty-appearance"]}, "linux4": {"level": "low", "signals": ["form-field-empty-appearance"]}, "same": true},
+    {"file": "C-ours-flat.pdf", "mac6": {"level": "low", "signals": []}, "linux4": {"level": "low", "signals": []}, "same": true},
+    {"file": "latin-filled.pdf", "mac6": {"level": "low", "signals": []}, "linux4": {"level": "low", "signals": []}, "same": true},
+    {"file": "form-empty.pdf", "mac6": {"level": "low", "signals": []}, "linux4": {"level": "low", "signals": []}, "same": true},
+    {"file": "second-form-filled.pdf", "mac6": {"level": "high", "signals": ["form-field-appearance", "no-text-layer"]}, "linux4": {"level": "high", "signals": ["form-field-appearance", "no-text-layer"]}, "same": true},
+    {"file": "new-pdfjs-filled.pdf", "mac6": {"level": "low", "signals": ["form-field-empty-appearance", "no-text-layer"]}, "linux4": {"level": "high", "signals": ["form-field-empty-appearance", "no-text-layer"]}, "same": false},
+    {"file": "new-pdfkit-filled.pdf", "mac6": {"level": "low", "signals": ["no-text-layer"]}, "linux4": {"level": "low", "signals": ["no-text-layer"]}, "same": true},
+    {"file": "new-pypdf-dr-filled.pdf", "mac6": {"level": "low", "signals": ["no-text-layer"]}, "linux4": {"level": "low", "signals": ["no-text-layer"]}, "same": true}
+  ],
+  "differences": {"same": 13, "diff": 1, "diff_files": ["new-pdfjs-filled.pdf"]},
+  "note": "The only difference is the level of new-pdfjs-filled (low on mac6, high on linux4); both hosts carry the same two signals (form-field-empty-appearance, no-text-layer), and the form-field signal itself is low on both. The level difference comes from the MuPDF reader on linux4 voting on no-text-layer. It predates this PR: at 04d318b the same low/high and the same signals were measured (the owner's check)."
+}
