@@ -198,22 +198,29 @@ def render(inv: Invoice, display: SellerDisplay | None = None, *, css: str | Non
     head = f"""<header>
   <div class="seller"><div class="account">{logo}</div>
     <div class="name">{_plain(inv.seller.registration_name)}</div>
-    <div class="addr">{_plain(', '.join(x for x in (inv.seller.building_number, inv.seller.street, inv.seller.district, inv.seller.city) if x))}</div>
+    <div class="addr">{'، '.join(_plain(x) for x in (inv.seller.building_number, inv.seller.street, inv.seller.district, inv.seller.city) if x)}</div>
   </div>
   <div class="doctitle"><h1 class="kind">{esc(kind)}</h1>
     <div class="meta">{esc(inv.currency)} · {esc(inv.issue_date)}</div></div>
 </header>"""
 
-    identifiers = _kv([
+    rows = [
         ("رقم الفاتورة", f'<bdi dir="ltr">{esc(inv.invoice_id)}</bdi>'),
         ("تاريخ الإصدار", _plain(inv.issue_date)),
         ("وقت الإصدار", _plain(inv.issue_time)),
         ("نوع الفاتورة", esc("قياسية" if inv.mode == "standard" else "مبسطة")),
         ("الرقم الضريبي للبائع", _plain(inv.seller.vat_number)),
-        ("السجل التجاري للبائع", _plain(inv.seller.scheme_id)),
-        ("الرقم الضريبي للمشتري", _plain(inv.buyer.vat_number if inv.buyer else None)),
-        ("العملة", _plain(inv.currency)),
-    ])
+    ]
+    # The label comes from @schemeID and the value from cbc:ID. The summary table used to print the CODE as
+    # the value (`السجل التجاري CRN`) — the same defect the party card had, measured in the text layer.
+    for party, suffix in ((inv.seller, "للبائع"), (inv.buyer, "للمشتري")):
+        ident = _identifier(party) if party is not None else None
+        if ident:
+            rows.append((f"{ident[0]} {suffix}", _plain(ident[1])))
+    if inv.buyer is not None and inv.buyer.vat_number:
+        rows.append(("الرقم الضريبي للمشتري", _plain(inv.buyer.vat_number)))
+    rows.append(("العملة", _plain(inv.currency)))
+    identifiers = _kv(rows)
 
     required = inv.mode == "standard"
     # The header and the body must name the same columns in the same order: one extra <th> fails
