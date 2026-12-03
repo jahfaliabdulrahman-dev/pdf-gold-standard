@@ -95,8 +95,8 @@ def _cls(block: dict, extra: str = "") -> str:
 # token that begins with a sign — the two places the defect exists; a bare positive number is already LTR.
 # The cell/LTR/escaping helpers live in `cells.py` — one copy for the conformance adapter and the invoice
 # template. `tests/test_invoice_render.py` asserts the adapter's local names still point at that module.
-from cells import CELL_AMOUNT, esc, inline as _inline, ltr as _ltr, no_substance as _no_substance  # noqa: E402
-from cells import cell as _cell  # noqa: E402
+from .cells import CELL_AMOUNT  # noqa: F401  (kept for callers that read it from here)
+from .cells import cell as _cell, esc, inline as _inline, ltr as _ltr, no_substance as _no_substance
 
 
 def render(case: dict) -> str:

@@ -4,8 +4,10 @@
 became 3,2,2 and veraPDF UA-1 failed 7.2-43 "rows span different number of columns"). U+00A0 is whitespace
 to `metrics.N`, so it adds no word while the grader still sees three cells.
 
-This lived in `conformance/adapters/html.py`. The invoice template needs the same rule, and a second copy
-would drift: one of them would eventually keep a cell the other drops. Moved here, imported by both.
+This lived in `html.py`. The invoice template needs the same rule, and a second copy would drift: one of them
+would eventually keep a cell the other drops. It lives INSIDE the shipped `conformance` package — a copy at
+the repository root would import in a checkout and fail with ModuleNotFoundError in an installed wheel
+(measured: `checker-bare` red on the first push of this branch).
 """
 
 import html as htmllib

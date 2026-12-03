@@ -17,7 +17,7 @@ from dataclasses import dataclass
 
 import segno
 
-from cells import cell, esc, ltr
+from conformance.adapters.cells import cell, esc, ltr
 
 from .. import invoice as _pkg  # noqa: F401  (kept for the import-time licence gate)
 from conformance.adapters import fonts
