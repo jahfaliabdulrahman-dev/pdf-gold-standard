@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PR-15 — المرحلة أ — خانات النماذج العربية</title>
+<style>
+:root { color-scheme: light dark; }
+body { margin: 0; color: var(--foreground, #1b1f24); background: transparent;
+  font-family: var(--font, "SF Arabic", "Somar", "Segoe UI", system-ui, sans-serif); line-height: 1.75; }
+h1,h2,h3 { line-height: 1.3; margin: 1.2em 0 .4em; }
+h1 { font-size: 1.55rem; }
+h2 { font-size: 1.15rem; border-bottom: 1px solid var(--border, #d0d7de); padding-bottom: .3em; }
+.stop { border-right: 5px solid #d9534f; background: rgba(217,83,79,.12);
+  padding: 12px 16px; border-radius: 6px; margin: 16px 0; }
+.note { border-right: 4px solid var(--accent, #0969da); background: rgba(9,105,218,.08);
+  padding: 10px 14px; border-radius: 6px; }
+table { width: 100%; border-collapse: collapse; font-size: .88rem; margin: 10px 0 18px; }
+th,td { border: 1px solid var(--border, #d0d7de); padding: 5px 7px; vertical-align: top; }
+th { background: rgba(127,127,127,.10); font-weight: 600; }
+td.num { text-align: center; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.muted { color: var(--muted-foreground, #57606a); font-size: .85rem; }
+.prod { margin: 18px 0 26px; }
+.crops { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+figure { margin: 0; }
+figure img { width: 100%; border: 1px solid var(--border, #d0d7de); border-radius: 4px; display: block; }
+figcaption { font-size: .78rem; color: var(--muted-foreground, #57606a); text-align: center; }
+code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .85em;
+  background: rgba(127,127,127,.10); padding: 1px 4px; border-radius: 3px; }
+.small { font-size: .85rem; }
+ul { padding-right: 1.4em; }
+</style></head><body>
+<h1>PR-15 · المرحلة أ — خانات النماذج العربية المعطوبة</h1>
+<p class="muted">2026-12-02 · <code>feat/form-field-appearance</code> · قاعدة <code>c3ed4ca</code></p>
+<div class="stop"><strong>توقف إلزامي.</strong> القاعدة المعلنة تنجح على الموجب المعروف، لكنها تفشل على LibreOffice (مظهر فارغ + NeedAppearances) وpypdf-true (مظهر Helvetica يحمل <code>?????</code> + NeedAppearances) وpypdf-false (المظهر نفسه بلا العلم)، وتُطلق خطأً على مظهر Preview المشكَّل. لا كود في المدقق قبل قرار المالك.</div>
+<div class="note"><strong>الخلاصة:</strong> A وA-rebuilt وA-needtrue = TP. Preview = FP حرفي يمسكه الحارس. LibreOffice = FN (مظهر فارغ؛ PDFium يبنيه منفصلًا). pypdf-true = FN (مظهر Helvetica بلا حروف عربية؛ PDFium مع <code>true</code> يعيد البناء منفصلًا). pypdf-false = FN (المظهر المحفوظ <code>?????</code>). Latin وEmpty وC-ours-flat = TN. <strong>لا قاعدة واحدة دقيقة وكاملة.</strong></div>
+<h2>1. جدول المنتجين</h2>
+<table><thead><tr><th>المنتِج</th><th>خانات نص</th><th>عربية</th><th>type0</th><th>NeedApp</th><th>AP</th><th>حرفي/خام/محروس</th><th>العين: PDFium · MuPDF · poppler</th><th>التصنيف</th></tr></thead>
+<tbody><tr><td>Chrome/PDFium (A الأصلي)</td><td class='num'>5</td><td class='num'>4</td><td class='num'>0</td><td>لا</td><td>stream</td><td class='num'>4/4/4</td><td>منفصلة · مشوَّشة · منفصلة</td><td>TP</td></tr><tr><td>PDFium (إعادة بناء)</td><td class='num'>5</td><td class='num'>4</td><td class='num'>0</td><td>لا</td><td>stream</td><td class='num'>4/4/4</td><td>منفصلة · مشوَّشة · منفصلة</td><td>TP</td></tr><tr><td>A + NeedAppearances</td><td class='num'>5</td><td class='num'>4</td><td class='num'>0</td><td>نعم</td><td>stream</td><td class='num'>4/4/4</td><td>منفصلة · متصلة · فارغة</td><td>TP — متوسط</td></tr><tr><td>مراقبة لاتينية</td><td class='num'>5</td><td class='num'>0</td><td class='num'>0</td><td>لا</td><td>stream</td><td class='num'>0/0/0</td><td>متصلة · متصلة · متصلة</td><td>TN</td></tr><tr><td>مراقبة مفرغة</td><td class='num'>5</td><td class='num'>0</td><td class='num'>0</td><td>لا</td><td>فارغ</td><td class='num'>0/0/0</td><td>فارغة · فارغة · فارغة</td><td>TN</td></tr><tr><td>Preview/PDFKit</td><td class='num'>5</td><td class='num'>4</td><td class='num'>0</td><td>لا</td><td>stream</td><td class='num'>4/4/0</td><td>متصلة · متصلة · متصلة · org فارغ في MuPDF</td><td>FP حرفي · ممسوك</td></tr><tr><td>pypdf (إعادة توليد)</td><td class='num'>5</td><td class='num'>4</td><td class='num'>0</td><td>نعم</td><td>stream</td><td class='num'>4/0/0</td><td>منفصلة · متصلة · فارغة</td><td>FN</td></tr><tr><td>pypdf (بلا إعادة)</td><td class='num'>5</td><td class='num'>4</td><td class='num'>0</td><td>لا</td><td>stream</td><td class='num'>4/0/0</td><td>????? · ????? · ?????</td><td>FN (حروف مفقودة)</td></tr><tr><td>LibreOffice</td><td class='num'>5</td><td class='num'>4</td><td class='num'>0</td><td>نعم</td><td>فارغ</td><td class='num'>0/0/0</td><td>منفصلة · متصلة · فارغة</td><td>FN</td></tr><tr><td>مراقبة مُسطَّحة</td><td class='num'>0</td><td class='num'>0</td><td class='num'>0</td><td>لا</td><td>—</td><td class='num'>0/0/0</td><td>لا خانات · لا خانات · لا خانات</td><td>TN بالبناء</td></tr></tbody></table>
+<p class="muted">«حرفي» = نصّ التكليف (<code>ap_font_kind</code>). «خام» = <code>ap_font_kind_arabic</code> بلا حارس. «محروس» = بعد <code>code_verdict</code> و<code>ap_matches_value</code> و<code>ap_present</code>… العين على الحقل العربي الأول، والحقول كلها في <code>eye/crops</code>؛ الاستثناء الوحيد: Preview الحقل <code>org</code> فارغ في MuPDF.</p>
+<h2>2. حوافز العين — 300 dpi</h2>
+<p>كل صف: PDFium / MuPDF / poppler. الصور قصّ من الصفحة عند 300 dpi؛ الحكم للعين لا للأداة.</p>
+<section class='prod'><h3>Chrome/PDFium (A الأصلي)</h3><div class='crops'><figure><img src='eye/crops/A-chrome-1-pdfium.png' alt='A-chrome pdfium'><figcaption>pdfium</figcaption></figure><figure><img src='eye/crops/A-chrome-1-mupdf.png' alt='A-chrome mupdf'><figcaption>mupdf</figcaption></figure><figure><img src='eye/crops/A-chrome-1-poppler.png' alt='A-chrome poppler'><figcaption>poppler</figcaption></figure></div><p class='muted'><a href='eye/A-chrome-sheet.png'>الشريحة الكاملة (300 dpi)</a></p></section><section class='prod'><h3>PDFium (إعادة بناء)</h3><div class='crops'><figure><img src='eye/crops/A-rebuilt-1-pdfium.png' alt='A-rebuilt pdfium'><figcaption>pdfium</figcaption></figure><figure><img src='eye/crops/A-rebuilt-1-mupdf.png' alt='A-rebuilt mupdf'><figcaption>mupdf</figcaption></figure><figure><img src='eye/crops/A-rebuilt-1-poppler.png' alt='A-rebuilt poppler'><figcaption>poppler</figcaption></figure></div><p class='muted'><a href='eye/A-rebuilt-sheet.png'>الشريحة الكاملة (300 dpi)</a></p></section><section class='prod'><h3>A + NeedAppearances</h3><div class='crops'><figure><img src='eye/crops/A-needtrue-1-pdfium.png' alt='A-needtrue pdfium'><figcaption>pdfium</figcaption></figure><figure><img src='eye/crops/A-needtrue-1-mupdf.png' alt='A-needtrue mupdf'><figcaption>mupdf</figcaption></figure><figure><img src='eye/crops/A-needtrue-1-poppler.png' alt='A-needtrue poppler'><figcaption>poppler</figcaption></figure></div><p class='muted'><a href='eye/A-needtrue-sheet.png'>الشريحة الكاملة (300 dpi)</a></p></section><section class='prod'><h3>Preview/PDFKit</h3><div class='crops'><figure><img src='eye/crops/Preview-1-pdfium.png' alt='Preview pdfium'><figcaption>pdfium</figcaption></figure><figure><img src='eye/crops/Preview-1-mupdf.png' alt='Preview mupdf'><figcaption>mupdf</figcaption></figure><figure><img src='eye/crops/Preview-1-poppler.png' alt='Preview poppler'><figcaption>poppler</figcaption></figure></div><p class='muted'><a href='eye/Preview-sheet.png'>الشريحة الكاملة (300 dpi)</a></p></section><section class='prod'><h3>LibreOffice</h3><div class='crops'><figure><img src='eye/crops/LibreOffice-1-pdfium.png' alt='LibreOffice pdfium'><figcaption>pdfium</figcaption></figure><figure><img src='eye/crops/LibreOffice-1-mupdf.png' alt='LibreOffice mupdf'><figcaption>mupdf</figcaption></figure><figure><img src='eye/crops/LibreOffice-1-poppler.png' alt='LibreOffice poppler'><figcaption>poppler</figcaption></figure></div><p class='muted'><a href='eye/LibreOffice-sheet.png'>الشريحة الكاملة (300 dpi)</a></p></section><section class='prod'><h3>pypdf (إعادة توليد)</h3><div class='crops'><figure><img src='eye/crops/pypdf-true-1-pdfium.png' alt='pypdf-true pdfium'><figcaption>pdfium</figcaption></figure><figure><img src='eye/crops/pypdf-true-1-mupdf.png' alt='pypdf-true mupdf'><figcaption>mupdf</figcaption></figure><figure><img src='eye/crops/pypdf-true-1-poppler.png' alt='pypdf-true poppler'><figcaption>poppler</figcaption></figure></div><p class='muted'><a href='eye/pypdf-true-sheet.png'>الشريحة الكاملة (300 dpi)</a></p></section><section class='prod'><h3>pypdf (بلا إعادة)</h3><div class='crops'><figure><img src='eye/crops/pypdf-false-1-pdfium.png' alt='pypdf-false pdfium'><figcaption>pdfium</figcaption></figure><figure><img src='eye/crops/pypdf-false-1-mupdf.png' alt='pypdf-false mupdf'><figcaption>mupdf</figcaption></figure><figure><img src='eye/crops/pypdf-false-1-poppler.png' alt='pypdf-false poppler'><figcaption>poppler</figcaption></figure></div><p class='muted'><a href='eye/pypdf-false-sheet.png'>الشريحة الكاملة (300 dpi)</a></p></section><section class='prod'><h3>مراقبة لاتينية</h3><div class='crops'><figure><img src='eye/crops/Latin-1-pdfium.png' alt='Latin pdfium'><figcaption>pdfium</figcaption></figure><figure><img src='eye/crops/Latin-1-mupdf.png' alt='Latin mupdf'><figcaption>mupdf</figcaption></figure><figure><img src='eye/crops/Latin-1-poppler.png' alt='Latin poppler'><figcaption>poppler</figcaption></figure></div><p class='muted'><a href='eye/Latin-sheet.png'>الشريحة الكاملة (300 dpi)</a></p></section><section class='prod'><h3>مراقبة مفرغة</h3><div class='crops'><figure><img src='eye/crops/Empty-1-pdfium.png' alt='Empty pdfium'><figcaption>pdfium</figcaption></figure><figure><img src='eye/crops/Empty-1-mupdf.png' alt='Empty mupdf'><figcaption>mupdf</figcaption></figure><figure><img src='eye/crops/Empty-1-poppler.png' alt='Empty poppler'><figcaption>poppler</figcaption></figure></div><p class='muted'><a href='eye/Empty-sheet.png'>الشريحة الكاملة (300 dpi)</a></p></section>
+<section class="prod"><h3>Preview — الحقل org (الاستثناء الوحيد: MuPDF فارغ)</h3>
+<div class="crops"><figure><img src='eye/crops/Preview-2-pdfium.png' alt='Preview org pdfium'><figcaption>pdfium</figcaption></figure><figure><img src='eye/crops/Preview-2-mupdf.png' alt='Preview org mupdf'><figcaption>mupdf</figcaption></figure><figure><img src='eye/crops/Preview-2-poppler.png' alt='Preview org poppler'><figcaption>poppler</figcaption></figure></div></section>
+<section class="prod"><h3>مراقبة مُسطَّحة — C-ours-flat</h3>
+<img src="eye/crops/C-ours-flat-page.png" alt="C-ours-flat" style="width:100%;border:1px solid var(--border,#d0d7de);border-radius:4px">
+<p class="muted">لا AcroForm؛ القيم على الصفحة. لا قياس.</p></section>
+<h2>3. مصفوفة الحقيقة (PDFium مرجعًا)</h2>
+<table><thead><tr><th></th><th>العين: منفصلة/معطوبة</th><th>العين: سليمة/فارغة</th></tr></thead>
+<tbody>
+<tr><th>القاعدة الحرفية تُطلق</th><td>A · A-rebuilt · A-needtrue · pypdf-true · pypdf-false</td><td><strong>Preview</strong></td></tr>
+<tr><th>القاعدة الحرفية لا تُطلق</th><td><strong>LibreOffice</strong></td><td>Latin · Empty · C-ours-flat</td></tr>
+<tr><th>القاعدة المحروسة تُطلق</th><td>A · A-rebuilt · A-needtrue</td><td>—</td></tr>
+<tr><th>القاعدة المحروسة لا تُطلق</th><td><strong>LibreOffice · pypdf-true · pypdf-false</strong></td><td>Preview · Latin · Empty · C-ours-flat</td></tr>
+</tbody></table>
+<h2>4. المجموعة الكاملة</h2>
+<table><thead><tr><th>المجموعة</th><th>العدد</th></tr></thead><tbody>
+<tr><td>clean</td><td class="num">66</td></tr>
+<tr><td>house</td><td class="num">4</td></tr>
+<tr><td>owner</td><td class="num">55</td></tr>
+<tr><td>owner-tmp</td><td class="num">14</td></tr>
+<tr><td>zatca</td><td class="num">16</td></tr>
+<tr><th>المجموع على القرص</th><th class="num">155</th></tr>
+<tr><td>المعلن في التكليف</td><td class="num">161</td></tr>
+<tr><td>الفرق</td><td class="num">-6</td></tr>
+</tbody></table>
+<p><strong>5</strong> ملفات AcroForm · <strong>8</strong> خانات نص · <strong>0</strong> عربية · <strong>8</strong> مظاهر فارغة · <strong>0</strong> type0. الحياد على المجموعة <strong>بنيوي</strong>.</p>
+<p class="muted">المعلن 161 = 70 نظيفة + 4 بيت + 55 مالك + 2 معايرة + 14 owner-tmp + 16 SDK. المقيس 155 = 66 نظيفة + 4 بيت + 55 مالك + 14 owner-tmp + 16 SDK. الفرق: 4 نظيفة غير موجودة في <code>conformance/corpus</code> الحالي (66 حالة فقط)، و2 معايرة/مالك غير قابلتين للفصل بلا <code>calibration.json</code> — <strong>مجهول</strong>، لا ملف مفقود مُثبت.</p>
+<h2>5. القرار المطلوب</h2>
+<ol>
+<li><strong>تضييق النطاق</strong> إلى المظهر المحفوظ، وإعلان المظهر الفارغ «غير محكوم» — أرخص وأصدق.</li>
+<li><strong>فرع ثانٍ</strong> للظهر الفارغ + NeedAppearances، بمستوى متوسط وجملة تعتمد على العارض.</li>
+<li><strong>إشارة عارض</strong> تبني المظهر بـPDFium — تكشف LibreOffice وpypdf-true، لكنها تغيّر نوع الإشارة.</li>
+<li><strong>إشارة «حروف مفقودة»</strong> منفصلة لـ<code>?????</code> (pypdf-true وpypdf-false).</li>
+<li><strong>إبقاء القاعدة الحرفية</strong> — مرفوض بالجدول (FP و«إجابة بالخطأ»).</li>
+</ol>
+<h2>6. ما لم يُثبت</h2>
+<ul class="small">
+<li>سلوك Chrome/PDFium الرسمي: مُقاس فقط؛ تذكرة Chromium محجوبة (تنتهي 2027-03-02).</li>
+<li><code>code_verdict=shaped</code> قد يفلت خطًا برمز واحد لكل صيغة + ToUnicode للأساس (2027-03-02).</li>
+<li>مسار pypdf إلى <code>?</code> ومسار poppler إلى الفراغ: مُقاسان، غير موثَّقين (2027-03-02).</li>
+<li>الفرق 161 − 155 = 6: <strong>4 نظيفة مقيسة</strong> (66 لا 70) + <strong>2 معايرة/مالك غير مفصولتين</strong> (مجهول)؛ لا ملف مفقود مُثبت (2027-03-02 أو حتى يُقدَّم <code>calibration.json</code>).</li>
+<li>لا <code>type0</code> معطوب في المجموعة؛ لا حكم ولا ادعاء (حتى تظهر عينة).</li>
+<li>A وA-rebuilt: البنية والقياس متطابقان، البايتات لا (دائم لهذا الزوج).</li>
+</ul>
+<h2>7. الأوامر</h2>
+<pre class="small"><code>env -u PYTHONPATH .venv/bin/python scripts/test_pr15_fields.py
+env -u PYTHONPATH .venv/bin/python scripts/pr15_collect.py
+env -u PYTHONPATH .venv/bin/python scripts/human_review.py
+bash docs/checker-v0/measurements/pr15/scripts/build_all.sh
+OWNER_CORPUS_DIR=$OWNER_DIR env -u PYTHONPATH .venv/bin/python scripts/pr15_population.py</code></pre>
+<p class="muted">القيم وهمية؛ لا نص مالك ولا مسار جهاز. التفاصيل في <code>docs/checker-v0/measurements/pr15/README.md</code>.</p>
+</body></html>

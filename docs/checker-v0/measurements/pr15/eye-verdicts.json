@@ -1,0 +1,383 @@
+{
+ "categories": "connected | separated | reversed | empty; outside the assignment's four: garbled (non-embedded font), missing-glyph (?????), digits",
+ "files": [
+  {
+   "fields": [
+    {
+     "field": 1,
+     "has_arabic": true,
+     "mupdf": "garbled",
+     "pdfium": "separated",
+     "poppler": "separated"
+    },
+    {
+     "field": 2,
+     "has_arabic": true,
+     "mupdf": "garbled",
+     "pdfium": "separated",
+     "poppler": "separated"
+    },
+    {
+     "field": 3,
+     "has_arabic": true,
+     "mupdf": "garbled",
+     "pdfium": "separated",
+     "poppler": "separated"
+    },
+    {
+     "field": 4,
+     "has_arabic": false,
+     "mupdf": "digits",
+     "pdfium": "digits",
+     "poppler": "digits"
+    },
+    {
+     "field": 5,
+     "has_arabic": true,
+     "mupdf": "garbled",
+     "pdfium": "separated",
+     "poppler": "separated"
+    }
+   ],
+   "label": "A-chrome",
+   "source_sha256": "c84e142a53f84776cdaefb032b0398e149e381126dab5692d0b981532e27b934"
+  },
+  {
+   "fields": [
+    {
+     "field": 1,
+     "has_arabic": true,
+     "mupdf": "garbled",
+     "pdfium": "separated",
+     "poppler": "separated"
+    },
+    {
+     "field": 2,
+     "has_arabic": true,
+     "mupdf": "garbled",
+     "pdfium": "separated",
+     "poppler": "separated"
+    },
+    {
+     "field": 3,
+     "has_arabic": true,
+     "mupdf": "garbled",
+     "pdfium": "separated",
+     "poppler": "separated"
+    },
+    {
+     "field": 4,
+     "has_arabic": false,
+     "mupdf": "digits",
+     "pdfium": "digits",
+     "poppler": "digits"
+    },
+    {
+     "field": 5,
+     "has_arabic": true,
+     "mupdf": "garbled",
+     "pdfium": "separated",
+     "poppler": "separated"
+    }
+   ],
+   "label": "A-rebuilt",
+   "source_sha256": "985f97d40f5cf99d05e428dada2dbccd05831414bd9872fd01627cf38642a76b"
+  },
+  {
+   "fields": [
+    {
+     "field": 1,
+     "has_arabic": true,
+     "mupdf": "connected",
+     "pdfium": "separated",
+     "poppler": "empty"
+    },
+    {
+     "field": 2,
+     "has_arabic": true,
+     "mupdf": "connected",
+     "pdfium": "separated",
+     "poppler": "empty"
+    },
+    {
+     "field": 3,
+     "has_arabic": true,
+     "mupdf": "connected",
+     "pdfium": "separated",
+     "poppler": "empty"
+    },
+    {
+     "field": 4,
+     "has_arabic": false,
+     "mupdf": "digits",
+     "pdfium": "digits",
+     "poppler": "digits"
+    },
+    {
+     "field": 5,
+     "has_arabic": true,
+     "mupdf": "connected",
+     "pdfium": "separated",
+     "poppler": "empty"
+    }
+   ],
+   "label": "A-needtrue",
+   "source_sha256": "f574e684a06346deb6f36ed3f3225456930a66267bf9ee1916eb562e96818e40"
+  },
+  {
+   "fields": [
+    {
+     "field": 1,
+     "has_arabic": false,
+     "mupdf": "connected",
+     "pdfium": "connected",
+     "poppler": "connected"
+    },
+    {
+     "field": 2,
+     "has_arabic": false,
+     "mupdf": "connected",
+     "pdfium": "connected",
+     "poppler": "connected"
+    },
+    {
+     "field": 3,
+     "has_arabic": false,
+     "mupdf": "connected",
+     "pdfium": "connected",
+     "poppler": "connected"
+    },
+    {
+     "field": 4,
+     "has_arabic": false,
+     "mupdf": "connected",
+     "pdfium": "connected",
+     "poppler": "connected"
+    },
+    {
+     "field": 5,
+     "has_arabic": false,
+     "mupdf": "connected",
+     "pdfium": "connected",
+     "poppler": "connected"
+    }
+   ],
+   "label": "Latin",
+   "source_sha256": "1cd1e5716593c6d85ffe8dcd32816a0025fc361d02f58299908af80ba7563acc"
+  },
+  {
+   "fields": [
+    {
+     "field": 1,
+     "has_arabic": false,
+     "mupdf": "empty",
+     "pdfium": "empty",
+     "poppler": "empty"
+    },
+    {
+     "field": 2,
+     "has_arabic": false,
+     "mupdf": "empty",
+     "pdfium": "empty",
+     "poppler": "empty"
+    },
+    {
+     "field": 3,
+     "has_arabic": false,
+     "mupdf": "empty",
+     "pdfium": "empty",
+     "poppler": "empty"
+    },
+    {
+     "field": 4,
+     "has_arabic": false,
+     "mupdf": "empty",
+     "pdfium": "empty",
+     "poppler": "empty"
+    },
+    {
+     "field": 5,
+     "has_arabic": false,
+     "mupdf": "empty",
+     "pdfium": "empty",
+     "poppler": "empty"
+    }
+   ],
+   "label": "Empty",
+   "source_sha256": "6eb45c3644604d1d000ea4ab41af612c8bf9b53f2c0a85bd18dcc3a5fced744b"
+  },
+  {
+   "fields": [
+    {
+     "field": 1,
+     "has_arabic": true,
+     "mupdf": "connected",
+     "pdfium": "connected",
+     "poppler": "connected"
+    },
+    {
+     "field": 2,
+     "has_arabic": true,
+     "mupdf": "empty",
+     "pdfium": "connected",
+     "poppler": "connected"
+    },
+    {
+     "field": 3,
+     "has_arabic": true,
+     "mupdf": "connected",
+     "pdfium": "connected",
+     "poppler": "connected"
+    },
+    {
+     "field": 4,
+     "has_arabic": false,
+     "mupdf": "connected",
+     "pdfium": "connected",
+     "poppler": "connected"
+    },
+    {
+     "field": 5,
+     "has_arabic": true,
+     "mupdf": "connected",
+     "pdfium": "connected",
+     "poppler": "connected"
+    }
+   ],
+   "label": "Preview",
+   "source_sha256": "b8f747de5cd9370da014805d7380df7a6b7741dcb8d5f9a2b12a9e7bcbb53862"
+  },
+  {
+   "fields": [
+    {
+     "field": 1,
+     "has_arabic": true,
+     "mupdf": "connected",
+     "pdfium": "separated",
+     "poppler": "empty"
+    },
+    {
+     "field": 2,
+     "has_arabic": true,
+     "mupdf": "connected",
+     "pdfium": "separated",
+     "poppler": "empty"
+    },
+    {
+     "field": 3,
+     "has_arabic": true,
+     "mupdf": "connected",
+     "pdfium": "separated",
+     "poppler": "empty"
+    },
+    {
+     "field": 4,
+     "has_arabic": false,
+     "mupdf": "digits",
+     "pdfium": "digits",
+     "poppler": "digits"
+    },
+    {
+     "field": 5,
+     "has_arabic": true,
+     "mupdf": "connected",
+     "pdfium": "separated",
+     "poppler": "empty"
+    }
+   ],
+   "label": "pypdf-true",
+   "source_sha256": "55bf7464d455bfe2b6e2f325a6d2e0d84b5b6477d88666c48a728d65ce8020ab"
+  },
+  {
+   "fields": [
+    {
+     "field": 1,
+     "has_arabic": true,
+     "mupdf": "missing-glyph",
+     "pdfium": "missing-glyph",
+     "poppler": "missing-glyph"
+    },
+    {
+     "field": 2,
+     "has_arabic": true,
+     "mupdf": "missing-glyph",
+     "pdfium": "missing-glyph",
+     "poppler": "missing-glyph"
+    },
+    {
+     "field": 3,
+     "has_arabic": true,
+     "mupdf": "missing-glyph",
+     "pdfium": "missing-glyph",
+     "poppler": "missing-glyph"
+    },
+    {
+     "field": 4,
+     "has_arabic": false,
+     "mupdf": "digits",
+     "pdfium": "digits",
+     "poppler": "digits"
+    },
+    {
+     "field": 5,
+     "has_arabic": true,
+     "mupdf": "missing-glyph",
+     "pdfium": "missing-glyph",
+     "poppler": "missing-glyph"
+    }
+   ],
+   "label": "pypdf-false",
+   "source_sha256": "e850d42b50bf068ce43bfb9146858acafe7a76566b94314a0914664e6c32a57e"
+  },
+  {
+   "fields": [
+    {
+     "field": 1,
+     "has_arabic": true,
+     "mupdf": "connected",
+     "pdfium": "separated",
+     "poppler": "empty"
+    },
+    {
+     "field": 2,
+     "has_arabic": true,
+     "mupdf": "connected",
+     "pdfium": "separated",
+     "poppler": "empty"
+    },
+    {
+     "field": 3,
+     "has_arabic": true,
+     "mupdf": "connected",
+     "pdfium": "separated",
+     "poppler": "empty"
+    },
+    {
+     "field": 4,
+     "has_arabic": true,
+     "mupdf": "connected",
+     "pdfium": "separated",
+     "poppler": "empty"
+    },
+    {
+     "field": 5,
+     "has_arabic": false,
+     "mupdf": "digits",
+     "pdfium": "digits",
+     "poppler": "digits"
+    }
+   ],
+   "label": "LibreOffice",
+   "source_sha256": "b1c7ea20bc223f79fdf0c2886753bc11012f378d8754c931cd8f388d10cea0a7"
+  },
+  {
+   "fields": [],
+   "label": "C-ours-flat",
+   "source_sha256": "add6ca1831dcc2ca4047166f094238e7c70a131397992385eb94de3a6bd980cd"
+  }
+ ],
+ "method": "300 dpi crops in eye/crops/*.png, read by the agent (vision_analyze), not the owner; viewers: pdfium (init_forms), mupdf, poppler. The owner reviews the table, not the eye.",
+ "read_at": "2026-12-02",
+ "reader": "agent:vision_analyze (the assignment requires the agent's eye, not the owner's)",
+ "schema": "pr15-eye-verdicts/1"
+}
