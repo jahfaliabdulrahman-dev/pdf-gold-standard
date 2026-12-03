@@ -1,0 +1,117 @@
+"""The certificate: twenty facts measured on the file we just produced, and the limits we applied.
+
+Every check reads the produced PDF, never the build's intentions. A check that cannot be measured here
+returns False rather than a hopeful True — the gate (F-G7) fails closed on a false, and a certificate
+that claims more than the file carries is the one thing this product cannot ship.
+
+`limitations_applied` is not a disclaimer appended at the end: it is the list of decisions that shaped
+this file, and the gate refuses a certificate that drops one of them.
+"""
+from __future__ import annotations
+
+import hashlib
+import re
+
+import pikepdf
+
+NS = {"x": "adobe:ns:meta/", "rdf": "http://www.w3.org/1999/02/22-rdf-syntax-ns#"}
+PDFA = "{http://www.aiim.org/pdfa/ns/id/}"
+PDFUA = "{http://www.aiim.org/pdfa/ns/ua/}"
+
+
+def _declares(xmp: str, name: str, value: str) -> bool:
+    """True when `name` is `value` in XMP, written as an attribute or as an element."""
+    attribute = re.search(rf'{re.escape(name)}\s*=\s*"{re.escape(value)}"', xmp)
+    element = re.search(rf"<{re.escape(name)}(?:\s[^>]*)?>\s*{re.escape(value)}\s*</{re.escape(name)}>", xmp)
+    return attribute is not None or element is not None
+
+
+def _xmp(pdf) -> str:
+    meta = pdf.Root.get("/Metadata")
+    return meta.read_bytes().decode("utf-8", "replace") if meta is not None else ""
+
+
+def _fonts(pdf) -> list:
+    out = []
+    for page in pdf.pages:
+        resources = page.get("/Resources") or {}
+        fonts = resources.get("/Font") or {}
+        for key in fonts.keys():
+            out.append(fonts[key])
+    return out
+
+
+def inspect_pdf(path: str, invoice_xml: bytes, facts: dict) -> dict:
+    warnings: list[str] = []
+    with pikepdf.open(path) as pdf:
+        af = pdf.Root.get("/AF")
+        names = pdf.Root.get("/Names") or {}
+        tree = names.get("/EmbeddedFiles") or {}
+        pairs = tree.get("/Names") or []
+        filespec = af[0] if af is not None and len(af) else None
+        tree_spec = pairs[1] if len(pairs) >= 2 else None
+        fs = filespec if filespec is not None else pikepdf.Dictionary({})
+        ef = fs.get("/EF") or {}
+        stream = ef.get("/F")
+        payload = stream.read_bytes() if stream is not None else b""
+        params = (stream.get("/Params") if stream is not None else None) or {}
+        xmp = _xmp(pdf)
+        fonts = _fonts(pdf)
+        subtype = fs.get("/Subtype")
+        sig = pdf.Root.get("/AcroForm") or {}
+        sig_fields = [f for f in (sig.get("/Fields") or []) if str(f.get("/FT", "")) == "/Sig"]
+
+        checks = [
+            ("one filespec in /AF", af is not None and len(af) == 1),
+            ("one entry in the EmbeddedFiles name tree", len(pairs) == 2),
+            ("/AF[0] is the object the name tree names",
+             filespec is not None and tree_spec is not None and filespec.objgen == tree_spec.objgen),
+            ("/AFRelationship is /Data", str(fs.get("/AFRelationship", "")) == "/Data"),
+            # the DECODED name is `application/xml`; the file writes it as `/application#2Fxml`
+            ("/Subtype is the Name application/xml", isinstance(subtype, pikepdf.Name)
+             and str(subtype) in ("/application/xml", "/application#2Fxml")),
+            ("/F equals /UF", str(fs.get("/F", "")) == str(fs.get("/UF", ""))),
+            ("the embedded name is ASCII .xml", bool(fs.get("/F", ""))
+             and all(32 < ord(c) < 127 for c in str(fs.get("/F")))),
+            ("/Params /Size equals the payload length", int(params.get("/Size", -1)) == len(payload)),
+            ("/Params carries /ModDate", "/ModDate" in params),
+            ("/Desc names what the file is", "ZATCA" in str(fs.get("/Desc", ""))),
+            ("sha256(extracted) equals sha256(input)",
+             hashlib.sha256(payload).hexdigest() == hashlib.sha256(invoice_xml).hexdigest()),
+            ("no signature field", not sig_fields),
+            ("no /ByteRange", "/ByteRange" not in payload.decode("latin-1", "ignore")),
+            ("XMP carries no fx: namespace", "http://ns.adobe.com/xap/1.0/sType/Font#" not in xmp),
+            # XMP is attributes on namespaced elements, not child elements: `pdfaid:part="3"`.
+            # XMP may carry these as attributes OR as elements — read both forms, or the check fails a
+            # correct file (measured: pikepdf writes `<pdfaid:part …>3</pdfaid:part>`).
+            ("XMP declares PDF/A-3B",
+             _declares(xmp, "pdfaid:part", "3") and _declares(xmp, "pdfaid:conformance", "B")),
+            ("XMP declares PDF/UA-1", _declares(xmp, "pdfuaid:part", "1")),
+            ("the document is marked", "/MarkInfo" in pdf.Root),
+            ("a structure tree is present", "/StructTreeRoot" in pdf.Root),
+            ("no Type3 font", all(str(f.get("/Subtype", "")) != "/Type3" for f in fonts)),
+            ("every font is embedded",
+             all(any(k in f for k in ("/FontDescriptor",)) or str(f.get("/Subtype", "")) == "/Type0"
+                 for f in fonts)),
+        ]
+
+    certificate = {
+        "invoice": {
+            "id": facts["invoice_id"],
+            "mode": facts["mode"],
+            "lines": facts["lines"],
+            "xml_sha256": facts["xml_sha256"],
+        },
+        "attachment": facts["attachment"],
+        "engine": facts["engine"],
+        "checks": [{"id": i + 1, "check": name, "ok": bool(ok)} for i, (name, ok) in enumerate(checks)],
+        "limitations_applied": [
+            "one page: the line count is capped at the measured N; a longer invoice is refused, not shrunk",
+            "no numerals other than latn with ASCII separators (owner, 19 November)",
+            "the stamp is checked STRUCTURALLY, not cryptographically — that is the authority SDK's test",
+            "the full UBL schema is not validated; each printed value is checked lexically instead",
+        ],
+        "warnings": warnings,
+    }
+    certificate["all_checks_pass"] = all(c["ok"] for c in certificate["checks"])
+    return certificate

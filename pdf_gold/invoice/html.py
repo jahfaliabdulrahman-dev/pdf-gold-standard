@@ -1,0 +1,204 @@
+"""Invoice model -> one A4 HTML page. Every printed value is read from the model, never recomputed.
+
+Money is a STRING with commas added and nothing else: `"1000.005"` prints `1,000.005`, `"00.00"` prints
+`00.00`, and `"2000"` prints `2,000`. There is no float and no Decimal anywhere on this path — the printing
+gate (F-G6) compares the text PDFium extracts against the XML string with the commas removed, so a numeric
+round trip would fail it on the very first sample.
+
+The riyal sign (U+20C1) comes from the `riyal` face and sits one space AFTER the value in logical order,
+which puts it to the value's left in an RTL container, and to its right if the container is LTR — the sign's
+logical position is fixed, its physical side is the container's business.
+"""
+from __future__ import annotations
+
+import base64
+import os
+from dataclasses import dataclass
+
+import segno
+
+from cells import cell, esc, ltr
+
+from .. import invoice as _pkg  # noqa: F401  (kept for the import-time licence gate)
+from conformance.adapters import fonts
+
+from .model import Amount, Invoice, Party
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+PROJ = os.path.abspath(os.path.join(HERE, "..", ".."))
+TEMPLATE = os.path.join(PROJ, "templates", "invoice", "invoice.css")
+
+RIYAL = "\u20c1"
+
+#: The glyph is a symbol, not a letter: it must never take the bidi direction of the surrounding text.
+_SYMBOL = f'<span class="riyal">{RIYAL}</span>'
+
+
+@dataclass(frozen=True)
+class SellerDisplay:
+    """Presentation only — a logo, an accent colour, a footer line. No financial data, by contract."""
+
+    logo: bytes | None = None
+    logo_mime: str = "image/png"
+    accent: str | None = None
+    footer: str | None = None
+
+
+def money(value: str) -> str:
+    """The XML string with thousands separators added to its integer part. Nothing else changes."""
+    sign = ""
+    text = value
+    if text[:1] in "+-":
+        sign, text = text[0], text[1:]
+    whole, dot, fraction = text.partition(".")
+    whole = whole or "0"
+    # group from the right, three digits at a time; a leading zero run is kept as written ("00.00")
+    groups, index = [], len(whole)
+    while index > 0:
+        groups.append(whole[max(0, index - 3):index])
+        index -= 3
+    grouped = ",".join(reversed(groups))
+    return f"{sign}{grouped}{dot}{fraction}"
+
+
+def amount(el: Amount | None, *, currency: bool = True) -> str:
+    """A money cell: the number, then the sign, isolated LTR so the sign stays left of the digits."""
+    if el is None:
+        return ""
+    # the SAME isolation the conformance adapter uses for a signed amount (`cells.ltr`): a second
+    # spelling of it here is what let `-0.01` print as an untagged run and fail the build
+    # a <span dir="ltr">, not <bdi>: Chrome leaves the second run of a <bdi> untagged when the value
+    # carries a sign (measured: `standard-rounding`'s -0.01 broke the build), and postprocess refuses to
+    # hide untagged text as an artifact. The span keeps the isolation and the tag.
+    body = f'<span dir="ltr" style="unicode-bidi:isolate">{esc(money(el.value))}</span>'
+    if not currency:
+        return body
+    return f"{body} {_SYMBOL}"
+
+
+def _plain(value: str | None) -> str:
+    return cell(value or "")
+
+
+def _party(p: Party | None, label: str) -> str:
+    if p is None:
+        return ""
+    rows = [("الرقم الضريبي", p.vat_number),
+            ("المعرّف", p.party_id), ("السجل التجاري", p.scheme_id)]
+    addr = ", ".join(x for x in (p.building_number, p.street, p.district, p.city, p.postal_code,
+                                 p.country_code) if x)
+    rows.append(("العنوان", addr or None))
+    items = "".join(
+        f"<dt>{esc(key)}</dt><dd>{_plain(value)}</dd>" for key, value in rows if value
+    )
+    return f'<section><div class="label">{esc(label)}</div><div class="who">{_plain(p.registration_name)}</div><dl>{items}</dl></section>'
+
+
+def _qr_data_uri(text: str) -> str:
+    """The QR the issuer wrote in the XML, drawn — never generated from the template's own data."""
+    qr = segno.make(text, error="m")
+    return qr.png_data_uri(scale=10, border=1)
+
+
+def _kv(rows: list[tuple[str, str]]) -> str:
+    """Identifiers as key/value, two cells per row (owner decision G#5, 21 November)."""
+    body = "".join(f"<tr><th>{esc(k)}</th><td>{v}</td></tr>" for k, v in rows if v)
+    return f'<table class="kv">{body}</table>'
+
+
+def render(inv: Invoice, display: SellerDisplay | None = None, *, css: str | None = None) -> str:
+    display = display or SellerDisplay()
+    css = css if css is not None else open(TEMPLATE, encoding="utf-8").read()
+    kind = "فاتورة ضريبية" if inv.mode == "standard" else "فاتورة ضريبية مبسطة"
+
+    faces = "\n".join(fonts.font_face_css(k) for k in ("plex", "plex-bold", "riyal"))
+    accent = f":root {{ --accent: {display.accent}; }}" if display.accent else ""
+    logo = ""
+    if display.logo:
+        logo = (f'<img class="logo" alt="شعار البائع" src="data:{display.logo_mime};base64,'
+                f'{base64.b64encode(display.logo).decode()}" />')
+
+    head = f"""<header>
+  <div class="seller"><div class="account">{logo}</div>
+    <div class="name">{_plain(inv.seller.registration_name)}</div>
+    <div class="addr">{_plain(', '.join(x for x in (inv.seller.building_number, inv.seller.street, inv.seller.district, inv.seller.city) if x))}</div>
+  </div>
+  <div class="doctitle"><h1 class="kind">{esc(kind)}</h1>
+    <div class="meta">{esc(inv.currency)} · {esc(inv.issue_date)}</div></div>
+</header>"""
+
+    identifiers = _kv([
+        ("رقم الفاتورة", _plain(inv.invoice_id)),
+        ("تاريخ الإصدار", _plain(inv.issue_date)),
+        ("وقت الإصدار", _plain(inv.issue_time)),
+        ("نوع الفاتورة", esc("قياسية" if inv.mode == "standard" else "مبسطة")),
+        ("الرقم الضريبي للبائع", _plain(inv.seller.vat_number)),
+        ("السجل التجاري للبائع", _plain(inv.seller.scheme_id)),
+        ("الرقم الضريبي للمشتري", _plain(inv.buyer.vat_number if inv.buyer else None)),
+        ("العملة", _plain(inv.currency)),
+    ])
+
+    required = inv.mode == "standard"
+    # The header and the body must name the same columns in the same order: one extra <th> fails
+    # PDF/UA-1 7.2-43 "rows span different number of columns" (measured on the first build).
+    head_cells = '<tr><th class="idx">#</th><th>الوصف</th><th class="num">الكمية</th><th class="num">سعر الوحدة</th>'
+    if required:
+        head_cells += '<th class="num">قبل الضريبة</th><th class="num">الضريبة</th>'
+    body = ""
+    for line in inv.lines:
+        cells = f'<td class="idx">{line.index}</td><td>{_plain(line.name)}</td>'
+        cells += f'<td class="num">{_plain(line.quantity)}</td>'
+        cells += f'<td class="num">{amount(line.unit_price)}</td>'
+        if required:
+            cells += (f'<td class="num">{amount(line.line_extension)}</td>'
+                      f'<td class="num">{amount(line.vat_amount)}</td>')
+        body += f"<tr>{cells}</tr>"
+    head_cells += "</tr>"
+
+    totals = [("الإجمالي قبل الضريبة", inv.totals.tax_exclusive)]
+    for allowance in inv.document_allowances:
+        label = "خصم" if not allowance.is_charge else "رسوم"
+        totals.append((label, allowance.amount))
+    totals += [("ضريبة القيمة المضافة", inv.totals.vat_total),
+               ("الإجمالي شاملًا الضريبة", inv.totals.tax_inclusive)]
+    if inv.totals.prepaid is not None:
+        totals.append(("المدفوع مقدمًا", inv.totals.prepaid))
+    if inv.totals.rounding is not None:
+        totals.append(("التقريب", inv.totals.rounding))
+    rows = ""
+    for label, value in totals:
+        cls = ' class="grand"' if label.startswith("الإجمالي شاملًا") else ""
+        rows += f'<tr{cls}><td class="label">{esc(label)}</td><td class="num">{amount(value)}</td></tr>'
+    if inv.totals.payable is not None:
+        rows += (f'<tr class="payable"><td class="label">المستحق</td>'
+                 f'<td class="num">{amount(inv.totals.payable)}</td></tr>')
+
+    qr = ""
+    if inv.qr_base64:
+        # In the FLOW, not absolutely positioned: Chrome does not tag positioned text, and postprocess
+        # refuses to hide untagged text as an artifact (measured: `standard-rounding` failed the build on
+        # exactly that). In flow, the caption is ordinary tagged content.
+        qr = (f'<div class="qr"><img alt="رمز الاستجابة السريعة للفاتورة" '
+              f'src="{_qr_data_uri(inv.qr_base64)}" /><div class="cap">رمز الفاتورة</div></div>')
+
+    footer = ""
+    if display.footer:
+        footer = f"<footer>{esc(display.footer)}</footer>"
+
+    return f"""<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8" /><title>{esc(kind)} {esc(inv.invoice_id)}</title>
+<style>{faces}
+{css}
+{accent}</style></head>
+<body>
+{head}
+<h2>بيانات الفاتورة</h2>
+{identifiers}
+<h2>الأطراف</h2>
+<div class="parties">{_party(inv.seller, 'البائع')}{_party(inv.buyer, 'المشتري')}</div>
+<h2>البنود</h2>
+<table class="lines"><thead>{head_cells}</thead><tbody>{body}</tbody></table>
+<div class="settle"><div class="qr-slot">{qr}</div><div class="totals"><table><tbody>{rows}</tbody></table></div></div>
+{footer}
+</body></html>
+"""
