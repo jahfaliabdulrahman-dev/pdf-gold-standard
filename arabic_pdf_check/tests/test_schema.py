@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Every report has the shape it declares — the blind report against `report.v2.json`, a free-text
-certificate against `certificate.v2.json`."""
+"""Every report has the shape it declares — the blind report against the version `blind.SCHEMA_VERSION`
+names, a free-text certificate against `certificate.v2.json`."""
 import ast
 import json
 import os
@@ -13,7 +13,7 @@ sys.path.insert(0, REPO)
 
 import jsonschema                                          # noqa: E402
 
-from arabic_pdf_check import blind, markdown               # noqa: E402
+from arabic_pdf_check import blind, form_field_signals, markdown  # noqa: E402
 from conformance import certificate                        # noqa: E402
 from conformance.checks import segment_order               # noqa: E402
 
@@ -52,6 +52,19 @@ check("scope-counts-forces-exactly-the-known-scopes",
       _counts.get("minProperties") == len(segment_order.SCOPES) and "properties" not in _counts
       and _counts.get("propertyNames") == {"$ref": "#/$defs/scope"},
       json.dumps(_counts)[:200])
+# The seven form-field counts and the one shared evidence block: the module's COUNT_KEYS is the source.
+_ff_def = schema["$defs"]["form_field_counts"]
+check("form-field-counts-one-definition",
+      schema["properties"]["form_fields"] == {"$ref": "#/$defs/form_field_counts"}
+      and set(_ff_def["properties"]) == set(form_field_signals.COUNT_KEYS)
+      and set(_ff_def["required"]) == set(form_field_signals.COUNT_KEYS),
+      str(sorted(_ff_def.get("properties", {}))))
+_form_branch = next(b for b in schema["$defs"]["signal"]["allOf"]
+                    if "form-field-appearance" in b["if"]["properties"]["id"].get("enum", []))
+check("form-field-evidence-uses-the-one-definition",
+      _form_branch["then"]["properties"]["evidence"] == {"$ref": "#/$defs/form_field_counts"}
+      and set(_form_branch["if"]["properties"]["id"]["enum"]) == set(form_field_signals.SIGNAL_IDS),
+      str(_form_branch["then"]["properties"]["evidence"])[:120])
 try:
     jsonschema.validate(report, schema)
     check("blind-report-schema", True)
@@ -77,6 +90,10 @@ emitted = emitted_ids(os.path.join(REPO, "arabic_pdf_check", "blind.py"))
 declared = set(schema["$defs"]["signal"]["properties"]["id"]["enum"])
 check("every-emitted-signal-id-is-declared", emitted <= declared, f"undeclared: {sorted(emitted - declared)}")
 check("signal-ids-are-read-from-source", len(emitted) >= 10, f"{sorted(emitted)}")
+check("form-signal-ids-are-declared", set(form_field_signals.SIGNAL_IDS) <= declared,
+      f"undeclared: {sorted(set(form_field_signals.SIGNAL_IDS) - declared)}")
+check("form-signal-ids-are-read-from-their-module", len(set(form_field_signals.SIGNAL_IDS)) == 3,
+      f"{sorted(form_field_signals.SIGNAL_IDS)}")
 
 check("blind-mode-is-blind", report["mode"] == "blind" and "verdict" not in report, str(report.get("mode")))
 check("blind-no-percentage-key", not any(k in report for k in ("score", "ratio", "percentage", "pass")), "")
@@ -256,4 +273,4 @@ print()
 if FAILS:
     print(f"CHECKER SCHEMA FAILED — {FAILS}")
     raise SystemExit(1)
-print("CHECKER SCHEMA PASSED — report.v2 and certificate/2 both validate")
+print(f"CHECKER SCHEMA PASSED — report.v{VERSION.split('/')[-1]} and certificate/2 both validate")

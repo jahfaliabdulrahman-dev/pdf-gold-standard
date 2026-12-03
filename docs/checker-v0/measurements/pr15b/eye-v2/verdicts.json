@@ -1,0 +1,30 @@
+{
+  "definition": "The owner's decision (2026-12-03): the signal judges the SAVED appearance (/AP). The eye renders the saved appearance without regeneration. A field is broken by eye when its Arabic is not connected and in correct order in ANY saved-AP renderer. Empty/absent AP is the declared info class, not broken. The live PDFium view (init_forms + may_draw_forms) is recorded as information, never as the verdict.",
+  "renderers": {
+    "saved_ap": ["mupdf", "poppler"],
+    "pdfium_live": "information column only",
+    "pdfium_without_init_forms": "MEASURED: draws no widget at all (zero non-white pixels on second-form-filled; PDFium excludes widget annotations from the page render, and FPDF_FFLDraw is its only widget path). It cannot be an eye; declared and not used."
+  },
+  "limits": [
+    "NeedAppearances=true files: MuPDF regenerates the appearance (connected) and poppler draws nothing, so the saved AP is not observable by the eye; the checker's AP decode stands and the level is medium per the declaration. Files: A-needtrue, pypdf-true, lo-form (all ten), and the pdf.js producer.",
+    "The four Arabic fields of A-chrome/A-rebuilt/A-needtrue/Preview/pypdf-true/pypdf-false/LibreOffice share one producer AP class per file; f1 is shown at full resolution and the sheet carries the other rows at 300 dpi."
+  ],
+  "ten_fixtures": {
+    "A-chrome": {"need_appearances": false, "checker": {"separated": 4, "missing": 0, "empty": 0, "unjudged": 0}, "eye": {"broken": 4, "observable": 4, "unobservable": 0, "empty": 0}, "defects": ["mupdf: garbled fragments", "poppler: separated and reordered letters"], "verdict": "broken (no change)"},
+    "A-rebuilt": {"need_appearances": false, "checker": {"separated": 4, "missing": 0, "empty": 0, "unjudged": 0}, "eye": {"broken": 4, "observable": 4, "unobservable": 0, "empty": 0}, "defects": ["mupdf: garbled fragments", "poppler: boxes"], "verdict": "broken (no change)"},
+    "A-needtrue": {"need_appearances": true, "checker": {"separated": 4, "missing": 0, "empty": 0, "unjudged": 0}, "eye": {"broken": 0, "observable": 0, "unobservable": 4, "empty": 0}, "defects": ["mupdf: regenerated connected", "poppler: empty"], "verdict": "checker verdict stands (separated/medium); saved AP not observable by the eye"},
+    "Preview": {"need_appearances": false, "checker": {"separated": 0, "missing": 0, "empty": 0, "unjudged": 4}, "eye": {"broken": 0, "observable": 4, "unobservable": 0, "empty": 0}, "defects": [], "verdict": "ok (no change)"},
+    "pypdf-true": {"need_appearances": true, "checker": {"separated": 0, "missing": 4, "empty": 0, "unjudged": 0}, "eye": {"broken": 0, "observable": 0, "unobservable": 4, "empty": 0}, "defects": ["mupdf: regenerated connected", "poppler: empty"], "verdict": "checker verdict stands (missing/medium); saved AP not observable by the eye"},
+    "pypdf-false": {"need_appearances": false, "checker": {"separated": 0, "missing": 4, "empty": 0, "unjudged": 0}, "eye": {"broken": 4, "observable": 4, "unobservable": 0, "empty": 0}, "defects": ["mupdf: question marks", "poppler: question marks"], "verdict": "broken (no change)"},
+    "LibreOffice": {"need_appearances": true, "checker": {"separated": 0, "missing": 0, "empty": 4, "unjudged": 0}, "eye": {"broken": 0, "observable": 4, "unobservable": 0, "empty": 4}, "defects": ["saved AP empty; mupdf regenerated, poppler empty"], "verdict": "empty (info, no change)"},
+    "C-ours-flat": {"need_appearances": false, "checker": {"separated": 0, "missing": 0, "empty": 0, "unjudged": 0}, "eye": {"fields": 0}, "verdict": "none (no fields)"},
+    "Latin": {"need_appearances": false, "checker": {"separated": 0, "missing": 0, "empty": 0, "unjudged": 0}, "eye": {"arabic_fields": 0}, "verdict": "none (no Arabic field)"},
+    "Empty": {"need_appearances": false, "checker": {"separated": 0, "missing": 0, "empty": 0, "unjudged": 0}, "eye": {"arabic_fields": 0}, "verdict": "none (no Arabic field)"}
+  },
+  "new_sample": {
+    "pdfjs": {"producer": "pdf.js (pdfjs-dist 6.5.438 legacy build; the engine Firefox's viewer uses; not driven through Firefox's UI)", "file": "fixtures/new-pdfjs-filled.pdf", "need_appearances": true, "checker": {"fields_arabic": 2, "empty": 2, "signals": ["form-field-empty-appearance"]}, "eye": "saved AP absent: poppler empty, mupdf regenerated (connected); PDFium live shows text (info)", "verdict": "empty info (low), checker and eye agree; counts as a built producer"},
+    "pypdf_dr": {"producer": "pypdf 7.2.0 + IBMPlexSansArabic in /DR", "file": "fixtures/new-pypdf-dr-filled.pdf", "need_appearances": false, "checker": {"fields_arabic": 2, "unjudged": 2, "reason": "symbolic/type0", "signals": []}, "eye": "mupdf/poppler: a stray Arabic fragment/garbage glyphs; broken", "verdict": "built; eye broken; checker unjudged (type0) — miss"},
+    "pdfkit": {"producer": "PDFKit (Swift 6.4.2; the engine Preview uses; not driven through Preview's UI)", "file": "fixtures/new-pdfkit-filled.pdf", "need_appearances": false, "checker": {"fields_arabic": 2, "unjudged": 2, "reason": "shaped/symbolic", "signals": [], "code_verdict": "shaped", "join_pairs": [11, 17]}, "eye": "mupdf/poppler: connected and correct, same as the live view", "verdict": "ok, checker and eye agree; counts as a built producer"}
+  },
+  "agreement": "2 agree, 1 miss (pypdf+DR); condition stopped as written"
+}

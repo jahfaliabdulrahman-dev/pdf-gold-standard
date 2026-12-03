@@ -14,7 +14,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.abspath(os.path.join(HERE, "..", ".."))
 sys.path.insert(0, REPO)
 
-from arabic_pdf_check import blind                          # noqa: E402
+from arabic_pdf_check import blind, form_field_signals                          # noqa: E402
 from conformance.readers import available, text_many        # noqa: E402
 
 PDF = os.path.join(REPO, "tests", "vocalised_raw.pdf")
@@ -46,7 +46,7 @@ check("no-write-during-check", not WRITES, str(WRITES[:4]))
 check("no-path-in-report", PDF not in blob and os.path.basename(PDF) not in blob, "the report names the file")
 check("report-keys-exact", set(report) == {"schema_version", "mode", "file", "tool", "readers",
                                            "missing_readers", "missing_reasons", "failed_readers", "majority", "fonts",
-                                           "copy_order", "signals", "risk", "known_limits", "not_judged"},
+                                           "copy_order", "signals", "form_fields", "risk", "known_limits", "not_judged"},
       str(sorted(report)))
 # `copy_order` (PR-6) is per-reader DATA: reader names, an order class, a score and a missing-reader CLASS. It must
 # carry no document text and no reason string (a reason can hold a local path) — only what the schema names.
@@ -58,6 +58,11 @@ check("copy-order-carries-no-text",
       and all("/" not in str(v) and "\\" not in str(v) for v in report["copy_order"]["missing"].values()),
       _order_blob[:200])
 check("file-block-is-hash-only", set(report["file"]) == {"sha256", "bytes", "pages"}, str(report["file"]))
+check("form-fields-counts-only",
+      set(report["form_fields"]) == set(form_field_signals.COUNT_KEYS)
+      and all(isinstance(v, bool) for k, v in report["form_fields"].items() if k == "need_appearances")
+      and all(isinstance(v, int) for k, v in report["form_fields"].items() if k != "need_appearances"),
+      str(report["form_fields"]))
 
 # `segment-order` (PR-8) carries NUMBERS beside its bounded example: the reference tag, the page and the
 # segment number. The schema is the guard, so the guard is read here — a widened evidence object is how a

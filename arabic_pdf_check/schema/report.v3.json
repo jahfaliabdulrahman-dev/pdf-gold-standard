@@ -1,0 +1,947 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://pdf-gold-standard.local/arabic-pdf-check/report.v3.json",
+  "title": "arabic-pdf-check blind report v3",
+  "description": "A blind report v3: v2 plus the PR-15b form-field evidence. `form_fields` is COUNTS ONLY (fields_text/arabic/separated/missing_letters/empty_ap/unjudged/need_appearances) and the three form-field signal ids read the saved /AP; no field name and no value may enter. The rules are declared in docs/checker-v0/SPEC.md and arabic_pdf_check/form_field_signals.py.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "mode",
+    "file",
+    "tool",
+    "readers",
+    "missing_readers",
+    "failed_readers",
+    "majority",
+    "fonts",
+    "copy_order",
+    "form_fields",
+    "signals",
+    "risk",
+    "known_limits",
+    "not_judged"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "arabic-pdf-check/3"
+    },
+    "mode": {
+      "const": "blind"
+    },
+    "file": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sha256",
+        "bytes",
+        "pages"
+      ],
+      "properties": {
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "bytes": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "pages": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "tool": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "commit",
+        "dirty",
+        "arafix",
+        "thresholds_sha256",
+        "lexicon"
+      ],
+      "properties": {
+        "version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "commit": {
+          "type": "string",
+          "pattern": "^(unknown|[0-9a-f]{7,40})$"
+        },
+        "dirty": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "arafix": {
+          "type": "string",
+          "minLength": 1
+        },
+        "thresholds_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "lexicon": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "file",
+            "sha256"
+          ],
+          "properties": {
+            "file": {
+              "type": "string",
+              "minLength": 1
+            },
+            "sha256": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            }
+          }
+        }
+      }
+    },
+    "readers": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "version",
+          "chars",
+          "empty",
+          "risk",
+          "confidence",
+          "signals",
+          "examples",
+          "pages"
+        ],
+        "properties": {
+          "version": {
+            "type": "string",
+            "minLength": 1
+          },
+          "chars": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "empty": {
+            "type": "boolean"
+          },
+          "risk": {
+            "enum": [
+              "low",
+              "medium",
+              "high"
+            ]
+          },
+          "confidence": {
+            "enum": [
+              "low",
+              "medium",
+              "high"
+            ]
+          },
+          "signals": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/signal"
+            }
+          },
+          "examples": {
+            "type": "array",
+            "maxItems": 5,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "page",
+                "text"
+              ],
+              "properties": {
+                "page": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "minimum": 1
+                },
+                "text": {
+                  "type": "string",
+                  "maxLength": 80
+                }
+              }
+            }
+          },
+          "pages": {
+            "enum": [
+              "per-page",
+              "unsupported"
+            ]
+          }
+        }
+      }
+    },
+    "missing_readers": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "failed_readers": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "majority": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "declared",
+        "readers",
+        "lexical",
+        "recovery"
+      ],
+      "properties": {
+        "declared": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "readers": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "read",
+            "needed"
+          ],
+          "properties": {
+            "read": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "needed": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 0
+            },
+            "floor": {
+              "type": "integer"
+            }
+          }
+        },
+        "lexical": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "read",
+            "needed"
+          ],
+          "properties": {
+            "read": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "needed": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 0
+            }
+          }
+        },
+        "recovery": {
+          "enum": [
+            "recovered",
+            "failed",
+            "split",
+            "no-voters"
+          ]
+        }
+      }
+    },
+    "fonts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "font",
+          "family",
+          "subtype",
+          "embedded",
+          "tounicode",
+          "two_byte",
+          "codes",
+          "missing_unicode",
+          "notdef",
+          "pua",
+          "replacement",
+          "zero_value",
+          "bom",
+          "note",
+          "unparsable",
+          "capped",
+          "width_mismatch",
+          "status"
+        ],
+        "properties": {
+          "font": {
+            "type": "string"
+          },
+          "family": {
+            "type": "string"
+          },
+          "subtype": {
+            "type": "string"
+          },
+          "embedded": {
+            "type": "boolean"
+          },
+          "tounicode": {
+            "type": "boolean"
+          },
+          "two_byte": {
+            "type": "boolean"
+          },
+          "codes": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "missing_unicode": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "missing_in_word": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "encoding": {
+            "type": "string"
+          },
+          "missing_examples": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "symbol": {
+            "type": "boolean"
+          },
+          "notdef": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "pua": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "replacement": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "zero_value": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "bom": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "unparsable": {
+            "type": "boolean"
+          },
+          "capped": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "width_mismatch": {
+            "type": "boolean"
+          },
+          "status": {
+            "enum": [
+              "ok",
+              "usecmap",
+              "width-mismatch",
+              "capped",
+              "unparsable"
+            ]
+          }
+        }
+      }
+    },
+    "signals": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/signal"
+      }
+    },
+    "risk": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "level",
+        "confidence",
+        "causes",
+        "file",
+        "readers"
+      ],
+      "properties": {
+        "level": {
+          "enum": [
+            "low",
+            "medium",
+            "high"
+          ]
+        },
+        "confidence": {
+          "enum": [
+            "low",
+            "medium",
+            "high"
+          ]
+        },
+        "causes": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "file",
+              "reader"
+            ]
+          },
+          "uniqueItems": true
+        },
+        "file": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "level",
+            "confidence"
+          ],
+          "properties": {
+            "level": {
+              "enum": [
+                "low",
+                "medium",
+                "high",
+                null
+              ],
+              "description": "null = withheld: fewer readers voted than a file-level claim needs (a majority of one is not a jury). Never read null as 'clean'."
+            },
+            "confidence": {
+              "enum": [
+                "low",
+                "medium",
+                "high",
+                null
+              ]
+            },
+            "withheld": {
+              "type": "string",
+              "description": "Why there is no file-level verdict, in words (e.g. «3 readers voted; a file verdict needs 4»). Present only when level is null."
+            },
+            "voters": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        "readers": {
+          "type": "object",
+          "additionalProperties": {
+            "enum": [
+              "low",
+              "medium",
+              "high"
+            ]
+          }
+        },
+        "floor": {
+          "type": "integer",
+          "description": "The minimum number of voting readers a file-level claim needs."
+        }
+      }
+    },
+    "known_limits": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "reader",
+          "kind",
+          "version",
+          "statement",
+          "applies"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "reader": {
+            "type": "string",
+            "minLength": 1
+          },
+          "kind": {
+            "enum": [
+              "limit",
+              "limit-refused",
+              "behaviour",
+              "behaviour-refused"
+            ]
+          },
+          "version": {
+            "type": "string"
+          },
+          "statement": {
+            "type": "string",
+            "minLength": 1
+          },
+          "applies": {
+            "type": "boolean"
+          },
+          "measured_on": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "not_judged": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "missing_reasons": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      },
+      "description": "Why each missing reader is missing, in words the customer can act on (no absolute paths). OPTIONAL in v1: a report written before this field existed must still validate."
+    },
+    "copy_order": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "rows",
+        "reversed",
+        "logical",
+        "inconclusive",
+        "missing",
+        "threshold"
+      ],
+      "description": "What the copied text looks like, per reader. A property of the COPY, not a verdict on the file: the same file is reversed in some readers and logical in others, so this table never raises risk.file and is printed whether or not anything is reversed.",
+      "properties": {
+        "rows": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "reader",
+              "order",
+              "score"
+            ],
+            "properties": {
+              "reader": {
+                "type": "string"
+              },
+              "order": {
+                "enum": [
+                  "reversed",
+                  "logical",
+                  "inconclusive"
+                ]
+              },
+              "score": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "confidence": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "words_judged": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0,
+                "description": "How many of this reader's words the page could judge. null = not judged (pdfminer, or nothing read) and prints as a dash — a zero it did not earn would read as «this program is fine» on a file nobody judged."
+              },
+              "letters_reversed": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0,
+                "description": "How many of those words are the EXACT reverse of the word the page shows."
+              }
+            }
+          }
+        },
+        "reversed": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "logical": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "inconclusive": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "missing": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "threshold": {
+          "type": "number"
+        },
+        "note": {
+          "type": "string"
+        }
+      }
+    },
+    "form_fields": {
+      "$ref": "#/$defs/form_field_counts"
+    }
+  },
+  "$defs": {
+    "scope": {
+      "enum": [
+        "run",
+        "line-across-ltr"
+      ],
+      "description": "The two scopes of a `segment-order` position: a contiguous Arabic run (`run`), or one line whose Arabic words span a Latin island (`line-across-ltr`, PR-11). ONE definition: the emitter imports `segment_order.SCOPES`, and `test_schema.py` fails if this list and that tuple ever differ."
+    },
+    "signal": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "level",
+        "cause",
+        "confidence",
+        "detail",
+        "evidence"
+      ],
+      "properties": {
+        "id": {
+          "enum": [
+            "tounicode-gaps",
+            "tounicode-unparsable",
+            "reader-failure",
+            "lexical-validity",
+            "presentation-forms",
+            "visual-order",
+            "reader-disagreement",
+            "numerals-persian",
+            "numerals-mixed",
+            "no-text-layer",
+            "lam-alef-transposition",
+            "segment-order",
+            "letter-reversal",
+            "form-field-appearance",
+            "form-field-missing-letters",
+            "form-field-empty-appearance"
+          ]
+        },
+        "level": {
+          "enum": [
+            "low",
+            "medium",
+            "high"
+          ]
+        },
+        "cause": {
+          "enum": [
+            "file",
+            "reader"
+          ]
+        },
+        "confidence": {
+          "enum": [
+            "low",
+            "medium",
+            "high"
+          ]
+        },
+        "detail": {
+          "type": "string",
+          "minLength": 1
+        },
+        "evidence": {
+          "type": "object",
+          "description": "The numbers behind the claim. A signal may carry any fields here, but `segment-order` is constrained below: its evidence names the geometric reference and the place on the page, never a vote."
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "id": {
+                "const": "segment-order"
+              }
+            },
+            "required": [
+              "id"
+            ]
+          },
+          "then": {
+            "properties": {
+              "evidence": {
+                "additionalProperties": false,
+                "required": [
+                  "reference",
+                  "line",
+                  "page",
+                  "runs",
+                  "band",
+                  "scope",
+                  "scope_counts",
+                  "example",
+                  "threshold"
+                ],
+                "properties": {
+                  "reference": {
+                    "const": "geometry",
+                    "description": "The order is the one the page shows, read from glyph positions — not the order a majority of readers agreed on. This field replaces `voters`/`agree`, which a report may no longer carry."
+                  },
+                  "line": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "description": "The reference key's encoded position on the page: band * 1000 + run (a band carries at most 999 keys). It is NOT a text line; use `band` to look at the page."
+                  },
+                  "page": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "description": "The page the reference key sits on — always known, because the reference is the page."
+                  },
+                  "runs": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "description": "The number of reader POSITIONS that carry the signal — the threshold is on this total. A position is either one contiguous Arabic run or one line across a Latin island; `scope_counts` splits the total."
+                  },
+                  "band": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "description": "The visual band (line) of the page the reference key sits on, counted from the top of the page. Use this to look at the page; `line` is the encoded band*1000+run and is not a text line."
+                  },
+                  "scope": {
+                    "$ref": "#/$defs/scope",
+                    "description": "The kind of the EXAMPLE position quoted in the detail. The threshold applies to the total in `runs`, never to one scope alone."
+                  },
+                  "scope_counts": {
+                    "type": "object",
+                    "propertyNames": {
+                      "$ref": "#/$defs/scope"
+                    },
+                    "minProperties": 2,
+                    "additionalProperties": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "description": "How many of `runs` are of each scope, keyed by scope — BOTH keys, always, and no third. `propertyNames` plus `minProperties` say that without repeating the two names (JSON Schema 2020-12 core §10.3.2.4; a two-value enum plus two keys forces exactly both), and `test_schema.py` binds `minProperties` to `len(segment_order.SCOPES)`. Numbers only — never a word of the document."
+                  },
+                  "threshold": {
+                    "type": "number"
+                  },
+                  "example": {
+                    "type": "object",
+                    "description": "The reader's words as displayed (bounded), the reference order they reverse, and the comparison keys — the same shape every other signal's example has."
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "id": {
+                "const": "letter-reversal"
+              }
+            },
+            "required": [
+              "id"
+            ]
+          },
+          "then": {
+            "properties": {
+              "evidence": {
+                "additionalProperties": false,
+                "required": [
+                  "words_judged",
+                  "letter_reversed",
+                  "ratio",
+                  "threshold",
+                  "excluded"
+                ],
+                "properties": {
+                  "words_judged": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "description": "same + letter-reversed. At least one: a reader with nothing judged carries no signal at all — vacuity is not a zero."
+                  },
+                  "letter_reversed": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "ratio": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "threshold": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "description": "letter_reversal_min, read from the manifest. Declared in PR-13 before this rule was measured, and not re-fitted since."
+                  },
+                  "excluded": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "palindrome",
+                      "ambiguous",
+                      "anagram"
+                    ],
+                    "properties": {
+                      "palindrome": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "ambiguous": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "anagram": {
+                        "type": "integer",
+                        "minimum": 0
+                      }
+                    },
+                    "description": "The three refusals, COUNTED and never judged. Numbers only."
+                  },
+                  "readers_judged": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "How many readers judged words on this file (pdfminer excluded: it is the reference). Published so the attribution rule can be checked, not trusted."
+                  },
+                  "readers_carrying": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "How many of those carried the signal. Equal to readers_judged means every program reverses it, which is the file's defect; anything less is the program's."
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "id": {
+                "enum": [
+                  "form-field-appearance",
+                  "form-field-missing-letters",
+                  "form-field-empty-appearance"
+                ]
+              }
+            },
+            "required": [
+              "id"
+            ]
+          },
+          "then": {
+            "properties": {
+              "evidence": {
+                "$ref": "#/$defs/form_field_counts"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "form_field_counts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "fields_text",
+        "fields_arabic",
+        "fields_separated",
+        "fields_missing_letters",
+        "fields_empty_ap",
+        "fields_unjudged",
+        "need_appearances"
+      ],
+      "properties": {
+        "fields_text": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "fields_arabic": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "fields_separated": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "fields_missing_letters": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "fields_empty_ap": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "fields_unjudged": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "need_appearances": {
+          "type": "boolean"
+        }
+      }
+    }
+  }
+}

@@ -33,7 +33,10 @@ jobs:
           # The schema seal compares each `checker-v*` tag's shipped schema to the working file. A depth-1 clone
           # fetches NO tags, so the seal's production half would print its named skip in CI forever and a released
           # contract could be edited in place with the build green — the exact defect PR-12 exists to close.
+          # The PR-15b equivalence also reads the frozen stage-A tool at 04d318b: a depth-1 clone has no such
+          # object, so the independent leg would skip itself into a tautology.
           fetch-tags: true
+          fetch-depth: 0
 
       - name: One cache root for the run (the checker reads stored controls)
         run: echo "ARABIC_PDF_CHECK_CACHE=$RUNNER_TEMP/arabic-pdf-check" >> "$GITHUB_ENV"
@@ -242,6 +245,7 @@ jobs:
           python3 arabic_pdf_check/tests/test_lam_alef_signal.py
           python3 arabic_pdf_check/tests/test_letter_reversal_signal.py
           python3 arabic_pdf_check/tests/test_segment_order.py
+          python3 arabic_pdf_check/tests/test_form_fields.py
           python3 scripts/build_wiki_lexicon.py --verify-source
           python3 scripts/test_build_wiki_lexicon.py
           python3 scripts/test_pr10_diagnosis.py
@@ -368,6 +372,9 @@ jobs:
       CHROME_VERSION: "157.0.8103.78"
     steps:
       - uses: actions/checkout@v5
+        with:
+          # the PR-15b equivalence reads the frozen stage-A tool at 04d318b (condition B's independent leg)
+          fetch-depth: 0
       - name: One cache root for the run (the checker reads stored controls)
         run: echo "ARABIC_PDF_CHECK_CACHE=$RUNNER_TEMP/arabic-pdf-check" >> "$GITHUB_ENV"
       - uses: actions/setup-python@v6
@@ -406,6 +413,7 @@ jobs:
           python3 arabic_pdf_check/tests/test_lam_alef_signal.py
           python3 arabic_pdf_check/tests/test_letter_reversal_signal.py
           python3 scripts/test_pr15_fields.py
+          python3 arabic_pdf_check/tests/test_form_fields.py
           python3 arabic_pdf_check/tests/test_segment_order.py
           python3 arabic_pdf_check/tests/test_partial_reversal.py
           python3 arabic_pdf_check/tests/test_packaging.py

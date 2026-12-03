@@ -1,11 +1,11 @@
 {
  "schema": "pr12-neutrality/1",
  "why": "PR-11's published numbers must not move under PR-12's refactor: one full re-measurement at a clean tree, compared to the archived input `compare.json` was computed from.",
- "head": "ea9c518031d481eaf7cce66df2346161cef968bc",
+ "head": "6a8321c6a4a5bd3032552355f57b9b346d42919c",
  "dirty": false,
- "generated_at": "2026-12-01T18:37:50Z",
- "command": "python3 scripts/pr11_measure.py --out /tmp/pr12-final.json --positions-out /tmp/pr12-final-positions.json",
- "summary_command": "python3 scripts/neutrality_summary.py --measure /tmp/pr12-final.json",
+ "generated_at": "2026-12-03T10:02:20Z",
+ "command": "python3 scripts/pr11_measure.py --out /tmp/pr11-now.json",
+ "summary_command": "python3 scripts/neutrality_summary.py --measure /tmp/pr11-now.json --out docs/checker-v0/measurements/pr12/neutrality.json",
  "archived_input": {
   "path": "docs/checker-v0/measurements/pr11/inputs/branch-82c78e2.json",
   "head": "82c78e2abcb126155c833327a51520a723307310",

@@ -125,13 +125,14 @@ def main() -> int:
     import jsonschema
     from arabic_pdf_check import markdown
 
-    schema = json.load(open(os.path.join(REPO, "arabic_pdf_check", "schema", "report.v2.json"),
-                            encoding="utf-8"))
+    _version = blind.SCHEMA_VERSION.split("/")[-1]
+    schema = json.load(open(os.path.join(REPO, "arabic_pdf_check", "schema",
+                                        f"report.v{_version}.json"), encoding="utf-8"))
     signal_schema = schema["$defs"]["signal"]
     finding = blind._finding("letter-reversal", "high", "reader", "medium",
                              "the machine sentence", **three)
     jsonschema.validate(finding, signal_schema)
-    check("the finding validates against report.v2's signal contract",
+    check(f"the finding validates against report.v{_version}'s signal contract",
           finding["evidence"]["words_judged"] == 40, str(finding["evidence"]))
     check("the customer's sentence is Arabic and names both numbers",
           markdown._statement(finding) == "هذا البرنامج يقلب حروف بعض الكلمات عند النسخ: 3 من 40 كلمة",

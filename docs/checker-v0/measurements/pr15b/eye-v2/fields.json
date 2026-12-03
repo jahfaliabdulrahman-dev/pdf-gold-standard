@@ -1,0 +1,1205 @@
+{
+  "A-chrome": {
+    "file": "A-chrome-filled.pdf",
+    "checker": [
+      {
+        "field": 1,
+        "appearance": true,
+        "missing_letters": false,
+        "empty": false,
+        "unjudged": null
+      },
+      {
+        "field": 2,
+        "appearance": true,
+        "missing_letters": false,
+        "empty": false,
+        "unjudged": null
+      },
+      {
+        "field": 3,
+        "appearance": true,
+        "missing_letters": false,
+        "empty": false,
+        "unjudged": null
+      },
+      {
+        "field": 4,
+        "appearance": false,
+        "missing_letters": false,
+        "empty": false,
+        "unjudged": null
+      },
+      {
+        "field": 5,
+        "appearance": true,
+        "missing_letters": false,
+        "empty": false,
+        "unjudged": null
+      }
+    ],
+    "fields": [
+      {
+        "i": 1,
+        "page": 1,
+        "rect": [
+          120.0,
+          688.88,
+          455.0,
+          714.88
+        ],
+        "has_arabic": true,
+        "verdict": {
+          "field": 1,
+          "appearance": true,
+          "missing_letters": false,
+          "empty": false,
+          "unjudged": null
+        }
+      },
+      {
+        "i": 2,
+        "page": 1,
+        "rect": [
+          120.0,
+          637.88,
+          455.0,
+          663.88
+        ],
+        "has_arabic": true,
+        "verdict": {
+          "field": 2,
+          "appearance": true,
+          "missing_letters": false,
+          "empty": false,
+          "unjudged": null
+        }
+      },
+      {
+        "i": 3,
+        "page": 1,
+        "rect": [
+          120.0,
+          587.88,
+          455.0,
+          613.88
+        ],
+        "has_arabic": true,
+        "verdict": {
+          "field": 3,
+          "appearance": true,
+          "missing_letters": false,
+          "empty": false,
+          "unjudged": null
+        }
+      },
+      {
+        "i": 4,
+        "page": 1,
+        "rect": [
+          120.0,
+          538.88,
+          455.0,
+          564.88
+        ],
+        "has_arabic": false,
+        "verdict": {
+          "field": 4,
+          "appearance": false,
+          "missing_letters": false,
+          "empty": false,
+          "unjudged": null
+        }
+      },
+      {
+        "i": 5,
+        "page": 1,
+        "rect": [
+          120.0,
+          487.88,
+          455.0,
+          513.88
+        ],
+        "has_arabic": true,
+        "verdict": {
+          "field": 5,
+          "appearance": true,
+          "missing_letters": false,
+          "empty": false,
+          "unjudged": null
+        }
+      }
+    ],
+    "sheet": "A-chrome-sheet.png"
+  },
+  "A-rebuilt": {
+    "file": "A-rebuilt.pdf",
+    "checker": [
+      {
+        "field": 1,
+        "appearance": true,
+        "missing_letters": false,
+        "empty": false,
+        "unjudged": null
+      },
+      {
+        "field": 2,
+        "appearance": true,
+        "missing_letters": false,
+        "empty": false,
+        "unjudged": null
+      },
+      {
+        "field": 3,
+        "appearance": true,
+        "missing_letters": false,
+        "empty": false,
+        "unjudged": null
+      },
+      {
+        "field": 4,
+        "appearance": false,
+        "missing_letters": false,
+        "empty": false,
+        "unjudged": null
+      },
+      {
+        "field": 5,
+        "appearance": true,
+        "missing_letters": false,
+        "empty": false,
+        "unjudged": null
+      }
+    ],
+    "fields": [
+      {
+        "i": 1,
+        "page": 1,
+        "rect": [
+          120.0,
+          688.88,
+          455.0,
+          714.88
+        ],
+        "has_arabic": true,
+        "verdict": {
+          "field": 1,
+          "appearance": true,
+          "missing_letters": false,
+          "empty": false,
+          "unjudged": null
+        }
+      },
+      {
+        "i": 2,
+        "page": 1,
+        "rect": [
+          120.0,
+          637.88,
+          455.0,
+          663.88
+        ],
+        "has_arabic": true,
+        "verdict": {
+          "field": 2,
+          "appearance": true,
+          "missing_letters": false,
+          "empty": false,
+          "unjudged": null
+        }
+      },
+      {
+        "i": 3,
+        "page": 1,
+        "rect": [
+          120.0,
+          587.88,
+          455.0,
+          613.88
+        ],
+        "has_arabic": true,
+        "verdict": {
+          "field": 3,
+          "appearance": true,
+          "missing_letters": false,
+          "empty": false,
+          "unjudged": null
+        }
+      },
+      {
+        "i": 4,
+        "page": 1,
+        "rect": [
+          120.0,
+          538.88,
+          455.0,
+          564.88
+        ],
+        "has_arabic": false,
+        "verdict": {
+          "field": 4,
+          "appearance": false,
+          "missing_letters": false,
+          "empty": false,
+          "unjudged": null
+        }
+      },
+      {
+        "i": 5,
+        "page": 1,
+        "rect": [
+          120.0,
+          487.88,
+          455.0,
+          513.88
+        ],
+        "has_arabic": true,
+        "verdict": {
+          "field": 5,
+          "appearance": true,
+          "missing_letters": false,
+          "empty": false,
+          "unjudged": null
+        }
+      }
+    ],
+    "sheet": "A-rebuilt-sheet.png"
+  },
+  "A-needtrue": {
+    "file": "A-needtrue.pdf",
+    "checker": [
+      {
+        "field": 1,
+        "appearance": true,
+        "missing_letters": false,
+        "empty": false,
+        "unjudged": null
+      },
+      {
+        "field": 2,
+        "appearance": true,
+        "missing_letters": false,
+        "empty": false,
+        "unjudged": null
+      },
+      {
+        "field": 3,
+        "appearance": true,
+        "missing_letters": false,
+        "empty": false,
+        "unjudged": null
+      },
+      {
+        "field": 4,
+        "appearance": false,
+        "missing_letters": false,
+        "empty": false,
+        "unjudged": null
+      },
+      {
+        "field": 5,
+        "appearance": true,
+        "missing_letters": false,
+        "empty": false,
+        "unjudged": null
+      }
+    ],
+    "fields": [
+      {
+        "i": 1,
+        "page": 1,
+        "rect": [
+          120.0,
+          688.88,
+          455.0,
+          714.88
+        ],
+        "has_arabic": true,
+        "verdict": {
+          "field": 1,
+          "appearance": true,
+          "missing_letters": false,
+          "empty": false,
+          "unjudged": null
+        }
+      },
+      {
+        "i": 2,
+        "page": 1,
+        "rect": [
+          120.0,
+          637.88,
+          455.0,
+          663.88
+        ],
+        "has_arabic": true,
+        "verdict": {
+          "field": 2,
+          "appearance": true,
+          "missing_letters": false,
+          "empty": false,
+          "unjudged": null
+        }
+      },
+      {
+        "i": 3,
+        "page": 1,
+        "rect": [
+          120.0,
+          587.88,
+          455.0,
+          613.88
+        ],
+        "has_arabic": true,
+        "verdict": {
+          "field": 3,
+          "appearance": true,
+          "missing_letters": false,
+          "empty": false,
+          "unjudged": null
+        }
+      },
+      {
+        "i": 4,
+        "page": 1,
+        "rect": [
+          120.0,
+          538.88,
+          455.0,
+          564.88
+        ],
+        "has_arabic": false,
+        "verdict": {
+          "field": 4,
+          "appearance": false,
+          "missing_letters": false,
+          "empty": false,
+          "unjudged": null
+        }
+      },
+      {
+        "i": 5,
+        "page": 1,
+        "rect": [
+          120.0,
+          487.88,
+          455.0,
+          513.88
+        ],
+        "has_arabic": true,
+        "verdict": {
+          "field": 5,
+          "appearance": true,
+          "missing_letters": false,
+          "empty": false,
+          "unjudged": null
+        }
+      }
+    ],
+    "sheet": "A-needtrue-sheet.png"
+  },
+  "Preview": {
+    "file": "preview-filled.pdf",
+    "checker": [
+      {
+        "field": 1,
+        "appearance": false,
+        "missing_letters": false,
+        "empty": false,
+        "unjudged": "symbolic"
+      },
+      {
+        "field": 2,
+        "appearance": false,
+        "missing_letters": false,
+        "empty": false,
+        "unjudged": "symbolic"
+      },
+      {
+        "field": 3,
+        "appearance": false,
+        "missing_letters": false,
+        "empty": false,
+        "unjudged": "symbolic"
+      },
+      {
+        "field": 4,
+        "appearance": false,
+        "missing_letters": false,
+        "empty": false,
+        "unjudged": null
+      },
+      {
+        "field": 5,
+        "appearance": false,
+        "missing_letters": false,
+        "empty": false,
+        "unjudged": "symbolic"
+      }
+    ],
+    "fields": [
+      {
+        "i": 1,
+        "page": 1,
+        "rect": [
+          120.0,
+          688.88,
+          455.0,
+          714.88
+        ],
+        "has_arabic": true,
+        "verdict": {
+          "field": 1,
+          "appearance": false,
+          "missing_letters": false,
+          "empty": false,
+          "unjudged": "symbolic"
+        }
+      },
+      {
+        "i": 2,
+        "page": 1,
+        "rect": [
+          120.0,
+          637.88,
+          455.0,
+          663.88
+        ],
+        "has_arabic": true,
+        "verdict": {
+          "field": 2,
+          "appearance": false,
+          "missing_letters": false,
+          "empty": false,
+          "unjudged": "symbolic"
+        }
+      },
+      {
+        "i": 3,
+        "page": 1,
+        "rect": [
+          120.0,
+          587.88,
+          455.0,
+          613.88
+        ],
+        "has_arabic": true,
+        "verdict": {
+          "field": 3,
+          "appearance": false,
+          "missing_letters": false,
+          "empty": false,
+          "unjudged": "symbolic"
+        }
+      },
+      {
+        "i": 4,
+        "page": 1,
+        "rect": [
+          120.0,
+          538.88,
+          455.0,
+          564.88
+        ],
+        "has_arabic": false,
+        "verdict": {
+          "field": 4,
+          "appearance": false,
+          "missing_letters": false,
+          "empty": false,
+          "unjudged": null
+        }
+      },
+      {
+        "i": 5,
+        "page": 1,
+        "rect": [
+          120.0,
+          487.88,
+          455.0,
+          513.88
+        ],
+        "has_arabic": true,
+        "verdict": {
+          "field": 5,
+          "appearance": false,
+          "missing_letters": false,
+          "empty": false,
+          "unjudged": "symbolic"
+        }
+      }
+    ],
+    "sheet": "Preview-sheet.png"
+  },
+  "pypdf-true": {
+    "file": "pypdf-true.pdf",
+    "checker": [
+      {
+        "field": 1,
+        "appearance": false,
+        "missing_letters": true,
+        "empty": false,
+        "unjudged": null
+      },
+      {
+        "field": 2,
+        "appearance": false,
+        "missing_letters": true,
+        "empty": false,
+        "unjudged": null
+      },
+      {
+        "field": 3,
+        "appearance": false,
+        "missing_letters": true,
+        "empty": false,
+        "unjudged": null
+      },
+      {
+        "field": 4,
+        "appearance": false,
+        "missing_letters": false,
+        "empty": false,
+        "unjudged": null
+      },
+      {
+        "field": 5,
+        "appearance": false,
+        "missing_letters": true,
+        "empty": false,
+        "unjudged": null
+      }
+    ],
+    "fields": [
+      {
+        "i": 1,
+        "page": 1,
+        "rect": [
+          120.0,
+          688.88,
+          455.0,
+          714.88
+        ],
+        "has_arabic": true,
+        "verdict": {
+          "field": 1,
+          "appearance": false,
+          "missing_letters": true,
+          "empty": false,
+          "unjudged": null
+        }
+      },
+      {
+        "i": 2,
+        "page": 1,
+        "rect": [
+          120.0,
+          637.88,
+          455.0,
+          663.88
+        ],
+        "has_arabic": true,
+        "verdict": {
+          "field": 2,
+          "appearance": false,
+          "missing_letters": true,
+          "empty": false,
+          "unjudged": null
+        }
+      },
+      {
+        "i": 3,
+        "page": 1,
+        "rect": [
+          120.0,
+          587.88,
+          455.0,
+          613.88
+        ],
+        "has_arabic": true,
+        "verdict": {
+          "field": 3,
+          "appearance": false,
+          "missing_letters": true,
+          "empty": false,
+          "unjudged": null
+        }
+      },
+      {
+        "i": 4,
+        "page": 1,
+        "rect": [
+          120.0,
+          538.88,
+          455.0,
+          564.88
+        ],
+        "has_arabic": false,
+        "verdict": {
+          "field": 4,
+          "appearance": false,
+          "missing_letters": false,
+          "empty": false,
+          "unjudged": null
+        }
+      },
+      {
+        "i": 5,
+        "page": 1,
+        "rect": [
+          120.0,
+          487.88,
+          455.0,
+          513.88
+        ],
+        "has_arabic": true,
+        "verdict": {
+          "field": 5,
+          "appearance": false,
+          "missing_letters": true,
+          "empty": false,
+          "unjudged": null
+        }
+      }
+    ],
+    "sheet": "pypdf-true-sheet.png"
+  },
+  "pypdf-false": {
+    "file": "pypdf-false.pdf",
+    "checker": [
+      {
+        "field": 1,
+        "appearance": false,
+        "missing_letters": true,
+        "empty": false,
+        "unjudged": null
+      },
+      {
+        "field": 2,
+        "appearance": false,
+        "missing_letters": true,
+        "empty": false,
+        "unjudged": null
+      },
+      {
+        "field": 3,
+        "appearance": false,
+        "missing_letters": true,
+        "empty": false,
+        "unjudged": null
+      },
+      {
+        "field": 4,
+        "appearance": false,
+        "missing_letters": false,
+        "empty": false,
+        "unjudged": null
+      },
+      {
+        "field": 5,
+        "appearance": false,
+        "missing_letters": true,
+        "empty": false,
+        "unjudged": null
+      }
+    ],
+    "fields": [
+      {
+        "i": 1,
+        "page": 1,
+        "rect": [
+          120.0,
+          688.88,
+          455.0,
+          714.88
+        ],
+        "has_arabic": true,
+        "verdict": {
+          "field": 1,
+          "appearance": false,
+          "missing_letters": true,
+          "empty": false,
+          "unjudged": null
+        }
+      },
+      {
+        "i": 2,
+        "page": 1,
+        "rect": [
+          120.0,
+          637.88,
+          455.0,
+          663.88
+        ],
+        "has_arabic": true,
+        "verdict": {
+          "field": 2,
+          "appearance": false,
+          "missing_letters": true,
+          "empty": false,
+          "unjudged": null
+        }
+      },
+      {
+        "i": 3,
+        "page": 1,
+        "rect": [
+          120.0,
+          587.88,
+          455.0,
+          613.88
+        ],
+        "has_arabic": true,
+        "verdict": {
+          "field": 3,
+          "appearance": false,
+          "missing_letters": true,
+          "empty": false,
+          "unjudged": null
+        }
+      },
+      {
+        "i": 4,
+        "page": 1,
+        "rect": [
+          120.0,
+          538.88,
+          455.0,
+          564.88
+        ],
+        "has_arabic": false,
+        "verdict": {
+          "field": 4,
+          "appearance": false,
+          "missing_letters": false,
+          "empty": false,
+          "unjudged": null
+        }
+      },
+      {
+        "i": 5,
+        "page": 1,
+        "rect": [
+          120.0,
+          487.88,
+          455.0,
+          513.88
+        ],
+        "has_arabic": true,
+        "verdict": {
+          "field": 5,
+          "appearance": false,
+          "missing_letters": true,
+          "empty": false,
+          "unjudged": null
+        }
+      }
+    ],
+    "sheet": "pypdf-false-sheet.png"
+  },
+  "LibreOffice": {
+    "file": "lo-form.pdf",
+    "checker": [
+      {
+        "field": 1,
+        "appearance": false,
+        "missing_letters": false,
+        "empty": true,
+        "unjudged": null
+      },
+      {
+        "field": 2,
+        "appearance": false,
+        "missing_letters": false,
+        "empty": true,
+        "unjudged": null
+      },
+      {
+        "field": 3,
+        "appearance": false,
+        "missing_letters": false,
+        "empty": true,
+        "unjudged": null
+      },
+      {
+        "field": 4,
+        "appearance": false,
+        "missing_letters": false,
+        "empty": true,
+        "unjudged": null
+      },
+      {
+        "field": 5,
+        "appearance": false,
+        "missing_letters": false,
+        "empty": false,
+        "unjudged": null
+      }
+    ],
+    "fields": [
+      {
+        "i": 1,
+        "page": 1,
+        "rect": [
+          127.449,
+          641.59,
+          463.651,
+          657.488
+        ],
+        "has_arabic": true,
+        "verdict": {
+          "field": 1,
+          "appearance": false,
+          "missing_letters": false,
+          "empty": true,
+          "unjudged": null
+        }
+      },
+      {
+        "i": 2,
+        "page": 1,
+        "rect": [
+          200.349,
+          443.09,
+          536.551,
+          458.988
+        ],
+        "has_arabic": true,
+        "verdict": {
+          "field": 2,
+          "appearance": false,
+          "missing_letters": false,
+          "empty": true,
+          "unjudged": null
+        }
+      },
+      {
+        "i": 3,
+        "page": 1,
+        "rect": [
+          200.349,
+          165.24,
+          536.551,
+          181.138
+        ],
+        "has_arabic": true,
+        "verdict": {
+          "field": 3,
+          "appearance": false,
+          "missing_letters": false,
+          "empty": true,
+          "unjudged": null
+        }
+      },
+      {
+        "i": 4,
+        "page": 2,
+        "rect": [
+          200.349,
+          390.24,
+          536.551,
+          406.138
+        ],
+        "has_arabic": true,
+        "verdict": {
+          "field": 4,
+          "appearance": false,
+          "missing_letters": false,
+          "empty": true,
+          "unjudged": null
+        }
+      },
+      {
+        "i": 5,
+        "page": 2,
+        "rect": [
+          200.349,
+          549.04,
+          536.551,
+          564.938
+        ],
+        "has_arabic": false,
+        "verdict": {
+          "field": 5,
+          "appearance": false,
+          "missing_letters": false,
+          "empty": false,
+          "unjudged": null
+        }
+      }
+    ],
+    "sheet": "LibreOffice-sheet.png"
+  },
+  "C-ours-flat": {
+    "file": "C-ours-flat.pdf",
+    "checker": [],
+    "fields": [],
+    "sheet": ""
+  },
+  "Latin": {
+    "file": "latin-filled.pdf",
+    "checker": [
+      {
+        "field": 1,
+        "appearance": false,
+        "missing_letters": false,
+        "empty": false,
+        "unjudged": null
+      },
+      {
+        "field": 2,
+        "appearance": false,
+        "missing_letters": false,
+        "empty": false,
+        "unjudged": null
+      },
+      {
+        "field": 3,
+        "appearance": false,
+        "missing_letters": false,
+        "empty": false,
+        "unjudged": null
+      },
+      {
+        "field": 4,
+        "appearance": false,
+        "missing_letters": false,
+        "empty": false,
+        "unjudged": null
+      },
+      {
+        "field": 5,
+        "appearance": false,
+        "missing_letters": false,
+        "empty": false,
+        "unjudged": null
+      }
+    ],
+    "fields": [
+      {
+        "i": 1,
+        "page": 1,
+        "rect": [
+          120.0,
+          688.88,
+          455.0,
+          714.88
+        ],
+        "has_arabic": false,
+        "verdict": {
+          "field": 1,
+          "appearance": false,
+          "missing_letters": false,
+          "empty": false,
+          "unjudged": null
+        }
+      },
+      {
+        "i": 2,
+        "page": 1,
+        "rect": [
+          120.0,
+          637.88,
+          455.0,
+          663.88
+        ],
+        "has_arabic": false,
+        "verdict": {
+          "field": 2,
+          "appearance": false,
+          "missing_letters": false,
+          "empty": false,
+          "unjudged": null
+        }
+      },
+      {
+        "i": 3,
+        "page": 1,
+        "rect": [
+          120.0,
+          587.88,
+          455.0,
+          613.88
+        ],
+        "has_arabic": false,
+        "verdict": {
+          "field": 3,
+          "appearance": false,
+          "missing_letters": false,
+          "empty": false,
+          "unjudged": null
+        }
+      },
+      {
+        "i": 4,
+        "page": 1,
+        "rect": [
+          120.0,
+          538.88,
+          455.0,
+          564.88
+        ],
+        "has_arabic": false,
+        "verdict": {
+          "field": 4,
+          "appearance": false,
+          "missing_letters": false,
+          "empty": false,
+          "unjudged": null
+        }
+      },
+      {
+        "i": 5,
+        "page": 1,
+        "rect": [
+          120.0,
+          487.88,
+          455.0,
+          513.88
+        ],
+        "has_arabic": false,
+        "verdict": {
+          "field": 5,
+          "appearance": false,
+          "missing_letters": false,
+          "empty": false,
+          "unjudged": null
+        }
+      }
+    ],
+    "sheet": "Latin-sheet.png"
+  },
+  "Empty": {
+    "file": "form-empty.pdf",
+    "checker": [
+      {
+        "field": 1,
+        "appearance": false,
+        "missing_letters": false,
+        "empty": false,
+        "unjudged": null
+      },
+      {
+        "field": 2,
+        "appearance": false,
+        "missing_letters": false,
+        "empty": false,
+        "unjudged": null
+      },
+      {
+        "field": 3,
+        "appearance": false,
+        "missing_letters": false,
+        "empty": false,
+        "unjudged": null
+      },
+      {
+        "field": 4,
+        "appearance": false,
+        "missing_letters": false,
+        "empty": false,
+        "unjudged": null
+      },
+      {
+        "field": 5,
+        "appearance": false,
+        "missing_letters": false,
+        "empty": false,
+        "unjudged": null
+      }
+    ],
+    "fields": [
+      {
+        "i": 1,
+        "page": 1,
+        "rect": [
+          120.0,
+          688.88,
+          455.0,
+          714.88
+        ],
+        "has_arabic": false,
+        "verdict": {
+          "field": 1,
+          "appearance": false,
+          "missing_letters": false,
+          "empty": false,
+          "unjudged": null
+        }
+      },
+      {
+        "i": 2,
+        "page": 1,
+        "rect": [
+          120.0,
+          637.88,
+          455.0,
+          663.88
+        ],
+        "has_arabic": false,
+        "verdict": {
+          "field": 2,
+          "appearance": false,
+          "missing_letters": false,
+          "empty": false,
+          "unjudged": null
+        }
+      },
+      {
+        "i": 3,
+        "page": 1,
+        "rect": [
+          120.0,
+          587.88,
+          455.0,
+          613.88
+        ],
+        "has_arabic": false,
+        "verdict": {
+          "field": 3,
+          "appearance": false,
+          "missing_letters": false,
+          "empty": false,
+          "unjudged": null
+        }
+      },
+      {
+        "i": 4,
+        "page": 1,
+        "rect": [
+          120.0,
+          538.88,
+          455.0,
+          564.88
+        ],
+        "has_arabic": false,
+        "verdict": {
+          "field": 4,
+          "appearance": false,
+          "missing_letters": false,
+          "empty": false,
+          "unjudged": null
+        }
+      },
+      {
+        "i": 5,
+        "page": 1,
+        "rect": [
+          120.0,
+          487.88,
+          455.0,
+          513.88
+        ],
+        "has_arabic": false,
+        "verdict": {
+          "field": 5,
+          "appearance": false,
+          "missing_letters": false,
+          "empty": false,
+          "unjudged": null
+        }
+      }
+    ],
+    "sheet": "Empty-sheet.png"
+  }
+}
