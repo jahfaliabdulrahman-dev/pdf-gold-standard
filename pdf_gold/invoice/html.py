@@ -67,10 +67,11 @@ def amount(el: Amount | None, *, currency: bool = True) -> str:
         return ""
     # the SAME isolation the conformance adapter uses for a signed amount (`cells.ltr`): a second
     # spelling of it here is what let `-0.01` print as an untagged run and fail the build
-    # a <span dir="ltr">, not <bdi>: Chrome leaves the second run of a <bdi> untagged when the value
-    # carries a sign (measured: `standard-rounding`'s -0.01 broke the build), and postprocess refuses to
-    # hide untagged text as an artifact. The span keeps the isolation and the tag.
-    body = f'<span dir="ltr" style="unicode-bidi:isolate">{esc(money(el.value))}</span>'
+    # LRM either side, not a <bdi> and not `unicode-bidi:isolate`: an isolate box makes Chrome emit the
+    # signed value as a run that `fix_text_layer` re-paints OUTSIDE the tag (measured: 0 untagged runs on
+    # the raw page, 3 after the fixer, on the only page that carries -0.01), and postprocess then refuses
+    # to hide untagged text as an artifact. U+200E keeps the run LTR and keeps it inside the tag.
+    body = f"\u200e{esc(money(el.value))}\u200e"
     if not currency:
         return body
     return f"{body} {_SYMBOL}"

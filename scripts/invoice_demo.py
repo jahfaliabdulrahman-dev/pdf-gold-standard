@@ -49,15 +49,20 @@ def checker(pdf: str) -> str:
     work = tempfile.mkdtemp(prefix="invoice-demo-check-")
     try:
         out = os.path.join(work, "report.json")
-        run = subprocess.run([sys.executable, "-m", "arabic_pdf_check", "check", pdf, "--json", out],
+        run = subprocess.run([sys.executable, "-m", "arabic_pdf_check", "check", pdf, "-o", out],
                              capture_output=True, text=True, cwd=PROJ)
         if os.path.exists(out):
             with open(out, encoding="utf-8") as fh:
                 data = json.load(fh)
-            for key in ("verdict", "status", "result"):
-                if key in data:
-                    return str(data[key])
-            return "json"
+            # the checker reports a MAJORITY per reader; this table shows the majority's verdict, so a
+            # disagreement between readers stays visible in the report and is not flattened to "pass".
+            # The checker does not issue a pass/fail verdict — it reports whether the readers recovered
+            # the text. Printing "PASS" here would be inventing a judgement the tool refuses to make, so
+            # the cell prints what it actually says: the recovery and how many readers read the file.
+            majority = data.get("majority") or {}
+            readers = majority.get("readers") or {}
+            return (f"recovery={majority.get('recovery', '?')} · "
+                    f"readers {readers.get('read', '?')}/{majority.get('declared', '?')}")
         tail = (run.stdout or run.stderr).strip().splitlines()
         return tail[-1] if tail else "NO OUTPUT"
     finally:
@@ -84,7 +89,11 @@ def main(argv: list[str] | None = None) -> int:
     rows = []
     try:
         for stem, official_pdf in CASES:
-            xml = os.path.join(args.samples, stem + ".xml")
+            # the SDK nests the XML one level (Standard/Invoice/, Simplified/Invoice/); the PDF-A3
+            # report copies sit flat in PDF-A3/. Resolve both instead of hard-coding a layout.
+            found = [os.path.join(root, stem + ".xml")
+                     for root, _dirs, files in os.walk(args.samples) if stem + ".xml" in files]
+            xml = found[0] if found else os.path.join(args.samples, stem + ".xml")
             official = os.path.join(args.samples, "PDF-A3", official_pdf)
             if not os.path.exists(xml) or not os.path.exists(official):
                 rows.append((stem, "NOT RUN", "NOT RUN", "NOT RUN", "NOT RUN", "NOT RUN", "NOT RUN", "NOT RUN"))
