@@ -17,7 +17,7 @@ from dataclasses import dataclass
 
 import segno
 
-from conformance.adapters.cells import cell, esc, ltr
+from conformance.adapters.cells import cell, esc, ltr, no_substance
 
 from .. import invoice as _pkg  # noqa: F401  (kept for the import-time licence gate)
 from conformance.adapters import fonts
@@ -77,21 +77,62 @@ def amount(el: Amount | None, *, currency: bool = True) -> str:
     return f"{body} {_SYMBOL}"
 
 
+SCHEME_LABELS = {
+    "CRN": "السجل التجاري",
+    "MOM": "رخصة وزارة الشؤون البلدية والقروية والإسكان",
+    "MLS": "رخصة وزارة الموارد البشرية والتنمية الاجتماعية",
+    "700": "الرقم الموحد (700)",
+    "SAG": "رخصة وزارة الاستثمار",
+    "OTH": "معرّف آخر",
+    # buyer-side codes, BR-KSA-14
+    "TIN": "الرقم الضريبي",
+    "NAT": "الهوية الوطنية",
+    "GCC": "معرّف خليجي",
+    "IQA": "رقم الإقامة",
+    "PAS": "رقم الجواز",
+}
+
+
 def _plain(value: str | None) -> str:
-    return cell(value or "")
+    """One XML value, isolated, as cell content.
+
+    The isolation is the fix for the owner's round-1 finding: without it `Test Company | اختبار شركة` was
+    extracted with the Arabic words reversed and the invoice number scattered, because every value
+    inherited the row's direction. Built here rather than through `cell()`, which escapes its argument —
+    feeding it markup prints the markup.
+
+    `cell()`'s empty-cell rule still applies: a value with no character of substance becomes ONE
+    non-breaking space, because Chrome drops a truly empty `<td>` and PDF/UA-1 7.2-43 follows.
+    """
+    if value is None or no_substance(value):
+        return "&#160;"
+    return f'<bdi dir="auto">{esc(value)}</bdi>'
+
+
+def _identifier(p) -> tuple[str, str] | None:
+    """(label, text): the LABEL from @schemeID (BR-KSA-08), the VALUE from cbc:ID."""
+    if p is None or not p.party_id:
+        return None
+    code = (p.scheme_id or "").strip()
+    label = SCHEME_LABELS.get(code) or (f"معرّف ({code})" if code else "معرّف")
+    return label, p.party_id
 
 
 def _party(p: Party | None, label: str) -> str:
     if p is None:
         return ""
-    rows = [("الرقم الضريبي", p.vat_number),
-            ("المعرّف", p.party_id), ("السجل التجاري", p.scheme_id)]
-    addr = ", ".join(x for x in (p.building_number, p.street, p.district, p.city, p.postal_code,
-                                 p.country_code) if x)
-    rows.append(("العنوان", addr or None))
-    items = "".join(
-        f"<dt>{esc(key)}</dt><dd>{_plain(value)}</dd>" for key, value in rows if value
-    )
+    # every value is HTML by the time it reaches a <dd>
+    rows: list[tuple[str, str]] = []
+    if p.vat_number:
+        rows.append(("الرقم الضريبي", _plain(p.vat_number)))
+    ident = _identifier(p)
+    if ident:
+        rows.append((ident[0], _plain(ident[1])))
+    parts = [_plain(x) for x in (p.building_number, p.street, p.district, p.city, p.postal_code,
+                                 p.country_code) if x]
+    if parts:
+        rows.append(("العنوان", "، ".join(parts)))
+    items = "".join(f"<dt>{esc(key)}</dt><dd>{value}</dd>" for key, value in rows)
     return f'<section><div class="label">{esc(label)}</div><div class="who">{_plain(p.registration_name)}</div><dl>{items}</dl></section>'
 
 

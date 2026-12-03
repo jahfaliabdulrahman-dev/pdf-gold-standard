@@ -55,5 +55,5 @@
     <cbc:LineExtensionAmount currencyID="SAR">1000.00</cbc:LineExtensionAmount>
     <cbc:TaxExclusiveAmount currencyID="SAR">1000.00</cbc:TaxExclusiveAmount>
     <cbc:TaxInclusiveAmount currencyID="SAR">1150.00</cbc:TaxInclusiveAmount><cbc:PayableRoundingAmount currencyID="SAR">-0.01</cbc:PayableRoundingAmount>
-    <cbc:PayableAmount currencyID="SAR">1149.99</cbc:PayableAmount>
+    <cbc:PayableAmount currencyID="SAR">1150.00</cbc:PayableAmount>
   </cac:LegalMonetaryTotal></Invoice>
