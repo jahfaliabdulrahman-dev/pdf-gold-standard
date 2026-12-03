@@ -107,6 +107,9 @@ def tracked(root: str) -> list[str]:
 
 
 MEASUREMENTS = "docs/checker-v0/measurements/"
+# The shipped thresholds file is evidence too: its `command` names the run that produced it, and its digest is
+# written into every report (`thresholds_sha256`). It carried the owner's device path until 2026-12-03.
+DEVICE_PATH_SCOPE = (MEASUREMENTS, "arabic_pdf_check/thresholds.json")
 # ONE declared exception: the PR-11 archived input is pinned BY DIGEST (`test_evidence_provenance`: «the file
 # that was hashed»), so editing its `command` would break the evidence chain it exists for. Its device path stays,
 # named here rather than hidden; the git history carries the old paths of every other artifact anyway.
@@ -114,7 +117,7 @@ DEVICE_PATH_PINNED = {"docs/checker-v0/measurements/pr11/inputs/main-161dcb7.jso
 DEVICE_PATH = re.compile(r"/(?:Users|home)/[A-Za-z0-9_][A-Za-z0-9_.-]*")
 
 
-def device_path_leaks(root: str, prefix: str) -> list[tuple[str, int, str]]:
+def device_path_leaks(root: str, prefix: str | tuple[str, ...]) -> list[tuple[str, int, str]]:
     """`/Users/...` or `/home/...` in a MEASUREMENT artifact — a device path is a device spoke, not a number.
 
     The measurement directories are the ones that get pasted into PR bodies, so the rule is scanned there
@@ -238,13 +241,13 @@ def main() -> int:
     # A device path in a measurement artifact names the machine that measured, and these artifacts are pasted
     # into PR bodies. The scan is over tracked files under docs/checker-v0/measurements/, not the whole tree:
     # the rule is about what ships as evidence.
-    dev = device_path_leaks(REPO, MEASUREMENTS)
+    dev = device_path_leaks(REPO, DEVICE_PATH_SCOPE)
     for rel, lineno, token in dev[:20]:
         print(f"  device-path leak: {rel}:{lineno}: {token}")
     if dev:
         print("OWNER-NAME GUARD FAILED — a measurement artifact carries a device path")
         return 1
-    print(f"DEVICE-PATH GUARD PASSED — 0 device path(s) in the measurement artifacts "
+    print(f"DEVICE-PATH GUARD PASSED — 0 device path(s) in the measurement artifacts and thresholds.json "
           f"({len(DEVICE_PATH_PINNED)} digest-pinned input declared and skipped)")
     print("OWNER-NAME GUARD PASSED — every non-ASCII PDF name in the tree is a declared exemption")
     return 0
