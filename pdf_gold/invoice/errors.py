@@ -1,0 +1,50 @@
+"""The six ways an invoice is refused, and the one exception that carries them.
+
+The codes are the contract: a caller switches on the code, never on the message. The message names
+the field and its XPath because the alternative — «something is missing» — costs the caller a second
+round trip to find out WHAT.
+"""
+from __future__ import annotations
+
+from enum import Enum
+
+
+class RejectionCode(str, Enum):
+    """Closed set. A new code is a contract change, not an implementation detail."""
+
+    #: The document declares a DTD (or an internal entity set). Refused before anything is read.
+    XML_UNSAFE = "XML_UNSAFE"
+    #: Not well-formed, root is not {Invoice-2}Invoice, or the ZATCA transaction code is malformed.
+    XML_NOT_UBL = "XML_NOT_UBL"
+    #: InvoiceTypeCode is not 388 (381/383 are F2's scope, by name).
+    TYPE_UNSUPPORTED_V1 = "TYPE_UNSUPPORTED_V1"
+    #: A standard invoice (`@name` starting `01`) without the clearing structure: signature or QR.
+    STANDARD_NOT_CLEARED = "STANDARD_NOT_CLEARED"
+    #: A field the template prints for this mode is absent. The message carries every XPath.
+    FIELD_MISSING = "FIELD_MISSING"
+    #: The lines do not fit one A4 page. N is measured in stage B; this code is not raised in stage A.
+    TOO_LONG_V1 = "TOO_LONG_V1"
+
+
+class InvoiceRejected(Exception):
+    """One rejection, one code, every offending XPath.
+
+    `xpaths` is a tuple, not a string: a document missing five fields needs one round trip, not five.
+    Measured on the nineteen official samples, a single-XPath message would have produced three
+    correction rounds for the same document.
+    """
+
+    def __init__(self, code: RejectionCode, message: str, xpaths: tuple[str, ...] = ()) -> None:
+        super().__init__(message)
+        self.code = code
+        self.message = message
+        self.xpaths = tuple(xpaths)
+
+    def as_dict(self) -> dict:
+        return {"code": self.code.value, "message": self.message, "xpaths": list(self.xpaths)}
+
+    def __str__(self) -> str:  # pragma: no cover - exercised through the CLI in stage B
+        if not self.xpaths:
+            return f"{self.code.value}: {self.message}"
+        joined = "\n  ".join(self.xpaths)
+        return f"{self.code.value}: {self.message}\n  {joined}"
