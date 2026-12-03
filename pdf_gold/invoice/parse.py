@@ -35,6 +35,7 @@ import re
 from lxml import etree
 
 from .errors import InvoiceRejected, RejectionCode
+from .limits import MAX_LINES
 from .fields import (
     BR_KSA_63_GROUP,
     FIELDS,
@@ -177,6 +178,17 @@ def parse_invoice(invoice_xml: bytes) -> Invoice:
             RejectionCode.XML_NOT_UBL,
             f"{len(bad)} printed value(s) are not lexically valid for their UBL type",
             tuple(xpath for xpath, _value, _type in bad),
+        )
+
+    # One A4 page, measured: a longer invoice is refused by name rather than squeezed or split.
+    # Multi-page is F2's work and is named there, not approximated here.
+    count = len(root.findall("cac:InvoiceLine", namespaces=NS))
+    if count > MAX_LINES:
+        raise InvoiceRejected(
+            RejectionCode.TOO_LONG_V1,
+            f"{count} lines do not fit one page: the template holds {MAX_LINES}. Nothing is shrunk to force"
+            " them in, and splitting across pages is not built yet (F2).",
+            ("cac:InvoiceLine",),
         )
 
     return _build(root, mode, transaction_code, has_signature)

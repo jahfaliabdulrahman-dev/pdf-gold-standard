@@ -19,6 +19,12 @@ PDFA = "{http://www.aiim.org/pdfa/ns/id/}"
 PDFUA = "{http://www.aiim.org/pdfa/ns/ua/}"
 
 
+def _max_lines() -> int:
+    from .limits import MAX_LINES
+
+    return MAX_LINES
+
+
 def _declares(xmp: str, name: str, value: str) -> bool:
     """True when `name` is `value` in XMP, written as an attribute or as an element."""
     attribute = re.search(rf'{re.escape(name)}\s*=\s*"{re.escape(value)}"', xmp)
@@ -106,7 +112,7 @@ def inspect_pdf(path: str, invoice_xml: bytes, facts: dict) -> dict:
         "engine": facts["engine"],
         "checks": [{"id": i + 1, "check": name, "ok": bool(ok)} for i, (name, ok) in enumerate(checks)],
         "limitations_applied": [
-            "one page: the line count is capped at the measured N; a longer invoice is refused, not shrunk",
+            f"one page: the line count is capped at N={_max_lines()}; a longer invoice is refused, not shrunk",
             "no numerals other than latn with ASCII separators (owner, 19 November)",
             "the stamp is checked STRUCTURALLY, not cryptographically — that is the authority SDK's test",
             "the full UBL schema is not validated; each printed value is checked lexically instead",

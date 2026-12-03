@@ -301,6 +301,18 @@ check(
     code_of(simplified_bad_vat.encode()) == "ACCEPTED",
 )
 
+# ---- one page, measured: N lines fit, N+1 is refused by name -------------------------------
+from pdf_gold.invoice.limits import MAX_LINES                               # noqa: E402
+
+one_line = BASE[BASE.index(b"<cac:InvoiceLine>"):BASE.index(b"</cac:InvoiceLine>") + len(b"</cac:InvoiceLine>")]
+fits = BASE.replace(one_line, b"\n    ".join([one_line] * MAX_LINES))
+check(f"{MAX_LINES} lines fit one page and are accepted", code_of(fits) == "ACCEPTED")
+over = BASE.replace(one_line, b"\n    ".join([one_line] * (MAX_LINES + 1)))
+exc = rejection(over)
+check(f"{MAX_LINES + 1} lines -> TOO_LONG_V1, naming the count and the limit",
+      exc.code is RejectionCode.TOO_LONG_V1 and str(MAX_LINES) in exc.message and str(MAX_LINES + 1) in exc.message,
+      exc.message)
+
 print()
 if FAILS:
     print(f"FAILED — {len(FAILS)} check(s): {FAILS}")
