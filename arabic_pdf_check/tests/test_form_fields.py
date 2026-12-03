@@ -24,8 +24,11 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.abspath(os.path.join(HERE, "..", ".."))
 sys.path.insert(0, REPO)
 
+import json  # noqa: E402
+
 import pikepdf  # noqa: E402
 
+from arabic_pdf_check import blind  # noqa: E402
 from arabic_pdf_check import form_field_signals as fs  # noqa: E402
 from arabic_pdf_check import form_fields as ff  # noqa: E402
 
@@ -148,6 +151,9 @@ def main() -> int:
         base_field(ap_font_kind_arabic="type0", ap_arabic_letters=0, ap_marks=5)))
     check("missing: symbolic is not judged here", not fs.missing_letters_fire(
         base_field(ap_symbolic=True, ap_arabic_letters=0, ap_marks=5)))
+    for key in ("password", "comb", "hidden", "resource_missing"):
+        check(f"missing: {key} is not judged here", not fs.missing_letters_fire(
+            base_field(ap_arabic_letters=0, ap_marks=5, **{key: True})))
 
     # ---- level and the two sentences + the empty info ----------------------
     high = fs.signals_for(counts(fields_separated=4))
@@ -213,6 +219,56 @@ def main() -> int:
     r = fs.evaluate(p)
     check("pdf: latin no signal", r["signals"] == [])
     check("pdf: latin arabic zero", r["counts"]["fields_arabic"] == 0)
+
+    # ---- the judged/unjudged partition: a field judged by EITHER rule is not unjudged ----------------
+    pypdf = os.path.join(REPO, "docs", "checker-v0", "measurements", "pr15", "fixtures",
+                         "pypdf-true.pdf")
+    r = fs.evaluate(pypdf)
+    check("partition: pypdf missing counted", r["counts"]["fields_missing_letters"] == 4)
+    check("partition: pypdf not also unjudged", r["counts"]["fields_unjudged"] == 0)
+
+    # ---- U+FFFD in the decoded appearance counts, not just in a hand-fed ap_marks --------------------
+    p = os.path.join(tmp, "replacement.pdf")
+    make_pdf(p, "بببب", r"(\357\277\275\357\277\275\357\277\275)",
+             tu=tu_cmap({0xEF: "\uFFFD", 0xBF: "\uFFFD", 0xBD: "\uFFFD"}))
+    r = fs.evaluate(p)
+    check("missing: decoded U+FFFD counts", r["counts"]["fields_missing_letters"] == 1)
+    check("missing: U+FFFD signal", r["signals"][0]["id"] == "form-field-missing-letters")
+
+    # ---- a malformed field tree degrades, it does not refuse the file --------------------------------
+    p = os.path.join(tmp, "malformed.pdf")
+    make_pdf(p, "بببب", r"(\310\310\310\310)")
+    p2 = os.path.join(tmp, "malformed-bad.pdf")
+    pdf = pikepdf.open(p)
+    pdf.pages[0]["/Annots"][0]["/Rect"] = pikepdf.Array([10, 10, 390, pikepdf.Name("/Nope")])
+    pdf.save(p2)
+    pdf.close()
+    try:
+        r = fs.evaluate(p2)
+        check("malformed: evaluate is total", True)
+    except Exception as exc:  # pragma: no cover - this is the failure the fix removes
+        check("malformed: evaluate is total", False, repr(exc))
+        raise
+    check("malformed: zero counts", r["counts"]["fields_text"] == 0
+          and r["counts"]["fields_arabic"] == 0)
+    check("malformed: declared note", any("تعذّرت" in n for n in r["notes"]))
+
+    # ---- the blind seam: the report carries the counts, the signal and the not_judged note ----------
+    thresholds = json.load(open(os.path.join(REPO, "arabic_pdf_check", "thresholds.json"),
+                                encoding="utf-8"))
+    rep_mal = blind.check(p2, thresholds)
+    check("blind: the form-field note reaches not_judged",
+          any("تعذّرت" in s for s in rep_mal["not_judged"]))
+    second_form = os.path.join(REPO, "docs", "checker-v0", "measurements", "pr15b", "fixtures",
+                               "second-form-filled.pdf")
+    rep = blind.check(second_form, thresholds)
+    check("seam: the form counts reach the report",
+          rep["form_fields"]["fields_separated"] == 2 and rep["form_fields"]["fields_arabic"] == 2)
+    check("seam: the signal and its level",
+          any(s["id"] == "form-field-appearance" and s["level"] == "high" for s in rep["signals"]))
+    check("seam: the evidence carries exactly the seven counts",
+          all(set(s["evidence"]) == set(fs.COUNT_KEYS) for s in rep["signals"]
+              if s["id"].startswith("form-field")))
 
     print(f"\nFORM FIELD SYNTHETIC TESTS PASSED — {passed} checks")
     return 0

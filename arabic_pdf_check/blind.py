@@ -873,7 +873,7 @@ def check(pdf_path: str, thresholds: dict, lexicon_path: str = lexical.SHIPPED_D
              if failed else ""),
             ("حدود القرّاء غير مثبتة في هذه البيئة — شغّل `arabic-pdf-check controls --refresh`"
              if any(not lim["applies"] for lim in known_limits) else ""),
-        ] if s],
+        ] if s] + list(ff.get("notes") or []),
     }
 
 

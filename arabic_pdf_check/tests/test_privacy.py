@@ -14,7 +14,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.abspath(os.path.join(HERE, "..", ".."))
 sys.path.insert(0, REPO)
 
-from arabic_pdf_check import blind                          # noqa: E402
+from arabic_pdf_check import blind, form_field_signals                          # noqa: E402
 from conformance.readers import available, text_many        # noqa: E402
 
 PDF = os.path.join(REPO, "tests", "vocalised_raw.pdf")
@@ -59,9 +59,7 @@ check("copy-order-carries-no-text",
       _order_blob[:200])
 check("file-block-is-hash-only", set(report["file"]) == {"sha256", "bytes", "pages"}, str(report["file"]))
 check("form-fields-counts-only",
-      set(report["form_fields"]) == {"fields_text", "fields_arabic", "fields_separated",
-                                     "fields_missing_letters", "fields_empty_ap", "fields_unjudged",
-                                     "need_appearances"}
+      set(report["form_fields"]) == set(form_field_signals.COUNT_KEYS)
       and all(isinstance(v, bool) for k, v in report["form_fields"].items() if k == "need_appearances")
       and all(isinstance(v, int) for k, v in report["form_fields"].items() if k != "need_appearances"),
       str(report["form_fields"]))

@@ -1,16 +1,14 @@
 {
  "command": "env -u PYTHONPATH .venv/bin/python scripts/pr15b_equivalence.py",
  "fixtures": 10,
+ "frozen_sha": "04d318b",
+ "independent_legs": [
+  "the stage-A tool at 04d318b (git show), per field",
+  "the assignment's expected table, declared before stage B"
+ ],
  "mismatches": [],
  "rows": [
   {
-   "cli_guarded": {
-    "1": true,
-    "2": true,
-    "3": true,
-    "4": false,
-    "5": true
-   },
    "counts": {
     "fields_arabic": 4,
     "fields_empty_ap": 0,
@@ -58,6 +56,13 @@
     }
    ],
    "label": "A-chrome",
+   "old_guarded": {
+    "1": true,
+    "2": true,
+    "3": true,
+    "4": false,
+    "5": true
+   },
    "signals": [
     {
      "detail": "خانات النموذج تُظهر الحروف العربية منفصلة: 4 من 4 خانة",
@@ -67,13 +72,6 @@
    ]
   },
   {
-   "cli_guarded": {
-    "1": true,
-    "2": true,
-    "3": true,
-    "4": false,
-    "5": true
-   },
    "counts": {
     "fields_arabic": 4,
     "fields_empty_ap": 0,
@@ -121,6 +119,13 @@
     }
    ],
    "label": "A-rebuilt",
+   "old_guarded": {
+    "1": true,
+    "2": true,
+    "3": true,
+    "4": false,
+    "5": true
+   },
    "signals": [
     {
      "detail": "خانات النموذج تُظهر الحروف العربية منفصلة: 4 من 4 خانة",
@@ -130,13 +135,6 @@
    ]
   },
   {
-   "cli_guarded": {
-    "1": true,
-    "2": true,
-    "3": true,
-    "4": false,
-    "5": true
-   },
    "counts": {
     "fields_arabic": 4,
     "fields_empty_ap": 0,
@@ -184,6 +182,13 @@
     }
    ],
    "label": "A-needtrue",
+   "old_guarded": {
+    "1": true,
+    "2": true,
+    "3": true,
+    "4": false,
+    "5": true
+   },
    "signals": [
     {
      "detail": "خانات النموذج تُظهر الحروف العربية منفصلة: 4 من 4 خانة؛ بعض البرامج تعيد رسمها",
@@ -193,13 +198,6 @@
    ]
   },
   {
-   "cli_guarded": {
-    "1": false,
-    "2": false,
-    "3": false,
-    "4": false,
-    "5": false
-   },
    "counts": {
     "fields_arabic": 0,
     "fields_empty_ap": 0,
@@ -247,16 +245,16 @@
     }
    ],
    "label": "Latin",
-   "signals": []
-  },
-  {
-   "cli_guarded": {
+   "old_guarded": {
     "1": false,
     "2": false,
     "3": false,
     "4": false,
     "5": false
    },
+   "signals": []
+  },
+  {
    "counts": {
     "fields_arabic": 0,
     "fields_empty_ap": 0,
@@ -304,16 +302,16 @@
     }
    ],
    "label": "Empty",
-   "signals": []
-  },
-  {
-   "cli_guarded": {
+   "old_guarded": {
     "1": false,
     "2": false,
     "3": false,
     "4": false,
     "5": false
    },
+   "signals": []
+  },
+  {
    "counts": {
     "fields_arabic": 4,
     "fields_empty_ap": 0,
@@ -361,23 +359,23 @@
     }
    ],
    "label": "Preview",
-   "signals": []
-  },
-  {
-   "cli_guarded": {
+   "old_guarded": {
     "1": false,
     "2": false,
     "3": false,
     "4": false,
     "5": false
    },
+   "signals": []
+  },
+  {
    "counts": {
     "fields_arabic": 4,
     "fields_empty_ap": 0,
     "fields_missing_letters": 4,
     "fields_separated": 0,
     "fields_text": 5,
-    "fields_unjudged": 4,
+    "fields_unjudged": 0,
     "need_appearances": true
    },
    "fields": [
@@ -386,21 +384,21 @@
      "empty": false,
      "field": 1,
      "missing_letters": true,
-     "unjudged": "stale"
+     "unjudged": null
     },
     {
      "appearance": false,
      "empty": false,
      "field": 2,
      "missing_letters": true,
-     "unjudged": "stale"
+     "unjudged": null
     },
     {
      "appearance": false,
      "empty": false,
      "field": 3,
      "missing_letters": true,
-     "unjudged": "stale"
+     "unjudged": null
     },
     {
      "appearance": false,
@@ -414,10 +412,17 @@
      "empty": false,
      "field": 5,
      "missing_letters": true,
-     "unjudged": "stale"
+     "unjudged": null
     }
    ],
    "label": "pypdf-true",
+   "old_guarded": {
+    "1": false,
+    "2": false,
+    "3": false,
+    "4": false,
+    "5": false
+   },
    "signals": [
     {
      "detail": "خانات النموذج تُظهر علامات استفهام بدل الحروف العربية: 4 من 4 خانة؛ بعض البرامج تعيد رسمها",
@@ -427,20 +432,13 @@
    ]
   },
   {
-   "cli_guarded": {
-    "1": false,
-    "2": false,
-    "3": false,
-    "4": false,
-    "5": false
-   },
    "counts": {
     "fields_arabic": 4,
     "fields_empty_ap": 0,
     "fields_missing_letters": 4,
     "fields_separated": 0,
     "fields_text": 5,
-    "fields_unjudged": 4,
+    "fields_unjudged": 0,
     "need_appearances": false
    },
    "fields": [
@@ -449,21 +447,21 @@
      "empty": false,
      "field": 1,
      "missing_letters": true,
-     "unjudged": "stale"
+     "unjudged": null
     },
     {
      "appearance": false,
      "empty": false,
      "field": 2,
      "missing_letters": true,
-     "unjudged": "stale"
+     "unjudged": null
     },
     {
      "appearance": false,
      "empty": false,
      "field": 3,
      "missing_letters": true,
-     "unjudged": "stale"
+     "unjudged": null
     },
     {
      "appearance": false,
@@ -477,10 +475,17 @@
      "empty": false,
      "field": 5,
      "missing_letters": true,
-     "unjudged": "stale"
+     "unjudged": null
     }
    ],
    "label": "pypdf-false",
+   "old_guarded": {
+    "1": false,
+    "2": false,
+    "3": false,
+    "4": false,
+    "5": false
+   },
    "signals": [
     {
      "detail": "خانات النموذج تُظهر علامات استفهام بدل الحروف العربية: 4 من 4 خانة",
@@ -490,13 +495,6 @@
    ]
   },
   {
-   "cli_guarded": {
-    "1": false,
-    "2": false,
-    "3": false,
-    "4": false,
-    "5": false
-   },
    "counts": {
     "fields_arabic": 4,
     "fields_empty_ap": 4,
@@ -544,6 +542,13 @@
     }
    ],
    "label": "LibreOffice",
+   "old_guarded": {
+    "1": false,
+    "2": false,
+    "3": false,
+    "4": false,
+    "5": false
+   },
    "signals": [
     {
      "detail": "خانات عربية بلا مظهر محفوظ: يرسمها كل برنامج بطريقته",
@@ -553,7 +558,6 @@
    ]
   },
   {
-   "cli_guarded": {},
    "counts": {
     "fields_arabic": 0,
     "fields_empty_ap": 0,
@@ -565,6 +569,7 @@
    },
    "fields": [],
    "label": "C-ours-flat",
+   "old_guarded": {},
    "signals": []
   }
  ],

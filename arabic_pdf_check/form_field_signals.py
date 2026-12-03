@@ -13,15 +13,21 @@ DECLARED before any stage-B measurement and not re-fitted after it:
     «خانات النموذج تُظهر علامات استفهام بدل الحروف العربية: N من M خانة».
     The 3 is declared in the PR-15b assignment (the same number as
     PR-13/14/15A); this rule was NOT derived from a population.
+    It refuses the same structural/UI classes as the appearance guard
+    (symbolic, Type3, type0, shaped, password, comb, hidden, a missing
+    resource), but stays INDEPENDENT of the stale/insufficient verdicts: the
+    pypdf Helvetica `?` appearance is `insufficient` for the separation rule
+    and is exactly the missing-letters case.
   · form-field-empty-appearance — an Arabic field with no saved appearance:
     ONE info line, level `low`, never a file raise:
     «خانات عربية بلا مظهر محفوظ: يرسمها كل برنامج بطريقته». No browser name:
     the stage-A measurement was PDFium only.
   · UNJUDGED (counted, never judged): symbolic, Type3, type0, shaped,
-    insufficient, a stale AP, a missing resource/decode, no AP. The
-    missing-letters rule is INDEPENDENT of the appearance guard: the pypdf
-    Helvetica `?` appearance is `insufficient` for the separation signal and
-    still carries the missing-letters signal.
+    insufficient, a stale AP, a missing resource/decode. A field judged by
+    EITHER rule is not counted here: `fields_unjudged` is the number of Arabic
+    fields where neither rule fired and the appearance rule declares a reason.
+    The reasons are named in `notes` (counts only) and, through the blind
+    report, in its `not_judged` list.
 
 The guard was formed after Preview was seen; the stage-B producer list in
 `docs/checker-v0/measurements/pr15b/README.md` names producers that did not
@@ -34,14 +40,20 @@ from .form_fields import probe, would_fire
 SIGNAL_IDS = ("form-field-appearance", "form-field-missing-letters",
               "form-field-empty-appearance")
 
+# The seven counts, one list: the schema's $defs, test_schema and test_privacy all read this name.
+COUNT_KEYS = ("fields_text", "fields_arabic", "fields_separated",
+              "fields_missing_letters", "fields_empty_ap", "fields_unjudged",
+              "need_appearances")
+
 
 def missing_letters_fire(field: dict, min_marks: int = 3) -> bool:
     """`form-field-missing-letters`: the appearance shows no Arabic letter and
     at least `min_marks` question-mark/replacement marks BEYOND the value's own.
 
-    Independent of the appearance guard: `insufficient` is included (the pypdf
-    Helvetica `?` appearance is exactly this shape); type0/Type3/symbolic/
-    shaped/empty are not judged here (they are counted in `fields_unjudged`).
+    Refuses the same structural/UI classes as the appearance guard (symbolic,
+    Type3, type0, shaped, password, comb, hidden, a missing resource); stays
+    independent of `stale`/`insufficient` (the pypdf `?` appearance is exactly
+    this shape). Empty and no-AP fields are the info line, not this rule.
     """
     if not field.get("has_arabic") or not field.get("ap_present") or field.get("ap_empty"):
         return False
@@ -49,7 +61,9 @@ def missing_letters_fire(field: dict, min_marks: int = 3) -> bool:
         return False
     if (field.get("ap_type3") or field.get("ap_symbolic")
             or field.get("ap_font_kind_arabic") == "type0"
-            or field.get("code_verdict") == "shaped"):
+            or field.get("code_verdict") == "shaped"
+            or field.get("password") or field.get("comb") or field.get("hidden")
+            or field.get("resource_missing")):
         return False
     if field.get("ap_arabic_letters", 0) > 0:
         return False
@@ -59,17 +73,14 @@ def missing_letters_fire(field: dict, min_marks: int = 3) -> bool:
 def unjudged_reason(field: dict) -> str | None:
     """Why the appearance rule cannot judge this Arabic field, or None.
 
-    The five categories the assignment names are counted and never judged;
-    the stale/resource/decode refusals are the same class. A field that is
-    simply clean (the rule does not fire) has no reason and is not counted.
+    Only the classes where the appearance rule is silent; the empty/no-AP field
+    is the info line (`form-field-empty-appearance`) and is not named here.
+    A field that is simply clean (the rule does not fire) has no reason and is
+    not counted.
     """
     if not field.get("has_arabic"):
         return None
-    if not field.get("ap_present") or field.get("ap_kind") == "none":
-        return "no-ap"
-    if field.get("ap_kind") == "stream" and field.get("ap_empty"):
-        return "empty-ap"
-    if field.get("ap_kind") != "stream":
+    if field.get("ap_kind") not in ("stream", "none"):
         return "ap-not-a-stream"
     if field.get("ap_type3"):
         return "type3"
@@ -95,38 +106,48 @@ def evaluate(path: str, missing_marks_min: int = 3) -> dict:
 
     Returns `counts` (the seven numbers), `signals` (dicts ready for
     `blind._finding`), `notes` (the unjudged reasons, numbers only) and the
-    per-field verdicts the equivalence test compares with `probe`.
+    per-field verdicts the equivalence test compares with the frozen stage-A
+    artifact. Total by construction: a malformed field tree degrades to zero
+    counts plus a declared `form-fields-unread` note, never to a refusal of the
+    whole file.
     """
-    record = probe(path, allow_text=False)
-    fields = record.get("fields") or []
-    need = bool(record.get("need_appearances"))
-    counts = {"fields_text": len(fields), "fields_arabic": 0, "fields_separated": 0,
-              "fields_missing_letters": 0, "fields_empty_ap": 0, "fields_unjudged": 0,
-              "need_appearances": need}
-    reasons: Counter = Counter()
-    per_field = []
-    for f in fields:
-        if not f.get("has_arabic"):
-            per_field.append({"field": f.get("field"), "appearance": False,
-                              "missing_letters": False, "empty": False, "unjudged": None})
-            continue
-        counts["fields_arabic"] += 1
-        separated = would_fire(f, guarded=True)
-        missing = missing_letters_fire(f, missing_marks_min)
-        empty = (not f.get("ap_present")) or f.get("ap_kind") == "none" or \
-                (f.get("ap_kind") == "stream" and f.get("ap_empty"))
-        reason = None if (separated or empty) else unjudged_reason(f)
-        if separated:
-            counts["fields_separated"] += 1
-        if missing:
-            counts["fields_missing_letters"] += 1
-        if empty:
-            counts["fields_empty_ap"] += 1
-        if reason:
-            counts["fields_unjudged"] += 1
-            reasons[reason] += 1
-        per_field.append({"field": f.get("field"), "appearance": separated,
-                          "missing_letters": missing, "empty": empty, "unjudged": reason})
+    counts = {key: 0 for key in COUNT_KEYS}
+    counts["need_appearances"] = False
+    try:
+        record = probe(path, allow_text=False)
+        fields = record.get("fields") or []
+        counts["fields_text"] = len(fields)
+        counts["need_appearances"] = bool(record.get("need_appearances"))
+        reasons: Counter = Counter()
+        per_field = []
+        for f in fields:
+            if not f.get("has_arabic"):
+                per_field.append({"field": f.get("field"), "appearance": False,
+                                  "missing_letters": False, "empty": False, "unjudged": None})
+                continue
+            counts["fields_arabic"] += 1
+            separated = would_fire(f, guarded=True)
+            missing = missing_letters_fire(f, missing_marks_min)
+            empty = (not f.get("ap_present")) or f.get("ap_kind") == "none" or \
+                    (f.get("ap_kind") == "stream" and f.get("ap_empty"))
+            reason = None if (separated or missing or empty) else unjudged_reason(f)
+            if separated:
+                counts["fields_separated"] += 1
+            if missing:
+                counts["fields_missing_letters"] += 1
+            if empty:
+                counts["fields_empty_ap"] += 1
+            if reason:
+                counts["fields_unjudged"] += 1
+                reasons[reason] += 1
+            per_field.append({"field": f.get("field"), "appearance": separated,
+                              "missing_letters": missing, "empty": empty, "unjudged": reason})
+    except Exception as exc:  # a malformed /AcroForm must not refuse the whole file
+        counts = {key: 0 for key in COUNT_KEYS}
+        counts["need_appearances"] = False
+        return {"counts": counts, "signals": [],
+                "notes": ["تعذّرت قراءة خانات النموذج: " + type(exc).__name__],
+                "per_field": [], "record": {}}
     built = signals_for(counts, reasons)
     return {"counts": counts,
             "signals": built["signals"], "notes": built["notes"],
@@ -142,24 +163,24 @@ def signals_for(counts: dict, reasons=None) -> dict:
     reasons = reasons or {}
     need = bool(counts.get("need_appearances"))
     level = "medium" if need else "high"
-    evidence = dict(counts)
+    evidence = {key: counts.get(key, 0) for key in COUNT_KEYS}
     signals = []
     if counts.get("fields_separated"):
         detail = (f"خانات النموذج تُظهر الحروف العربية منفصلة: {counts['fields_separated']} "
                   f"من {counts['fields_arabic']} خانة")
         if need:
             detail += "؛ بعض البرامج تعيد رسمها"
-        signals.append({"id": "form-field-appearance", "level": level, "cause": "file",
+        signals.append({"id": "form-field-appearance", "level": level,
                         "confidence": "high", "detail": detail, "evidence": dict(evidence)})
     if counts.get("fields_missing_letters"):
         detail = (f"خانات النموذج تُظهر علامات استفهام بدل الحروف العربية: "
                   f"{counts['fields_missing_letters']} من {counts['fields_arabic']} خانة")
         if need:
             detail += "؛ بعض البرامج تعيد رسمها"
-        signals.append({"id": "form-field-missing-letters", "level": level, "cause": "file",
+        signals.append({"id": "form-field-missing-letters", "level": level,
                         "confidence": "high", "detail": detail, "evidence": dict(evidence)})
     if counts.get("fields_empty_ap"):
-        signals.append({"id": "form-field-empty-appearance", "level": "low", "cause": "file",
+        signals.append({"id": "form-field-empty-appearance", "level": "low",
                         "confidence": "high",
                         "detail": "خانات عربية بلا مظهر محفوظ: يرسمها كل برنامج بطريقته",
                         "evidence": dict(evidence)})

@@ -640,46 +640,7 @@
       }
     },
     "form_fields": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "fields_text",
-        "fields_arabic",
-        "fields_separated",
-        "fields_missing_letters",
-        "fields_empty_ap",
-        "fields_unjudged",
-        "need_appearances"
-      ],
-      "properties": {
-        "fields_text": {
-          "type": "integer",
-          "minimum": 0
-        },
-        "fields_arabic": {
-          "type": "integer",
-          "minimum": 0
-        },
-        "fields_separated": {
-          "type": "integer",
-          "minimum": 0
-        },
-        "fields_missing_letters": {
-          "type": "integer",
-          "minimum": 0
-        },
-        "fields_empty_ap": {
-          "type": "integer",
-          "minimum": 0
-        },
-        "fields_unjudged": {
-          "type": "integer",
-          "minimum": 0
-        },
-        "need_appearances": {
-          "type": "boolean"
-        }
-      }
+      "$ref": "#/$defs/form_field_counts"
     }
   },
   "$defs": {
@@ -933,50 +894,54 @@
           "then": {
             "properties": {
               "evidence": {
-                "additionalProperties": false,
-                "required": [
-                  "fields_text",
-                  "fields_arabic",
-                  "fields_separated",
-                  "fields_missing_letters",
-                  "fields_empty_ap",
-                  "fields_unjudged",
-                  "need_appearances"
-                ],
-                "properties": {
-                  "fields_text": {
-                    "type": "integer",
-                    "minimum": 0
-                  },
-                  "fields_arabic": {
-                    "type": "integer",
-                    "minimum": 0
-                  },
-                  "fields_separated": {
-                    "type": "integer",
-                    "minimum": 0
-                  },
-                  "fields_missing_letters": {
-                    "type": "integer",
-                    "minimum": 0
-                  },
-                  "fields_empty_ap": {
-                    "type": "integer",
-                    "minimum": 0
-                  },
-                  "fields_unjudged": {
-                    "type": "integer",
-                    "minimum": 0
-                  },
-                  "need_appearances": {
-                    "type": "boolean"
-                  }
-                }
+                "$ref": "#/$defs/form_field_counts"
               }
             }
           }
         }
       ]
+    },
+    "form_field_counts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "fields_text",
+        "fields_arabic",
+        "fields_separated",
+        "fields_missing_letters",
+        "fields_empty_ap",
+        "fields_unjudged",
+        "need_appearances"
+      ],
+      "properties": {
+        "fields_text": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "fields_arabic": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "fields_separated": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "fields_missing_letters": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "fields_empty_ap": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "fields_unjudged": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "need_appearances": {
+          "type": "boolean"
+        }
+      }
     }
   }
 }
