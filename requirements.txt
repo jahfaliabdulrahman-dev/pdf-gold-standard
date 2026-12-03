@@ -23,3 +23,6 @@ arafix==1.2.0
 # Measurement-only (PR-10 UBA cross-check; LGPL-3.0-or-later): the `diagnosis` extra; the shipped checker
 # never imports it.
 python-bidi==0.6.7
+# The F1 product path's parser (see the `invoice` extra). Pinned, not inherited from pikepdf: the security
+# tests measure what THIS libxml2 does with a DTD, and an unpinned parser moves under them.
+lxml==6.1.3

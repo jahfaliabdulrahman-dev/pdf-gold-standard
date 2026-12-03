@@ -39,6 +39,11 @@ mupdf = ["pymupdf==2.1"]
 # unicode-bidi crate is MIT/Apache). The shipped checker never imports it; requirements.txt is
 # dependencies ∪ every extra, so CI installs it and the diagnosis test runs on every host instead of skipping.
 diagnosis = ["python-bidi==0.6.7"]
+# The F1 product path (`pdf_gold/invoice`). It PARSES untrusted XML, so the parser is pinned here
+# rather than inherited from pikepdf's `Requires-Dist: lxml>=4.8` — an unpinned transitive parser
+# means the libxml2 whose entity behaviour the security tests measure can change between runs, and a
+# pikepdf change could remove it outright. The extra keeps it out of the shipped checker's closure.
+invoice = ["lxml==6.1.3"]
 
 [project.scripts]
 arabic-pdf-check = "arabic_pdf_check.cli:main"

@@ -8,14 +8,17 @@
 |---|---|
 | `pdf_gold/invoice/parse.py` | `parse_invoice(bytes) -> Invoice`، والرفض بالأكواد الستة |
 | `pdf_gold/invoice/model.py` | النموذج: **سلاسل نصية فقط**، لا `float` ولا `Decimal` |
-| `pdf_gold/invoice/fields.py` | جدول الحقول وبصمة مصدره من Data Dictionary الهيئة |
-| `pdf_gold/invoice/errors.py` | `RejectionCode` و`InvoiceRejected` (يحمل كل XPath مخالف في نداء واحد) |
+| `pdf_gold/invoice/fields.py` | جدول الحقول (50 صفًّا) وبصمته من Data Dictionary الهيئة |
+| `pdf_gold/invoice/errors.py` | `RejectionCode` و`InvoiceRejected` (كل XPath مخالف في نداء واحد) |
 | `docs/invoice/fields.md` | الجدول البشري — **مولَّد** من `fields.py` |
-| `docs/invoice/dd_pin.json` | خلايا المصدر المثبَّتة (49 صفًّا) — تُفحص في كل بيئة |
+| `docs/invoice/dd_pin.json` | خلايا المصدر المثبَّتة (50 صفًّا) — تُفحص في كل بيئة |
 | `conformance/corpus/invoices/` | ٨ حالات authored، مولَّدة بـ`scripts/invoice_corpus_build.py` |
 
 `render_invoice` — العقد العام في §١ من التكليف — **غير موجود عمدًا**: يُضاف مع نصف الرسم في ب.
 تصدير دالة بلا تنفيذ وعدٌ لا يوفّيه صاحب الحزمة.
+
+**جدول الحقول هو مسار القراءة الوحيد.** كل قيمة تُقرأ من `fields.FIELDS[key].xpath`؛ ولا نسخة ثانية
+من أي مسار داخل `parse.py`. الاختبار يثبت ذلك بتغيير مسار واحد في الذاكرة ومراقبة القراءة تتحرك.
 
 ## أوامر الرفض
 
@@ -24,20 +27,23 @@
 | `XML_UNSAFE` | إعلان DTD أو مجموعة كيانات، **أيًّا كان ترميز المستند** |
 | `XML_NOT_UBL` | غير سليم نحويًا · جذره ليس `Invoice-2` · `@name` ليس `NNPNESB` |
 | `TYPE_UNSUPPORTED_V1` | `InvoiceTypeCode` ≠ `388` (٣٨١ و٣٨٣ مؤجّلة إلى F2 بالاسم) |
-| `STANDARD_NOT_CLEARED` | فاتورة قياسية بلا بنية تخليص: توقيع UBL **أو** مرجع QR |
+| `STANDARD_NOT_CLEARED` | فاتورة قياسية بلا بنية تخليص: `ext:UBLExtensions//ds:Signature` **أو** مرجع QR |
 | `FIELD_MISSING` | حقل يطبعه القالب غائب أو فارغ — الرسالة تحمل كل الـXPaths |
 | `TOO_LONG_V1` | **غير منفّذ في أ**؛ الحدّ `N` يُقاس في ب |
 
-**الترتيب جزء من العقد:** أمان ← هوية ← نطاق ← شرط قانوني ← اكتمال. مستند بعيبين يُبلّغ الأعلى، ويثبته اختبار.
+**الترتيب جزء من العقد:** أمان ← هوية ← نطاق ← شرط قانوني ← اكتمال.
+والعنصران اللذان **يعرّفان** المستند (`InvoiceTypeCode` و`@name`) يُفحَص وجودهما وشكلهما
+قبل فحص النطاق، لأن مستندًا بلا نوع لا يُصنَّف أصلًا؛ غيابهما `FIELD_MISSING` لا `TYPE_UNSUPPORTED_V1`.
 
-**الختم:** نتحقق من **وجود** البنية فقط. صحّتها التشفيرية عمل SDK الهيئة (البوابة F-G10)، لا عملنا.
+**الختم:** نتحقق من **وجود** البنية فقط، بمسار التكليف الحرفي. صحّتها التشفيرية عمل SDK الهيئة
+(البوابة F-G10)، لا عملنا.
 
 ## قياس العيّنات الرسمية
 
 الـ19 عيّنة في `~/.cache/zatca-sdk/…/Data/Samples` (خارج المستودع، بالـsha256):
 
 ```
-samples=19  accepted=15  rejected=4 (TYPE_UNSUPPORTED_V1=4)
+samples=19  accepted=15  rejected=4 (TYPE_UNSUPPORTED_V1=4), refused codes {381, 383}
 DEFECTS of an official sample by any other code: 0
 ```
 
@@ -48,35 +54,41 @@ DEFECTS of an official sample by any other code: 0
 
 | # | الملف | المتوقّع | ما يُثبته |
 |---|---|---|---|
-| ١ | `standard-clear.xml` | مقبولة · standard | الأساس |
+| ١ | `standard-clear.xml` | مقبولة · standard | الأساس، برقم فاتورة غير لاتيني |
 | ٢ | `simplified.xml` | مقبولة · simplified | الوضع الثاني |
 | ٣أ | `standard-doc-allowance.xml` | مقبولة · خصم `100.00` | الخصم **موجب** (`ChargeIndicator=false`) كما تفرض BR-KSA-F-04 |
 | ٣ب | `standard-rounding.xml` | مقبولة · `-0.01` | القيمة السالبة الوحيدة في عيّنات الهيئة |
-| ٤ | `standard-no-crn.xml` | مقبولة | البائع معرَّف بـ`schemeID="700"` لا CRN (BR-KSA-08 يسمح ستة) |
-| ٥ | `standard-latin-id.xml` | مقبولة | رقم فاتورة `INV-…` — حدّ PDFium يُقاس في ب |
+| ٤ | `standard-no-crn.xml` | مقبولة · `schemeID="700"` | البائع معرَّف بـ`700` لا CRN (BR-KSA-08 يسمح ستة) |
+| ٥ | `standard-latin-id.xml` | مقبولة · `INV-2026-001` | رقم يبدأ بحرف لاتيني — حدّ PDFium يُقاس في ب |
 | ٦ | `standard-unsigned.xml` | `STANDARD_NOT_CLEARED` | لا ختم |
-| ٧ | `xxe.xml` | `XML_UNSAFE` | DTD وكيان خارجي **بلا أي طلب شبكة** |
+| ٧ | `xxe.xml` | `XML_UNSAFE` | DTD وكيان خارجي، **بلا أي اتصال** بمستمع محلي حقيقي |
 
-البائع الوهمي معلن في كل ملف: `شركة اختبار`، ورقم ضريبي بصيغة BR-KSA-40 غير حقيقي، و`TEST — NOT A TAX INVOICE`.
+كل الثمانية تحمل البائع الوهمي `شركة اختبار`، ورقمًا ضريبيًا بصيغة BR-KSA-40 غير حقيقي،
+و`TEST — NOT A TAX INVOICE`. والاختبار يقرأ خاصية كل ملف باسمه: رقم الحالة ٥ لاتيني، والحالة ٤
+`schemeID=700` — لا يكفي أن يحمل الملف اسمًا.
 
 ## قياسات قادت التصميم (لا تُعاد من الذاكرة)
 
 - **`cac:TaxTotal/cbc:TaxAmount` يطابق عقدتين في الـ19 كلها.** الفصل بـ`TaxSubtotal`
-  (BR-KSA-EN16931-08/09): على عيّنة USD القراءة الساذجة تعطي **1068.75 SAR** بدل **285 USD**.
+  (BR-KSA-EN16931-08/09): على عيّنة USD القراءة الساذجة تعطي **1068.75 SAR** بدل **285 USD** —
+  وهو **إجمالي الضريبة** بعملة الفاتورة، لا إجمالي الفاتورة (شامل الضريبة = 2185 USD).
 - **`XML_UNSAFE` لا يُكشف بفحص بايتات `<!DOCTYPE`:** مستند UTF-16/UTF-32 يحمل DTD يُحلَّل بلا أن يُرى،
   والفحص الفعلي هو `docinfo` **بعد** التحليل (مع `resolve_entities=False` و`load_dtd=False`).
 - **`"00.00"` و`"2000"` و`"2.000000"`**: السلسلة تُطبع حرفيًّا، ولا تحويل عشري. الـcollapse الوحيد
-  المطبَّق على المبالغ هو `whiteSpace` الخاص بـ`xsd:decimal` نفسه.
+  المطبَّق على المبالغ هو `whiteSpace` الخاص بـ`xsd:decimal` على محارف XML الأربعة وحدها — وU+00A0
+  لا يُمسّ، لأن `str.split()` أوسع من المخطّط.
 - **العمود `H` في الـData Dictionary ليس نظيفًا**: أخطاء إملائية (`@curencyID`, `Referene`) وفراغ بعد `@`
-  وعبارات وصفية. التصحيحات معلنة في `fields.ERRATA` بنصّها الأصلي.
+  وعبارات وصفية. التصحيحات معلنة في `fields.ERRATA` ومربوطة بحقولها، والمسارات الخارجة عن الخلية
+  معلنة في `fields.DERIVED_XPATHS` بشاهد sha256.
+- **`ChargeIndicator` من نوع `xsd:boolean`:** `1` رسمٌ لا خصم؛ القيمة المعجمية تُحفظ كما هي.
 
 ## التشغيل
 
 ```bash
 python3 scripts/invoice_corpus_build.py        # يولّد الثمانية
-python3 scripts/test_invoice_parse.py          # العقد والترتيب
-python3 scripts/test_invoice_corpus.py         # الثمانية + UTF-16 + لا شبكة + لا انحراف
-python3 scripts/test_invoice_field_table.py    # جدول الحقول مقابل دبّوس المصدر
+python3 scripts/test_invoice_parse.py          # العقد والترتيب وقراءة الجدول
+python3 scripts/test_invoice_corpus.py         # الثمانية + UTF-16 + مستمع صامت + لا انحراف
+python3 scripts/test_invoice_field_table.py    # الجدول مقابل الدبّوس، والتوثيق مقابل توليد جديد
 python3 scripts/test_invoice_licence.py        # مسار المنتج بلا AGPL/GPL
 python3 scripts/invoice_samples.py             # الـ19 (جهاز المالك؛ NOT RUN في CI)
 python3 scripts/invoice_dd_pin.py --write      # تحديث الدبّوس من الـxlsx (مقصود، لا تلقائي)
@@ -90,3 +102,4 @@ python3 scripts/invoice_dd_pin.py --write      # تحديث الدبّوس من 
 3. **إصدار الوثيقة (2023-05-19)**: «مرجّح الأحدث» لا مُثبت؛ يُغلق بمراجعة صفحة الهيئة لا بالافتراض.
 4. **التحقق على مخطّط UBL (XSD)** غير منفَّذ في `XML_NOT_UBL`: المسوّغ أن الهيئة تجعله المرحلة الأولى
    في §4 من المواصفة، وتكلفته إدخال 15 ملف XSD (2.9MB) في المنتج — **قرار مالك**، مطروح في تقرير المرحلة أ.
+5. **`@schemeID` للبائع** (BR-KSA-08) يُقرأ ولا يُلزم بقائمة القيم الست، ويُطبع كما ورد.

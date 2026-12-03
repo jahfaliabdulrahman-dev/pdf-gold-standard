@@ -127,21 +127,31 @@ def main() -> int:
             f"got {got}",
         )
 
-    # ---- no network, proven by a poisoned socket rather than by a comment ---------------------
-    real_socket = socket.socket
-
-    def poisoned(*_a, **_k):
-        raise AssertionError("the parser opened a socket")
-
-    socket.socket = poisoned                                    # type: ignore[assignment]
-    try:
-        got = verdict(raw)
-    finally:
-        socket.socket = real_socket                             # type: ignore[assignment]
+    # ---- no network, proven by a LISTENER that must stay silent -------------------------------
+    # The earlier version replaced Python's socket.socket with a raiser. libxml2 resolves entities in
+    # C and does not touch Python's socket, so the check could not fail: removing `no_network=True`
+    # still passed. A real local listener is an observer outside the process.
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as server:
+        server.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        server.bind(("127.0.0.1", 0))
+        server.listen(1)
+        server.settimeout(0.3)
+        port = server.getsockname()[1]
+        probe = raw.replace(
+            b"http://127.0.0.1:9/never-fetched", f"http://127.0.0.1:{port}/x.dtd".encode()
+        )
+        got = verdict(probe)
+        accepted = []
+        try:
+            conn, _addr = server.accept()
+            accepted.append(conn)
+            conn.close()
+        except (socket.timeout, OSError):
+            pass
     check(
-        "xxe.xml is refused WITHOUT opening a socket",
-        got == ("REJECTED", RejectionCode.XML_UNSAFE.value),
-        f"got {got}",
+        "xxe.xml is refused and the local listener accepted ZERO connections",
+        got == ("REJECTED", RejectionCode.XML_UNSAFE.value) and not accepted,
+        f"got {got}, connections={len(accepted)}",
     )
 
     # ---- the committed corpus is exactly what the builder emits -------------------------------
@@ -167,7 +177,7 @@ def main() -> int:
         check("the committed corpus equals the builder's output", same, f"built {names}")
 
     # ---- every fixture declares the fake seller and the notice -------------------------------
-    for name in ("standard-clear.xml", "simplified.xml"):
+    for name in EXPECTED:
         with open(os.path.join(CORPUS, name), encoding="utf-8") as f:
             text = f.read()
         check(
@@ -175,6 +185,22 @@ def main() -> int:
             "TEST — NOT A TAX INVOICE" in text and "شركة اختبار" in text,
             "notice or fake name missing",
         )
+
+    # ---- each named fixture actually holds the property its name claims ----------------------
+    with open(os.path.join(CORPUS, "standard-latin-id.xml"), "rb") as f:
+        latin = parse_invoice(f.read())
+    check("case 5's invoice number really is the Latin one", latin.invoice_id == "INV-2026-001",
+          f"got {latin.invoice_id!r}")
+    with open(os.path.join(CORPUS, "standard-clear.xml"), "rb") as f:
+        clear = parse_invoice(f.read())
+    check("case 1's invoice number is not the Latin one", clear.invoice_id != "INV-2026-001",
+          f"got {clear.invoice_id!r}")
+    with open(os.path.join(CORPUS, "standard-no-crn.xml"), "rb") as f:
+        no_crn = parse_invoice(f.read())
+    check("case 4's seller really uses a non-CRN scheme", no_crn.seller.scheme_id == "700",
+          f"got {no_crn.seller.scheme_id!r}")
+    check("case 4's party id is the 700 number", no_crn.seller.party_id == "7001234567",
+          f"got {no_crn.seller.party_id!r}")
 
     print()
     if FAILS:

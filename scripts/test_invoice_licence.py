@@ -90,13 +90,34 @@ def main() -> int:
           _declares_copyleft("AGPL-3.0-or-later"))
     check("the licence classifier leaves LGPL alone",
           not _declares_copyleft("GNU Lesser General Public License v3 (LGPL-3.0)"))
+    check("the licence classifier flags the FULL name of the AGPL",
+          _declares_copyleft("License :: OSI Approved :: GNU Affero General Public License v3"))
+    check("the licence classifier flags the FULL name of the GPL",
+          _declares_copyleft("License :: OSI Approved :: GNU General Public License v3 (GPLv3)"))
+    check("the licence classifier leaves the LGPL full name alone",
+          not _declares_copyleft("License :: OSI Approved :: GNU Lesser General Public License v3 (LGPLv3)"))
     return _verdict()
 
 
 def _declares_copyleft(text: str) -> bool:
-    fields = text.lower()
-    stripped = fields.replace("lgpl", "")
-    return "agpl" in stripped or "gpl" in stripped
+    """AGPL/GPL by abbreviation OR by full name; LGPL by either spelling is not copyleft for us.
+
+    Measured defect: the first version stripped only the literal "lgpl", so a distribution whose
+    Trove classifier reads `License :: OSI Approved :: GNU Affero General Public License v3` passed
+    the gate — the very thing the gate exists for.
+    """
+    lowered = text.lower()
+    stripped = (
+        lowered.replace("lgpl", "")
+        .replace("lesser general public license", "")
+        .replace("library general public license", "")
+    )
+    return (
+        "agpl" in stripped
+        or "gpl" in stripped
+        or "affero" in stripped
+        or "general public license" in stripped
+    )
 
 
 def _verdict() -> int:

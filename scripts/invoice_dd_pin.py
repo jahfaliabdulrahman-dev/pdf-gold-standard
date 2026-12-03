@@ -66,14 +66,36 @@ def main() -> int:
         v = r[col - 1] if col - 1 < len(r) else None
         return "" if v is None else str(v).replace("\r\n", "\n")
 
+    # The row number is READ from the workbook, by (term, H cell), not copied from fields.py: copying
+    # it made the test's «every field points at its pinned row» a comparison of the pin with itself.
+    index: dict[tuple[str, str], list[int]] = {}
+    for n in rows:
+        if n < 4:
+            continue
+        term = cell(n, COLS["term"]).split("\n")[0].strip()
+        h = " ".join(cell(n, COLS["h"]).split("where")[0].split())
+        index.setdefault((term, h), []).append(n)
+
     pin = {"source_sha256": digest, "source_name": F.SOURCE_NAME, "rows": {}}
+    problems = []
     for f in F.FIELDS:
+        key = (f.terms[0] if f.terms else "", " ".join(f.dd_h_verbatim.split("where")[0].split()))
+        found = index.get(key, [])
+        if len(found) != 1:
+            problems.append((f.key, key, found))
+            continue
+        row = found[0]
         pin["rows"][f.key] = {
-            "dd_row": f.dd_row,
-            "term": cell(f.dd_row, COLS["term"]),
-            "h": cell(f.dd_row, COLS["h"]),
-            **{k: cell(f.dd_row, COLS[k]) for k in ("O", "R", "V", "W")},
+            "dd_row": row,
+            "term": cell(row, COLS["term"]),
+            "h": cell(row, COLS["h"]),
+            **{k: cell(row, COLS[k]) for k in ("O", "R", "V", "W")},
         }
+    if problems:
+        print("REFUSED — a field could not be located in the workbook by (term, H):")
+        for p in problems[:10]:
+            print("  ", p)
+        return 1
 
     os.makedirs(os.path.dirname(PIN), exist_ok=True)
     with open(PIN, "w", encoding="utf-8", newline="\n") as out:

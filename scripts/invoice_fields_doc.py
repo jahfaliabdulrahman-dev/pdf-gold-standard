@@ -140,13 +140,27 @@ def render() -> str:
         "",
         "العمود `H` في الـData Dictionary ليس نظيفًا: فيه أخطاء إملائية وفراغ بعد `@` وعبارات وصفية.",
         "كل تصحيح مذكور هنا بنصّه الأصلي، لأن نسخ الخلية حرفيًّا كان سيُسقط **كل** فاتورة",
-        "(`@curencyID` لا يطابق شيئًا أبدًا).",
+        "(`@curencyID` لا يطابق شيئًا أبدًا). صفّ بلا حقل يعني أن الجدول لا يستعمل ذلك الصفّ.",
         "",
-        "| صفّ | النصّ الأصلي | المستعمل | السبب |",
-        "|---|---|---|---|",
+        "| صفّ | النصّ الأصلي | المستعمل | السبب | الحقول |",
+        "|---|---|---|---|---|",
     ]
-    for row, verbatim, corrected, why in F.ERRATA:
-        lines.append(f"| {row} | `{verbatim}` | `{corrected}` | {why} |")
+    for row, verbatim, corrected, why, keys in F.ERRATA:
+        used = " · ".join(f"`{k}`" for k in keys) if keys else "—"
+        lines.append(f"| {row} | `{verbatim}` | `{corrected}` | {why} | {used} |")
+
+    lines += [
+        "",
+        "## مسارات ليست نصّ الخلية",
+        "",
+        "كل مسار هنا يخالف نصّ العمود `H` بسبب **معلن** مع شاهدٍ بالـsha256. وما ليس في هذا الجدول",
+        "يجب أن يطابق اشتقاق الخلية، وإلا أسقط الاختبار.",
+        "",
+        "| الحقل | السبب | الشاهد |",
+        "|---|---|---|",
+    ]
+    for key, (why, witness) in sorted(F.DERIVED_XPATHS.items()):
+        lines.append(f"| `{key}` | {why} | `{witness}` |")
 
     lines += [
         "",
@@ -178,19 +192,22 @@ def render() -> str:
 
 
 def main() -> int:
+    out = OUT
+    if "--out" in sys.argv:
+        out = sys.argv[sys.argv.index("--out") + 1]
     text = render()
     if "--check" in sys.argv:
-        with open(OUT, encoding="utf-8") as f:
+        with open(out, encoding="utf-8") as f:
             current = f.read()
         if current != text:
-            print("FAIL — docs/invoice/fields.md differs from the generator")
+            print(f"FAIL — {out} differs from the generator")
             return 1
-        print("PASS — fields.md equals the generator's output")
+        print(f"PASS — {out} equals the generator's output")
         return 0
-    os.makedirs(os.path.dirname(OUT), exist_ok=True)
-    with open(OUT, "w", encoding="utf-8", newline="\n") as f:
+    os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
+    with open(out, "w", encoding="utf-8", newline="\n") as f:
         f.write(text)
-    print(f"wrote {OUT} ({len(F.FIELDS)} fields)")
+    print(f"wrote {out} ({len(F.FIELDS)} fields)")
     return 0
 
 

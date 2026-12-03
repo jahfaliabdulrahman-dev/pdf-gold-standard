@@ -28,7 +28,7 @@
 |---|---|---|---|---|---|---|
 | 1 | رقم الفاتورة | `BT-1` | `cbc:ID` | إلزامي + مطبوع | إلزامي + مطبوع | 5 |
 | 2 | تاريخ الإصدار | `BT-2` | `cbc:IssueDate` | إلزامي + مطبوع | إلزامي + مطبوع | 7 |
-| 3 | وقت الإصدار | `KSA-25` | `cbc:IssueTime` | إلزامي، لا يُطبع | إلزامي، لا يُطبع | 8 |
+| 3 | وقت الإصدار | `KSA-25` | `cbc:IssueTime` | إلزامي + مطبوع | إلزامي + مطبوع | 8 |
 | 4 | رمز نوع الفاتورة | `BT-3` | `cbc:InvoiceTypeCode` | إلزامي، لا يُطبع | إلزامي، لا يُطبع | 9 |
 | 5 | رمز المعاملة (KSA-2) | `KSA-2` | `cbc:InvoiceTypeCode/@name` | إلزامي، لا يُطبع | إلزامي، لا يُطبع | 10 |
 | 6 | عملة الفاتورة | `BT-5` | `cbc:DocumentCurrencyCode` | إلزامي، لا يُطبع | إلزامي، لا يُطبع | 12 |
@@ -43,57 +43,71 @@
 | 15 | مدينة البائع | `BT-37` | `cac:AccountingSupplierParty/cac:Party/cac:PostalAddress/cbc:CityName` | إلزامي + مطبوع | إلزامي + مطبوع | 26 |
 | 16 | الرمز البريدي للبائع | `BT-38` | `cac:AccountingSupplierParty/cac:Party/cac:PostalAddress/cbc:PostalZone` | إلزامي + مطبوع | إلزامي + مطبوع | 27 |
 | 17 | دولة البائع | `BT-40` | `cac:AccountingSupplierParty/cac:Party/cac:PostalAddress/cac:Country/cbc:IdentificationCode` | إلزامي + مطبوع | إلزامي + مطبوع | 30 |
-| 18 | اسم المشتري | `BT-44` | `cac:AccountingCustomerParty/cac:Party/cac:PartyLegalEntity/cbc:RegistrationName` | إلزامي + مطبوع | يُطبع إن وُجد | 44 |
-| 19 | الرقم الضريبي للمشتري | `BT-48` | `cac:AccountingCustomerParty/cac:Party/cac:PartyTaxScheme[cac:TaxScheme/cbc:ID='VAT']/cbc:CompanyID` | يُطبع إن وُجد | يُطبع إن وُجد | 43 |
-| 20 | شارع المشتري | `BT-50` | `cac:AccountingCustomerParty/cac:Party/cac:PostalAddress/cbc:StreetName` | إلزامي + مطبوع | يُطبع إن وُجد | 34 |
-| 21 | رقم مبنى المشتري | `KSA-18` | `cac:AccountingCustomerParty/cac:Party/cac:PostalAddress/cbc:BuildingNumber` | يُطبع إن وُجد | يُطبع إن وُجد | 36 |
-| 22 | حي المشتري | `KSA-4` | `cac:AccountingCustomerParty/cac:Party/cac:PostalAddress/cbc:CitySubdivisionName` | يُطبع إن وُجد | يُطبع إن وُجد | 41 |
-| 23 | مدينة المشتري | `BT-52` | `cac:AccountingCustomerParty/cac:Party/cac:PostalAddress/cbc:CityName` | إلزامي + مطبوع | يُطبع إن وُجد | 38 |
-| 24 | الرمز البريدي للمشتري | `BT-53` | `cac:AccountingCustomerParty/cac:Party/cac:PostalAddress/cbc:PostalZone` | يُطبع إن وُجد | يُطبع إن وُجد | 39 |
-| 25 | دولة المشتري | `BT-55` | `cac:AccountingCustomerParty/cac:Party/cac:PostalAddress/cac:Country/cbc:IdentificationCode` | إلزامي + مطبوع | يُطبع إن وُجد | 42 |
-| 26 | مرجع الفاتورة السابقة | `BT-25` | `cac:BillingReference/cac:InvoiceDocumentReference/cbc:ID` | — | — | 15 |
-| 27 | سبب إصدار الإشعار | `KSA-10` | `cac:PaymentMeans/cbc:InstructionNote` | — | — | 48 |
-| 28 | تاريخ التوريد | `KSA-5` | `cac:Delivery/cbc:ActualDeliveryDate` | — | — | 45 |
-| 29 | نهاية فترة التوريد | `KSA-24` | `cac:Delivery/cbc:LatestDeliveryDate` | — | — | 46 |
-| 30 | رمز الاستجابة السريعة (QR) | `KSA-14` | `cac:AdditionalDocumentReference[cbc:ID='QR']/cac:Attachment/cbc:EmbeddedDocumentBinaryObject` | إلزامي + مطبوع | إلزامي + مطبوع | 19 |
-| 31 | نصّ سبب الإعفاء | `BT-120` | `cac:TaxTotal/cac:TaxSubtotal/cac:TaxCategory/cbc:TaxExemptionReason` | يُطبع إن وُجد | يُطبع إن وُجد | 100 |
-| 32 | مجموع صافي البنود | `BT-106` | `cac:LegalMonetaryTotal/cbc:LineExtensionAmount` | — | — | 73 |
-| 33 | الإجمالي قبل الضريبة | `BT-109` | `cac:LegalMonetaryTotal/cbc:TaxExclusiveAmount` | إلزامي + مطبوع | إلزامي + مطبوع | 79 |
-| 34 | الإجمالي شاملًا الضريبة | `BT-112` | `cac:LegalMonetaryTotal/cbc:TaxInclusiveAmount` | إلزامي + مطبوع | إلزامي + مطبوع | 85 |
-| 35 | إجمالي الضريبة (بعملة الفاتورة) | `BT-110` | `cac:TaxTotal[cac:TaxSubtotal]/cbc:TaxAmount` | إلزامي + مطبوع | — | 81 |
-| 36 | إجمالي الضريبة (بعملة المحاسبة) | `BT-111` | `cac:TaxTotal[not(cac:TaxSubtotal)]/cbc:TaxAmount` | — | — | 83 |
-| 37 | مجموع الخصومات | `BT-107` | `cac:LegalMonetaryTotal/cbc:AllowanceTotalAmount` | يُطبع إن وُجد | يُطبع إن وُجد | 75 |
-| 38 | مجموع الرسوم | `BT-108` | `cac:LegalMonetaryTotal/cbc:ChargeTotalAmount` | يُطبع إن وُجد | يُطبع إن وُجد | 77 |
-| 39 | المدفوع مقدمًا | `BT-113` | `cac:LegalMonetaryTotal/cbc:PrepaidAmount` | يُطبع إن وُجد | يُطبع إن وُجد | 87 |
-| 40 | تسوية التقريب | `BT-114` | `cac:LegalMonetaryTotal/cbc:PayableRoundingAmount` | يُطبع إن وُجد | يُطبع إن وُجد | 89 |
-| 41 | المستحق للدفع | `BT-115` | `cac:LegalMonetaryTotal/cbc:PayableAmount` | إلزامي + مطبوع | إلزامي + مطبوع | 91 |
-| 42 | وصف البند | `BT-153` | `cac:InvoiceLine/cac:Item/cbc:Name` | إلزامي + مطبوع | إلزامي + مطبوع | 136 |
-| 43 | كمية البند | `BT-129` | `cac:InvoiceLine/cbc:InvoicedQuantity` | إلزامي + مطبوع | إلزامي + مطبوع | 108 |
-| 44 | سعر الوحدة | `BT-146` | `cac:InvoiceLine/cac:Price/cbc:PriceAmount` | إلزامي + مطبوع | إلزامي + مطبوع | 140 |
-| 45 | صافي مبلغ البند | `BT-131` | `cac:InvoiceLine/cbc:LineExtensionAmount` | إلزامي + مطبوع | — | 110 |
-| 46 | ضريبة البند | `KSA-11` | `cac:InvoiceLine/cac:TaxTotal/cbc:TaxAmount` | إلزامي + مطبوع | — | 128 |
-| 47 | مبلغ البند شاملًا الضريبة | `KSA-12` | `cac:InvoiceLine/cac:TaxTotal/cbc:RoundingAmount` | إلزامي + مطبوع | إلزامي + مطبوع | 130 |
-| 48 | نسبة ضريبة البند | `BT-152` | `cac:InvoiceLine/cac:Item/cac:ClassifiedTaxCategory/cbc:Percent` | إلزامي + مطبوع | — | 143 |
-| 49 | فئة ضريبة البند | `BT-151` | `cac:InvoiceLine/cac:Item/cac:ClassifiedTaxCategory/cbc:ID` | — | — | 142 |
+| 18 | buyer_id | `BT-46 · BT-46-1` | `cac:AccountingCustomerParty/cac:Party/cac:PartyIdentification/cbc:ID` | يُطبع إن وُجد | يُطبع إن وُجد | 33 |
+| 19 | اسم المشتري | `BT-44` | `cac:AccountingCustomerParty/cac:Party/cac:PartyLegalEntity/cbc:RegistrationName` | إلزامي + مطبوع | يُطبع إن وُجد | 44 |
+| 20 | الرقم الضريبي للمشتري | `BT-48` | `cac:AccountingCustomerParty/cac:Party/cac:PartyTaxScheme[cac:TaxScheme/cbc:ID='VAT']/cbc:CompanyID` | يُطبع إن وُجد | — | 43 |
+| 21 | شارع المشتري | `BT-50` | `cac:AccountingCustomerParty/cac:Party/cac:PostalAddress/cbc:StreetName` | إلزامي + مطبوع | — | 34 |
+| 22 | رقم مبنى المشتري | `KSA-18` | `cac:AccountingCustomerParty/cac:Party/cac:PostalAddress/cbc:BuildingNumber` | يُطبع إن وُجد | — | 36 |
+| 23 | حي المشتري | `KSA-4` | `cac:AccountingCustomerParty/cac:Party/cac:PostalAddress/cbc:CitySubdivisionName` | يُطبع إن وُجد | — | 41 |
+| 24 | مدينة المشتري | `BT-52` | `cac:AccountingCustomerParty/cac:Party/cac:PostalAddress/cbc:CityName` | إلزامي + مطبوع | — | 38 |
+| 25 | الرمز البريدي للمشتري | `BT-53` | `cac:AccountingCustomerParty/cac:Party/cac:PostalAddress/cbc:PostalZone` | يُطبع إن وُجد | — | 39 |
+| 26 | دولة المشتري | `BT-55` | `cac:AccountingCustomerParty/cac:Party/cac:PostalAddress/cac:Country/cbc:IdentificationCode` | إلزامي + مطبوع | — | 42 |
+| 27 | مرجع الفاتورة السابقة | `BT-25` | `cac:BillingReference/cac:InvoiceDocumentReference/cbc:ID` | — | — | 15 |
+| 28 | سبب إصدار الإشعار | `KSA-10` | `cac:PaymentMeans/cbc:InstructionNote` | — | — | 48 |
+| 29 | تاريخ التوريد | `KSA-5` | `cac:Delivery/cbc:ActualDeliveryDate` | يُطبع إن وُجد | يُطبع إن وُجد | 45 |
+| 30 | نهاية فترة التوريد | `KSA-24` | `cac:Delivery/cbc:LatestDeliveryDate` | يُطبع إن وُجد | يُطبع إن وُجد | 46 |
+| 31 | رمز الاستجابة السريعة (QR) | `KSA-14` | `cac:AdditionalDocumentReference[cbc:ID='QR']/cac:Attachment/cbc:EmbeddedDocumentBinaryObject` | إلزامي + مطبوع | إلزامي + مطبوع | 19 |
+| 32 | نصّ سبب الإعفاء | `BT-120` | `cac:TaxTotal/cac:TaxSubtotal/cac:TaxCategory/cbc:TaxExemptionReason` | يُطبع إن وُجد | — | 100 |
+| 33 | مجموع صافي البنود | `BT-106` | `cac:LegalMonetaryTotal/cbc:LineExtensionAmount` | — | — | 73 |
+| 34 | الإجمالي قبل الضريبة | `BT-109` | `cac:LegalMonetaryTotal/cbc:TaxExclusiveAmount` | إلزامي + مطبوع | إلزامي + مطبوع | 79 |
+| 35 | الإجمالي شاملًا الضريبة | `BT-112` | `cac:LegalMonetaryTotal/cbc:TaxInclusiveAmount` | إلزامي + مطبوع | إلزامي + مطبوع | 85 |
+| 36 | إجمالي الضريبة (بعملة الفاتورة) | `BT-110` | `cac:TaxTotal[cac:TaxSubtotal]/cbc:TaxAmount` | إلزامي + مطبوع | — | 81 |
+| 37 | إجمالي الضريبة (بعملة المحاسبة) | `BT-111` | `cac:TaxTotal[not(cac:TaxSubtotal)]/cbc:TaxAmount` | يُطبع إن وُجد | يُطبع إن وُجد | 83 |
+| 38 | مجموع الخصومات | `BT-107` | `cac:LegalMonetaryTotal/cbc:AllowanceTotalAmount` | يُطبع إن وُجد | يُطبع إن وُجد | 75 |
+| 39 | مجموع الرسوم | `BT-108` | `cac:LegalMonetaryTotal/cbc:ChargeTotalAmount` | يُطبع إن وُجد | يُطبع إن وُجد | 77 |
+| 40 | المدفوع مقدمًا | `BT-113` | `cac:LegalMonetaryTotal/cbc:PrepaidAmount` | يُطبع إن وُجد | يُطبع إن وُجد | 87 |
+| 41 | تسوية التقريب | `BT-114` | `cac:LegalMonetaryTotal/cbc:PayableRoundingAmount` | يُطبع إن وُجد | يُطبع إن وُجد | 89 |
+| 42 | المستحق للدفع | `BT-115` | `cac:LegalMonetaryTotal/cbc:PayableAmount` | إلزامي + مطبوع | إلزامي + مطبوع | 91 |
+| 43 | وصف البند | `BT-153` | `cac:InvoiceLine/cac:Item/cbc:Name` | إلزامي + مطبوع | إلزامي + مطبوع | 136 |
+| 44 | كمية البند | `BT-129` | `cac:InvoiceLine/cbc:InvoicedQuantity` | إلزامي + مطبوع | إلزامي + مطبوع | 108 |
+| 45 | سعر الوحدة | `BT-146` | `cac:InvoiceLine/cac:Price/cbc:PriceAmount` | إلزامي + مطبوع | إلزامي + مطبوع | 140 |
+| 46 | صافي مبلغ البند | `BT-131` | `cac:InvoiceLine/cbc:LineExtensionAmount` | إلزامي + مطبوع | — | 110 |
+| 47 | ضريبة البند | `KSA-11` | `cac:InvoiceLine/cac:TaxTotal/cbc:TaxAmount` | إلزامي + مطبوع | — | 128 |
+| 48 | مبلغ البند شاملًا الضريبة | `KSA-12` | `cac:InvoiceLine/cac:TaxTotal/cbc:RoundingAmount` | إلزامي + مطبوع | إلزامي + مطبوع | 130 |
+| 49 | نسبة ضريبة البند | `BT-152` | `cac:InvoiceLine/cac:Item/cac:ClassifiedTaxCategory/cbc:Percent` | إلزامي + مطبوع | — | 143 |
+| 50 | فئة ضريبة البند | `BT-151` | `cac:InvoiceLine/cac:Item/cac:ClassifiedTaxCategory/cbc:ID` | — | — | 142 |
 
 ## الأخطاء المصحَّحة في خلايا المصدر
 
 العمود `H` في الـData Dictionary ليس نظيفًا: فيه أخطاء إملائية وفراغ بعد `@` وعبارات وصفية.
 كل تصحيح مذكور هنا بنصّه الأصلي، لأن نسخ الخلية حرفيًّا كان سيُسقط **كل** فاتورة
-(`@curencyID` لا يطابق شيئًا أبدًا).
+(`@curencyID` لا يطابق شيئًا أبدًا). صفّ بلا حقل يعني أن الجدول لا يستعمل ذلك الصفّ.
 
-| صفّ | النصّ الأصلي | المستعمل | السبب |
-|---|---|---|---|
-| 17 | `cac:AdditionalDocumentReferene` | `cac:AdditionalDocumentReference` | typo in the shipped cell |
-| 131 | `@curencyID` | `@currencyID` | typo in the shipped cell |
-| 109 | `@ unitCode` | `@unitCode` | stray space after @ |
-| 141 | `@ currencyID` | `@currencyID` | stray space after @ |
-| 151 | `@ currencyID` | `@currencyID` | stray space after @ |
-| 153 | `@ currencyID` | `@currencyID` | stray space after @ |
-| 21 | `where attribute schemeID is according to the description` | `` | descriptive clause, not a path |
-| 19 | `where` | `` | the predicate is carried in the XPath instead |
-| 31 | `cac:TaxScheme = VAT` | `cac:TaxScheme/cbc:ID = VAT` | the cell names the aggregate, the value is cbc:ID |
-| 43 | `cac:TaxScheme = VAT` | `cac:TaxScheme/cbc:ID = VAT` | the cell names the aggregate, the value is cbc:ID |
+| صفّ | النصّ الأصلي | المستعمل | السبب | الحقول |
+|---|---|---|---|---|
+| 17 | `cac:AdditionalDocumentReferene` | `cac:AdditionalDocumentReference` | typo in the shipped cell | — |
+| 109 | `@ unitCode` | `@unitCode` | stray space after @; the field reads r108 | — |
+| 131 | `@curencyID` | `@currencyID` | typo in the shipped cell; the amount field reads its attribute directly | `line_amount_incl_vat` |
+| 141 | `@ currencyID` | `@currencyID` | stray space after @; the field reads r140 | — |
+| 151 | `@ currencyID` | `@currencyID` | stray space after @ | — |
+| 153 | `@ currencyID` | `@currencyID` | stray space after @ | — |
+| 21 | `where attribute schemeID is according to the description` | `` | descriptive clause, not a path | `seller_id` |
+| 19 | `where` | `` | the predicate is carried in the XPath instead | `qr` |
+| 31 | `cac:TaxScheme = VAT` | `cac:TaxScheme/cbc:ID = VAT` | the cell names the aggregate, the value is cbc:ID | `seller_vat` |
+| 43 | `cac:TaxScheme = VAT` | `cac:TaxScheme/cbc:ID = VAT` | the cell names the aggregate, the value is cbc:ID | `buyer_vat` |
+
+## مسارات ليست نصّ الخلية
+
+كل مسار هنا يخالف نصّ العمود `H` بسبب **معلن** مع شاهدٍ بالـsha256. وما ليس في هذا الجدول
+يجب أن يطابق اشتقاق الخلية، وإلا أسقط الاختبار.
+
+| الحقل | السبب | الشاهد |
+|---|---|---|
+| `buyer_vat` | the cell's WHERE clause is `PartyTaxScheme / TaxScheme = VAT` | `Standard/Invoice/Standard_Invoice.xml sha256 d5991b80316aa0c4b505311fccb06073980975058cdfc5d4f0af8a6e4d251d32` |
+| `qr` | the cell's own WHERE clause is `cbc:ID = QR` | `Standard/Invoice/Standard_Invoice.xml sha256 d5991b80316aa0c4b505311fccb06073980975058cdfc5d4f0af8a6e4d251d32` |
+| `seller_vat` | the cell's WHERE clause is `PartyTaxScheme / TaxScheme = VAT` | `Standard/Invoice/Standard_Invoice.xml sha256 d5991b80316aa0c4b505311fccb06073980975058cdfc5d4f0af8a6e4d251d32` |
+| `vat_total` | the cell is one path for two rows; BR-KSA-EN16931-08 puts the total WITH TaxSubtotal in the document currency — measured: the naive first match reads 1068.75 SAR where this reads 285 USD | `Standard/Invoice/Advance Payment adjustments with foreign currency invoice.xml sha256 45cb49ce0f4cea4bf41ed54cb96298d6bf8bec26cebc1e7b17a1d5e946d7ec99` |
+| `vat_total_tax_currency` | BR-KSA-EN16931-09: the twin WITHOUT TaxSubtotal is the accounting-currency total | `Standard/Invoice/Advance Payment adjustments with foreign currency invoice.xml sha256 45cb49ce0f4cea4bf41ed54cb96298d6bf8bec26cebc1e7b17a1d5e946d7ec99` |
 
 ## قاعدتان لا تظهران في عمود واحد
 

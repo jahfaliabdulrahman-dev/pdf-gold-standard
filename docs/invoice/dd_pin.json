@@ -54,6 +54,15 @@
    "h": "cac:AccountingCustomerParty / cac:Party / cac:PostalAddress / cbc:CitySubdivisionName",
    "term": "KSA-4"
   },
+  "buyer_id": {
+   "O": "C",
+   "R": "C",
+   "V": "Required, if populated",
+   "W": "Required, if populated",
+   "dd_row": 33,
+   "h": "cac:AccountingCustomerParty / cac:Party / cac:PartyIdentification / cbc:ID\n\nwhere attribute \"schemeID\" is according to the description",
+   "term": "BT-46\nBT-46-1"
+  },
   "buyer_name": {
    "O": "M",
    "R": "C",

@@ -31,7 +31,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 PROJ = os.path.abspath(os.path.join(HERE, ".."))
 sys.path.insert(0, PROJ)
 
-from pdf_gold.invoice import fields as F                                    # noqa: E402
+from pdf_gold.invoice import fields as F
+from pdf_gold.invoice.fields import BY_KEY                                    # noqa: E402
 
 FAILS: list[str] = []
 
@@ -56,6 +57,21 @@ def check(name: str, ok: bool, detail: str = "") -> None:
     print(("PASS " if ok else "FAIL ") + name + (f" — {detail}" if detail and not ok else ""))
     if not ok:
         FAILS.append(name)
+
+
+#: Deviations of `printed` from the visibility columns, each with a reason. `required` has its own
+#: map above; this one exists because the printing axis was previously unasserted — a typo could
+#: omit a DD-required line and no test would notice.
+PRINTED_DEVIATIONS: dict[str, str] = {
+    "issue_time": "the template prints the issue time (assignment §أ-1 lists وقت الإصدار); the visibility"
+                  " column does not, because on the paper it is customary rather than mandated",
+}
+
+
+def derive_path(h: str) -> str:
+    """The plain path a Data Dictionary `H` cell names: everything before `where`, spaces collapsed."""
+    main = h.split("where")[0]
+    return "/".join(part.strip() for part in main.split("/") if part.strip())
 
 
 def main() -> int:
@@ -84,17 +100,26 @@ def main() -> int:
     )
 
     # ---- 2. the document ----------------------------------------------------------------------
+    # The generator writes to a TEMPORARY path and the committed file is diffed against it. The
+    # earlier version ran the generator in its writing mode and then compared the file it had just
+    # rewritten — a gate that cannot fail, and one that mutated a tracked file from a test.
+    doc = os.path.join(PROJ, "docs", "invoice", "fields.md")
     with tempfile.TemporaryDirectory() as tmp:
+        fresh = os.path.join(tmp, "fields.md")
         proc = subprocess.run(
-            [sys.executable, os.path.join(HERE, "invoice_fields_doc.py")],
+            [sys.executable, os.path.join(HERE, "invoice_fields_doc.py"), "--out", fresh],
             capture_output=True, text=True, cwd=PROJ,
         )
         check("the fields.md generator runs", proc.returncode == 0, proc.stderr[-300:])
-        proc = subprocess.run(
-            [sys.executable, os.path.join(HERE, "invoice_fields_doc.py"), "--check"],
-            capture_output=True, text=True, cwd=PROJ,
-        )
-        check("docs/invoice/fields.md equals the generator's output", proc.returncode == 0, proc.stdout[-300:])
+        same = os.path.isfile(fresh) and os.path.isfile(doc)
+        if same:
+            with open(fresh, encoding="utf-8") as f:
+                a = f.read()
+            with open(doc, encoding="utf-8") as f:
+                b = f.read()
+            same = a == b
+        check("docs/invoice/fields.md equals a FRESH generation (the file on disk is not rewritten)",
+              same, "the committed document differs from the generator")
 
     # ---- 3. the source: the PIN always, the workbook where it exists ---------------------------
     import json
@@ -118,6 +143,53 @@ def main() -> int:
 
     row_bad = [f.key for f in F.FIELDS if pin["rows"].get(f.key, {}).get("dd_row") != f.dd_row]
     check("every field points at its pinned row", not row_bad, str(row_bad[:6]))
+
+    term_bad = [
+        f.key for f in F.FIELDS
+        if pin["rows"].get(f.key, {}).get("term", "").split("\n")[0].strip()
+        != (f.terms[0] if f.terms else "")
+    ]
+    check("every field's first term equals the pinned column F", not term_bad, str(term_bad[:6]))
+
+    # every XPath is either the plain path the H cell names, or a DECLARED deviation with a witness
+    path_bad, undeclared = [], []
+    for f in F.FIELDS:
+        derived = derive_path(f.dd_h_verbatim)
+        if f.xpath == derived:
+            continue
+        if f.key in F.DERIVED_XPATHS:
+            continue
+        undeclared.append((f.key, derived, f.xpath))
+        path_bad.append(f.key)
+    check("every XPath equals the path its H cell names, or is a declared derivation",
+          not undeclared, str(undeclared[:4]))
+    check("every declared derivation names a reason and a sha256 witness",
+          all(len(w.split("sha256 ")) == 2 and len(w.split("sha256 ")[1].split()[0]) == 64
+              for _, w in F.DERIVED_XPATHS.values()))
+
+    # ERRATA must resolve to fields that exist (no corrections for rows the table does not use)
+    errata_bad = [k for _row, _v, _c, _w, keys in F.ERRATA for k in keys if k not in BY_KEY]
+    check("every erratum's field key resolves", not errata_bad, str(errata_bad[:6]))
+    errata_unreferenced = [row for row, *_rest, keys in F.ERRATA if not keys]
+    print(f"  (errata rows kept for readability, not used by a field: {errata_unreferenced})")
+
+    # `printed` is derived from the same two columns, with declared deviations
+    printed_bad = []
+    for f in F.FIELDS:
+        if f.key in PRINTED_DEVIATIONS:
+            continue
+        row = pin["rows"][f.key]
+        want = set()
+        if (F.classify_visibility(row["V"], f"V:{f.key}") in {"required", "conditional"}
+                and row["O"].strip() != "NA"):
+            want.add("standard")
+        if (F.classify_visibility(row["W"], f"W:{f.key}") in {"required", "conditional"}
+                and row["R"].strip() != "NA"):
+            want.add("simplified")
+        if want != set(f.printed):
+            printed_bad.append((f.key, sorted(want), sorted(f.printed)))
+    check("every `printed` flag follows from the visibility columns, deviations excepted",
+          not printed_bad, str(printed_bad[:8]))
 
     derived_bad = []
     for f in F.FIELDS:

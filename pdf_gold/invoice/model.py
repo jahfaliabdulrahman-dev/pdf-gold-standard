@@ -56,11 +56,25 @@ class Line:
 
 @dataclass(frozen=True)
 class DocumentAllowance:
-    """A document-level allowance or charge. `is_charge` is the XML's ChargeIndicator."""
+    """A document-level allowance or charge.
 
-    is_charge: bool
+    The lexical value of `ChargeIndicator` is kept as written: `xsd:boolean` allows `true|1` and
+    `false|0`, and a model that stored a bool computed from `== "true"` silently turned a charge
+    written as `1` into a discount.
+    """
+
+    charge_indicator: str | None
     amount: Amount
     reason: str | None
+
+    @property
+    def is_charge(self) -> bool:
+        value = (self.charge_indicator or "").strip().lower()
+        if value in {"true", "1"}:
+            return True
+        if value in {"false", "0"}:
+            return False
+        raise ValueError(f"ChargeIndicator {self.charge_indicator!r} is not an xsd:boolean")
 
 
 @dataclass(frozen=True)

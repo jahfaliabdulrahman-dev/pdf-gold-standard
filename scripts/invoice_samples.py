@@ -18,6 +18,7 @@ import glob
 import hashlib
 import json
 import os
+import re
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -30,6 +31,12 @@ DEFAULT_SDK = os.path.expanduser(
     "~/.cache/zatca-sdk/238-R3.4.8/zatca-einvoicing-sdk-Java-238-R3.4.8"
 )
 EXPECTED_REJECTED = {"381", "383"}   # F2 by name
+
+
+def _peek_type_code(data: bytes) -> str:
+    """The type code as written, for a refused row: the parser rejects before it builds a model."""
+    match = re.search(rb">(\d{3})</cbc:InvoiceTypeCode>", data)
+    return match.group(1).decode() if match else ""
 
 
 def sha256(path: str) -> str:
@@ -63,7 +70,7 @@ def main() -> int:
         except InvoiceRejected as exc:
             rows.append(
                 dict(sample=rel, sha256=digest, verdict="REJECTED", code=exc.code.value,
-                     mode="", lines=0, type_code="", transaction="", total=None,
+                     mode="", lines=0, type_code=_peek_type_code(data), transaction="", total=None,
                      xpaths=list(exc.xpaths), message=exc.message)
             )
 
@@ -77,6 +84,11 @@ def main() -> int:
     rejected = [r for r in rows if r["verdict"] == "REJECTED"]
     type_rejected = [r for r in rejected if r["code"] == "TYPE_UNSUPPORTED_V1"]
     other_rejected = [r for r in rejected if r["code"] != "TYPE_UNSUPPORTED_V1"]
+
+    # the SET of refused type codes, not only the count: a run that swapped which note is refused
+    # would still report four.
+    refused_codes = {r["type_code"] for r in type_rejected}
+    check_codes = refused_codes == EXPECTED_REJECTED
 
     for r in other_rejected:
         defects.append(f"{r['sample']}: {r['code']} — {r['message']}")
@@ -101,6 +113,9 @@ def main() -> int:
         return 1
     if accepted != 15 or len(type_rejected) != 4:
         print("FAIL — the declared expectation was 15 accepted and 4 TYPE_UNSUPPORTED_V1")
+        return 1
+    if not check_codes:
+        print(f"FAIL — the refused type codes are {sorted(refused_codes)}, not {sorted(EXPECTED_REJECTED)}")
         return 1
     print("PASS — 15 accepted, 4 refused by the declared scope, 0 unexplained")
     return 0

@@ -128,18 +128,57 @@ class Field:
 #: Corrections applied to the `H` cell before it becomes an XPath. Each one is a measured defect in
 #: the source, not a preference: the verbatim text is kept beside it so the correction is visible.
 #: Without this list the whole parser refuses every invoice, because `@curencyID` matches nothing.
-ERRATA: tuple[tuple[int, str, str, str], ...] = (
-    (17, "cac:AdditionalDocumentReferene", "cac:AdditionalDocumentReference", "typo in the shipped cell"),
-    (131, "@curencyID", "@currencyID", "typo in the shipped cell"),
-    (109, "@ unitCode", "@unitCode", "stray space after @"),
-    (141, "@ currencyID", "@currencyID", "stray space after @"),
-    (151, "@ currencyID", "@currencyID", "stray space after @"),
-    (153, "@ currencyID", "@currencyID", "stray space after @"),
-    (21, "where attribute schemeID is according to the description", "", "descriptive clause, not a path"),
-    (19, "where", "", "the predicate is carried in the XPath instead"),
-    (31, "cac:TaxScheme = VAT", "cac:TaxScheme/cbc:ID = VAT", "the cell names the aggregate, the value is cbc:ID"),
-    (43, "cac:TaxScheme = VAT", "cac:TaxScheme/cbc:ID = VAT", "the cell names the aggregate, the value is cbc:ID"),
+#:
+#: (row, verbatim fragment, corrected, why, the field keys it applies to). An empty key tuple means the
+#: row is not used by this table — it is kept so the reader sees the defect without believing a field
+#: depends on it. `test_invoice_field_table.py` asserts every named key exists.
+ERRATA: tuple[tuple[int, str, str, str, tuple[str, ...]], ...] = (
+    (17, "cac:AdditionalDocumentReferene", "cac:AdditionalDocumentReference", "typo in the shipped cell", ()),
+    (109, "@ unitCode", "@unitCode", "stray space after @; the field reads r108", ()),
+    (131, "@curencyID", "@currencyID", "typo in the shipped cell; the amount field reads its attribute directly",
+     ("line_amount_incl_vat",)),
+    (141, "@ currencyID", "@currencyID", "stray space after @; the field reads r140", ()),
+    (151, "@ currencyID", "@currencyID", "stray space after @", ()),
+    (153, "@ currencyID", "@currencyID", "stray space after @", ()),
+    (21, "where attribute schemeID is according to the description", "", "descriptive clause, not a path",
+     ("seller_id",)),
+    (19, "where", "", "the predicate is carried in the XPath instead", ("qr",)),
+    (31, "cac:TaxScheme = VAT", "cac:TaxScheme/cbc:ID = VAT", "the cell names the aggregate, the value is cbc:ID",
+     ("seller_vat",)),
+    (43, "cac:TaxScheme = VAT", "cac:TaxScheme/cbc:ID = VAT", "the cell names the aggregate, the value is cbc:ID",
+     ("buyer_vat",)),
 )
+
+#: Fields whose XPath is NOT the plain path from column H, with the reason and the sample that proves it.
+#: Every entry names a file whose sha256 is frozen in `docs/invoice/dd_pin.json`'s sibling: the SDK
+#: sample is the authority here because the `where` clause in the cell says `ID = QR` / `TaxScheme = VAT`
+#: and BR-KSA-EN16931-08/09 splits the two `TaxTotal` nodes. Anything not listed here must equal the
+#: derived path or the field-table test fails.
+DERIVED_XPATHS: dict[str, tuple[str, str]] = {
+    "qr": (
+        "the cell's own WHERE clause is `cbc:ID = QR`",
+        "Standard/Invoice/Standard_Invoice.xml sha256 d5991b80316aa0c4b505311fccb06073980975058cdfc5d4f0af8a6e4d251d32",
+    ),
+    "seller_vat": (
+        "the cell's WHERE clause is `PartyTaxScheme / TaxScheme = VAT`",
+        "Standard/Invoice/Standard_Invoice.xml sha256 d5991b80316aa0c4b505311fccb06073980975058cdfc5d4f0af8a6e4d251d32",
+    ),
+    "buyer_vat": (
+        "the cell's WHERE clause is `PartyTaxScheme / TaxScheme = VAT`",
+        "Standard/Invoice/Standard_Invoice.xml sha256 d5991b80316aa0c4b505311fccb06073980975058cdfc5d4f0af8a6e4d251d32",
+    ),
+    "vat_total": (
+        "the cell is one path for two rows; BR-KSA-EN16931-08 puts the total WITH TaxSubtotal in the"
+        " document currency — measured: the naive first match reads 1068.75 SAR where this reads 285 USD",
+        "Standard/Invoice/Advance Payment adjustments with foreign currency invoice.xml"
+        " sha256 45cb49ce0f4cea4bf41ed54cb96298d6bf8bec26cebc1e7b17a1d5e946d7ec99",
+    ),
+    "vat_total_tax_currency": (
+        "BR-KSA-EN16931-09: the twin WITHOUT TaxSubtotal is the accounting-currency total",
+        "Standard/Invoice/Advance Payment adjustments with foreign currency invoice.xml"
+        " sha256 45cb49ce0f4cea4bf41ed54cb96298d6bf8bec26cebc1e7b17a1d5e946d7ec99",
+    ),
+}
 
 _SELLER = "cac:AccountingSupplierParty/cac:Party"
 _BUYER = "cac:AccountingCustomerParty/cac:Party"
@@ -160,9 +199,10 @@ FIELDS: tuple[Field, ...] = (
     _f(key="issue_date", terms=("BT-2",), dd_row=7, dd_h_verbatim="cbc:IssueDate", xpath="cbc:IssueDate",
        required=BOTH, printed=BOTH),
     _f(key="issue_time", terms=("KSA-25",), dd_row=8, dd_h_verbatim="cbc:IssueTime", xpath="cbc:IssueTime",
-       required=BOTH, printed=NONE,
-       note="BR-KSA-70 makes it mandatory in the XML; the visibility column does not put it on the paper."
-            " Printed when present, because a reader of a tax invoice expects it."),
+       required=BOTH, printed=BOTH,
+       note="BR-KSA-70 makes it mandatory in the XML; the visibility column does not put it on the paper,"
+            " but the template prints it (assignment §أ-1 lists وقت الإصدار), so it is both required and"
+            " printed. One statement, three places agree: here, the generated table, and the test's override."),
     _f(key="type_code", terms=("BT-3",), dd_row=9, dd_h_verbatim="cbc:InvoiceTypeCode",
        xpath="cbc:InvoiceTypeCode", required=BOTH, printed=NONE,
        note="The Data Dictionary forbids printing the code: the TYPE is printed in the title (V and W)."),
@@ -212,6 +252,12 @@ FIELDS: tuple[Field, ...] = (
        xpath=f"{_SELLER}/cac:PostalAddress/cac:Country/cbc:IdentificationCode", required=BOTH, printed=BOTH),
 
     # ---- buyer (absent on a simplified invoice by design) ---------------------------------------
+    _f(key="buyer_id", terms=("BT-46", "BT-46-1"), dd_row=33,
+       dd_h_verbatim="cac:AccountingCustomerParty / cac:Party / cac:PartyIdentification / cbc:ID\n\n"
+                     "where attribute \"schemeID\" is according to the description",
+       xpath=f"{_BUYER}/cac:PartyIdentification/cbc:ID", required=NONE, printed=BOTH,
+       note="Conditional (BR-KSA-14): required only when the buyer is not VAT registered. Read for the"
+            " model; the paper does not carry it in either mode."),
     _f(key="buyer_name", terms=("BT-44",), dd_row=44,
        dd_h_verbatim="cac:AccountingCustomerParty / cac:Party /  cac:PartyLegalEntity / cbc:RegistrationName",
        xpath=f"{_BUYER}/cac:PartyLegalEntity/cbc:RegistrationName", required=frozenset({STANDARD}),
@@ -220,29 +266,29 @@ FIELDS: tuple[Field, ...] = (
        dd_h_verbatim="cac:AccountingCustomerParty / cac:Party / cac:PartyTaxScheme / cbc:CompanyID\n\n"
                      "where  cac:AccountingCustomerParty / cac:Party / cac:PartyTaxScheme / cac:TaxScheme = VAT",
        xpath=f"{_BUYER}/cac:PartyTaxScheme[cac:TaxScheme/cbc:ID='VAT']/cbc:CompanyID",
-       required=NONE, printed=BOTH,
+       required=NONE, printed=frozenset({STANDARD}),
        note="Conditional in the table (BR-KSA-44: 15 digits when present) and NA for an export invoice."),
     _f(key="buyer_street", terms=("BT-50",), dd_row=34,
        dd_h_verbatim="cac:AccountingCustomerParty / cac:Party / cac:PostalAddress / cbc:StreetName",
-       xpath=f"{_BUYER}/cac:PostalAddress/cbc:StreetName", required=frozenset({STANDARD}), printed=BOTH),
+       xpath=f"{_BUYER}/cac:PostalAddress/cbc:StreetName", required=frozenset({STANDARD}), printed=frozenset({STANDARD})),
     _f(key="buyer_building", terms=("KSA-18",), dd_row=36,
        dd_h_verbatim="cac:AccountingCustomerParty / cac:Party / cac:PostalAddress / cbc:BuildingNumber",
-       xpath=f"{_BUYER}/cac:PostalAddress/cbc:BuildingNumber", required=NONE, printed=BOTH),
+       xpath=f"{_BUYER}/cac:PostalAddress/cbc:BuildingNumber", required=NONE, printed=frozenset({STANDARD})),
     _f(key="buyer_district", terms=("KSA-4",), dd_row=41,
        dd_h_verbatim="cac:AccountingCustomerParty / cac:Party / cac:PostalAddress / cbc:CitySubdivisionName",
-       xpath=f"{_BUYER}/cac:PostalAddress/cbc:CitySubdivisionName", required=NONE, printed=BOTH),
+       xpath=f"{_BUYER}/cac:PostalAddress/cbc:CitySubdivisionName", required=NONE, printed=frozenset({STANDARD})),
     _f(key="buyer_city", terms=("BT-52",), dd_row=38,
        dd_h_verbatim="cac:AccountingCustomerParty / cac:Party / cac:PostalAddress / cbc:CityName",
-       xpath=f"{_BUYER}/cac:PostalAddress/cbc:CityName", required=frozenset({STANDARD}), printed=BOTH),
+       xpath=f"{_BUYER}/cac:PostalAddress/cbc:CityName", required=frozenset({STANDARD}), printed=frozenset({STANDARD})),
     _f(key="buyer_postal", terms=("BT-53",), dd_row=39,
        dd_h_verbatim="cac:AccountingCustomerParty / cac:Party / cac:PostalAddress / cbc:PostalZone",
-       xpath=f"{_BUYER}/cac:PostalAddress/cbc:PostalZone", required=NONE, printed=BOTH,
+       xpath=f"{_BUYER}/cac:PostalAddress/cbc:PostalZone", required=NONE, printed=frozenset({STANDARD}),
        note="Conditional: BR-KSA-63 makes it mandatory when the buyer's country is SA. That rule is"
             " enforced in parse.py as a conditional group, not in this static set."),
     _f(key="buyer_country", terms=("BT-55",), dd_row=42,
        dd_h_verbatim="cac:AccountingCustomerParty / cac:Party / cac:PostalAddress  / cac:Country / cbc:IdentificationCode",
        xpath=f"{_BUYER}/cac:PostalAddress/cac:Country/cbc:IdentificationCode",
-       required=frozenset({STANDARD}), printed=BOTH),
+       required=frozenset({STANDARD}), printed=frozenset({STANDARD})),
 
     # ---- document-level --------------------------------------------------------------------------
     _f(key="billing_reference", terms=("BT-25",), dd_row=15,
@@ -253,11 +299,11 @@ FIELDS: tuple[Field, ...] = (
        dd_h_verbatim="cac:PaymentMeans / cbc:InstructionNote",
        xpath="cac:PaymentMeans/cbc:InstructionNote", required=NONE, printed=NONE, note="NA for a 388 invoice."),
     _f(key="supply_date", terms=("KSA-5",), dd_row=45, dd_h_verbatim="cac:Delivery / cbc:ActualDeliveryDate",
-       xpath="cac:Delivery/cbc:ActualDeliveryDate", required=NONE, printed=NONE,
+       xpath="cac:Delivery/cbc:ActualDeliveryDate", required=NONE, printed=BOTH,
        note="Conditional: BR-KSA-15 requires it for a standard invoice whose transaction code starts 01."),
     _f(key="supply_end_date", terms=("KSA-24",), dd_row=46,
        dd_h_verbatim="cac:Delivery / cbc:LatestDeliveryDate", xpath="cac:Delivery/cbc:LatestDeliveryDate",
-       required=NONE, printed=NONE),
+       required=NONE, printed=BOTH),
     _f(key="qr", terms=("KSA-14",), dd_row=19,
        dd_h_verbatim="cac:AdditionalDocumentReference / cac:Attachment / cbc:EmbeddedDocumentBinaryObject"
                      "\n \n where\n cac:AdditionalDocumentReference / cbc:ID = QR\n"
@@ -267,7 +313,7 @@ FIELDS: tuple[Field, ...] = (
        note="The cell is a path plus a WHERE clause; the predicate is the XPath's. The mimeCode is checked in parse.py."),
     _f(key="exemption_reason", terms=("BT-120",), dd_row=100,
        dd_h_verbatim="cac:TaxTotal / cac:TaxSubtotal /cac:TaxCategory / cbc:TaxExemptionReason",
-       xpath="cac:TaxTotal/cac:TaxSubtotal/cac:TaxCategory/cbc:TaxExemptionReason", required=NONE, printed=BOTH),
+       xpath="cac:TaxTotal/cac:TaxSubtotal/cac:TaxCategory/cbc:TaxExemptionReason", required=NONE, printed=frozenset({STANDARD})),
 
     # ---- totals -----------------------------------------------------------------------------------
     _f(key="line_extension_total", terms=("BT-106",), dd_row=73,
@@ -287,7 +333,7 @@ FIELDS: tuple[Field, ...] = (
             " the total WITH TaxSubtotal is BT-110. Measured: on the USD invoice a naive first-match reads"
             " 1068.75 (SAR) where the invoice's own total is 285 (USD)."),
     _f(key="vat_total_tax_currency", terms=("BT-111",), dd_row=83, dd_h_verbatim="cac:TaxTotal / cbc:TaxAmount",
-       xpath="cac:TaxTotal[not(cac:TaxSubtotal)]/cbc:TaxAmount", required=NONE, printed=NONE,
+       xpath="cac:TaxTotal[not(cac:TaxSubtotal)]/cbc:TaxAmount", required=NONE, printed=BOTH,
        currency_attr="currencyID",
        note="Same cell as BT-110; separated by the absence of TaxSubtotal (BR-KSA-EN16931-09)."),
     _f(key="allowance_total", terms=("BT-107",), dd_row=75,

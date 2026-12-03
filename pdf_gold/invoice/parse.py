@@ -1,24 +1,32 @@
 """ZATCA UBL 2.1 invoice XML -> `Invoice`. No drawing here: stage A is the contract and the refusals.
 
-THREE THINGS THIS MODULE REFUSES TO DO, each because a measurement said so:
+FOUR THINGS THIS MODULE REFUSES TO DO, each because a measurement or a review said so:
 
 1. It does not convert a number. The official samples carry `"00.00"`, `"2000"` beside `"2000.00"`,
    and `"2.000000"`; every numeric round trip destroys one of them, and the printing gate compares the
-   extracted text to the XML string.
+   extracted text to the XML string. The only normalisation is the `whiteSpace` facet `xsd:decimal`
+   defines for itself — applied with an XML-whitespace regex, not `str.split()`, because `str.split()`
+   also eats U+00A0 and would silently rewrite `"1\u00a0000.00"`.
 
-2. It does not trust the byte sequence to detect a DTD. Measured on this machine: a UTF-16 or UTF-32
-   document carrying `<!DOCTYPE … [<!ENTITY …>]>` parses fine while an ASCII scan for `b"<!DOCTYPE"`
-   finds nothing. The parser is the authority, so the check reads `docinfo` AFTER parsing — with
-   `resolve_entities=False` and `load_dtd=False` the entity is never expanded and no network is used,
-   so parsing first is safe and the detection is encoding-independent.
+2. It does not trust the byte sequence to detect a DTD. Measured: a UTF-16 or UTF-32 document carrying
+   `<!DOCTYPE … [<!ENTITY …>]>` parses while an ASCII scan for `b"<!DOCTYPE"` finds nothing. The parser
+   is the authority, so the check reads `docinfo` after parsing — with `resolve_entities=False` and
+   `load_dtd=False`, so an entity is never expanded into a value and no network is used.
 
-3. It does not read `cac:TaxTotal/cbc:TaxAmount` as "the VAT total". That path matches TWO nodes in
-   ALL nineteen official samples; on the USD invoice the first is 1068.75 SAR and the invoice's own
-   total is 285 USD. BR-KSA-EN16931-08/09 separate them by the presence of `TaxSubtotal`, which is
-   the rule implemented below.
+3. It does not read `cac:TaxTotal/cbc:TaxAmount` as "the VAT total". That path matches TWO nodes in ALL
+   nineteen official samples; on the USD invoice the first is 1068.75 SAR and the one carrying
+   `TaxSubtotal` is 285 USD — the document's TAX total (its tax-inclusive total is 2185 USD).
+   BR-KSA-EN16931-08/09 separate them by the presence of `TaxSubtotal`.
 
-REJECTION ORDER is part of the contract and is asserted by the corpus: unsafe -> not-UBL -> type ->
-cleared -> missing. A document with two defects reports the earlier one.
+4. It does not read a field through a private copy of its path. EVERY value comes from
+   `fields.FIELDS[key].xpath`. A second copy is a second truth: correcting the table would otherwise
+   change what is validated and not what is read, with every gate green. `test_invoice_parse.py`
+   proves this by mutating the table in memory and watching the read move.
+
+REJECTION ORDER is part of the contract: unsafe -> identity -> scope -> cleared -> complete. The two
+elements that IDENTIFY the document (InvoiceTypeCode and its @name) are checked for presence and
+shape before the scope check, because a document without them cannot be classified at all; a missing
+one is `FIELD_MISSING`, never `TYPE_UNSUPPORTED_V1`.
 """
 from __future__ import annotations
 
@@ -30,11 +38,10 @@ from .errors import InvoiceRejected, RejectionCode
 from .fields import (
     BR_KSA_63_GROUP,
     FIELDS,
-    HEADER_FIELDS,
     LINE_FIELDS,
-    Field,
-    STANDARD,
     SIMPLIFIED,
+    STANDARD,
+    Field,
 )
 from .model import Amount, DocumentAllowance, Invoice, Line, Party, Totals
 
@@ -51,9 +58,23 @@ UBL_INVOICE_ROOT = "{urn:oasis:names:specification:ubl:schema:xsd:Invoice-2}Invo
 #: KSA-2 = NNPNESB: NN is the subtype (01 tax / 02 simplified), then five four-valued flags.
 TRANSACTION_CODE = re.compile(r"^0[12][01]{5}$")
 
-#: BR-KSA-28/29/30 fix the signature structure; presence is what this module checks, and it says so
-#: in the README and in the certificate: cryptographic validity is the authority's SDK's job (F-G10).
-SIGNATURE_XPATH = "ext:UBLExtensions/ext:UBLExtension/ext:ExtensionContent//ds:Signature"
+#: The assignment's literal presence condition (`ext:UBLExtensions//ds:Signature`). The stricter
+#: BR-KSA-28/29/30 envelope refused a document that satisfies the specified condition, so the
+#: specified one is used and the certificate records that this check is presence-only.
+SIGNATURE_XPATH = "ext:UBLExtensions//ds:Signature"
+QR_XPATH = "cac:AdditionalDocumentReference[cbc:ID='QR']"
+
+#: Only the four characters XML Schema calls whitespace. `str.split()` is wider than the schema.
+XML_WS = re.compile(r"[ \t\r\n]+")
+
+#: xsd:boolean lexical space: true|1 and false|0.
+TRUE_LEXICAL = frozenset({"true", "1"})
+
+_FIELDS_BY_KEY = {f.key: f for f in FIELDS}
+
+
+def _field(key: str) -> Field:
+    return _FIELDS_BY_KEY[key]
 
 
 def parse_invoice(invoice_xml: bytes) -> Invoice:
@@ -80,36 +101,48 @@ def parse_invoice(invoice_xml: bytes) -> Invoice:
             (UBL_INVOICE_ROOT,),
         )
 
-    tree = root.getroottree()
-    type_code = _one(root, "cbc:InvoiceTypeCode")
-    _require_present(type_code, "cbc:InvoiceTypeCode")
-    if (type_code.text or "").strip() != "388":
+    # ---- identity: what this document IS, before what it is worth ----------------------------
+    type_el = _one(root, _field("type_code").xpath)
+    type_text = ((type_el.text or "").strip() if type_el is not None else "")
+    if not type_text:
         raise InvoiceRejected(
-            RejectionCode.TYPE_UNSUPPORTED_V1,
-            f"InvoiceTypeCode {type_code.text!r} is outside F1: only 388 (a tax invoice) renders here."
-            " Credit (381) and debit (383) notes are F2 by name.",
-            ("cbc:InvoiceTypeCode",),
+            RejectionCode.FIELD_MISSING,
+            "cbc:InvoiceTypeCode is absent or empty, so the document cannot be classified",
+            (_field("type_code").xpath,),
         )
-
-    transaction_code = type_code.get("name")
-    _require_present(transaction_code, "cbc:InvoiceTypeCode/@name")
-    if not TRANSACTION_CODE.match(transaction_code or ""):
+    transaction_code = (type_el.get("name") or "").strip() if type_el is not None else ""
+    if not transaction_code:
+        raise InvoiceRejected(
+            RejectionCode.FIELD_MISSING,
+            "cbc:InvoiceTypeCode/@name is absent; the transaction code (KSA-2) selects the mode",
+            (_field("transaction_code").xpath,),
+        )
+    if not TRANSACTION_CODE.match(transaction_code):
         raise InvoiceRejected(
             RejectionCode.XML_NOT_UBL,
             f"the transaction code {transaction_code!r} is not NNPNESB (BR-KSA-06)",
-            ("cbc:InvoiceTypeCode/@name",),
+            (_field("transaction_code").xpath,),
+        )
+
+    # ---- scope ------------------------------------------------------------------------------
+    if type_text != "388":
+        raise InvoiceRejected(
+            RejectionCode.TYPE_UNSUPPORTED_V1,
+            f"InvoiceTypeCode {type_text!r} is outside F1: only 388 (a tax invoice) renders here."
+            " Credit (381) and debit (383) notes are F2 by name.",
+            (_field("type_code").xpath,),
         )
 
     mode = STANDARD if transaction_code.startswith("01") else SIMPLIFIED
 
     has_signature = bool(root.xpath(SIGNATURE_XPATH, namespaces=NS))
-    has_qr = bool(root.xpath("cac:AdditionalDocumentReference[cbc:ID='QR']", namespaces=NS))
+    has_qr = bool(root.xpath(QR_XPATH, namespaces=NS))
     if mode == STANDARD and not (has_signature and has_qr):
         missing = []
         if not has_signature:
             missing.append(SIGNATURE_XPATH)
         if not has_qr:
-            missing.append("cac:AdditionalDocumentReference[cbc:ID='QR']")
+            missing.append(QR_XPATH)
         raise InvoiceRejected(
             RejectionCode.STANDARD_NOT_CLEARED,
             "a standard invoice must carry the clearing structure: the UBL signature and the QR reference."
@@ -122,7 +155,7 @@ def parse_invoice(invoice_xml: bytes) -> Invoice:
     if missing:
         raise InvoiceRejected(
             RejectionCode.FIELD_MISSING,
-            f"{len(missing)} field(s) that the {mode} template prints are absent or empty",
+            f"{len(missing)} field(s) that the {mode} template needs are absent, empty, or ambiguous",
             tuple(missing),
         )
 
@@ -146,17 +179,13 @@ def _refuse_unsafe(root: etree._Element) -> None:
         )
 
 
-def _require_present(value, xpath: str) -> None:
-    if value is None or (isinstance(value, str) and not value.strip()):
-        raise InvoiceRejected(RejectionCode.FIELD_MISSING, f"{xpath} is absent or empty", (xpath,))
-
-
 def _has_value(node: etree._Element, xpath: str) -> bool:
     """An element that exists but carries no text is MISSING, not empty.
 
-    BR-KSA-F-03 forbids empty elements outright. The point of testing here rather than only in the
-    reader is that `_nodes()` alone answers «is it there?» — and `<cbc:ID></cbc:ID>` is there, so the
-    first version of this file accepted a document whose invoice number would print as nothing.
+    BR-KSA-F-03 forbids empty elements outright. `_nodes()` alone answers «is it there?» — and
+    `<cbc:ID></cbc:ID>` is there, so presence alone accepted a document whose invoice number would
+    print as nothing. The BR-KSA-63 group and the QR attachment are checked with this too: the corpus
+    control that DELETES a member never exercised the emptied one.
     """
     for el in _nodes(node, xpath):
         if isinstance(el, str):            # an attribute path returns the value, not a node
@@ -171,6 +200,13 @@ def _has_value(node: etree._Element, xpath: str) -> bool:
 def _missing(root: etree._Element, mode: str) -> list[str]:
     """Every absent required field, in one pass: header fields, then each line by index."""
     out: list[str] = []
+
+    lines = root.findall("cac:InvoiceLine", namespaces=NS)
+    if not lines:
+        # UBL 2.1 makes cac:InvoiceLine minOccurs=1. Without this line, every required LINE field is
+        # vacuous and an empty tax invoice passes the contract.
+        out.append("cac:InvoiceLine")
+
     for f in FIELDS:
         if f.line_level or mode not in f.required:
             continue
@@ -179,7 +215,6 @@ def _missing(root: etree._Element, mode: str) -> list[str]:
         elif f.currency_attr and not _attr_present(root, f.xpath, f.currency_attr):
             out.append(f"{f.xpath}/@{f.currency_attr}")
 
-    lines = root.findall("cac:InvoiceLine", namespaces=NS)
     for index, line in enumerate(lines, start=1):
         for f in LINE_FIELDS:
             if mode not in f.required:
@@ -191,6 +226,7 @@ def _missing(root: etree._Element, mode: str) -> list[str]:
                 out.append(f"cac:InvoiceLine[{index}]/{rel}/@{f.currency_attr}")
 
     out.extend(_br_ksa_63(root, mode))
+    out.extend(_qr_attachment(root))
     return out
 
 
@@ -202,15 +238,21 @@ def _br_ksa_63(root: etree._Element, mode: str) -> list[str]:
     """
     if mode != STANDARD:
         return []
-    country = _text(root, "cac:AccountingCustomerParty/cac:Party/cac:PostalAddress/cac:Country/cbc:IdentificationCode")
+    country = _text(root, _field("buyer_country").xpath)
     if (country or "").strip().upper() != "SA":
         return []
-    out = []
-    for key in BR_KSA_63_GROUP:
-        f = next(x for x in FIELDS if x.key == key)
-        if not _nodes(root, f.xpath):
-            out.append(f.xpath)
-    return out
+    return [f.xpath for key in BR_KSA_63_GROUP if not _has_value(root, (f := _field(key)).xpath)]
+
+
+def _qr_attachment(root: etree._Element) -> list[str]:
+    """The Data Dictionary cell carries a SECOND condition beside `cbc:ID = QR`:
+    `@mimeCode = text/plain`. Only the first was implemented while the field note claimed both."""
+    el = _one(root, _field("qr").xpath)
+    if el is None:
+        return []
+    if (el.get("mimeCode") or "").strip() != "text/plain":
+        return [f"{_field('qr').xpath}/@mimeCode"]
+    return []
 
 
 # ---------------------------------------------------------------------------------------------
@@ -221,9 +263,8 @@ def _line_path(field: Field) -> str:
     """A line field's XPath relative to its own `cac:InvoiceLine`, not to the invoice root.
 
     The table stores ONE canonical path per field, rooted at the invoice, because that is how a
-    reviewer diffs it against the Data Dictionary. Reading a line field hands the reader the line
-    element instead of the document, so the leading segment is removed HERE, once — passing the
-    canonical path to `line.xpath()` looks for a line inside a line and finds nothing.
+    reviewer diffs it against the Data Dictionary. Removing the prefix here, once, is what keeps the
+    table the only copy.
     """
     prefix = "cac:InvoiceLine/"
     if not field.xpath.startswith(prefix):
@@ -231,12 +272,12 @@ def _line_path(field: Field) -> str:
     return field.xpath[len(prefix):]
 
 
-def _nodes(node: etree._Element, xpath: str) -> list[etree._Element]:
+def _nodes(node: etree._Element, xpath: str) -> list:
     return node.xpath(xpath, namespaces=NS)
 
 
-def _one(root: etree._Element, xpath: str) -> etree._Element | None:
-    got = _nodes(root, xpath)
+def _one(node: etree._Element, xpath: str) -> etree._Element | None:
+    got = _nodes(node, xpath)
     if len(got) > 1:
         raise InvoiceRejected(
             RejectionCode.XML_NOT_UBL,
@@ -260,17 +301,14 @@ def _text(root: etree._Element, xpath: str) -> str | None:
     return el.text
 
 
-def _amount(node: etree._Element, field: Field, line_relative: bool = False) -> Amount | None:
-    """A monetary value, collapsed exactly as `xsd:decimal` defines its own whiteSpace facet.
-
-    Collapse is the SCHEMA's rule for this type, not a formatting choice: it removes surrounding
-    whitespace and runs of it, and changes nothing else — `"00.00"` stays `"00.00"`.
-    """
+def _amount(node: etree._Element, key: str, line_relative: bool = False) -> Amount | None:
+    """A monetary value, collapsed exactly as `xsd:decimal` defines its own whiteSpace facet."""
+    field = _field(key)
     path = _line_path(field) if line_relative else field.xpath
     el = _one(node, path)
     if el is None or el.text is None:
         return None
-    value = " ".join(el.text.split())
+    value = XML_WS.sub(" ", el.text).strip(" ")
     if not value:
         return None
     currency = None
@@ -279,59 +317,73 @@ def _amount(node: etree._Element, field: Field, line_relative: bool = False) -> 
     return Amount(value=value, currency=currency)
 
 
-def _first_text(root: etree._Element, xpath: str) -> str | None:
-    """For the two genuinely repeatable paths (one exemption reason per VAT breakdown).
-
-    `_one` is right for a field that the table declares singular; a breakdown may carry several, and
-    the paper prints the first non-empty one in stage A. Stage B decides whether all are printed.
-    """
-    for el in _nodes(root, xpath):
-        if el.text and el.text.strip():
+def _first_text(root: etree._Element, key: str) -> str | None:
+    """For a path the table declares singular but the XML may repeat (one reason per breakdown)."""
+    for el in _nodes(root, _field(key).xpath):
+        if not isinstance(el, str) and el.text and el.text.strip():
             return el.text
     return None
 
 
-def _party(root: etree._Element, seller: bool) -> Party | None:
-    base = "cac:AccountingSupplierParty/cac:Party" if seller else "cac:AccountingCustomerParty/cac:Party"
-    if not _nodes(root, base):
+_PARTY_SUFFIX = {
+    "registration_name": "name",
+    "vat_number": "vat",
+    "party_id": "id",
+    "street": "street",
+    "building_number": "building",
+    "district": "district",
+    "city": "city",
+    "postal_code": "postal",
+    "country_code": "country",
+}
+
+
+def _party(root: etree._Element, role: str) -> Party | None:
+    keys = {out: f"{role}_{suffix}" for out, suffix in _PARTY_SUFFIX.items()}
+    present = any(_nodes(root, _field(k).xpath) for k in keys.values())
+    if not present:
         return None
-    return Party(
-        registration_name=_text(root, f"{base}/cac:PartyLegalEntity/cbc:RegistrationName"),
-        vat_number=_text(root, f"{base}/cac:PartyTaxScheme[cac:TaxScheme/cbc:ID='VAT']/cbc:CompanyID"),
-        party_id=_text(root, f"{base}/cac:PartyIdentification/cbc:ID"),
-        scheme_id=_scheme_id(root, base),
-        street=_text(root, f"{base}/cac:PostalAddress/cbc:StreetName"),
-        building_number=_text(root, f"{base}/cac:PostalAddress/cbc:BuildingNumber"),
-        district=_text(root, f"{base}/cac:PostalAddress/cbc:CitySubdivisionName"),
-        city=_text(root, f"{base}/cac:PostalAddress/cbc:CityName"),
-        postal_code=_text(root, f"{base}/cac:PostalAddress/cbc:PostalZone"),
-        country_code=_text(root, f"{base}/cac:PostalAddress/cac:Country/cbc:IdentificationCode"),
-    )
+    values = {out: _text(root, _field(k).xpath) for out, k in keys.items()}
+    return Party(scheme_id=_scheme_id(root, keys["party_id"]), **values)
 
 
-def _scheme_id(root: etree._Element, base: str) -> str | None:
-    el = _one(root, f"{base}/cac:PartyIdentification/cbc:ID")
+def _scheme_id(root: etree._Element, key: str) -> str | None:
+    el = _one(root, _field(key).xpath)
     if el is None:
         return None
     return (el.get("schemeID") or "").strip() or None
 
 
+def _required_party(root: etree._Element, role: str) -> Party:
+    party = _party(root, role)
+    assert party is not None, f"{role} passed _missing but reads as None"
+    return party
+
+
+def _required_text(root: etree._Element, key: str) -> str:
+    """A text value that `_missing` has already proved present. The assert is for the type checker
+    and for the next reader: reaching it with None means `_missing` and the reader disagree."""
+    value = _text(root, _field(key).xpath)
+    assert value is not None, f"{key} passed _missing but reads as None"
+    return value
+
+
 def _build(root: etree._Element, mode: str, transaction_code: str, has_signature: bool) -> Invoice:
     lines = []
     for index, line in enumerate(root.findall("cac:InvoiceLine", namespaces=NS), start=1):
-        qty_el = _one(line, "cbc:InvoicedQuantity")
+        qty_el = _one(line, _line_path(_field("line_quantity")))
         lines.append(
             Line(
                 index=index,
-                name=_text(line, "cac:Item/cbc:Name"),
-                quantity=_text(line, "cbc:InvoicedQuantity"),
+                name=_text(line, _line_path(_field("line_name"))),
+                quantity=_text(line, _line_path(_field("line_quantity"))),
                 unit_code=(qty_el.get("unitCode") if qty_el is not None else None),
-                unit_price=_amount(line, _field("line_unit_price"), line_relative=True),
-                line_extension=_amount(line, _field("line_extension"), line_relative=True),
-                vat_amount=_amount(line, _field("line_vat_amount"), line_relative=True),
-                amount_incl_vat=_amount(line, _field("line_amount_incl_vat"), line_relative=True),
-                vat_percent=_text(line, "cac:Item/cac:ClassifiedTaxCategory/cbc:Percent"),
-                vat_category=_text(line, "cac:Item/cac:ClassifiedTaxCategory/cbc:ID"),
+                unit_price=_amount(line, "line_unit_price", line_relative=True),
+                line_extension=_amount(line, "line_extension", line_relative=True),
+                vat_amount=_amount(line, "line_vat_amount", line_relative=True),
+                amount_incl_vat=_amount(line, "line_amount_incl_vat", line_relative=True),
+                vat_percent=_text(line, _line_path(_field("line_vat_percent"))),
+                vat_category=_text(line, _line_path(_field("line_vat_category"))),
             )
         )
 
@@ -342,50 +394,53 @@ def _build(root: etree._Element, mode: str, transaction_code: str, has_signature
             continue
         allowances.append(
             DocumentAllowance(
-                is_charge=(ac.findtext("cbc:ChargeIndicator", namespaces=NS) or "").strip().lower() == "true",
-                amount=Amount(" ".join(amount_el.text.split()), (amount_el.get("currencyID") or "").strip() or None),
+                charge_indicator=ac.findtext("cbc:ChargeIndicator", namespaces=NS),
+                amount=Amount(
+                    XML_WS.sub(" ", amount_el.text).strip(" "),
+                    (amount_el.get("currencyID") or "").strip() or None,
+                ),
                 reason=ac.findtext("cbc:AllowanceChargeReason", namespaces=NS),
             )
         )
 
     return Invoice(
-        invoice_id=_text(root, "cbc:ID"),
-        uuid=_text(root, "cbc:UUID"),
-        issue_date=_text(root, "cbc:IssueDate"),
-        issue_time=_text(root, "cbc:IssueTime"),
-        type_code=(_one(root, "cbc:InvoiceTypeCode").text or "").strip(),
+        invoice_id=_required_text(root, "invoice_id"),
+        uuid=_text(root, _field("uuid").xpath),
+        issue_date=_required_text(root, "issue_date"),
+        issue_time=_required_text(root, "issue_time"),
+        type_code=type_text_of(root),
         transaction_code=transaction_code,
         mode=mode,
-        currency=(_text(root, "cbc:DocumentCurrencyCode") or "").strip(),
-        tax_currency=(_text(root, "cbc:TaxCurrencyCode") or "").strip(),
-        seller=_party(root, seller=True),
-        buyer=_party(root, seller=False),
+        currency=(_text(root, _field("currency").xpath) or "").strip(),
+        tax_currency=(_text(root, _field("tax_currency").xpath) or "").strip(),
+        seller=_required_party(root, "seller"),
+        buyer=_party(root, "buyer"),
         lines=tuple(lines),
         document_allowances=tuple(allowances),
         totals=Totals(
-            tax_exclusive=_amount(root, _field("tax_exclusive")),
-            tax_inclusive=_amount(root, _field("tax_inclusive")),
-            vat_total=_amount(root, _field("vat_total")),
-            vat_total_tax_currency=_amount(root, _field("vat_total_tax_currency")),
-            line_extension_total=_amount(root, _field("line_extension_total")),
-            allowance_total=_amount(root, _field("allowance_total")),
-            charge_total=_amount(root, _field("charge_total")),
-            prepaid=_amount(root, _field("prepaid")),
-            rounding=_amount(root, _field("rounding")),
-            payable=_amount(root, _field("payable")),
+            tax_exclusive=_amount(root, "tax_exclusive"),
+            tax_inclusive=_amount(root, "tax_inclusive"),
+            vat_total=_amount(root, "vat_total"),
+            vat_total_tax_currency=_amount(root, "vat_total_tax_currency"),
+            line_extension_total=_amount(root, "line_extension_total"),
+            allowance_total=_amount(root, "allowance_total"),
+            charge_total=_amount(root, "charge_total"),
+            prepaid=_amount(root, "prepaid"),
+            rounding=_amount(root, "rounding"),
+            payable=_amount(root, "payable"),
         ),
-        qr_base64=_text(root, "cac:AdditionalDocumentReference[cbc:ID='QR']/cac:Attachment/cbc:EmbeddedDocumentBinaryObject"),
+        qr_base64=_text(root, _field("qr").xpath),
         has_signature=has_signature,
-        exemption_reason=_first_text(root, "cac:TaxTotal/cac:TaxSubtotal/cac:TaxCategory/cbc:TaxExemptionReason"),
-        supply_date=_text(root, "cac:Delivery/cbc:ActualDeliveryDate"),
-        supply_end_date=_text(root, "cac:Delivery/cbc:LatestDeliveryDate"),
-        billing_reference=_text(root, "cac:BillingReference/cac:InvoiceDocumentReference/cbc:ID"),
-        note_reasons=tuple(root.xpath("cac:PaymentMeans/cbc:InstructionNote/text()", namespaces=NS)),
+        exemption_reason=_first_text(root, "exemption_reason"),
+        supply_date=_text(root, _field("supply_date").xpath),
+        supply_end_date=_text(root, _field("supply_end_date").xpath),
+        billing_reference=_text(root, _field("billing_reference").xpath),
+        note_reasons=tuple(
+            el for el in _nodes(root, _field("note_reason").xpath) if isinstance(el, str)
+        ),
     )
 
 
-_FIELDS_BY_KEY = {f.key: f for f in FIELDS}
-
-
-def _field(key: str) -> Field:
-    return _FIELDS_BY_KEY[key]
+def type_text_of(root: etree._Element) -> str:
+    el = _one(root, _field("type_code").xpath)
+    return ((el.text or "").strip() if el is not None else "")

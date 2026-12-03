@@ -123,7 +123,7 @@ def totals(exclusive: str, vat: str, inclusive: str, payable: str, extra: str = 
 def invoice(
     *,
     mode: str = "standard",
-    invoice_id: str = "INV-2026-0001",
+    invoice_id: str = "فاتورة-2026-0001",
     signature: bool = True,
     qr: bool = True,
     seller: str = SELLER,
@@ -189,6 +189,7 @@ CASES: dict[str, str] = {
     "xxe.xml": (
         '<?xml version="1.0" encoding="UTF-8"?>\n'
         '<!DOCTYPE Invoice [<!ENTITY xxe SYSTEM "http://127.0.0.1:9/never-fetched">]>\n'
+        "<!-- TEST — NOT A TAX INVOICE · شركة اختبار · 399999999900003 -->\n"
         '<Invoice xmlns="urn:oasis:names:specification:ubl:schema:xsd:Invoice-2"'
         ' xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2">'
         "<cbc:ID>&xxe;</cbc:ID></Invoice>\n"

@@ -15,6 +15,7 @@ Run: python3 scripts/test_invoice_parse.py
 from __future__ import annotations
 
 import os
+import re
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -86,13 +87,13 @@ check(
 
 # ---- FIELD_MISSING reports every offending path in one round trip -----------------------------
 
-exc = rejection(BASE.replace(b"<cbc:ID>INV-2026-0001</cbc:ID>", b"<cbc:ID></cbc:ID>"))
+exc = rejection(re.sub(rb"<cbc:ID>[^<]*</cbc:ID>", b"<cbc:ID></cbc:ID>", BASE, count=1))
 check(
     "an EMPTY required element is a missing field, not a value",
     exc.code is RejectionCode.FIELD_MISSING and "cbc:ID" in exc.xpaths,
     f"{exc.code} {exc.xpaths}",
 )
-exc = rejection(BASE.replace(b"<cbc:IssueDate>2026-12-03</cbc:IssueDate>", b"").replace(b"<cbc:ID>INV-2026-0001</cbc:ID>", b""))
+exc = rejection(re.sub(rb"<cbc:ID>[^<]*</cbc:ID>", b"", BASE, count=1).replace(b"<cbc:IssueDate>2026-12-03</cbc:IssueDate>", b""))
 check(
     "two missing fields arrive together",
     exc.code is RejectionCode.FIELD_MISSING and len(exc.xpaths) >= 2,
@@ -171,6 +172,99 @@ two_tax_totals_with_subtotals = BASE.replace(
 )
 # the replaced snippet leaves an extra empty subtotal; the count still one TaxTotal -> accepted
 check("a single TaxTotal with two breakdowns is still accepted", code_of(two_tax_totals_with_subtotals) == "ACCEPTED")
+
+# ---- a body is not optional ---------------------------------------------------------------
+no_lines = invoice(body="").encode()
+exc = rejection(no_lines)
+check(
+    "an invoice with ZERO lines is refused, not accepted vacuously",
+    exc.code is RejectionCode.FIELD_MISSING and any(x == "cac:InvoiceLine" for x in exc.xpaths),
+    f"{exc.code} {exc.xpaths}",
+)
+
+# ---- the other half of STANDARD_NOT_CLEARED ------------------------------------------------
+no_qr = BASE.replace(b"<cac:AdditionalDocumentReference><cbc:ID>QR</cbc:ID>", b"<cac:AdditionalDocumentReference><cbc:ID>NOQR</cbc:ID>")
+exc = rejection(no_qr)
+check(
+    "a standard invoice with a signature but NO QR is refused",
+    exc.code is RejectionCode.STANDARD_NOT_CLEARED and any("QR" in x for x in exc.xpaths),
+    f"{exc.code} {exc.xpaths}",
+)
+
+# ---- 383, the debit note ------------------------------------------------------------------
+check(
+    "a 383 debit note -> TYPE_UNSUPPORTED_V1",
+    code_of(BASE.replace(b'name="0100000">388<', b'name="0100000">383<'))
+    == RejectionCode.TYPE_UNSUPPORTED_V1.value,
+)
+
+# ---- order: identity before scope ---------------------------------------------------------
+check(
+    "381 AND a malformed @name reports XML_NOT_UBL, the earlier defect",
+    code_of(BASE.replace(b'name="0100000">388<', b'name="010000X">381<'))
+    == RejectionCode.XML_NOT_UBL.value,
+)
+
+# ---- BR-KSA-63 fires on an EMPTY member, not only on a deleted one -------------------------
+empty_member = invoice(body=line(1, "خدمة | Service", "1.00", "1000.00", "1000.00", "150.00", "1150.00"))
+empty_member = empty_member.replace(
+    "<cbc:BuildingNumber>4321</cbc:BuildingNumber>", "<cbc:BuildingNumber></cbc:BuildingNumber>"
+)
+exc = rejection(empty_member.encode())
+check(
+    "BR-KSA-63: an EMPTY buyer building number is refused, not just a missing one",
+    exc.code is RejectionCode.FIELD_MISSING and any("BuildingNumber" in x for x in exc.xpaths),
+    f"{exc.code} {exc.xpaths}",
+)
+
+# ---- xsd:boolean: `1` is a charge, not a discount -----------------------------------------
+charged = invoice(body=line(1, "خدمة | Service", "1.00", "1000.00", "1000.00", "150.00", "1150.00"))
+charged = charged.replace(
+    '<cac:TaxTotal>\n    <cbc:TaxAmount currencyID="SAR">150.00</cbc:TaxAmount>',
+    '<cac:AllowanceCharge><cbc:ChargeIndicator>1</cbc:ChargeIndicator>'
+    '<cbc:Amount currencyID="SAR">10.00</cbc:Amount></cac:AllowanceCharge>'
+    '<cac:TaxTotal>\n    <cbc:TaxAmount currencyID="SAR">150.00</cbc:TaxAmount>',
+)
+inv = parse_invoice(charged.encode())
+check(
+    'ChargeIndicator "1" is read as a charge (xsd:boolean), and the lexical value is kept',
+    inv.document_allowances and inv.document_allowances[0].is_charge is True
+    and inv.document_allowances[0].charge_indicator == "1",
+    f"got {inv.document_allowances}",
+)
+
+# ---- a non-XSD whitespace character is NOT collapsed --------------------------------------
+nbsp = BASE.replace(b'currencyID="SAR">1000.00</cbc:PriceAmount>',
+                    'currencyID="SAR">1\u00a0000.00</cbc:PriceAmount>'.encode())
+check(
+    "U+00A0 is preserved: only XML whitespace collapses",
+    parse_invoice(nbsp).lines[0].unit_price.value == "1\u00a0000.00",
+    repr(parse_invoice(nbsp).lines[0].unit_price.value),
+)
+
+# ---- the table IS the read path -----------------------------------------------------------
+import dataclasses                                                    # noqa: E402
+import pdf_gold.invoice.parse as P                                    # noqa: E402
+
+original = P._FIELDS_BY_KEY["seller_vat"]
+original_tuple = P.FIELDS
+try:
+    replaced = dataclasses.replace(
+        original, xpath="cac:AccountingSupplierParty/cac:Party/cbc:NoSuchElement"
+    )
+    P._FIELDS_BY_KEY["seller_vat"] = replaced
+    P.FIELDS = tuple(replaced if f.key == "seller_vat" else f for f in P.FIELDS)
+    moved = rejection(BASE)
+    check(
+        "mutating ONE table xpath changes what the parser reads (no private copy of the path)",
+        moved.code is RejectionCode.FIELD_MISSING
+        and any("NoSuchElement" in x for x in moved.xpaths),
+        f"{moved.code} {moved.xpaths[:3]}",
+    )
+finally:
+    P._FIELDS_BY_KEY["seller_vat"] = original
+    P.FIELDS = original_tuple
+check("the table is restored and the invoice parses again", code_of(BASE) == "ACCEPTED")
 
 print()
 if FAILS:
