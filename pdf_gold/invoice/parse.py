@@ -140,12 +140,8 @@ def parse_invoice(invoice_xml: bytes) -> Invoice:
 
     has_signature = bool(root.xpath(SIGNATURE_XPATH, namespaces=NS))
     has_qr = bool(root.xpath(QR_XPATH, namespaces=NS))
-    if not (has_signature and has_qr):
-        missing = []
-        if not has_signature:
-            missing.append(SIGNATURE_XPATH)
-        if not has_qr:
-            missing.append(QR_XPATH)
+    missing = _clearing_missing(has_signature, has_qr)
+    if missing:
         # A simplified invoice needs BOTH as much as a standard one: a printed simplified invoice
         # without a QR is worthless to the buyer, and BR-KSA-60 requires the stamp. Its own code, so
         # that relabelling a standard invoice `01` -> `02` cannot walk past the clearing check.
@@ -260,6 +256,17 @@ def _missing(root: etree._Element, mode: str) -> list[str]:
     out.extend(_br_ksa_63(root, mode))
     out.extend(_qr_attachment(root))
     return out
+
+
+def _clearing_missing(has_signature: bool, has_qr: bool) -> list[str]:
+    """The clearing structure an invoice must carry, by XPath. A function so a gate can be tested by
+    disabling exactly this decision and watching the refusal disappear."""
+    missing = []
+    if not has_signature:
+        missing.append(SIGNATURE_XPATH)
+    if not has_qr:
+        missing.append(QR_XPATH)
+    return missing
 
 
 def _lexical_problems(root: etree._Element, mode: str) -> list[tuple[str, str, str]]:

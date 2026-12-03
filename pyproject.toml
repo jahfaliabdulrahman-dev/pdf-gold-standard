@@ -44,6 +44,9 @@ diagnosis = ["python-bidi==0.6.7"]
 # means the libxml2 whose entity behaviour the security tests measure can change between runs, and a
 # pikepdf change could remove it outright. The extra keeps it out of the shipped checker's closure.
 invoice = ["lxml==6.1.3"]
+# The F-G5 gate decodes the QR from a 150 dpi render of the page. Apache-2.0, measurement only: the product
+# imports neither zxing nor pdfium, and `test_invoice_licence` proves it.
+gates = ["zxing-cpp==3.0.0"]
 
 [project.scripts]
 arabic-pdf-check = "arabic_pdf_check.cli:main"

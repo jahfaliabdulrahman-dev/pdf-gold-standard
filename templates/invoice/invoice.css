@@ -63,6 +63,7 @@ table.lines td.idx { width: 7mm; color: var(--muted); }
 .totals tr.grand td { font-weight: 700; border-bottom: 1.4pt solid var(--accent); font-size: 11pt; }
 .totals tr.payable td { font-weight: 700; }
 
+p.statement { margin: 2mm 0 0; color: var(--muted); font-size: 8.4pt; }
 .settle { display: flex; align-items: flex-end; justify-content: space-between; gap: 6mm; margin-top: 3mm; }
 .qr { margin: 0; text-align: center; }
 .qr img { width: 26mm; height: 26mm; }

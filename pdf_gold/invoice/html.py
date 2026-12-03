@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import base64
 import os
+import re
 from dataclasses import dataclass
 
 import segno
@@ -106,7 +107,41 @@ def _plain(value: str | None) -> str:
     """
     if value is None or no_substance(value):
         return "&#160;"
+    # An IDENTIFIER (no spaces, with digits) is laid out LTR as a whole: in an RTL box
+    # `فاتورة-2026-0001` came back as `فاتورة0001-2026-`, hyphens moved and number split.
+    # A name keeps dir="auto" so a pure-Arabic value is not forced into an LTR box.
     return f'<bdi dir="auto">{esc(value)}</bdi>'
+
+
+ARABIC_CHAR = re.compile(r"[\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF]")
+
+
+def _segments(value: str) -> list[tuple[str, str]]:
+    """Split a value into (segment, direction) so every run gets its own box.
+
+    One box for the whole value is not enough: in an RTL cell the neutral hyphen between an Arabic word and
+    a number binds to the wrong side, and `فاتورة-2026-0001` comes back as `فاتورة0001-2026-` — measured, and
+    the reason this function exists. Each Arabic run becomes `dir="rtl"`, each other run `dir="ltr"`, and
+    the separators travel with the run that follows them so a leading hyphen stays with the digits.
+    """
+    classes = ["ar" if ARABIC_CHAR.match(ch) else ("other" if not ch.isspace() else "space") for ch in value]
+    out: list[tuple[str, str]] = []
+    buffer, current = "", None
+    for ch, cls in zip(value, classes):
+        if cls == "space":
+            buffer += ch
+            continue
+        if current is None:
+            buffer += ch
+            current = cls
+        elif cls == current:
+            buffer += ch
+        else:
+            out.append((buffer, "rtl" if current == "ar" else "ltr"))
+            buffer, current = ch, cls
+    if buffer:
+        out.append((buffer, "rtl" if current == "ar" else "ltr"))
+    return out
 
 
 def _identifier(p) -> tuple[str, str] | None:
@@ -170,7 +205,7 @@ def render(inv: Invoice, display: SellerDisplay | None = None, *, css: str | Non
 </header>"""
 
     identifiers = _kv([
-        ("رقم الفاتورة", _plain(inv.invoice_id)),
+        ("رقم الفاتورة", f'<bdi dir="ltr">{esc(inv.invoice_id)}</bdi>'),
         ("تاريخ الإصدار", _plain(inv.issue_date)),
         ("وقت الإصدار", _plain(inv.issue_time)),
         ("نوع الفاتورة", esc("قياسية" if inv.mode == "standard" else "مبسطة")),
@@ -186,6 +221,9 @@ def render(inv: Invoice, display: SellerDisplay | None = None, *, css: str | Non
     head_cells = '<tr><th class="idx">#</th><th>الوصف</th><th class="num">الكمية</th><th class="num">سعر الوحدة</th>'
     if required:
         head_cells += '<th class="num">قبل الضريبة</th><th class="num">الضريبة</th>'
+    else:
+        # KSA-12: a simplified invoice prints every line's amount INCLUDING VAT (appendix 1, item 2).
+        head_cells += '<th class="num">شامل ضريبة القيمة المضافة</th>'
     body = ""
     for line in inv.lines:
         cells = f'<td class="idx">{line.index}</td><td>{_plain(line.name)}</td>'
@@ -194,6 +232,8 @@ def render(inv: Invoice, display: SellerDisplay | None = None, *, css: str | Non
         if required:
             cells += (f'<td class="num">{amount(line.line_extension)}</td>'
                       f'<td class="num">{amount(line.vat_amount)}</td>')
+        else:
+            cells += f'<td class="num">{amount(line.amount_incl_vat)}</td>'
         body += f"<tr>{cells}</tr>"
     head_cells += "</tr>"
 
@@ -214,6 +254,10 @@ def render(inv: Invoice, display: SellerDisplay | None = None, *, css: str | Non
     if inv.totals.payable is not None:
         rows += (f'<tr class="payable"><td class="label">المستحق</td>'
                  f'<td class="num">{amount(inv.totals.payable)}</td></tr>')
+
+    statement = ""
+    if not required:
+        statement = ('<p class="statement">المبالغ أعلاه شاملة ضريبة القيمة المضافة.</p>')
 
     qr = ""
     if inv.qr_base64:

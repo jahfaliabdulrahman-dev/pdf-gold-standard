@@ -139,6 +139,7 @@ jobs:
           python3 scripts/test_invoice_corpus.py
           python3 scripts/test_invoice_field_table.py
           python3 scripts/test_invoice_licence.py
+          python3 scripts/test_invoice_gates.py
           # the nineteen official samples are the owner's; in CI this prints NOT RUN and exits 0
           python3 scripts/invoice_samples.py
           PDF_SPEC=report_spec python3 scripts/artifact_inventory.py report.pdf

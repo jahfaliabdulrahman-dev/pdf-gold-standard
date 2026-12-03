@@ -116,6 +116,8 @@ def inspect_pdf(path: str, invoice_xml: bytes, facts: dict) -> dict:
             "no numerals other than latn with ASCII separators (owner, 19 November)",
             "the stamp is checked STRUCTURALLY, not cryptographically — that is the authority SDK's test",
             "the full UBL schema is not validated; each printed value is checked lexically instead",
+            "copying a MIXED identifier (Arabic word + digits, e.g. a Latin-free invoice number) out of PDFium"
+            " can return the digit groups in reverse; the page displays it correctly",
         ],
         "warnings": warnings,
     }
