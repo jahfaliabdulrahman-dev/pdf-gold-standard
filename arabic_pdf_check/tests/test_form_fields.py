@@ -159,14 +159,25 @@ def main() -> int:
     high = fs.signals_for(counts(fields_separated=4))
     check("level: separated high", high["signals"][0]["level"] == "high")
     check("sentence: separated N of M", "4 من 4" in high["signals"][0]["detail"])
-    check("sentence: no NeedAppearances note when false",
-          "بعض البرامج تعيد رسمها" not in high["signals"][0]["detail"])
+    check("sentence: separated saved-appearance wording",
+          high["signals"][0]["detail"].startswith("مظهر خانات النموذج المحفوظ يحمل")
+          and "فتظهر مقطّعة أو مشوّهة في بعض البرامج" in high["signals"][0]["detail"])
+    check("sentence: separated carries the redraw clause",
+          "وبعض البرامج تعيد رسمها فتظهر سليمة." in high["signals"][0]["detail"])
     med = fs.signals_for(counts(fields_separated=4, need_appearances=True))
     check("level: separated medium with NeedAppearances", med["signals"][0]["level"] == "medium")
-    check("sentence: NeedAppearances note", "بعض البرامج تعيد رسمها" in med["signals"][0]["detail"])
+    check("sentence: separated redraw clause in both levels",
+          "وبعض البرامج تعيد رسمها فتظهر سليمة." in med["signals"][0]["detail"])
     miss = fs.signals_for(counts(fields_missing_letters=4, need_appearances=False))
     check("level: missing high", miss["signals"][0]["level"] == "high")
     check("sentence: missing N of M", "4 من 4" in miss["signals"][0]["detail"])
+    check("sentence: missing saved-appearance wording, no redraw clause",
+          miss["signals"][0]["detail"].startswith("مظهر خانات النموذج المحفوظ يُظهر علامات استفهام")
+          and "تعيد رسمها" not in miss["signals"][0]["detail"])
+    missmed = fs.signals_for(counts(fields_missing_letters=4, need_appearances=True))
+    check("level: missing medium with NeedAppearances", missmed["signals"][0]["level"] == "medium")
+    check("sentence: missing same wording at medium",
+          "تعيد رسمها" not in missmed["signals"][0]["detail"])
     emptyf = fs.signals_for(counts(fields_empty_ap=4))
     check("level: empty is low", emptyf["signals"][0]["level"] == "low")
     check("sentence: empty info", "بلا مظهر محفوظ" in emptyf["signals"][0]["detail"])

@@ -3,14 +3,16 @@
 DECLARED before any stage-B measurement and not re-fitted after it:
 
   · form-field-appearance — `would_fire(field, guarded=True)` from
-    `form_fields` (the stage-A rule, unchanged). Level `high` when the file's
+    `form_fields` (the stage-A rule, unchanged). The unit is the SAVED
+    appearance (`/AP`), as the owner decided on 2026-12-03: the live viewer
+    view is information, never the verdict. Level `high` when the file's
     `/AcroForm /NeedAppearances` is false, `medium` when true.
-    «خانات النموذج تُظهر الحروف العربية منفصلة: N من M خانة»
-    (+ «؛ بعض البرامج تعيد رسمها» when NeedAppearances is true).
+    «مظهر خانات النموذج المحفوظ يحمل الحروف العربية غير موصولة، فتظهر مقطّعة
+    أو مشوّهة في بعض البرامج: N من M خانة. وبعض البرامج تعيد رسمها فتظهر سليمة.»
   · form-field-missing-letters — `/V` has an Arabic letter, the saved appearance
     is non-empty and its decoded text has NO Arabic letter, and its U+003F/
     U+FFFD marks exceed the marks in `/V` by at least 3. Same level rule.
-    «خانات النموذج تُظهر علامات استفهام بدل الحروف العربية: N من M خانة».
+    «مظهر خانات النموذج المحفوظ يُظهر علامات استفهام بدل الحروف العربية: N من M خانة.»
     The 3 is declared in the PR-15b assignment (the same number as
     PR-13/14/15A); this rule was NOT derived from a population.
     It refuses the same structural/UI classes as the appearance guard
@@ -32,6 +34,12 @@ DECLARED before any stage-B measurement and not re-fitted after it:
 The guard was formed after Preview was seen; the stage-B producer list in
 `docs/checker-v0/measurements/pr15b/README.md` names producers that did not
 enter stage A, and the stage-B eye must agree with `evaluate` on every field.
+The eye (owner's decision, 2026-12-03) renders the SAVED appearance: MuPDF and
+poppler both draw the widgets' `/AP`. PDFium without `init_forms` draws no
+widget at all (measured: zero pixels on `second-form-filled`), so it cannot be
+an eye; its live form view (`init_forms` + `may_draw_forms`) is recorded as
+information only. A field is broken by eye when its Arabic is not connected
+and in correct order in either saved-appearance renderer.
 """
 from collections import Counter
 
@@ -166,17 +174,14 @@ def signals_for(counts: dict, reasons=None) -> dict:
     evidence = {key: counts.get(key, 0) for key in COUNT_KEYS}
     signals = []
     if counts.get("fields_separated"):
-        detail = (f"خانات النموذج تُظهر الحروف العربية منفصلة: {counts['fields_separated']} "
-                  f"من {counts['fields_arabic']} خانة")
-        if need:
-            detail += "؛ بعض البرامج تعيد رسمها"
+        detail = (f"مظهر خانات النموذج المحفوظ يحمل الحروف العربية غير موصولة، "
+                  f"فتظهر مقطّعة أو مشوّهة في بعض البرامج: {counts['fields_separated']} "
+                  f"من {counts['fields_arabic']} خانة. وبعض البرامج تعيد رسمها فتظهر سليمة.")
         signals.append({"id": "form-field-appearance", "level": level,
                         "confidence": "high", "detail": detail, "evidence": dict(evidence)})
     if counts.get("fields_missing_letters"):
-        detail = (f"خانات النموذج تُظهر علامات استفهام بدل الحروف العربية: "
-                  f"{counts['fields_missing_letters']} من {counts['fields_arabic']} خانة")
-        if need:
-            detail += "؛ بعض البرامج تعيد رسمها"
+        detail = (f"مظهر خانات النموذج المحفوظ يُظهر علامات استفهام بدل الحروف العربية: "
+                  f"{counts['fields_missing_letters']} من {counts['fields_arabic']} خانة.")
         signals.append({"id": "form-field-missing-letters", "level": level,
                         "confidence": "high", "detail": detail, "evidence": dict(evidence)})
     if counts.get("fields_empty_ap"):
