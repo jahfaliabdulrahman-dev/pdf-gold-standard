@@ -23,6 +23,7 @@ from conformance import reference
 from conformance import readers
 from conformance.checks import lexical, mcid_text, metrics, partial_reversal, structure, visual_order
 from conformance.checks import segment_order
+from . import form_field_signals
 from conformance.checks.metrics import arabic_count, pf_count, pf_share
 from conformance.hashing import sha256_file
 from conformance.readers import GEOMETRY_READER, MATRIX, available, declared, isolate, limitations
@@ -36,7 +37,7 @@ ARABIC = metrics.ARABIC
 #: `line` (a number inside the band -> `band*100+run`, PR-8) and again (`*1000`, PR-11) while `const` stayed
 #: `/1`: a consumer that pinned `/1` could not tell the two apart. Nothing in this repo consumed a `/1` report
 #: and no release tag contains the checker, so `/1` is retired rather than re-published (SPEC, 12-cleanup).
-SCHEMA_VERSION = "arabic-pdf-check/2"
+SCHEMA_VERSION = "arabic-pdf-check/3"
 
 
 class Refused(RuntimeError):
@@ -507,6 +508,14 @@ def check(pdf_path: str, thresholds: dict, lexicon_path: str = lexical.SHIPPED_D
             f"— below the declared {th['min_arabic_chars']['value']}; is this an Arabic document?",
             arabic=file_arabic + forms, threshold=th["min_arabic_chars"]["value"]))
 
+    # ---- form-field signals (PR-15b) ------------------------------------------------------------
+    # The field rules are file facts, not a reader vote: they read the saved /AP and /V.
+    ff = form_field_signals.evaluate(pdf_path)
+    for _sig in ff["signals"]:
+        file_signals.append(_finding(
+            _sig["id"], _sig["level"], "file", _sig["confidence"], _sig["detail"],
+            **_sig["evidence"]))
+
     # ---- per-reader signals --------------------------------------------------------------------
     orders = visual_orders(texts, th)
     visual_readers = [n for n, o in orders.items() if o["visual"]]
@@ -813,6 +822,7 @@ def check(pdf_path: str, thresholds: dict, lexicon_path: str = lexical.SHIPPED_D
         # reader is named instead of dropped.
         "copy_order": copy_order,
         "signals": file_signals,
+        "form_fields": ff["counts"],
         "risk": {"level": total, "confidence": _confidence(at_top), "causes": causes, "floor": FILE_CLAIM_MIN_VOTERS,
                  "file": {"level": file_level, "confidence": file_conf, "voters": len(ok),
                           **({"withheld": withheld} if withheld else {})},

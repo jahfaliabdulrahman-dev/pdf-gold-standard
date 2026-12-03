@@ -1,0 +1,572 @@
+{
+ "command": "env -u PYTHONPATH .venv/bin/python scripts/pr15b_equivalence.py",
+ "fixtures": 10,
+ "mismatches": [],
+ "rows": [
+  {
+   "cli_guarded": {
+    "1": true,
+    "2": true,
+    "3": true,
+    "4": false,
+    "5": true
+   },
+   "counts": {
+    "fields_arabic": 4,
+    "fields_empty_ap": 0,
+    "fields_missing_letters": 0,
+    "fields_separated": 4,
+    "fields_text": 5,
+    "fields_unjudged": 0,
+    "need_appearances": false
+   },
+   "fields": [
+    {
+     "appearance": true,
+     "empty": false,
+     "field": 1,
+     "missing_letters": false,
+     "unjudged": null
+    },
+    {
+     "appearance": true,
+     "empty": false,
+     "field": 2,
+     "missing_letters": false,
+     "unjudged": null
+    },
+    {
+     "appearance": true,
+     "empty": false,
+     "field": 3,
+     "missing_letters": false,
+     "unjudged": null
+    },
+    {
+     "appearance": false,
+     "empty": false,
+     "field": 4,
+     "missing_letters": false,
+     "unjudged": null
+    },
+    {
+     "appearance": true,
+     "empty": false,
+     "field": 5,
+     "missing_letters": false,
+     "unjudged": null
+    }
+   ],
+   "label": "A-chrome",
+   "signals": [
+    {
+     "detail": "خانات النموذج تُظهر الحروف العربية منفصلة: 4 من 4 خانة",
+     "id": "form-field-appearance",
+     "level": "high"
+    }
+   ]
+  },
+  {
+   "cli_guarded": {
+    "1": true,
+    "2": true,
+    "3": true,
+    "4": false,
+    "5": true
+   },
+   "counts": {
+    "fields_arabic": 4,
+    "fields_empty_ap": 0,
+    "fields_missing_letters": 0,
+    "fields_separated": 4,
+    "fields_text": 5,
+    "fields_unjudged": 0,
+    "need_appearances": false
+   },
+   "fields": [
+    {
+     "appearance": true,
+     "empty": false,
+     "field": 1,
+     "missing_letters": false,
+     "unjudged": null
+    },
+    {
+     "appearance": true,
+     "empty": false,
+     "field": 2,
+     "missing_letters": false,
+     "unjudged": null
+    },
+    {
+     "appearance": true,
+     "empty": false,
+     "field": 3,
+     "missing_letters": false,
+     "unjudged": null
+    },
+    {
+     "appearance": false,
+     "empty": false,
+     "field": 4,
+     "missing_letters": false,
+     "unjudged": null
+    },
+    {
+     "appearance": true,
+     "empty": false,
+     "field": 5,
+     "missing_letters": false,
+     "unjudged": null
+    }
+   ],
+   "label": "A-rebuilt",
+   "signals": [
+    {
+     "detail": "خانات النموذج تُظهر الحروف العربية منفصلة: 4 من 4 خانة",
+     "id": "form-field-appearance",
+     "level": "high"
+    }
+   ]
+  },
+  {
+   "cli_guarded": {
+    "1": true,
+    "2": true,
+    "3": true,
+    "4": false,
+    "5": true
+   },
+   "counts": {
+    "fields_arabic": 4,
+    "fields_empty_ap": 0,
+    "fields_missing_letters": 0,
+    "fields_separated": 4,
+    "fields_text": 5,
+    "fields_unjudged": 0,
+    "need_appearances": true
+   },
+   "fields": [
+    {
+     "appearance": true,
+     "empty": false,
+     "field": 1,
+     "missing_letters": false,
+     "unjudged": null
+    },
+    {
+     "appearance": true,
+     "empty": false,
+     "field": 2,
+     "missing_letters": false,
+     "unjudged": null
+    },
+    {
+     "appearance": true,
+     "empty": false,
+     "field": 3,
+     "missing_letters": false,
+     "unjudged": null
+    },
+    {
+     "appearance": false,
+     "empty": false,
+     "field": 4,
+     "missing_letters": false,
+     "unjudged": null
+    },
+    {
+     "appearance": true,
+     "empty": false,
+     "field": 5,
+     "missing_letters": false,
+     "unjudged": null
+    }
+   ],
+   "label": "A-needtrue",
+   "signals": [
+    {
+     "detail": "خانات النموذج تُظهر الحروف العربية منفصلة: 4 من 4 خانة؛ بعض البرامج تعيد رسمها",
+     "id": "form-field-appearance",
+     "level": "medium"
+    }
+   ]
+  },
+  {
+   "cli_guarded": {
+    "1": false,
+    "2": false,
+    "3": false,
+    "4": false,
+    "5": false
+   },
+   "counts": {
+    "fields_arabic": 0,
+    "fields_empty_ap": 0,
+    "fields_missing_letters": 0,
+    "fields_separated": 0,
+    "fields_text": 5,
+    "fields_unjudged": 0,
+    "need_appearances": false
+   },
+   "fields": [
+    {
+     "appearance": false,
+     "empty": false,
+     "field": 1,
+     "missing_letters": false,
+     "unjudged": null
+    },
+    {
+     "appearance": false,
+     "empty": false,
+     "field": 2,
+     "missing_letters": false,
+     "unjudged": null
+    },
+    {
+     "appearance": false,
+     "empty": false,
+     "field": 3,
+     "missing_letters": false,
+     "unjudged": null
+    },
+    {
+     "appearance": false,
+     "empty": false,
+     "field": 4,
+     "missing_letters": false,
+     "unjudged": null
+    },
+    {
+     "appearance": false,
+     "empty": false,
+     "field": 5,
+     "missing_letters": false,
+     "unjudged": null
+    }
+   ],
+   "label": "Latin",
+   "signals": []
+  },
+  {
+   "cli_guarded": {
+    "1": false,
+    "2": false,
+    "3": false,
+    "4": false,
+    "5": false
+   },
+   "counts": {
+    "fields_arabic": 0,
+    "fields_empty_ap": 0,
+    "fields_missing_letters": 0,
+    "fields_separated": 0,
+    "fields_text": 5,
+    "fields_unjudged": 0,
+    "need_appearances": false
+   },
+   "fields": [
+    {
+     "appearance": false,
+     "empty": false,
+     "field": 1,
+     "missing_letters": false,
+     "unjudged": null
+    },
+    {
+     "appearance": false,
+     "empty": false,
+     "field": 2,
+     "missing_letters": false,
+     "unjudged": null
+    },
+    {
+     "appearance": false,
+     "empty": false,
+     "field": 3,
+     "missing_letters": false,
+     "unjudged": null
+    },
+    {
+     "appearance": false,
+     "empty": false,
+     "field": 4,
+     "missing_letters": false,
+     "unjudged": null
+    },
+    {
+     "appearance": false,
+     "empty": false,
+     "field": 5,
+     "missing_letters": false,
+     "unjudged": null
+    }
+   ],
+   "label": "Empty",
+   "signals": []
+  },
+  {
+   "cli_guarded": {
+    "1": false,
+    "2": false,
+    "3": false,
+    "4": false,
+    "5": false
+   },
+   "counts": {
+    "fields_arabic": 4,
+    "fields_empty_ap": 0,
+    "fields_missing_letters": 0,
+    "fields_separated": 0,
+    "fields_text": 5,
+    "fields_unjudged": 4,
+    "need_appearances": false
+   },
+   "fields": [
+    {
+     "appearance": false,
+     "empty": false,
+     "field": 1,
+     "missing_letters": false,
+     "unjudged": "symbolic"
+    },
+    {
+     "appearance": false,
+     "empty": false,
+     "field": 2,
+     "missing_letters": false,
+     "unjudged": "symbolic"
+    },
+    {
+     "appearance": false,
+     "empty": false,
+     "field": 3,
+     "missing_letters": false,
+     "unjudged": "symbolic"
+    },
+    {
+     "appearance": false,
+     "empty": false,
+     "field": 4,
+     "missing_letters": false,
+     "unjudged": null
+    },
+    {
+     "appearance": false,
+     "empty": false,
+     "field": 5,
+     "missing_letters": false,
+     "unjudged": "symbolic"
+    }
+   ],
+   "label": "Preview",
+   "signals": []
+  },
+  {
+   "cli_guarded": {
+    "1": false,
+    "2": false,
+    "3": false,
+    "4": false,
+    "5": false
+   },
+   "counts": {
+    "fields_arabic": 4,
+    "fields_empty_ap": 0,
+    "fields_missing_letters": 4,
+    "fields_separated": 0,
+    "fields_text": 5,
+    "fields_unjudged": 4,
+    "need_appearances": true
+   },
+   "fields": [
+    {
+     "appearance": false,
+     "empty": false,
+     "field": 1,
+     "missing_letters": true,
+     "unjudged": "stale"
+    },
+    {
+     "appearance": false,
+     "empty": false,
+     "field": 2,
+     "missing_letters": true,
+     "unjudged": "stale"
+    },
+    {
+     "appearance": false,
+     "empty": false,
+     "field": 3,
+     "missing_letters": true,
+     "unjudged": "stale"
+    },
+    {
+     "appearance": false,
+     "empty": false,
+     "field": 4,
+     "missing_letters": false,
+     "unjudged": null
+    },
+    {
+     "appearance": false,
+     "empty": false,
+     "field": 5,
+     "missing_letters": true,
+     "unjudged": "stale"
+    }
+   ],
+   "label": "pypdf-true",
+   "signals": [
+    {
+     "detail": "خانات النموذج تُظهر علامات استفهام بدل الحروف العربية: 4 من 4 خانة؛ بعض البرامج تعيد رسمها",
+     "id": "form-field-missing-letters",
+     "level": "medium"
+    }
+   ]
+  },
+  {
+   "cli_guarded": {
+    "1": false,
+    "2": false,
+    "3": false,
+    "4": false,
+    "5": false
+   },
+   "counts": {
+    "fields_arabic": 4,
+    "fields_empty_ap": 0,
+    "fields_missing_letters": 4,
+    "fields_separated": 0,
+    "fields_text": 5,
+    "fields_unjudged": 4,
+    "need_appearances": false
+   },
+   "fields": [
+    {
+     "appearance": false,
+     "empty": false,
+     "field": 1,
+     "missing_letters": true,
+     "unjudged": "stale"
+    },
+    {
+     "appearance": false,
+     "empty": false,
+     "field": 2,
+     "missing_letters": true,
+     "unjudged": "stale"
+    },
+    {
+     "appearance": false,
+     "empty": false,
+     "field": 3,
+     "missing_letters": true,
+     "unjudged": "stale"
+    },
+    {
+     "appearance": false,
+     "empty": false,
+     "field": 4,
+     "missing_letters": false,
+     "unjudged": null
+    },
+    {
+     "appearance": false,
+     "empty": false,
+     "field": 5,
+     "missing_letters": true,
+     "unjudged": "stale"
+    }
+   ],
+   "label": "pypdf-false",
+   "signals": [
+    {
+     "detail": "خانات النموذج تُظهر علامات استفهام بدل الحروف العربية: 4 من 4 خانة",
+     "id": "form-field-missing-letters",
+     "level": "high"
+    }
+   ]
+  },
+  {
+   "cli_guarded": {
+    "1": false,
+    "2": false,
+    "3": false,
+    "4": false,
+    "5": false
+   },
+   "counts": {
+    "fields_arabic": 4,
+    "fields_empty_ap": 4,
+    "fields_missing_letters": 0,
+    "fields_separated": 0,
+    "fields_text": 5,
+    "fields_unjudged": 0,
+    "need_appearances": true
+   },
+   "fields": [
+    {
+     "appearance": false,
+     "empty": true,
+     "field": 1,
+     "missing_letters": false,
+     "unjudged": null
+    },
+    {
+     "appearance": false,
+     "empty": true,
+     "field": 2,
+     "missing_letters": false,
+     "unjudged": null
+    },
+    {
+     "appearance": false,
+     "empty": true,
+     "field": 3,
+     "missing_letters": false,
+     "unjudged": null
+    },
+    {
+     "appearance": false,
+     "empty": true,
+     "field": 4,
+     "missing_letters": false,
+     "unjudged": null
+    },
+    {
+     "appearance": false,
+     "empty": false,
+     "field": 5,
+     "missing_letters": false,
+     "unjudged": null
+    }
+   ],
+   "label": "LibreOffice",
+   "signals": [
+    {
+     "detail": "خانات عربية بلا مظهر محفوظ: يرسمها كل برنامج بطريقته",
+     "id": "form-field-empty-appearance",
+     "level": "low"
+    }
+   ]
+  },
+  {
+   "cli_guarded": {},
+   "counts": {
+    "fields_arabic": 0,
+    "fields_empty_ap": 0,
+    "fields_missing_letters": 0,
+    "fields_separated": 0,
+    "fields_text": 0,
+    "fields_unjudged": 0,
+    "need_appearances": false
+   },
+   "fields": [],
+   "label": "C-ours-flat",
+   "signals": []
+  }
+ ],
+ "schema": "pr15b-equivalence/1"
+}

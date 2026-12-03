@@ -13,7 +13,7 @@ sys.path.insert(0, REPO)
 
 import jsonschema                                          # noqa: E402
 
-from arabic_pdf_check import blind, markdown               # noqa: E402
+from arabic_pdf_check import blind, form_field_signals, markdown  # noqa: E402
 from conformance import certificate                        # noqa: E402
 from conformance.checks import segment_order               # noqa: E402
 
@@ -77,6 +77,10 @@ emitted = emitted_ids(os.path.join(REPO, "arabic_pdf_check", "blind.py"))
 declared = set(schema["$defs"]["signal"]["properties"]["id"]["enum"])
 check("every-emitted-signal-id-is-declared", emitted <= declared, f"undeclared: {sorted(emitted - declared)}")
 check("signal-ids-are-read-from-source", len(emitted) >= 10, f"{sorted(emitted)}")
+check("form-signal-ids-are-declared", set(form_field_signals.SIGNAL_IDS) <= declared,
+      f"undeclared: {sorted(set(form_field_signals.SIGNAL_IDS) - declared)}")
+check("form-signal-ids-are-read-from-their-module", len(set(form_field_signals.SIGNAL_IDS)) == 3,
+      f"{sorted(form_field_signals.SIGNAL_IDS)}")
 
 check("blind-mode-is-blind", report["mode"] == "blind" and "verdict" not in report, str(report.get("mode")))
 check("blind-no-percentage-key", not any(k in report for k in ("score", "ratio", "percentage", "pass")), "")
@@ -256,4 +260,4 @@ print()
 if FAILS:
     print(f"CHECKER SCHEMA FAILED — {FAILS}")
     raise SystemExit(1)
-print("CHECKER SCHEMA PASSED — report.v2 and certificate/2 both validate")
+print(f"CHECKER SCHEMA PASSED — report.v{VERSION.split('/')[-1]} and certificate/2 both validate")

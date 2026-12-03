@@ -167,6 +167,4 @@ def signals_for(counts: dict, reasons=None) -> dict:
     if reasons:
         notes.append("خانات عربية غير محكومة (تُعدّ ولا تُحكم): " +
                      "، ".join(f"{k} {v}" for k, v in sorted(reasons.items())))
-    if counts.get("fields_empty_ap"):
-        notes.append("خانات عربية بلا مظهر محفوظ: يرسمها كل برنامج بطريقته")
     return {"signals": signals, "notes": notes}
