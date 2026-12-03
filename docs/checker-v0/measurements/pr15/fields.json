@@ -7,6 +7,7 @@
    "bytes": 38289,
    "fields": [
     {
+     "ap_arabic_letters": 19,
      "ap_empty": false,
      "ap_font_embedded": false,
      "ap_font_kind": "simple",
@@ -42,6 +43,7 @@
       }
      },
      "ap_kind": "stream",
+     "ap_marks": 0,
      "ap_matches_value": true,
      "ap_mixed_fonts": false,
      "ap_present": true,
@@ -200,10 +202,12 @@
      "value": "عبدالله بن محمد الأحمد",
      "value_kind": "string",
      "value_len": 22,
+     "value_marks": 0,
      "value_order": "logical",
      "zero_rect": false
     },
     {
+     "ap_arabic_letters": 17,
      "ap_empty": false,
      "ap_font_embedded": false,
      "ap_font_kind": "simple",
@@ -239,6 +243,7 @@
       }
      },
      "ap_kind": "stream",
+     "ap_marks": 0,
      "ap_matches_value": true,
      "ap_mixed_fonts": false,
      "ap_present": true,
@@ -410,10 +415,12 @@
      "value": "مؤسسة الأفق للتقنية",
      "value_kind": "string",
      "value_len": 19,
+     "value_marks": 0,
      "value_order": "logical",
      "zero_rect": false
     },
     {
+     "ap_arabic_letters": 29,
      "ap_empty": false,
      "ap_font_embedded": false,
      "ap_font_kind": "simple",
@@ -449,6 +456,7 @@
       }
      },
      "ap_kind": "stream",
+     "ap_marks": 0,
      "ap_matches_value": true,
      "ap_mixed_fonts": false,
      "ap_present": true,
@@ -648,10 +656,12 @@
      "value": "الرياض، حي النخيل، شارع الأمير سلطان",
      "value_kind": "string",
      "value_len": 36,
+     "value_marks": 0,
      "value_order": "logical",
      "zero_rect": false
     },
     {
+     "ap_arabic_letters": 0,
      "ap_empty": false,
      "ap_font_embedded": false,
      "ap_font_kind": "simple",
@@ -686,6 +696,7 @@
       }
      },
      "ap_kind": "stream",
+     "ap_marks": 0,
      "ap_matches_value": false,
      "ap_mixed_fonts": false,
      "ap_present": true,
@@ -748,10 +759,12 @@
      "value": "300123456700003",
      "value_kind": "string",
      "value_len": 15,
+     "value_marks": 0,
      "value_order": "undecidable",
      "zero_rect": false
     },
     {
+     "ap_arabic_letters": 30,
      "ap_empty": false,
      "ap_font_embedded": false,
      "ap_font_kind": "simple",
@@ -787,6 +800,7 @@
       }
      },
      "ap_kind": "stream",
+     "ap_marks": 0,
      "ap_matches_value": true,
      "ap_mixed_fonts": false,
      "ap_present": true,
@@ -1007,6 +1021,7 @@
      "value": "يرجى تسليم الفاتورة قبل نهاية الشهر",
      "value_kind": "string",
      "value_len": 35,
+     "value_marks": 0,
      "value_order": "logical",
      "zero_rect": false
     }
@@ -1036,6 +1051,7 @@
    "bytes": 38245,
    "fields": [
     {
+     "ap_arabic_letters": 19,
      "ap_empty": false,
      "ap_font_embedded": false,
      "ap_font_kind": "simple",
@@ -1071,6 +1087,7 @@
       }
      },
      "ap_kind": "stream",
+     "ap_marks": 0,
      "ap_matches_value": true,
      "ap_mixed_fonts": false,
      "ap_present": true,
@@ -1229,10 +1246,12 @@
      "value": "عبدالله بن محمد الأحمد",
      "value_kind": "string",
      "value_len": 22,
+     "value_marks": 0,
      "value_order": "logical",
      "zero_rect": false
     },
     {
+     "ap_arabic_letters": 17,
      "ap_empty": false,
      "ap_font_embedded": false,
      "ap_font_kind": "simple",
@@ -1268,6 +1287,7 @@
       }
      },
      "ap_kind": "stream",
+     "ap_marks": 0,
      "ap_matches_value": true,
      "ap_mixed_fonts": false,
      "ap_present": true,
@@ -1439,10 +1459,12 @@
      "value": "مؤسسة الأفق للتقنية",
      "value_kind": "string",
      "value_len": 19,
+     "value_marks": 0,
      "value_order": "logical",
      "zero_rect": false
     },
     {
+     "ap_arabic_letters": 29,
      "ap_empty": false,
      "ap_font_embedded": false,
      "ap_font_kind": "simple",
@@ -1478,6 +1500,7 @@
       }
      },
      "ap_kind": "stream",
+     "ap_marks": 0,
      "ap_matches_value": true,
      "ap_mixed_fonts": false,
      "ap_present": true,
@@ -1677,10 +1700,12 @@
      "value": "الرياض، حي النخيل، شارع الأمير سلطان",
      "value_kind": "string",
      "value_len": 36,
+     "value_marks": 0,
      "value_order": "logical",
      "zero_rect": false
     },
     {
+     "ap_arabic_letters": 0,
      "ap_empty": false,
      "ap_font_embedded": false,
      "ap_font_kind": "simple",
@@ -1715,6 +1740,7 @@
       }
      },
      "ap_kind": "stream",
+     "ap_marks": 0,
      "ap_matches_value": false,
      "ap_mixed_fonts": false,
      "ap_present": true,
@@ -1777,10 +1803,12 @@
      "value": "300123456700003",
      "value_kind": "string",
      "value_len": 15,
+     "value_marks": 0,
      "value_order": "undecidable",
      "zero_rect": false
     },
     {
+     "ap_arabic_letters": 30,
      "ap_empty": false,
      "ap_font_embedded": false,
      "ap_font_kind": "simple",
@@ -1816,6 +1844,7 @@
       }
      },
      "ap_kind": "stream",
+     "ap_marks": 0,
      "ap_matches_value": true,
      "ap_mixed_fonts": false,
      "ap_present": true,
@@ -2036,6 +2065,7 @@
      "value": "يرجى تسليم الفاتورة قبل نهاية الشهر",
      "value_kind": "string",
      "value_len": 35,
+     "value_marks": 0,
      "value_order": "logical",
      "zero_rect": false
     }
@@ -2065,6 +2095,7 @@
    "bytes": 29282,
    "fields": [
     {
+     "ap_arabic_letters": 19,
      "ap_empty": false,
      "ap_font_embedded": false,
      "ap_font_kind": "simple",
@@ -2100,6 +2131,7 @@
       }
      },
      "ap_kind": "stream",
+     "ap_marks": 0,
      "ap_matches_value": true,
      "ap_mixed_fonts": false,
      "ap_present": true,
@@ -2258,10 +2290,12 @@
      "value": "عبدالله بن محمد الأحمد",
      "value_kind": "string",
      "value_len": 22,
+     "value_marks": 0,
      "value_order": "logical",
      "zero_rect": false
     },
     {
+     "ap_arabic_letters": 17,
      "ap_empty": false,
      "ap_font_embedded": false,
      "ap_font_kind": "simple",
@@ -2297,6 +2331,7 @@
       }
      },
      "ap_kind": "stream",
+     "ap_marks": 0,
      "ap_matches_value": true,
      "ap_mixed_fonts": false,
      "ap_present": true,
@@ -2468,10 +2503,12 @@
      "value": "مؤسسة الأفق للتقنية",
      "value_kind": "string",
      "value_len": 19,
+     "value_marks": 0,
      "value_order": "logical",
      "zero_rect": false
     },
     {
+     "ap_arabic_letters": 29,
      "ap_empty": false,
      "ap_font_embedded": false,
      "ap_font_kind": "simple",
@@ -2507,6 +2544,7 @@
       }
      },
      "ap_kind": "stream",
+     "ap_marks": 0,
      "ap_matches_value": true,
      "ap_mixed_fonts": false,
      "ap_present": true,
@@ -2706,10 +2744,12 @@
      "value": "الرياض، حي النخيل، شارع الأمير سلطان",
      "value_kind": "string",
      "value_len": 36,
+     "value_marks": 0,
      "value_order": "logical",
      "zero_rect": false
     },
     {
+     "ap_arabic_letters": 0,
      "ap_empty": false,
      "ap_font_embedded": false,
      "ap_font_kind": "simple",
@@ -2744,6 +2784,7 @@
       }
      },
      "ap_kind": "stream",
+     "ap_marks": 0,
      "ap_matches_value": false,
      "ap_mixed_fonts": false,
      "ap_present": true,
@@ -2806,10 +2847,12 @@
      "value": "300123456700003",
      "value_kind": "string",
      "value_len": 15,
+     "value_marks": 0,
      "value_order": "undecidable",
      "zero_rect": false
     },
     {
+     "ap_arabic_letters": 30,
      "ap_empty": false,
      "ap_font_embedded": false,
      "ap_font_kind": "simple",
@@ -2845,6 +2888,7 @@
       }
      },
      "ap_kind": "stream",
+     "ap_marks": 0,
      "ap_matches_value": true,
      "ap_mixed_fonts": false,
      "ap_present": true,
@@ -3065,6 +3109,7 @@
      "value": "يرجى تسليم الفاتورة قبل نهاية الشهر",
      "value_kind": "string",
      "value_len": 35,
+     "value_marks": 0,
      "value_order": "logical",
      "zero_rect": false
     }
@@ -3094,6 +3139,7 @@
    "bytes": 17065,
    "fields": [
     {
+     "ap_arabic_letters": 0,
      "ap_empty": false,
      "ap_font_embedded": false,
      "ap_font_kind": "simple",
@@ -3128,6 +3174,7 @@
       }
      },
      "ap_kind": "stream",
+     "ap_marks": 0,
      "ap_matches_value": false,
      "ap_mixed_fonts": false,
      "ap_present": true,
@@ -3190,10 +3237,12 @@
      "value": "Abdullah bin Muhammad Al-Ahmad",
      "value_kind": "string",
      "value_len": 30,
+     "value_marks": 0,
      "value_order": "undecidable",
      "zero_rect": false
     },
     {
+     "ap_arabic_letters": 0,
      "ap_empty": false,
      "ap_font_embedded": false,
      "ap_font_kind": "simple",
@@ -3228,6 +3277,7 @@
       }
      },
      "ap_kind": "stream",
+     "ap_marks": 0,
      "ap_matches_value": false,
      "ap_mixed_fonts": false,
      "ap_present": true,
@@ -3290,10 +3340,12 @@
      "value": "Al-Ufuq Technology Est.",
      "value_kind": "string",
      "value_len": 23,
+     "value_marks": 0,
      "value_order": "undecidable",
      "zero_rect": false
     },
     {
+     "ap_arabic_letters": 0,
      "ap_empty": false,
      "ap_font_embedded": false,
      "ap_font_kind": "simple",
@@ -3328,6 +3380,7 @@
       }
      },
      "ap_kind": "stream",
+     "ap_marks": 0,
      "ap_matches_value": false,
      "ap_mixed_fonts": false,
      "ap_present": true,
@@ -3390,10 +3443,12 @@
      "value": "Riyadh, Al-Nakhil, Prince Sultan St.",
      "value_kind": "string",
      "value_len": 36,
+     "value_marks": 0,
      "value_order": "undecidable",
      "zero_rect": false
     },
     {
+     "ap_arabic_letters": 0,
      "ap_empty": false,
      "ap_font_embedded": false,
      "ap_font_kind": "simple",
@@ -3428,6 +3483,7 @@
       }
      },
      "ap_kind": "stream",
+     "ap_marks": 0,
      "ap_matches_value": false,
      "ap_mixed_fonts": false,
      "ap_present": true,
@@ -3490,10 +3546,12 @@
      "value": "300123456700003",
      "value_kind": "string",
      "value_len": 15,
+     "value_marks": 0,
      "value_order": "undecidable",
      "zero_rect": false
     },
     {
+     "ap_arabic_letters": 0,
      "ap_empty": false,
      "ap_font_embedded": false,
      "ap_font_kind": "simple",
@@ -3528,6 +3586,7 @@
       }
      },
      "ap_kind": "stream",
+     "ap_marks": 0,
      "ap_matches_value": false,
      "ap_mixed_fonts": false,
      "ap_present": true,
@@ -3590,6 +3649,7 @@
      "value": "Please deliver the invoice before month end",
      "value_kind": "string",
      "value_len": 43,
+     "value_marks": 0,
      "value_order": "undecidable",
      "zero_rect": false
     }
@@ -4114,6 +4174,7 @@
    "bytes": 88907,
    "fields": [
     {
+     "ap_arabic_letters": 19,
      "ap_empty": false,
      "ap_font_embedded": true,
      "ap_font_kind": "simple",
@@ -4148,6 +4209,7 @@
       }
      },
      "ap_kind": "stream",
+     "ap_marks": 0,
      "ap_matches_value": true,
      "ap_mixed_fonts": false,
      "ap_present": true,
@@ -4306,10 +4368,12 @@
      "value": "عبدالله بن محمد الأحمد",
      "value_kind": "string",
      "value_len": 22,
+     "value_marks": 0,
      "value_order": "logical",
      "zero_rect": false
     },
     {
+     "ap_arabic_letters": 17,
      "ap_empty": false,
      "ap_font_embedded": true,
      "ap_font_kind": "simple",
@@ -4344,6 +4408,7 @@
       }
      },
      "ap_kind": "stream",
+     "ap_marks": 0,
      "ap_matches_value": true,
      "ap_mixed_fonts": false,
      "ap_present": true,
@@ -4515,10 +4580,12 @@
      "value": "مؤسسة الأفق للتقنية",
      "value_kind": "string",
      "value_len": 19,
+     "value_marks": 0,
      "value_order": "logical",
      "zero_rect": false
     },
     {
+     "ap_arabic_letters": 29,
      "ap_empty": false,
      "ap_font_embedded": true,
      "ap_font_kind": "simple",
@@ -4553,6 +4620,7 @@
       }
      },
      "ap_kind": "stream",
+     "ap_marks": 0,
      "ap_matches_value": true,
      "ap_mixed_fonts": false,
      "ap_present": true,
@@ -4752,10 +4820,12 @@
      "value": "الرياض، حي النخيل، شارع الأمير سلطان",
      "value_kind": "string",
      "value_len": 36,
+     "value_marks": 0,
      "value_order": "logical",
      "zero_rect": false
     },
     {
+     "ap_arabic_letters": 0,
      "ap_empty": false,
      "ap_font_embedded": true,
      "ap_font_kind": "simple",
@@ -4790,6 +4860,7 @@
       }
      },
      "ap_kind": "stream",
+     "ap_marks": 0,
      "ap_matches_value": false,
      "ap_mixed_fonts": false,
      "ap_present": true,
@@ -4852,10 +4923,12 @@
      "value": "300123456700003",
      "value_kind": "string",
      "value_len": 15,
+     "value_marks": 0,
      "value_order": "undecidable",
      "zero_rect": false
     },
     {
+     "ap_arabic_letters": 30,
      "ap_empty": false,
      "ap_font_embedded": true,
      "ap_font_kind": "simple",
@@ -4890,6 +4963,7 @@
       }
      },
      "ap_kind": "stream",
+     "ap_marks": 0,
      "ap_matches_value": true,
      "ap_mixed_fonts": false,
      "ap_present": true,
@@ -5109,6 +5183,7 @@
      "value": "يرجى تسليم الفاتورة قبل نهاية الشهر",
      "value_kind": "string",
      "value_len": 35,
+     "value_marks": 0,
      "value_order": "logical",
      "zero_rect": false
     }
@@ -5138,6 +5213,7 @@
    "bytes": 17210,
    "fields": [
     {
+     "ap_arabic_letters": 0,
      "ap_empty": false,
      "ap_font_embedded": false,
      "ap_font_kind": "simple",
@@ -5172,6 +5248,7 @@
       }
      },
      "ap_kind": "stream",
+     "ap_marks": 15,
      "ap_matches_value": false,
      "ap_mixed_fonts": false,
      "ap_present": true,
@@ -5234,10 +5311,12 @@
      "value": "عبدالله بن محمد الأحمد",
      "value_kind": "string",
      "value_len": 22,
+     "value_marks": 0,
      "value_order": "logical",
      "zero_rect": false
     },
     {
+     "ap_arabic_letters": 0,
      "ap_empty": false,
      "ap_font_embedded": false,
      "ap_font_kind": "simple",
@@ -5272,6 +5351,7 @@
       }
      },
      "ap_kind": "stream",
+     "ap_marks": 16,
      "ap_matches_value": false,
      "ap_mixed_fonts": false,
      "ap_present": true,
@@ -5334,10 +5414,12 @@
      "value": "مؤسسة الأفق للتقنية",
      "value_kind": "string",
      "value_len": 19,
+     "value_marks": 0,
      "value_order": "logical",
      "zero_rect": false
     },
     {
+     "ap_arabic_letters": 0,
      "ap_empty": false,
      "ap_font_embedded": false,
      "ap_font_kind": "simple",
@@ -5372,6 +5454,7 @@
       }
      },
      "ap_kind": "stream",
+     "ap_marks": 30,
      "ap_matches_value": false,
      "ap_mixed_fonts": false,
      "ap_present": true,
@@ -5434,10 +5517,12 @@
      "value": "الرياض، حي النخيل، شارع الأمير سلطان",
      "value_kind": "string",
      "value_len": 36,
+     "value_marks": 0,
      "value_order": "logical",
      "zero_rect": false
     },
     {
+     "ap_arabic_letters": 0,
      "ap_empty": false,
      "ap_font_embedded": false,
      "ap_font_kind": "simple",
@@ -5472,6 +5557,7 @@
       }
      },
      "ap_kind": "stream",
+     "ap_marks": 0,
      "ap_matches_value": false,
      "ap_mixed_fonts": false,
      "ap_present": true,
@@ -5534,10 +5620,12 @@
      "value": "300123456700003",
      "value_kind": "string",
      "value_len": 15,
+     "value_marks": 0,
      "value_order": "undecidable",
      "zero_rect": false
     },
     {
+     "ap_arabic_letters": 0,
      "ap_empty": false,
      "ap_font_embedded": false,
      "ap_font_kind": "simple",
@@ -5572,6 +5660,7 @@
       }
      },
      "ap_kind": "stream",
+     "ap_marks": 30,
      "ap_matches_value": false,
      "ap_mixed_fonts": false,
      "ap_present": true,
@@ -5634,6 +5723,7 @@
      "value": "يرجى تسليم الفاتورة قبل نهاية الشهر",
      "value_kind": "string",
      "value_len": 35,
+     "value_marks": 0,
      "value_order": "logical",
      "zero_rect": false
     }
@@ -5663,6 +5753,7 @@
    "bytes": 17211,
    "fields": [
     {
+     "ap_arabic_letters": 0,
      "ap_empty": false,
      "ap_font_embedded": false,
      "ap_font_kind": "simple",
@@ -5697,6 +5788,7 @@
       }
      },
      "ap_kind": "stream",
+     "ap_marks": 15,
      "ap_matches_value": false,
      "ap_mixed_fonts": false,
      "ap_present": true,
@@ -5759,10 +5851,12 @@
      "value": "عبدالله بن محمد الأحمد",
      "value_kind": "string",
      "value_len": 22,
+     "value_marks": 0,
      "value_order": "logical",
      "zero_rect": false
     },
     {
+     "ap_arabic_letters": 0,
      "ap_empty": false,
      "ap_font_embedded": false,
      "ap_font_kind": "simple",
@@ -5797,6 +5891,7 @@
       }
      },
      "ap_kind": "stream",
+     "ap_marks": 16,
      "ap_matches_value": false,
      "ap_mixed_fonts": false,
      "ap_present": true,
@@ -5859,10 +5954,12 @@
      "value": "مؤسسة الأفق للتقنية",
      "value_kind": "string",
      "value_len": 19,
+     "value_marks": 0,
      "value_order": "logical",
      "zero_rect": false
     },
     {
+     "ap_arabic_letters": 0,
      "ap_empty": false,
      "ap_font_embedded": false,
      "ap_font_kind": "simple",
@@ -5897,6 +5994,7 @@
       }
      },
      "ap_kind": "stream",
+     "ap_marks": 30,
      "ap_matches_value": false,
      "ap_mixed_fonts": false,
      "ap_present": true,
@@ -5959,10 +6057,12 @@
      "value": "الرياض، حي النخيل، شارع الأمير سلطان",
      "value_kind": "string",
      "value_len": 36,
+     "value_marks": 0,
      "value_order": "logical",
      "zero_rect": false
     },
     {
+     "ap_arabic_letters": 0,
      "ap_empty": false,
      "ap_font_embedded": false,
      "ap_font_kind": "simple",
@@ -5997,6 +6097,7 @@
       }
      },
      "ap_kind": "stream",
+     "ap_marks": 0,
      "ap_matches_value": false,
      "ap_mixed_fonts": false,
      "ap_present": true,
@@ -6059,10 +6160,12 @@
      "value": "300123456700003",
      "value_kind": "string",
      "value_len": 15,
+     "value_marks": 0,
      "value_order": "undecidable",
      "zero_rect": false
     },
     {
+     "ap_arabic_letters": 0,
      "ap_empty": false,
      "ap_font_embedded": false,
      "ap_font_kind": "simple",
@@ -6097,6 +6200,7 @@
       }
      },
      "ap_kind": "stream",
+     "ap_marks": 30,
      "ap_matches_value": false,
      "ap_mixed_fonts": false,
      "ap_present": true,
@@ -6159,6 +6263,7 @@
      "value": "يرجى تسليم الفاتورة قبل نهاية الشهر",
      "value_kind": "string",
      "value_len": 35,
+     "value_marks": 0,
      "value_order": "logical",
      "zero_rect": false
     }
