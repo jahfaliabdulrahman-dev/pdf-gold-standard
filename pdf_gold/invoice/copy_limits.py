@@ -33,8 +33,11 @@ DECLARED_LIMITS: list[dict[str, str]] = [
     {"reader": "pdfium", "field": "seller.name", "got_class": "reordered", "when": "always", "scope": "corpus"},
     {"reader": "pdfium", "field": "buyer.name", "got_class": "reordered", "when": "always", "scope": "corpus"},
     {"reader": "pdfium", "field": "currency", "got_class": "reversed-words", "when": "always", "scope": "corpus"},
-    {"reader": "pdfium", "field": "invoice.id", "got_class": "mangled",
-     "when": "bilingual-or-mixed", "scope": "corpus"},
+    # EVERY invoice number copies wrong in PDFium, Latin ones included: `INV-2026-001` came back
+    # `-2026-001INV` on `standard-latin-id`. The predicate said `bilingual-or-mixed`, so the certificate
+    # stayed silent for exactly the documents that fail — a hidden footnote. It is `always` now, and the
+    # gate refuses a declaration whose `when` does not cover the document it is failing on.
+    {"reader": "pdfium", "field": "invoice.id", "got_class": "mangled", "when": "always", "scope": "corpus"},
     {"reader": "pdfium", "field": "line1.row", "got_class": "mangled", "when": "bilingual-line", "scope": "corpus"},
     {"reader": "pdfium", "field": "seller.address.building", "got_class": "mangled", "when": "always", "scope": "corpus"},
     {"reader": "pdfium", "field": "seller.address.street", "got_class": "mangled", "when": "always", "scope": "corpus"},
@@ -79,7 +82,7 @@ DECLARED_LIMITS: list[dict[str, str]] = [
      "when": "always", "scope": "samples"},
     # ---- seen ONLY on the two authority samples: the same field, a different defect on that page
     {"reader": "pdfium", "field": "invoice.id", "got_class": "reversed-groups",
-     "when": "bilingual-or-mixed", "scope": "samples"},
+     "when": "always", "scope": "samples"},
 ]
 
 #: The predicates a declaration's `when` may name.

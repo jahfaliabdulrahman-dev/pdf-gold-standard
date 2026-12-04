@@ -221,15 +221,24 @@ python3 scripts/invoice_copy_table.py --declared docs/invoice/f2a/after.json
 - `scope: samples` — قِيس على عيّنتَي الهيئة وحدهما، والبوابة لا ترى تلك العيّنة، فتقول ذلك في
   `scope` بدل أن تدّعي فحصًا لم يقع.
 
-و`when` تُحدّد المستندات التي يخصّها الحدّ، فتطبع الشهادة الإعلان للمعرّف العربي وحده ولا تطبعه للاتيني:
+و`when` تُحدّد المستندات التي يخصّها الحدّ، **والبوابة تفحصها على المستند نفسه**: فشلٌ إعلانه لا يغطيه
+مسنده يُسمّى `hidden` ويُسقط البوابة، لأن الشهادة كانت ستصمت عنه — وهي «الحاشية المخفية» نفسها بلباس
+آخر. الطفرة التي تُثبت ذلك: يُعاد مسند `invoice.id` إلى `bilingual-or-mixed` فتسقط البوابة على
+`standard-latin-id`.
+
+`invoice.id` في PDFium معلن `always` لصنفيه، لأن المعرّف اللاتيني نفسه يُنسخ خطأً
+(`INV-2026-001` ← `-2026-001INV`). وPDFKit لا يعلن له شيئًا لأنه ينسخه صحيحًا. والفحوص الأربعة:
 
 ```python
-check("F-G6 the invoice-number limit is not printed for a Latin invoice number", latin_ids == [], …)
-check("F-G6 the invoice-number limit IS printed for the mixed Arabic invoice number", bool(mixed_ids), …)
+check("F-G6 the invoice-number limit IS printed for a Latin invoice number in PDFium, which copies it wrong", …)
+check("F-G6 no invoice-number limit is printed for PDFKit, where the value copies exactly", …)
+check("F-G6 the invoice-number limit IS printed for the mixed Arabic invoice number", …)
+check("F-G6 fixture: a limit whose `when` stops covering the failing document drops the gate", …)
 ```
 
-الشهادة تطبع الإعلانات في `limitations_applied`: ٢٢ سطرًا لفاتورة معرّفها عربي، و٢١ لمعرّفها لاتيني —
-الفرق سطر `invoice.id` وحده، وهو من `when` لا من نصّ مكتوب.
+الشهادة تطبع الإعلانات في `limitations_applied`: **٢٢ سطرًا** لفاتورة معرّفها عربي و**٢٢** لمعرّفها
+لاتيني — الحدّ يُطبع حيث يفشل القياس لا حيث يشتهيه النصّ. (فاتورة `schemeID=700` تجمع ٢٣ لأن تسمية
+المعرّف نفسها تحمل قوسين ينقلبان.)
 
 ### العرض المرئي لمعرّف الفاتورة
 
@@ -263,7 +272,8 @@ PDFium يبني سطر الصفحة من كائنات النص مرتّبة بإ
 2. **PDFKit لا يُقاس في CI** (PyObjC على macOS وحده). قياسه هنا محليّ ومنشور بأرقامه، لا في بوابة آلية؛
    وإعلاناته `scope: corpus` لا يمكن أن تتقادم داخل البوابة لأنها لا تشغّله — يحرسها القياس المحلي.
 3. **صنفان ظهرا على عيّنتَي الهيئة وحدهما** (`invoice.id` → `reversed-groups`، وأجزاء العنوان →
-   `reordered` على `Simplified_Invoice`) — البوابة لا ترى تلك العيّنة، وهي معلنة بـ`scope: samples`.
+   `reordered` على `Simplified_Invoice`) — البوابة لا ترى تلك العيّنة، وهي معلنة بـ`scope: samples`،
+   والمسندة `always` فلا تُخفي مستندًا.
 4. **الإصلاحان المذكوران في `fix_text_layer`** لم يُجرَّبا هنا، وأثرهما على بوابات المستندات الثلاثة
    غير مقيس في هذا الفرع.
 5. **سعة الصفّ**: نافذة الصفّ تُبلَّط، لكن خانات الصفّ تُقرأ من خطوط متتالية؛ فصفٌّ فقد خانةً وجاء
