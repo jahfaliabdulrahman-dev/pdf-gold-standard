@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<title>F2b · المرحلة أ — تشخيص طبقة النص</title>
+<title>F2b · المرحلة أ — تشخيص طبقة النص (بعد مراجعة Claude)</title>
 <style>
   :root { --ink:#12181f; --muted:#61707f; --line:#d8e0e7; --accent:#0f6f5c; --warn:#a4551f; --bad:#8a2b2b; }
   * { box-sizing:border-box; }
@@ -22,6 +22,7 @@
   .note { font-size:12.5px; color:var(--muted); border-inline-start:3px solid var(--accent);
           padding:2px 10px; margin:12px 0; }
   .warn { border-inline-start-color:var(--warn); }
+  .fix { border-inline-start-color:var(--bad); background:#fdf6f4; }
   ol, ul { font-size:13.5px; padding-inline-start:20px; }
   li { margin:7px 0; }
   pre { background:#0f1a22; color:#e8f0f4; padding:12px 14px; border-radius:8px; overflow-x:auto;
@@ -33,78 +34,82 @@
   <h1>F2b · المرحلة أ: تشخيص طبقة النص</h1>
   <div class="sub">
     الفرع <code>feat/f2b-engine-mixed-copy</code> · الأساس <code>e932ba3</code> ·
-    كل رقم هنا من أمر مودَع في <code>scripts/f2b_*.py</code>
+    كل رقم من أمر مودَع في <code>scripts/f2b_*.py</code>
   </div>
 
-  <h2>١ · القانون: قرار واحد لكل سطر، لا قرار لكل مقطع</h2>
+  <div class="note fix">
+    <b>تصحيح بعد مراجعة Claude:</b> النسخة الأولى قالت إن الإصلاح <b>مستحيل</b>. هذا مسحوب:
+    <code>cpdf_textpage.cpp:1500-1503</code> لا يقلب كائنًا إلا إذا كان نصّه RTL <b>ومصفوفته معكوسة</b>؛
+    فترتيب المحارف داخل الكائن يبقى كما كُتب — والرافعة موجودة.
+  </div>
+
+  <h2>١ · القانون (لم يتغيّر): قرار واحد لكل سطر</h2>
   <table>
-    <tr><th>اسم البائع في المستند</th><th>مقاطع R / L</th><th>الفرع</th><th>ما ينسخه PDFium</th><th>الحكم</th></tr>
-    <tr><td class="mono">شركة | TestCompany</td><td>1 / 1</td><td>LTR</td>
+    <tr><th>اسم البائع</th><th>R / L</th><th>الفرع</th><th>ما ينسخه PDFium اليوم</th><th>الحكم</th></tr>
+    <tr><td class="mono">شركة | TestCompany</td><td>1/1</td><td>LTR</td>
         <td class="mono">TestCompany | شركة</td><td class="no">✗</td></tr>
-    <tr><td class="mono">شركة | Test Company</td><td>1 / 2</td><td>LTR</td>
+    <tr><td class="mono">شركة | Test Company</td><td>1/2</td><td>LTR</td>
         <td class="mono">Test Company | شركة</td><td class="no">✗</td></tr>
-    <tr><td class="mono">شركة اختبار | TestCompany</td><td><b>2 / 1</b></td><td><b>RTL</b></td>
+    <tr><td class="mono">شركة اختبار | TestCompany</td><td><b>2/1</b></td><td><b>RTL</b></td>
         <td class="mono">شركة اختبار | TestCompany</td><td class="ok">✓</td></tr>
-    <tr><td class="mono">شركة اختبار | Test Company</td><td>2 / 2</td><td>LTR</td>
+    <tr><td class="mono">شركة اختبار | Test Company</td><td>2/2</td><td>LTR</td>
         <td class="mono">Test Company | اختبار شركة</td><td class="no">✗</td></tr>
-    <tr><td class="mono">شركة اختبار إضافية | Test Company</td><td><b>3 / 2</b></td><td><b>RTL</b></td>
+    <tr><td class="mono">شركة اختبار إضافية | Test Company</td><td><b>3/2</b></td><td><b>RTL</b></td>
         <td class="mono">شركة اختبار إضافية | Company Test</td><td class="no">✗</td></tr>
   </table>
-  <div class="note">
-    السطر الوحيد المطابق هو الذي يكون فيه الجانب اللاتيني <b>كلمة واحدة</b> والميزان RTL. وحين ينقلب
-    الميزان RTL مع عبارة لاتينية من كلمتين تنعكس كلماتها — لأن القلب واحد للقائمة كلها.
-  </div>
 
-  <h2>٢ · لماذا (من المصدر، لا من التخمين)</h2>
-  <pre>// fx_bidi.cpp:79-91 — counts SEGMENTS, not characters; neutral and weak are not counted
-nR2L = count(seg.direction == kRight); nL2R = count(seg.direction == kLeft);
-if (nR2L > nL2R) SetOverallDirectionRight();   // :102-106 — reverses the WHOLE segment list, once
-
-// cpdf_textpage.cpp:949-959 — objects are inserted sorted by x, so the buffer is always VISUAL
+  <h2>٢ · الآلية من المصدر</h2>
+  <pre>// cpdf_textpage.cpp:949-959 — objects are inserted sorted by x
 if (this_pos.x >= new_prev_pos.x) text_objects_.insert(text_objects_.begin() + i, new_obj);
 
-// cpdf_textpage.cpp:853-889 — one pass: kRight reversed, neutral inherits, the rest forward</pre>
-  <div class="note warn">
-    المسافة U+0020 صنفها WS = <b>محايد</b>، فهي تقطع المقطع. ولا يوجد محرف مسافة بفئة L في يونيكود؛
-    لذلك لا يمكن أن تكون عبارة لاتينية من كلمتين <b>مقطعًا واحدًا</b> — وهذا هو القيد الذي لا تصل إليه
-    طبقة النص.
+// cpdf_textpage.cpp:1500-1503 — the ONLY per-object reversal: RTL text AND a mirrored matrix
+return is_rtl &amp;&amp; (matrix.a * matrix.d - matrix.b * matrix.c) &lt; 0;
+
+// fx_bidi.cpp:79-91,102-106 — count SEGMENTS; if R wins, reverse the whole list once
+if (nR2L &gt; nL2R) SetOverallDirectionRight();
+
+// cpdf_textpage.cpp:853-889 — one walk: kRight reversed, neutral inherits, rest forward</pre>
+  <div class="note">
+    فترتيب المحارف داخل الكائن <b>حرّ</b>، ومواضع الحروف تُحفظ بأرقام <code>TJ</code> (رقم موجب يحرّك
+    القلم يسارًا) ⇒ يمكن اختيار ترتيب المخزون بلا أن يتحرّك بكسل.
   </div>
 
-  <h2>٣ · الرافعات الأربع</h2>
+  <h2>٣ · الوصفة</h2>
   <table>
-    <tr><th>الرافعة</th><th>الحكم</th><th>الدليل</th></tr>
-    <tr><td>أ · دمج كلمات المقطع في كائن أو <code>Tj</code> واحد</td><td class="no">بلا أثر</td>
-        <td>المخزون يُطبَّع بصريًّا (<code>:1144-1147</code> و<code>:949-959</code>)، والتقطيع على المحارف
-            لا على الكائنات.</td></tr>
-    <tr><td>ب · رسم مسافة المقطع بخطّه</td><td class="no">بلا أثر</td>
-        <td>صنف الاتجاه من نقطة يونيكود (<code>fx_unicode.cpp:160-168</code>)؛ الخط يغيّر الشكل لا الصنف.</td></tr>
-    <tr><td>ج · علامات اتجاه صفرية العرض</td><td>تُغيّر العدّ فقط</td>
-        <td>ستة تراكيب في الصفحة خرجت متطابقة، والعلامات <b>غائبة</b> من الطبقة: Chrome يُسقطها.
-            وتُغيّر الميزان فقط، فلا تُصلح عبارة من كلمتين.</td></tr>
-    <tr><td>د · ترتيب الكائنات في التدفّق</td><td class="no">ساقطة بالدليل</td>
-        <td>الإدراج مرتَّب بـx؛ الترتيب في التدفّق لا يصل إلى المخزون.</td></tr>
+    <tr><th>الفرع</th><th>ترتيب محارف المخزون</th><th>الخرج</th></tr>
+    <tr><td>L ≥ R (لا قلب)</td>
+        <td class="mono">vis(A1) ␠ vis(A2) ␠|␠ L1 ␠ L2</td>
+        <td class="mono">A1 A2 | L1 L2 ✓</td></tr>
+    <tr><td>R &gt; L (قلب القائمة)</td>
+        <td class="mono">L2 ␠ L1 ␠|␠ vis(A3) ␠ vis(A2) ␠ vis(A1)</td>
+        <td class="mono">A1 A2 A3 | L1 L2 ✓</td></tr>
   </table>
+  <div class="note warn">
+    القيود من المصدر: القفزة الخلفية بعد مسافة حقيقية (<code>:1407-1424</code>) · السطر في كائن واحد
+    لأن الإدراج مرتَّب بـx · لا تكرار للمحرف نفسه خلال سبعة (<code>:1465-1480</code>) · مصفوفة غير
+    معكوسة (<code>:1500-1503</code>).
+  </div>
 
-  <h2>٤ · الأثر على شروط القبول</h2>
+  <h2>٤ · الأثر على الشروط</h2>
   <ul>
-    <li><b>B2</b> (الأسماء والعملة ورقم الفاتورة اللاتيني وأرقام العيّنتين = مطابقة تامة):
-        <b class="no">غير قابل للتحقيق</b> إلا للعملة وحدها (1+1 بميزان RTL).</li>
-    <li><b>B3</b> (ما بقي يبقى معلنًا): ممكن — لكنه يعني <b>إبقاء ٧ حقول معلنة</b> لا حذفها.</li>
-    <li><b>B1</b> (الرسم ثابت): لم يُمسّ في هذه المرحلة.</li>
-    <li><b>B6</b> (العيبان): <b>مجهول</b> بعد — التجارب المقترحة في التقرير.</li>
+    <li><b>B1</b>: الوصفة لا تحرّك حرفًا — تُثبت بـsha256 لكل صفحة.</li>
+    <li><b>B2</b>: <b class="ok">صار قابلًا للتحقيق</b>، بخلاف النسخة الأولى.</li>
+    <li><b>B5</b>: <b>الخطر الأول</b> — أدوات تستخرج بالترتيب الموضعي (poppler/pdfminer) سترى الترتيب
+        البصري؛ تُقاس على الدليل قبل التعميم.</li>
+    <li><b>B6</b>: العيبان ما زالا مجهولين، ولكل واحد تجربة محددة.</li>
   </ul>
 
-  <h2>٥ · الخيارات الثلاثة</h2>
+  <h2>٥ · ما يجب أن يفعله النموذج الأولي (أول المرحلة ب)</h2>
   <ol>
-    <li><b>إعلان الحدّ البنيوي</b> (رخيص، صادق): تبقى الإعلانات ويُضاف سطر في README يشرح القيد.</li>
-    <li><b>مكسب العملة وحده</b>: تُقلَب الموازين 1+1 إلى RTL، فتُحذف إعلانات <code>currency</code>
-        (ثماني خانات) — وهو كل ما تسمح به طبقة النص.</li>
-    <li><b>رفع القيد</b>: سطر لكل اتجاه (يغيّر الشكل) أو <code>/ActualText</code> — وكلاهما ممنوع
-        في هذا التكليف، وهما الطريقان الوحيدان لغير ذلك.</li>
+    <li>سطر واحد (اسم البائع) بالوصفة B في <code>standard-clear</code>.</li>
+    <li><code>sweep</code> ⇒ <code>seller.name</code> exact.</li>
+    <li><code>sha256</code> لصورة 150dpi قبل/بعد ⇒ متطابق.</li>
+    <li>تكرار على الوصفة A، وعلى سطر بثلاث كلمات عربية.</li>
+    <li>المستندات الثلاثة بالفاحص، والنسب الخمس في رأس <code>fix_text_layer.py</code>.</li>
   </ol>
 
   <div class="note warn">
-    <b>توقف إلزامي:</b> لا يبدأ تنفيذ ما قبل اختيار المسار. المستند الكامل:
+    <b>توقف إلزامي:</b> لا تعميم قبل النموذج الأولي. المستند الكامل:
     <code>docs/invoice/f2b/diagnosis.md</code>.
   </div>
 </main>
