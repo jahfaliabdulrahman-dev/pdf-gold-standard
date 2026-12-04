@@ -93,49 +93,10 @@ def _cls(block: dict, extra: str = "") -> str:
 # left (`-6,006.965`); acceptance is a PASS certificate on `mon-negative-table` and `mon-negative-hindi` and the
 # sign on the left on the page. Isolation applies to (a) a cell that is nothing but an amount and (b) an inline
 # token that begins with a sign — the two places the defect exists; a bare positive number is already LTR.
-_AMOUNT = r"[0-9\u0660-\u0669\u06f0-\u06f9][0-9\u0660-\u0669\u06f0-\u06f9,./%\u066b\u066c]*"
-_SIGNED = re.compile(r"(?<![^\s(])([-\u2212]\s?" + _AMOUNT + r")")
-# Only a NEGATIVE amount is isolated: a positive number already reads left-to-right (UAX#9 gives digits
-# EN direction), so isolating it changes a case that was never broken — measured on `dig-phone`, whose `+966`
-# lost word_f1 1.0 -> 0.875 the moment it was wrapped.
-_CELL_AMOUNT = re.compile(r"^\s*[-\u2212]\s?" + _AMOUNT + r"\s*$|^\s*" + _AMOUNT + r"\s*$")
-
-
-def _ltr(inner: str) -> str:
-    """One isolated LTR run (`bdi` + `unicode-bidi:isolate`)."""
-    return f'<bdi dir="ltr" style="unicode-bidi:isolate">{inner}</bdi>' 
-
-
-def _inline(text: str) -> str:
-    """Escape a paragraph's text, isolating any signed amount inside it."""
-    out, last = [], 0
-    for m in _SIGNED.finditer(text):
-        out.append(esc(text[last:m.start()]))
-        out.append(_ltr(esc(m.group(1))))
-        last = m.end()
-    out.append(esc(text[last:]))
-    return "".join(out)
-
-
-def _cell(text: str) -> str:
-    """A table cell: an empty one keeps its cell with ONE non-breaking space.
-
-    Chrome drops a `<td></td>` with no content from the structure tree (measured: the table's rows become
-    3,2,2 and veraPDF UA-1 fails 7.2-43 "rows span different number of columns"). U+00A0 is whitespace:
-    `metrics.N` collapses it, so it adds no word, and the grader still sees three cells. A cell holding only
-    spaces or only format characters (RLM/LRM/ZWSP/ZWNJ/ZWJ/WJ) loses its `/TD` the same way, so the test is
-    "no character of substance", not `text.strip()`.
-    """
-    if _no_substance(text):
-        return "&#160;"
-    if _CELL_AMOUNT.match(text) and re.match(r"^\s*[-\u2212]", text):
-        return _ltr(esc(text.strip()))
-    return _inline(text)
-
-
-def _no_substance(text: str) -> bool:
-    """True when every character is whitespace, a format control, or a control char (nothing a reader shows)."""
-    return all(unicodedata.category(ch) in ("Zs", "Zl", "Zp", "Cf", "Cc") for ch in text)
+# The cell/LTR/escaping helpers live in `cells.py` — one copy for the conformance adapter and the invoice
+# template. `tests/test_invoice_render.py` asserts the adapter's local names still point at that module.
+from .cells import CELL_AMOUNT  # noqa: F401  (kept for callers that read it from here)
+from .cells import cell as _cell, esc, inline as _inline, ltr as _ltr, no_substance as _no_substance
 
 
 def render(case: dict) -> str:

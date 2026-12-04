@@ -1,0 +1,76 @@
+/* The invoice page. One A4 sheet, RTL, IBM Plex Sans Arabic at its real weights.
+ *
+ * Rules that are decisions, not taste:
+ *  · `width: auto` on the line table, and a declared @page + line-height (html.py's ENGINE_BEHAVIOURS):
+ *    a width:100% table in a bare fragment makes Chrome paint the table as one run and PDFium return its
+ *    rows reversed. The conjunction is what matters; the declared page box is part of the template.
+ *  · numbers are `latn` with ASCII separators (owner, 19 Nov): the face is Plex, the digits are U+0030..39.
+ *  · a negative amount is isolated LTR and its sign sits to the LEFT of the digits (G#1) — `cells.cell`.
+ *  · the riyal sign is U+20C1 from the `riyal` face, one space after the value in logical order, so it
+ *    lands to its left in an RTL container (sama + decision-2026-11-19-numerals.md).
+ *  · bold is the real 700 face, never synthesised: a synthesised bold prints as Type3 without descriptors
+ *    (measured; three Type3 fonts and 9 presentation forms on a two-row table).
+ */
+@page { size: A4; margin: 12mm 12mm 14mm 12mm; }
+
+:root { --ink: #12202b; --muted: #5b6b78; --line: #d7dee4; --accent: #0e5a4a; }
+
+html { font-synthesis: none; font-family: "IBM Plex Sans Arabic", sans-serif; font-size: 9.6pt; line-height: 1.55; color: var(--ink); }
+body { margin: 0; direction: rtl; }
+
+header { display: flex; align-items: flex-start; justify-content: space-between; gap: 8mm;
+         border-bottom: 2.2pt solid var(--accent); padding-bottom: 2mm; }
+.seller { max-width: 95mm; }
+.seller .name { font-weight: 700; font-size: 14pt; line-height: 1.3; }
+.seller .addr { color: var(--muted); font-size: 8.4pt; }
+.logo { max-height: 18mm; max-width: 42mm; }
+.doctitle { text-align: left; }
+.doctitle .kind { font-weight: 700; font-size: 15pt; color: var(--accent); margin: 0; }
+.doctitle .meta { color: var(--muted); font-size: 8.2pt; }
+
+h2 { font-size: 9.2pt; font-weight: 700; color: var(--muted); margin: 3mm 0 1.2mm;
+     letter-spacing: .02em; text-transform: none; }
+
+/* the identifiers: key/value, TWO cells per row (owner decision G#5, 21 Nov) */
+table { border-collapse: collapse; width: auto; }
+table.kv { width: 100%; }
+table.kv th, table.kv td { border: .6pt solid var(--line); padding: 1.2mm 2mm; text-align: right;
+                           font-weight: 400; vertical-align: top; }
+table.kv th { background: #f2f5f7; color: var(--muted); font-weight: 700; width: 26%; }
+table.kv td { font-variant-numeric: tabular-nums; }
+
+.parties { display: flex; gap: 6mm; }
+.parties section { flex: 1; border: .6pt solid var(--line); border-radius: 1.2mm; padding: 2.2mm 2.6mm; }
+.parties .label { font-weight: 700; color: var(--muted); font-size: 8.4pt; }
+.parties .who { font-weight: 700; }
+.parties dl { margin: 1mm 0 0; display: grid; grid-template-columns: 30mm 1fr; gap: .4mm 2mm; }
+.parties dt { color: var(--muted); font-size: 8.4pt; }
+.parties dd { margin: 0; }
+
+table.lines { width: 100%; margin-top: 1mm; }
+table.lines th, table.lines td { border-bottom: .6pt solid var(--line); padding: 1.0mm 1.8mm;
+                                 text-align: right; vertical-align: top; }
+table.lines thead th { background: #f2f5f7; color: var(--muted); font-weight: 700; font-size: 8.4pt;
+                       border-bottom: .9pt solid var(--line); }
+table.lines td.num, table.lines th.num { text-align: left; font-variant-numeric: tabular-nums; white-space: nowrap; }
+table.lines td.idx { width: 7mm; color: var(--muted); }
+
+.totals { width: 88mm; margin-right: auto; }
+.totals table { width: 100%; }
+.totals td { padding: 0.75mm 2mm; border-bottom: .6pt solid var(--line); }
+.totals td.label { color: var(--muted); }
+.totals td.num { text-align: left; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.totals tr.grand td { font-weight: 700; border-bottom: 1.4pt solid var(--accent); font-size: 11pt; }
+.totals tr.payable td { font-weight: 700; }
+
+p.statement { margin: 2mm 0 0; color: var(--muted); font-size: 8.4pt; }
+.settle { display: flex; align-items: flex-end; justify-content: space-between; gap: 6mm; margin-top: 3mm; }
+.qr { margin: 0; text-align: center; }
+.qr img { width: 26mm; height: 26mm; }
+.qr .cap { font-size: 7.4pt; color: var(--muted); }
+
+footer { color: var(--muted); font-size: 7.6pt; margin-top: 4mm;
+         border-top: .6pt solid var(--line); padding-top: 1.6mm; }
+/* the riyal face has ONE weight; asking for a bold of it makes Chrome synthesise a Type3 glyph */
+.riyal { font-family: "Saudi Riyal", sans-serif; font-weight: 400; font-synthesis-weight: none; }
+.ltr { unicode-bidi: isolate; }

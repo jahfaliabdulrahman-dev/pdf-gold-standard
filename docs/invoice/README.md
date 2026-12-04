@@ -102,6 +102,61 @@ python3 scripts/invoice_samples.py             # الـ19 (جهاز المالك
 python3 scripts/invoice_dd_pin.py --write      # تحديث الدبّوس من الـxlsx (مقصود، لا تلقائي)
 ```
 
+
+## المرحلة ب — الرسم والتضمين
+
+`XML → model → HTML (templates/invoice) → Chrome for Testing 157.0.8103.78 → fix_text_layer →
+postprocess.apply (spec فاتورة) → embed.py (filespec واحد)`. المكوّنات نفسها التي يمرّ بها أي conformance
+case، مُعاد استعمالها لا منسوخة.
+
+| البوابة | ما تُثبته | التجهيزة التي تُسقطها |
+|---|---|---|
+| F-G1 | veraPDF 3b وua1 بلا قاعدة فاشلة، على الحالات المقبولة الست | حذف `/AFRelationship` ⇒ 3b يفشل |
+| F-G2 | filespec واحد، `/AF[0]` هو كائن شجرة الأسماء، `/Data`، Subtype Name، `/F==/UF`، `/Size==len` | Subtype نصًّا · `/UF` محذوفًا · اسمًا بمسافة |
+| F-G3 | `sha256(المستخرَج) == sha256(المدخل)` بايتًا ببايت | pretty-print · BOM · CRLF |
+| F-G4 | الرفض قبل أي نداء لكروم | تعطيل فحص التخليص ⇒ يصل إلى كروم |
+| F-G5 | QR الصفحة (150dpi) == سلسلة الـXML | QR من غير الـXML |
+| F-G6 | كل قيمة مطبوعة تُستخرج من طبقة النص، والمبالغ بالضبط | تعديل مبلغ في القالب وحده |
+| F-G9 | بناءان ⇒ طبقة نص متطابقة وXML متطابق | — |
+| F-G10 | SDK الهيئة على الـXML المستخرج ⇒ `GLOBAL VALIDATION RESULT = PASSED` | محلية فقط؛ لا تُودَع |
+
+**الحدّ N = 9** بنودًا. الأمر: `scripts/invoice_n_measure.py`.
+
+### جدول القياس — الحقل × القارئ
+
+الأمر (يبنى الحالات الست وعيّنتا الهيئة، ويقارن كل حقل في سطره، لكل قارئ):
+
+```bash
+CHROME_PATH=... python3 scripts/invoice_text_measure.py --samples <sdk>/Data/Samples
+```
+
+PDFium هو قارئ الـCI. PDFKit هو محرّك Preview على macOS ويُقاس محليًّا (PyObjC) لأنه ليس في الـCI.
+`normalize` يُسقط محارف Cf والمسافات كلها، ولا يقلب شيئًا: السطر المقلوب فشل، لا نجاح.
+
+| الحقل | PDFium | PDFKit |
+|---|---|---|
+| `seller.name` | 2/8 سليم · reordered | 8/8 سليم |
+| `seller.address` | 0/8 سليم · reversed-groups | 2/8 سليم · reversed-groups |
+| `invoice.id` | 0/8 سليم · mangled, reversed-groups | 8/8 سليم |
+| `issue.date` | 8/8 سليم | 8/8 سليم |
+| `issue.time` | 8/8 سليم | 8/8 سليم |
+| `seller.vat` | 8/8 سليم | 8/8 سليم |
+| `seller.identifier` | 7/8 سليم · reversed-groups | 7/8 سليم · reversed-groups |
+| `buyer.name` | 0/8 سليم · reordered | 7/8 سليم |
+| `buyer.identifier` | 6/8 سليم | 6/8 سليم |
+| `currency` | 0/8 سليم · reordered | 8/8 سليم |
+| `line1.row` | 2/8 سليم · mangled | 0/8 سليم · mangled |
+| `totals.payable` | 8/8 سليم | 8/8 سليم |
+| `line2.row` | 1/8 سليم | 0/8 سليم · mangled |
+
+### حدود معلنة
+
+- **النسخ ليس واحدًا لكل قارئ.** الحقيقة المقيسة في الجدول أعلاه، والحقل الذي لا يُنسخ يُعلَن في
+  `copy_limits.DECLARED_LIMITS` بقارئه ونوع الفرق، وتطبعها الشهادة في `limitations_applied` سطرًا لكل حقل.
+  البوابة F-G6 تفشل على أي فشل غير معلن، وعلى إعلان شُفي (لأن الإعلان القديم يخفي العيب القادم).
+- `U+2060`/`U+200B` يُدرجهما مُصلِح الطبقة العربية بين الحروف؛ غير مرئيين ويُهمَلان في كل مقارنة.
+- الختم يُفحص **بنيويًّا** لا تشفيريًّا — صحّته عمل SDK الهيئة (F-G10).
+
 ## ما لم يُثبت
 
 1. **الحدّ `N`** لسعة الصفحة — يُقاس في ب §ب-٤.
