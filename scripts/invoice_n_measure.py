@@ -2,7 +2,7 @@
 
     python3 scripts/invoice_n_measure.py
 
-Renders the corpus's simplified invoice body with 6..12 lines, each in two shapes (a one-line description
+Renders the corpus's simplified invoice body with 1..14 lines, each in two shapes (a one-line description
 and a three-line one), and reports the page count of the RAW Chrome output — before postprocess, because the
 question is about the paper, not about the metadata. N is the smaller of the two maxima.
 
@@ -12,6 +12,7 @@ future change to the template can be re-measured instead of re-guessed.
 from __future__ import annotations
 
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -37,17 +38,35 @@ def _pages(count: int, description: str | None) -> int:
 
     The product refuses more than `MAX_LINES` (`TOO_LONG_V1`) — that is the limit being measured, so the
     measurer has to lift it for the duration of its own run, or it could only ever confirm the number it
-    is supposed to find. The lift is local to this process and is set back by nothing else.
+    is supposed to find. The lift is undone in `finally`: a module constant changed for a measurement and
+    left changed is the same hazard as a global written by a test.
     """
     import pdf_gold.invoice.parse as parse_module
 
-    parse_module.MAX_LINES = max(parse_module.MAX_LINES, count)
+    previous, parse_module.MAX_LINES = parse_module.MAX_LINES, max(parse_module.MAX_LINES, count)
+    try:
+        return _pages_with(count, description)
+    finally:
+        parse_module.MAX_LINES = previous
+
+
+def _pages_with(count: int, description: str | None) -> int:
+    """The render itself, with the cap already lifted."""
     base = open(CORPUS, encoding="utf-8").read()
     start = base.index("<cac:InvoiceLine>")
     end = base.index("</cac:InvoiceLine>") + len("</cac:InvoiceLine>")
     line = base[start:end]
     if description:
-        line = line.replace("خدمة | Service", description)
+        # replace the CONTENT of the line's Name element, not a guessed string: the old literal
+        # "خدمة | Service" matched nothing in the corpus, so both shapes rendered the same line and the
+        # "two shapes" in the number's justification were one measurement taken twice.
+        guard = re.search(r"<cbc:Name>[^<]*</cbc:Name>", line)
+        if guard is None:
+            raise SystemExit("the corpus line carries no <cbc:Name>: the measurement would be a no-op")
+        replaced = line.replace(guard.group(0), f"<cbc:Name>{description}</cbc:Name>")
+        if replaced == line:
+            raise SystemExit("the description replacement changed nothing: the measurement would be a no-op")
+        line = replaced
     data = base.replace(base[start:end], "\n    ".join([line] * count)).encode()
 
     inv = parse_invoice(data)

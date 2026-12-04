@@ -267,15 +267,21 @@ def gate_6() -> None:
     with its class; a declared field that has healed is a failure too, because a stale excuse hides the
     next defect.
 
-    Two fixtures must drop it: a template that draws a value reversed, and a template that glues two
-    words together. The second one is the tool's own proof — the OLD normalize deleted spaces and
-    could not see the missing gap, so the same fixture is run through that comparison and must pass
-    there. A guard that has never failed is a guard nobody has tested.
+    Fixtures, each of which must drop the gate:
+      (a) a value drawn reversed;
+      (b) a declaration removed, which leaves the same page undeclared and must be reported as stale;
+      (c) two words glued together — and the OLD space-deleting comparison must call that page equal,
+          which is the proof that the defect was in the tool;
+      (d) a row whose VAT cell is right but whose totals row carries the same number, so a page-wide
+          cursor satisfies the row from the wrong place — the guard against borrowing a cell;
+      (e) the four address elements printed in the wrong order;
+      (f) a second page, because a field that spilled is not "measured on page 1 and passed".
+    A guard that has never failed is a guard nobody has tested.
     """
-    import unicodedata
-
     from pdf_gold.invoice import copy_limits
-    from invoice_text_measure import normalize, pdfium_lines
+    from invoice_text_measure import measure, normalize, pdfium_lines, scan_row
+
+    import pypdfium2 as pdfium
 
     if not hasattr(gate_6, "cases"):
         cases = {}
@@ -289,12 +295,17 @@ def gate_6() -> None:
     for entry in copy_limits.DECLARED_LIMITS:
         declared.setdefault((entry["reader"], entry["field"]), set()).add(entry["got_class"])
 
-    problems, seen = f_g6_sweep(gate_6.cases, declared)      # type: ignore[attr-defined]
+    problems, _seen = f_g6_sweep(gate_6.cases, declared)      # type: ignore[attr-defined]
     check("F-G6 every printed field copies exactly, or its failure is declared", not problems,
           str(problems[:6]))
     check("F-G6 no stale declaration", not any("stale" in p for p in problems))
 
-    # ---- mutation (a): a value drawn REVERSED in the template must drop the gate
+    # ---- the page count is an assertion too, and it is read from the file
+    for name in ACCEPTED:
+        pages = len(pdfium.PdfDocument(built()[name]["pdf"]))
+        check(f"F-G6 {name} is one page", pages == 1, f"{pages} pages")
+
+    # ---- (a) a value drawn REVERSED in the template must drop the gate
     original = html._plain
     html._plain = lambda value: original(value[::-1] if value else value)
     try:
@@ -303,24 +314,28 @@ def gate_6() -> None:
     finally:
         html._plain = original
     inv = gate_6.cases["standard-clear.xml"][0]             # type: ignore[attr-defined]
-    broken, _seen = f_g6_sweep({"standard-clear.xml": (inv, pdfium_lines(out))}, declared)
-    check("F-G6 fixture: a value drawn reversed in the template drops the gate", bool(broken), str(broken[:3]))
-
-    # ---- mutation (b): the declaration machinery must work in BOTH directions on a real failure.
-    # There is no PDFium limit left to delete, so the proof is made on the reversed page: undeclared it
-    # fails, and once EVERY failure it shows is declared by its exact class the sweep is clean. A rule
-    # that only ever fires one way is half a rule.
     reversed_lines = pdfium_lines(out)
-    failures = _failures({"standard-clear.xml": (inv, reversed_lines)})
-    if failures:
-        declared_exactly = {key: set(classes) for key, classes in declared.items()}
-        for key, status in failures:
-            declared_exactly.setdefault(key, set()).add(status)
-        healed, _seen = f_g6_sweep({"standard-clear.xml": (inv, reversed_lines)}, declared_exactly)
-        check("F-G6 fixture: every failure DECLARED by its class passes the sweep", not healed,
-              str(healed[:3]))
+    broken, _seen = f_g6_sweep({"standard-clear.xml": (inv, reversed_lines)}, declared)
+    check("F-G6 fixture: a value drawn reversed in the template drops the gate", bool(broken), str(broken[:3]))
+    check("F-G6 fixture: the reversed page produced failures at all", bool(_failures({"standard-clear.xml": (inv, reversed_lines)})),
+          "the reversal produced no failure — the fixture no longer mutates anything")
 
-    # ---- mutation (c): two words GLUED together must be caught — and the old comparison must miss it
+    # ---- (b) a declaration that no longer matches a real failure is STALE, and the same page without
+    # the declaration is undeclared. Both directions, on one real failure.
+    failures = _failures({"standard-clear.xml": (inv, reversed_lines)})
+    declared_exactly = {key: set(classes) for key, classes in declared.items()}
+    for key, status in failures:
+        declared_exactly.setdefault(key, set()).add(status)
+    healed, _seen = f_g6_sweep({"standard-clear.xml": (inv, reversed_lines)}, declared_exactly)
+    check("F-G6 fixture: every failure DECLARED by its class passes the sweep", not healed, str(healed[:3]))
+    borrowed = dict(declared_exactly)
+    borrow_key = next(iter(failures))[0] if failures else ("pdfium", "seller.name")
+    borrowed[borrow_key] = set(borrowed.get(borrow_key, set())) | {"never-happens"}
+    stale, _seen = f_g6_sweep({"standard-clear.xml": (inv, reversed_lines)}, borrowed)
+    check("F-G6 fixture: a declared class that no case shows is STALE", any("stale" in p for p in stale),
+          str(stale[:3]))
+
+    # ---- (c) two words GLUED together must be caught — and the old comparison must miss it
     glue = os.path.join(WORK, "glued.pdf")
     original_amount = html.amount
     html.amount = lambda el, **kw: original_amount(el, **kw).replace("\u200e ", "\u200e")
@@ -339,6 +354,49 @@ def gate_6() -> None:
     new_equal = bool(cell) and normalize(expected_cell) == normalize(cell)
     check("F-G6 control: the glued cell is present, and the OLD space-deleting comparison calls it equal",
           bool(cell) and old_equal and not new_equal, f"cell={cell!r} old_equal={old_equal} new_equal={new_equal}")
+
+    # ---- (d) a row cannot borrow a cell from another line. The probe is a page where the row prints
+    # the WRONG vat (the totals row carries the right number, in the same token order).
+    cells = (("i", "1"), ("n", "خدمة استشارية | service Consulting"), ("q", "1.00"),
+             ("u", "1,000.00 \u20c1"), ("e", "1,000.00 \u20c1"), ("v", "150.00 \u20c1"))
+    borrowed_page = ["1 خدمة استشارية | service Consulting 1.00 1,000.00 \u20c1 1,000.00 \u20c1 0.00 \u20c1",
+                     "الإجمالي قبل الضريبة 1,000.00 \u20c1",
+                     "الضريبة 150.00 \u20c1"]
+    status, _got = scan_row(borrowed_page, cells)
+    check("F-G6 fixture: a row whose VAT cell prints 0.00 is not satisfied by the totals row",
+          status != "exact", f"scan_row said {status!r}")
+
+    # ---- (e) the address elements in the wrong order: the real values, shuffled
+    ordered_inv = gate_6.cases["standard-clear.xml"][0]     # type: ignore[attr-defined]
+    from pdf_gold.invoice.expected import assertions as _assertions
+
+    from invoice_text_measure import find_sequence
+
+    wanted = [item.expected for item in _assertions(ordered_inv) if item.field.startswith("seller.address.")]
+    reordered = list(reversed(wanted))
+    seen_status = [status for status, _got in find_sequence(reordered, wanted)]
+    check("F-G6 fixture: the address printed in the wrong order drops the gate",
+          "reordered" in seen_status, str(seen_status))
+
+    # ---- (f) a second page is a failure, not a wider table
+    two = os.path.join(WORK, "two-pages.pdf")
+    import pikepdf
+
+    with pikepdf.open(built()["standard-clear.xml"]["pdf"]) as src, pikepdf.open(built()["standard-clear.xml"]["pdf"]) as extra:
+        src.pages.append(extra.pages[0])
+        src.save(two)
+    two_rows = measure(two, inv, {"pdfium": pdfium_lines(two)})
+    page_rows = [row for row in two_rows if row["field"] == "document.pages"]
+    check("F-G6 fixture: a two-page document is reported too-long",
+          bool(page_rows) and page_rows[0]["status"] == "too-long", str(page_rows[:1]))
+
+    # ---- the declaration is printed ONLY for the values it was measured on
+    latin = parse_invoice(built()["standard-latin-id.xml"]["xml"])
+    check("F-G6 the declared limit is not printed for a Latin invoice number",
+          copy_limits.declaration_lines(latin) == [], str(copy_limits.declaration_lines(latin)))
+    mixed = parse_invoice(built()["standard-clear.xml"]["xml"])
+    check("F-G6 the declared limit IS printed for the mixed Arabic invoice number",
+          bool(copy_limits.declaration_lines(mixed)), "the certificate would hide a real limit")
 
 
 def _glued_amount_cell(lines: list[str]) -> str:
@@ -391,8 +449,11 @@ def f_g6_sweep(cases, declared):
                                 f"(declared {sorted(declared.get(('pdfium', row['field']), []))})")
     for (reader, field), classes in declared.items():
         if reader != "pdfium":
-            continue                                   # a limit seen only on the SDK samples is not checked here
-        if not any((reader, field, cls) in seen for cls in classes):
+            # a pdfkit limit cannot go stale HERE: this gate never runs PDFKit (Quartz is macOS-only).
+            # What keeps it honest is that its `when` predicate is asserted in both directions below —
+            # printed for the mixed value, silent for the Latin one — and that the local run measures it.
+            continue
+        if not all((reader, field, cls) in seen for cls in classes):
             problems.append(f"stale: {field} is declared for {reader} but no case shows it")
     return problems, seen
 

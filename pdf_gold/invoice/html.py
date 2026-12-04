@@ -23,6 +23,7 @@ from conformance.adapters.cells import cell, esc, ltr, no_substance
 from .. import invoice as _pkg  # noqa: F401  (kept for the import-time licence gate)
 from conformance.adapters import fonts
 
+from .format import SCHEME_LABELS
 from .model import Amount, Invoice, Party
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -76,22 +77,6 @@ def amount(el: Amount | None, *, currency: bool = True) -> str:
     if not currency:
         return body
     return f"{body} {_SYMBOL}"
-
-
-SCHEME_LABELS = {
-    "CRN": "السجل التجاري",
-    "MOM": "رخصة وزارة الشؤون البلدية والقروية والإسكان",
-    "MLS": "رخصة وزارة الموارد البشرية والتنمية الاجتماعية",
-    "700": "الرقم الموحد (700)",
-    "SAG": "رخصة وزارة الاستثمار",
-    "OTH": "معرّف آخر",
-    # buyer-side codes, BR-KSA-14
-    "TIN": "الرقم الضريبي",
-    "NAT": "الهوية الوطنية",
-    "GCC": "معرّف خليجي",
-    "IQA": "رقم الإقامة",
-    "PAS": "رقم الجواز",
-}
 
 
 def _mixed_identifier(value: str) -> bool:

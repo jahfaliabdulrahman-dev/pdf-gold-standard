@@ -13,7 +13,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from .html import RIYAL, money
+from .format import SCHEME_LABELS, printed_amount
 
 
 @dataclass(frozen=True)
@@ -22,11 +22,11 @@ class Assertion:
 
     `value`    one element's printed text               `فاتورة-2026-0001`
     `labelled` a template label and one element         `المستحق 1,150.00 ⃁`
-    `part`     one half of a bilingual cell             `service Consulting`
     `row`      every cell of one line, in order         index, name, quantity, amounts…
 
-    `part` exists for the half of a bilingual description that shares its line with the numeric cells:
-    it is not a window of its own, so it is judged by presence AND by order against its sibling.
+    The bilingual description is asserted through its row, not as a separate `part`: a half of a cell is
+    not a window of its own, and asserting it by presence alone would pass a description that moved to
+    another row. The row's cells are the smallest thing that can be wrong on its own.
     """
 
     field: str
@@ -35,34 +35,23 @@ class Assertion:
     cells: tuple[tuple[str, str], ...] = ()
 
 
-def riyal_amount(el) -> str:
-    """The printed form of one monetary element: the XML string, comma-grouped, then the riyal sign.
-
-    One space, from this one place. The sign is decoration the template adds around the XML's string,
-    so a cell is asserted with it (the design decision of 3 December prints it) while the number inside
-    it is still the XML's own characters.
-    """
-    return f"{money(el.value)} {RIYAL}" if el is not None else ""
-
-
-def parts(value: str | None) -> list[str]:
-    """Split a bilingual value on the LITERAL ` | `; nothing else is a separator."""
-    if not value:
-        return []
-    head, marker, tail = value.partition(" | ")
-    return [f"{head} |", tail] if marker else [value]
+def _ident(party) -> str:
+    """The card's identifier line: the scheme's label, then the value, on one baseline."""
+    label = SCHEME_LABELS.get(party.scheme_id or "") or "معرّف آخر"
+    return f"{label} {party.party_id}"
 
 
 def assertions(inv) -> list[Assertion]:
     """Every assertion the page must satisfy, in the order the model carries them."""
     out: list[Assertion] = [Assertion("seller.name", inv.seller.registration_name or "")]
 
-    # the four address elements the assignment names, each by itself and in this order. No comma is
-    # asserted: it is the template's decoration, and U+060C is bidi class CS — weak — so it cannot be
-    # made to stay on one side of a digits-only part (measured mirrored); the template prints the parts
-    # as separate lines instead.
+    # every address element the card prints, each by itself and IN THIS ORDER: the four the assignment
+    # names, then the postal code and the country, which the card prints too. No comma is asserted: it
+    # is the template's decoration, and U+060C is bidi class CS — weak — so it cannot be made to stay on
+    # one side of a digits-only part (measured mirrored); the parts are separate lines instead.
     for name, value in (("building", inv.seller.building_number), ("street", inv.seller.street),
-                        ("district", inv.seller.district), ("city", inv.seller.city)):
+                        ("district", inv.seller.district), ("city", inv.seller.city),
+                        ("postal", inv.seller.postal_code), ("country", inv.seller.country_code)):
         if value:
             out.append(Assertion(f"seller.address.{name}", value))
 
@@ -70,15 +59,15 @@ def assertions(inv) -> list[Assertion]:
     out.append(Assertion("issue.date", f"تاريخ الإصدار {inv.issue_date}", "labelled"))
     if inv.issue_time:
         out.append(Assertion("issue.time", f"وقت الإصدار {inv.issue_time}", "labelled"))
-    out.append(Assertion("seller.vat", f"الرقم الضريبي للبائع {inv.seller.vat_number}", "labelled"))
+    out.append(Assertion("seller.vat", f"الرقم الضريبي {inv.seller.vat_number}", "labelled"))
     if inv.seller.party_id:
-        out.append(Assertion("seller.identifier", inv.seller.party_id))
+        out.append(Assertion("seller.identifier", _ident(inv.seller), "labelled"))
     if inv.buyer is not None:
         out.append(Assertion("buyer.name", inv.buyer.registration_name or ""))
         if inv.buyer.party_id:
-            out.append(Assertion("buyer.identifier", inv.buyer.party_id))
+            out.append(Assertion("buyer.identifier", _ident(inv.buyer), "labelled"))
         if inv.buyer.vat_number:
-            out.append(Assertion("buyer.vat", f"الرقم الضريبي للمشتري {inv.buyer.vat_number}", "labelled"))
+            out.append(Assertion("buyer.vat", f"الرقم الضريبي {inv.buyer.vat_number}", "labelled"))
     out.append(Assertion("currency", inv.currency))
 
     for line in inv.lines:
@@ -88,19 +77,15 @@ def assertions(inv) -> list[Assertion]:
         if line.name:
             cells.append((f"line{line.index}.name", line.name))
         cells.append((f"line{line.index}.quantity", line.quantity or ""))
-        cells.append((f"line{line.index}.unit_price", riyal_amount(line.unit_price)))
+        cells.append((f"line{line.index}.unit_price", printed_amount(line.unit_price)))
         if inv.mode == "standard":
-            cells.append((f"line{line.index}.extension", riyal_amount(line.line_extension)))
-            cells.append((f"line{line.index}.vat", riyal_amount(line.vat_amount)))
+            cells.append((f"line{line.index}.extension", printed_amount(line.line_extension)))
+            cells.append((f"line{line.index}.vat", printed_amount(line.vat_amount)))
         else:
-            cells.append((f"line{line.index}.amount_incl", riyal_amount(line.amount_incl_vat)))
+            cells.append((f"line{line.index}.amount_incl", printed_amount(line.amount_incl_vat)))
         cells = [(name, text) for name, text in cells if text]
         out.append(Assertion(f"line{line.index}.row", " ".join(text for _name, text in cells), "row",
                              tuple(cells)))
-        # each half of a bilingual description, in order — a cell is not one contiguous window
-        for n, part in enumerate(parts(line.name), 1):
-            out.append(Assertion(f"line{line.index}.desc{n}", part, "part"))
-
     if inv.totals.payable is not None:
-        out.append(Assertion("totals.payable", f"المستحق {riyal_amount(inv.totals.payable)}", "labelled"))
+        out.append(Assertion("totals.payable", f"المستحق {printed_amount(inv.totals.payable)}", "labelled"))
     return out
