@@ -23,13 +23,12 @@ from conformance.adapters.cells import cell, esc, ltr, no_substance
 from .. import invoice as _pkg  # noqa: F401  (kept for the import-time licence gate)
 from conformance.adapters import fonts
 
+from .format import RIYAL, money, scheme_label
 from .model import Amount, Invoice, Party
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PROJ = os.path.abspath(os.path.join(HERE, "..", ".."))
 TEMPLATE = os.path.join(PROJ, "templates", "invoice", "invoice.css")
-
-RIYAL = "\u20c1"
 
 #: The glyph is a symbol, not a letter: it must never take the bidi direction of the surrounding text.
 _SYMBOL = f'<span class="riyal">{RIYAL}</span>'
@@ -43,23 +42,6 @@ class SellerDisplay:
     logo_mime: str = "image/png"
     accent: str | None = None
     footer: str | None = None
-
-
-def money(value: str) -> str:
-    """The XML string with thousands separators added to its integer part. Nothing else changes."""
-    sign = ""
-    text = value
-    if text[:1] in "+-":
-        sign, text = text[0], text[1:]
-    whole, dot, fraction = text.partition(".")
-    whole = whole or "0"
-    # group from the right, three digits at a time; a leading zero run is kept as written ("00.00")
-    groups, index = [], len(whole)
-    while index > 0:
-        groups.append(whole[max(0, index - 3):index])
-        index -= 3
-    grouped = ",".join(reversed(groups))
-    return f"{sign}{grouped}{dot}{fraction}"
 
 
 def amount(el: Amount | None, *, currency: bool = True) -> str:
@@ -76,22 +58,6 @@ def amount(el: Amount | None, *, currency: bool = True) -> str:
     if not currency:
         return body
     return f"{body} {_SYMBOL}"
-
-
-SCHEME_LABELS = {
-    "CRN": "السجل التجاري",
-    "MOM": "رخصة وزارة الشؤون البلدية والقروية والإسكان",
-    "MLS": "رخصة وزارة الموارد البشرية والتنمية الاجتماعية",
-    "700": "الرقم الموحد (700)",
-    "SAG": "رخصة وزارة الاستثمار",
-    "OTH": "معرّف آخر",
-    # buyer-side codes, BR-KSA-14
-    "TIN": "الرقم الضريبي",
-    "NAT": "الهوية الوطنية",
-    "GCC": "معرّف خليجي",
-    "IQA": "رقم الإقامة",
-    "PAS": "رقم الجواز",
-}
 
 
 def _plain(value: str | None) -> str:
@@ -149,7 +115,7 @@ def _identifier(p) -> tuple[str, str] | None:
     if p is None or not p.party_id:
         return None
     code = (p.scheme_id or "").strip()
-    label = SCHEME_LABELS.get(code) or (f"معرّف ({code})" if code else "معرّف")
+    label = scheme_label(code)
     return label, p.party_id
 
 

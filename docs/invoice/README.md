@@ -120,49 +120,166 @@ case، مُعاد استعمالها لا منسوخة.
 | F-G9 | بناءان ⇒ طبقة نص متطابقة وXML متطابق | — |
 | F-G10 | SDK الهيئة على الـXML المستخرج ⇒ `GLOBAL VALIDATION RESULT = PASSED` | محلية فقط؛ لا تُودَع |
 
-**الحدّ N = 9** بنودًا. الأمر: `scripts/invoice_n_measure.py`.
+**الحدّ N = 9** بندًا. الأمر: `scripts/invoice_n_measure.py`. المقيس اليوم:
 
-### جدول القياس — الحقل × القارئ
+| شكل وصف البند | أقصى عدد سطور في صفحة | التالي |
+|---|---|---|
+| سطر واحد | **9** | 10 ⇒ صفحتان |
+| ثلاثة أسطر | **5** | 6 ⇒ صفحتان |
 
-الأمر (يبنى الحالات الست وعيّنتا الهيئة، ويقارن كل حقل في سطره، لكل قارئ):
+**الفرق بين الرقمين ليس هامشًا، بل حدّ ثانٍ معلن.** `MAX_LINES = 9` هو العدد الاسمي، و`render.build`
+يعدّ صفحات الملف الذي أنتجه للتوّ ويرفض `TOO_LONG_V1` إن جاءتا اثنتين — فعدّ الورق يعلو على عدّ
+النموذج، ولا تُطبع صفحة ثانية بصمت:
 
-```bash
-CHROME_PATH=... python3 scripts/invoice_text_measure.py --samples <sdk>/Data/Samples
+```
+TOO_LONG_V1: 6 lines printed 2 pages: the template holds 9 one-line descriptions and 5 three-line ones.
+Nothing is shrunk or split to force them in.
 ```
 
-PDFium هو قارئ الـCI. PDFKit هو محرّك Preview على macOS ويُقاس محليًّا (PyObjC) لأنه ليس في الـCI.
-`normalize` يُسقط محارف Cf والمسافات كلها، ولا يقلب شيئًا: السطر المقلوب فشل، لا نجاح.
+### الشكل: عاد إلى `main` بالضبط
 
-| الحقل | PDFium | PDFKit |
-|---|---|---|
-| `seller.name` | 2/8 سليم · reordered | 8/8 سليم |
-| `seller.address` | 0/8 سليم · reversed-groups | 2/8 سليم · reversed-groups |
-| `invoice.id` | 0/8 سليم · mangled, reversed-groups | 8/8 سليم |
-| `issue.date` | 8/8 سليم | 8/8 سليم |
-| `issue.time` | 8/8 سليم | 8/8 سليم |
-| `seller.vat` | 8/8 سليم | 8/8 سليم |
-| `seller.identifier` | 7/8 سليم · reversed-groups | 7/8 سليم · reversed-groups |
-| `buyer.name` | 0/8 سليم · reordered | 7/8 سليم |
-| `buyer.identifier` | 6/8 سليم | 6/8 سليم |
-| `currency` | 0/8 سليم · reordered | 8/8 سليم |
-| `line1.row` | 2/8 سليم · mangled | 0/8 سليم · mangled |
-| `totals.payable` | 8/8 سليم | 8/8 سليم |
-| `line2.row` | 1/8 سليم | 0/8 سليم · mangled |
+قرار المالك (4 ديسمبر): الشكل المرئي هو شكل `main` — اسم البائع والعنوان ووصف البند كلٌّ في **سطر
+واحد**، وجدول البيانات **تسمية وقيمة في صف**، ولا يختلف شكل الصفحة إلا بإصلاح عيب مرئي قائم. وهذا
+الفرع لا يصلح عيبًا مرئيًّا، فلا يختلف في شيء:
 
-### حدود معلنة
+**الدليل، لا الوصف.** قِيست الصفحة نفسها بقالب `1555c0c` وبقالب هذا الفرع بالأداة نفسها، وثمانية
+مستندات: **٢٩٨ حكمًا، صفر اختلاف** (`docs/invoice/f2a/before.json` و`after.json` مُودَعان، والأمر
+أدناه يعيد الحكمين ويقارنهما).
 
-- **النسخ ليس واحدًا لكل قارئ.** الحقيقة المقيسة في الجدول أعلاه، والحقل الذي لا يُنسخ يُعلَن في
-  `copy_limits.DECLARED_LIMITS` بقارئه ونوع الفرق، وتطبعها الشهادة في `limitations_applied` سطرًا لكل حقل.
-  البوابة F-G6 تفشل على أي فشل غير معلن، وعلى إعلان شُفي (لأن الإعلان القديم يخفي العيب القادم).
-- `U+2060`/`U+200B` يُدرجهما مُصلِح الطبقة العربية بين الحروف؛ غير مرئيين ويُهمَلان في كل مقارنة.
-- الختم يُفحص **بنيويًّا** لا تشفيريًّا — صحّته عمل SDK الهيئة (F-G10).
+```bash
+python3 scripts/invoice_copy_table.py --compare docs/invoice/f2a/before.json docs/invoice/f2a/after.json
+```
+
+### جدول القياس — العنصر × القارئ (مُولَّد)
+
+الوحدة عنصر XML واحد. `normalize` يُسقط محارف Cf و**يطوي** المسافات (تتابعها يصير مسافة واحدة) — لا
+يحذفها: حذفها كان عيب الأداة القديمة، إذ يمرّ «كلمتان ملتصقتان». و`row` يُفحص خانةً خانةً بالترتيب،
+لأن PDFium يضمّ خانات السطر الواحد في سطر، وPDFKit يسلّم كل خانة في سطرها. وأجزاء العنوان تُفحص
+**بالترتيب داخل السطر** الذي يجمعها (لا كل جزء نافذةً مستقلة): ستة أجزاء ظهرت كلها بترتيب مغيّر عنوانٌ
+آخر، لا العنوان نفسه.
+
+```bash
+# يبني الحالات الست وعيّنتا الهيئة ويقارن كل قيمة مطبوعة بما في الـXML
+CHROME_PATH=... python3 scripts/invoice_text_measure.py \
+    --samples <sdk>/Data/Samples --json > docs/invoice/f2a/after.json
+# ثم الجدول أدناه، مُولَّدًا من الملف نفسه ومن الإعلانات في الحزمة:
+python3 scripts/invoice_copy_table.py --declared docs/invoice/f2a/after.json
+```
+
+**المجموع: PDFium 63/149 · PDFKit 101/149.** وكل فشل في الجدول أدناه مُعلَن بقرائه وصنفه وبالمستندات
+التي قِيس عليها.
+
+| العنصر | القارئ | مطابق | فشل | الصنف | أين قِيس |
+|---|---|---|---|---|---|
+| `buyer.identifier` | pdfium | 6/6 | 0 | — | — |
+| `buyer.identifier` | pdfkit | 6/6 | 0 | — | — |
+| `buyer.name` | pdfium | 0/7 | 7 | `reordered`×7 | `reordered` (corpus) |
+| `buyer.name` | pdfkit | 7/7 | 0 | — | — |
+| `buyer.vat` | pdfium | 7/7 | 0 | — | — |
+| `buyer.vat` | pdfkit | 7/7 | 0 | — | — |
+| `currency` | pdfium | 0/8 | 8 | `reversed-words`×8 | `reversed-words` (corpus) |
+| `currency` | pdfkit | 8/8 | 0 | — | — |
+| `document.pages` | pdfium | 8/8 | 0 | — | — |
+| `document.pages` | pdfkit | 8/8 | 0 | — | — |
+| `invoice.id` | pdfium | 0/8 | 8 | `mangled`×6, `reversed-groups`×2 | `mangled` (corpus), `reversed-groups` (samples) |
+| `invoice.id` | pdfkit | 8/8 | 0 | — | — |
+| `issue.date` | pdfium | 8/8 | 0 | — | — |
+| `issue.date` | pdfkit | 8/8 | 0 | — | — |
+| `issue.time` | pdfium | 8/8 | 0 | — | — |
+| `issue.time` | pdfkit | 8/8 | 0 | — | — |
+| `line1.row` | pdfium | 2/8 | 6 | `mangled`×6 | `mangled` (corpus) |
+| `line1.row` | pdfkit | 8/8 | 0 | — | — |
+| `line2.row` | pdfium | 1/1 | 0 | — | — |
+| `line2.row` | pdfkit | 1/1 | 0 | — | — |
+| `seller.address.building` | pdfium | 0/8 | 8 | `mangled`×7, `reordered`×1 | `mangled` (corpus), `reordered` (samples) |
+| `seller.address.building` | pdfkit | 0/8 | 8 | `mangled`×7, `reordered`×1 | `mangled` (corpus), `reordered` (samples) |
+| `seller.address.city` | pdfium | 0/8 | 8 | `mangled`×7, `reordered`×1 | `mangled` (corpus), `reordered` (samples) |
+| `seller.address.city` | pdfkit | 0/8 | 8 | `mangled`×7, `reordered`×1 | `mangled` (corpus), `reordered` (samples) |
+| `seller.address.country` | pdfium | 0/8 | 8 | `mangled`×7, `reordered`×1 | `mangled` (corpus), `reordered` (samples) |
+| `seller.address.country` | pdfkit | 0/8 | 8 | `mangled`×7, `reordered`×1 | `mangled` (corpus), `reordered` (samples) |
+| `seller.address.district` | pdfium | 0/8 | 8 | `mangled`×7, `reordered`×1 | `mangled` (corpus), `reordered` (samples) |
+| `seller.address.district` | pdfkit | 0/8 | 8 | `mangled`×7, `reordered`×1 | `mangled` (corpus), `reordered` (samples) |
+| `seller.address.postal` | pdfium | 0/8 | 8 | `mangled`×7, `reordered`×1 | `mangled` (corpus), `reordered` (samples) |
+| `seller.address.postal` | pdfkit | 0/8 | 8 | `mangled`×7, `reordered`×1 | `mangled` (corpus), `reordered` (samples) |
+| `seller.address.street` | pdfium | 0/8 | 8 | `mangled`×7, `reordered`×1 | `mangled` (corpus), `reordered` (samples) |
+| `seller.address.street` | pdfkit | 0/8 | 8 | `mangled`×7, `reordered`×1 | `mangled` (corpus), `reordered` (samples) |
+| `seller.identifier` | pdfium | 7/8 | 1 | `reordered`×1 | `reordered` (corpus) |
+| `seller.identifier` | pdfkit | 8/8 | 0 | — | — |
+| `seller.name` | pdfium | 0/8 | 8 | `reordered`×8 | `reordered` (corpus) |
+| `seller.name` | pdfkit | 8/8 | 0 | — | — |
+| `seller.vat` | pdfium | 8/8 | 0 | — | — |
+| `seller.vat` | pdfkit | 8/8 | 0 | — | — |
+| `totals.payable` | pdfium | 8/8 | 0 | — | — |
+| `totals.payable` | pdfkit | 8/8 | 0 | — | — |
+
+### حدود معلنة — حقلًا بحقل
+
+`pdf_gold/invoice/copy_limits.py` هو عقد النسخ: كل (حقل، قارئ، صنف) مقيس، ومعه **نطاقه**:
+
+- `scope: corpus` — البوابة F-G6 تراه في كل بناء، فيُعاد قياسه: إن شُفي الإعلان فشلت البوابة (إعلان
+  متقادم يخفي العيب القادم)، وإن ظهر فشل غير معلن فشلت.
+- `scope: samples` — قِيس على عيّنتَي الهيئة وحدهما، والبوابة لا ترى تلك العيّنة، فتقول ذلك في
+  `scope` بدل أن تدّعي فحصًا لم يقع.
+
+و`when` تُحدّد المستندات التي يخصّها الحدّ، **والبوابة تفحصها على المستند نفسه**: فشلٌ إعلانه لا يغطيه
+مسنده يُسمّى `hidden` ويُسقط البوابة، لأن الشهادة كانت ستصمت عنه — وهي «الحاشية المخفية» نفسها بلباس
+آخر. الطفرة التي تُثبت ذلك: يُعاد مسند `invoice.id` إلى `bilingual-or-mixed` فتسقط البوابة على
+`standard-latin-id`.
+
+`invoice.id` في PDFium معلن `always` لصنفيه، لأن المعرّف اللاتيني نفسه يُنسخ خطأً
+(`INV-2026-001` ← `-2026-001INV`). وPDFKit لا يعلن له شيئًا لأنه ينسخه صحيحًا. والفحوص الأربعة:
+
+```python
+check("F-G6 the invoice-number limit IS printed for a Latin invoice number in PDFium, which copies it wrong", …)
+check("F-G6 no invoice-number limit is printed for PDFKit, where the value copies exactly", …)
+check("F-G6 the invoice-number limit IS printed for the mixed Arabic invoice number", …)
+check("F-G6 fixture: a limit whose `when` stops covering the failing document drops the gate", …)
+```
+
+الشهادة تطبع الإعلانات في `limitations_applied`: **٢٢ سطرًا** لفاتورة معرّفها عربي و**٢٢** لمعرّفها
+لاتيني — الحدّ يُطبع حيث يفشل القياس لا حيث يشتهيه النصّ. (فاتورة `schemeID=700` تجمع ٢٣ لأن تسمية
+المعرّف نفسها تحمل قوسين ينقلبان.)
+
+### العرض المرئي لمعرّف الفاتورة
+
+شرط المالك: العين ترى `فاتورة-2026-0001` كما في الـXML. القالب يطبع الخانة `<bdi dir="ltr">` كما في
+`main`، والعرض صحيح — **والنسخ في PDFium خطأ معلن** (`mangled` في ستة مستندات، `reversed-groups` في
+عيّنتَي الهيئة). لم يُعاد تشكيل الصفحة لتحسين النسخ: الشكل قرار مالك، والنسخ حدّ منشور.
+
+### سطرا PDFium من المصدر
+
+PDFium يبني سطر الصفحة من كائنات النص مرتّبة بإحداثي x (`core/fpdftext/cpdf_textpage.cpp`)، ويقطع
+المخزون في `CloseTempLine` مقاطعَ اتجاه، ثم يقرّر اتجاه السطر بعدّ المقاطع (`nR2L > nL2R`) فيقلب
+قائمة المقاطع كلها. فسطرٌ فيه اتجاهان قويّان نتيجته تتعلّق بعدد المقاطع التي أنتجتها مسافاته — ولذلك
+تنجح قيمة وتفشل أخرى على الصفحة نفسها. الروابط على الفرع المطابق للشيفرة الثنائية المقيسة
+(`pypdfium2` 5.15.2 / PDFium 159.0.8149.0):
+
+- الترتيب البصري: <https://pdfium.googlesource.com/pdfium/+/refs/heads/chromium/8149/core/fpdftext/cpdf_textpage.cpp>
+- اتجاه السطر وقطعه: <https://pdfium.googlesource.com/pdfium/+/refs/heads/chromium/8149/core/fxcrt/fx_bidi.cpp>
+
+### عيبان في `fix_text_layer` — مسمّيان، لا يُصلحان هنا
+
+1. **عنقود لام-ألف**: «الاختبار» ← «االختبار» عند 8.4pt، و«الإصدار» ← «اإ لصدار» في سياقات أخرى.
+2. **فقد مسافة بين كلمتين**: اسم البائع في بطاقة الطرف على عيّنتَي الهيئة يخرج «بأقصىسرعة» بينما نسخة
+   الترويسة سليمة في المستند نفسه (مقاس البطاقة 9.6pt، الترويسة 14pt).
+
+كلاهما في مكوّن مشترك بين الدليل والتقرير ونجد، وإصلاحه يستدعي إعادة بواباتها الثلاث — فهو تكليف
+مستقل. وقد قِيست هنا بالاسم لأن «ما لا يُثبت» يجب أن يُقال، لا أن يُخفى بتبديل شكل الصفحة.
 
 ## ما لم يُثبت
 
-1. **الحدّ `N`** لسعة الصفحة — يُقاس في ب §ب-٤.
-2. **المبسطة بلا ختم** تُرفض الآن بـ`SIMPLIFIED_NOT_SIGNED` (قرار المالك 3 ديسمبر)، والحالة الثامنة
-   تُثبته. الـ19 عيّنة الرسمية كلها مختومة، فالقياس بقي 15/4/0.
-3. **إصدار الوثيقة (2023-05-19)**: «مرجّح الأحدث» لا مُثبت؛ يُغلق بمراجعة صفحة الهيئة لا بالافتراض.
-4. **مخطّط UBL الكامل غير مُتحقَّق منه** بقرار المالك: نفحص الشكل المعجمي لما نطبعه فقط. فالوثيقة التي
-   تخالف قاعدة UBL لا يلتقطها هذا الفحص — يلتقطها SDK الهيئة (F-G10). يكلف إدخال 15 ملف XSD (2.9MB).
-5. **`@schemeID` للبائع** (BR-KSA-08) يُقرأ ولا يُلزم بقائمة القيم الست، ويُطبع كما ورد — حدّ معلن، يُغلق في F2.
+1. **سعة 9 عند وصف من ثلاثة أسطر**: هي 5. الفرق مقيس ومعلن، ويُرفض في البناء بـ`TOO_LONG_V1` لا بصمت.
+2. **PDFKit لا يُقاس في CI** (PyObjC على macOS وحده). قياسه هنا محليّ ومنشور بأرقامه، لا في بوابة آلية؛
+   وإعلاناته `scope: corpus` لا يمكن أن تتقادم داخل البوابة لأنها لا تشغّله — يحرسها القياس المحلي.
+3. **صنفان ظهرا على عيّنتَي الهيئة وحدهما** (`invoice.id` → `reversed-groups`، وأجزاء العنوان →
+   `reordered` على `Simplified_Invoice`) — البوابة لا ترى تلك العيّنة، وهي معلنة بـ`scope: samples`،
+   والمسندة `always` فلا تُخفي مستندًا.
+4. **الإصلاحان المذكوران في `fix_text_layer`** لم يُجرَّبا هنا، وأثرهما على بوابات المستندات الثلاثة
+   غير مقيس في هذا الفرع.
+5. **سعة الصفّ**: نافذة الصفّ تُبلَّط، لكن خانات الصفّ تُقرأ من خطوط متتالية؛ فصفٌّ فقد خانةً وجاء
+   السطر التالي بالرموز الباقية وحدها قد يُمرَّر. لا يقع اليوم لأن سطر تسمية يفصل الصفّ عن المجاميع —
+   **عيب بلا طفرة بعد**، مسجَّل لا مخفي.
+6. **سبعة أشكال المعرّف** قِيست في القارئين لكن سكربت تلك التجربة لم يُودَع؛ أُعيدت في الجدول أعلاه
+   بالقياس نفسه لا بالرواية.
+7. **`@schemeID` للبائع** (BR-KSA-08) يُقرأ ولا يُلزم بقائمة القيم الست، ويُطبع كما ورد — حدّ معلن.
+8. **مخطّط UBL الكامل غير مُتحقَّق منه** بقرار المالك؛ يلتقطه SDK الهيئة (F-G10) لا هذا الفحص.

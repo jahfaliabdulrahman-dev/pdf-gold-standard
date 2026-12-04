@@ -4,13 +4,21 @@ Two readers, because they disagree and the difference is the product:
   · PDFium  — what the CI gate can see, and what most viewers use;
   · PDFKit  — what Preview uses on macOS, i.e. the owner's own eye.
 
-For each printed field the script finds the page LINE that carries it (anchored by the field's most
-distinctive token, never by the label, because a label can be reversed too), then compares strictly:
+THE UNIT OF ASSERTION IS ONE PRINTED XML ELEMENT, not a string the template composed:
 
-    normalize(expected) == normalize(extracted)
+    value     one element's printed text               `فاتورة-2026-0001`
+    labelled  a label the template prints, and one element  `المستحق 1,150.00 ⃁`
+    row       every cell of one line, in order         index, name, quantity, amounts…
 
-`normalize` drops format controls (Cf: U+2060, U+200B, LRM/RLM/ALM) and collapses whitespace — nothing else.
-No reversal, no per-run acceptance: a reversed line IS a failure, and its class is reported.
+`row` is checked CELL BY CELL, in order, and the window must TILE: its tokens, in order, are exactly
+the cells' tokens and no others. The two readers do not agree on what a line is — PDFium joins every
+cell that shares a baseline into one line, PDFKit reports each cell on its own line — so the window is
+counted in lines, never assumed to be one. Tiling is what stops a row from satisfying itself from the
+totals printed below it; a repeated value (`1,000.00 ⃁` twice in one standard row) must appear twice.
+
+`normalize` drops format controls (Cf: U+2060, U+200B, LRM/RLM/ALM) and COLLAPSES any whitespace run
+to one space — it never deletes whitespace. Deleting it was the old tool's defect: two words glued
+together passed, because the comparison could not see the gap that was missing.
 
     python3 scripts/invoice_text_measure.py                 # the six accepted cases
     python3 scripts/invoice_text_measure.py --samples DIR   # also the authority's two samples
@@ -18,8 +26,10 @@ No reversal, no per-run acceptance: a reversed line IS a failure, and its class 
 from __future__ import annotations
 
 import argparse
+import contextlib
 import json
 import os
+import re
 import sys
 import tempfile
 import unicodedata
@@ -33,41 +43,58 @@ from pdf_gold.invoice.render import build  # noqa: E402
 CASES = ["standard-clear", "simplified", "standard-doc-allowance", "standard-rounding", "standard-latin-id",
          "standard-no-crn"]
 
+#: A field may span this many visual lines (a bilingual value is two, a wrapped address at most three).
+SPAN = 3
+
 
 # ---------------------------------------------------------------- normalisation and classification
 def normalize(text: str) -> str:
-    """Drop invisible format controls and collapse whitespace. Nothing else — no reordering."""
+    """Drop invisible format controls and COLLAPSE whitespace runs to one space. Nothing else.
+
+    Collapsing and deleting are not the same test. With the spaces deleted, `TestCompany` equals
+    `Test Company`; with them collapsed, a missing gap is a failure — which is the point, because a
+    reader that drops a space has changed the text a cashier will paste into their ledger.
+    """
     kept = "".join(ch for ch in text if unicodedata.category(ch) != "Cf")
-    # whitespace is dropped ENTIRELY, not just collapsed: the template puts the currency sign against the
-    # amount in one place and after a space in another, and a cell's text arrives with or without the gap
-    # depending on the reader. Spaces are layout, not content; the characters and their ORDER are compared.
-    return "".join(kept.split())
+    return " ".join(kept.split())
+
+
+def _tokens(text: str) -> list[str]:
+    normalized = normalize(text)
+    return normalized.split(" ") if normalized else []
 
 
 def classify(expected: str, got: str) -> str:
-    """The honest name of the difference, or `exact`."""
+    """The honest name of the difference, or `exact`.
+
+    The order matters: a reversed word order is named before a reordered multiset, because the second
+    is true of the first and says less.
+    """
     want, have = normalize(expected), normalize(got)
     if want == have:
         return "exact"
+    if want in have:
+        # the value is there and something else came with it — a neighbouring label, another cell. That
+        # is a WINDOW fault and it is named as one: `mangled` is kept for letters that changed, which is
+        # what the assignment means by an actual defect in the characters.
+        return "extra-text"
     if " ".join(want.split()[::-1]) == have:
         return "reversed-words"
     if "".join(want.split())[::-1] == "".join(have.split()):
         return "reversed-chars"
-    groups = [g for g in __import__("re").split(r"[^0-9]+", want) if g]
+    groups = [g for g in re.split(r"[^0-9]+", want) if g]
     if groups and " ".join(groups[::-1]) in have.replace(" ", ""):
         return "reversed-groups"
+    if sorted(want.split()) == sorted(have.split()):
+        return "reordered"
     if sorted(want.replace(" ", "")) == sorted(have.replace(" ", "")):
         return "reordered"
     return "mangled"
 
 
-# ---------------------------------------------------------------- the fields, from the model only
-def fields(inv):
-    """One definition of the asserted fields lives in the package, so the gate and the measurement cannot
-    drift apart."""
-    from pdf_gold.invoice.copy_limits import printed_fields
-
-    return printed_fields(inv)
+# ---------------------------------------------------------------- the assertions, from the model only
+# ONE definition, in the package: the certificate and the gate read it too (`pdf_gold.invoice.expected`).
+from pdf_gold.invoice.expected import assertions  # noqa: E402
 
 
 # ---------------------------------------------------------------- readers
@@ -89,66 +116,236 @@ def pdfkit_lines(pdf: str) -> list[str] | None:
     return [str(x) for x in document.string().splitlines()]
 
 
-def anchor(value: str) -> str:
-    """The field's most distinctive token — digits first, then the longest Latin word, then the longest
-    Arabic word, in EITHER orientation. Anchoring only: it locates the line, it never judges it."""
-    import re
-
-    digits = re.findall(r"\d{3,}", value)
-    if digits:
-        return max(digits, key=len)
-    words = re.findall(r"[A-Za-z]{4,}", value)
-    if words:
-        return max(words, key=len)
-    arabic = re.findall(r"[\u0600-\u06FF]{3,}", value)
-    return max(arabic, key=len) if arabic else value[:4]
+# ---------------------------------------------------------------- locating, without judging
+def _windows(lines: list[str]):
+    """Every contiguous run of 1..SPAN lines, joined with one space: `(start, text)`."""
+    for size in range(1, SPAN + 1):
+        for start in range(len(lines) - size + 1):
+            yield start, " ".join(lines[start:start + size])
 
 
-def locate(lines: list[str], value: str) -> str | None:
-    key = anchor(value)
-    norm = normalize(key)
-    for line in lines:
-        if norm in normalize(line) or norm[::-1] in normalize(line):
-            return line
-    return None
+def locate(lines: list[str], expected: str, times: int = 1) -> tuple[str, str, int]:
+    """`(status, the text the reader gave back, the line it starts on)`. Locating never judges.
 
+    The assignment's one-window rule (§3, «تحديد الموضع») governs the ANCHOR — the thing that locates a
+    row or a value's position — because a wrong anchor makes every verdict that follows meaningless. It
+    is enforced in `scan_row`, where the row's first line must be found once.
 
-def find_window(lines: list[str], expected: str, span: int = 3) -> str | None:
-    """The contiguous run of page lines that IS this field, or None.
+    For a VALUE, `times` is how many places the design prints it, and EVERY one of them must be exact.
+    The seller's name is printed twice (header and party card); on the authority's sample the card's copy
+    had lost the space between two words (`بأقصىسرعة`) and reading the header alone certified it — the
+    "it exists somewhere on the page" failure the assignment forbids. A value the design prints once has
+    `times=1`, and a second identical copy is not required to be absent: `الرياض | Riyadh` is printed in
+    both party cards when both parties are in Riyadh, and that is the layout's own repetition.
 
-    A field is not always one line: the totals table puts the label and the amount on separate lines, and an
-    address wraps. So the unit of comparison is the smallest contiguous run (1..span lines) whose normalized
-    text equals the expected text exactly. Nothing looser is accepted — no reversal, no subset, no `in`.
+    When no window IS the value, every window is scored by how much of the value it carries (whitespace
+    tokens, letter runs, digit runs, either orientation) and only the best-scoring, shortest windows are
+    judged. Judging a single anchor instead is what made the old tool blame the header for the invoice
+    number: it anchored on `2026` and measured `SAR · 2026-12-03`.
     """
     target = normalize(expected)
-    for size in range(1, span + 1):
-        for start in range(len(lines) - size + 1):
-            if normalize(" ".join(lines[start:start + size])) == target:
-                return " ".join(lines[start:start + size])
-    # not an exact run: report the run that carries the anchor, so the failure can be classified
-    for size in range(1, span + 1):
-        for start in range(len(lines) - size + 1):
-            chunk = " ".join(lines[start:start + size])
-            if normalize(anchor(expected)) in normalize(chunk) or normalize(anchor(expected))[::-1] in normalize(chunk):
-                return chunk
-    return None
+    exact = [(start, text) for start, text in _windows(lines) if normalize(text) == target]
+    if exact and len(exact) >= times:
+        return "exact", exact[0][1], exact[0][0]
+
+    probes = {p for p in (_tokens(expected) + re.findall(r"[^\W\d_]{3,}", expected)
+                          + re.findall(r"\d{2,}", expected)) if p.strip("|،.")}
+    ranked: list[tuple[int, int, int, str]] = []               # (score, length, start, text)
+    for start, text in _windows(lines):
+        hay = normalize(text)
+        score = sum(1 for probe in probes if normalize(probe) in hay or normalize(probe)[::-1] in hay)
+        if score:
+            ranked.append((score, len(hay), start, text))
+    if not ranked:
+        return "missing", "", -1
+
+    # the best evidence is the window carrying the most of the value with the LEAST of anything else —
+    # a two-line window that adds a label says less about the copy than the one line that is the value
+    best = max(score for score, _length, _start, _text in ranked)
+    top = [(length, start, text) for score, length, start, text in ranked if score == best]
+    shortest = min(length for length, _start, _text in top)
+    final = [(start, text) for length, start, text in top if length == shortest]
+    verdicts = {classify(expected, text) for _start, text in final}
+    if len(verdicts) > 1:
+        return "ambiguous", final[0][1], final[0][0]
+    return verdicts.pop(), final[0][1], final[0][0]
+
+
+def find_in_line(lines: list[str], values: list[str]) -> tuple[str, str]:
+    """Elements that share one visible line — the card's address — judged BY ORDER inside that line.
+
+    The restored card prints the address as one line (`1234، شارع الاختبار، حي النموذج، …`), so a part is
+    not a window of its own and cannot be judged by presence alone: six parts that all appear but in the
+    wrong order are a different address. Each part is matched as a contiguous run of TOKENS (which is what
+    stops `SA` from being found inside `SAR`), and each must start after the previous one ended.
+    """
+    # the template joins the parts with `، `, which the tokenizer keeps attached to the word before it:
+    # `1234،` is not `1234`. The comma is the template's decoration (and bidi class CS), so it is stripped
+    # from both sides before comparing, and what is compared is the words themselves.
+    def bare(tokens: list[str]) -> list[str]:
+        return [token.strip("،,.|") for token in tokens if token.strip("،,.|")]
+
+    wanted = [bare(_tokens(value)) for value in values]
+    for line in lines:
+        have = bare(_tokens(line))
+        cursor = 0
+        for want in wanted:
+            found = -1
+            for start in range(cursor, len(have) - len(want) + 1):
+                if have[start:start + len(want)] == want:
+                    found = start
+                    break
+            if found < 0:
+                break
+            cursor = found + len(want)
+        else:
+            return "exact", line
+    for line in lines:                       # every part on one line, but not in this order
+        have = bare(_tokens(line))
+        if all(want and all(token in have for token in want) for want in wanted):
+            return "reordered", line
+    joined = " ".join(lines)
+    flat = bare(_tokens(joined))
+    if all(want and any(token in other for other in flat for token in want) for want in wanted):
+        return "mangled", ""
+    return "missing", ""
+
+
+def find(lines: list[str], expected: str, times: int = 1) -> tuple[str, str]:
+    status, got, _start = locate(lines, expected, times)
+    return status, got
+
+
+def find_sequence(lines: list[str], expected_values: list[str]) -> list[tuple[str, str]]:
+    """Values that must appear in this order on the page — the four address elements.
+
+    Each is located by itself, then the positions must climb. Two parts of one address printed in the
+    wrong order are a different address, so presence alone is not the assertion.
+    """
+    out: list[tuple[str, str]] = []
+    previous = -1
+    for value in expected_values:
+        status, got, start = locate(lines, value)
+        if status == "exact" and start < previous:
+            status = "reordered"
+        if status == "exact":
+            previous = start
+        out.append((status, got))
+    return out
+
+
+def scan_row(lines: list[str], cells: tuple[tuple[str, str], ...]) -> tuple[str, str]:
+    """Every cell of ONE row, in order — and the window must be EXACTLY those cells, nothing else.
+
+    The row is anchored by its first cell and the window grows one line at a time until the last cell
+    is found. Then the window must TILE: its tokens, in order, are the cells' tokens and no others. That
+    is the guard that a growing window cannot borrow. The totals printed below the table repeat the same
+    amounts in the same order, so a subsequence scan (the old tool's page-wide cursor) satisfied a row
+    whose VAT cell printed `0.00` from the totals line; a tiled window cannot, because `الإجمالي` and
+    `الضريبة` are tokens no cell claims.
+
+    The two readers disagree on the shape of a row — PDFium joins every cell that shares a baseline,
+    PDFKit gives each cell its own line — so the window is measured in lines, not assumed to be one.
+    """
+    wants = [tokens for _field, text in cells if (tokens := _tokens(text))]
+    if not wants:
+        return "missing", ""
+    first = wants[0]
+    anchors = [i for i, line in enumerate(lines) if _tokens(line)[:len(first)] == first]
+    if not anchors:
+        return "missing", normalize(cells[0][1]) if cells else ""
+    if len(anchors) > 1:
+        # the row's first cell must locate ONE line: two lines beginning with the same index is the
+        # ambiguity the assignment makes a failure, and taking either would be a guess.
+        return "ambiguous", lines[anchors[0]]
+
+    anchor = anchors[0]
+    for size in range(1, max(SPAN, len(wants) + 2) + 1):
+        if anchor + size > len(lines):
+            break
+        stream = [token for chunk in lines[anchor:anchor + size] for token in _tokens(chunk)]
+        cursor = 0
+        for want in wants:
+            if stream[cursor:cursor + len(want)] != want:
+                cursor = -1
+                break
+            cursor += len(want)
+        if cursor == len(stream):            # every token claimed by a cell, in the cells' order
+            return "exact", " ".join(lines[anchor:anchor + size])
+
+    # no window tiles. Name what actually happened: a cell that is on the page but out of place is a
+    # reorder, a cell that is nowhere is missing, and a cell whose LETTERS changed is mangled — the last
+    # one by comparing the best-scoring window against the cell it should carry.
+    page = normalize(" ".join(lines))
+    absent = [text for _field, text in cells if _tokens(text) and normalize(text) not in page]
+    if absent:
+        near = [line for line in lines if normalize(absent[0])[:3] and normalize(absent[0])[:3] in normalize(line)]
+        if near:
+            return "mangled", normalize(near[0])
+        return "missing", absent[0]
+    return "reordered", ""
+
+
+def sweep(lines: list[str], inv) -> list[dict]:
+    """Every assertion against one reader's lines."""
+    rows: list[dict] = []
+    items = assertions(inv)
+    address = [item for item in items if item.kind == "sub"]
+    for item in items:
+        if item is address[0] and len(address) > 1:
+            continue                      # the group is one line, judged once, then split into fields
+        if item.kind == "row":
+            status, got = scan_row(lines, item.cells)
+        elif item.kind == "sub":
+            status, got = find_in_line(lines, [item.expected])
+        else:
+            status, got = find(lines, item.expected, item.times)
+        rows.append({"field": item.field, "status": status, "expected": item.expected, "got": got})
+    if len(address) > 1:
+        status, got = find_in_line(lines, [item.expected for item in address])
+        for item in address:
+            rows = [row for row in rows if row["field"] != item.field]
+            rows.append({"field": item.field, "status": status, "expected": item.expected, "got": got})
+    return rows
+
+
+def sheet(results: list[dict]) -> dict[str, dict[str, int]]:
+    """`{reader: {status: count}}` — the table the PR and the README carry.
+
+    A reader that could not run is not a reader that failed: `not-run` is left out of the denominator,
+    because a ratio whose numerator and denominator both come from a reader that never opened the file
+    would read as a measurement it did not earn.
+    """
+    out: dict[str, dict[str, int]] = {}
+    for row in results:
+        if row["status"] == "not-run":
+            continue
+        out.setdefault(row["reader"], {})
+        out[row["reader"]][row["status"]] = out[row["reader"]].get(row["status"], 0) + 1
+    return out
 
 
 def measure(pdf: str, inv, readers: dict) -> list[dict]:
+    """Every assertion against every reader, plus the page count — which is an assertion too.
+
+    The count is read from the file that was measured, not passed in: a caller who mistypes it would
+    otherwise certify a two-page invoice as one page. A field that spilled onto page 2 is not
+    "measured on page 1 and passed".
+    """
+    import pypdfium2 as pdfium
+
+    pages = len(pdfium.PdfDocument(pdf))
     rows = []
-    for field, expected in fields(inv):
-        for reader, lines in readers.items():
-            if lines is None:
-                rows.append({"field": field, "reader": reader, "status": "not-run", "expected": expected,
-                             "got": ""})
-                continue
-            line = find_window(lines, expected)
-            if line is None:
-                rows.append({"field": field, "reader": reader, "status": "missing", "expected": expected,
-                             "got": ""})
-                continue
-            rows.append({"field": field, "reader": reader, "status": classify(expected, line),
-                         "expected": expected, "got": line})
+    for reader, lines in readers.items():
+        if lines is None:
+            # the reader never opened the file: it contributes NO rows, so `sheet()` cannot show it as a
+            # score. A `document.pages` row for a reader that read nothing was a 1/1 perfect score.
+            continue
+        rows.append({"field": "document.pages", "reader": reader,
+                     "status": "exact" if pages == 1 else "too-long",
+                     "expected": "1 page", "got": f"{pages} pages"})
+        for row in sweep(lines, inv):
+            rows.append({"reader": reader, **row})
     return rows
 
 
@@ -171,7 +368,10 @@ def main(argv: list[str] | None = None) -> int:
         with open(path, "rb") as fh:
             data = fh.read()
         pdf = os.path.join(work, name + ".pdf")
-        build(data, pdf)
+        # the build prints progress and pikepdf prints a metadata notice; with --json the tool's own
+        # output must stay machine-readable, so the build's chatter goes to stderr.
+        with contextlib.redirect_stdout(sys.stderr):
+            build(data, pdf)
         inv = parse_invoice(data)
         rows = measure(pdf, inv, {"pdfium": pdfium_lines(pdf), "pdfkit": pdfkit_lines(pdf)})
         for row in rows:
@@ -181,16 +381,17 @@ def main(argv: list[str] | None = None) -> int:
     if args.json:
         print(json.dumps(all_rows, ensure_ascii=False, indent=1))
     else:
-        print(f"{'case':22} {'field':24} {'reader':8} {'status'}")
         for row in all_rows:
-            print(f"{row['case']:22} {row['field']:24} {row['reader']:8} {row['status']}")
+            if row["status"] != "exact":
+                print(f"{row['case']:22} {row['field']:26} {row['reader']:8} {row['status']}")
         print()
-        for reader in ("pdfium", "pdfkit"):
-            counts: dict[str, int] = {}
-            for row in all_rows:
-                if row["reader"] == reader:
-                    counts[row["status"]] = counts.get(row["status"], 0) + 1
-            print(f"{reader}: {counts}")
+        ran = {row["reader"] for row in all_rows}
+        for missing in [name for name in ("pdfium", "pdfkit") if name not in ran]:
+            print(f"{missing}: NOT RUN on this host — no ratio, because it never opened the file")
+        for reader, counts in sheet(all_rows).items():
+            total = sum(counts.values())
+            exact = counts.get("exact", 0)
+            print(f"{reader}: {exact}/{total} exact  {counts}")
     return 0
 
 

@@ -21,6 +21,8 @@ from conformance.adapters import chrome as chrome_adapter
 from conformance.adapters import fonts
 
 from . import embed, html, spec
+from .errors import InvoiceRejected, RejectionCode
+from .limits import MAX_LINES, MAX_LINES_WRAPPED_DESCRIPTION
 from .model import Invoice
 from .parse import parse_invoice
 
@@ -49,6 +51,26 @@ def _print(markup: str, work: str) -> tuple[str, str]:
     return raw, version
 
 
+def _refuse_if_two_pages(out_pdf: str, lines: int) -> None:
+    """The paper, not the arithmetic, decides whether the document fits.
+
+    `MAX_LINES` is measured with one-line descriptions. A nine-line invoice whose description wraps to
+    three lines prints a second page while the count still says it fits, and a silent second page is the
+    failure `TOO_LONG_V1` exists to prevent. So the finished PDF is counted, and twice is refused by name.
+    """
+    import pikepdf
+
+    with pikepdf.open(out_pdf) as pdf:
+        pages = len(pdf.pages)
+    if pages > 1:
+        raise InvoiceRejected(
+            RejectionCode.TOO_LONG_V1,
+            f"{lines} lines printed {pages} pages: the template holds {MAX_LINES} one-line descriptions and "
+            f"{MAX_LINES_WRAPPED_DESCRIPTION} three-line ones. Nothing is shrunk or split to force them in.",
+            ("cac:InvoiceLine",),
+        )
+
+
 def build(invoice_xml: bytes, out_pdf: str, *, seller_display: html.SellerDisplay | None = None) -> dict:
     """Build to a path, returning the facts the certificate and the demo need."""
     inv: Invoice = parse_invoice(invoice_xml)
@@ -72,6 +94,8 @@ def build(invoice_xml: bytes, out_pdf: str, *, seller_display: html.SellerDispla
         postprocess.apply(stamped, out_pdf, profile="web", features_path=spec.FEATURES,
                           rendered_sha=markup_sha, chrome_version=version,
                           doc_spec=spec.make(inv))
+
+        _refuse_if_two_pages(out_pdf, len(inv.lines))
 
         when = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=3)))
         attached = embed.attach(out_pdf, invoice_xml, embed.invoice_filename(inv), mode=inv.mode, when=when)
