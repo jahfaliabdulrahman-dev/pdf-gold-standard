@@ -33,6 +33,15 @@ THREE_LINE_DESCRIPTION = (
 
 
 def _pages(count: int, description: str | None) -> int:
+    """Pages for a document carrying `count` lines.
+
+    The product refuses more than `MAX_LINES` (`TOO_LONG_V1`) — that is the limit being measured, so the
+    measurer has to lift it for the duration of its own run, or it could only ever confirm the number it
+    is supposed to find. The lift is local to this process and is set back by nothing else.
+    """
+    import pdf_gold.invoice.parse as parse_module
+
+    parse_module.MAX_LINES = max(parse_module.MAX_LINES, count)
     base = open(CORPUS, encoding="utf-8").read()
     start = base.index("<cac:InvoiceLine>")
     end = base.index("</cac:InvoiceLine>") + len("</cac:InvoiceLine>")
@@ -56,11 +65,19 @@ def _pages(count: int, description: str | None) -> int:
 
 
 def main() -> int:
+    """Scan upward until each shape stops fitting, and report BOTH maxima.
+
+    The old loop started at 6 because N was 9; a template change that lowers N below 6 would have made
+    it print `N = 0` and say nothing about where the break is. Starting at 1 costs a few extra renders
+    and always names the boundary it measured.
+    """
     rows, one_max, three_max = [], 0, 0
-    for count in range(6, 13):
+    for count in range(1, 15):
         one, three = _pages(count, None), _pages(count, THREE_LINE_DESCRIPTION)
-        one_max = count if one == 1 else one_max
-        three_max = count if three == 1 else three_max
+        if one == 1:
+            one_max = count
+        if three == 1:
+            three_max = count
         rows.append((count, one, three))
     for count, one, three in rows:
         print(f"lines={count:2d}  one-line-desc={one} page(s)  three-line-desc={three} page(s)")

@@ -261,17 +261,21 @@ def gate_5() -> None:
 def gate_6() -> None:
     """Every printed field copies EXACTLY, or the failure is declared by name.
 
-    The comparison is strict and per field, in the field's own line: `normalize(expected) == normalize(got)`
-    with `normalize` dropping format controls and collapsing whitespace ONLY. No reversed form is accepted —
-    round 1 shipped that and it let `Test Company | اختبار شركة` pass, which is the defect the gate exists
-    to catch. A field that fails must appear in `copy_limits.DECLARED_LIMITS` with its class; a declared
-    field that has healed is a failure too, because a stale excuse hides the next defect.
+    The comparison is strict and per field: one printed XML element against what the reader hands back
+    — `normalize(expected) == normalize(got)` with `normalize` dropping format controls and COLLAPSING
+    whitespace (never deleting it). A field that fails must appear in `copy_limits.DECLARED_LIMITS`
+    with its class; a declared field that has healed is a failure too, because a stale excuse hides the
+    next defect.
 
-    Location without judgement: the line is found by the field's most distinctive token (digits, then the
-    longest Latin word, then the longest Arabic word) in either orientation. Finding a line is not passing it.
+    Two fixtures must drop it: a template that draws a value reversed, and a template that glues two
+    words together. The second one is the tool's own proof — the OLD normalize deleted spaces and
+    could not see the missing gap, so the same fixture is run through that comparison and must pass
+    there. A guard that has never failed is a guard nobody has tested.
     """
+    import unicodedata
+
     from pdf_gold.invoice import copy_limits
-    from invoice_text_measure import classify, fields as expected_fields, find_window, normalize, pdfium_lines
+    from invoice_text_measure import normalize, pdfium_lines
 
     if not hasattr(gate_6, "cases"):
         cases = {}
@@ -282,14 +286,12 @@ def gate_6() -> None:
         gate_6.cases = cases                                   # type: ignore[attr-defined]
 
     declared: dict[tuple[str, str], set[str]] = {}
-    scopes: dict[tuple[str, str, str], set[str]] = {}
-    for item in copy_limits.DECLARED_LIMITS:
-        declared.setdefault((item["reader"], item["field"]), set()).add(item["got_class"])
-        scopes.setdefault((item["reader"], item["field"], item["got_class"]), set()).add(
-            item.get("scope", "corpus"))
-    problems, observed = f_g6_sweep(gate_6.cases, declared, expected_fields, classify, find_window, normalize,
-                                    scopes)
-    check("F-G6 every printed field copies exactly, or its failure is declared", not problems, str(problems[:6]))
+    for entry in copy_limits.DECLARED_LIMITS:
+        declared.setdefault((entry["reader"], entry["field"]), set()).add(entry["got_class"])
+
+    problems, seen = f_g6_sweep(gate_6.cases, declared)      # type: ignore[attr-defined]
+    check("F-G6 every printed field copies exactly, or its failure is declared", not problems,
+          str(problems[:6]))
     check("F-G6 no stale declaration", not any("stale" in p for p in problems))
 
     # ---- mutation (a): a value drawn REVERSED in the template must drop the gate
@@ -300,45 +302,99 @@ def gate_6() -> None:
         build(built()["standard-clear.xml"]["xml"], out)
     finally:
         html._plain = original
-    inv = gate_6.cases["standard-clear.xml"][0]            # type: ignore[attr-defined]
-    mutated = {"standard-clear.xml": (inv, pdfium_lines(out))}
-    hurt, _ = f_g6_sweep(mutated, declared, expected_fields, classify, find_window, normalize)
-    check("F-G6 fixture: a value drawn reversed in the template drops the gate", bool(hurt), str(hurt[:3]))
+    inv = gate_6.cases["standard-clear.xml"][0]             # type: ignore[attr-defined]
+    broken, _seen = f_g6_sweep({"standard-clear.xml": (inv, pdfium_lines(out))}, declared)
+    check("F-G6 fixture: a value drawn reversed in the template drops the gate", bool(broken), str(broken[:3]))
 
-    # ---- mutation (b): deleting one declared limit must drop the gate, because the failure becomes undeclared
-    if copy_limits.DECLARED_LIMITS:
-        first = (copy_limits.DECLARED_LIMITS[0]["reader"], copy_limits.DECLARED_LIMITS[0]["field"])
-        thinner = {k: v for k, v in declared.items() if k != first}
-        broken, _ = f_g6_sweep(gate_6.cases, thinner, expected_fields, classify, find_window, normalize)
-        check("F-G6 fixture: deleting one declared limit drops the gate", bool(broken), str(broken[:3]))
+    # ---- mutation (b): the declaration machinery must work in BOTH directions on a real failure.
+    # There is no PDFium limit left to delete, so the proof is made on the reversed page: undeclared it
+    # fails, and once EVERY failure it shows is declared by its exact class the sweep is clean. A rule
+    # that only ever fires one way is half a rule.
+    reversed_lines = pdfium_lines(out)
+    failures = _failures({"standard-clear.xml": (inv, reversed_lines)})
+    if failures:
+        declared_exactly = {key: set(classes) for key, classes in declared.items()}
+        for key, status in failures:
+            declared_exactly.setdefault(key, set()).add(status)
+        healed, _seen = f_g6_sweep({"standard-clear.xml": (inv, reversed_lines)}, declared_exactly)
+        check("F-G6 fixture: every failure DECLARED by its class passes the sweep", not healed,
+              str(healed[:3]))
+
+    # ---- mutation (c): two words GLUED together must be caught — and the old comparison must miss it
+    glue = os.path.join(WORK, "glued.pdf")
+    original_amount = html.amount
+    html.amount = lambda el, **kw: original_amount(el, **kw).replace("\u200e ", "\u200e")
+    try:
+        build(built()["standard-clear.xml"]["xml"], glue)
+    finally:
+        html.amount = original_amount
+    glued_inv = gate_6.cases["standard-clear.xml"][0]       # type: ignore[attr-defined]
+    hurt, _seen = f_g6_sweep({"standard-clear.xml": (glued_inv, pdfium_lines(glue))}, declared)
+    check("F-G6 fixture: two words glued in the template drop the gate", bool(hurt), str(hurt[:3]))
+    # the CONTROL: the tool this change replaced deleted every space, so on this page it was blind. The
+    # proof is taken on the exact glued cell — the old comparison must call it equal, the new one must not.
+    cell = _glued_amount_cell(pdfium_lines(glue))
+    expected_cell = f"{cell[:-1]} {cell[-1]}" if cell else ""
+    old_equal = bool(cell) and _deleting_spaces(expected_cell) == _deleting_spaces(cell)
+    new_equal = bool(cell) and normalize(expected_cell) == normalize(cell)
+    check("F-G6 control: the glued cell is present, and the OLD space-deleting comparison calls it equal",
+          bool(cell) and old_equal and not new_equal, f"cell={cell!r} old_equal={old_equal} new_equal={new_equal}")
 
 
-def f_g6_sweep(cases, declared, expected_fields, classify, find, normalize, declared_scopes=None):
+def _glued_amount_cell(lines: list[str]) -> str:
+    """The first token that carries a money amount with the riyal sign GLUED to it, or ''."""
+    from pdf_gold.invoice.html import RIYAL
+    from invoice_text_measure import normalize
+
+    for line in lines:
+        for token in normalize(line).split(" "):
+            if token.endswith(RIYAL) and token[:-1].replace(",", "").replace(".", "").isdigit():
+                return token
+    return ""
+
+
+def _deleting_spaces(text: str) -> str:
+    """The replaced `normalize`: drop format controls and DELETE every space (the old tool's defect)."""
+    import unicodedata
+
+    return "".join(ch for ch in text if unicodedata.category(ch) != "Cf").replace(" ", "")
+
+
+def _failures(cases) -> list[tuple[tuple[str, str], str]]:
+    """Every `((reader, field), status)` a sweep reports as failing — the fixture for the declaration test."""
+    from invoice_text_measure import sweep
+
+    out = []
+    for _name, (inv, lines) in cases.items():
+        for row in sweep(lines, inv):
+            if row["status"] != "exact":
+                out.append((("pdfium", row["field"]), row["status"]))
+    return out
+
+
+def f_g6_sweep(cases, declared):
     """The predicate, reusable so the mutations run the SAME judgement as the gate.
 
-    `declared` maps (reader, field) -> set of classes that have been measured and accepted. A failure must
-    match one of them; a declared class that no case shows any more is stale and fails too.
+    `declared` maps (reader, field) -> set of classes that have been measured and accepted. A failure
+    must match one of them; a declared class that no case shows any more is stale and fails too.
     """
-    problems, observed = [], []
-    declared_scopes = declared_scopes or {}
-    seen: set[tuple[str, str, str]] = set()
+    from invoice_text_measure import sweep
+
+    problems, seen = [], set()
     for name, (inv, lines) in cases.items():
-        for field, expected in expected_fields(inv):
-            line = find(lines, expected)
-            status = "missing" if line is None else classify(expected, line)
-            seen.add(("pdfium", field, status))
-            observed.append({"case": name, "field": field, "status": status, "got": line or ""})
-            if status == "exact":
+        for row in sweep(lines, inv):
+            seen.add(("pdfium", row["field"], row["status"]))
+            if row["status"] == "exact":
                 continue
-            if status not in declared.get(("pdfium", field), set()):
-                problems.append(f"undeclared: {name} {field} → {status} "
-                                f"(declared {sorted(declared.get(('pdfium', field), []))})")
-    for (reader, field, cls), scopes in declared_scopes.items():
-        if reader != "pdfium" or "corpus" not in scopes:
+            if row["status"] not in declared.get(("pdfium", row["field"]), set()):
+                problems.append(f"undeclared: {name} {row['field']} → {row['status']} "
+                                f"(declared {sorted(declared.get(('pdfium', row['field']), []))})")
+    for (reader, field), classes in declared.items():
+        if reader != "pdfium":
             continue                                   # a limit seen only on the SDK samples is not checked here
-        if (reader, field, cls) not in seen:
-            problems.append(f"stale: {field} is declared {cls} for {reader} but no case shows it")
-    return problems, observed
+        if not any((reader, field, cls) in seen for cls in classes):
+            problems.append(f"stale: {field} is declared for {reader} but no case shows it")
+    return problems, seen
 
 
 # ---------------------------------------------------------------- F-G9

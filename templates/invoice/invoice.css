@@ -22,7 +22,7 @@ header { display: flex; align-items: flex-start; justify-content: space-between;
          border-bottom: 2.2pt solid var(--accent); padding-bottom: 2mm; }
 .seller { max-width: 95mm; }
 .seller .name { font-weight: 700; font-size: 14pt; line-height: 1.3; }
-.seller .addr { color: var(--muted); font-size: 8.4pt; }
+.seller .addr { color: var(--muted); font-size: 9pt; }
 .logo { max-height: 18mm; max-width: 42mm; }
 .doctitle { text-align: left; }
 .doctitle .kind { font-weight: 700; font-size: 15pt; color: var(--accent); margin: 0; }
@@ -31,19 +31,28 @@ header { display: flex; align-items: flex-start; justify-content: space-between;
 h2 { font-size: 9.2pt; font-weight: 700; color: var(--muted); margin: 3mm 0 1.2mm;
      letter-spacing: .02em; text-transform: none; }
 
-/* the identifiers: key/value, TWO cells per row (owner decision G#5, 21 Nov) */
+/* the key facts: label line above value line, three to a row. Not a table — not 2-D data. */
+.facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.2mm 2.4mm; }
+.fact { border: .6pt solid var(--line); border-radius: 1.2mm; padding: 1.0mm 2.2mm; }
+.fact .k { display: block; color: var(--muted); font-size: 8.2pt; line-height: 1.35; }
+.fact .v { display: block; font-weight: 700; line-height: 1.35; }
+
+/* one visible line, one direction: the halves of a bilingual value are separate blocks */
+.blk { display: block; }
+.bi { display: block; }
+/* `dir="auto"` gives a Latin value its own LTR box, which would align it to the left edge of an Arabic
+ * cell; the alignment is set here, and it is the only thing this rule touches. */
+.blk, .bi { text-align: right; }
+td .blk { text-align: right; }
+
 table { border-collapse: collapse; width: auto; }
-table.kv { width: 100%; }
-table.kv th, table.kv td { border: .6pt solid var(--line); padding: 1.2mm 2mm; text-align: right;
-                           font-weight: 400; vertical-align: top; }
-table.kv th { background: #f2f5f7; color: var(--muted); font-weight: 700; width: 26%; }
-table.kv td { font-variant-numeric: tabular-nums; }
 
 .parties { display: flex; gap: 6mm; }
 .parties section { flex: 1; border: .6pt solid var(--line); border-radius: 1.2mm; padding: 2.2mm 2.6mm; }
 .parties .label { font-weight: 700; color: var(--muted); font-size: 8.4pt; }
 .parties .who { font-weight: 700; }
 .parties dl { margin: 1mm 0 0; display: grid; grid-template-columns: 30mm 1fr; gap: .4mm 2mm; }
+.parties dl .wide { grid-column: 1 / -1; }
 .parties dt { color: var(--muted); font-size: 8.4pt; }
 .parties dd { margin: 0; }
 
