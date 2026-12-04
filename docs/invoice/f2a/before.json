@@ -82,8 +82,8 @@
  {
   "reader": "pdfium",
   "field": "currency",
-  "status": "extra-text",
-  "expected": "SAR",
+  "status": "reversed-words",
+  "expected": "العملة SAR",
   "got": "SAR العملة",
   "case": "standard-clear"
  },
@@ -106,9 +106,9 @@
  {
   "reader": "pdfium",
   "field": "seller.address.building",
-  "status": "ambiguous",
+  "status": "mangled",
   "expected": "1234",
-  "got": "SA ،12345 ،Riyadh",
+  "got": "",
   "case": "standard-clear"
  },
  {
@@ -116,7 +116,7 @@
   "field": "seller.address.street",
   "status": "mangled",
   "expected": "شارع الاختبار | Test Street",
-  "got": "،1234 شارع الاختبار | Street Test، العنوان حي",
+  "got": "",
   "case": "standard-clear"
  },
  {
@@ -124,7 +124,7 @@
   "field": "seller.address.district",
   "status": "mangled",
   "expected": "حي الاختبار | Test District",
-  "got": "،1234 شارع الاختبار | Street Test، العنوان حي | الرياض ،Test District | الاختبار",
+  "got": "",
   "case": "standard-clear"
  },
  {
@@ -132,23 +132,23 @@
   "field": "seller.address.city",
   "status": "mangled",
   "expected": "الرياض | Riyadh",
-  "got": "| الرياض ،Test District | الاختبار SA ،12345 ،Riyadh",
+  "got": "",
   "case": "standard-clear"
  },
  {
   "reader": "pdfium",
   "field": "seller.address.postal",
-  "status": "ambiguous",
+  "status": "mangled",
   "expected": "12345",
-  "got": "SA ،12345 ،Riyadh",
+  "got": "",
   "case": "standard-clear"
  },
  {
   "reader": "pdfium",
   "field": "seller.address.country",
-  "status": "extra-text",
+  "status": "mangled",
   "expected": "SA",
-  "got": "SAR العملة",
+  "got": "",
   "case": "standard-clear"
  },
  {
@@ -235,8 +235,8 @@
   "reader": "pdfkit",
   "field": "currency",
   "status": "exact",
-  "expected": "SAR",
-  "got": "SAR",
+  "expected": "العملة SAR",
+  "got": "العملة SAR",
   "case": "standard-clear"
  },
  {
@@ -258,49 +258,49 @@
  {
   "reader": "pdfkit",
   "field": "seller.address.building",
-  "status": "extra-text",
+  "status": "mangled",
   "expected": "1234",
-  "got": "1234، شارع ا ل",
+  "got": "",
   "case": "standard-clear"
  },
  {
   "reader": "pdfkit",
   "field": "seller.address.street",
-  "status": "extra-text",
+  "status": "mangled",
   "expected": "شارع الاختبار | Test Street",
-  "got": "1234، شارع الاختبار | Test Street، حي",
+  "got": "",
   "case": "standard-clear"
  },
  {
   "reader": "pdfkit",
   "field": "seller.address.district",
-  "status": "extra-text",
+  "status": "mangled",
   "expected": "حي الاختبار | Test District",
-  "got": "1234، شارع الاختبار | Test Street، حي الاختبار | Test District، الرياض |",
+  "got": "",
   "case": "standard-clear"
  },
  {
   "reader": "pdfkit",
   "field": "seller.address.city",
-  "status": "extra-text",
+  "status": "mangled",
   "expected": "الرياض | Riyadh",
-  "got": "اختبار | Test District، الرياض | Riyadh",
+  "got": "",
   "case": "standard-clear"
  },
  {
   "reader": "pdfkit",
   "field": "seller.address.postal",
-  "status": "ambiguous",
+  "status": "mangled",
   "expected": "12345",
-  "got": "SA ،12345 ،Riyadh",
+  "got": "",
   "case": "standard-clear"
  },
  {
   "reader": "pdfkit",
   "field": "seller.address.country",
-  "status": "extra-text",
+  "status": "mangled",
   "expected": "SA",
-  "got": "SAR",
+  "got": "",
   "case": "standard-clear"
  },
  {
@@ -386,8 +386,8 @@
  {
   "reader": "pdfium",
   "field": "currency",
-  "status": "extra-text",
-  "expected": "SAR",
+  "status": "reversed-words",
+  "expected": "العملة SAR",
   "got": "SAR العملة",
   "case": "simplified"
  },
@@ -410,9 +410,9 @@
  {
   "reader": "pdfium",
   "field": "seller.address.building",
-  "status": "ambiguous",
+  "status": "mangled",
   "expected": "1234",
-  "got": "SA ،12345 ،Riyadh",
+  "got": "",
   "case": "simplified"
  },
  {
@@ -420,7 +420,7 @@
   "field": "seller.address.street",
   "status": "mangled",
   "expected": "شارع الاختبار | Test Street",
-  "got": "،1234 شارع الاختبار | Street Test، العنوان حي",
+  "got": "",
   "case": "simplified"
  },
  {
@@ -428,7 +428,7 @@
   "field": "seller.address.district",
   "status": "mangled",
   "expected": "حي الاختبار | Test District",
-  "got": "،1234 شارع الاختبار | Street Test، العنوان حي | الرياض ،Test District | الاختبار",
+  "got": "",
   "case": "simplified"
  },
  {
@@ -436,23 +436,23 @@
   "field": "seller.address.city",
   "status": "mangled",
   "expected": "الرياض | Riyadh",
-  "got": "| الرياض ،Test District | الاختبار SA ،12345 ،Riyadh",
+  "got": "",
   "case": "simplified"
  },
  {
   "reader": "pdfium",
   "field": "seller.address.postal",
-  "status": "ambiguous",
+  "status": "mangled",
   "expected": "12345",
-  "got": "SA ،12345 ،Riyadh",
+  "got": "",
   "case": "simplified"
  },
  {
   "reader": "pdfium",
   "field": "seller.address.country",
-  "status": "extra-text",
+  "status": "mangled",
   "expected": "SA",
-  "got": "SAR العملة",
+  "got": "",
   "case": "simplified"
  },
  {
@@ -539,8 +539,8 @@
   "reader": "pdfkit",
   "field": "currency",
   "status": "exact",
-  "expected": "SAR",
-  "got": "SAR",
+  "expected": "العملة SAR",
+  "got": "العملة SAR",
   "case": "simplified"
  },
  {
@@ -562,49 +562,49 @@
  {
   "reader": "pdfkit",
   "field": "seller.address.building",
-  "status": "extra-text",
+  "status": "mangled",
   "expected": "1234",
-  "got": "1234، شارع ا ل",
+  "got": "",
   "case": "simplified"
  },
  {
   "reader": "pdfkit",
   "field": "seller.address.street",
-  "status": "extra-text",
+  "status": "mangled",
   "expected": "شارع الاختبار | Test Street",
-  "got": "1234، شارع الاختبار | Test Street، حي",
+  "got": "",
   "case": "simplified"
  },
  {
   "reader": "pdfkit",
   "field": "seller.address.district",
-  "status": "extra-text",
+  "status": "mangled",
   "expected": "حي الاختبار | Test District",
-  "got": "1234، شارع الاختبار | Test Street، حي الاختبار | Test District، الرياض |",
+  "got": "",
   "case": "simplified"
  },
  {
   "reader": "pdfkit",
   "field": "seller.address.city",
-  "status": "extra-text",
+  "status": "mangled",
   "expected": "الرياض | Riyadh",
-  "got": "اختبار | Test District، الرياض | Riyadh",
+  "got": "",
   "case": "simplified"
  },
  {
   "reader": "pdfkit",
   "field": "seller.address.postal",
-  "status": "ambiguous",
+  "status": "mangled",
   "expected": "12345",
-  "got": "SA ،12345 ،Riyadh",
+  "got": "",
   "case": "simplified"
  },
  {
   "reader": "pdfkit",
   "field": "seller.address.country",
-  "status": "extra-text",
+  "status": "mangled",
   "expected": "SA",
-  "got": "SAR",
+  "got": "",
   "case": "simplified"
  },
  {
@@ -690,8 +690,8 @@
  {
   "reader": "pdfium",
   "field": "currency",
-  "status": "extra-text",
-  "expected": "SAR",
+  "status": "reversed-words",
+  "expected": "العملة SAR",
   "got": "SAR العملة",
   "case": "standard-doc-allowance"
  },
@@ -714,9 +714,9 @@
  {
   "reader": "pdfium",
   "field": "seller.address.building",
-  "status": "ambiguous",
+  "status": "mangled",
   "expected": "1234",
-  "got": "SA ،12345 ،Riyadh",
+  "got": "",
   "case": "standard-doc-allowance"
  },
  {
@@ -724,7 +724,7 @@
   "field": "seller.address.street",
   "status": "mangled",
   "expected": "شارع الاختبار | Test Street",
-  "got": "،1234 شارع الاختبار | Street Test، العنوان حي",
+  "got": "",
   "case": "standard-doc-allowance"
  },
  {
@@ -732,7 +732,7 @@
   "field": "seller.address.district",
   "status": "mangled",
   "expected": "حي الاختبار | Test District",
-  "got": "،1234 شارع الاختبار | Street Test، العنوان حي | الرياض ،Test District | الاختبار",
+  "got": "",
   "case": "standard-doc-allowance"
  },
  {
@@ -740,23 +740,23 @@
   "field": "seller.address.city",
   "status": "mangled",
   "expected": "الرياض | Riyadh",
-  "got": "| الرياض ،Test District | الاختبار SA ،12345 ،Riyadh",
+  "got": "",
   "case": "standard-doc-allowance"
  },
  {
   "reader": "pdfium",
   "field": "seller.address.postal",
-  "status": "ambiguous",
+  "status": "mangled",
   "expected": "12345",
-  "got": "SA ،12345 ،Riyadh",
+  "got": "",
   "case": "standard-doc-allowance"
  },
  {
   "reader": "pdfium",
   "field": "seller.address.country",
-  "status": "extra-text",
+  "status": "mangled",
   "expected": "SA",
-  "got": "SAR العملة",
+  "got": "",
   "case": "standard-doc-allowance"
  },
  {
@@ -843,8 +843,8 @@
   "reader": "pdfkit",
   "field": "currency",
   "status": "exact",
-  "expected": "SAR",
-  "got": "SAR",
+  "expected": "العملة SAR",
+  "got": "العملة SAR",
   "case": "standard-doc-allowance"
  },
  {
@@ -866,49 +866,49 @@
  {
   "reader": "pdfkit",
   "field": "seller.address.building",
-  "status": "extra-text",
+  "status": "mangled",
   "expected": "1234",
-  "got": "1234، شارع ا ل",
+  "got": "",
   "case": "standard-doc-allowance"
  },
  {
   "reader": "pdfkit",
   "field": "seller.address.street",
-  "status": "extra-text",
+  "status": "mangled",
   "expected": "شارع الاختبار | Test Street",
-  "got": "1234، شارع الاختبار | Test Street، حي",
+  "got": "",
   "case": "standard-doc-allowance"
  },
  {
   "reader": "pdfkit",
   "field": "seller.address.district",
-  "status": "extra-text",
+  "status": "mangled",
   "expected": "حي الاختبار | Test District",
-  "got": "1234، شارع الاختبار | Test Street، حي الاختبار | Test District، الرياض |",
+  "got": "",
   "case": "standard-doc-allowance"
  },
  {
   "reader": "pdfkit",
   "field": "seller.address.city",
-  "status": "extra-text",
+  "status": "mangled",
   "expected": "الرياض | Riyadh",
-  "got": "اختبار | Test District، الرياض | Riyadh",
+  "got": "",
   "case": "standard-doc-allowance"
  },
  {
   "reader": "pdfkit",
   "field": "seller.address.postal",
-  "status": "ambiguous",
+  "status": "mangled",
   "expected": "12345",
-  "got": "SA ،12345 ،Riyadh",
+  "got": "",
   "case": "standard-doc-allowance"
  },
  {
   "reader": "pdfkit",
   "field": "seller.address.country",
-  "status": "extra-text",
+  "status": "mangled",
   "expected": "SA",
-  "got": "SAR",
+  "got": "",
   "case": "standard-doc-allowance"
  },
  {
@@ -994,8 +994,8 @@
  {
   "reader": "pdfium",
   "field": "currency",
-  "status": "extra-text",
-  "expected": "SAR",
+  "status": "reversed-words",
+  "expected": "العملة SAR",
   "got": "SAR العملة",
   "case": "standard-rounding"
  },
@@ -1018,9 +1018,9 @@
  {
   "reader": "pdfium",
   "field": "seller.address.building",
-  "status": "ambiguous",
+  "status": "mangled",
   "expected": "1234",
-  "got": "SA ،12345 ،Riyadh",
+  "got": "",
   "case": "standard-rounding"
  },
  {
@@ -1028,7 +1028,7 @@
   "field": "seller.address.street",
   "status": "mangled",
   "expected": "شارع الاختبار | Test Street",
-  "got": "،1234 شارع الاختبار | Street Test، العنوان حي",
+  "got": "",
   "case": "standard-rounding"
  },
  {
@@ -1036,7 +1036,7 @@
   "field": "seller.address.district",
   "status": "mangled",
   "expected": "حي الاختبار | Test District",
-  "got": "،1234 شارع الاختبار | Street Test، العنوان حي | الرياض ،Test District | الاختبار",
+  "got": "",
   "case": "standard-rounding"
  },
  {
@@ -1044,23 +1044,23 @@
   "field": "seller.address.city",
   "status": "mangled",
   "expected": "الرياض | Riyadh",
-  "got": "| الرياض ،Test District | الاختبار SA ،12345 ،Riyadh",
+  "got": "",
   "case": "standard-rounding"
  },
  {
   "reader": "pdfium",
   "field": "seller.address.postal",
-  "status": "ambiguous",
+  "status": "mangled",
   "expected": "12345",
-  "got": "SA ،12345 ،Riyadh",
+  "got": "",
   "case": "standard-rounding"
  },
  {
   "reader": "pdfium",
   "field": "seller.address.country",
-  "status": "extra-text",
+  "status": "mangled",
   "expected": "SA",
-  "got": "SAR العملة",
+  "got": "",
   "case": "standard-rounding"
  },
  {
@@ -1147,8 +1147,8 @@
   "reader": "pdfkit",
   "field": "currency",
   "status": "exact",
-  "expected": "SAR",
-  "got": "SAR",
+  "expected": "العملة SAR",
+  "got": "العملة SAR",
   "case": "standard-rounding"
  },
  {
@@ -1170,49 +1170,49 @@
  {
   "reader": "pdfkit",
   "field": "seller.address.building",
-  "status": "extra-text",
+  "status": "mangled",
   "expected": "1234",
-  "got": "1234، شارع ا ل",
+  "got": "",
   "case": "standard-rounding"
  },
  {
   "reader": "pdfkit",
   "field": "seller.address.street",
-  "status": "extra-text",
+  "status": "mangled",
   "expected": "شارع الاختبار | Test Street",
-  "got": "1234، شارع الاختبار | Test Street، حي",
+  "got": "",
   "case": "standard-rounding"
  },
  {
   "reader": "pdfkit",
   "field": "seller.address.district",
-  "status": "extra-text",
+  "status": "mangled",
   "expected": "حي الاختبار | Test District",
-  "got": "1234، شارع الاختبار | Test Street، حي الاختبار | Test District، الرياض |",
+  "got": "",
   "case": "standard-rounding"
  },
  {
   "reader": "pdfkit",
   "field": "seller.address.city",
-  "status": "extra-text",
+  "status": "mangled",
   "expected": "الرياض | Riyadh",
-  "got": "اختبار | Test District، الرياض | Riyadh",
+  "got": "",
   "case": "standard-rounding"
  },
  {
   "reader": "pdfkit",
   "field": "seller.address.postal",
-  "status": "ambiguous",
+  "status": "mangled",
   "expected": "12345",
-  "got": "SA ،12345 ،Riyadh",
+  "got": "",
   "case": "standard-rounding"
  },
  {
   "reader": "pdfkit",
   "field": "seller.address.country",
-  "status": "extra-text",
+  "status": "mangled",
   "expected": "SA",
-  "got": "SAR",
+  "got": "",
   "case": "standard-rounding"
  },
  {
@@ -1298,8 +1298,8 @@
  {
   "reader": "pdfium",
   "field": "currency",
-  "status": "extra-text",
-  "expected": "SAR",
+  "status": "reversed-words",
+  "expected": "العملة SAR",
   "got": "SAR العملة",
   "case": "standard-latin-id"
  },
@@ -1322,9 +1322,9 @@
  {
   "reader": "pdfium",
   "field": "seller.address.building",
-  "status": "ambiguous",
+  "status": "mangled",
   "expected": "1234",
-  "got": "SA ،12345 ،Riyadh",
+  "got": "",
   "case": "standard-latin-id"
  },
  {
@@ -1332,7 +1332,7 @@
   "field": "seller.address.street",
   "status": "mangled",
   "expected": "شارع الاختبار | Test Street",
-  "got": "،1234 شارع الاختبار | Street Test، العنوان حي",
+  "got": "",
   "case": "standard-latin-id"
  },
  {
@@ -1340,7 +1340,7 @@
   "field": "seller.address.district",
   "status": "mangled",
   "expected": "حي الاختبار | Test District",
-  "got": "،1234 شارع الاختبار | Street Test، العنوان حي | الرياض ،Test District | الاختبار",
+  "got": "",
   "case": "standard-latin-id"
  },
  {
@@ -1348,23 +1348,23 @@
   "field": "seller.address.city",
   "status": "mangled",
   "expected": "الرياض | Riyadh",
-  "got": "| الرياض ،Test District | الاختبار SA ،12345 ،Riyadh",
+  "got": "",
   "case": "standard-latin-id"
  },
  {
   "reader": "pdfium",
   "field": "seller.address.postal",
-  "status": "ambiguous",
+  "status": "mangled",
   "expected": "12345",
-  "got": "SA ،12345 ،Riyadh",
+  "got": "",
   "case": "standard-latin-id"
  },
  {
   "reader": "pdfium",
   "field": "seller.address.country",
-  "status": "extra-text",
+  "status": "mangled",
   "expected": "SA",
-  "got": "SAR العملة",
+  "got": "",
   "case": "standard-latin-id"
  },
  {
@@ -1451,8 +1451,8 @@
   "reader": "pdfkit",
   "field": "currency",
   "status": "exact",
-  "expected": "SAR",
-  "got": "SAR",
+  "expected": "العملة SAR",
+  "got": "العملة SAR",
   "case": "standard-latin-id"
  },
  {
@@ -1474,49 +1474,49 @@
  {
   "reader": "pdfkit",
   "field": "seller.address.building",
-  "status": "extra-text",
+  "status": "mangled",
   "expected": "1234",
-  "got": "1234، شارع ا ل",
+  "got": "",
   "case": "standard-latin-id"
  },
  {
   "reader": "pdfkit",
   "field": "seller.address.street",
-  "status": "extra-text",
+  "status": "mangled",
   "expected": "شارع الاختبار | Test Street",
-  "got": "1234، شارع الاختبار | Test Street، حي",
+  "got": "",
   "case": "standard-latin-id"
  },
  {
   "reader": "pdfkit",
   "field": "seller.address.district",
-  "status": "extra-text",
+  "status": "mangled",
   "expected": "حي الاختبار | Test District",
-  "got": "1234، شارع الاختبار | Test Street، حي الاختبار | Test District، الرياض |",
+  "got": "",
   "case": "standard-latin-id"
  },
  {
   "reader": "pdfkit",
   "field": "seller.address.city",
-  "status": "extra-text",
+  "status": "mangled",
   "expected": "الرياض | Riyadh",
-  "got": "اختبار | Test District، الرياض | Riyadh",
+  "got": "",
   "case": "standard-latin-id"
  },
  {
   "reader": "pdfkit",
   "field": "seller.address.postal",
-  "status": "ambiguous",
+  "status": "mangled",
   "expected": "12345",
-  "got": "SA ،12345 ،Riyadh",
+  "got": "",
   "case": "standard-latin-id"
  },
  {
   "reader": "pdfkit",
   "field": "seller.address.country",
-  "status": "extra-text",
+  "status": "mangled",
   "expected": "SA",
-  "got": "SAR",
+  "got": "",
   "case": "standard-latin-id"
  },
  {
@@ -1570,8 +1570,8 @@
  {
   "reader": "pdfium",
   "field": "seller.identifier",
-  "status": "mangled",
-  "expected": "الرقم الموحد 700 7001234567",
+  "status": "reordered",
+  "expected": "الرقم الموحد (700) 7001234567",
   "got": "الرقم الموحد) 700( 7001234567",
   "case": "standard-no-crn"
  },
@@ -1602,8 +1602,8 @@
  {
   "reader": "pdfium",
   "field": "currency",
-  "status": "extra-text",
-  "expected": "SAR",
+  "status": "reversed-words",
+  "expected": "العملة SAR",
   "got": "SAR العملة",
   "case": "standard-no-crn"
  },
@@ -1626,9 +1626,9 @@
  {
   "reader": "pdfium",
   "field": "seller.address.building",
-  "status": "ambiguous",
+  "status": "mangled",
   "expected": "1234",
-  "got": "SA ،12345 ،Riyadh",
+  "got": "",
   "case": "standard-no-crn"
  },
  {
@@ -1636,7 +1636,7 @@
   "field": "seller.address.street",
   "status": "mangled",
   "expected": "شارع الاختبار | Test Street",
-  "got": "،1234 شارع الاختبار | Street Test، العنوان حي",
+  "got": "",
   "case": "standard-no-crn"
  },
  {
@@ -1644,7 +1644,7 @@
   "field": "seller.address.district",
   "status": "mangled",
   "expected": "حي الاختبار | Test District",
-  "got": "،1234 شارع الاختبار | Street Test، العنوان حي | الرياض ،Test District | الاختبار",
+  "got": "",
   "case": "standard-no-crn"
  },
  {
@@ -1652,23 +1652,23 @@
   "field": "seller.address.city",
   "status": "mangled",
   "expected": "الرياض | Riyadh",
-  "got": "| الرياض ،Test District | الاختبار SA ،12345 ،Riyadh",
+  "got": "",
   "case": "standard-no-crn"
  },
  {
   "reader": "pdfium",
   "field": "seller.address.postal",
-  "status": "ambiguous",
+  "status": "mangled",
   "expected": "12345",
-  "got": "SA ،12345 ،Riyadh",
+  "got": "",
   "case": "standard-no-crn"
  },
  {
   "reader": "pdfium",
   "field": "seller.address.country",
-  "status": "extra-text",
+  "status": "mangled",
   "expected": "SA",
-  "got": "SAR العملة",
+  "got": "",
   "case": "standard-no-crn"
  },
  {
@@ -1722,8 +1722,8 @@
  {
   "reader": "pdfkit",
   "field": "seller.identifier",
-  "status": "mangled",
-  "expected": "الرقم الموحد 700 7001234567",
+  "status": "exact",
+  "expected": "الرقم الموحد (700) 7001234567",
   "got": "الرقم الموحد (700) 7001234567",
   "case": "standard-no-crn"
  },
@@ -1755,8 +1755,8 @@
   "reader": "pdfkit",
   "field": "currency",
   "status": "exact",
-  "expected": "SAR",
-  "got": "SAR",
+  "expected": "العملة SAR",
+  "got": "العملة SAR",
   "case": "standard-no-crn"
  },
  {
@@ -1778,49 +1778,49 @@
  {
   "reader": "pdfkit",
   "field": "seller.address.building",
-  "status": "extra-text",
+  "status": "mangled",
   "expected": "1234",
-  "got": "7001234567",
+  "got": "",
   "case": "standard-no-crn"
  },
  {
   "reader": "pdfkit",
   "field": "seller.address.street",
-  "status": "extra-text",
+  "status": "mangled",
   "expected": "شارع الاختبار | Test Street",
-  "got": "1234، شارع الاختبار | Test Street، حي",
+  "got": "",
   "case": "standard-no-crn"
  },
  {
   "reader": "pdfkit",
   "field": "seller.address.district",
-  "status": "extra-text",
+  "status": "mangled",
   "expected": "حي الاختبار | Test District",
-  "got": "1234، شارع الاختبار | Test Street، حي الاختبار | Test District، الرياض |",
+  "got": "",
   "case": "standard-no-crn"
  },
  {
   "reader": "pdfkit",
   "field": "seller.address.city",
-  "status": "extra-text",
+  "status": "mangled",
   "expected": "الرياض | Riyadh",
-  "got": "اختبار | Test District، الرياض | Riyadh",
+  "got": "",
   "case": "standard-no-crn"
  },
  {
   "reader": "pdfkit",
   "field": "seller.address.postal",
-  "status": "extra-text",
+  "status": "mangled",
   "expected": "12345",
-  "got": "7001234567",
+  "got": "",
   "case": "standard-no-crn"
  },
  {
   "reader": "pdfkit",
   "field": "seller.address.country",
-  "status": "extra-text",
+  "status": "mangled",
   "expected": "SA",
-  "got": "SAR",
+  "got": "",
   "case": "standard-no-crn"
  },
  {
@@ -1898,8 +1898,8 @@
  {
   "reader": "pdfium",
   "field": "currency",
-  "status": "extra-text",
-  "expected": "SAR",
+  "status": "reversed-words",
+  "expected": "العملة SAR",
   "got": "SAR العملة",
   "case": "Standard_Invoice"
  },
@@ -1922,9 +1922,9 @@
  {
   "reader": "pdfium",
   "field": "seller.address.building",
-  "status": "extra-text",
+  "status": "mangled",
   "expected": "2322",
-  "got": "،2322 الامير سلطان | Sultan ‎Prince،‏",
+  "got": "",
   "case": "Standard_Invoice"
  },
  {
@@ -1932,7 +1932,7 @@
   "field": "seller.address.street",
   "status": "mangled",
   "expected": "الامير سلطان | Prince Sultan",
-  "got": "،2322 الامير سلطان | Sultan ‎Prince،‏",
+  "got": "",
   "case": "Standard_Invoice"
  },
  {
@@ -1940,7 +1940,7 @@
   "field": "seller.address.district",
   "status": "mangled",
   "expected": "المربع | Al-Murabba",
-  "got": "Riyadh | الرياض ،Al-Murabba | المربع ،Prince Sultan | سلطان الامير ،2322",
+  "got": "",
   "case": "Standard_Invoice"
  },
  {
@@ -1948,23 +1948,23 @@
   "field": "seller.address.city",
   "status": "mangled",
   "expected": "الرياض | Riyadh",
-  "got": "‏،‎Riyadh | الرياض ،Al-Murooj | المروج",
+  "got": "",
   "case": "Standard_Invoice"
  },
  {
   "reader": "pdfium",
   "field": "seller.address.postal",
-  "status": "extra-text",
+  "status": "mangled",
   "expected": "23333",
-  "got": "SA ،23333 ،Riyadh",
+  "got": "",
   "case": "Standard_Invoice"
  },
  {
   "reader": "pdfium",
   "field": "seller.address.country",
-  "status": "extra-text",
+  "status": "mangled",
   "expected": "SA",
-  "got": "SA ،12222",
+  "got": "",
   "case": "Standard_Invoice"
  },
  {
@@ -2043,8 +2043,8 @@
   "reader": "pdfkit",
   "field": "currency",
   "status": "exact",
-  "expected": "SAR",
-  "got": "SAR",
+  "expected": "العملة SAR",
+  "got": "العملة SAR",
   "case": "Standard_Invoice"
  },
  {
@@ -2066,49 +2066,49 @@
  {
   "reader": "pdfkit",
   "field": "seller.address.building",
-  "status": "extra-text",
+  "status": "mangled",
   "expected": "2322",
-  "got": "2322، الامير سلطان | ‎Prince Sultan،‏",
+  "got": "",
   "case": "Standard_Invoice"
  },
  {
   "reader": "pdfkit",
   "field": "seller.address.street",
-  "status": "extra-text",
+  "status": "mangled",
   "expected": "الامير سلطان | Prince Sultan",
-  "got": "2322، الامير سلطان | ‎Prince Sultan،‏",
+  "got": "",
   "case": "Standard_Invoice"
  },
  {
   "reader": "pdfkit",
   "field": "seller.address.district",
-  "status": "extra-text",
+  "status": "mangled",
   "expected": "المربع | Al-Murabba",
-  "got": "المربع | Al-Murabba، الرياض ‎|‏",
+  "got": "",
   "case": "Standard_Invoice"
  },
  {
   "reader": "pdfkit",
   "field": "seller.address.city",
-  "status": "extra-text",
+  "status": "mangled",
   "expected": "الرياض | Riyadh",
-  "got": "المروج | Al-Murooj، الرياض | ‎Riyadh،‏",
+  "got": "",
   "case": "Standard_Invoice"
  },
  {
   "reader": "pdfkit",
   "field": "seller.address.postal",
-  "status": "extra-text",
+  "status": "mangled",
   "expected": "23333",
-  "got": "SA ،23333 ،Riyadh",
+  "got": "",
   "case": "Standard_Invoice"
  },
  {
   "reader": "pdfkit",
   "field": "seller.address.country",
-  "status": "extra-text",
+  "status": "mangled",
   "expected": "SA",
-  "got": "SAR",
+  "got": "",
   "case": "Standard_Invoice"
  },
  {
@@ -2170,8 +2170,8 @@
  {
   "reader": "pdfium",
   "field": "currency",
-  "status": "extra-text",
-  "expected": "SAR",
+  "status": "reversed-words",
+  "expected": "العملة SAR",
   "got": "SAR العملة",
   "case": "Simplified_Invoice"
  },
@@ -2202,39 +2202,39 @@
  {
   "reader": "pdfium",
   "field": "seller.address.building",
-  "status": "extra-text",
+  "status": "reordered",
   "expected": "2322",
-  "got": "Riyadh | الرياض ،Al-Murabba | المربع ،Prince Sultan | سلطان الامير ،2322",
+  "got": "SA العنوان ،23333 ،Riyadh | الرياض ،Al-Murabba | المربع ،Prince Sultan | سلطان الامير ،2322",
   "case": "Simplified_Invoice"
  },
  {
   "reader": "pdfium",
   "field": "seller.address.street",
-  "status": "mangled",
+  "status": "reordered",
   "expected": "الامير سلطان | Prince Sultan",
-  "got": "Riyadh | الرياض ،Al-Murabba | المربع ،Prince Sultan | سلطان الامير ،2322",
+  "got": "SA العنوان ،23333 ،Riyadh | الرياض ،Al-Murabba | المربع ،Prince Sultan | سلطان الامير ،2322",
   "case": "Simplified_Invoice"
  },
  {
   "reader": "pdfium",
   "field": "seller.address.district",
-  "status": "mangled",
+  "status": "reordered",
   "expected": "المربع | Al-Murabba",
-  "got": "Riyadh | الرياض ،Al-Murabba | المربع ،Prince Sultan | سلطان الامير ،2322",
+  "got": "SA العنوان ،23333 ،Riyadh | الرياض ،Al-Murabba | المربع ،Prince Sultan | سلطان الامير ،2322",
   "case": "Simplified_Invoice"
  },
  {
   "reader": "pdfium",
   "field": "seller.address.city",
-  "status": "mangled",
+  "status": "reordered",
   "expected": "الرياض | Riyadh",
-  "got": "Riyadh | الرياض ،Al-Murabba | المربع ،Prince Sultan | سلطان الامير ،2322",
+  "got": "SA العنوان ،23333 ،Riyadh | الرياض ،Al-Murabba | المربع ،Prince Sultan | سلطان الامير ،2322",
   "case": "Simplified_Invoice"
  },
  {
   "reader": "pdfium",
   "field": "seller.address.postal",
-  "status": "extra-text",
+  "status": "reordered",
   "expected": "23333",
   "got": "SA العنوان ،23333 ،Riyadh | الرياض ،Al-Murabba | المربع ،Prince Sultan | سلطان الامير ،2322",
   "case": "Simplified_Invoice"
@@ -2242,9 +2242,9 @@
  {
   "reader": "pdfium",
   "field": "seller.address.country",
-  "status": "extra-text",
+  "status": "reordered",
   "expected": "SA",
-  "got": "SAR العملة",
+  "got": "SA العنوان ،23333 ،Riyadh | الرياض ،Al-Murabba | المربع ،Prince Sultan | سلطان الامير ،2322",
   "case": "Simplified_Invoice"
  },
  {
@@ -2307,8 +2307,8 @@
   "reader": "pdfkit",
   "field": "currency",
   "status": "exact",
-  "expected": "SAR",
-  "got": "SAR",
+  "expected": "العملة SAR",
+  "got": "العملة SAR",
   "case": "Simplified_Invoice"
  },
  {
@@ -2338,39 +2338,39 @@
  {
   "reader": "pdfkit",
   "field": "seller.address.building",
-  "status": "extra-text",
+  "status": "reordered",
   "expected": "2322",
-  "got": "2322، الامير سلطان | Prince Sultan، المربع | Al-Murabba، الرياض | Riyadh",
+  "got": "2322، الامير سلطان | Prince Sultan، المربع | Al-Murabba، الرياض | SA ،23333 ،Riyadh",
   "case": "Simplified_Invoice"
  },
  {
   "reader": "pdfkit",
   "field": "seller.address.street",
-  "status": "extra-text",
+  "status": "reordered",
   "expected": "الامير سلطان | Prince Sultan",
-  "got": "2322، الامير سلطان | Prince Sultan، المربع | Al-Murabba، الرياض | Riyadh",
+  "got": "2322، الامير سلطان | Prince Sultan، المربع | Al-Murabba، الرياض | SA ،23333 ،Riyadh",
   "case": "Simplified_Invoice"
  },
  {
   "reader": "pdfkit",
   "field": "seller.address.district",
-  "status": "extra-text",
+  "status": "reordered",
   "expected": "المربع | Al-Murabba",
-  "got": "2322، الامير سلطان | Prince Sultan، المربع | Al-Murabba، الرياض | Riyadh",
+  "got": "2322، الامير سلطان | Prince Sultan، المربع | Al-Murabba، الرياض | SA ،23333 ،Riyadh",
   "case": "Simplified_Invoice"
  },
  {
   "reader": "pdfkit",
   "field": "seller.address.city",
-  "status": "extra-text",
+  "status": "reordered",
   "expected": "الرياض | Riyadh",
-  "got": "2322، الامير سلطان | Prince Sultan، المربع | Al-Murabba، الرياض | Riyadh",
+  "got": "2322، الامير سلطان | Prince Sultan، المربع | Al-Murabba، الرياض | SA ،23333 ،Riyadh",
   "case": "Simplified_Invoice"
  },
  {
   "reader": "pdfkit",
   "field": "seller.address.postal",
-  "status": "extra-text",
+  "status": "reordered",
   "expected": "23333",
   "got": "2322، الامير سلطان | Prince Sultan، المربع | Al-Murabba، الرياض | SA ،23333 ،Riyadh",
   "case": "Simplified_Invoice"
@@ -2378,9 +2378,9 @@
  {
   "reader": "pdfkit",
   "field": "seller.address.country",
-  "status": "extra-text",
+  "status": "reordered",
   "expected": "SA",
-  "got": "SAR",
+  "got": "2322، الامير سلطان | Prince Sultan، المربع | Al-Murabba، الرياض | SA ،23333 ،Riyadh",
   "case": "Simplified_Invoice"
  }
 ]

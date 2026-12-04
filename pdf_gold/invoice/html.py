@@ -23,7 +23,7 @@ from conformance.adapters.cells import cell, esc, ltr, no_substance
 from .. import invoice as _pkg  # noqa: F401  (kept for the import-time licence gate)
 from conformance.adapters import fonts
 
-from .format import RIYAL, halves, is_mixed_identifier, money, scheme_label
+from .format import RIYAL, money, scheme_label
 from .model import Amount, Invoice, Party
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -61,57 +61,22 @@ def amount(el: Amount | None, *, currency: bool = True) -> str:
 
 
 def _plain(value: str | None) -> str:
-    """One XML value, isolated, as cell content — and every bilingual value as TWO visible lines.
+    """One XML value, isolated, as cell content.
 
-    The rule is the owner's: one visible line carries one direction. PDFium assembles a page line from
-    the text objects sorted by x (`cpdf_textpage.cpp`), cuts that visual buffer into direction segments,
-    and then emits each segment — RTL segments character-reversed, LTR segments forward — after possibly
-    reversing the WHOLE segment list, which it decides by COUNTING segments (`fx_bidi.cpp`). On a line
-    that carries two strong directions the outcome therefore depends on how many segments the spaces
-    happened to produce: measured on this template, the seller name came back "Test Company | اختبار
-    شركة" (visual run order) while the buyer name came back "مؤسسة المشتري | Est Buyer." (reversed run
-    list) — same page, same construct. Splitting the value into one line per direction removes the
-    counting: a line with one strong direction has exactly one outcome, and it is the logical one.
+    The isolation is the fix for the owner's round-1 finding: without it `Test Company | اختبار شركة` was
+    extracted with the Arabic words reversed and the invoice number scattered, because every value
+    inherited the row's direction. Built here rather than through `cell()`, which escapes its argument —
+    feeding it markup prints the markup.
 
-    The split is on the LITERAL ` | ` and nothing else; the separator stays on the first line, so the
-    two lines joined with one space are the XML string again. A value with no separator is untouched.
+    `cell()`'s empty-cell rule still applies: a value with no character of substance becomes ONE
+    non-breaking space, because Chrome drops a truly empty `<td>` and PDF/UA-1 7.2-43 follows.
     """
     if value is None or no_substance(value):
         return "&#160;"
-    parts = halves(value)
-    if len(parts) == 2:
-        return (f'<span class="blk"><span class="bi" dir="auto">{esc(parts[0])}</span>'
-                f'<span class="bi" dir="auto">{esc(parts[1])}</span></span>')
-    if is_mixed_identifier(value):
-        # one run per script, each laid out in its own direction: see `is_mixed_identifier`
-        runs = "".join(f'<span dir="{direction}">{esc(run)}</span>' for run, direction in _segments(value))
-        return f'<span class="blk">{runs}</span>'
-    # `dir="auto"` per value: measured, not preferred. Forcing the page direction instead (`dir=rtl`
-    # plus an isolate) is the tidier CSS, and it cost six `buyer.name` rows in PDFium — the reader's
-    # segment count moved. The alignment that `auto` takes away is put back with `text-align` in the
-    # stylesheet, which changes nothing about the bidi.
-    return f'<span class="blk"><bdi dir="auto">{esc(value)}</bdi></span>'
-
-
-def _address(values: list[str | None]) -> str:
-    """One address element per visible line, in the XML's order — and NO comma between them.
-
-    The comma was measured, not assumed. It is bidi class CS (weak), so PDFium copies it forward
-    whatever the line's direction does to the runs around it, and on a digits-only part it came back
-    MIRRORED — `،1234` instead of `1234،`, in both readers. It is the template's decoration, and a
-    line break already separates the parts, so the decoration is dropped rather than tuned: a glyph
-    that can only ever land on the wrong side is not worth a reader-specific trick.
-    """
-    kept = [v for v in values if v]
-    lines = []
-    for value in kept:
-        head, marker, tail = value.partition(" | ")
-        if marker:
-            lines.append(f'<span class="blk"><span class="bi" dir="auto">{esc(head)} |</span>'
-                         f'<span class="bi" dir="auto">{esc(tail)}</span></span>')
-        else:
-            lines.append(f'<span class="blk"><bdi dir="auto">{esc(value)}</bdi></span>')
-    return "".join(lines)
+    # An IDENTIFIER (no spaces, with digits) is laid out LTR as a whole: in an RTL box
+    # `فاتورة-2026-0001` came back as `فاتورة0001-2026-`, hyphens moved and number split.
+    # A name keeps dir="auto" so a pure-Arabic value is not forced into an LTR box.
+    return f'<bdi dir="auto">{esc(value)}</bdi>'
 
 
 ARABIC_CHAR = re.compile(r"[\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF]")
@@ -164,13 +129,11 @@ def _party(p: Party | None, label: str) -> str:
     ident = _identifier(p)
     if ident:
         rows.append((ident[0], _plain(ident[1])))
-    parts = [p.building_number, p.street, p.district, p.city, p.postal_code, p.country_code]
-    if any(parts):
-        rows.append(("العنوان", _address(parts)))
-    items = "".join(
-        f'<dt{" class=\"wide\"" if key == "العنوان" else ""}>{esc(key)}</dt>'
-        f'<dd{" class=\"wide\"" if key == "العنوان" else ""}>{value}</dd>'
-        for key, value in rows)
+    parts = [_plain(x) for x in (p.building_number, p.street, p.district, p.city, p.postal_code,
+                                 p.country_code) if x]
+    if parts:
+        rows.append(("العنوان", "، ".join(parts)))
+    items = "".join(f"<dt>{esc(key)}</dt><dd>{value}</dd>" for key, value in rows)
     return f'<section><div class="label">{esc(label)}</div><div class="who">{_plain(p.registration_name)}</div><dl>{items}</dl></section>'
 
 
@@ -180,26 +143,10 @@ def _qr_data_uri(text: str) -> str:
     return qr.png_data_uri(scale=10, border=1)
 
 
-def _facts(rows: list[tuple[str, str]]) -> str:
-    """The document's key facts: the label on its own line, the value under it, three to a row.
-
-    The label is Arabic and several values are Latin or alphanumeric, so a label and its value on one
-    baseline is a mixed line — the thing this change exists to remove. Stacking them costs one extra
-    line per pair; packing three pairs across the sheet keeps the block from growing past the old
-    two-column table.
-
-    The label is 8.2pt and that is NOT a capacity trick: at the sheet's 9.6pt the same label, alone on its
-    line, comes back from PDFium as `تاريخ اإ لصدار` — the lam-alef cluster split — on every document
-    (measured: 149 exact falls to 133). The size is the one that survives a defect in `fix_text_layer`,
-    which is named in the README and out of scope here. When that defect is fixed this label returns to
-    9.6pt, and the row it costs is measured, not negotiated (N = 5 today).
-
-    Plain `<div>`s, not a table: this is not two-dimensional data, so table semantics would be wrong
-    (and would drag in TH/Scope rules that a layout has no answer for).
-    """
-    items = "".join(f'<div class="fact"><span class="k">{esc(k)}</span><span class="v">{v}</span></div>'
-                    for k, v in rows if v)
-    return f'<div class="facts">{items}</div>'
+def _kv(rows: list[tuple[str, str]]) -> str:
+    """Identifiers as key/value, two cells per row (owner decision G#5, 21 November)."""
+    body = "".join(f"<tr><th>{esc(k)}</th><td>{v}</td></tr>" for k, v in rows if v)
+    return f'<table class="kv">{body}</table>'
 
 
 def render(inv: Invoice, display: SellerDisplay | None = None, *, css: str | None = None) -> str:
@@ -217,13 +164,14 @@ def render(inv: Invoice, display: SellerDisplay | None = None, *, css: str | Non
     head = f"""<header>
   <div class="seller"><div class="account">{logo}</div>
     <div class="name">{_plain(inv.seller.registration_name)}</div>
+    <div class="addr">{'، '.join(_plain(x) for x in (inv.seller.building_number, inv.seller.street, inv.seller.district, inv.seller.city) if x)}</div>
   </div>
   <div class="doctitle"><h1 class="kind">{esc(kind)}</h1>
     <div class="meta">{esc(inv.currency)} · {esc(inv.issue_date)}</div></div>
 </header>"""
 
     rows = [
-        ("رقم الفاتورة", _plain(inv.invoice_id)),
+        ("رقم الفاتورة", f'<bdi dir="ltr">{esc(inv.invoice_id)}</bdi>'),
         ("تاريخ الإصدار", _plain(inv.issue_date)),
         ("وقت الإصدار", _plain(inv.issue_time)),
         ("نوع الفاتورة", esc("قياسية" if inv.mode == "standard" else "مبسطة")),
@@ -238,7 +186,7 @@ def render(inv: Invoice, display: SellerDisplay | None = None, *, css: str | Non
     if inv.buyer is not None and inv.buyer.vat_number:
         rows.append(("الرقم الضريبي للمشتري", _plain(inv.buyer.vat_number)))
     rows.append(("العملة", _plain(inv.currency)))
-    identifiers = _facts(rows)
+    identifiers = _kv(rows)
 
     required = inv.mode == "standard"
     # The header and the body must name the same columns in the same order: one extra <th> fails

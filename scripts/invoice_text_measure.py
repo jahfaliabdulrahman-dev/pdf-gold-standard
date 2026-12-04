@@ -171,6 +171,46 @@ def locate(lines: list[str], expected: str, times: int = 1) -> tuple[str, str, i
     return verdicts.pop(), final[0][1], final[0][0]
 
 
+def find_in_line(lines: list[str], values: list[str]) -> tuple[str, str]:
+    """Elements that share one visible line — the card's address — judged BY ORDER inside that line.
+
+    The restored card prints the address as one line (`1234، شارع الاختبار، حي النموذج، …`), so a part is
+    not a window of its own and cannot be judged by presence alone: six parts that all appear but in the
+    wrong order are a different address. Each part is matched as a contiguous run of TOKENS (which is what
+    stops `SA` from being found inside `SAR`), and each must start after the previous one ended.
+    """
+    # the template joins the parts with `، `, which the tokenizer keeps attached to the word before it:
+    # `1234،` is not `1234`. The comma is the template's decoration (and bidi class CS), so it is stripped
+    # from both sides before comparing, and what is compared is the words themselves.
+    def bare(tokens: list[str]) -> list[str]:
+        return [token.strip("،,.|") for token in tokens if token.strip("،,.|")]
+
+    wanted = [bare(_tokens(value)) for value in values]
+    for line in lines:
+        have = bare(_tokens(line))
+        cursor = 0
+        for want in wanted:
+            found = -1
+            for start in range(cursor, len(have) - len(want) + 1):
+                if have[start:start + len(want)] == want:
+                    found = start
+                    break
+            if found < 0:
+                break
+            cursor = found + len(want)
+        else:
+            return "exact", line
+    for line in lines:                       # every part on one line, but not in this order
+        have = bare(_tokens(line))
+        if all(want and all(token in have for token in want) for want in wanted):
+            return "reordered", line
+    joined = " ".join(lines)
+    flat = bare(_tokens(joined))
+    if all(want and any(token in other for other in flat for token in want) for want in wanted):
+        return "mangled", ""
+    return "missing", ""
+
+
 def find(lines: list[str], expected: str, times: int = 1) -> tuple[str, str]:
     status, got, _start = locate(lines, expected, times)
     return status, got
@@ -250,18 +290,20 @@ def sweep(lines: list[str], inv) -> list[dict]:
     """Every assertion against one reader's lines."""
     rows: list[dict] = []
     items = assertions(inv)
-    address = [item for item in items if item.field.startswith("seller.address.")]
+    address = [item for item in items if item.kind == "sub"]
     for item in items:
+        if item is address[0] and len(address) > 1:
+            continue                      # the group is one line, judged once, then split into fields
         if item.kind == "row":
             status, got = scan_row(lines, item.cells)
-        elif item is address[0] and len(address) > 1:
-            continue                                  # the group is judged once, below
+        elif item.kind == "sub":
+            status, got = find_in_line(lines, [item.expected])
         else:
             status, got = find(lines, item.expected, item.times)
         rows.append({"field": item.field, "status": status, "expected": item.expected, "got": got})
     if len(address) > 1:
-        judged = find_sequence(lines, [item.expected for item in address])
-        for item, (status, got) in zip(address, judged):
+        status, got = find_in_line(lines, [item.expected for item in address])
+        for item in address:
             rows = [row for row in rows if row["field"] != item.field]
             rows.append({"field": item.field, "status": status, "expected": item.expected, "got": got})
     return rows

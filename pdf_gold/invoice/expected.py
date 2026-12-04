@@ -20,9 +20,10 @@ from .format import printed_amount, scheme_label
 class Assertion:
     """One thing the page must show.
 
-    `value`    one element's printed text               `فاتورة-2026-0001`
-    `labelled` a template label and one element         `المستحق 1,150.00 ⃁`
-    `row`      every cell of one line, in order         index, name, quantity, amounts…
+    `value`    one element's printed text, alone on the page   `فاتورة-2026-0001`
+    `labelled` a template label and one element, one window    `المستحق 1,150.00 ⃁`
+    `sub`      one element, inside the line that carries it    `شارع الاختبار` in the address line
+    `row`      every cell of one line, in order                index, name, quantity, amounts…
 
     The bilingual description is asserted through its row, not as a separate `part`: a half of a cell is
     not a window of its own, and asserting it by presence alone would pass a description that moved to
@@ -46,15 +47,16 @@ def assertions(inv) -> list[Assertion]:
     # the seller's name is in the header AND in the party card — two copies, so two must be exact
     out: list[Assertion] = [Assertion("seller.name", inv.seller.registration_name or "", times=2)]
 
-    # every address element the card prints, each by itself and IN THIS ORDER: the four the assignment
-    # names, then the postal code and the country, which the card prints too. No comma is asserted: it
-    # is the template's decoration, and U+060C is bidi class CS — weak — so it cannot be made to stay on
-    # one side of a digits-only part (measured mirrored); the parts are separate lines instead.
+    # The card prints the address as ONE line — `1234، شارع الاختبار، حي النموذج، …` — so each element is
+    # asserted INSIDE that line (`sub`), never as a window of its own: the line is the smallest unit the
+    # reader agrees on, and a part that moved to another line is not the same address any more. The comma
+    # is not asserted: U+060C is bidi class CS (weak) and lands on whichever side the line's direction
+    # puts it, which is the template's decoration and not the data.
     for name, value in (("building", inv.seller.building_number), ("street", inv.seller.street),
                         ("district", inv.seller.district), ("city", inv.seller.city),
                         ("postal", inv.seller.postal_code), ("country", inv.seller.country_code)):
         if value:
-            out.append(Assertion(f"seller.address.{name}", value))
+            out.append(Assertion(f"seller.address.{name}", value, "sub"))
 
     out.append(Assertion("invoice.id", inv.invoice_id))
     out.append(Assertion("issue.date", f"تاريخ الإصدار {inv.issue_date}", "labelled"))
@@ -69,7 +71,7 @@ def assertions(inv) -> list[Assertion]:
             out.append(Assertion("buyer.identifier", _ident(inv.buyer), "labelled"))
         if inv.buyer.vat_number:
             out.append(Assertion("buyer.vat", f"الرقم الضريبي {inv.buyer.vat_number}", "labelled"))
-    out.append(Assertion("currency", inv.currency))
+    out.append(Assertion("currency", f"العملة {inv.currency}", "labelled"))
 
     for line in inv.lines:
         # the cells exactly as the template prints them: the model's strings, comma-grouped, each

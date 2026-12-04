@@ -100,7 +100,12 @@ def main() -> int:
         rows.append((count, one, three))
     for count, one, three in rows:
         print(f"lines={count:2d}  one-line-desc={one} page(s)  three-line-desc={three} page(s)")
-    print(f"\nN = min({one_max}, {three_max}) = {min(one_max, three_max)}")
+    # Two maxima, not one: `MAX_LINES` is the nominal limit (one-line descriptions) and the second
+    # number is the capacity when a description wraps. `render.build` counts the finished PDF's pages,
+    # so neither number can be exceeded silently.
+    print(f"\none-line descriptions: {one_max} lines per page"
+          f"\nthree-line descriptions: {three_max} lines per page"
+          f"\nthe template's MAX_LINES = 9, and the page gate refuses what overflows")
     return 0
 
 

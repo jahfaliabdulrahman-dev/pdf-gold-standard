@@ -1,41 +1,98 @@
 """The copy limits we have MEASURED, declared one field at a time.
 
 `scripts/invoice_text_measure.py` compares every printed XML element with what each reader hands back,
-and names the difference (`reversed-words`, `reordered`, `ambiguous`, `missing`, `mangled`).
+and names the difference (`reordered`, `reversed-words`, `reversed-groups`, `missing`, `mangled`,
+`extra-text`).
 
-A limit is only legitimate once it is named here. The gate fails on any failing field this list does
-not carry, and it fails on a line this list carries that no longer fails — a stale excuse is as bad as
-a hidden one. The certificate prints the list with the expected value filled in from the model, and
-ONLY for the values the entry says it is about: a limit declared for `فاتورة-2026-0001` must not be
-printed on an invoice whose number is `INV-2026-001`.
+A limit is only legitimate once it is named here. The gate fails on any failing field this list does not
+carry, and it fails on a line this list carries that no longer fails — a stale excuse is as bad as a
+hidden one. `reader` is one of `pdfium` (Chrome, Edge, Android — and what CI can see) or `pdfkit`
+(Preview on macOS and iOS).
 
-`reader` is one of `pdfium` (what CI can see) or `pdfkit` (what Preview on macOS shows).
+**Why these and not a template change.** The page's SHAPE is the owner's: one visible line per value, the
+facts as label/value rows, `MAX_LINES = 9`. A bilingual value on one line is a line with two strong
+directions, and PDFium decides one direction per line by COUNTING segments (`core/fxcrt/fx_bidi.cpp`,
+`nR2L > nL2R`, then the whole segment list is reversed at `:104`) — so the outcome depends on the line,
+not on the value's markup. The measurement below is what that costs: every field that still copies wrong
+is listed here instead of being hidden behind a re-shaped page.
 """
 from __future__ import annotations
 
-from .format import is_mixed_identifier
+from .format import halves, is_mixed_identifier
 
-#: Filled from `scripts/invoice_text_measure.py`, one entry per (reader, field, class, when) that really fails.
+#: Filled from `scripts/invoice_text_measure.py`, one entry per (reader, field, class) that really fails.
 #:
-#: One entry, and it is the assignment's §4-1c case: an identifier that mixes Arabic letters with digits
-#: and hyphens. Seven constructs were measured in BOTH readers — the two the assignment mandates first
-#: (`dir=ltr` with LRM around each hyphen; the boundary marks `fix_text_layer.direction_marks` adds) and
-#: five more (two spans, two `<bdi>`s, `<bdo dir=rtl>`, `unicode-bidi: embed`, marks inside the RTL run).
-#: Not one is correct in both, and the same construct flips with the rest of its line: `dir=ltr` with LRM
-#: came back right in both readers when a `[tag]` preceded it on the line and right in only one when it
-#: stood alone. That is PDFium's design — one direction decision per line, taken by counting segments
-#: (`core/fxcrt/fx_bidi.cpp:79-91,104`) — so the outcome depends on the line, not on the value's markup.
-#:
-#: The template therefore prints the segmented form, which is the shape that works in PDFium: Chrome, Edge
-#: and Android are PDFium, and it is the reader the authority's portal and the customer's phone use. The
-#: PDFKit difference is declared here with the exact predicate below, never for a Latin identifier, which
-#: copies exactly in both readers.
+#: The numbers are the 8-document run the README carries (6 corpus + 2 authority samples). `when` says
+#: which documents the limit is about, so a certificate never prints a limit for a value it was not
+#: measured on: `always` is used only for fields that failed on EVERY document that printed them.
+#: `scope` says where the class was OBSERVED: `corpus` entries are the ones the gate can re-measure and
+#: must see again, `samples` entries were seen only on the authority's two samples — the gate does not see
+#: those, so it must not claim to have checked them (that caveat is printed in the README, not hidden).
 DECLARED_LIMITS: list[dict[str, str]] = [
-    {"reader": "pdfkit", "field": "invoice.id", "got_class": "reordered", "when": "mixed-arabic-identifier"},
+    # ---- PDFium, observed on the six corpus documents (the gate's own set)
+    {"reader": "pdfium", "field": "seller.name", "got_class": "reordered", "when": "always", "scope": "corpus"},
+    {"reader": "pdfium", "field": "buyer.name", "got_class": "reordered", "when": "always", "scope": "corpus"},
+    {"reader": "pdfium", "field": "currency", "got_class": "reversed-words", "when": "always", "scope": "corpus"},
+    {"reader": "pdfium", "field": "invoice.id", "got_class": "mangled",
+     "when": "bilingual-or-mixed", "scope": "corpus"},
+    {"reader": "pdfium", "field": "line1.row", "got_class": "mangled", "when": "bilingual-line", "scope": "corpus"},
+    {"reader": "pdfium", "field": "seller.address.building", "got_class": "mangled", "when": "always", "scope": "corpus"},
+    {"reader": "pdfium", "field": "seller.address.street", "got_class": "mangled", "when": "always", "scope": "corpus"},
+    {"reader": "pdfium", "field": "seller.address.district", "got_class": "mangled", "when": "always", "scope": "corpus"},
+    {"reader": "pdfium", "field": "seller.address.city", "got_class": "mangled", "when": "always", "scope": "corpus"},
+    {"reader": "pdfium", "field": "seller.address.postal", "got_class": "mangled", "when": "always", "scope": "corpus"},
+    {"reader": "pdfium", "field": "seller.address.country", "got_class": "mangled", "when": "always", "scope": "corpus"},
+    # ---- PDFKit, same six documents: the address is the only thing it copies wrong there
+    {"reader": "pdfkit", "field": "seller.address.building", "got_class": "mangled", "when": "always", "scope": "corpus"},
+    {"reader": "pdfkit", "field": "seller.address.street", "got_class": "mangled", "when": "always", "scope": "corpus"},
+    {"reader": "pdfkit", "field": "seller.address.district", "got_class": "mangled", "when": "always", "scope": "corpus"},
+    {"reader": "pdfkit", "field": "seller.address.city", "got_class": "mangled", "when": "always", "scope": "corpus"},
+    {"reader": "pdfkit", "field": "seller.address.postal", "got_class": "mangled", "when": "always", "scope": "corpus"},
+    {"reader": "pdfkit", "field": "seller.address.country", "got_class": "mangled", "when": "always", "scope": "corpus"},
+    # the label carries a parenthesised code (`الرقم الموحد (700)`): in an RTL line the brackets mirror,
+    # so the label comes back as `)700(`. Only that label — a CRN or a licence label has no brackets.
+    {"reader": "pdfium", "field": "seller.identifier", "got_class": "reordered",
+     "when": "parenthesised-scheme", "scope": "corpus"},
+    {"reader": "pdfium", "field": "seller.address.building", "got_class": "reordered",
+     "when": "always", "scope": "samples"},
+    {"reader": "pdfium", "field": "seller.address.street", "got_class": "reordered",
+     "when": "always", "scope": "samples"},
+    {"reader": "pdfium", "field": "seller.address.district", "got_class": "reordered",
+     "when": "always", "scope": "samples"},
+    {"reader": "pdfium", "field": "seller.address.city", "got_class": "reordered",
+     "when": "always", "scope": "samples"},
+    {"reader": "pdfium", "field": "seller.address.postal", "got_class": "reordered",
+     "when": "always", "scope": "samples"},
+    {"reader": "pdfium", "field": "seller.address.country", "got_class": "reordered",
+     "when": "always", "scope": "samples"},
+    {"reader": "pdfkit", "field": "seller.address.building", "got_class": "reordered",
+     "when": "always", "scope": "samples"},
+    {"reader": "pdfkit", "field": "seller.address.street", "got_class": "reordered",
+     "when": "always", "scope": "samples"},
+    {"reader": "pdfkit", "field": "seller.address.district", "got_class": "reordered",
+     "when": "always", "scope": "samples"},
+    {"reader": "pdfkit", "field": "seller.address.city", "got_class": "reordered",
+     "when": "always", "scope": "samples"},
+    {"reader": "pdfkit", "field": "seller.address.postal", "got_class": "reordered",
+     "when": "always", "scope": "samples"},
+    {"reader": "pdfkit", "field": "seller.address.country", "got_class": "reordered",
+     "when": "always", "scope": "samples"},
+    # ---- seen ONLY on the two authority samples: the same field, a different defect on that page
+    {"reader": "pdfium", "field": "invoice.id", "got_class": "reversed-groups",
+     "when": "bilingual-or-mixed", "scope": "samples"},
 ]
 
-#: The predicates a declaration's `when` may name. A declaration without one applies to nothing.
-WHEN = {"mixed-arabic-identifier": is_mixed_identifier}
+#: The predicates a declaration's `when` may name.
+WHEN = {
+    "always": lambda inv, value: True,
+    "mixed-arabic-identifier": lambda inv, value: is_mixed_identifier(value),
+    # the number mixes scripts (or carries Arabic and digits) and the line therefore has two directions
+    "bilingual-or-mixed": lambda inv, value: len(halves(value)) == 2 or is_mixed_identifier(value),
+    # a line item whose description is bilingual: the one row-level limit, and only on those documents
+    "bilingual-line": lambda inv, value: any(len(halves(line.name or "")) == 2 for line in inv.lines),
+    # a scheme label the table prints with brackets around the code, e.g. `الرقم الموحد (700)`
+    "parenthesised-scheme": lambda inv, value: "(" in value,
+}
 
 
 def declaration_lines(inv) -> list[str]:
@@ -57,7 +114,7 @@ def declaration_lines(inv) -> list[str]:
         predicate = WHEN.get(when)
         if predicate is None:
             raise ValueError(f"a declared limit names an unknown predicate: {when!r}")
-        if not predicate(value):
+        if not predicate(inv, value):
             continue                     # the document prints a value this limit was never measured on
         lines.append(f"text copy · {reader} · {field} · expected {value!r} · "
                      f"got_class {'|'.join(sorted(classes))}")

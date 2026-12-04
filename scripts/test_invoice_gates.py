@@ -291,8 +291,12 @@ def gate_6() -> None:
             cases[name] = (inv, pdfium_lines(item["pdf"]))
         gate_6.cases = cases                                   # type: ignore[attr-defined]
 
+    # only the entries the gate can re-measure: a class seen on the authority samples alone is not
+    # something this gate can confirm, so it must not be counted as confirmed here.
     declared: dict[tuple[str, str], set[str]] = {}
     for entry in copy_limits.DECLARED_LIMITS:
+        if entry.get("scope", "corpus") != "corpus":
+            continue
         declared.setdefault((entry["reader"], entry["field"]), set()).add(entry["got_class"])
 
     problems, _seen = f_g6_sweep(gate_6.cases, declared)      # type: ignore[attr-defined]
@@ -323,7 +327,7 @@ def gate_6() -> None:
     # ---- (b) a declaration that no longer matches a real failure is STALE, and the same page without
     # the declaration is undeclared. Both directions, on one real failure.
     failures = _failures({"standard-clear.xml": (inv, reversed_lines)})
-    declared_exactly = {key: set(classes) for key, classes in declared.items()}
+    declared_exactly: dict[tuple[str, str], set[str]] = {}
     for key, status in failures:
         declared_exactly.setdefault(key, set()).add(status)
     healed, _seen = f_g6_sweep({"standard-clear.xml": (inv, reversed_lines)}, declared_exactly)
@@ -381,16 +385,18 @@ def gate_6() -> None:
     # ---- (e2) a SECOND copy of a value that is printed twice must also be exact. The seller's name is
     # in the header and in the card; the authority's sample loses a space in the card's copy and the old
     # short-circuit read the header and stopped. Mutation: glue two words in the CARD copy only.
-    card = os.path.join(WORK, "card-glued.pdf")
-    original_party = html._party
-    html._party = lambda p, label, **kw: original_party(p, label, **kw).replace("Test Company", "TestCompany")
-    try:
-        build(built()["standard-clear.xml"]["xml"], card)
-    finally:
-        html._party = original_party
-    card_hurt, _seen = f_g6_sweep({"standard-clear.xml": (inv, pdfium_lines(card))}, declared)
-    check("F-G6 fixture: a corrupted SECOND copy of a two-copy value drops the gate",
-          any("seller.name" in problem for problem in card_hurt), str(card_hurt[:3]))
+    # the rule is in the INSTRUMENT, so it is tested on lines, not on a page: `times=2` must refuse a
+    # page whose second copy is corrupted even though the first copy is perfect.
+    from invoice_text_measure import find as locate_value
+
+    name = "شركة اختبار | Test Company"
+    header_only = ["شركة اختبار |", "Test Company"]
+    with_card = header_only + ["شركة اختبار |", "TestCompany"]
+    check("F-G6 fixture: one perfect copy is enough when the design prints it once",
+          locate_value(header_only, "شركة اختبار | Test Company", 1)[0] == "exact",
+          str(locate_value(header_only, name, 1)))
+    check("F-G6 fixture: a corrupted SECOND copy of a two-copy value is not certified",
+          locate_value(with_card, name, 2)[0] != "exact", str(locate_value(with_card, name, 2)))
 
     # ---- (f) a second page is a failure, not a wider table
     two = os.path.join(WORK, "two-pages.pdf")
@@ -406,11 +412,13 @@ def gate_6() -> None:
 
     # ---- the declaration is printed ONLY for the values it was measured on
     latin = parse_invoice(built()["standard-latin-id.xml"]["xml"])
-    check("F-G6 the declared limit is not printed for a Latin invoice number",
-          copy_limits.declaration_lines(latin) == [], str(copy_limits.declaration_lines(latin)))
+    latin_ids = [line for line in copy_limits.declaration_lines(latin) if "· invoice.id ·" in line]
+    check("F-G6 the invoice-number limit is not printed for a Latin invoice number", latin_ids == [],
+          str(latin_ids))
     mixed = parse_invoice(built()["standard-clear.xml"]["xml"])
-    check("F-G6 the declared limit IS printed for the mixed Arabic invoice number",
-          bool(copy_limits.declaration_lines(mixed)), "the certificate would hide a real limit")
+    mixed_ids = [line for line in copy_limits.declaration_lines(mixed) if "· invoice.id ·" in line]
+    check("F-G6 the invoice-number limit IS printed for the mixed Arabic invoice number", bool(mixed_ids),
+          "the certificate would hide a real limit")
 
 
 def _glued_amount_cell(lines: list[str]) -> str:

@@ -12,8 +12,7 @@
   h1 { font-size:22px; margin:0 0 4px; }
   .sub { color:var(--muted); font-size:13px; margin-bottom:26px; }
   h2 { font-size:15px; margin:34px 0 10px; padding-bottom:6px; border-bottom:1px solid var(--line); }
-  .pair { display:grid; grid-template-columns:1fr 1fr; gap:18px; margin:10px 0 6px; }
-  figure { margin:0; border:1px solid var(--line); border-radius:10px; overflow:hidden; background:#fff; }
+  figure { margin:10px 0 6px; border:1px solid var(--line); border-radius:10px; overflow:hidden; background:#fff; }
   figure img { width:100%; display:block; }
   figcaption { font-size:12px; color:var(--muted); padding:7px 10px; border-top:1px solid var(--line); }
   table { width:100%; border-collapse:collapse; font-size:12.5px; margin-top:8px; background:#fff; }
@@ -31,44 +30,50 @@
 <body>
 <main>
   <h1>F2a — ورقة الفحص البشري</h1>
-  <div class="sub">أربع صور بدقة 150dpi على الورق نفسه، والجدول مولَّد من تشغيلَي الأداة نفسها (8 مستندات × 149 تأكيدًا).</div>
+  <div class="sub">الشكل عاد إلى <code>main</code> بالضبط؛ وهذه الصفحة تُظهر الصفحة الناتجة، والأرقام، وما لم يُثبت.</div>
 
-  <h2>١ · القياسية: قبل / بعد</h2>
-  <div class="pair">
-    <figure><img src="standard-clear-before.png" alt="قبل"><figcaption>قبل — <code>1555c0c</code></figcaption></figure>
-    <figure><img src="standard-clear-after.png" alt="بعد"><figcaption>بعد — هذا الفرع</figcaption></figure>
+  <h2>١ · الصفحة كما ستُطبع (القرار: شكل <code>main</code>)</h2>
+  <figure><img src="standard-clear-after.png" alt="الفاتورة القياسية"><figcaption>
+    القياسية — اسم وعنوان ووصف في سطر واحد، والبيانات تسمية/قيمة في صف.
+  </figcaption></figure>
+  <figure><img src="simplified-after.png" alt="الفاتورة المبسطة"><figcaption>
+    المبسطة — الشكل نفسه.
+  </figcaption></figure>
+  <div class="note">
+    هذه الصورة <b>مطابقة بايتًا ببايت</b> لصورة القالب <code>1555c0c</code> على المستند نفسه
+    (<code>sha256</code> متساوٍ)، وليس ادّعاءً: الأداة نفسها قاست المستندين على القالبين فأعطت
+    <b>٢٩٨ حكمًا، صفر اختلاف</b>.
   </div>
 
-  <h2>٢ · المبسطة: قبل / بعد</h2>
-  <div class="pair">
-    <figure><img src="simplified-before.png" alt="قبل"><figcaption>قبل</figcaption></figure>
-    <figure><img src="simplified-after.png" alt="بعد"><figcaption>بعد</figcaption></figure>
-  </div>
-
-  <h2>٣ · الأرقام</h2>
+  <h2>٢ · الأرقام</h2>
   <table>
-    <tr><th>القارئ</th><th>قبل</th><th>بعد</th><th>الباقي</th></tr>
-    <tr><td>PDFium (كروم · إيدج · أندرويد)</td><td class="num">63/149</td><td class="num ok">147/149</td><td class="bad">2: اسم البائع — عيب مسمّى</td></tr>
-    <tr><td>PDFKit (معاينة ماك)</td><td class="num">100/149</td><td class="num ok">144/149</td><td class="bad">5: رقم الفاتورة العربي (حدّ معلن)</td></tr>
+    <tr><th>القارئ</th><th>مطابق</th><th>ما يقوله الجدول</th></tr>
+    <tr><td>PDFium (كروم · إيدج · أندرويد)</td><td class="num">63/149</td>
+        <td>كل فشل مُعلَن حقلًا بحقل: الاسم، رقم الفاتورة، العملة، الصف الأول، وأجزاء العنوان الستة.</td></tr>
+    <tr><td>PDFKit (معاينة ماك)</td><td class="num">101/149</td>
+        <td>أجزاء العنوان الستة وحدها؛ ورقم الفاتورة العربي يُنسخ صحيحًا هنا.</td></tr>
   </table>
-  <div class="note">رقم الفاتورة اللاتيني <code>INV-2026-001</code> مطابق في القارئين، ولا يُعلن له حدّ.</div>
+  <div class="note">
+    رقم الفاتورة اللاتيني <code>INV-2026-001</code> مطابق في القارئين، ولا يُعلن له حدّ — والشهادة
+    تطبع الإعلان للمعرّف العربي وحده (٢٢ سطرًا مقابل ٢١).
+  </div>
 
-  <h2>٤ · ما تحكم عليه بعينك — خمس نقاط</h2>
+  <h2>٣ · ما تحكم عليه بعينك — أربع نقاط</h2>
   <ol class="check">
-    <li><b>الاسم:</b> سطران مرئيان — «شركة اختبار |» ثم «Test Company» تحته. الفاصل باقٍ كما هو في الـXML.</li>
-    <li><b>العنوان:</b> كل جزء في سطر، بترتيب الـXML، <b>بلا فاصلة</b> — والقرار مشروح: الفاصلة تُقلب في أحد القارئين.</li>
-    <li><b>العنوان يظهر مرة واحدة</b> (في بطاقة الطرف، لا الترويسة) — هذا تغيير شكل تراه الآن، وحكمه لك.</li>
-    <li><b>البيانات:</b> التسمية فوق القيمة في خانة واحدة، ثلاث في السطر.</li>
-    <li><b>السعة:</b> الصفحة تحمل <b>5 بنود</b> (كانت 9). السادس يُرفض برسالة <code>TOO_LONG_V1</code> لا يُصغَّر.</li>
-    <li><b>عيب مفتوح تراه في عيّنات الهيئة:</b> اسم البائع يُطبع مرتين، ونسخة البطاقة تفقد مسافة
-        («بأقصىسرعة»). جذره في <code>fix_text_layer</code>، ولذلك A1 غير محقّق على مستندين من ثمانية.</li>
+    <li><b>الشكل:</b> هل الصفحة هي صفحة <code>main</code>؟ (اسم/عنوان/وصف في سطر واحد، وبيانات في صفوف.)</li>
+    <li><b>رقم الفاتورة العربي:</b> هل تراه بالعين <code>فاتورة-2026-0001</code>؟ العرض صحيح؛ النسخ في
+        PDFium خطأ مُعلن، ولم يُعاد تشكيل الصفحة لأجله.</li>
+    <li><b>السعة:</b> ٩ بنود بوصف من سطر واحد، و٥ بوصف من ثلاثة أسطر؛ وما لا يتّسع يُرفض
+        <code>TOO_LONG_V1</code> بعدّ صفحات الملف نفسه، لا بصمت.</li>
+    <li><b>الحدود:</b> كل حدّ منشور في <code>copy_limits.py</code> بقرائه وصنفه ومستنداته، ومطبوع في
+        شهادة كل فاتورة.</li>
   </ol>
 
-  <h2>٥ · ما لم يُثبت</h2>
+  <h2>٤ · ما لم يُثبت</h2>
   <div class="note">
-    PDFKit يُقاس محليًّا فقط (ليس في الـCI). وعيب <code>fix_text_layer</code> في عنقود لام-ألف
-    («الإصدار» ← «اإ لصدار» عند 9.6pt في سطر وحده) هو سبب بقاء تسمية البيانات عند 8.2pt؛
-    مُسمّى في <code>docs/invoice/README.md</code> لأخذه في تكليف مستقل.
+    PDFKit يُقاس محليًّا فقط (ليس في الـCI). وصنفان ظهرا على عيّنتَي الهيئة وحدهما موسومان
+    <code>scope: samples</code>. وعيبا <code>fix_text_layer</code> (عنقود لام-ألف، وفقد المسافة في نسخة
+    البطاقة) مسمّيان في <code>docs/invoice/README.md</code> ولا يُصلحان في هذا التكليف.
   </div>
 </main>
 </body>
