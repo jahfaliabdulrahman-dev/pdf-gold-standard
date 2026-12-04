@@ -258,124 +258,87 @@ def gate_5() -> None:
 
 
 # ---------------------------------------------------------------- F-G6
-def printed_values(inv) -> list[tuple[str, str, bool]]:
-    """(label, xml string, is_money) for every value the template prints."""
-    out: list[tuple[str, str, bool]] = []
-    plain = [("invoice_id", inv.invoice_id), ("issue_date", inv.issue_date), ("issue_time", inv.issue_time),
-             ("seller_vat", inv.seller.vat_number), ("seller_id", inv.seller.party_id),
-             ("buyer_vat", inv.buyer.vat_number if inv.buyer else None),
-             ("currency", inv.currency)]
-    for label, value in plain:
-        if value:
-            out.append((label, value, False))          # a date or a VAT number is NOT money
-    for line in inv.lines:
-        if line.name:
-            out.append((f"line{line.index}.name", line.name, False))
-        for label, amount in (("unit_price", line.unit_price), ("extension", line.line_extension),
-                              ("vat", line.vat_amount), ("incl_vat", line.amount_incl_vat)):
-            if amount is not None:
-                out.append((f"line{line.index}.{label}", amount.value, True))
-    for label, amount in (("payable", inv.totals.payable), ("tax_exclusive", inv.totals.tax_exclusive),
-                          ("tax_inclusive", inv.totals.tax_inclusive), ("vat_total", inv.totals.vat_total)):
-        if amount is not None:
-            out.append((label, amount.value, True))
-    return out
-
-
-ARABIC_RUN = re.compile(r"[\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF]+")
-LATIN_RUN = re.compile(r"[A-Za-z0-9][A-Za-z0-9.,:/-]*")
-
-
-def runs(value: str) -> list[tuple[str, bool]]:
-    """(run, is_arabic) for every script run in a value, in logical order."""
-    out, index = [], 0
-    while index < len(value):
-        ch = value[index]
-        if ARABIC_RUN.match(ch):
-            match = ARABIC_RUN.match(value, index)
-        elif LATIN_RUN.match(ch):
-            match = LATIN_RUN.match(value, index)
-        else:
-            index += 1
-            continue
-        text = match.group(0)
-        out.append((text, text is not None and bool(ARABIC_RUN.match(text[0]))))
-        index = match.end()
-    return out
-
-
-def contains(haystack: str, needle: str, *, numeric_boundary: bool = False) -> bool:
-    """Substring, but not INSIDE a number: `1,150.00` must not be found in `1,150.009`.
-
-    Measured: without the boundary the F-G6 fixture passed, because an amount tampered in the template alone
-    still contained the XML's string as a prefix.
-    """
-    if not needle:
-        return True
-    if not numeric_boundary:
-        return needle in haystack
-    pattern = rf"(?<![\d.,]){re.escape(needle)}(?![\d])"
-    return re.search(pattern, haystack) is not None
-
-
-def _mixed_identifier(value: str) -> bool:
-    """A single token that mixes Arabic and digits, e.g. `فاتورة-2026-0001`."""
-    return " " not in value and any(ARABIC_RUN.match(ch) for ch in value) and any(ch.isdigit() for ch in value)
-
-
-def recoverable(value: str, text: str, *, money_form: bool) -> bool:
-    """A value is recoverable when every script run survives the shaping.
-
-    PDFium returns an RTL line in VISUAL order, so an Arabic run comes back mirrored — that is the reader's
-    business, not a loss of content. A Latin/digit run is checked EXACTLY: `فاتورة0001-2026-` (the round-1
-    defect) has the right characters and the wrong order, and this is what must catch it.
-    """
-    needle = html.money(value) if money_form else value
-    got = visible(text)
-    if money_form:
-        return contains(got, visible(needle), numeric_boundary=True)
-    if _mixed_identifier(value):
-        # Measured: the page DISPLAYS `فاتورة-2026-0001` correctly (image checked at 3x) but PDFium hands
-        # back `فاتورة0001-2026-` — its extraction of an RTL cell reverses the digit groups. The gate can
-        # only prove what survives: every digit group and the Arabic run are on the page. The copy-order
-        # caveat is declared in `limitations_applied`, not hidden here.
-        groups = [g for g in re.split(r"[^0-9]+", value) if g]
-        arabic = "".join(ARABIC_RUN.findall(value))
-        return all(contains(got, visible(g), numeric_boundary=True) for g in groups) and (
-            contains(got, visible(arabic)) or contains(got, visible(arabic)[::-1]))
-    for run, arabic in runs(needle):
-        plain = visible(run)
-        if arabic:
-            if not contains(got, plain) and not contains(got, plain[::-1]):
-                return False
-        elif not contains(got, plain):
-            return False
-    return True
-
-
 def gate_6() -> None:
-    """Every printed value is recoverable from the page text, and an amount is recoverable EXACTLY."""
-    item = built()["standard-clear.xml"]
-    inv = parse_invoice(item["xml"])
-    text = page_text(item["pdf"])
-    missing = [label for label, value, is_money in printed_values(inv)
-               if not recoverable(value, text, money_form=is_money)]
-    check("F-G6 every printed value is recoverable from the text layer", not missing, str(missing[:6]))
+    """Every printed field copies EXACTLY, or the failure is declared by name.
 
-    # fixture: change a value in the TEMPLATE only — the XML still says the truth, and the gate must notice
-    # the fixture tampers with an AMOUNT: F-G6 compares money exactly, so this is the mutation the gate
-    # must catch (tampering with a mixed identifier would slip through the declared copy-order caveat)
-    original = html.money
-    html.money = lambda value: original(value) + "9"
+    The comparison is strict and per field, in the field's own line: `normalize(expected) == normalize(got)`
+    with `normalize` dropping format controls and collapsing whitespace ONLY. No reversed form is accepted —
+    round 1 shipped that and it let `Test Company | اختبار شركة` pass, which is the defect the gate exists
+    to catch. A field that fails must appear in `copy_limits.DECLARED_LIMITS` with its class; a declared
+    field that has healed is a failure too, because a stale excuse hides the next defect.
+
+    Location without judgement: the line is found by the field's most distinctive token (digits, then the
+    longest Latin word, then the longest Arabic word) in either orientation. Finding a line is not passing it.
+    """
+    from pdf_gold.invoice import copy_limits
+    from invoice_text_measure import classify, fields as expected_fields, find_window, normalize, pdfium_lines
+
+    if not hasattr(gate_6, "cases"):
+        cases = {}
+        for name in ACCEPTED:
+            item = built()[name]
+            inv = parse_invoice(item["xml"])
+            cases[name] = (inv, pdfium_lines(item["pdf"]))
+        gate_6.cases = cases                                   # type: ignore[attr-defined]
+
+    declared: dict[tuple[str, str], set[str]] = {}
+    scopes: dict[tuple[str, str, str], set[str]] = {}
+    for item in copy_limits.DECLARED_LIMITS:
+        declared.setdefault((item["reader"], item["field"]), set()).add(item["got_class"])
+        scopes.setdefault((item["reader"], item["field"], item["got_class"]), set()).add(
+            item.get("scope", "corpus"))
+    problems, observed = f_g6_sweep(gate_6.cases, declared, expected_fields, classify, find_window, normalize,
+                                    scopes)
+    check("F-G6 every printed field copies exactly, or its failure is declared", not problems, str(problems[:6]))
+    check("F-G6 no stale declaration", not any("stale" in p for p in problems))
+
+    # ---- mutation (a): a value drawn REVERSED in the template must drop the gate
+    original = html._plain
+    html._plain = lambda value: original(value[::-1] if value else value)
     try:
-        out = os.path.join(WORK, "tampered.pdf")
-        build(item["xml"], out)
+        out = os.path.join(WORK, "reversed.pdf")
+        build(built()["standard-clear.xml"]["xml"], out)
     finally:
-        html.money = original
-    tampered = page_text(out)
-    still_missing = [label for label, value, is_money in printed_values(inv)
-                     if not recoverable(value, tampered, money_form=is_money)]
-    check("F-G6 fixture: a value changed in the template alone drops the gate", bool(still_missing), str(still_missing))
+        html._plain = original
+    inv = gate_6.cases["standard-clear.xml"][0]            # type: ignore[attr-defined]
+    mutated = {"standard-clear.xml": (inv, pdfium_lines(out))}
+    hurt, _ = f_g6_sweep(mutated, declared, expected_fields, classify, find_window, normalize)
+    check("F-G6 fixture: a value drawn reversed in the template drops the gate", bool(hurt), str(hurt[:3]))
+
+    # ---- mutation (b): deleting one declared limit must drop the gate, because the failure becomes undeclared
+    if copy_limits.DECLARED_LIMITS:
+        first = (copy_limits.DECLARED_LIMITS[0]["reader"], copy_limits.DECLARED_LIMITS[0]["field"])
+        thinner = {k: v for k, v in declared.items() if k != first}
+        broken, _ = f_g6_sweep(gate_6.cases, thinner, expected_fields, classify, find_window, normalize)
+        check("F-G6 fixture: deleting one declared limit drops the gate", bool(broken), str(broken[:3]))
+
+
+def f_g6_sweep(cases, declared, expected_fields, classify, find, normalize, declared_scopes=None):
+    """The predicate, reusable so the mutations run the SAME judgement as the gate.
+
+    `declared` maps (reader, field) -> set of classes that have been measured and accepted. A failure must
+    match one of them; a declared class that no case shows any more is stale and fails too.
+    """
+    problems, observed = [], []
+    declared_scopes = declared_scopes or {}
+    seen: set[tuple[str, str, str]] = set()
+    for name, (inv, lines) in cases.items():
+        for field, expected in expected_fields(inv):
+            line = find(lines, expected)
+            status = "missing" if line is None else classify(expected, line)
+            seen.add(("pdfium", field, status))
+            observed.append({"case": name, "field": field, "status": status, "got": line or ""})
+            if status == "exact":
+                continue
+            if status not in declared.get(("pdfium", field), set()):
+                problems.append(f"undeclared: {name} {field} → {status} "
+                                f"(declared {sorted(declared.get(('pdfium', field), []))})")
+    for (reader, field, cls), scopes in declared_scopes.items():
+        if reader != "pdfium" or "corpus" not in scopes:
+            continue                                   # a limit seen only on the SDK samples is not checked here
+        if (reader, field, cls) not in seen:
+            problems.append(f"stale: {field} is declared {cls} for {reader} but no case shows it")
+    return problems, observed
 
 
 # ---------------------------------------------------------------- F-G9

@@ -19,10 +19,20 @@ PDFA = "{http://www.aiim.org/pdfa/ns/id/}"
 PDFUA = "{http://www.aiim.org/pdfa/ns/ua/}"
 
 
-def _max_lines() -> int:
-    from .limits import MAX_LINES
+from .copy_limits import declaration_lines
+from .limits import MAX_LINES
 
+
+def _max_lines() -> int:
     return MAX_LINES
+
+
+def _invoice_model(invoice_xml: bytes):
+    """The model the certificate speaks about. Parsed again on purpose: `inspect_pdf` receives the bytes, and
+    a certificate that trusts a model handed in beside them can describe a document that was never built."""
+    from .parse import parse_invoice
+
+    return parse_invoice(invoice_xml)
 
 
 def _declares(xmp: str, name: str, value: str) -> bool:
@@ -116,8 +126,12 @@ def inspect_pdf(path: str, invoice_xml: bytes, facts: dict) -> dict:
             "no numerals other than latn with ASCII separators (owner, 19 November)",
             "the stamp is checked STRUCTURALLY, not cryptographically — that is the authority SDK's test",
             "the full UBL schema is not validated; each printed value is checked lexically instead",
-            "copying a MIXED identifier (Arabic word + digits, e.g. a Latin-free invoice number) out of PDFium"
-            " can return the digit groups in reverse; the page displays it correctly",
+            # One line per field that does NOT copy exactly, with its reader and the class of the difference.
+            # The list is measured (`scripts/invoice_text_measure.py`) and enforced by the F-G6 gate: an
+            # undeclared failure fails the gate, and so does a declaration that has healed.
+            "copy limits below are the measured behaviour of each READER for that field; the F-G6 gate "
+            "re-measures them on every build and fails on any undeclared difference",
+            *declaration_lines(_invoice_model(invoice_xml)),
         ],
         "warnings": warnings,
     }

@@ -46,7 +46,7 @@ diagnosis = ["python-bidi==0.6.7"]
 invoice = ["lxml==6.1.3"]
 # The F-G5 gate decodes the QR from a 150 dpi render of the page. Apache-2.0, measurement only: the product
 # imports neither zxing nor pdfium, and `test_invoice_licence` proves it.
-gates = ["zxing-cpp==3.0.0"]
+gates = ["zxing-cpp==3.0.0", "pyobjc-framework-Quartz==11.1; sys_platform == 'darwin'"]
 
 [project.scripts]
 arabic-pdf-check = "arabic_pdf_check.cli:main"
