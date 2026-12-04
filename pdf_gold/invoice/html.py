@@ -218,8 +218,14 @@ def _facts(rows: list[tuple[str, str]]) -> str:
 
     The label is Arabic and several values are Latin or alphanumeric, so a label and its value on one
     baseline is a mixed line — the thing this change exists to remove. Stacking them costs one extra
-    line per pair, and packing three pairs across the sheet gives 6 lines for 9 facts where the old
-    two-column table used 9; the block is SHORTER than before, which is what keeps N at 9.
+    line per pair; packing three pairs across the sheet keeps the block from growing past the old
+    two-column table.
+
+    The label is 8.2pt and that is NOT a capacity trick: at the sheet's 9.6pt the same label, alone on its
+    line, comes back from PDFium as `تاريخ اإ لصدار` — the lam-alef cluster split — on every document
+    (measured: 149 exact falls to 133). The size is the one that survives a defect in `fix_text_layer`,
+    which is named in the README and out of scope here. When that defect is fixed this label returns to
+    9.6pt, and the row it costs is measured, not negotiated (N = 5 today).
 
     Plain `<div>`s, not a table: this is not two-dimensional data, so table semantics would be wrong
     (and would drag in TH/Scope rules that a layout has no answer for).
