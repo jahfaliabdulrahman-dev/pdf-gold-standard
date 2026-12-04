@@ -29,7 +29,7 @@ DECLARED_LIMITS: list[dict[str, str]] = [
 
 def declaration_lines(inv) -> list[str]:
     """`text copy · {reader} · {field} · expected {value!r} · got_class {class}`."""
-    from invoice_text_measure import assertions
+    from .expected import assertions
 
     expected: dict[str, str] = {}
     for item in assertions(inv):

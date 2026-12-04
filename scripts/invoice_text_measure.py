@@ -37,7 +37,6 @@ import re
 import sys
 import tempfile
 import unicodedata
-from dataclasses import dataclass
 
 PROJ = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 sys.path[:0] = [PROJ, os.path.join(PROJ, "scripts")]
@@ -96,90 +95,8 @@ def classify(expected: str, got: str) -> str:
 
 
 # ---------------------------------------------------------------- the assertions, from the model only
-@dataclass(frozen=True)
-class Assertion:
-    """One thing the page must show. `cells` is filled only for a `row`."""
-
-    field: str
-    expected: str
-    kind: str = "value"
-    cells: tuple[tuple[str, str], ...] = ()
-
-
-def _riyal_amount(el) -> str:
-    """The printed form of one monetary element: the XML string, comma-grouped, then the riyal sign.
-
-    One space, from this one place. The sign is decoration the template adds around the XML's string,
-    so a cell is asserted with it (the design decision of 3 December prints it) while the number inside
-    it is still the XML's own characters.
-    """
-    from pdf_gold.invoice.html import RIYAL, money
-
-    return f"{money(el.value)} {RIYAL}" if el is not None else ""
-
-
-def _parts(value: str | None) -> list[str]:
-    """Split a bilingual value on the LITERAL ` | `; nothing else is a separator."""
-    if not value:
-        return []
-    head, marker, tail = value.partition(" | ")
-    return [f"{head} |", tail] if marker else [value]
-
-
-def assertions(inv) -> list[Assertion]:
-    """Every assertion the page must satisfy, built from the model — never from the template.
-
-    A template that prints the wrong thing must fail the gate, not define the expectation.
-    """
-    out: list[Assertion] = [Assertion("seller.name", inv.seller.registration_name or "")]
-
-    # the four address elements the assignment names, each by itself and in this order. No comma is
-    # asserted: it is the template's decoration, and U+060C is bidi class CS — weak — so it cannot be
-    # made to stay on one side of a digits-only part (measured mirrored); the template prints the parts
-    # as separate lines instead.
-    for name, value in (("building", inv.seller.building_number), ("street", inv.seller.street),
-                        ("district", inv.seller.district), ("city", inv.seller.city)):
-        if value:
-            out.append(Assertion(f"seller.address.{name}", value))
-
-    out.append(Assertion("invoice.id", inv.invoice_id))
-    out.append(Assertion("issue.date", f"تاريخ الإصدار {inv.issue_date}", "labelled"))
-    if inv.issue_time:
-        out.append(Assertion("issue.time", f"وقت الإصدار {inv.issue_time}", "labelled"))
-    out.append(Assertion("seller.vat", f"الرقم الضريبي للبائع {inv.seller.vat_number}", "labelled"))
-    if inv.seller.party_id:
-        out.append(Assertion("seller.identifier", inv.seller.party_id))
-    if inv.buyer is not None:
-        out.append(Assertion("buyer.name", inv.buyer.registration_name or ""))
-        if inv.buyer.party_id:
-            out.append(Assertion("buyer.identifier", inv.buyer.party_id))
-        if inv.buyer.vat_number:
-            out.append(Assertion("buyer.vat", f"الرقم الضريبي للمشتري {inv.buyer.vat_number}", "labelled"))
-    out.append(Assertion("currency", inv.currency))
-
-    for line in inv.lines:
-        # the cells exactly as the template prints them: the model's strings, comma-grouped, each
-        # monetary cell carrying the riyal sign its `amount()` call adds
-        cells = [(f"line{line.index}.index", str(line.index))]
-        if line.name:
-            cells.append((f"line{line.index}.name", line.name))
-        cells.append((f"line{line.index}.quantity", line.quantity or ""))
-        cells.append((f"line{line.index}.unit_price", _riyal_amount(line.unit_price)))
-        if inv.mode == "standard":
-            cells.append((f"line{line.index}.extension", _riyal_amount(line.line_extension)))
-            cells.append((f"line{line.index}.vat", _riyal_amount(line.vat_amount)))
-        else:
-            cells.append((f"line{line.index}.amount_incl", _riyal_amount(line.amount_incl_vat)))
-        cells = [(name, text) for name, text in cells if text]
-        out.append(Assertion(f"line{line.index}.row", " ".join(text for _name, text in cells), "row",
-                             tuple(cells)))
-        # each half of a bilingual description, in order — a cell is not one contiguous window
-        for n, part in enumerate(_parts(line.name), 1):
-            out.append(Assertion(f"line{line.index}.desc{n}", part, "part"))
-
-    if inv.totals.payable is not None:
-        out.append(Assertion("totals.payable", f"المستحق {_riyal_amount(inv.totals.payable)}", "labelled"))
-    return out
+# ONE definition, in the package: the certificate and the gate read it too (`pdf_gold.invoice.expected`).
+from pdf_gold.invoice.expected import Assertion, assertions, parts, riyal_amount  # noqa: E402,F401
 
 
 # ---------------------------------------------------------------- readers
