@@ -4,7 +4,8 @@
 
 Renders the corpus's simplified invoice body with 1..14 lines, each in two shapes (a one-line description
 and a three-line one), and reports the page count of the RAW Chrome output — before postprocess, because the
-question is about the paper, not about the metadata. N is the smaller of the two maxima.
+question is about the paper, not about the metadata. TWO maxima are printed, because the template
+has two: `MAX_LINES` (9, one-line descriptions) and the wrapped-description capacity (5).
 
 The script asserts nothing: it prints the table the comment in `pdf_gold/invoice/limits.py` cites, so a
 future change to the template can be re-measured instead of re-guessed.
