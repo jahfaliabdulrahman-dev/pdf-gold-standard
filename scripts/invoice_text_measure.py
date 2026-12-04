@@ -126,17 +126,19 @@ def _windows(lines: list[str]):
             yield start, " ".join(lines[start:start + size])
 
 
-def locate(lines: list[str], expected: str) -> tuple[str, str, int]:
+def locate(lines: list[str], expected: str, times: int = 1) -> tuple[str, str, int]:
     """`(status, the text the reader gave back, the line it starts on)`. Locating never judges.
 
     The assignment's one-window rule (§3, «تحديد الموضع») governs the ANCHOR — the thing that locates a
     row or a value's position — because a wrong anchor makes every verdict that follows meaningless. It
     is enforced in `scan_row`, where the row's first line must be found once.
 
-    For a VALUE, two windows that spell the same thing are one answer: `الرياض | Riyadh` is printed in
-    both party cards when both parties are in Riyadh, and refusing to read it would measure the layout's
-    redundancy rather than the copy. `ambiguous` is kept for candidate windows that DISAGREE — that is
-    the case where taking one would be a guess.
+    For a VALUE, `times` is how many places the design prints it, and EVERY one of them must be exact.
+    The seller's name is printed twice (header and party card); on the authority's sample the card's copy
+    had lost the space between two words (`بأقصىسرعة`) and reading the header alone certified it — the
+    "it exists somewhere on the page" failure the assignment forbids. A value the design prints once has
+    `times=1`, and a second identical copy is not required to be absent: `الرياض | Riyadh` is printed in
+    both party cards when both parties are in Riyadh, and that is the layout's own repetition.
 
     When no window IS the value, every window is scored by how much of the value it carries (whitespace
     tokens, letter runs, digit runs, either orientation) and only the best-scoring, shortest windows are
@@ -145,7 +147,7 @@ def locate(lines: list[str], expected: str) -> tuple[str, str, int]:
     """
     target = normalize(expected)
     exact = [(start, text) for start, text in _windows(lines) if normalize(text) == target]
-    if exact:
+    if exact and len(exact) >= times:
         return "exact", exact[0][1], exact[0][0]
 
     probes = {p for p in (_tokens(expected) + re.findall(r"[^\W\d_]{3,}", expected)
@@ -171,8 +173,8 @@ def locate(lines: list[str], expected: str) -> tuple[str, str, int]:
     return verdicts.pop(), final[0][1], final[0][0]
 
 
-def find(lines: list[str], expected: str) -> tuple[str, str]:
-    status, got, _start = locate(lines, expected)
+def find(lines: list[str], expected: str, times: int = 1) -> tuple[str, str]:
+    status, got, _start = locate(lines, expected, times)
     return status, got
 
 
@@ -253,7 +255,7 @@ def sweep(lines: list[str], inv) -> list[dict]:
         elif item is address[0] and len(address) > 1:
             continue                                  # the group is judged once, below
         else:
-            status, got = find(lines, item.expected)
+            status, got = find(lines, item.expected, item.times)
         rows.append({"field": item.field, "status": status, "expected": item.expected, "got": got})
     if len(address) > 1:
         judged = find_sequence(lines, [item.expected for item in address])
@@ -291,11 +293,13 @@ def measure(pdf: str, inv, readers: dict) -> list[dict]:
     pages = len(pdfium.PdfDocument(pdf))
     rows = []
     for reader, lines in readers.items():
+        if lines is None:
+            # the reader never opened the file: it contributes NO rows, so `sheet()` cannot show it as a
+            # score. A `document.pages` row for a reader that read nothing was a 1/1 perfect score.
+            continue
         rows.append({"field": "document.pages", "reader": reader,
                      "status": "exact" if pages == 1 else "too-long",
                      "expected": "1 page", "got": f"{pages} pages"})
-        if lines is None:
-            continue
         for row in sweep(lines, inv):
             rows.append({"reader": reader, **row})
     return rows
@@ -337,6 +341,9 @@ def main(argv: list[str] | None = None) -> int:
             if row["status"] != "exact":
                 print(f"{row['case']:22} {row['field']:26} {row['reader']:8} {row['status']}")
         print()
+        ran = {row["reader"] for row in all_rows}
+        for missing in [name for name in ("pdfium", "pdfkit") if name not in ran]:
+            print(f"{missing}: NOT RUN on this host — no ratio, because it never opened the file")
         for reader, counts in sheet(all_rows).items():
             total = sum(counts.values())
             exact = counts.get("exact", 0)

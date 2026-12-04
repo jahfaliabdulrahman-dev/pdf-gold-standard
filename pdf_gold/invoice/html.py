@@ -23,14 +23,12 @@ from conformance.adapters.cells import cell, esc, ltr, no_substance
 from .. import invoice as _pkg  # noqa: F401  (kept for the import-time licence gate)
 from conformance.adapters import fonts
 
-from .format import SCHEME_LABELS
+from .format import RIYAL, SCHEME_LABELS, is_mixed_identifier, money
 from .model import Amount, Invoice, Party
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PROJ = os.path.abspath(os.path.join(HERE, "..", ".."))
 TEMPLATE = os.path.join(PROJ, "templates", "invoice", "invoice.css")
-
-RIYAL = "\u20c1"
 
 #: The glyph is a symbol, not a letter: it must never take the bidi direction of the surrounding text.
 _SYMBOL = f'<span class="riyal">{RIYAL}</span>'
@@ -44,23 +42,6 @@ class SellerDisplay:
     logo_mime: str = "image/png"
     accent: str | None = None
     footer: str | None = None
-
-
-def money(value: str) -> str:
-    """The XML string with thousands separators added to its integer part. Nothing else changes."""
-    sign = ""
-    text = value
-    if text[:1] in "+-":
-        sign, text = text[0], text[1:]
-    whole, dot, fraction = text.partition(".")
-    whole = whole or "0"
-    # group from the right, three digits at a time; a leading zero run is kept as written ("00.00")
-    groups, index = [], len(whole)
-    while index > 0:
-        groups.append(whole[max(0, index - 3):index])
-        index -= 3
-    grouped = ",".join(reversed(groups))
-    return f"{sign}{grouped}{dot}{fraction}"
 
 
 def amount(el: Amount | None, *, currency: bool = True) -> str:
@@ -77,20 +58,6 @@ def amount(el: Amount | None, *, currency: bool = True) -> str:
     if not currency:
         return body
     return f"{body} {_SYMBOL}"
-
-
-def _mixed_identifier(value: str) -> bool:
-    """An identifier that mixes Arabic letters with ASCII digits or hyphens — measured, not guessed.
-
-    `فاتورة-2026-0001` is the one shape the two readers disagree about in OPPOSITE directions: the
-    segmented form (`<span dir=rtl>فاتورة</span><span dir=ltr>-2026-0001</span>`) copies right in PDFium
-    and reversed in PDFKit, and the single `dir=auto` form copies right in PDFKit and reversed in PDFium.
-    Four constructs were measured; each repairs exactly one reader. So the template prints the segmented
-    form — PDFium is Chrome, Edge and Android, and it is the reader the gate can see — and the PDFKit
-    difference is declared as a limit with this exact scope (assignment §4-1c).
-    """
-    return (" " not in value and bool(ARABIC_CHAR.search(value))
-            and bool(re.search(r"[0-9\-]", value)))
 
 
 def _plain(value: str | None) -> str:
@@ -115,8 +82,8 @@ def _plain(value: str | None) -> str:
     if marker:
         return (f'<span class="blk"><span class="bi" dir="auto">{esc(head)} |</span>'
                 f'<span class="bi" dir="auto">{esc(tail)}</span></span>')
-    if _mixed_identifier(value):
-        # one run per script, each laid out in its own direction: see `_mixed_identifier`
+    if is_mixed_identifier(value):
+        # one run per script, each laid out in its own direction: see `is_mixed_identifier`
         runs = "".join(f'<span dir="{direction}">{esc(run)}</span>' for run, direction in _segments(value))
         return f'<span class="blk">{runs}</span>'
     # `dir="auto"` per value: measured, not preferred. Forcing the page direction instead (`dir=rtl`

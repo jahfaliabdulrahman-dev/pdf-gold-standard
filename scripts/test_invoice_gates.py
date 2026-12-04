@@ -378,6 +378,20 @@ def gate_6() -> None:
     check("F-G6 fixture: the address printed in the wrong order drops the gate",
           "reordered" in seen_status, str(seen_status))
 
+    # ---- (e2) a SECOND copy of a value that is printed twice must also be exact. The seller's name is
+    # in the header and in the card; the authority's sample loses a space in the card's copy and the old
+    # short-circuit read the header and stopped. Mutation: glue two words in the CARD copy only.
+    card = os.path.join(WORK, "card-glued.pdf")
+    original_party = html._party
+    html._party = lambda p, label, **kw: original_party(p, label, **kw).replace("Test Company", "TestCompany")
+    try:
+        build(built()["standard-clear.xml"]["xml"], card)
+    finally:
+        html._party = original_party
+    card_hurt, _seen = f_g6_sweep({"standard-clear.xml": (inv, pdfium_lines(card))}, declared)
+    check("F-G6 fixture: a corrupted SECOND copy of a two-copy value drops the gate",
+          any("seller.name" in problem for problem in card_hurt), str(card_hurt[:3]))
+
     # ---- (f) a second page is a failure, not a wider table
     two = os.path.join(WORK, "two-pages.pdf")
     import pikepdf

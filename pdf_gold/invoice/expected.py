@@ -33,6 +33,7 @@ class Assertion:
     expected: str
     kind: str = "value"
     cells: tuple[tuple[str, str], ...] = ()
+    times: int = 1                  # how many places the design prints it; every one must be exact
 
 
 def _ident(party) -> str:
@@ -43,7 +44,8 @@ def _ident(party) -> str:
 
 def assertions(inv) -> list[Assertion]:
     """Every assertion the page must satisfy, in the order the model carries them."""
-    out: list[Assertion] = [Assertion("seller.name", inv.seller.registration_name or "")]
+    # the seller's name is in the header AND in the party card — two copies, so two must be exact
+    out: list[Assertion] = [Assertion("seller.name", inv.seller.registration_name or "", times=2)]
 
     # every address element the card prints, each by itself and IN THIS ORDER: the four the assignment
     # names, then the postal code and the country, which the card prints too. No comma is asserted: it
