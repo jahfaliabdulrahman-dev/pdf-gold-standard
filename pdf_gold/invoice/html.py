@@ -23,7 +23,7 @@ from conformance.adapters.cells import cell, esc, ltr, no_substance
 from .. import invoice as _pkg  # noqa: F401  (kept for the import-time licence gate)
 from conformance.adapters import fonts
 
-from .format import RIYAL, SCHEME_LABELS, is_mixed_identifier, money
+from .format import RIYAL, halves, is_mixed_identifier, money, scheme_label
 from .model import Amount, Invoice, Party
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -78,10 +78,10 @@ def _plain(value: str | None) -> str:
     """
     if value is None or no_substance(value):
         return "&#160;"
-    head, marker, tail = value.partition(" | ")
-    if marker:
-        return (f'<span class="blk"><span class="bi" dir="auto">{esc(head)} |</span>'
-                f'<span class="bi" dir="auto">{esc(tail)}</span></span>')
+    parts = halves(value)
+    if len(parts) == 2:
+        return (f'<span class="blk"><span class="bi" dir="auto">{esc(parts[0])}</span>'
+                f'<span class="bi" dir="auto">{esc(parts[1])}</span></span>')
     if is_mixed_identifier(value):
         # one run per script, each laid out in its own direction: see `is_mixed_identifier`
         runs = "".join(f'<span dir="{direction}">{esc(run)}</span>' for run, direction in _segments(value))
@@ -150,7 +150,7 @@ def _identifier(p) -> tuple[str, str] | None:
     if p is None or not p.party_id:
         return None
     code = (p.scheme_id or "").strip()
-    label = SCHEME_LABELS.get(code) or (f"معرّف ({code})" if code else "معرّف")
+    label = scheme_label(code)
     return label, p.party_id
 
 

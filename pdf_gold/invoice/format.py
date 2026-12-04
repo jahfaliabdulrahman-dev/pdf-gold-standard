@@ -78,3 +78,12 @@ def is_mixed_identifier(value: str) -> bool:
     """
     return (" " not in value and "-" in value
             and bool(ARABIC_CHAR.search(value)) and bool(re.search(r"[0-9]", value)))
+
+
+def scheme_label(code: str | None) -> str:
+    """The Arabic name of one `@schemeID`, or a neutral one for a code outside the table.
+
+    ONE function: the card prints it and the assertion expects it, so a code the table does not carry
+    (the README allows it to be printed as it comes) cannot make the gate disagree with the page.
+    """
+    return SCHEME_LABELS.get(code or "") or (f"معرّف ({code})" if code else "معرّف")

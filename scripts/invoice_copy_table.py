@@ -23,6 +23,26 @@ def load(path: str) -> dict[tuple[str, str], collections.Counter]:
     return out
 
 
+def _check_pair(before: dict, after: dict) -> None:
+    """Two runs are comparable only if they measured the same fields — a `0/0` cell is not a measurement."""
+    missing = sorted({field for field, _reader in before} ^ {field for field, _reader in after})
+    if missing:
+        raise SystemExit(f"the two runs measured different fields: {missing}\n"
+                         "a cell of 0/0 would look measured; regenerate the 'before' with THIS tool")
+
+
+def by_case(path: str) -> str:
+    """`case × field × reader` — the document axis A8 asks for, which the totals table collapses."""
+    with open(path, encoding="utf-8") as fh:
+        rows = json.load(fh)
+    bad = [row for row in rows if row["status"] != "exact"]
+    out = ["| المستند | العنصر | القارئ | الحالة | المتوقَّع | المُستخرَج |", "|---|---|---|---|---|---|"]
+    for row in bad:
+        out.append(f"| `{row['case']}` | `{row['field']}` | {row['reader']} | {row['status']} | "
+                   f"`{row['expected']}` | `{row['got']}` |")
+    return "\n".join(out) if bad else "كل عنصر مطابق في كل مستند."
+
+
 def table(before: dict, after: dict) -> str:
     """One row per field and reader: `exact / total` on each side, and the statuses that are not exact."""
     fields = sorted({field for field, _reader in (*before, *after)})
@@ -51,10 +71,18 @@ def table(before: dict, after: dict) -> str:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--before", required=True)
-    parser.add_argument("--after", required=True)
+    parser.add_argument("--before", help="the run on the old template")
+    parser.add_argument("--after", help="the run on this template")
+    parser.add_argument("--by-case", metavar="RUN", help="print every non-exact row of one run instead")
     args = parser.parse_args(argv)
-    print(table(load(args.before), load(args.after)))
+    if args.by_case:
+        print(by_case(args.by_case))
+        return 0
+    if not (args.before and args.after):
+        parser.error("--before and --after are both required unless --by-case is given")
+    before, after = load(args.before), load(args.after)
+    _check_pair(before, after)
+    print(table(before, after))
     return 0
 
 

@@ -13,7 +13,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from .format import SCHEME_LABELS, printed_amount
+from .format import printed_amount, scheme_label
 
 
 @dataclass(frozen=True)
@@ -38,8 +38,7 @@ class Assertion:
 
 def _ident(party) -> str:
     """The card's identifier line: the scheme's label, then the value, on one baseline."""
-    label = SCHEME_LABELS.get(party.scheme_id or "") or "معرّف آخر"
-    return f"{label} {party.party_id}"
+    return f"{scheme_label(party.scheme_id)} {party.party_id}"
 
 
 def assertions(inv) -> list[Assertion]:

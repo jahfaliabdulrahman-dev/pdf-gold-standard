@@ -7,18 +7,14 @@ Two readers, because they disagree and the difference is the product:
 THE UNIT OF ASSERTION IS ONE PRINTED XML ELEMENT, not a string the template composed:
 
     value     one element's printed text               `فاتورة-2026-0001`
-    labelled  a template label and one element         `المستحق 1,150.00 ⃁`
-    part      one half of a bilingual cell             `service Consulting`
+    labelled  a label the template prints, and one element  `المستحق 1,150.00 ⃁`
     row       every cell of one line, in order         index, name, quantity, amounts…
 
-`row` is checked CELL BY CELL, in order, not as one joined string, because the two readers do not
-agree on what a line is: PDFium joins every cell that shares a baseline into one line, while PDFKit
-reports each cell on its own line. Asserting a joined string would pass in one reader and fail in the
-other for the same, correct, page. The cells are matched sequentially — each must be found at or after
-the previous one — so a repeated value (`1,000.00 ⃁` twice in one standard row) must appear twice.
-
-`part` exists for the half of a bilingual description that shares its line with the numeric cells: it
-is not a window of its own, so it is judged by presence AND by order against its sibling.
+`row` is checked CELL BY CELL, in order, and the window must TILE: its tokens, in order, are exactly
+the cells' tokens and no others. The two readers do not agree on what a line is — PDFium joins every
+cell that shares a baseline into one line, PDFKit reports each cell on its own line — so the window is
+counted in lines, never assumed to be one. Tiling is what stops a row from satisfying itself from the
+totals printed below it; a repeated value (`1,000.00 ⃁` twice in one standard row) must appear twice.
 
 `normalize` drops format controls (Cf: U+2060, U+200B, LRM/RLM/ALM) and COLLAPSES any whitespace run
 to one space — it never deletes whitespace. Deleting it was the old tool's defect: two words glued
@@ -50,9 +46,6 @@ CASES = ["standard-clear", "simplified", "standard-doc-allowance", "standard-rou
 #: A field may span this many visual lines (a bilingual value is two, a wrapped address at most three).
 SPAN = 3
 
-#: How many tokens a failed row scan prints as evidence of what the reader gave back instead.
-CONTEXT = 12
-
 
 # ---------------------------------------------------------------- normalisation and classification
 def normalize(text: str) -> str:
@@ -80,6 +73,11 @@ def classify(expected: str, got: str) -> str:
     want, have = normalize(expected), normalize(got)
     if want == have:
         return "exact"
+    if want in have:
+        # the value is there and something else came with it — a neighbouring label, another cell. That
+        # is a WINDOW fault and it is named as one: `mangled` is kept for letters that changed, which is
+        # what the assignment means by an actual defect in the characters.
+        return "extra-text"
     if " ".join(want.split()[::-1]) == have:
         return "reversed-words"
     if "".join(want.split())[::-1] == "".join(have.split()):
@@ -236,10 +234,14 @@ def scan_row(lines: list[str], cells: tuple[tuple[str, str], ...]) -> tuple[str,
             return "exact", " ".join(lines[anchor:anchor + size])
 
     # no window tiles. Name what actually happened: a cell that is on the page but out of place is a
-    # reorder, a cell that is nowhere is missing, and only a real letter defect is `mangled`.
+    # reorder, a cell that is nowhere is missing, and a cell whose LETTERS changed is mangled — the last
+    # one by comparing the best-scoring window against the cell it should carry.
     page = normalize(" ".join(lines))
     absent = [text for _field, text in cells if _tokens(text) and normalize(text) not in page]
     if absent:
+        near = [line for line in lines if normalize(absent[0])[:3] and normalize(absent[0])[:3] in normalize(line)]
+        if near:
+            return "mangled", normalize(near[0])
         return "missing", absent[0]
     return "reordered", ""
 
