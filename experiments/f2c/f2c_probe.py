@@ -326,7 +326,7 @@ def _validate_facts(facts: dict, work: Path) -> None:
             raise SystemExit(f"{name}: facts.json windows do not match base.pdf")
         if len(windows) != 2 or ("إضافية" in "\n".join(windows)) != (name == "L2"):
             raise SystemExit(f"{name}: the built base does not carry the 3R/2L marker correctly")
-        if facts[name].get("runs") != ((3, 2) if name == "L2" else (2, 2)):
+        if tuple(facts[name].get("runs") or []) != ((3, 2) if name == "L2" else (2, 2)):
             raise SystemExit(f"{name}: facts.json does not carry the 2R/2L or 3R/2L run mix")
         if C.verdict(windows, expected, window_lines=lines) == "exact":
             raise SystemExit(f"{name}: the base already reads exactly; there is no defect to measure")
