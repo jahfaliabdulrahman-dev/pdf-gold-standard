@@ -1,11 +1,17 @@
 #!/usr/bin/env python3
-"""The new ToUnicode parser must not change the text layer the writer produces.
+"""The writer must not change the text layer it is handed.
 
 The audit's acceptance is byte-identical output on the four shipped documents. The whole PDF is NOT
 byte-identical between two runs of the OLD writer either — pikepdf reassigns object numbers — so the
 invariant that matters is the layer: per page, the content stream bytes and the /ToUnicode bytes of every
-font. Those were measured identical between the old parser and the new one on all four documents; the
-constants below are the OLD layer hashes, so a future parser/writer change that alters one page fails here.
+font.
+
+The constants below are the layer of the SECOND pass — the writer run over a document this writer built — and
+they moved once, deliberately, with the pen fix (f1ba458): the invisible copies of a lam-alef cluster are now
+written at the glyph's own x instead of the line origin, so `report` and `report-print` carry different copy
+bytes than the pre-fix build. That is the change working, not the writer drifting: the 150 dpi render of both
+documents is identical page for page before and after the second pass (`render_sha.py --same`:
+`SAME · 17 vs 17`), and the pen only moves copies that draw nothing. Any OTHER movement here is a regression.
 
 `najd.pdf` is built locally with a font that CI does not ship; the test skips it by name when absent and the
 delivery report carries its local measurement.
@@ -21,9 +27,9 @@ REPO = os.path.abspath(os.path.join(HERE, ".."))
 
 GOLDEN = {
     "guide-v2-ar": "89ede771af56ad9cf190b28dc48e8698bba8984be291fd1a322581c7d0708201",
-    "report": "12e794aea75c56b35d21d136dd20a0b9829746db2fd4bed6bca92581b29f5afb",
+    "report": "32eaffb34bd422bdf6cfe6c2609a1fd6f1189c40cd9c7d0367a68fda802680ed",
     "najd": "45d40668155d263b6fa4713ae6d28754c7a38d3b0dd52efcd562092b960f76a3",
-    "report-print": "7058d9acef89480fe81246776fe81411f8958e91277441075ccc7522e6ef18d3",
+    "report-print": "faf403ea68c0107df5b71c919aea9f18b245bf2c82efa22ce776c33be8104f47",
 }
 
 fails = []
