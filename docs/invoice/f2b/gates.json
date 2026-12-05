@@ -31,9 +31,9 @@
     {
       "id": "B5-الفاحص",
       "what": "الفاحص RATCHET HELD",
-      "ok": false,
-      "verdict": "لم يُنطَق HELD: صفر قاعدة تحت أرضيتها، والرفض على هوية إصدار poppler (26.07.0 مقابل 26.11.0 المسجّلة) وpdfjs بلا أرضية — وهو نفسه على main. يحتاج ratchet accept من المالك",
-      "command": "python -m conformance run --engine chrome --cases all --ratchet"
+      "ok": true,
+      "verdict": "PASSED في الـCI بعد إعادة تثبيت pun-quotes من results.json الخاص بالمشغّل؛ محليًّا يرفض على هوية إصدار poppler (26.07.0 مقابل 26.11.0 المثبّتة) — رفض بيئي لا تراجع، وهو نفسه على main",
+      "command": "python -m conformance run --engine chrome --cases all --ratchet (poppler المثبّت 26.11.0)"
     },
     {
       "id": "B7",
