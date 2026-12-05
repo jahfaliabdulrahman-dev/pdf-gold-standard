@@ -53,6 +53,11 @@ CASES = ["standard-clear", "simplified", "standard-doc-allowance", "standard-rou
 #: A field may span this many visual lines (a bilingual value is two, a wrapped address at most three).
 SPAN = 3
 
+#: The label the party card prints before its address — the block's identity in the text. The page header
+#: prints the same four elements under the logo with no label, so a window can only be a card's block when
+#: one of these is on it or on the line immediately before it.
+BLOCK_LABELS = ("العنوان", "Address")
+
 
 # ---------------------------------------------------------------- normalisation and classification
 def normalize(text: str) -> str:
@@ -214,10 +219,25 @@ def find_in_block(lines: list[str], values: list[str], span: int = SPAN) -> tupl
     wanted = [bare(_tokens(value)) for value in values if _tokens(value)]
     if not wanted:
         return "missing", ""
-    windows = [(start, " ".join(lines[start:start + size]), bare(_tokens(" ".join(lines[start:start + size]))))
+    windows = [(start, size, " ".join(lines[start:start + size]),
+                bare(_tokens(" ".join(lines[start:start + size]))))
                for size in range(1, span + 1) for start in range(len(lines) - size + 1)]
 
-    for _start, raw, have in windows:                        # (a) consecutive, in order — the assertion
+    def labelled(start: int, size: int) -> bool:
+        """The block is the one the CARD labels — that is the block's identity, and it is in the text.
+
+        `_party` prints the address as a labelled row (`<dt>العنوان</dt>`); the page header prints the same
+        building/street/district/city under the logo with no label at all (`html.render`). Requiring the
+        label on the window or on the line immediately before it is what makes four-from-the-header plus
+        two-from-the-card impossible: a seat built that window and `find_in_block` returned `exact`, because
+        the four elements really do precede the two. With the label, the same window returns `missing`.
+        """
+        return any(label in text for label in BLOCK_LABELS
+                   for text in lines[max(0, start - 1):start + size])
+
+    for start, size, raw, have in windows:                  # (a) consecutive, in order — the assertion
+        if not labelled(start, size):
+            continue
         for first in range(len(have)):
             if first and not label_only(have[:first]):
                 break                                        # the block starts later: this window spans two
@@ -230,7 +250,7 @@ def find_in_block(lines: list[str], values: list[str], span: int = SPAN) -> tupl
                 cursor += len(want)
             else:
                 return "exact", raw
-    for _start, raw, have in windows:                        # (b) in order, with something in between
+    for _start, _size, raw, have in windows:                # (b) in order, with something in between
         cursor = 0
         for want in wanted:
             at = next((i for i in range(cursor, len(have)) if hit(have, want, i) >= 0), -1)
@@ -243,7 +263,7 @@ def find_in_block(lines: list[str], values: list[str], span: int = SPAN) -> tupl
     # collapsed two different failures into `reordered`: a country printed `SAR` instead of `SA` passed as
     # `SA` ⊂ `SAR`, and a postal `23333` found inside a total `123333` passed the same way — and `reordered`
     # is exactly the class the address fields declare, so the gate would have blessed both.
-    for _start, raw, have in windows:                        # (c) all present, wrong order
+    for _start, _size, raw, have in windows:                # (c) all present, wrong order
         if all(all(token in have for token in want) for want in wanted):
             return "reordered", raw
     page = bare(_tokens(" ".join(lines)))                    # (d) letters changed, or the block is scattered

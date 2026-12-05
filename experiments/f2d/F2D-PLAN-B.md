@@ -1,6 +1,6 @@
 # F2D — المرحلة ب: خطة الإصلاح الإنتاجي (tail + قياس + توثيق + بوابات)
 
-**الفرع:** `feat/f2d-non-mixed-copy-fixes` · **الأساس:** `main = 8c7ae10` · **HEAD:** `f7fdb4e`
+**الفرع:** `feat/f2d-non-mixed-copy-fixes` · **الأساس:** `main = 8c7ae10` · **الخطة كُتبت عند `f7fdb4e`، ونُفِّذت في `dea959e..HEAD`**
 **التاريخ:** 2026-12-05 · **الحالة:** خطة قبل التنفيذ · **لا شيفرة إنتاج في هذه اللحظة.**
 
 ---
@@ -8,7 +8,7 @@
 ## ٠ · التزامات git (مقيسة الآن، لا من الذاكرة)
 
 ```
-$ git rev-parse --short HEAD        → f7fdb4e
+$ git rev-parse --short HEAD        → f7fdb4e   (لحظة الكتابة؛ الملف يصف ما نُفِّذ بعدها)
 $ git branch --show-current         → feat/f2d-non-mixed-copy-fixes
 $ git status --porcelain            → ?? IDEA.md ; ?? linux4-signals.json   (ليسا من عملي، لا يُودَعان)
 $ git merge-base --is-ancestor 8c7ae10 HEAD → نعم
@@ -24,8 +24,8 @@ $ git merge-base --is-ancestor 8c7ae10 HEAD → نعم
 
 | المصدر (رسمي) | ما يثبته بالحرف | ما أخذناه |
 |---|---|---|
-| [UAX #9](https://www.unicode.org/reports/tr9/) §2.7، جدول المحارف الضمنية | `RLM = U+200F RIGHT-TO-LEFT MARK`، صنفه **R** (قوي) | RLM هو المحرف الذي نزرعه |
-| UAX #9 §2.7، الفقرة التالية للجدول | «their effect on bidirectional ordering is exactly the same as a corresponding **strong directional character**; the only difference is that they do not appear in the display» | صفر عرض، صفر حبر، وأثر قوي |
+| [UAX #9](https://www.unicode.org/reports/tr9/) §2.6 (Implicit Directional Marks)، جدول المحارف الضمنية | `RLM = U+200F RIGHT-TO-LEFT MARK`، صنفه **R** (قوي) | RLM هو المحرف الذي نزرعه |
+| UAX #9 §2.6، الفقرة التالية للجدول | «their effect on bidirectional ordering is exactly the same as a corresponding **strong directional character**; the only difference is that they do not appear in the display» | صفر عرض، صفر حبر، وأثر قوي |
 | UAX #9 **P2** (سطر 859 في النسخة 18.0.0) | «In each paragraph, find the first character of type L, AL, or R» | أوّل محرف قوي في المقطع يحدّد اتجاهه، و**P3** يرفعه إلى 1 |
 | [PDFium `core/fpdftext/cpdf_textpage.cpp`](https://pdfium.googlesource.com/pdfium/+/refs/heads/chromium/8149/core/fpdftext/cpdf_textpage.cpp) @chromium/8149 | يُرتّب كائنات السطر بـ`GetPos().x` ثم يقرّر اتجاه السطر **مرة واحدة** في `CloseTempLine` | لا يُصلح السطر إلا بتغيير **محتوى** المخزون، لا مواضع الكائنات |
 | [PDFium `core/fxcrt/fx_bidi.cpp`](https://pdfium.googlesource.com/pdfium/+/refs/heads/chromium/8149/core/fxcrt/fx_bidi.cpp) | `nR2L > nL2R` ثم قلب قائمة المقاطع كلها | سطر الذيل (L/N فقط) لا يُقلب في PDFium — ولذلك يبقى حدًّا معلنًا هناك |

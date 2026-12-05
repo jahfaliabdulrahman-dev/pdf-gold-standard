@@ -87,11 +87,13 @@
 </table>
 
 <h2>٤ · القياس</h2>
+<p><span class="mono">experiments/f2d/f2d_gap_stats.py --y 544</span> هو منتِج الأرقام الثلاثة أدناه؛ مخرجاته حرفيًا:
+<span class="mono">+0.0147 pt</span> · <span class="mono">−0.1792 pt</span> · <span class="mono">+257.1006 pt (+20.086 em)</span>.</p>
 <div class="grid">
-  <div class="card"><h3>PDFKit (Preview)</h3><p class="big ok">101 → 191 / 191</p>
+  <div class="card"><h3>PDFKit (Preview)</h3><p class="big ok">101/149 → 191/191</p>
     <p>لا فشل واحد في المعاينة — ولا في عنوان المشتري (٤٢ صفًّا جديدًا، كلها <span class="mono">exact</span>).
        (<span class="mono">docs/invoice/f2d/after.json</span>)</p></div>
-  <div class="card"><h3>PDFium (Chrome/Edge/Android)</h3><p class="big">63 → 63 / 191</p>
+  <div class="card"><h3>PDFium (Chrome/Edge/Android)</h3><p class="big">63/149 → 63/191</p>
     <p>المجموع كما هو؛ صفوف العنوان الـ٩٠ صارت <span class="mono">reordered</span> بدل
        <span class="mono">mangled</span> لأن وحدة القياس صارت كتلة — تصنيف لا قراءة.
        (<span class="mono">copy_limits.py</span>)</p></div>
@@ -131,15 +133,17 @@
 <h2>٦ · البوابات — ما شُغّل، وما قال</h2>
 <table>
   <tr><th>البوابة</th><th>المخرَج</th></tr>
-  <tr><td><span class="mono">scripts/test_invoice_gates.py</span> (F-G1..F-G9)</td><td class="ok">85/85 PASS</td></tr>
-  <tr><td>كتلة العنوان: ٨ فحوص موجبة/تسمية + ٦ طفرات (<span class="mono">g1..g4</span> · <span class="mono">g6</span>)</td><td class="ok">PASS</td></tr>
-  <tr><td>قاعدة الذيل: ٧ فحوص وحدات (أرقام · حرف عربي · فجوة · تمرير ثانٍ · مقطعين عربية/لاتينية)</td><td class="ok">PASS</td></tr>
+  <tr><td><span class="mono">scripts/test_invoice_gates.py</span> (F-G1..F-G6 وF-G9)</td><td class="ok">89/89 PASS — الرقم يطبعه الأمر</td></tr>
+  <tr><td>كتلة العنوان: <b>١٠</b> فحوص (موجبة · تسمية · وسيطرة الاستعارة · الباقي المعلن) في ٣ استدعاءات + ٧ طفرات</td><td class="ok">PASS</td></tr>
+  <tr><td>قاعدة الذيل: <b>٩</b> فحوص وحدات (أرقام · حرف عربي · فجوة · تمرير ثانٍ · مقطعين عربية/لاتينية · العلامات ليست سياقًا · الحافة لا الترتيب)</td><td class="ok">PASS</td></tr>
   <tr><td>F-G10 — SDK الهيئة على الـXML المستخرج</td><td class="ok">PASSED ×٢</td></tr>
-  <tr><td>veraPDF على الثمانية</td><td class="ok">3b = 0 · ua1 = 0</td></tr>
+  <tr><td>veraPDF — الستة المدوّنة</td><td class="ok">3b = 0 · ua1 = 0 (ستة أسطر <span class="mono">passes 3b</span> في سجل الحزمة)</td></tr>
+  <tr><td>veraPDF — عيّنتا الهيئة (<span class="mono">Standard_Invoice</span> · <span class="mono">Simplified_Invoice</span>)</td><td class="ok">صفر قواعد فاشلة في 3b وua1 — <span class="mono">verapdf --format text --flavour 3b|ua1</span> على الملفّين</td></tr>
   <tr><td>البكسل 150dpi — الثمانية</td><td class="ok">SAME ×٨</td></tr>
   <tr><td>البكسل 150dpi — الأربعة الكبيرة</td><td class="ok">SAME: 12 · 17 · 17 · 11 صفحة</td></tr>
   <tr><td><span class="mono">test_fix_text_layer_parity</span></td><td class="ok">PASS — الطبقة هي القديمة بايتًا ببايت</td></tr>
   <tr><td><span class="mono">f2d_tail_sites.py</span> (العدد من النموذج)</td><td class="ok">15/15 · 0 في الطويلة</td></tr>
+  <tr><td><span class="mono">verify_pdf</span> + <span class="mono">verapdf_gate</span> + <span class="mono">gate_selftest</span> على الأربعة الكبيرة</td><td class="ok">نظيف · BASELINE HELD ×٣ · SELFTEST 63/63 · 63/63 · 55/55 · 58/58</td></tr>
   <tr><td><span class="mono">conformance run --engine chrome --ratchet</span></td><td class="warn">ليس HELD — سببان سابقان للتغيير (أدناه)</td></tr>
 </table>
 

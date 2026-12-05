@@ -37,6 +37,7 @@ REJECTED = {"standard-unsigned.xml": "STANDARD_NOT_CLEARED",
             "xxe.xml": "XML_UNSAFE"}
 
 FAILS: list[str] = []
+PASSES: list[str] = []
 WORK = tempfile.mkdtemp(prefix="invoice-gates-")
 
 
@@ -44,6 +45,8 @@ def check(name: str, ok: bool, detail: str = "") -> bool:
     print(("PASS " if ok else "FAIL ") + name + (f" — {detail}" if detail and not ok else ""))
     if not ok:
         FAILS.append(name)
+    else:
+        PASSES.append(name)
     return ok
 
 
@@ -384,10 +387,15 @@ def gate_6() -> None:
     wanted = [item.expected for item in _assertions(ordered_inv) if item.field.startswith("seller.address.")]
     rendered = "، ".join(wanted)                             # the six elements, in the model's own order
     check("F-G6 fixture: the address printed in the model's order is exact",
-          find_in_block([rendered], wanted)[0] == "exact", str(find_in_block([rendered], wanted)))
+          find_in_block(["العنوان " + rendered], wanted)[0] == "exact",
+          str(find_in_block(["العنوان " + rendered], wanted)))
     shuffled = wanted[:4] + [wanted[5], wanted[4]]           # the tail in VISUAL order: country، postal
     check("F-G6 fixture: the address with its tail read in visual order drops the gate",
           find_in_block(["، ".join(shuffled)], wanted)[0] != "exact", str(find_in_block(["، ".join(shuffled)], wanted)))
+    # ... and the same line WITHOUT the card's label is not a card's block: the label is the identity, so a
+    # page that prints the six elements under another heading is not this assertion's business.
+    check("F-G6 fixture: the same six elements without the card's label are NOT the block",
+          find_in_block([rendered], wanted)[0] != "exact", str(find_in_block([rendered], wanted)))
 
     # ---- (e2) a SECOND copy of a value that is printed twice must also be exact. The seller's name is
     # in the header and in the card; the authority's sample loses a space in the card's copy and the old
@@ -422,36 +430,49 @@ def gate_6() -> None:
     # reader's own lines: the card the owner's Preview prints (three lines), the header (one line, four
     # elements), and mutations of the card.
     six = ["2322", "الامير سلطان | Prince Sultan", "المربع | Al-Murabba", "الرياض | Riyadh", "23333", "SA"]
+    label = ["العنوان"]                                   # the card prints its address under this label
     card = ["2322، الامير سلطان | Prince Sultan، المربع | Al-Murabba،",
             "الرياض | Riyadh، 23333،",
             "SA"]
     check("F-G6 block: the card's own three lines carry the six elements, in order, in one window",
-          find_in_block(card, six)[0] == "exact", str(find_in_block(card, six)))
+          find_in_block(label + card, six)[0] == "exact", str(find_in_block(label + card, six)))
     check("F-G6 block: the same six on ONE line are exact too (a wider card)",
-          find_in_block([" ".join(card)], six)[0] == "exact")
+          find_in_block([label[0] + " " + " ".join(card)], six)[0] == "exact")
     # (g1) the tail printed in VISUAL order — the defect this phase exists for: `SA ،23333` on the last
     # line, exactly what Chrome writes and what Preview copied until F2D. The two elements are swapped and
     # the class must be `reordered`, not "anything but exact": the gate has to NAME the defect.
-    visual = [card[0], "الرياض | Riyadh", "SA ،23333"]
+    visual = label + [card[0], "الرياض | Riyadh", "SA ،23333"]
     check("F-G6 block fixture: the tail in visual order (`SA` before `23333`) is REORDERED",
           find_in_block(visual, six)[0] == "reordered", str(find_in_block(visual, six)))
     # (g2) one element missing
-    dropped = [card[0], "الرياض | Riyadh،", "SA"]
+    dropped = label + [card[0], "الرياض | Riyadh،", "SA"]
     check("F-G6 block fixture: a dropped postal code is NOT exact",
           find_in_block(dropped, six)[0] != "exact", str(find_in_block(dropped, six)))
     # (g3) the six spread over four lines — outside the window, even though every element is present. The
     # class is `mangled` because the docstring of that class is "letters changed, OR the block is
     # scattered": a block that no 1..3-line window carries is not the block the assertion is about.
-    spread = ["2322، الامير سلطان | Prince Sultan،", "المربع | Al-Murabba،", "الرياض | Riyadh، 23333،", "SA"]
+    spread = label + ["2322، الامير سلطان | Prince Sultan،", "المربع | Al-Murabba،",
+                      "الرياض | Riyadh، 23333،", "SA"]
     check("F-G6 block fixture: the six spread over four lines are NOT exact",
           find_in_block(spread, six)[0] == "mangled", str(find_in_block(spread, six)))
-    # (g4) borrowing: a REALISTIC header (the invoice's title and its tax number — not an address) plus the
-    # card's last two elements. No window can start in the header, because a prefix that is not a short
-    # digit-free label ends the search on that line.
-    header = ["فاتورة ضريبية | Tax Invoice", "الرقم الضريبي 300000000000003"]
-    borrowed = find_in_block(header + ["23333", "SA"], six)
-    check("F-G6 block fixture: two elements borrowed from the card, after the header, are NOT exact",
+    # (g4) borrowing, in the shape a seat actually broke: THE FOUR ADDRESS ELEMENTS THE PAGE HEADER PRINTS
+    # (building, street, district, city — `html.render` puts them under the logo, with no label) followed by
+    # the card's last two. Both halves are real; only the block identity is missing, and the label the card
+    # prints (`<dt>العنوان</dt>`) is what supplies it. The first version of this fixture used a title and a
+    # tax number — a header that carries no address at all — so it proved nothing.
+    header = ["، ".join(six[:4])]                          # what `html.render` prints under the logo
+    borrowed = find_in_block(header + ["، ".join(six[4:])], six)
+    check("F-G6 block fixture: four elements from the header plus two from the card are NOT exact",
           borrowed[0] != "exact", str(borrowed))
+    # THE RESIDUAL, PINNED SO IT CANNOT GROW QUIETLY: put the card's own label on a line above and the same
+    # window IS exact, because all six elements really are printed, four in the header and two in the card.
+    # That is the honest limit of a text-level block check — it asserts a BLOCK, and a document whose card
+    # prints only its label and its tail is a broken card that this assertion cannot see. The template in
+    # this repository puts the header at the top of the page and the card in its column, so the two are
+    # never adjacent; the limit is declared in `docs/invoice/README.md`, not hidden here.
+    check("F-G6 block fixture: the residual is exactly one — the label plus the header IS accepted",
+          find_in_block(label + header + ["، ".join(six[4:])], six)[0] == "exact",
+          "the block check changed meaning: re-measure the declared limit")
     # (g5) a label the reader put on the same line, and the comma the template prints, must not be read as
     # an address error — otherwise the check blames the page for its own decoration.
     check("F-G6 block fixture: a leading `العنوان` label does not break the block",
@@ -469,6 +490,7 @@ def gate_6() -> None:
     # ---- (t) the TAIL RULE itself, on glyph lists: the five ways it must stay quiet, and the one it must
     # fire on twice. These are the rule's own guards — before this block not one of them was tested, so
     # deleting `has_latin`, `STRONG_RTL` or the gap threshold went unnoticed.
+    import fix_text_layer
     from fix_text_layer import tail_extents
 
     def glyphs(text: str, start: float = 100.0, size: float = 12.8) -> list[tuple[str, float, float, float]]:
@@ -497,6 +519,22 @@ def gate_6() -> None:
           tail_extents(wrapped, context="الرياض") == [(0, len(wrapped) - 1)], str(tail_extents(wrapped, "الرياض")))
     check("F-G6 tail rule: the same two segments in a LATIN block are NOT a tail",
           tail_extents(wrapped, context="Invoice Total") == [])
+    # A mark the writer planted must not be its own evidence: RLM is class R and ALM is class AL, so a
+    # context made only of the marks the first pass wrote made `in_block` true on the second pass — the
+    # idempotency guard would then fail exactly on the lines it had just fixed.
+    check("F-G6 tail rule: the marks alone are NOT an RTL block (a second pass sees its own work)",
+          tail_extents(wrapped, context="\u200f") == [] and tail_extents(wrapped, context="\u061c") == [])
+    # ... and the block is found by its EDGE, not by row order: the two party cards interleave, so the
+    # buyer's own line can be four rows below its tail while the rows in between belong to the seller.
+    # `glyphs()` advances 6 pt per character, so the buyer's line starts where its RIGHT edge lands at 202.
+    buyer_text = "1111، صلاح الدين | Salah Al-Din"
+    rows = [(0.0, glyphs("SA ،12222", start=148.0), "SA ،12222"),
+            (0.0, glyphs("Prince Sultan | سلطان الأمير", start=400.0), "seller"),
+            (0.0, glyphs("العنوان", start=660.0), "label"),
+            (0.0, glyphs(buyer_text, start=202.0 - 6.0 * len(buyer_text)), "buyer")]
+    above, below = fix_text_layer.block_neighbours(rows, 0)
+    check("F-G6 tail rule: the block is the line FLUSH with the tail, not the row above it",
+          below == "buyer" and above == "", f"above={above!r} below={below!r}")
 
     # ---- the declaration reaches every document that FAILS, and stays quiet where the value copies
     latin = parse_invoice(built()["standard-latin-id.xml"]["xml"])
@@ -675,9 +713,9 @@ def main() -> int:
         shutil.rmtree(WORK, ignore_errors=True)
     print()
     if FAILS:
-        print(f"FAILED — {len(FAILS)} gate(s): {FAILS}")
+        print(f"FAILED — {len(FAILS)} of {len(PASSES) + len(FAILS)} gate(s): {FAILS}")
         return 1
-    print("OK — F-G1..F-G6 and F-G9, each with the fixture that must drop it")
+    print(f"{len(PASSES)}/{len(PASSES)} PASS — F-G1..F-G6 and F-G9, each with the fixture that must drop it")
     return 0
 
 

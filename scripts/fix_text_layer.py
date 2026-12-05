@@ -527,7 +527,7 @@ def tail_extents(items, context: str = ""):
                 start = index
     if start is not None:
         runs.append((start, len(items) - 1))
-    in_block = any(unicodedata.bidirectional(ch) in STRONG_RTL for ch in context)
+    in_block = any(unicodedata.bidirectional(ch) in STRONG_RTL for ch in context if ch not in MARKERS)
     out = []
     for first, last in runs:
         # A run that ALREADY carries an RLM is left alone. Two reasons, and the first is the invariant: the
@@ -573,6 +573,61 @@ def bidi_kind(txt):
         if t in ("R", "AL", "AN"): return "R"
         if t in ("L", "EN"): return "L"
     return "N"
+
+
+def block_neighbours(rows, index: int, reach: int = 6) -> tuple[str, str]:
+    """The text of the lines that belong to the SAME BLOCK as `rows[index]` — above and below it.
+
+    `context` decides one case in `tail_extents`: a 2-segment run is a wrapped tail only inside an RTL
+    block. "Inside a block" is a geometric claim, and the first two attempts at it were wrong in opposite
+    directions:
+
+      · the page's neighbours (±1 row) are not the block: on `Standard_Invoice` the buyer's tail sits at
+        y=511 while the rows at y=512 and y=510 belong to the SELLER's card and to a label — a seat read
+        `SA ،12222` beside an unrelated Arabic line and the rule fired;
+      · x-overlap is not the block either: a full-width totals row overlaps every column, so it proved
+        Arabic context for anything.
+
+    A block is flush: its lines share an EDGE. An RTL card is flush right (three lines ending within 0.01 pt
+    of each other on `Standard_Invoice`), an LTR block flush left. So a neighbouring row belongs to the
+    block when its left or right edge is within 1.5 pt of this line's, and the search may skip up to
+    `reach` rows in the reading order because the two party cards interleave: the buyer's tail at y=511 is
+    followed by the seller's rows before the buyer's own y=471.
+    """
+    def edges(glyphs):
+        """The line's left and right edge. A row is the writer's 12-field glyph tuple, or — in the unit
+        tests — the same geometry as a plain `(char, x, size, advance)` 4-tuple; both are accepted so the
+        rule can be tested without inventing a font state."""
+        if not glyphs:
+            return None
+
+        def x_of(glyph):
+            return glyph[10] if len(glyph) > 4 else glyph[1]
+
+        def advance_of(glyph):
+            if len(glyph) <= 4:
+                return glyph[3]
+            state = glyph[3]
+            return state.neww.get(glyph[11], state.width.get(glyph[11], state.dw)) / 1000 * glyph[9]
+
+        return x_of(glyphs[0]), x_of(glyphs[-1]) + advance_of(glyphs[-1])
+
+    mine = edges(rows[index][1])
+    if mine is None:
+        return "", ""
+    found = {"above": "", "below": ""}
+    for direction, name in ((-1, "above"), (1, "below")):
+        for step in range(1, reach + 1):
+            other = index + direction * step
+            if not (0 <= other < len(rows)):
+                break
+            theirs = edges(rows[other][1])
+            if theirs is None:
+                continue
+            if min(abs(theirs[0] - mine[0]), abs(theirs[1] - mine[1])) <= 1.5:
+                found[name] = rows[other][2]
+                break
+    return found["above"], found["below"]
 
 
 def direction_marks(data, fontmap, st_of, stats):
@@ -693,8 +748,7 @@ def direction_marks(data, fontmap, st_of, stats):
         # order, while the same mark with its own `Tm`, appended at the end of the block, makes Preview
         # read `Riyadh، 23333، SA`. The `Tm` is safe exactly because it is LAST in its object: every
         # Chrome block opens with its own `Tm`, so nothing after it inherits the origin it sets.
-        above = rows[row_index - 1][2] if row_index else ""
-        below = rows[row_index + 1][2] if row_index + 1 < len(rows) else ""
+        above, below = block_neighbours(rows, row_index)
         extent = tail_extents([(g[2], g[10], g[9],
                                 g[3].neww.get(g[11], g[3].width.get(g[11], g[3].dw)) / 1000 * g[9])
                                for g in line], above + " " + below)

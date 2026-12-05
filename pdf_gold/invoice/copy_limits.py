@@ -75,7 +75,8 @@ DECLARED_LIMITS: list[dict[str, str]] = [
     {"reader": "pdfium", "field": "buyer.address.country", "got_class": "reordered", "when": "always", "scope": "corpus"},
     # PDFKit HAS NO ADDRESS LIMIT ANY MORE. It read the tail in visual order (`SA ،12345 ،Riyadh`) until
     # F2D planted one RLM at each edge of the run (`fix_text_layer.direction_marks`, `tail_extents`); it now
-    # copies all six elements exactly on all eight documents — `docs/invoice/f2d/after.json`, 149/149.
+    # copies all six elements exactly on all eight documents — `docs/invoice/f2d/after.json`, 191/191
+    # (the file carries 191 assertions per reader: 149 before the buyer's card was asserted, + 42 for it).
     # An entry here would be a stale excuse, and the gate refuses one — against that COMMITTED measurement,
     # because a CI runner has no PDFKit (PyObjC is macOS only): `test_invoice_gates.py` reads `after.json`
     # and drops on any PDFKit address entry, or on any non-exact address cell in it.
