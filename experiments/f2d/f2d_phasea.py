@@ -1,120 +1,112 @@
 #!/usr/bin/env python3
 """F2D · Phase A — the four measured questions, and nothing else.
 
-No production file is touched. Every number printed here is produced by this run, and every
-conclusion is tagged. The two readers are the ones the assignment names (PDFium and PDFKit), and
-they are called exactly as `scripts/invoice_text_measure.py` calls them, so a number here and a
-number there are the same measurement.
+No production file is touched. The two readers are the PRODUCT'S OWN functions, imported from
+`scripts/invoice_text_measure.py` rather than copied, so a number here and a number there are the
+same measurement and cannot drift apart.
 
-  item 1  the six address parts in the eight documents — is the 48/48 a reader defect or a
-          MEASUREMENT-TOOL defect? `find_in_line` (`scripts/invoice_text_measure.py:189`) looks at
-          ONE line; the assignment asks what happens with a 1..3-line window in strict order.
-  item 2  the PDFKit address tail (`الرياض | SA ،23333 ،Riyadh`)
-  item 3  the parentheses of `standard-no-crn` (`(700)` -> `)700(`)
-  item 4  `بأقصىسرعة` in `Standard_Invoice` — still broken on this HEAD, or a stale snapshot?
+  item 1  the six seller-address parts in the eight documents. TWO units, because they answer two
+          different questions and the first version of this file reported only one of them:
+            · per field — does THIS part appear, in order, inside a 1..3-line window?   (48 cells)
+            · all six  — do the six parts fit ONE window in strict order?              (8 documents)
+          The assignment asks the first; the second is the stricter property a card would need.
+  item 2  the address tail (`SA ،12345 ،Riyadh`), measured in BOTH readers
+  item 3  the parentheses of `standard-no-crn`, raw vs built, with codepoints
+  item 4  `بأقصىسرعة` in `Standard_Invoice` — still glued, or a stale snapshot?
 
-Run:  CHROME_PATH="<cft>" .venv/bin/python experiments/f2d/f2d_phasea.py [--raw]
+The result file is written to a temp name and moved into place only after the run finished; a
+reader that never opened a file aborts the run instead of publishing a table with a hole in it.
+
+Run:  CHROME_PATH="<cft>" .venv/bin/python experiments/f2d/f2d_phasea.py
+Out:  experiments/f2d/phaseA-items.json   (repo)
+      ~/.hermes/cache/scratch/f2d-work/   (PDFs and Chrome profiles; outside the repo)
 """
 from __future__ import annotations
 
-import argparse
 import contextlib
 import json
 import os
-import re
-import shutil
 import subprocess
 import sys
 import tempfile
-import unicodedata
 
 PROJ = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
 sys.path[:0] = [PROJ, os.path.join(PROJ, "scripts")]
+
+# THE PRODUCT'S OWN DEFINITIONS — tokenizer and both readers.
+from invoice_text_measure import normalize, pdfium_lines, pdfkit_lines  # noqa: E402
 
 CASES = ["standard-clear", "simplified", "standard-doc-allowance", "standard-rounding", "standard-latin-id",
          "standard-no-crn"]
 SAMPLES = ["Standard_Invoice", "Simplified_Invoice"]
 SDK = os.path.expanduser("~/.cache/zatca-sdk/238-R3.4.8/zatca-einvoicing-sdk-Java-238-R3.4.8/Data/Samples")
 WORK = os.path.expanduser("~/.hermes/cache/scratch/f2d-work")
-
-
-# ---------------------------------------------------------------- readers (as the official tool calls them)
-def pdfium_lines(pdf: str) -> list[str]:
-    import pypdfium2 as pdfium
-
-    doc = pdfium.PdfDocument(pdf)
-    try:
-        return doc[0].get_textpage().get_text_range().splitlines()
-    finally:
-        doc.close()
-
-
-def pdfkit_lines(pdf: str) -> list[str] | None:
-    try:
-        import Quartz
-        from Foundation import NSURL
-    except Exception:                                          # noqa: BLE001
-        return None
-    document = Quartz.PDFDocument.alloc().initWithURL_(NSURL.fileURLWithPath_(pdf))
-    if document is None:
-        return None
-    return [str(x) for x in document.string().splitlines()]
-
-
+OUT = os.path.join(PROJ, "experiments", "f2d", "phaseA-items.json")
 READERS = {"pdfium": pdfium_lines, "pdfkit": pdfkit_lines}
 
 
-# ---------------------------------------------------------------- the comparison, same rules as the product
-def normalize(text: str) -> str:
-    kept = "".join(ch for ch in text if unicodedata.category(ch) != "Cf")
-    return " ".join(kept.split())
+def lines_of(reader: str, pdf: str) -> list[str] | None:
+    try:
+        return READERS[reader](pdf)
+    except Exception:                                          # noqa: BLE001
+        return None
 
 
+# ---------------------------------------------------------------- the comparison
 def bare_tokens(text: str) -> list[str]:
+    """The product strips `،,.|` before comparing an address part; U+060C is decoration (bidi CS)."""
     return [t.strip("،,.|") for t in normalize(text).split() if t.strip("،,.|")]
 
 
-def parts_in_window(lines: list[str], start: int, size: int, wanted: list[list[str]]) -> str:
-    """`exact` iff every part is a contiguous token run, in order, inside this ONE window."""
+def part_in_window(lines: list[str], start: int, size: int, want: list[str]) -> bool:
     have = bare_tokens(" ".join(lines[start:start + size]))
-    cursor = 0
-    for want in wanted:
-        found = -1
-        for i in range(cursor, len(have) - len(want) + 1):
-            if have[i:i + len(want)] == want:
-                found = i
-                break
-        if found < 0:
-            return "missing"
-        cursor = found + len(want)
-    return "exact"
+    for i in range(0, len(have) - len(want) + 1):
+        if have[i:i + len(want)] == want:
+            return True
+    return False
 
 
-def locate_parts(lines: list[str], values: list[str]) -> dict:
-    """The one-line rule (the current tool) against the 1..3-line window the assignment names."""
-    wanted = [bare_tokens(v) for v in values if bare_tokens(v)]
-    one_line: list[dict] = []
-    for line_no, line in enumerate(lines):
-        status = parts_in_window(lines, line_no, 1, wanted)
-        one_line.append({"line": line_no, "status": status, "text": line})
-
-    best = None
+def first_window_for(lines: list[str], want: list[str]) -> dict | None:
+    """The shortest window that carries this ONE part, and where it is."""
     for size in (1, 2, 3):
         for start in range(0, len(lines) - size + 1):
-            if parts_in_window(lines, start, size, wanted) == "exact":
-                best = {"start": start, "size": size, "text": " ".join(lines[start:start + size])}
-                break
-        if best:
-            break
+            if part_in_window(lines, start, size, want):
+                return {"start": start, "size": size, "text": " ".join(lines[start:start + size])}
+    return None
 
-    hits = [row for row in one_line if row["status"] == "exact"]
-    return {
-        "wanted": wanted,
-        "one_line_exact": bool(hits),
-        "window_exact": best is not None,
-        "window": best,
-        "lines": lines,
-    }
+
+def all_parts_in_window(lines: list[str], wanted: list[list[str]]) -> dict | None:
+    """The strict property: the six parts, in order, inside ONE 1..3-line window."""
+    for size in (1, 2, 3):
+        for start in range(0, len(lines) - size + 1):
+            have = bare_tokens(" ".join(lines[start:start + size]))
+            cursor = 0
+            ok = True
+            for want in wanted:
+                found = -1
+                for i in range(cursor, len(have) - len(want) + 1):
+                    if have[i:i + len(want)] == want:
+                        found = i
+                        break
+                if found < 0:
+                    ok = False
+                    break
+                cursor = found + len(want)
+            if ok:
+                return {"start": start, "size": size, "text": " ".join(lines[start:start + size])}
+    return None
+
+
+def seller_lines(lines: list[str], seller: list[str], buyer: list[str]) -> list[str]:
+    """Lines that carry a SELLER part and no buyer part — the buyer's card is a different address."""
+    sell = {t for v in seller for t in bare_tokens(v)}
+    buy = {t for v in buyer for t in bare_tokens(v)}
+    out = []
+    for line in lines:
+        tokens = set(bare_tokens(line))
+        if tokens & sell and not (tokens & buy):
+            out.append(line)
+    return out
 
 
 # ---------------------------------------------------------------- raw content stream, decoded
@@ -122,24 +114,26 @@ def _tu_map(font) -> dict[int, str]:
     from conformance.cmap import parse_tu
 
     if "/ToUnicode" not in font:
-        return {}
+        raise ValueError("font without /ToUnicode — a decoder that guesses here invents text")
     return parse_tu(font["/ToUnicode"].read_bytes().decode("latin1"))
 
 
 def _decode(raw: bytes, mapping: dict[int, str], width: int) -> str:
     out = []
-    step = max(1, width)
-    for i in range(0, len(raw) - step + 1, step):
-        code = int.from_bytes(raw[i:i + step], "big")
-        out.append(mapping.get(code, f"<{code:04X}>"))
+    for i in range(0, len(raw) - width + 1, width):
+        code = int.from_bytes(raw[i:i + width], "big")
+        if code not in mapping:
+            raise ValueError(f"CID {code:#06x} has no /ToUnicode entry — refusing a placeholder")
+        out.append(mapping[code])
     return "".join(out)
 
 
 def stream_blocks(pdf_path: str, needle: str) -> list[dict]:
-    """Every `BT…ET` block whose decoded text contains `needle`, with its operators in order.
+    """`BT…ET` blocks whose assembled text contains `needle`, with their operators in order.
 
-    The point is to read what the FILE says, not what a reader makes of it: this is the only way to
-    tell a producer defect from a consumer defect.
+    Reads what the FILE says, not what a reader makes of it — the only way to tell a producer
+    defect from a consumer defect. Raises on an unmapped CID instead of printing `<XXXX>`: a
+    silent placeholder is how "no mapping" gets read as "no text".
     """
     import pikepdf
 
@@ -157,10 +151,9 @@ def stream_blocks(pdf_path: str, needle: str) -> list[dict]:
                 block = []
                 continue
             if op == "ET":
-                # the needle may straddle two show operators (a number split across Tj), so the
-                # test is on the BLOCK's assembled text, not on one entry
-                if needle in "".join(entry.get("text", "") for entry in block):
-                    blocks.append({"ops": block, "text": "".join(e.get("text", "") for e in block)})
+                text = "".join(entry.get("text", "") for entry in block)
+                if needle in text:
+                    blocks.append({"ops": block, "text": text})
                 block = []
                 continue
             entry: dict = {"op": op}
@@ -185,11 +178,12 @@ def stream_blocks(pdf_path: str, needle: str) -> list[dict]:
     return blocks
 
 
-def print_raw(name: str, sources: list[tuple[str, str]]) -> str | None:
-    """The Chrome file for one document BEFORE our writer: the only witness of the producer."""
+def print_raw(name: str, sources: list[tuple[str, str]]) -> str:
+    """The Chrome file for one document BEFORE our writer. A missing engine is a named failure,
+    because item 3's whole claim rests on this witness."""
     path = dict(sources).get(name)
     if not path:
-        return None
+        raise SystemExit(f"print_raw: no source for {name}")
     from conformance.adapters.chrome import launch_args
     from pdf_gold.invoice.html import render
     from pdf_gold.invoice.parse import parse_invoice
@@ -197,10 +191,10 @@ def print_raw(name: str, sources: list[tuple[str, str]]) -> str | None:
 
     chrome = os.environ.get("CHROME_PATH", "")
     if not chrome or not os.path.exists(chrome):
-        return None
+        raise SystemExit("print_raw needs CHROME_PATH — item 3 cannot claim a raw stream without it")
     version = subprocess.run([chrome, "--version"], capture_output=True, text=True, timeout=60).stdout.strip()
     if version.split()[-1] != chrome_pin.CHROME_VERSION:
-        return None
+        raise SystemExit(f"print_raw: CHROME_PATH runs «{version}», pinned to {chrome_pin.CHROME_VERSION}")
     with open(path, "rb") as fh:
         markup = render(parse_invoice(fh.read()))
     work = tempfile.mkdtemp(prefix="f2d-raw-", dir=WORK)
@@ -209,22 +203,35 @@ def print_raw(name: str, sources: list[tuple[str, str]]) -> str | None:
     with open(src, "w", encoding="utf-8") as fh:
         fh.write(markup)
     subprocess.run([chrome, *launch_args(), f"--user-data-dir={os.path.join(work, 'profile')}",
-                    f"--print-to-pdf={raw}", "file://" + src],
-                   capture_output=True, text=True, timeout=240)
-    return raw if os.path.exists(raw) else None
+                    f"--print-to-pdf={raw}", "file://" + src], capture_output=True, text=True, timeout=240)
+    if not os.path.exists(raw):
+        raise SystemExit("print_raw: Chrome produced no file")
+    return raw
+
+
+def git_head() -> str:
+    return subprocess.run(["git", "-C", PROJ, "rev-parse", "--short", "HEAD"],
+                          capture_output=True, text=True).stdout.strip()
+
+
+def codepoints(text: str) -> str:
+    return " ".join(f"U+{ord(c):04X}" for c in text)
+
+
+def write_atomic(path: str, payload: dict) -> None:
+    temp = path + ".tmp"
+    with open(temp, "w", encoding="utf-8") as fh:
+        json.dump(payload, fh, ensure_ascii=False, indent=1)
+    os.replace(temp, path)
 
 
 # ---------------------------------------------------------------- main
 def main() -> int:
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--raw", action="store_true", help="also print the decoded content stream")
-    args = parser.parse_args()
-
     os.makedirs(WORK, exist_ok=True)
     from pdf_gold.invoice.parse import parse_invoice
     from pdf_gold.invoice.render import build
 
-    out: dict = {"items": {}, "documents": {}}
+    out: dict = {"run": {"git_head": git_head()}, "items": {}}
 
     sources: list[tuple[str, str]] = [
         (name, os.path.join(PROJ, "conformance", "corpus", "invoices", name + ".xml")) for name in CASES
@@ -236,7 +243,6 @@ def main() -> int:
                     sources.append((stem, os.path.join(root, stem + ".xml")))
                     break
 
-    # ---- build everything once
     built: dict[str, str] = {}
     for name, path in sources:
         pdf = os.path.join(WORK, name + ".pdf")
@@ -246,74 +252,79 @@ def main() -> int:
             build(data, pdf)
         built[name] = pdf
 
-    # ---- item 1: the six address parts
+    # ---- item 1: the six seller-address parts, two units
     item1: dict = {}
     for name, path in sources:
         with open(path, "rb") as fh:
             inv = parse_invoice(fh.read())
-        values = [inv.seller.building_number, inv.seller.street, inv.seller.district, inv.seller.city,
-                  inv.seller.postal_code, inv.seller.country_code]
-        values = [v for v in values if v]
-        item1[name] = {"parts": values, "readers": {}}
-        for reader, fn in READERS.items():
-            lines = fn(built[name])
+        seller = [v for v in (inv.seller.building_number, inv.seller.street, inv.seller.district,
+                              inv.seller.city, inv.seller.postal_code, inv.seller.country_code) if v]
+        buyer = [v for v in ((inv.buyer.building_number, inv.buyer.street, inv.buyer.district,
+                              inv.buyer.city, inv.buyer.postal_code, inv.buyer.country_code)
+                             if inv.buyer is not None else ()) if v]
+        wanted = [bare_tokens(v) for v in seller]
+        item1[name] = {"parts": seller, "readers": {}}
+        for reader in READERS:
+            lines = lines_of(reader, built[name])
             if lines is None:
-                item1[name]["readers"][reader] = {"ran": False}
+                item1[name]["readers"][reader] = {"ran": False,
+                                                  "why": f"{reader} did not open this file"}
                 continue
-            located = locate_parts(lines, values)
-            # the literal lines that carry any part, for the record
-            toks = {t for v in values for t in bare_tokens(v)}
-            carriers = [ln for ln in lines if toks & set(bare_tokens(ln))]
+            per_part = []
+            for value, want in zip(seller, wanted):
+                window = first_window_for(lines, want)
+                per_part.append({"value": value, "exact": window is not None, "window": window})
             item1[name]["readers"][reader] = {
                 "ran": True,
-                "one_line_exact": located["one_line_exact"],
-                "window_exact": located["window_exact"],
-                "window": located["window"],
-                "carrier_lines": carriers,
+                "per_part": per_part,
+                "per_part_exact": sum(1 for row in per_part if row["exact"]),
+                "all_six": all_parts_in_window(lines, wanted),
+                "seller_lines": seller_lines(lines, seller, buyer),
             }
     out["items"]["1"] = item1
 
-    # ---- item 2: the PDFKit tail
-    tail = re.compile(r"(Riyadh|الرياض).*(SA|23333)|(SA|23333).*(Riyadh|الرياض)")
+    # ---- item 2: the address tail, in every reader
     item2: dict = {}
     for name in built:
-        lines = pdfkit_lines(built[name])
-        if lines is None:
-            continue
-        hits = [ln for ln in lines if tail.search(ln)]
-        if hits:
-            item2[name] = hits
+        item2[name] = {}
+        for reader in READERS:
+            lines = lines_of(reader, built[name])
+            if lines is None:
+                item2[name][reader] = {"ran": False}
+                continue
+            hits = [ln for ln in lines
+                    if any(tok in ln for tok in ("Riyadh", "الرياض")) and ("SA" in ln or "،" in ln)]
+            item2[name][reader] = {"ran": True, "lines": hits}
     out["items"]["2"] = item2
 
-    # ---- item 3: the parentheses of standard-no-crn
-    item3: dict = {"readers": {}}
-    for reader, fn in READERS.items():
-        lines = fn(built["standard-no-crn"])
-        if lines is None:
-            item3["readers"][reader] = {"ran": False}
-            continue
-        hits = [ln for ln in lines if "700" in ln and "الموحد" in ln]
-        item3["readers"][reader] = {"ran": True, "lines": hits,
-                                    "codepoints": [" ".join(f"U+{ord(c):04X}" for c in ln) for ln in hits]}
-
-    # the RAW Chrome file (before fix_text_layer) for the same document, printed by the same engine
-    raw_pdf = print_raw("standard-no-crn", sources)
-    if raw_pdf:
-        item3["stream"] = {
-            "raw_blocks": stream_blocks(raw_pdf, "7001234567"),
-            "built_blocks": stream_blocks(built["standard-no-crn"], "7001234567"),
-            "raw_pdf": raw_pdf,
+    # ---- item 3: the parentheses, raw vs built
+    item3: dict = {"readers": {}, "raw_readers": {}}
+    for reader in READERS:
+        lines = lines_of(reader, built["standard-no-crn"])
+        item3["readers"][reader] = {
+            "ran": lines is not None,
+            "lines": [ln for ln in (lines or []) if "700" in ln and "الموحد" in ln],
+            "codepoints": [codepoints(ln) for ln in (lines or []) if "700" in ln and "الموحد" in ln],
         }
-        item3["raw_readers"] = {}
-        for reader, fn in READERS.items():
-            raw_lines = fn(raw_pdf) or []
-            item3["raw_readers"][reader] = [ln for ln in raw_lines if "700" in ln and "الموحد" in ln]
+    raw_pdf = print_raw("standard-no-crn", sources)
+    for reader in READERS:
+        lines = lines_of(reader, raw_pdf) or []
+        item3["raw_readers"][reader] = [ln for ln in lines if "700" in ln and "الموحد" in ln]
+    raw_cps = [block["text"] for block in stream_blocks(raw_pdf, "(")][:1]
+    built_cps = [block["text"] for block in stream_blocks(built["standard-no-crn"], "(")][:1]
+    item3["stream"] = {
+        "raw_pdf_name": os.path.basename(os.path.dirname(raw_pdf)) + "/" + os.path.basename(raw_pdf),
+        "raw_blocks": {n: len(stream_blocks(raw_pdf, n)) for n in ("7001234567", "(")},
+        "built_blocks": {n: len(stream_blocks(built["standard-no-crn"], n)) for n in ("7001234567", "(")},
+        "raw_paren_codepoints": [codepoints(t) for t in raw_cps],
+        "built_paren_codepoints": [codepoints(t) for t in built_cps],
+    }
     out["items"]["3"] = item3
 
     # ---- item 4: the space in بأقصىسرعة
     item4: dict = {"readers": {}}
-    for reader, fn in READERS.items():
-        lines = fn(built.get("Standard_Invoice", ""))
+    for reader in READERS:
+        lines = lines_of(reader, built.get("Standard_Invoice", ""))
         if lines is None:
             item4["readers"][reader] = {"ran": False}
             continue
@@ -323,48 +334,41 @@ def main() -> int:
                                     "spaced": ["بأقصى سرعة" in ln for ln in hits]}
     out["items"]["4"] = item4
 
-    with open(os.path.join(PROJ, "experiments", "f2d", "phaseA-items.json"), "w", encoding="utf-8") as fh:
-        json.dump(out, fh, ensure_ascii=False, indent=1)
+    degraded = [name for name in READERS
+                if not all(doc["readers"].get(name, {}).get("ran") for doc in item1.values())]
+    if degraded:
+        raise SystemExit(f"readers that never opened a file: {degraded} — refusing to publish a table "
+                         f"that reads as a full measurement")
 
-    print("=== ITEM 1 — the six address parts ===")
-    for name, doc in out["items"]["1"].items():
+    write_atomic(OUT, out)
+    print(f"wrote {OUT} (head {out['run']['git_head']})")
+
+    # ---- human summary
+    print("\n=== ITEM 1 — per field (1..3-line window) ===")
+    for name, doc in item1.items():
         for reader, rec in doc["readers"].items():
             if not rec.get("ran"):
-                print(f"{name:22} {reader:7} NOT RUN")
+                print(f"{name:22} {reader:7} NOT RUN — {rec['why']}")
                 continue
-            print(f"{name:22} {reader:7} one-line={'EXACT' if rec['one_line_exact'] else 'FAIL':5} "
-                  f"window={'EXACT' if rec['window_exact'] else 'FAIL':5} "
-                  f"carrier_lines={len(rec['carrier_lines'])}")
-            for line in rec["carrier_lines"]:
-                print(f"      | {line!r}")
-
-    print("\n=== ITEM 2 — the PDFKit tail ===")
-    for name, hits in out["items"]["2"].items():
-        for line in hits:
-            print(f"{name:22} | {line!r}")
-
+            failing = [row["value"].split(" | ")[0] for row in rec["per_part"] if not row["exact"]]
+            print(f"{name:22} {reader:7} {rec['per_part_exact']}/{len(rec['per_part'])}"
+                  f"  all-six={'YES' if rec['all_six'] else 'no'}  failing={failing}")
+    print("\n=== ITEM 2 — the tail (both readers) ===")
+    for name, doc in item2.items():
+        for reader, rec in doc.items():
+            for line in rec.get("lines", []):
+                print(f"{name:22} {reader:7} | {line!r}")
     print("\n=== ITEM 3 — the parentheses ===")
-    for reader, rec in out["items"]["3"]["readers"].items():
-        print(f"{reader}: {rec.get('lines')}")
-        for cps in rec.get("codepoints") or []:
-            print(f"   cps {cps}")
-    for reader, hits in (out["items"]["3"].get("raw_readers") or {}).items():
-        print(f"RAW  {reader}: {hits}")
-    stream = out["items"]["3"].get("stream") or {}
-    print(f"RAW pdf: {stream.get('raw_pdf')}")
-    for label in ("raw_blocks", "built_blocks"):
-        blocks = stream.get(label) or []
-        print(f"{label}: {len(blocks)} BT..ET blocks")
-        for block in blocks[:2]:
-            for entry in block["ops"]:
-                if entry["op"] in ("Tj", "TJ", "TD", "Tm", "Tr", "BDC"):
-                    print(f"    {entry['op']:3} {entry.get('text', entry.get('operands', entry.get('tag', '')))}")
-
+    for reader, rec in item3["readers"].items():
+        print(f"built {reader:7} {rec['lines']}")
+    for reader, hits in item3["raw_readers"].items():
+        print(f"raw   {reader:7} {hits}")
+    print(f"blocks raw={item3['stream']['raw_blocks']} built={item3['stream']['built_blocks']}")
+    print(f"raw   parens: {item3['stream']['raw_paren_codepoints']}")
+    print(f"built parens: {item3['stream']['built_paren_codepoints']}")
     print("\n=== ITEM 4 — بأقصىسرعة ===")
-    for reader, rec in out["items"]["4"]["readers"].items():
-        print(f"{reader}: lines={rec.get('lines')} glued={rec.get('glued')} spaced={rec.get('spaced')}")
-
-    print("\nwrote experiments/f2d/phaseA-items.json")
+    for reader, rec in item4["readers"].items():
+        print(f"{reader}: glued={rec.get('glued')} spaced={rec.get('spaced')}")
     return 0
 
 

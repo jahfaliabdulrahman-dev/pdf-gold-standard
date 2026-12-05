@@ -1,0 +1,38 @@
+{
+ "chrome": "Google Chrome for Testing 157.0.8103.78",
+ "repro": "repro-mixed-bidi.pdf",
+ "standard_clear": "standard-clear.pdf",
+ "repro_bytes": 25408,
+ "standard_clear_bytes": 78554,
+ "markup_sha256": "1527a11e6e3147e3d031808fffcd6873f75a725dacfb5a38bdc09fb5325dfccf",
+ "xml_sha256": "b676a82362f0ce0b64cd31651bba488e624be5a2b00d5abdadec8d8de2cff821",
+ "pdfium_page": "Test Company | اختبار ةكرش\r\nةكرش اختبار ةيفاضإ | Company Test\r\nرقم الفاتورة -2026-001INV\r\nرقم الفاتورة 00023SME\r\nSAR ةلمعلا",
+ "pdfkit_page": "شركة اختبار | Test Company\nشركة اختبار إضافية | Test Company\nرقم الفاتورة 001-2026-INV\nرقم الفاتورة SME00023\nالعملة SAR",
+ "lines": [
+  {
+   "line": "شركة اختبار | Test Company",
+   "pdfium_exact": false,
+   "pdfkit_exact": true
+  },
+  {
+   "line": "شركة اختبار إضافية | Test Company",
+   "pdfium_exact": false,
+   "pdfkit_exact": true
+  },
+  {
+   "line": "رقم الفاتورة INV-2026-001",
+   "pdfium_exact": false,
+   "pdfkit_exact": false
+  },
+  {
+   "line": "رقم الفاتورة SME00023",
+   "pdfium_exact": false,
+   "pdfkit_exact": true
+  },
+  {
+   "line": "العملة SAR",
+   "pdfium_exact": false,
+   "pdfkit_exact": true
+  }
+ ]
+}

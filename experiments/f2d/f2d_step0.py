@@ -30,6 +30,9 @@ PROJ = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), 
 sys.path[:0] = [PROJ, os.path.join(PROJ, "scripts")]
 
 OUT_DIR = os.path.expanduser("~/Desktop/chromium-pdfium-repro")
+#: The machine-readable result belongs IN the repo: the report generator reads it, and a page that
+#: cannot be regenerated from the repository is not evidence. Only the two PDFs stay on the Desktop.
+OUT_JSON = os.path.join(PROJ, "experiments", "f2d", "step0-measure.json")
 
 #: The assignment's markup, verbatim. Not prettified, not closed: the report must be about the
 #: page the assignment names, and a "tidier" copy would be a different input.
@@ -112,18 +115,22 @@ def main() -> int:
     with open(html_path, "w", encoding="utf-8") as fh:
         fh.write(MARKUP)
     repro = os.path.join(OUT_DIR, "repro-mixed-bidi.pdf")
-    if os.path.exists(repro):
-        os.remove(repro)                                   # never certify a previous run's file
-    version = print_with_chrome(html_path, repro)
+    fresh = repro + ".new"
+    if os.path.exists(fresh):
+        os.remove(fresh)
+    version = print_with_chrome(html_path, fresh)   # print beside it; the old file survives a failure
+    os.replace(fresh, repro)                        # and only then does the new one take its place
 
     invoice_xml = os.path.join(PROJ, "conformance", "corpus", "invoices", "standard-clear.xml")
     with open(invoice_xml, "rb") as fh:
         data = fh.read()
     from pdf_gold.invoice.render import build
     clear = os.path.join(OUT_DIR, "standard-clear.pdf")
-    if os.path.exists(clear):
-        os.remove(clear)
-    facts = build(data, clear)
+    fresh = clear + ".new"
+    if os.path.exists(fresh):
+        os.remove(fresh)
+    facts = build(data, fresh)
+    os.replace(fresh, clear)
 
     print(f"chrome          : {version}")
     print(f"repro           : {repro} ({os.path.getsize(repro)} bytes)")
@@ -154,15 +161,20 @@ def main() -> int:
 
     summary = {
         "chrome": version,
-        "repro": repro,
-        "standard_clear": clear,
+        "repro": os.path.basename(repro),
+        "standard_clear": os.path.basename(clear),
+        "repro_bytes": os.path.getsize(repro),
+        "standard_clear_bytes": os.path.getsize(clear),
+        "markup_sha256": facts["markup_sha256"],
+        "xml_sha256": facts["xml_sha256"],
         "pdfium_page": repro_text,
         "pdfkit_page": repro_pdfkit,
         "lines": [{"line": r["line"], "pdfium_exact": r["pdfium_exact"], "pdfkit_exact": r["pdfkit_exact"]}
                   for r in rows],
     }
-    with open(os.path.join(OUT_DIR, "step0-measure.json"), "w", encoding="utf-8") as fh:
+    with open(OUT_JSON + ".tmp", "w", encoding="utf-8") as fh:
         json.dump(summary, fh, ensure_ascii=False, indent=1)
+    os.replace(OUT_JSON + ".tmp", OUT_JSON)
 
     exact_pdfium = sum(1 for r in rows if r["pdfium_exact"])
     exact_pdfkit = sum(1 for r in rows if r["pdfkit_exact"])

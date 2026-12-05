@@ -1,0 +1,82 @@
+wrote /Users/abdurrahmanjahfali/Projects/pdf-gold-standard/experiments/f2d/phaseA-items.json (head e0c48eb)
+
+=== ITEM 1 — per field (1..3-line window) ===
+standard-clear         pdfium  3/6  all-six=no  failing=['شارع الاختبار', 'حي الاختبار', 'الرياض']
+standard-clear         pdfkit  6/6  all-six=no  failing=[]
+simplified             pdfium  3/6  all-six=no  failing=['شارع الاختبار', 'حي الاختبار', 'الرياض']
+simplified             pdfkit  6/6  all-six=no  failing=[]
+standard-doc-allowance pdfium  3/6  all-six=no  failing=['شارع الاختبار', 'حي الاختبار', 'الرياض']
+standard-doc-allowance pdfkit  6/6  all-six=no  failing=[]
+standard-rounding      pdfium  3/6  all-six=no  failing=['شارع الاختبار', 'حي الاختبار', 'الرياض']
+standard-rounding      pdfkit  6/6  all-six=no  failing=[]
+standard-latin-id      pdfium  3/6  all-six=no  failing=['شارع الاختبار', 'حي الاختبار', 'الرياض']
+standard-latin-id      pdfkit  6/6  all-six=no  failing=[]
+standard-no-crn        pdfium  3/6  all-six=no  failing=['شارع الاختبار', 'حي الاختبار', 'الرياض']
+standard-no-crn        pdfkit  6/6  all-six=no  failing=[]
+Standard_Invoice       pdfium  3/6  all-six=no  failing=['الامير سلطان', 'المربع', 'الرياض']
+Standard_Invoice       pdfkit  6/6  all-six=no  failing=[]
+Simplified_Invoice     pdfium  3/6  all-six=no  failing=['الامير سلطان', 'المربع', 'الرياض']
+Simplified_Invoice     pdfkit  6/6  all-six=no  failing=[]
+
+=== ITEM 2 — the tail (both readers) ===
+standard-clear         pdfium  | 'Riyadh | الرياض ،Test District | الاختبار حي ،Test Street | الاختبار شارع ،1234'
+standard-clear         pdfium  | '| الرياض ،Test District | الاختبار'
+standard-clear         pdfium  | 'SA ،12345 ،Riyadh'
+standard-clear         pdfkit  | '1234، شارع الاختبار | Test Street، حي الاختبار | Test District، الرياض | Riyadh'
+standard-clear         pdfkit  | 'الاختبار | Test District، الرياض |'
+standard-clear         pdfkit  | 'SA ،12345 ،Riyadh'
+simplified             pdfium  | 'Riyadh | الرياض ،Test District | الاختبار حي ،Test Street | الاختبار شارع ،1234'
+simplified             pdfium  | '| الرياض ،Test District | الاختبار'
+simplified             pdfium  | 'SA ،12345 ،Riyadh'
+simplified             pdfkit  | '1234، شارع الاختبار | Test Street، حي الاختبار | Test District، الرياض | Riyadh'
+simplified             pdfkit  | 'الاختبار | Test District، الرياض |'
+simplified             pdfkit  | 'SA ،12345 ،Riyadh'
+standard-doc-allowance pdfium  | 'Riyadh | الرياض ،Test District | الاختبار حي ،Test Street | الاختبار شارع ،1234'
+standard-doc-allowance pdfium  | '| الرياض ،Test District | الاختبار'
+standard-doc-allowance pdfium  | 'SA ،12345 ،Riyadh'
+standard-doc-allowance pdfkit  | '1234، شارع الاختبار | Test Street، حي الاختبار | Test District، الرياض | Riyadh'
+standard-doc-allowance pdfkit  | 'الاختبار | Test District، الرياض |'
+standard-doc-allowance pdfkit  | 'SA ،12345 ،Riyadh'
+standard-rounding      pdfium  | 'Riyadh | الرياض ،Test District | الاختبار حي ،Test Street | الاختبار شارع ،1234'
+standard-rounding      pdfium  | '| الرياض ،Test District | الاختبار'
+standard-rounding      pdfium  | 'SA ،12345 ،Riyadh'
+standard-rounding      pdfkit  | '1234، شارع الاختبار | Test Street، حي الاختبار | Test District، الرياض | Riyadh'
+standard-rounding      pdfkit  | 'الاختبار | Test District، الرياض |'
+standard-rounding      pdfkit  | 'SA ،12345 ،Riyadh'
+standard-latin-id      pdfium  | 'Riyadh | الرياض ،Test District | الاختبار حي ،Test Street | الاختبار شارع ،1234'
+standard-latin-id      pdfium  | '| الرياض ،Test District | الاختبار'
+standard-latin-id      pdfium  | 'SA ،12345 ،Riyadh'
+standard-latin-id      pdfkit  | '1234، شارع الاختبار | Test Street، حي الاختبار | Test District، الرياض | Riyadh'
+standard-latin-id      pdfkit  | 'الاختبار | Test District، الرياض |'
+standard-latin-id      pdfkit  | 'SA ،12345 ،Riyadh'
+standard-no-crn        pdfium  | 'Riyadh | الرياض ،Test District | الاختبار حي ،Test Street | الاختبار شارع ،1234'
+standard-no-crn        pdfium  | '| الرياض ،Test District | الاختبار'
+standard-no-crn        pdfium  | 'SA ،12345 ،Riyadh'
+standard-no-crn        pdfkit  | '1234، شارع الاختبار | Test Street، حي الاختبار | Test District، الرياض | Riyadh'
+standard-no-crn        pdfkit  | 'الاختبار | Test District، الرياض |'
+standard-no-crn        pdfkit  | 'SA ،12345 ،Riyadh'
+Standard_Invoice       pdfium  | 'Riyadh | الرياض ،Al-Murabba | المربع ،Prince Sultan | سلطان الامير ،2322'
+Standard_Invoice       pdfium  | '| الرياض ،Al-Murabba | المربع'
+Standard_Invoice       pdfium  | 'SA ،23333 ،Riyadh'
+Standard_Invoice       pdfium  | '\u200f،\u200eRiyadh | الرياض ،Al-Murooj | المروج'
+Standard_Invoice       pdfkit  | '2322، الامير سلطان | Prince Sultan، المربع | Al-Murabba، الرياض | Riyadh'
+Standard_Invoice       pdfkit  | 'المربع | Al-Murabba، الرياض |'
+Standard_Invoice       pdfkit  | 'SA ،23333 ،Riyadh'
+Standard_Invoice       pdfkit  | 'المروج | Al-Murooj، الرياض | \u200eRiyadh،\u200f'
+Simplified_Invoice     pdfium  | 'Riyadh | الرياض ،Al-Murabba | المربع ،Prince Sultan | سلطان الامير ،2322'
+Simplified_Invoice     pdfium  | 'SA العنوان ،23333 ،Riyadh | الرياض ،Al-Murabba | المربع ،Prince Sultan | سلطان الامير ،2322'
+Simplified_Invoice     pdfkit  | '2322، الامير سلطان | Prince Sultan، المربع | Al-Murabba، الرياض | Riyadh'
+Simplified_Invoice     pdfkit  | '2322، الامير سلطان | Prince Sultan، المربع | Al-Murabba، الرياض | SA ،23333 ،Riyadh'
+
+=== ITEM 3 — the parentheses ===
+built pdfium  ['الرقم الموحد) 700( للبائع 7001234567', 'الرقم الموحد) 700( 7001234567']
+built pdfkit  ['الرقم الموحد (700) للبائع', 'الرقم الموحد (700)']
+raw   pdfium  []
+raw   pdfkit  ['الرقم الموحد (700) للبائع', 'الرقم الموحد (700)']
+blocks raw={'7001234567': 2, '(': 2} built={'7001234567': 2, '(': 2}
+raw   parens: ['U+FECA U+FE8B U+FE8E U+FE92 U+FEE0 U+FEDF U+0020 U+0028']
+built parens: ['U+0639 U+0626 U+0627 U+0628 U+0644 U+0644 U+0020 U+200E U+0028 U+0037 U+0030 U+0030 U+0029 U+200E U+0020 U+062F U+062D U+0648 U+0645 U+0644 U+0627 U+0020 U+0645 U+0642 U+0631 U+0644 U+0627']
+
+=== ITEM 4 — بأقصىسرعة ===
+pdfium: glued=[True, True] spaced=[False, False]
+pdfkit: glued=[False, False] spaced=[True, True]
