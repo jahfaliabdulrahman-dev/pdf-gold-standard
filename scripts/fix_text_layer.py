@@ -706,6 +706,13 @@ def process(src, dst, strict_widths=False):
                 if len(gids) == 1:
                     g = gids[0]
                     if len(text) == 1:
+                        if text in ("\u200e", "\u200f") and (st.width.get(g, st.dw) or 0) > 0:
+                            # Chrome wraps its SPACE in /ActualText <U+200E>. Honouring it renames the space glyph to
+                            # a direction mark: every space leaves the copy, and the marks change the line's bidi
+                            # segments — measured on the seller's address, which lost three spaces and gained an
+                            # alef in «الاختبار» from the same cause. A direction mark is zero-width; a glyph that
+                            # draws width is a space whatever the span calls it.
+                            text = " "; stats["space_repair"] += 1
                         c = st.want(g, text); stats["single"] += 1
                         return body if c == g else TJ.sub(hexs([c]) + b" Tj", body)
                     chars = list(text)                               # ligature / base+mark in one glyph
