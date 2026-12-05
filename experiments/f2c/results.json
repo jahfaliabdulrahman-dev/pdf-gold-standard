@@ -1,9 +1,9 @@
 {
  "meta": {
-  "generated": "2026-12-05T15:20:10+00:00",
+  "generated": "2026-12-05T15:32:41+00:00",
   "branch": "feat/f2c-chrome-mixed-order",
-  "commit": "fc9c0ae0b809104a155f6c55f467ee7d17086b74",
-  "dirty": false,
+  "commit": "b8bd20f5625d874fade13dbbb68f4604384be657",
+  "dirty": true,
   "base": "main = 8cac795",
   "pdfium": "159.0.8149.0@sourcebuild-toolchained",
   "chrome": "157.0.8103.78",
@@ -25,7 +25,7 @@
    "status": "declared, awaiting owner acceptance"
   },
   "lever2_consult": {
-   "when": "2026-12-05T15:30:00Z",
+   "when": "2026-12-05T15:18:06Z",
    "who": "Qwen3.8-max (two independent consults; decision recorded by the owner)",
    "decision": "stop Lever 2 after the second same-defect failure; no uniform/no-rev in the gated run",
    "evidence": "experiments/f2c/CONSULT-STOP.md"

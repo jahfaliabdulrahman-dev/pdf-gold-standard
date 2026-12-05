@@ -171,6 +171,13 @@ def _entry(name: str, row: dict, base_sha: list[str],
     return entry
 
 
+def _consult_when() -> str:
+    path = PROJ / "experiments" / "f2c" / "CONSULT-STOP.md"
+    text = path.read_text(encoding="utf-8") if path.exists() else ""
+    match = re.search(r"(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z)", text)
+    return match.group(1) if match else "unknown"
+
+
 def _git(*args: str) -> str:
     proc = subprocess.run(["git", "-C", str(PROJ), *args], capture_output=True, text=True)
     return proc.stdout.strip() if proc.returncode == 0 else "unknown"
@@ -202,13 +209,16 @@ def measure_all(work: Path, facts: dict, levers: dict, skip_verapdf: bool) -> di
             "status": "declared, awaiting owner acceptance",
         },
         "lever2_consult": {
-            "when": "2026-12-05T15:30:00Z",
+            "when": _consult_when(),
             "who": "Qwen3.8-max (two independent consults; decision recorded by the owner)",
             "decision": ("stop Lever 2 after the second same-defect failure; no uniform/no-rev "
                          "in the gated run"),
             "evidence": "experiments/f2c/CONSULT-STOP.md",
         },
     }
+    when = results["meta"]["lever2_consult"]["when"]
+    if when != "unknown" and when > results["meta"]["generated"]:
+        raise SystemExit(f"consult timestamp {when} is after the run {results['meta']['generated']}")
     for name in ("L1", "L2"):
         base = str(work / name / "base.pdf")
         expected = facts[name]["expected"]

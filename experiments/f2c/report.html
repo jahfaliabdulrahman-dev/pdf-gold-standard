@@ -22,8 +22,8 @@
     </style></head><body>
 <h1>F2C — المرحلة أ: ترتيب السطر المختلط في كروم</h1>
 <div class="sub">الفرع <code>feat/f2c-chrome-mixed-order</code> · الأساس <code>main = 8cac795</code> ·
-commit <code>fc9c0ae0b809104a155f6c55f467ee7d17086b74</code> · dirty <code>False</code> ·
-التاريخ 2026-12-05T15:20:10+00:00 · PDFium 159.0.8149.0@sourcebuild-toolchained · Chrome 157.0.8103.78 ·
+commit <code>b8bd20f5625d874fade13dbbb68f4604384be657</code> · dirty <code>True</code> ·
+التاريخ 2026-12-05T15:32:41+00:00 · PDFium 159.0.8149.0@sourcebuild-toolchained · Chrome 157.0.8103.78 ·
 veraPDF 1.30.0</div>
 
 <div class="note"><b>ما يفحصه الإنسان هنا:</b> الصفحة تبدو صحيحة قبل الإصلاح وبعده — العيب في <b>نص النسخ</b> لا في الرسم.
@@ -85,7 +85,7 @@ veraPDF 1.30.0</div>
 
 <h2>٧ · الأوامر التي تعيد كل رقم</h2>
 <pre class='cmd'># 0) pin (the versions this page measured)
-# commit fc9c0ae0b809104a155f6c55f467ee7d17086b74 (dirty=False)
+# commit b8bd20f5625d874fade13dbbb68f4604384be657 (dirty=True)
 # Chrome for Testing 157.0.8103.78
 # PDFium 159.0.8149.0@sourcebuild-toolchained
 # veraPDF 1.30.0
@@ -135,7 +135,8 @@ set -o pipefail; curl -fsS 'https://pdfium.googlesource.com/pdfium/+/refs/heads/
 <div class="note">
 <b>Claude (Opus، جولة مراجعة الخطة) — رأي خارجي، مرجّح:</b> توقّع فشل الرافعة ١ وشرط توحيد سلسلة marks في الرافعة ٢. القياس صحّح جزءًا من توقعه:
 الرافعة ١ تُصلح PDFium، وPDFKit/poppler يبقيان مطابقين، إذا بُني كل وحدة في <code>BT…ET</code> مستقل بـ<code>Tm</code> مطلق، وفصل المراسي ٠٫٥em،
-وأُبقيت النسخ المخفية في موضعها. وأكّد القياس توقّعه في: البثّ المزدوج عند تغيّر سلسلة marks، وحاجة 3R/2L إلى <code>U+200E</code>.
+وأُبقيت النسخ المخفية في موضعها. وأكّد القياس البثّ المزدوج عند تغيّر سلسلة marks؛ أما حاجة 3R/2L إلى <code>U+200E</code> فهي **فرضية تصميم مرجّحة** لم يعزلها هذا التشغيل:
+<code>plain-lrm</code> يحمل <code>U+200E</code> ومع ذلك يبثّ مرتين، و<code>lever1</code> يغيّر الوحدات/المراسي أيضًا، ولا ضابط <code>no-LRM</code> هنا.
 نسخة PDFium المقيسة <code>159.0.8149.0@sourcebuild-toolchained</code> تطابق <code>chromium/8149</code>.
 <br><b>Qwen3.8-max (تحكيم مستقل) — رأي خارجي، مرجّح:</b> رأى أن بنية <code>Span</code> الخارجي مع
 <code>/ReversedChars</code> على العربي وحده هي البنية الصادقة؛ قاسها المسبار فأنتجت <b>بثًّا مزدوجًا</b> في PDFium.
@@ -150,6 +151,7 @@ set -o pipefail; curl -fsS 'https://pdfium.googlesource.com/pdfium/+/refs/heads/
 <li>«النجاح» هنا هو نصّ السطر بعد إسقاط Cf؛ لم يُحكم على تجربة القراءة الكاملة للمستند.</li>
 <li>لم تُقَس الرافعة ٣ بمسبار PDF، لأن المصدر يثبت غياب الانقسام داخل السطر؛ هذا استنتاج من المصدر، لا قياس مستند.</li>
 <li>التشخيص <code>lever1-left</code> قيس على الستة وكلهم ✘؛ PDFium هو سبب اختيار المراسي عند اليمين لا نجاحًا بديلًا.</li>
+<li>لم يُعزل أثر <code>U+200E</code> وحده في 3R/2L؛ لا ضابط <code>no-LRM</code> في هذا التشغيل، و<code>plain-lrm</code> نفسه يبثّ مرتين.</li>
 </ul>
 
 <div class="sub">هذه الصفحة مولَّدة من <code>results.json</code>. كل رقم في الجداول مسحوب من الملف؛
