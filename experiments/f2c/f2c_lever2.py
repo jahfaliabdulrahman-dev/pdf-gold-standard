@@ -14,8 +14,6 @@ Measured structure fact (PDFium chromium/8149: cpdf_textpage.cpp:962-1067, 1096-
 """
 from __future__ import annotations
 
-import re
-
 import pikepdf
 
 from f2c_common import BLOCK_RE, PageFonts, find_seller_blocks
@@ -53,7 +51,7 @@ def _wrap(body: bytes, text: str, variant: str) -> bytes:
 
 
 def apply(pdf, page, fonts: PageFonts, text: str, variant: str) -> list[dict]:
-    blocks = find_seller_blocks(page, fonts)
+    blocks = find_seller_blocks(pdf, page, fonts)
     raw = page["/Contents"].read_bytes()
     replacements = {i: _wrap(m.group(0), text, variant) for i, m, _g in blocks}
     chunks: list[bytes] = []

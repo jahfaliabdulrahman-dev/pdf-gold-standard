@@ -4,10 +4,14 @@ The unit of the reader table is the seller-name LINE, not the whole page: a read
 fragments the line (MuPDF/pdf.js/pdfminer on the anchored variant) must show its fragments,
 because hiding them behind a "correct/incorrect" verdict is exactly the kind of claim the
 assignment forbids.
+
+The locator is anchored on the Latin company token and admits the adjacent Arabic fragment,
+so a reader that splits the line in two is reported as two lines, not as "exact". It never
+truncates to two before the verdict; `f2c_common.verdict` decides on the full list.
 """
 from __future__ import annotations
 
-import os
+import subprocess
 import sys
 from pathlib import Path
 
@@ -16,12 +20,17 @@ sys.path[:0] = [str(PROJ), str(PROJ / "scripts")]
 
 from conformance import readers  # noqa: E402
 from conformance.checks import mcid_text  # noqa: E402
-from f2c_common import pdfium_text, render_sha  # noqa: E402
+from f2c_common import render_sha  # noqa: E402
 
 #: A line with one of these is an address row, not the seller-name line, unless it also
 #: carries the Latin company name.
 ADDRESS_MARKERS = ("Street", "District", "Riyadh", "Buyer", "1234", "العنوان", "شارع", "مدينة")
-SELLER_MARKERS = ("Test", "Company", "شركة", "ةكرش", "اختبار", "رابتخا", "إضافية", "ةيفاضإ")
+ARABIC_SELLER = ("شركة", "ةكرش", "اختبار", "رابتخا", "إضافية", "ةيفاضإ", "ركةش")
+#: The company word, including the permutations the readers produce. The address's
+#: "الاختبار" (Test District) is NOT the company word and must not satisfy the Arabic side.
+COMPANY_ARABIC = ("شركة", "ةكرش", "ركةش", "شكرة")
+LATIN_COMPANY = ("Company", "ynapmoC")
+LATIN_SELLER = ("Test", "tseT")
 
 
 def reader_matrix() -> tuple[dict, dict]:
@@ -42,39 +51,93 @@ def reader_versions() -> dict[str, str]:
     return out
 
 
-def _is_seller_candidate(line: str) -> bool:
-    if not any(marker in line for marker in SELLER_MARKERS):
-        return False
-    if any(marker in line for marker in ADDRESS_MARKERS) and "Company" not in line:
-        return False
-    return True
+def _has_arabic(line: str) -> bool:
+    return any(token in line for token in COMPANY_ARABIC)
 
 
-def seller_windows(text: str, limit: int = 2) -> list[str]:
-    """The literal seller-name windows, fragments included. Two windows = header + card."""
+def _has_seller_arabic(line: str) -> bool:
+    return any(token in line for token in ARABIC_SELLER)
+
+
+def _has_company(line: str) -> bool:
+    return any(token in line for token in LATIN_COMPANY)
+
+
+def _has_latin_seller(line: str) -> bool:
+    return _has_company(line) or any(token in line for token in LATIN_SELLER)
+
+
+def _is_address(line: str) -> bool:
+    return any(marker in line for marker in ADDRESS_MARKERS) and not _has_company(line)
+
+
+def _window_score(window: str, anchor: str) -> tuple:
+    """Smaller and complete beats larger and incomplete; an address-only line never wins."""
+    company = _has_company(window)
+    arabic = _has_arabic(window)
+    address = any(marker in window for marker in ADDRESS_MARKERS) and not company
+    return (int(company) + int(arabic), int(not address), -len(window.splitlines()), len(window))
+
+
+def seller_windows(text: str, limit: int | None = None) -> list[str]:
+    """Every literal seller-name window, fragments included, in reading order.
+
+    Anchors are the lines that print `Company` (or its visual reversal); the window expands up
+    to three lines on either side to include an Arabic-only fragment. Address-only lines are
+    excluded unless they are merged with a `Company` line. The result is never truncated
+    before the verdict; `limit` exists only for a caller that explicitly wants the first N.
+    """
     lines = text.splitlines()
-    hits = [i for i, line in enumerate(lines) if _is_seller_candidate(line)]
-    if not hits:
-        return []
-    groups: list[list[int]] = []
-    for i in hits:
-        if groups and i == groups[-1][-1] + 1:
-            groups[-1].append(i)
-        else:
-            groups.append([i])
-    windows = ["\n".join(lines[i] for i in group) for group in groups]
-    # Two windows = header + card, even when the two lines carry identical text; do not dedupe.
-    return windows[:limit]
+    anchors = [i for i, line in enumerate(lines) if _has_company(line)]
+    if not anchors:  # a reader that dropped the Latin token: fall back to the seller markers
+        anchors = [i for i, line in enumerate(lines)
+                   if _has_arabic(line) or any(token in line for token in LATIN_SELLER)]
+    starts: list[tuple[tuple, int, str]] = []
+    for i in anchors:
+        best = None
+        for a in range(max(0, i - 3), i + 1):
+            for b in range(i, min(len(lines), a + 5)):
+                window = "\n".join(lines[a:b + 1])
+                if _is_address(window) and not _has_company(window):
+                    continue
+                score = _window_score(window, lines[i])
+                if best is None or score > best[0]:
+                    best = (score, a, window)
+        if best is not None:
+            starts.append(best)
+    # Merge overlapping windows, keeping the higher score. Header and card do not overlap.
+    chosen: list[tuple[int, int, str]] = []
+    for score, a, window in sorted(starts, key=lambda row: (row[1], -row[0][0])):
+        b = a + len(window.splitlines()) - 1
+        if any(not (b < c or a > d) for c, d, _w in chosen):
+            for idx, (c, d, old) in enumerate(chosen):
+                if not (b < c or a > d):
+                    if score > _window_score(old, lines[a]):
+                        chosen[idx] = (a, b, window)
+                    break
+            continue
+        chosen.append((a, b, window))
+    out = [window for _a, _b, window in sorted(chosen)]
+    return out[:limit] if limit is not None else out
 
 
-def mcid_windows(path: str, limit: int = 2) -> list[tuple[tuple[int, int], str]]:
+def mcid_windows(path: str, limit: int | None = None) -> list[tuple[tuple[int, int], str]]:
     scan = mcid_text.scan(path)
     out = []
     for key, text in scan["text"].items():
-        if any(marker in text for marker in SELLER_MARKERS) and not (
-                any(marker in text for marker in ADDRESS_MARKERS) and "Company" not in text):
+        if any(marker in text for marker in ARABIC_SELLER + LATIN_COMPANY + LATIN_SELLER) and not (
+                any(marker in text for marker in ADDRESS_MARKERS) and not _has_company(text)):
             out.append((key, text))
-    return out[:limit]
+    return out[:limit] if limit is not None else out
+
+
+def verapdf_version() -> str:
+    try:
+        proc = subprocess.run(["verapdf", "--version"], capture_output=True, text=True, timeout=30)
+        first = (proc.stdout or proc.stderr).strip().splitlines()
+        return first[0] if first else "unknown"
+    except OSError as exc:
+        return f"unavailable: {type(exc).__name__}: {exc}"
 
 
 def verapdf_counts(path: str) -> dict:
@@ -84,8 +147,8 @@ def verapdf_counts(path: str) -> dict:
         try:
             rules = failing_rules_detail(path, flavour)
             out[flavour] = {"count": len(rules), "rules": [r for r, _d in rules]}
-        except SystemExit as exc:
-            out[flavour] = {"count": None, "error": str(exc)}
+        except (SystemExit, OSError) as exc:
+            out[flavour] = {"count": None, "error": str(exc) or type(exc).__name__}
     return out
 
 
@@ -104,9 +167,12 @@ def measure_readers(path: str) -> dict:
     return out
 
 
-def measure(path: str) -> dict:
-    return {
+def measure(path: str, *, include_verapdf: bool = False) -> dict:
+    out = {
         "pixel_sha256": render_sha(path),
         "readers": measure_readers(path),
         "mcid": [{"key": list(k), "text": v} for k, v in mcid_windows(path)],
     }
+    if include_verapdf:
+        out["verapdf"] = verapdf_counts(path)
+    return out

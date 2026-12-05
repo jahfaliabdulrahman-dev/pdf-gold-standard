@@ -1,6 +1,6 @@
 {
  "meta": {
-  "generated": "2026-12-05T13:38:43+00:00",
+  "generated": "2026-12-05T14:00:49+00:00",
   "branch": "feat/f2c-chrome-mixed-order",
   "base": "main = 8cac795",
   "pdfium": "159.0.8149.0@sourcebuild-toolchained",
@@ -12,10 +12,14 @@
    "poppler": "26.07.0",
    "pdfminer": "pdfplumber 0.11.10 · pdfminer.six 20260107",
    "pdfjs": "6.5.438"
-  }
+  },
+  "verapdf": "veraPDF 1.30.0",
+  "criteria": "full success = pixel SAME on 150 dpi AND every one of the six readers returns the seller line exact for BOTH occurrences (header and card) AND veraPDF ua1/3b report 0 failing rules before and after; mcid_text is printed, not gated.",
+  "lever2_stop": "lever2-plain: double emission; lever2-plain-lrm reproduced the same defect -> Lever 2 as a candidate stopped. lever2-uniform and lever2-no-rev are post-stop diagnostics, not candidates."
  },
  "docs": {
   "L1": {
+   "seller_xml": "شركة اختبار | Test Company",
    "expected": "شركة اختبار | Test Company",
    "base": {
     "pdf": "work/L1/base.pdf",
@@ -48,8 +52,8 @@
       "poppler": {
        "status": "ok",
        "windows": [
-        "‫شركة اختبار | ‪Test Company‬‬",
-        "‫شركة اختبار | ‪Test Company‬‬"
+        "‫شركة اختبار | ‪Test Company‬‬\n",
+        "‫شركة اختبار | ‪Test Company‬‬\n"
        ]
       },
       "pdfminer": {
@@ -102,13 +106,22 @@
       {
        "block": 0,
        "y": 18.0,
-       "size": 18.66
+       "size": 18.66,
+       "font": "/F4",
+       "anchor_code": 1,
+       "side": "right"
       },
       {
        "block": 31,
        "y": 438.0,
-       "size": 12.8000002
+       "size": 12.8000002,
+       "font": "/F4",
+       "anchor_code": 1,
+       "side": "right"
       }
+     ],
+     "pixel_sha256": [
+      "4e49ea1e1a09c0d6706f282b4894bd62f268b49ddef3328164748cd5aaff2a99"
      ],
      "pixel_same": true,
      "measure": {
@@ -140,8 +153,8 @@
        "poppler": {
         "status": "ok",
         "windows": [
-         "‫‪‎ ‎ ‎ ‎‬شركة اختبار | ‪Test Company‬‬",
-         "‫‪‎ ‎ ‎ ‎‬شركة اختبار | ‪Test Company‬‬"
+         "‫‪‎ ‎ ‎ ‎‬شركة اختبار | ‪Test Company‬‬\n",
+         "‫‪‎ ‎ ‎ ‎‬شركة اختبار | ‪Test Company‬‬\n"
         ]
        },
        "pdfminer": {
@@ -176,7 +189,7 @@
        }
       ]
      },
-     "windows_exact": {
+     "verdicts": {
       "pdfium": "exact",
       "pdfkit": "exact",
       "mupdf": "not-exact",
@@ -209,6 +222,9 @@
        "size": 12.8000002
       }
      ],
+     "pixel_sha256": [
+      "4e49ea1e1a09c0d6706f282b4894bd62f268b49ddef3328164748cd5aaff2a99"
+     ],
      "pixel_same": true,
      "measure": {
       "pixel_sha256": [
@@ -239,8 +255,8 @@
        "poppler": {
         "status": "ok",
         "windows": [
-         "‫‪ | Test Company‬رابتخا ةكرش‬",
-         "‫‪ | Test Company‬رابتخا ةكرش‬"
+         "‫‪ | Test Company‬رابتخا ةكرش‬\n",
+         "‫‪ | Test Company‬رابتخا ةكرش‬\n"
         ]
        },
        "pdfminer": {
@@ -275,9 +291,119 @@
        }
       ]
      },
-     "windows_exact": {
+     "verdicts": {
       "pdfium": "not-exact",
       "pdfkit": "exact",
+      "mupdf": "not-exact",
+      "poppler": "not-exact",
+      "pdfminer": "not-exact",
+      "pdfjs": "not-exact"
+     },
+     "verapdf": {
+      "ua1": {
+       "count": 0,
+       "rules": []
+      },
+      "3b": {
+       "count": 0,
+       "rules": []
+      }
+     }
+    }
+   },
+   "diagnostics": {
+    "lever1-left": {
+     "pdf": "work/L1/lever1-left.pdf",
+     "blocks": [
+      {
+       "block": 0,
+       "y": 18.0,
+       "size": 18.66,
+       "font": "/F4",
+       "anchor_code": 1,
+       "side": "left"
+      },
+      {
+       "block": 31,
+       "y": 438.0,
+       "size": 12.8000002,
+       "font": "/F4",
+       "anchor_code": 1,
+       "side": "left"
+      }
+     ],
+     "pixel_sha256": [
+      "4e49ea1e1a09c0d6706f282b4894bd62f268b49ddef3328164748cd5aaff2a99"
+     ],
+     "pixel_same": true,
+     "measure": {
+      "pixel_sha256": [
+       "4e49ea1e1a09c0d6706f282b4894bd62f268b49ddef3328164748cd5aaff2a99"
+      ],
+      "readers": {
+       "pdfium": {
+        "status": "ok",
+        "windows": [
+         "‎ ركة ‎ اختبار ‎ | ‎Test Company ش",
+         "‎ ركة ‎ اختبار ‎ | ‎Test Company ش"
+        ]
+       },
+       "pdfkit": {
+        "status": "ok",
+        "windows": [
+         "شركة ‎\n‎ اختبار‎ |‎Test Company",
+         "شركة ‎\n‎ اختبار‎ |‎Test Company"
+        ]
+       },
+       "mupdf": {
+        "status": "ok",
+        "windows": [
+         "‎شركة‎اختبار‎\n|\n‎\nTest Company",
+         "‎شركة‎اختبار‎\n|\n‎\nTest Company"
+        ]
+       },
+       "poppler": {
+        "status": "ok",
+        "windows": [
+         "‫شركة اختبار | ‪‎ Company‬‬\n",
+         "‫شركة اختبار | ‪‎ Company‬‬\n"
+        ]
+       },
+       "pdfminer": {
+        "status": "ok",
+        "windows": [
+         "ةيب⁠يرض ةروتاف ‎ ‎T‎e‎st Company | رابتخا ةكرش",
+         "‏.‎Buyer Est | يرتشملا ةسسؤم ‎ T‎ ‎e‎st Company|رابتخاةكرش"
+        ]
+       },
+       "pdfjs": {
+        "status": "ok",
+        "windows": [
+         "ركة شاختبار|Test Company",
+         "ركة شاختبار|Test Company"
+        ]
+       }
+      },
+      "mcid": [
+       {
+        "key": [
+         1,
+         18
+        ],
+        "text": "‎ةكرش‎رابتخا‎|‎Test Company"
+       },
+       {
+        "key": [
+         1,
+         50
+        ],
+        "text": "‎ةكرش‎رابتخا‎|‎Test Company"
+       }
+      ]
+     },
+     "verdicts": {
+      "pdfium": "not-exact",
+      "pdfkit": "not-exact",
       "mupdf": "not-exact",
       "poppler": "not-exact",
       "pdfminer": "not-exact",
@@ -307,6 +433,9 @@
        "y": 438.0,
        "size": 12.8000002
       }
+     ],
+     "pixel_sha256": [
+      "4e49ea1e1a09c0d6706f282b4894bd62f268b49ddef3328164748cd5aaff2a99"
      ],
      "pixel_same": true,
      "measure": {
@@ -338,8 +467,8 @@
        "poppler": {
         "status": "ok",
         "windows": [
-         "‫‪ | Test Company‬رابتخا ةكرش‪‎‬‬",
-         "‫‪ | Test Company‬رابتخا ةكرش‪‎‬‬"
+         "‫‪ | Test Company‬رابتخا ةكرش‪‎‬‬\n",
+         "‫‪ | Test Company‬رابتخا ةكرش‪‎‬‬\n"
         ]
        },
        "pdfminer": {
@@ -374,13 +503,23 @@
        }
       ]
      },
-     "windows_exact": {
+     "verdicts": {
       "pdfium": "not-exact",
       "pdfkit": "exact",
       "mupdf": "not-exact",
       "poppler": "not-exact",
       "pdfminer": "not-exact",
       "pdfjs": "not-exact"
+     },
+     "verapdf": {
+      "ua1": {
+       "count": 0,
+       "rules": []
+      },
+      "3b": {
+       "count": 0,
+       "rules": []
+      }
      }
     },
     "lever2-uniform": {
@@ -396,6 +535,9 @@
        "y": 438.0,
        "size": 12.8000002
       }
+     ],
+     "pixel_sha256": [
+      "4e49ea1e1a09c0d6706f282b4894bd62f268b49ddef3328164748cd5aaff2a99"
      ],
      "pixel_same": true,
      "measure": {
@@ -427,8 +569,8 @@
        "poppler": {
         "status": "ok",
         "windows": [
-         "‫‪ | Test Company‬رابتخا ةكرش‪‎‬‬",
-         "‫‪ | Test Company‬رابتخا ةكرش‪‎‬‬"
+         "‫‪ | Test Company‬رابتخا ةكرش‪‎‬‬\n",
+         "‫‪ | Test Company‬رابتخا ةكرش‪‎‬‬\n"
         ]
        },
        "pdfminer": {
@@ -463,7 +605,7 @@
        }
       ]
      },
-     "windows_exact": {
+     "verdicts": {
       "pdfium": "exact",
       "pdfkit": "exact",
       "mupdf": "not-exact",
@@ -496,6 +638,9 @@
        "size": 12.8000002
       }
      ],
+     "pixel_sha256": [
+      "4e49ea1e1a09c0d6706f282b4894bd62f268b49ddef3328164748cd5aaff2a99"
+     ],
      "pixel_same": true,
      "measure": {
       "pixel_sha256": [
@@ -526,8 +671,8 @@
        "poppler": {
         "status": "ok",
         "windows": [
-         "‫‪ | Test Company‬رابتخا ةكرش‪‎‬‬",
-         "‫‪ | Test Company‬رابتخا ةكرش‪‎‬‬"
+         "‫‪ | Test Company‬رابتخا ةكرش‪‎‬‬\n",
+         "‫‪ | Test Company‬رابتخا ةكرش‪‎‬‬\n"
         ]
        },
        "pdfminer": {
@@ -562,18 +707,29 @@
        }
       ]
      },
-     "windows_exact": {
+     "verdicts": {
       "pdfium": "exact",
       "pdfkit": "exact",
       "mupdf": "not-exact",
       "poppler": "not-exact",
       "pdfminer": "not-exact",
       "pdfjs": "exact"
+     },
+     "verapdf": {
+      "ua1": {
+       "count": 0,
+       "rules": []
+      },
+      "3b": {
+       "count": 0,
+       "rules": []
+      }
      }
     }
    }
   },
   "L2": {
+   "seller_xml": "شركة اختبار إضافية | Test Company",
    "expected": "شركة اختبار إضافية | Test Company",
    "base": {
     "pdf": "work/L2/base.pdf",
@@ -606,8 +762,8 @@
       "poppler": {
        "status": "ok",
        "windows": [
-        "‫شركة اختبار إضافية | ‪Test Company‬‬",
-        "‫شركة اختبار إضافية | ‪Test Company‬‬"
+        "‫شركة اختبار إضافية | ‪Test Company‬‬\n",
+        "‫شركة اختبار إضافية | ‪Test Company‬‬\n"
        ]
       },
       "pdfminer": {
@@ -660,13 +816,22 @@
       {
        "block": 0,
        "y": 18.0,
-       "size": 18.66
+       "size": 18.66,
+       "font": "/F4",
+       "anchor_code": 1,
+       "side": "right"
       },
       {
        "block": 31,
        "y": 438.0,
-       "size": 12.8000002
+       "size": 12.8000002,
+       "font": "/F4",
+       "anchor_code": 1,
+       "side": "right"
       }
+     ],
+     "pixel_sha256": [
+      "724c202507a895f61f8f78c326371de0ecc7b1080ab8e57c7391e379eb8e7f3f"
      ],
      "pixel_same": true,
      "measure": {
@@ -698,8 +863,8 @@
        "poppler": {
         "status": "ok",
         "windows": [
-         "‫‪‎ ‎ ‎ ‎ ‎‬شركة اختبار إضافية | ‪Test Company‬‬",
-         "‫‪‎ ‎ ‎ ‎ ‎‬شركة اختبار إضافية | ‪Test Company‬‬"
+         "‫‪‎ ‎ ‎ ‎ ‎‬شركة اختبار إضافية | ‪Test Company‬‬\n",
+         "‫‪‎ ‎ ‎ ‎ ‎‬شركة اختبار إضافية | ‪Test Company‬‬\n"
         ]
        },
        "pdfminer": {
@@ -734,7 +899,7 @@
        }
       ]
      },
-     "windows_exact": {
+     "verdicts": {
       "pdfium": "exact",
       "pdfkit": "exact",
       "mupdf": "not-exact",
@@ -767,6 +932,9 @@
        "size": 12.8000002
       }
      ],
+     "pixel_sha256": [
+      "724c202507a895f61f8f78c326371de0ecc7b1080ab8e57c7391e379eb8e7f3f"
+     ],
      "pixel_same": true,
      "measure": {
       "pixel_sha256": [
@@ -797,8 +965,8 @@
        "poppler": {
         "status": "ok",
         "windows": [
-         "‫‪ | Test Company‬ةيفاضإ رابتخا ةكرش‬",
-         "‫‪ | Test Company‬ةيفاضإ رابتخا ةكرش‬"
+         "‫‪ | Test Company‬ةيفاضإ رابتخا ةكرش‬\n",
+         "‫‪ | Test Company‬ةيفاضإ رابتخا ةكرش‬\n"
         ]
        },
        "pdfminer": {
@@ -833,9 +1001,119 @@
        }
       ]
      },
-     "windows_exact": {
+     "verdicts": {
       "pdfium": "not-exact",
       "pdfkit": "exact",
+      "mupdf": "not-exact",
+      "poppler": "not-exact",
+      "pdfminer": "not-exact",
+      "pdfjs": "not-exact"
+     },
+     "verapdf": {
+      "ua1": {
+       "count": 0,
+       "rules": []
+      },
+      "3b": {
+       "count": 0,
+       "rules": []
+      }
+     }
+    }
+   },
+   "diagnostics": {
+    "lever1-left": {
+     "pdf": "work/L2/lever1-left.pdf",
+     "blocks": [
+      {
+       "block": 0,
+       "y": 18.0,
+       "size": 18.66,
+       "font": "/F4",
+       "anchor_code": 1,
+       "side": "left"
+      },
+      {
+       "block": 31,
+       "y": 438.0,
+       "size": 12.8000002,
+       "font": "/F4",
+       "anchor_code": 1,
+       "side": "left"
+      }
+     ],
+     "pixel_sha256": [
+      "724c202507a895f61f8f78c326371de0ecc7b1080ab8e57c7391e379eb8e7f3f"
+     ],
+     "pixel_same": true,
+     "measure": {
+      "pixel_sha256": [
+       "724c202507a895f61f8f78c326371de0ecc7b1080ab8e57c7391e379eb8e7f3f"
+      ],
+      "readers": {
+       "pdfium": {
+        "status": "ok",
+        "windows": [
+         "‎ ركة ‎ اختبار ‎ إضافية ‎ | ‎Test Company ش",
+         "‎ ركة ‎ اختبار ‎ إضافية ‎ | ‎Test Company ش"
+        ]
+       },
+       "pdfkit": {
+        "status": "ok",
+        "windows": [
+         "شركة ‎\n‎ اختبار‎ إضافية‎ |‎Test Company",
+         "شركة ‎\n‎ اختبار‎ إضافية‎ |‎Test Company"
+        ]
+       },
+       "mupdf": {
+        "status": "ok",
+        "windows": [
+         "‎شركة‎اختبار‎إضافية‎\n|\n‎\nTest Company",
+         "‎شركة‎اختبار‎إضافية‎\n|\n‎\nTest Company"
+        ]
+       },
+       "poppler": {
+        "status": "ok",
+        "windows": [
+         "‫شركة اختبار إضافية | ‪‎ ‎ Company‬‬\n",
+         "‫شركة اختبار إضافية | ‪‎ ‎ Company‬‬\n"
+        ]
+       },
+       "pdfminer": {
+        "status": "ok",
+        "windows": [
+         "ةيب⁠يرض ةروتاف ‎ ‎T‎e‎s‎t Company | ةيفاضإ رابتخا ةكرش",
+         "‏.‎Buyer Est | يرتشملا ةسسؤم ‎ T‎ ‎e‎s‎t Company|ةيفاضإرابتخاةكرش"
+        ]
+       },
+       "pdfjs": {
+        "status": "ok",
+        "windows": [
+         "ركة شاختبارإضافية|Test Company",
+         "ركة شاختبارإضافية|Test Company"
+        ]
+       }
+      },
+      "mcid": [
+       {
+        "key": [
+         1,
+         18
+        ],
+        "text": "‎ةكرش‎رابتخا‎ةيفاضإ‎|‎Test Company"
+       },
+       {
+        "key": [
+         1,
+         50
+        ],
+        "text": "‎ةكرش‎رابتخا‎ةيفاضإ‎|‎Test Company"
+       }
+      ]
+     },
+     "verdicts": {
+      "pdfium": "not-exact",
+      "pdfkit": "not-exact",
       "mupdf": "not-exact",
       "poppler": "not-exact",
       "pdfminer": "not-exact",
@@ -865,6 +1143,9 @@
        "y": 438.0,
        "size": 12.8000002
       }
+     ],
+     "pixel_sha256": [
+      "724c202507a895f61f8f78c326371de0ecc7b1080ab8e57c7391e379eb8e7f3f"
      ],
      "pixel_same": true,
      "measure": {
@@ -896,8 +1177,8 @@
        "poppler": {
         "status": "ok",
         "windows": [
-         "‫‪ | Test Company‬ةيفاضإ رابتخا ةكرش‪‎‬‬",
-         "‫‪ | Test Company‬ةيفاضإ رابتخا ةكرش‪‎‬‬"
+         "‫‪ | Test Company‬ةيفاضإ رابتخا ةكرش‪‎‬‬\n",
+         "‫‪ | Test Company‬ةيفاضإ رابتخا ةكرش‪‎‬‬\n"
         ]
        },
        "pdfminer": {
@@ -932,13 +1213,23 @@
        }
       ]
      },
-     "windows_exact": {
+     "verdicts": {
       "pdfium": "not-exact",
       "pdfkit": "exact",
       "mupdf": "not-exact",
       "poppler": "not-exact",
       "pdfminer": "not-exact",
       "pdfjs": "not-exact"
+     },
+     "verapdf": {
+      "ua1": {
+       "count": 0,
+       "rules": []
+      },
+      "3b": {
+       "count": 0,
+       "rules": []
+      }
      }
     },
     "lever2-uniform": {
@@ -954,6 +1245,9 @@
        "y": 438.0,
        "size": 12.8000002
       }
+     ],
+     "pixel_sha256": [
+      "724c202507a895f61f8f78c326371de0ecc7b1080ab8e57c7391e379eb8e7f3f"
      ],
      "pixel_same": true,
      "measure": {
@@ -985,8 +1279,8 @@
        "poppler": {
         "status": "ok",
         "windows": [
-         "‫‪ | Test Company‬ةيفاضإ رابتخا ةكرش‪‎‬‬",
-         "‫‪ | Test Company‬ةيفاضإ رابتخا ةكرش‪‎‬‬"
+         "‫‪ | Test Company‬ةيفاضإ رابتخا ةكرش‪‎‬‬\n",
+         "‫‪ | Test Company‬ةيفاضإ رابتخا ةكرش‪‎‬‬\n"
         ]
        },
        "pdfminer": {
@@ -1021,7 +1315,7 @@
        }
       ]
      },
-     "windows_exact": {
+     "verdicts": {
       "pdfium": "exact",
       "pdfkit": "exact",
       "mupdf": "not-exact",
@@ -1054,6 +1348,9 @@
        "size": 12.8000002
       }
      ],
+     "pixel_sha256": [
+      "724c202507a895f61f8f78c326371de0ecc7b1080ab8e57c7391e379eb8e7f3f"
+     ],
      "pixel_same": true,
      "measure": {
       "pixel_sha256": [
@@ -1084,8 +1381,8 @@
        "poppler": {
         "status": "ok",
         "windows": [
-         "‫‪ | Test Company‬ةيفاضإ رابتخا ةكرش‪‎‬‬",
-         "‫‪ | Test Company‬ةيفاضإ رابتخا ةكرش‪‎‬‬"
+         "‫‪ | Test Company‬ةيفاضإ رابتخا ةكرش‪‎‬‬\n",
+         "‫‪ | Test Company‬ةيفاضإ رابتخا ةكرش‪‎‬‬\n"
         ]
        },
        "pdfminer": {
@@ -1120,13 +1417,23 @@
        }
       ]
      },
-     "windows_exact": {
+     "verdicts": {
       "pdfium": "exact",
       "pdfkit": "exact",
       "mupdf": "not-exact",
       "poppler": "not-exact",
       "pdfminer": "not-exact",
       "pdfjs": "exact"
+     },
+     "verapdf": {
+      "ua1": {
+       "count": 0,
+       "rules": []
+      },
+      "3b": {
+       "count": 0,
+       "rules": []
+      }
      }
     }
    }

@@ -3,89 +3,153 @@
 
 These are deliberately small. The probe is an experiment, but a gate that cannot fail and a
 locator that finds one block are the two ways this report could certify nothing.
+
+A missing fixture is a FAILURE, not a skip: a green self-test on an empty checkout is worse than
+a red one. `--work` is shared with the probe so the two cannot silently test different trees.
 """
 from __future__ import annotations
 
+import argparse
 import os
 import re
 import sys
 from pathlib import Path
 
 PROJ = Path(__file__).resolve().parents[2]
-sys.path[:0] = [str(PROJ), str(Path(__file__).resolve().parent)]
+sys.path[:0] = [str(PROJ), str(PROJ / "scripts"), str(Path(__file__).resolve().parent)]
 
 import pikepdf  # noqa: E402
 
 import f2c_common as C  # noqa: E402
 import f2c_measure as M  # noqa: E402
+import f2c_probe as P  # noqa: E402
 
-WORK = Path(os.path.expanduser("~/.hermes/cache/scratch/f2c/f2c-work"))
+RUN = 0
 
 
 def check(name: str, ok: bool, detail: str = "") -> None:
+    global RUN
+    RUN += 1
     print(("PASS " if ok else "FAIL ") + name + (f" — {detail}" if detail else ""))
     if not ok:
         raise SystemExit(1)
 
 
-def test_two_seller_blocks() -> None:
+def require(path: Path) -> Path:
+    if not path.exists():
+        raise SystemExit(f"missing fixture {path}; run f2c_probe.py --work {path.parents[1]} first")
+    return path
+
+
+def test_two_seller_blocks(work: Path) -> None:
     for name in ("L1", "L2"):
-        pdf = WORK / name / "base.pdf"
-        if not pdf.exists():
-            continue
+        pdf = require(work / name / "base.pdf")
         with pikepdf.open(str(pdf)) as doc:
             page = doc.pages[0]
             fonts = C.PageFonts(page)
-            blocks = C.find_seller_blocks(page, fonts)
+            blocks = C.find_seller_blocks(doc, page, fonts)
         check(f"two seller blocks · {name}", len(blocks) == 2, f"found {len(blocks)}")
 
 
-def test_anchor_mapping() -> None:
-    pdf = WORK / "L1" / "base.pdf"
-    if not pdf.exists():
-        return
+def test_anchor_mapping(work: Path) -> None:
+    pdf = require(work / "L1" / "base.pdf")
     with pikepdf.open(str(pdf)) as doc:
         page = doc.pages[0]
-        C.clone_anchor_font(doc, page, source="/F4")
+        fonts = C.PageFonts(page)
+        blocks = C.find_seller_blocks(doc, page, fonts)
+        used = {g.code for _i, _m, glyphs in blocks for g in glyphs}
+        code = C.choose_anchor_code(fonts.font("/F4"), used)
+        blank = C.glyph_is_blank(fonts.font("/F4"), code)
+        C.clone_anchor_font(doc, page, source="/F4", code=code)
         clone = page["/Resources"]["/Font"][C.ANCHOR_FONT]
         umap = C.unicode_map(clone)
         w, dw = C.widths(clone)
-    check("anchor maps to U+200E", umap.get(C.ANCHOR_CODE) == "\u200e", repr(umap.get(C.ANCHOR_CODE)))
-    check("anchor width is 0", w.get(C.ANCHOR_CODE, dw) == 0, str(w.get(C.ANCHOR_CODE, dw)))
+    check("anchor is a blank zero-width GID", blank and w.get(code, dw) == 0,
+          f"GID {code:#06x} width={w.get(code, dw)}")
+    check("anchor maps to U+200E", umap.get(code) == "\u200e", repr(umap.get(code)))
 
 
-def test_gate_bites() -> None:
-    src = WORK / "L1" / "base.pdf"
-    if not src.exists():
-        return
-    dst = WORK / "selftest-gate-bite.pdf"
+def test_gate_bites(work: Path) -> None:
+    src = require(work / "L1" / "base.pdf")
+    dst = work / "selftest-gate-bite.pdf"
     with pikepdf.open(str(src)) as doc:
         page = doc.pages[0]
         raw = page["/Contents"].read_bytes()
         m = list(C.BLOCK_RE.finditer(raw))[0]
         body = m.group(0)
         # Shift the block's first Tm x by 1 pt: the gate must see ink move.
-        body2, n = re.subn(rb"(1 0 0 -1 )([0-9.]+)( [0-9.]+ Tm)", lambda g: g.group(1) + ("%.4f" % (float(g.group(2)) + 1)).encode() + g.group(3), body, count=1)
+        body2, n = re.subn(rb"(1 0 0 -1 )([0-9.]+)( [0-9.]+ Tm)",
+                           lambda g: g.group(1) + ("%.4f" % (float(g.group(2)) + 1)).encode() + g.group(3),
+                           body, count=1)
         if n != 1:
             raise SystemExit("the first Tm was not found; the bite test would measure nothing")
         page["/Contents"].write(raw[:m.start()] + body2 + raw[m.end():])
         doc.save(str(dst))
     check("render gate moves on a 1 pt shift", C.render_sha(str(src)) != C.render_sha(str(dst)))
+    entry = P._entry(work, "L1", "selftest", {"pdf": str(dst), "blocks": []},
+                     C.render_sha(str(src)), P.L1_TEXT, True)
+    check("probe refuses a MOVED lever before readout",
+          entry.get("pixel_same") is False and "measure" not in entry and "stopped" in entry,
+          repr({k: entry.get(k) for k in ("pixel_same", "measure", "stopped")})[:160])
 
 
 def test_reader_windows() -> None:
-    synthetic = "intro\nTest Company | شركة اختبار\naddress Test Street | شارع\nTest Company | شركة اختبار\nend"
+    synthetic = ("intro\nTest Company | شركة اختبار\naddress Test Street | شارع\n"
+                 "Test Company | شركة اختبار\nend")
     windows = M.seller_windows(synthetic)
-    check("two seller windows, address excluded", len(windows) == 2 and all("Street" not in w for w in windows),
-          repr(windows))
+    check("two seller windows, address excluded",
+          len(windows) == 2 and all("Street" not in w for w in windows), repr(windows))
+    merged = "Test Company | شركة اختبار Buyer Est | مؤسسة المشتري\naddress"
+    merged_windows = M.seller_windows(merged)
+    check("buyer-merged window is kept literal", any("Buyer" in w for w in merged_windows),
+          repr(merged_windows))
+    fragments = "intro\nTest Company\nشركة اختبار\nend"
+    fragment_windows = M.seller_windows(fragments)
+    check("split Arabic fragment is joined to its Latin line",
+          len(fragment_windows) == 1 and "شركة" in fragment_windows[0], repr(fragment_windows))
+    check("a half-fixed line is not exact",
+          C.verdict(["شركة اختبار | Test Company", "garbage"], "شركة اختبار | Test Company") != "exact")
+    check("three fragments are not exact",
+          C.verdict(["a", "b", "c"], "شركة اختبار | Test Company") == "wrong-count")
 
 
-def main() -> int:
-    test_two_seller_blocks()
-    test_anchor_mapping()
-    test_gate_bites()
+def test_parser_fails_loudly(work: Path) -> None:
+    pdf = require(work / "L1" / "base.pdf")
+    with pikepdf.open(str(pdf)) as doc:
+        page = doc.pages[0]
+        fonts = C.PageFonts(page)
+        block = list(C.BLOCK_RE.finditer(page["/Contents"].read_bytes()))[0].group(0)
+        try:
+            C.glyphs_in_block(doc, block.replace(b"BT\n", b"BT\nq\n", 1), fonts)
+        except C.UnsupportedContent:
+            failed = True
+        else:
+            failed = False
+    check("unmodelled operator raises instead of being skipped", failed)
+
+
+def test_unicode_is_canonical(work: Path) -> None:
+    pdf = require(work / "L1" / "base.pdf")
+    with pikepdf.open(str(pdf)) as doc:
+        font = doc.pages[0]["/Resources"]["/Font"]["/F4"]
+        umap = C.unicode_map(font)
+    check("canonical ToUnicode has no codespace-range artefact", 0 not in umap and 0xFFFF not in umap,
+          f"entries={len(umap)}")
+    check("canonical ToUnicode has the visible space", umap.get(0x0003) == " ", repr(umap.get(0x0003)))
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--work", default="~/.hermes/cache/scratch/f2c/f2c-work")
+    args = ap.parse_args(argv)
+    work = Path(os.path.expanduser(args.work))
+    test_two_seller_blocks(work)
+    test_anchor_mapping(work)
+    test_gate_bites(work)
     test_reader_windows()
-    print("ALL PASS")
+    test_parser_fails_loudly(work)
+    test_unicode_is_canonical(work)
+    print(f"ALL PASS ({RUN} checks)")
     return 0
 
 

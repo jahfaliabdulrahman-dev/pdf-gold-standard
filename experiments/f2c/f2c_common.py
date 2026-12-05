@@ -10,29 +10,39 @@ The facts this module encodes are measured, not assumed:
   · the text page inserts objects sorted by GetPos().x (cpdf_textpage.cpp:949-959);
   · the line buffer gets ONE bidi decision (fx_bidi.cpp:79-106; cpdf_textpage.cpp:853-889).
 
-The probe therefore changes what can be changed without moving ink: the ORDER of the objects
-(the buffer's order) and, for Lever 2, the logical replacement text.
+It reuses the repository's canonical readers rather than growing second ones:
+  · `conformance.cmap.parse_tu_report` for ToUnicode;
+  · `fix_text_layer.parse_w` for /W;
+  · `render_sha.page_hashes` for the 150 dpi pixel hash;
+  · `invoice_text_measure.normalize` for the claim comparison;
+  · `pikepdf.parse_content_stream` for the block's operators.
 """
 from __future__ import annotations
 
-import hashlib
+import io
 import re
+import sys
 from dataclasses import dataclass
+from pathlib import Path
 
 import pikepdf
 import pypdfium2 as pdfium
 
-BLOCK_RE = re.compile(rb"BT\n(?:(?!ET\n).)*?ET\n", re.S)
-TOK = re.compile(
-    rb"/(F\d+)\s+([\d.]+)\s+Tf|1 0 0 -1 ([\d.]+) ([\d.]+) Tm|(-?[\d.]+) (-?[\d.]+) Td"
-    rb"|3 Tr|0 Tr|(<[0-9A-Fa-f]+>) Tj|/ReversedChars BMC|EMC"
-)
+PROJ = Path(__file__).resolve().parents[2]
+for _p in (str(PROJ), str(PROJ / "scripts")):
+    if _p not in sys.path:
+        sys.path.insert(0, _p)
 
-#: The clone font that maps the empty GID 0x0001 to U+200E. The original F4 maps no code to
-#: U+200E; cloning is the smallest change that gives the anchor a standard name without touching
-#: any code the visible text uses.
-ANCHOR_CODE = 0x0001
-ANCHOR_UNICODE = 0x200E
+from conformance.cmap import parse_tu_report  # noqa: E402
+from fix_text_layer import parse_w  # noqa: E402
+from invoice_text_measure import normalize  # noqa: E402
+from render_sha import page_hashes  # noqa: E402
+
+BLOCK_RE = re.compile(rb"BT\n(?:(?!ET\n).)*?ET\n", re.S)
+
+#: The clone font that carries the anchor. The original F4 maps no code to U+200E; cloning is
+#: the smallest change that gives the anchor a standard name without touching a code the
+#: visible text uses.
 ANCHOR_FONT = "/FA"
 #: Anchor spacing. It must be >= 0.07 em: ProcessTextObjectItems drops a repeat of the same
 #: code+font within 0.07*font_size of the previous one (cpdf_textpage.cpp:1464-1485).
@@ -51,35 +61,22 @@ class Glyph:
     ch: str
 
 
+class UnsupportedContent(RuntimeError):
+    """An operator the probe did not model. It is raised, never skipped silently."""
+
+
 def widths(font) -> tuple[dict[int, float], float]:
-    """(code -> width, /DW). A missing code is /DW in a Type0 font."""
+    """(code -> width, /DW), from the repository's one /W reader."""
     desc = font["/DescendantFonts"][0]
-    dw = float(desc.get("/DW", 1000))
-    out: dict[int, float] = {}
-    W = desc["/W"]
-    i = 0
-    while i < len(W):
-        first = int(W[i])
-        nxt = W[i + 1]
-        if isinstance(nxt, pikepdf.Array):
-            for k, w in enumerate(nxt):
-                out[first + k] = float(w)
-            i += 2
-        else:
-            last = int(nxt)
-            w = float(W[i + 2])
-            for c in range(first, last + 1):
-                out[c] = w
-            i += 3
-    return out, dw
+    return parse_w(desc["/W"]), float(desc.get("/DW", 1000))
 
 
 def unicode_map(font) -> dict[int, str]:
-    data = font["/ToUnicode"].read_bytes().decode("latin-1")
-    table: dict[int, str] = {}
-    for src, dst in re.findall(r"<([0-9A-Fa-f]+)>\s*<([0-9A-Fa-f]+)>", data):
-        table[int(src, 16)] = "".join(chr(int(dst[i:i + 4], 16)) for i in range(0, len(dst), 4))
-    return table
+    """The repository's one ToUnicode reader. A failed parse is a named refusal, not `{}`."""
+    report = parse_tu_report(font["/ToUnicode"].read_bytes().decode("latin-1"))
+    if report.get("unparsable"):
+        raise RuntimeError("ToUnicode is unparsable: " + "; ".join(report.get("problems") or [])[:300])
+    return report["map"]
 
 
 class PageFonts:
@@ -89,7 +86,6 @@ class PageFonts:
         self.page = page
         self._widths: dict[str, tuple[dict[int, float], float]] = {}
         self._unicode: dict[str, dict[int, str]] = {}
-        self.names = [str(k) for k in page["/Resources"]["/Font"].keys()]
 
     def font(self, name: str):
         return self.page["/Resources"]["/Font"][name]
@@ -105,42 +101,123 @@ class PageFonts:
         return self._unicode[name]
 
 
-def glyphs_in_block(block: bytes, fonts: PageFonts) -> list[Glyph]:
-    """Every drawn glyph in one BT...ET, with its pen position inside the block's text space."""
+def _font_program(font):
+    """The embedded TrueType program of a Type0 font, for the empty-glyph check."""
+    from fontTools.ttLib import TTFont
+
+    desc = font["/DescendantFonts"][0]["/FontDescriptor"]
+    data = desc["/FontFile2"].read_bytes()
+    return TTFont(io.BytesIO(data))
+
+
+def glyph_is_blank(font, gid: int) -> bool:
+    """Empty outline and zero advance. The probe's anchor must satisfy both."""
+    tt = _font_program(font)
+    order = tt.getGlyphOrder()
+    if gid >= len(order):
+        return False
+    glyph = tt["glyf"][order[gid]]
+    if getattr(glyph, "numberOfContours", 0) != 0 or getattr(glyph, "components", None):
+        return False
+    return tt["hmtx"][order[gid]][0] == 0
+
+
+def choose_anchor_code(font, used_codes: set[int]) -> int:
+    """First GID that is blank, zero-width and not used by the visible block."""
+    tt = _font_program(font)
+    for gid in range(1, tt["maxp"].numGlyphs):
+        if gid in used_codes:
+            continue
+        if glyph_is_blank(font, gid):
+            return gid
+    raise RuntimeError("no blank zero-width GID outside the visible block: the anchor cannot be hollow")
+
+
+def glyphs_in_block(pdf, block: bytes, fonts: PageFonts) -> list[Glyph]:
+    """Every drawn glyph in one BT...ET, with its pen position inside the block's text space.
+
+    The operators are read with `pikepdf.parse_content_stream`; an operator this probe did not
+    model raises `UnsupportedContent` instead of being skipped (a skipped operator would move
+    glyphs with nothing but the pixel gate to catch it).
+    """
+    try:
+        stream = pikepdf.Stream(pdf, block)
+        instructions = list(pikepdf.parse_content_stream(stream))
+    except Exception as exc:  # noqa: BLE001
+        raise UnsupportedContent(f"the block cannot be parsed: {type(exc).__name__}: {exc}") from None
     out: list[Glyph] = []
     x = y = 0.0
+    line_x = line_y = 0.0
     font: str | None = None
     size = 0.0
     tr = 0
     rev = False
-    for t in TOK.finditer(block):
-        if t.group(1):
-            font = "/" + t.group(1).decode()
-            size = float(t.group(2))
-        elif t.group(3):
-            x, y = float(t.group(3)), float(t.group(4))
-        elif t.group(5):
-            x += float(t.group(5))
-            y += float(t.group(6))
-        elif t.group(0) == b"3 Tr":
-            tr = 3
-        elif t.group(0) == b"0 Tr":
-            tr = 0
-        elif t.group(0) == b"/ReversedChars BMC":
+    saw_bt = False
+    for ins in instructions:
+        op = str(ins.operator)
+        args = ins.operands
+        if op == "BT":
+            saw_bt = True
+        elif op == "ET":
+            pass
+        elif op == "Tf":
+            font = str(args[0])
+            size = float(args[1])
+        elif op == "Tm":
+            a, b, c, d = (float(args[i]) for i in range(4))
+            if (a, b, c, d) != (1.0, 0.0, 0.0, -1.0):
+                raise UnsupportedContent(f"unexpected text matrix [{a} {b} {c} {d}]")
+            x, y = float(args[4]), float(args[5])
+            line_x, line_y = x, y
+        elif op == "Td":
+            # Td moves the line matrix; the next show starts at the new line origin, not at the
+            # previous glyph's advance. Summing the advance and the Td would double-count it.
+            line_x += float(args[0])
+            line_y += float(args[1])
+            x, y = line_x, line_y
+        elif op == "Tr":
+            tr = int(args[0])
+        elif op == "BMC":
+            name = str(args[0])
+            if name != "/ReversedChars":
+                raise UnsupportedContent(f"unexpected BMC tag {name}")
             rev = True
-        elif t.group(0) == b"EMC":
+        elif op == "EMC":
             rev = False
-        elif t.group(7):
+        elif op == "Tj":
             if font is None:
-                raise RuntimeError("a show before any Tf: the block cannot be attributed to a font")
+                raise UnsupportedContent("a show before any Tf")
             w, dw = fonts.widths(font)
             umap = fonts.unicode(font)
-            h = t.group(7)[1:-1].decode()
+            raw = bytes(args[0])
+            if len(raw) % 2:
+                raise UnsupportedContent(f"odd-length Identity-H string: {len(raw)} bytes")
             pen = x
-            for i in range(0, len(h), 4):
-                code = int(h[i:i + 4], 16)
+            for i in range(0, len(raw), 2):
+                code = int.from_bytes(raw[i:i + 2], "big")
                 out.append(Glyph(pen, y, code, font, size, tr, rev, umap.get(code, "")))
                 pen += w.get(code, dw) * size / 1000.0
+            x = pen
+        elif op == "TJ":
+            if font is None:
+                raise UnsupportedContent("a show before any Tf")
+            w, dw = fonts.widths(font)
+            umap = fonts.unicode(font)
+            for item in list(args[0]):
+                if isinstance(item, (int, float)):
+                    x -= float(item) * size / 1000.0
+                    continue
+                raw = bytes(item)
+                if len(raw) % 2:
+                    raise UnsupportedContent(f"odd-length Identity-H string: {len(raw)} bytes")
+                for i in range(0, len(raw), 2):
+                    code = int.from_bytes(raw[i:i + 2], "big")
+                    out.append(Glyph(x, y, code, font, size, tr, rev, umap.get(code, "")))
+                    x += w.get(code, dw) * size / 1000.0
+        else:
+            raise UnsupportedContent(f"unhandled text-block operator {op!r}")
+    if not saw_bt:
+        raise UnsupportedContent("the block has no BT")
     return out
 
 
@@ -148,7 +225,7 @@ def block_text(glyphs: list[Glyph]) -> str:
     return "".join(g.ch for g in glyphs)
 
 
-def find_seller_blocks(page, fonts: PageFonts) -> list[tuple[int, re.Match, list[Glyph]]]:
+def find_seller_blocks(pdf, page, fonts: PageFonts) -> list[tuple[int, re.Match, list[Glyph]]]:
     """The two blocks that print the seller name, header first.
 
     A seller line is the only place that prints `Test` + `Company` + the Arabic seller word;
@@ -157,7 +234,10 @@ def find_seller_blocks(page, fonts: PageFonts) -> list[tuple[int, re.Match, list
     raw = page["/Contents"].read_bytes()
     out = []
     for i, m in enumerate(BLOCK_RE.finditer(raw)):
-        glyphs = glyphs_in_block(m.group(0), fonts)
+        try:
+            glyphs = glyphs_in_block(pdf, m.group(0), fonts)
+        except UnsupportedContent:
+            continue                    # a non-seller block this probe does not model
         text = block_text(glyphs)
         if "Test" in text and "Company" in text and ("شركة" in text or "ةكرش" in text):
             out.append((i, m, glyphs))
@@ -172,12 +252,8 @@ def pdfium_version() -> str:
 
 
 def render_sha(path: str) -> list[str]:
-    """The 150 dpi page hashes — the same definition as scripts/render_sha.py."""
-    doc = pdfium.PdfDocument(path)
-    try:
-        return [hashlib.sha256(page.render(scale=150 / 72).to_pil().tobytes()).hexdigest() for page in doc]
-    finally:
-        doc.close()
+    """The 150 dpi page hashes — the repository's one definition (`scripts/render_sha.py`)."""
+    return page_hashes(path, 150)
 
 
 def pdfium_text(path: str) -> str:
@@ -196,21 +272,33 @@ def pdfium_text(path: str) -> str:
         doc.close()
 
 
-def clone_anchor_font(pdf, page, source: str = "/F4") -> None:
-    """Add /FA: the same font program and widths as `source`, with GID 0x0001 -> U+200E.
+def verdict(windows: list[str], expected: str, occurrences: int = 2) -> str:
+    """`exact` only when EVERY expected seller occurrence is the logical text."""
+    if len(windows) != occurrences:
+        return "missing" if not windows else "wrong-count"
+    want = normalize(expected)
+    return "exact" if all(normalize(w) == want for w in windows) else "not-exact"
 
-    GID 0x0001 is empty (no contours) and its /W entry is 0 in both Plex faces; the assertion is
-    here because a nonzero anchor would move the first visible glyph even when the TJ number is
-    computed from the same width.
+
+def clone_anchor_font(pdf, page, source: str, code: int) -> None:
+    """Add /FA: the same font program and widths as `source`, with `code` -> U+200E.
+
+    The three preconditions that make the anchor hollow are asserted here, not in prose:
+    the chosen GID is empty and zero-width (font program), it is absent from the block, and
+    the clone's ToUnicode really maps it to U+200E after the rewrite.
     """
     font = page["/Resources"]["/Font"][source]
     w, dw = widths(font)
-    if w.get(ANCHOR_CODE, dw) != 0:
-        raise RuntimeError(f"{source}: GID {ANCHOR_CODE:#06x} has width {w.get(ANCHOR_CODE, dw)}, not 0")
-    if ANCHOR_CODE in unicode_map(font):
-        raise RuntimeError(f"{source}: GID {ANCHOR_CODE:#06x} already has a ToUnicode entry")
+    if w.get(code, dw) != 0 or not glyph_is_blank(font, code):
+        raise RuntimeError(f"{source}: GID {code:#06x} is not a blank zero-width glyph")
+    if code in unicode_map(font):
+        raise RuntimeError(f"{source}: GID {code:#06x} already has a ToUnicode entry")
     clone = pdf.make_indirect(pikepdf.Dictionary(font))
     tu = font["/ToUnicode"].read_bytes().decode("latin-1")
-    tu = tu.replace("endcmap", f"1 beginbfchar\n<{ANCHOR_CODE:04X}> <{ANCHOR_UNICODE:04X}>\nendbfchar\nendcmap", 1)
+    if tu.count("endcmap") != 1:
+        raise RuntimeError(f"{source}: ToUnicode must carry exactly one endcmap")
+    tu = tu.replace("endcmap", f"1 beginbfchar\n<{code:04X}> <200E>\nendbfchar\nendcmap", 1)
     clone["/ToUnicode"] = pdf.make_stream(tu.encode("latin-1"))
     page["/Resources"]["/Font"][ANCHOR_FONT] = clone
+    if unicode_map(clone).get(code) != "\u200e":
+        raise RuntimeError("the clone's ToUnicode did not take the anchor mapping")
