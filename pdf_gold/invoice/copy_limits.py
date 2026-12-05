@@ -38,7 +38,13 @@ DECLARED_LIMITS: list[dict[str, str]] = [
     # stayed silent for exactly the documents that fail — a hidden footnote. It is `always` now, and the
     # gate refuses a declaration whose `when` does not cover the document it is failing on.
     {"reader": "pdfium", "field": "invoice.id", "got_class": "mangled", "when": "always", "scope": "corpus"},
-    {"reader": "pdfium", "field": "line1.row", "got_class": "mangled", "when": "bilingual-line", "scope": "corpus"},
+    # The row's cells are now separated by real spaces (0041e93 repaired the space the span had renamed), so
+    # the failure is no longer a reflow of glued tokens: the whole row comes back MIRRORED (the R segment count
+    # wins on that line, `fx_bidi.cpp:102-106` reverses the segment list once), and a mirrored row cannot be
+    # tiled by a token window at all — the classifier names that `missing`. Measured on the same eight
+    # documents: `mangled` 6/6 before the space repair, `missing` 6/6 after it, and the two authority samples
+    # (a shorter row) copy exactly. Nothing about the page changed; the class is what changed.
+    {"reader": "pdfium", "field": "line1.row", "got_class": "missing", "when": "bilingual-line", "scope": "corpus"},
     {"reader": "pdfium", "field": "seller.address.building", "got_class": "mangled", "when": "always", "scope": "corpus"},
     {"reader": "pdfium", "field": "seller.address.street", "got_class": "mangled", "when": "always", "scope": "corpus"},
     {"reader": "pdfium", "field": "seller.address.district", "got_class": "mangled", "when": "always", "scope": "corpus"},

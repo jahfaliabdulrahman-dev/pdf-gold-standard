@@ -128,6 +128,9 @@ jobs:
           python3 scripts/test_ci_wiring.py
           # the space repair is decided by a published name, not by counting draws (no engine, two pages)
           python3 scripts/test_bidi_space.py
+          python3 scripts/test_fix_text_layer_span.py
+          # the lam-alef copy is decided by the pen, not the line origin (no engine, font built in memory)
+          python3 scripts/test_fix_text_layer_ligature.py
           python3 scripts/test_verapdf_json_guard.py
           python3 scripts/test_verapdf_test_granularity.py
           python3 scripts/test_digit_value.py

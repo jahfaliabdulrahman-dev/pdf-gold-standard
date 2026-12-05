@@ -72,6 +72,113 @@ def parse_w(W):
     return w
 
 
+# --- where the pen is ---------------------------------------------------------------------------------
+#
+# ISO 32000-1:2008 §9.4.2, Table 108: `Td` moves "to the start of the next line, offset from the start of the
+# CURRENT LINE" — the line matrix, not the pen. §9.4.3, Table 109: a text-showing operator updates `Tm` alone,
+# "by altering its e and f translation components … the horizontal or vertical displacement of each glyph".
+# Chrome writes one `Tj` per glyph and a `Td` only where the glyph does not already sit at the pen, so a show
+# with no `Td` of its own stands ahead of the line origin by the width of the glyph drawn before it. Every
+# offset this module writes is a `Td`, i.e. measured from the line origin: without the pen added, an invisible
+# copy lands inside the PREVIOUS glyph's cell.
+#
+# Measured on `standard-clear`, the seller's address: line origin 516.85, `خ` 634/1000 em = 7.1008 pt at 11.2 pt,
+# so the lam-alef glyph is drawn at 523.95 — but its lam copy was written at 516.85 + (518-140)/1000*11.2 =
+# 521.08, i.e. 2.87 pt to the left of its own glyph. PDFium orders a line's text objects by `GetPos().x`
+# (`core/fpdftext/cpdf_textpage.cpp:949-959`) and `GetPos()` is the pen, so the copy came out `االختبار` for
+# `الاختبار`: the lam entered the buffer before the glyph that carries the alef, and the RTL reversal swapped them.
+PEN_TOK = re.compile(rb"(-?[\d.]+) (-?[\d.]+) (-?[\d.]+) (-?[\d.]+) (-?[\d.]+) (-?[\d.]+) Tm"
+                     rb"|(-?[\d.]+) (-?[\d.]+) (?:Td|TD)\b|\bT\*"
+                     rb"|(/F\w+)\s+([\d.]+)\s+Tf|<([0-9A-Fa-f]+)>\s*Tj|\[([^\]]*)\]\s*TJ|\b(?:BT|ET)\b")
+
+
+#: A text render mode in the stream. The mode is part of the graphics state (ISO 32000-1 §9.3.1, Table 105), so
+#: it survives `BT`/`ET`; the invisible copies are drawn with `3 Tr` and must restore the mode the line was using,
+#: not a hard-coded `0 Tr` — Chrome's fake bold is `2 Tr` plus a line width, and restoring 0 would turn it off for
+#: the rest of the run without changing a single coordinate.
+TR_MODE = re.compile(rb"\b([0-7]) Tr\b")
+#: Character spacing and horizontal scaling. `pen_offsets` adds glyph widths only, so a non-zero `Tc` or a `Tz`
+#: below 100 would make the pen it computes wrong by `Tc`/`Th` per glyph — the streams this module was measured on
+#: set neither, and a stream that does is refused rather than silently misplaced (`process`).
+TC_MODE = re.compile(rb"\b(-?[\d.]+) Tc\b")
+TZ_MODE = re.compile(rb"\b(-?[\d.]+) Tz\b")
+#: A show this walker does not model: a literal-string `(...) Tj`, or the `'`/`\"` operators that move to the next
+#: line and show in one step. Chrome writes hex strings and separate `Td`, so a stream with one of these is refused
+#: by name (`process`) rather than offset by an unknown amount.
+UNMODELLED = re.compile(rb"\)\s*T[jJ]\b|(?:^|[\s>;])['\"]\s")
+
+
+def restore_mode(text, pos, default: int = 0) -> int:
+    """The text render mode in force at byte `pos` of `text` — the operator that puts it back after a hidden copy.
+
+    The mode is graphics state (ISO 32000-1:2008 §9.3.1, Table 105) and survives `BT`/`ET`, so a hard-coded `0 Tr`
+    is right only where the stream draws at 0. This reads what the block itself set, which is where the mode of a
+    Chrome line lives; a stream that carried a non-zero mode across a `BT` would be read as 0 here.
+    """
+    cur = default
+    for m in TR_MODE.finditer(text, 0, pos):
+        cur = int(m.group(1))
+    return cur
+
+
+def _advance(st, hexcodes, size):
+    """How far one show moves the pen: the sum of its glyphs' widths, in unscaled text space units."""
+    if st is None or not hexcodes:
+        return 0.0
+    h = hexcodes.decode()
+    return sum(st.neww.get(int(h[i:i + 4], 16), st.width.get(int(h[i:i + 4], 16), st.dw))
+               for i in range(0, len(h), 4)) / 1000 * size
+
+
+def pen_offsets(data, fontmap, st_of, stats=None):
+    """{byte position of a show's first code: pen − line origin}, in unscaled text space units.
+
+    Tracked from the start of the stream because one `BT..ET` may hold several `Tm` (Chrome writes a second one
+    for a mixed line) and a `Td` anywhere inside it moves the line origin while a show moves only the pen.
+
+    A font whose `/ToUnicode` cannot be read stops the pen where it stands (`pen_font_unread`) instead of
+    failing the build: the writer already refuses such a font when it has to rewrite a span in it, and a font
+    it never touches must not become a new hard error here. Where a show's font has no width table at all the
+    pen is a guess from that point on, and `process` refuses a span after it (`pen_gap_at`).
+
+    A show written as a literal string — `(A) Tj` — or with the `'`/`"` operators is a pen move this walker does
+    not model, so the stream is counted (`pen_unmodelled`) and `process` refuses it by name rather than placing an
+    invisible copy at an offset that is off by an unknown amount.
+    """
+    if stats is not None and UNMODELLED.search(data):
+        stats["pen_unmodelled"] += 1
+    out, st, size, origin, pen = {}, None, 0.0, 0.0, 0.0
+    for t in PEN_TOK.finditer(data):
+        if t.group(1) is not None:                       # Tm replaces the line matrix: measure from it
+            origin = pen = 0.0
+        elif t.group(7) is not None:                     # Td/TD: the line origin moves, the pen goes with it
+            origin += float(t.group(7)); pen = origin
+        elif t.group(9) is not None:
+            F = fontmap.get(t.group(9).decode())
+            try:
+                st = st_of(F) if F is not None and F.get("/Subtype") == "/Type0" else None
+            except CMapError:
+                st = None
+                if stats is not None: stats["pen_font_unread"] += 1
+            size = float(t.group(10))
+        elif t.group(11) is not None:
+            out[t.start()] = pen - origin                # keyed at the show's opening `<`, like TJ in `repl`
+            if st is None and stats is not None and "pen_gap_at" not in stats:
+                stats["pen_gap_at"] = t.start()          # a show whose font has no width table: the pen is a guess
+            pen += _advance(st, t.group(11), size)
+        elif t.group(12) is not None:
+            out[t.start()] = pen - origin
+            if st is None and stats is not None and "pen_gap_at" not in stats:
+                stats["pen_gap_at"] = t.start()
+            for el in re.finditer(rb"<([0-9A-Fa-f]+)>|(-?[\d.]+)", t.group(12)):
+                pen += _advance(st, el.group(1), size) if el.group(1) else -float(el.group(2)) / 1000 * size
+        elif t.group(0) in (b"BT", b"ET"):
+            origin = pen = 0.0
+        else:                                            # T*: the next line, x unchanged
+            pen = origin
+    return out
+
+
 class FontState:
     def __init__(self, F):
         self.F, self.D = F, F.DescendantFonts[0]
@@ -88,13 +195,30 @@ class FontState:
         tt = TTFont(io.BytesIO(self.D.FontDescriptor.FontFile2.read_bytes()), lazy=True)
         self.nglyphs = tt["maxp"].numGlyphs
         glyf, order = tt["glyf"], tt.getGlyphOrder()
-        self.blank = next((g for g in range(1, self.nglyphs) if glyf[order[g]].numberOfContours == 0), None)
+        self.empty = frozenset(g for g in range(1, self.nglyphs) if glyf[order[g]].numberOfContours == 0)
+        self.blank = min(self.empty) if self.empty else None
+        self.space_gid = None               # the glyph the FACE calls U+0020, when the subset kept a cmap
+        try:
+            name = (tt.getBestCmap() or {}).get(0x20)
+            if name is not None:
+                self.space_gid = tt.getGlyphID(name)
+        except Exception:
+            self.space_gid = None
         self.map = {}                       # cid -> final text (1 code point, or marks only)
         self.gid = {}                       # alias cid -> gid
         self.alias = {}                     # (gid, text) -> cid
         self.signed_marks = set()           # mark CIDs that close a signed amount: published, never renamed
         self.next = max(self.nglyphs, max(self.old, default=0) + 1)
         self.neww = {}
+
+    def is_space_glyph(self, cid):
+        """Is this CID the font's own space — an empty glyph, or the one its cmap names U+0020?
+
+        Used to decide whether an `/ActualText <U+200E>` span is Chrome misnaming a space or a mark wrapped
+        around a real letter: only a glyph that IS the space may be renamed to U+0020.
+        """
+        gid = self.gid.get(cid, cid)
+        return gid in self.empty or (self.space_gid is not None and gid == self.space_gid)
 
     def base(self, cid):
         """Default text of a glyph: its ToUnicode entry with single Presentation Forms folded to the base letter."""
@@ -225,7 +349,9 @@ def hoist_marks(data, fontmap, st_of, stats):
             st = st_of(fontmap.get(f1.group(1).decode())); c0 = int(tj1.group(1), 16)
             if all(is_mark(ch) for ch in st.map.get(c0, "x")):
                 rl = st.want(c0, RLM, width=0.0)
-                line = line[:tm1.end()] + b"3 Tr <%04X> Tj 0 Tr\n" % rl + line[tm1.end():]; stats["rlm_line_start"] += 1
+                at = tm1.end()
+                line = (line[:at] + b"3 Tr <%04X> Tj %d Tr\n" % (rl, restore_mode(line, at)) + line[at:])
+                stats["rlm_line_start"] += 1
         return b"".join(pre) + line
     return BLOCK.sub(one, data)
 
@@ -293,7 +419,9 @@ def close_gaps(data, fontmap, st_of, stats):
                     stats["gap_closed" if hidden else "gap_closed_by_width"] += 1
                 else:
                     wide = s.want(cid, text, width=round((b[0] - x0) / sz * 1000, 4)); drawn = s.want(cid, GAP_JOINER)
-                    edits.append((pos - 1, 4 + len(b"<> Tj"), b"<%04X> Tj 0 0 Td 3 Tr <%04X> Tj 0 Tr" % (drawn, wide))); stats["gap_filled"] += 1
+                    edits.append((pos - 1, 4 + len(b"<> Tj"),
+                                  b"<%04X> Tj 0 0 Td 3 Tr <%04X> Tj %d Tr"
+                                  % (drawn, wide, restore_mode(data, pos - 1)))); stats["gap_filled"] += 1
             break
     out = bytearray(data)
     for pos, n, new in sorted(edits, reverse=True):
@@ -359,9 +487,30 @@ def direction_marks(data, fontmap, st_of, stats):
         # Without this, a leading `-` in an isolated LTR amount reads as a neutral at the line edge, the code
         # puts an RLM in front of it, and the sign jumps to the end of the amount in every reader — measured on
         # `mon-negative-table`: raw Chrome read `-6,006.965`, this function turned it into `6,006.965-`.
+        #
+        # THE SAME RULE FOR A CURRENCY SIGN — and this one is an adjustment to how PDFium decides, NOT a UAX#9
+        # rule. W5 changes a run of terminators to numbers only when an EN touches it directly; here the template
+        # prints `1,150.00 ⃁` with a SPACE between the two, so W5 does not fire and the sign stays ON. What was
+        # measured: with the sign classified as a neutral run of its own at the line's left edge, this function
+        # put an LRM in front of the amount, the LRM became the FIRST item of the amount's show, and PDFium's
+        # generated space (`cpdf_textpage.cpp:1214-1347`, which reads `GetItemInfo(0)` of the object) moved from
+        # between amount and sign to the sign's far side. Result: `1,150.00‎⃁` instead of `1,150.00 ⃁` in
+        # `totals.payable` on all eight documents and in two sample rows — 11 cells that copied exactly. Treating
+        # the sign (U+20A0..U+20CF) and the space that separates it as part of the amount keeps the run off the
+        # line edge, so no mark is inserted and the space stands. Reached by measurement on the same page; the
+        # right fix for the general case is a bidi implementation that agrees with PDFium's own table, which is a
+        # declared limit of this module (`docs/invoice/f2b/gates.json`, `declared` — and `docs/invoice/f2b/plan.md`
+        # §٦ lists the risks this change carries).
         for i, g in enumerate(line):
-            if kinds[i] == "N" and g[2].strip() in SIGNS and i + 1 < len(line) and kinds[i + 1] == "L":
-                kinds[i] = "L"
+            if kinds[i] != "N": continue
+            ch = g[2].strip()[:1]
+            if not ch: continue
+            if ch in SIGNS:
+                if i + 1 < len(line) and kinds[i + 1] == "L": kinds[i] = "L"
+            elif 0x20A0 <= ord(ch) <= 0x20CF:
+                j = i + 1
+                while j < len(line) and kinds[j] == "S": j += 1      # this template sets the sign off by a space
+                if j < len(line) and kinds[j] == "L": kinds[i] = "L"
         i, n = 0, len(line)
         while i < n:
             if kinds[i] != "L": i += 1; continue
@@ -401,26 +550,33 @@ def direction_marks(data, fontmap, st_of, stats):
                     ins.append((line[first], 0, RLM))
                     if not left_attached: ins.append((line[a], 0, LRM))
             i = j + 1
-    edits = {}
+    edit_marks = {}
     for g, after, mark in ins:
         c = g[3].mark_cid(mark)
         if c is None: continue
-        edits.setdefault(g[4], []).append((g[5] + after, c)); stats["dir_marks"] += 1
-    out = bytearray(data)
-    for start in sorted(edits, reverse=True):
-        end = out.index(b">", start); h = out[start:end].decode()
+        edit_marks.setdefault(g[4], []).append((g[5] + after, c)); stats["dir_marks"] += 1
+    # ONE list of operations on the ORIGINAL bytes, applied from the end. A mark inside a show's hex makes the
+    # string longer, and the separate objects are inserted at byte positions measured on that same original
+    # data: two passes, the first changing lengths, left every later position stale — it cut a `Tf` in half
+    # (`/F5 12.80 <066A> Tj00002 Tf`, measured on `standard-rounding`, which then failed to build at all).
+    ops = []
+    for start, adds in edit_marks.items():
+        end = data.index(b">", start)
+        h = data[start:end].decode()
         cids = [h[i:i + 4] for i in range(0, len(h), 4)]
-        for idx, c in sorted(edits[start], reverse=True): cids.insert(idx, "%04X" % c)
-        out[start:end] = "".join(cids).encode()
+        for idx, c in sorted(adds, reverse=True): cids.insert(idx, "%04X" % c)
+        ops.append((start, end, "".join(cids).encode()))
     # The separate objects go at the END of the stream: a zero-advance, zero-bbox glyph has no paint, and text
     # order in every reader is decided by position, not by stream order. Nothing inside the number's own `Tj`
     # is touched, so its bounding box — and PDFium's ordering of the row — does not move.
-    for pos, st, signed in sorted(objs, key=lambda t: t[0], reverse=True):
+    for pos, st, signed in objs:
         c = st.mark_cid(LRM, signed=signed)
-        if c is None:
-            continue
-        out[pos:pos] = b" <%04X> Tj" % c            # a show of its own, inside the amount's own text object
+        if c is None: continue
+        ops.append((pos, pos, b" <%04X> Tj" % c))     # a show of its own, inside the amount's own text object
         stats["dir_marks"] += 1
+    out = bytearray(data)
+    for start, end, replacement in sorted(ops, key=lambda t: t[0], reverse=True):
+        out[start:end] = replacement
     return bytes(out)
 
 
@@ -475,7 +631,9 @@ def join_lines(data, fontmap, st_of, stats):
                 if sc is None: continue
                 body = TF.sub(b"", g[0])                               # the space no longer selects the Latin font
                 k = ONE_TJ.search(body)
-                g[0] = body[:k.start()] + b"%s %s Tf 3 Tr <%04X> Tj 0 Tr" % (nf[0].encode(), nf[1].encode(), sc) + body[k.end():]
+                at = k.start()
+                g[0] = (body[:at] + b"%s %s Tf 3 Tr <%04X> Tj %d Tr"
+                        % (nf[0].encode(), nf[1].encode(), sc, restore_mode(body, at)) + body[k.end():])
                 g.append(nf); stats["space_refont"] += 1
             # PDFium keeps consecutive objects on one line while they are vertically closer than a fraction of their
             # widths, then sorts that line by x: the last hoisted mark would land inside the line's first word. End the
@@ -499,7 +657,8 @@ def join_lines(data, fontmap, st_of, stats):
                     elif t.group(4): y += float(t.group(5))
                     elif t.group(6): last = t.group(6)[:4]
                 if last and size:
-                    g[0] = g[0][:-7] + b"0 %.7f Td 3 Tr <%s> Tj 0 Tr\nEMC\nET\n" % (-max(SEP_MIN * size, SEP_W * w) - y, last)
+                    g[0] = (g[0][:-7] + b"0 %.7f Td 3 Tr <%s> Tj %d Tr\nEMC\nET\n"
+                            % (-max(SEP_MIN * size, SEP_W * w) - y, last, restore_mode(g[0], len(g[0]) - 7)))
             # every block must start in the font it originally started in, and the line must leave the font state
             # it originally left; then drop each Tf that changes nothing (pdf.js starts a new item at every Tf)
             parts, actual, changed = [], None, False
@@ -594,6 +753,27 @@ def process(src, dst, strict_widths=False):
         for cs in streams:
             data = cs.read_bytes()
             tfs = [(m.start(), m.group(1).decode(), float(m.group(2))) for m in TF.finditer(data)]
+            unmodelled = stats.get("pen_unmodelled", 0)
+            pen = pen_offsets(data, fontmap, st_of, stats)   # per show: pen − line origin (see PEN_TOK)
+            modes = [(m.start(), int(m.group(1))) for m in TR_MODE.finditer(data)]
+            # 0 is the line drawing normally; 3 is a stream that is already a text layer of this module's own
+            # making (the parity test re-runs the writer over a shipped file). Anything else — 2 is Chrome's fake
+            # bold — would be a mode the passes that add a `3 Tr` copy assume away, so the stream is refused.
+            odd = sorted({mode for _, mode in modes} - {0, 3})
+            if odd:
+                raise RuntimeError("refusing to rewrite a stream that sets text render mode %d: the passes that "
+                                   "add an invisible copy restore the line's own mode, and only 0 and 3 are "
+                                   "modelled" % odd[0])
+            tc = {float(m.group(1)) for m in TC_MODE.finditer(data)} - {0.0}
+            tz = {float(m.group(1)) for m in TZ_MODE.finditer(data)} - {100.0}
+            if tc or tz:
+                raise RuntimeError("refusing to rewrite a stream that sets character spacing %s / horizontal "
+                                   "scaling %s: the pen this module computes adds glyph widths only"
+                                   % (sorted(tc) or "0", sorted(tz) or "100"))
+            if stats.get("pen_unmodelled", 0) > unmodelled:
+                raise RuntimeError("refusing to rewrite a stream whose text is shown as a literal string or with "
+                                   "the quote operators: the pen pass does not model those, so every invisible "
+                                   "copy in it would be off by an unknown amount")
 
             def font_at(pos):
                 cur = (None, 0.0)
@@ -605,13 +785,14 @@ def process(src, dst, strict_widths=False):
             def hexs(cids):
                 return b"<" + b"".join(b"%04X" % c for c in cids) + b">"
 
-            def split_in_cluster(st, body, shows, gids, assign, units, size):
+            def split_in_cluster(st, body, shows, gids, assign, units, size, pen_at, tr0):
                 """One Tj holding mark glyphs + ONE glyph that stands for several letters: keep the marks where they are, then
                 the letters left to right (lead glyph + hidden companions). Letters come out exact; marks may attach to a neighbour."""
                 if len(shows) != 1 or len(gids) < 2 or [i for i in assign if len([c for c in assign[i] if not is_mark(c)]) > 1] != [len(gids) - 1]:
                     return None
+                base = pen_at(shows[0].start())                     # the Tj's origin, from the line origin the plan writes from
                 wid = [st.width.get(g, st.dw) / 1000 * size for g in gids]
-                off = [sum(wid[:i]) for i in range(len(gids))]
+                off = [base + sum(wid[:i]) for i in range(len(gids))]
                 vis = units[::-1]                                   # leftmost unit first
                 letters = [u[0] for u in vis]; marks = [u[1:] for u in vis]
                 if "".join(letters[::-1]) != "".join(c for c in assign[len(gids) - 1] if not is_mark(c)): return None
@@ -628,7 +809,7 @@ def process(src, dst, strict_widths=False):
                 for o, cid, hidden in plan:
                     if out is not head: out += b"%.6f 0 Td " % (o - cur); cur = o   # Td also resets the pen to the line origin
                     elif abs(o) > 1e-9: out += b"%.6f 0 Td " % o; cur = o
-                    out += (b"3 Tr " if hidden else b"") + hexs([cid]) + b" Tj" + (b" 0 Tr\n" if hidden else (VM + b"\n" if (o, cid, hidden) in pre else b"\n"))
+                    out += (b"3 Tr " if hidden else b"") + hexs([cid]) + b" Tj" + ((b" %d Tr\n" % tr0) if hidden else (VM + b"\n" if (o, cid, hidden) in pre else b"\n"))
                 return out + body[shows[0].end():].lstrip(b"\n") + (b"%%%%ADJ %.6f%%%%\n" % cur if cur else b"")
 
             def letters_plan(st, g, at, letters, marks, size):
@@ -664,7 +845,7 @@ def process(src, dst, strict_widths=False):
                     plan.append((x, hidden(ch, mk, MARK_W + (DUP_W if i == len(after) - 1 else 0)), True)); x += d
                 return plan
 
-            def split_multi(st, body, shows, gids, assign, units, size):
+            def split_multi(st, body, shows, gids, assign, units, size, pen_at, tr0):
                 """Mark glyphs drawn on their own (any number of Tj) + a LAST glyph that stands for several letters (لَا لْآ لْأُ لًّا):
                 the drawn marks stay where they are (mapped to U+200B, hoisted later); the ligature becomes its letters left to
                 right, each preceded by hidden copies of its own marks."""
@@ -680,19 +861,45 @@ def process(src, dst, strict_widths=False):
                     out += body[pos:sh.start()] + hexs([st.want(gids[i], WJ) for i in range(k, k + n)]) + b" Tj" + VM
                     pos = sh.end(); k += n
                 last = shows[-1]; out += body[pos:last.start()]
-                pre = list(range(k, lig)); base = sum(st.width.get(gids[i], st.dw) for i in pre) / 1000 * size
+                pre = list(range(k, lig)); base = pen_at(last.start()) + sum(st.width.get(gids[i], st.dw) for i in pre) / 1000 * size
                 if pre: out += hexs([st.want(gids[i], WJ) for i in pre]) + b" Tj" + VM + b"\n"
                 plan = letters_plan(st, gids[lig], base, letters, marks, size)
                 cur, first = 0.0, not pre
                 for o, cid, hidden in plan:
                     if not first or abs(o) > 1e-9: out += b"%.6f 0 Td " % (o - cur); cur = o
                     first = False
-                    out += (b"3 Tr " if hidden else b"") + hexs([cid]) + b" Tj" + (b" 0 Tr\n" if hidden else b"\n")
+                    out += (b"3 Tr " if hidden else b"") + hexs([cid]) + b" Tj" + ((b" %d Tr\n" % tr0) if hidden else b"\n")
                 return out + body[last.end():].lstrip(b"\n") + (b"%%%%ADJ %.6f%%%%\n" % cur if cur else b"")
 
             def repl(m):
                 text = bytes.fromhex(m.group(1).decode()).decode("utf-16-be")
                 body = m.group(2)
+                gap_at = stats.get("pen_gap_at")
+                if gap_at is not None and m.start() > gap_at:
+                    raise RuntimeError("the pen after byte %d of this stream is unknown: a show there uses a "
+                                       "font with no readable width table, so every offset after it would be a "
+                                       "guess" % gap_at)
+
+                def pen_at(pos):
+                    """The pen's offset from the line origin at a show in this span.
+
+                    A show the pen pass did not see is NOT at the line origin — that is the geometry this change
+                    removes — so a miss is refused by name instead of answered with 0. A miss means this span
+                    contains a show `PEN_TOK` does not model (a literal-string `(...) Tj`, a `'`/`"`
+                    operator, or a show after a font whose widths could not be read), and the caller has to
+                    learn that before an invisible copy is placed at a guessed x.
+                    """
+                    key = m.start(2) + pos
+                    if key not in pen:
+                        raise RuntimeError("no pen for the show at byte %d of the span: the pen pass did not "
+                                           "model every operator this span uses" % key)
+                    return pen[key]
+
+                tr0 = 0                                      # the text render mode this line draws with
+                for at_pos, mode in modes:
+                    if at_pos >= m.start(): break
+                    tr0 = mode
+
                 inner = TF.search(body)
                 fname, size = (inner.group(1).decode(), float(inner.group(2))) if inner else font_at(m.start())
                 F = fontmap.get(fname)
@@ -706,13 +913,23 @@ def process(src, dst, strict_widths=False):
                 if len(gids) == 1:
                     g = gids[0]
                     if len(text) == 1:
+                        if text in ("\u200e", "\u200f") and st.is_space_glyph(g):
+                            # Chrome wraps its SPACE in /ActualText <U+200E>. Honouring it renames the space glyph to
+                            # a direction mark: every space leaves the copy, and the marks change the line's bidi
+                            # segments — measured on the seller's address, which lost three spaces and gained an
+                            # alef in «الاختبار» from the same cause. A direction mark is zero-width; a glyph that
+                            # draws width is a space whatever the span calls it.
+                            text = " "; stats["space_repair"] += 1
+                        elif text in ("\u200e", "\u200f"):
+                            stats["mark_on_drawn_glyph"] += 1      # a letter the span wraps: kept as the span says
                         c = st.want(g, text); stats["single"] += 1
                         return body if c == g else TJ.sub(hexs([c]) + b" Tj", body)
                     chars = list(text)                               # ligature / base+mark in one glyph
-                    plan = letters_plan(st, g, 0.0, chars[::-1], [""] * len(chars), size)   # leftmost = last logical
+                    # The glyph is drawn at the PEN, and the plan's offsets are `Td` — from the line origin.
+                    plan = letters_plan(st, g, pen_at(shows[0].start()), chars[::-1], [""] * len(chars), size)   # leftmost = last logical
                     new = b""; cur = 0.0
                     for o, cid, hidden in plan:
-                        new += (b"%.6f 0 Td " % (o - cur) if o != cur or new else b"") + (b"3 Tr " if hidden else b"") + hexs([cid]) + b" Tj" + (b" 0 Tr\n" if hidden else b"\n"); cur = o
+                        new += (b"%.6f 0 Td " % (o - cur) if o != cur or new else b"") + (b"3 Tr " if hidden else b"") + hexs([cid]) + b" Tj" + ((b" %d Tr\n" % tr0) if hidden else b"\n"); cur = o
                     stats["ligature_split"] += 1
                     return TJ.sub(lambda _: new.rstrip(b"\n"), body) + (b"%%%%ADJ %.6f%%%%\n" % cur if cur else b"")
                 # --- several glyphs (mark cluster): give every glyph its own text
@@ -740,8 +957,8 @@ def process(src, dst, strict_widths=False):
                         assign[i] = "".join(sorted(assign[i], key=unicodedata.combining))
                 multi = [i for i in assign if len([c for c in assign[i] if not is_mark(c)]) > 1]
                 if multi:
-                    out = split_in_cluster(st, body, shows, gids, assign, units, size)
-                    if out is None: out = split_multi(st, body, shows, gids, assign, units, size)
+                    out = split_in_cluster(st, body, shows, gids, assign, units, size, pen_at, tr0)
+                    if out is None: out = split_multi(st, body, shows, gids, assign, units, size, pen_at, tr0)
                     if out is None:
                         stats["kept_cluster_ambiguous"] += 1; return m.group(0)
                     stats["cluster_split"] += 1; return out
@@ -761,7 +978,7 @@ def process(src, dst, strict_widths=False):
                     inv = b"%.6f 0 Td 3 Tr " % (-len(mk_l) * d)
                     for mk in reversed(mk_l):
                         inv += hexs([st.want(gids[bi], mk, width=MARK_W)]) + b" Tj %.6f 0 Td " % d
-                    inv += b"0 Tr\n"
+                    inv += b"%d Tr\n" % tr0
                     out, pos, k = b"", 0, 0
                     for sh in shows:
                         n = len(sh.group(1)) // 4; cids = new[k:k + n]
@@ -781,9 +998,17 @@ def process(src, dst, strict_widths=False):
                 return out
 
             new = SPAN.sub(repl, data)
-            # shift the next relative move after each split so later glyphs stay exactly where they were
+            # shift the next relative move after each split so later glyphs stay exactly where they were.
+            # `TD` moves the line matrix exactly as `Td` does, so it is compensated the same way; `T*`, `'` and `"`
+            # move it too (each is `0 -TL Td`), but they carry no x the compensation could adjust — a run that
+            # used one after a split would be shifted for the rest of the line, so it is REFUSED by name rather
+            # than silently wrong. Chrome writes none of the three (measured on the corpus).
             pos, out, pending = 0, [], 0.0
-            for t in re.finditer(rb"%%ADJ ([\d.]+)%%\n|(-?[\d.]+) (-?[\d.]+) Td|\bET\b|\bTm\b", new):
+            for t in re.finditer(rb"%%ADJ ([\d.]+)%%\n|(-?[\d.]+) (-?[\d.]+) T[dD]\b|\bT\*|\)\s*['\"]|"
+                                 rb"\bET\b|\bTm\b", new):
+                if pending and (t.group(0) == b"T*" or t.group(0).rstrip()[-1:] in (b"'", b'"')):
+                    raise RuntimeError("refusing to rewrite: a `%s` after a hidden copy would shift the rest of "
+                                       "the line (only `Td`/`TD` are compensated)" % t.group(0).decode().strip())
                 out.append(new[pos:t.start()]); pos = t.end()
                 if t.group(1):
                     pending += float(t.group(1))                     # marker removed from the stream
