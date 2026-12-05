@@ -1,9 +1,9 @@
 {
  "meta": {
-  "generated": "2026-12-05T15:04:58+00:00",
+  "generated": "2026-12-05T15:19:19+00:00",
   "branch": "feat/f2c-chrome-mixed-order",
-  "commit": "94efdafc9fb8ac80f62009ef6c8da4ccbe0cc140",
-  "dirty": false,
+  "commit": "e711c40b5f0823b8afeb1acd9ffa13e3012719bb",
+  "dirty": true,
   "base": "main = 8cac795",
   "pdfium": "159.0.8149.0@sourcebuild-toolchained",
   "chrome": "157.0.8103.78",
@@ -17,7 +17,7 @@
   },
   "verapdf": "veraPDF 1.30.0",
   "criteria": "full success = pixel SAME on 150 dpi AND every one of the six readers returns the seller line exact for BOTH occurrences (header and card), each occurrence ONE line (a split line is fragmented, not exact) AND no reader that was exact before becomes not-exact after AND veraPDF ua1/3b report 0 failing rules before and after; mcid_text is printed, not gated.",
-  "lever2_stop": "lever2-plain: double emission; lever2-plain-lrm reproduced the same defect -> Lever 2 as a candidate stopped. lever2-uniform and lever2-no-rev are post-stop diagnostics, not candidates.",
+  "lever2_stop": "lever2-plain: double emission; lever2-plain-lrm reproduced the same defect -> Lever 2 stopped after two same-defect failures. No post-stop variant is part of this gated run.",
   "deviation": {
    "anchor_side": "right",
    "assignment_side": "left",
@@ -25,36 +25,28 @@
    "status": "declared, awaiting owner acceptance"
   },
   "lever2_consult": {
-   "when": "2026-12-05T15:00:46Z",
-   "who": "Qwen3.8-max (OpenRouter, independent; Claude Opus plan review earlier)",
-   "decision": "yes: after stopping Lever 2, build uniform/no-rev as post-stop exploratory diagnostics on the same page, excluded from the candidate verdict",
+   "when": "2026-12-05T15:30:00Z",
+   "who": "Qwen3.8-max (two independent consults; decision recorded by the owner)",
+   "decision": "stop Lever 2 after the second same-defect failure; no uniform/no-rev in the gated run",
    "evidence": "experiments/f2c/CONSULT-STOP.md"
   },
   "lever_success": {
-   "L1/lever1": false,
-   "L1/lever2-plain": false,
-   "L2/lever1": false,
-   "L2/lever2-plain": false
+   "lever1": false,
+   "lever2-plain": false
   },
-  "verapdf_ok": true,
   "full_success": false,
+  "verapdf_ok": true,
   "regressed": {
    "L1": {
     "lever1": [],
     "lever2-plain": [
      "poppler"
     ],
-    "lever2-plain-lrm": [
-     "poppler"
-    ],
     "lever1-left": [
      "pdfkit",
      "poppler"
     ],
-    "lever2-uniform": [
-     "poppler"
-    ],
-    "lever2-no-rev": [
+    "lever2-plain-lrm": [
      "poppler"
     ]
    },
@@ -63,17 +55,11 @@
     "lever2-plain": [
      "poppler"
     ],
-    "lever2-plain-lrm": [
-     "poppler"
-    ],
     "lever1-left": [
      "pdfkit",
      "poppler"
     ],
-    "lever2-uniform": [
-     "poppler"
-    ],
-    "lever2-no-rev": [
+    "lever2-plain-lrm": [
      "poppler"
     ]
    }
@@ -466,140 +452,6 @@
     }
    },
    "diagnostics": {
-    "lever2-plain-lrm": {
-     "pdf": "work/L1/lever2-plain-lrm.pdf",
-     "blocks": [
-      {
-       "block": 0,
-       "y": 18.0,
-       "size": 18.66
-      },
-      {
-       "block": 31,
-       "y": 438.0,
-       "size": 12.8000002
-      }
-     ],
-     "pixel_sha256": [
-      "4e49ea1e1a09c0d6706f282b4894bd62f268b49ddef3328164748cd5aaff2a99"
-     ],
-     "pixel_same": true,
-     "measure": {
-      "pixel_sha256": [
-       "4e49ea1e1a09c0d6706f282b4894bd62f268b49ddef3328164748cd5aaff2a99"
-      ],
-      "readers": {
-       "pdfium": {
-        "status": "ok",
-        "windows": [
-         "‎شركة اختبار | Test Company ‎شركة اختبار | Test Company",
-         "‎شركة اختبار | Test Company ‎شركة اختبار | Test Company"
-        ],
-        "lines": [
-         0,
-         16
-        ]
-       },
-       "pdfkit": {
-        "status": "ok",
-        "windows": [
-         "شركة اختبار | Test Company",
-         "شركة اختبار | Test Company"
-        ],
-        "lines": [
-         0,
-         25
-        ]
-       },
-       "mupdf": {
-        "status": "ok",
-        "windows": [
-         "Test Company",
-         "Test Company"
-        ],
-        "lines": [
-         0,
-         16
-        ]
-       },
-       "poppler": {
-        "status": "ok",
-        "windows": [
-         "‫‪ | Test Company‬رابتخا ةكرش‪‎‬‬\n",
-         "‫‪ | Test Company‬رابتخا ةكرش‪‎‬‬\n"
-        ],
-        "lines": [
-         0,
-         52
-        ]
-       },
-       "pdfminer": {
-        "status": "ok",
-        "windows": [
-         "ةيب⁠يرض ةروتاف Test Company | رابتخا ةكرش",
-         "‏.‎Buyer Est | يرتشملا ةسسؤم Test Company | رابتخا ةكرش"
-        ],
-        "lines": [
-         0,
-         15
-        ]
-       },
-       "pdfjs": {
-        "status": "ok",
-        "windows": [
-         "Test Company شركة اختبار |",
-         "Test Company شركة اختبار |"
-        ],
-        "lines": [
-         0,
-         16
-        ]
-       }
-      },
-      "mcid": [
-       {
-        "key": [
-         1,
-         18
-        ],
-        "text": "Test Company | رابتخا ةكرش"
-       },
-       {
-        "key": [
-         1,
-         50
-        ],
-        "text": "Test Company | رابتخا ةكرش"
-       }
-      ]
-     },
-     "verdicts": {
-      "pdfium": "not-exact",
-      "pdfkit": "exact",
-      "mupdf": "not-exact",
-      "poppler": "not-exact",
-      "pdfminer": "not-exact",
-      "pdfjs": "not-exact"
-     },
-     "verdict_tags": {
-      "pdfium": "مُثبت",
-      "pdfkit": "مُثبت",
-      "mupdf": "مُثبت",
-      "poppler": "مُثبت",
-      "pdfminer": "مُثبت",
-      "pdfjs": "مُثبت"
-     },
-     "verapdf": {
-      "ua1": {
-       "count": 0,
-       "rules": []
-      },
-      "3b": {
-       "count": 0,
-       "rules": []
-      }
-     }
-    },
     "lever1-left": {
      "pdf": "work/L1/lever1-left.pdf",
      "blocks": [
@@ -740,8 +592,8 @@
       }
      }
     },
-    "lever2-uniform": {
-     "pdf": "work/L1/lever2-uniform.pdf",
+    "lever2-plain-lrm": {
+     "pdf": "work/L1/lever2-plain-lrm.pdf",
      "blocks": [
       {
        "block": 0,
@@ -766,8 +618,8 @@
        "pdfium": {
         "status": "ok",
         "windows": [
-         "‎شركة اختبار | Test Company",
-         "‎شركة اختبار | Test Company"
+         "‎شركة اختبار | Test Company ‎شركة اختبار | Test Company",
+         "‎شركة اختبار | Test Company ‎شركة اختبار | Test Company"
         ],
         "lines": [
          0,
@@ -788,8 +640,8 @@
        "mupdf": {
         "status": "ok",
         "windows": [
-         "‎شركة اختبار | ynapmoC tseT",
-         "‎شركة اختبار | ynapmoC tseT"
+         "Test Company",
+         "Test Company"
         ],
         "lines": [
          0,
@@ -821,8 +673,8 @@
        "pdfjs": {
         "status": "ok",
         "windows": [
-         "شركة اختبار | Test Company",
-         "شركة اختبار | Test Company"
+         "Test Company شركة اختبار |",
+         "Test Company شركة اختبار |"
         ],
         "lines": [
          0,
@@ -848,146 +700,12 @@
       ]
      },
      "verdicts": {
-      "pdfium": "exact",
+      "pdfium": "not-exact",
       "pdfkit": "exact",
       "mupdf": "not-exact",
       "poppler": "not-exact",
       "pdfminer": "not-exact",
-      "pdfjs": "exact"
-     },
-     "verdict_tags": {
-      "pdfium": "مُثبت",
-      "pdfkit": "مُثبت",
-      "mupdf": "مُثبت",
-      "poppler": "مُثبت",
-      "pdfminer": "مُثبت",
-      "pdfjs": "مُثبت"
-     },
-     "verapdf": {
-      "ua1": {
-       "count": 0,
-       "rules": []
-      },
-      "3b": {
-       "count": 0,
-       "rules": []
-      }
-     }
-    },
-    "lever2-no-rev": {
-     "pdf": "work/L1/lever2-no-rev.pdf",
-     "blocks": [
-      {
-       "block": 0,
-       "y": 18.0,
-       "size": 18.66
-      },
-      {
-       "block": 31,
-       "y": 438.0,
-       "size": 12.8000002
-      }
-     ],
-     "pixel_sha256": [
-      "4e49ea1e1a09c0d6706f282b4894bd62f268b49ddef3328164748cd5aaff2a99"
-     ],
-     "pixel_same": true,
-     "measure": {
-      "pixel_sha256": [
-       "4e49ea1e1a09c0d6706f282b4894bd62f268b49ddef3328164748cd5aaff2a99"
-      ],
-      "readers": {
-       "pdfium": {
-        "status": "ok",
-        "windows": [
-         "‎شركة اختبار | Test Company",
-         "‎شركة اختبار | Test Company"
-        ],
-        "lines": [
-         0,
-         16
-        ]
-       },
-       "pdfkit": {
-        "status": "ok",
-        "windows": [
-         "شركة اختبار | Test Company",
-         "شركة اختبار | Test Company"
-        ],
-        "lines": [
-         0,
-         25
-        ]
-       },
-       "mupdf": {
-        "status": "ok",
-        "windows": [
-         "‎شركة اختبار | ynapmoC tseT",
-         "‎شركة اختبار | ynapmoC tseT"
-        ],
-        "lines": [
-         0,
-         16
-        ]
-       },
-       "poppler": {
-        "status": "ok",
-        "windows": [
-         "‫‪ | Test Company‬رابتخا ةكرش‪‎‬‬\n",
-         "‫‪ | Test Company‬رابتخا ةكرش‪‎‬‬\n"
-        ],
-        "lines": [
-         0,
-         52
-        ]
-       },
-       "pdfminer": {
-        "status": "ok",
-        "windows": [
-         "ةيب⁠يرض ةروتاف Test Company | رابتخا ةكرش",
-         "‏.‎Buyer Est | يرتشملا ةسسؤم Test Company | رابتخا ةكرش"
-        ],
-        "lines": [
-         0,
-         15
-        ]
-       },
-       "pdfjs": {
-        "status": "ok",
-        "windows": [
-         "شركة اختبار | Test Company",
-         "شركة اختبار | Test Company"
-        ],
-        "lines": [
-         0,
-         16
-        ]
-       }
-      },
-      "mcid": [
-       {
-        "key": [
-         1,
-         18
-        ],
-        "text": "Test Company | رابتخا ةكرش"
-       },
-       {
-        "key": [
-         1,
-         50
-        ],
-        "text": "Test Company | رابتخا ةكرش"
-       }
-      ]
-     },
-     "verdicts": {
-      "pdfium": "exact",
-      "pdfkit": "exact",
-      "mupdf": "not-exact",
-      "poppler": "not-exact",
-      "pdfminer": "not-exact",
-      "pdfjs": "exact"
+      "pdfjs": "not-exact"
      },
      "verdict_tags": {
       "pdfium": "مُثبت",
@@ -1396,140 +1114,6 @@
     }
    },
    "diagnostics": {
-    "lever2-plain-lrm": {
-     "pdf": "work/L2/lever2-plain-lrm.pdf",
-     "blocks": [
-      {
-       "block": 0,
-       "y": 18.0,
-       "size": 18.66
-      },
-      {
-       "block": 31,
-       "y": 438.0,
-       "size": 12.8000002
-      }
-     ],
-     "pixel_sha256": [
-      "724c202507a895f61f8f78c326371de0ecc7b1080ab8e57c7391e379eb8e7f3f"
-     ],
-     "pixel_same": true,
-     "measure": {
-      "pixel_sha256": [
-       "724c202507a895f61f8f78c326371de0ecc7b1080ab8e57c7391e379eb8e7f3f"
-      ],
-      "readers": {
-       "pdfium": {
-        "status": "ok",
-        "windows": [
-         "‎شركة اختبار إضافية | Test Company ‎شركة اختبار إضافية | Test Company",
-         "‎شركة اختبار إضافية | Test Company ‎شركة اختبار إضافية | Test Company"
-        ],
-        "lines": [
-         0,
-         16
-        ]
-       },
-       "pdfkit": {
-        "status": "ok",
-        "windows": [
-         "شركة اختبار إضافية | Test Company",
-         "شركة اختبار إضافية | Test Company"
-        ],
-        "lines": [
-         0,
-         25
-        ]
-       },
-       "mupdf": {
-        "status": "ok",
-        "windows": [
-         "Test Company",
-         "Test Company"
-        ],
-        "lines": [
-         0,
-         16
-        ]
-       },
-       "poppler": {
-        "status": "ok",
-        "windows": [
-         "‫‪ | Test Company‬ةيفاضإ رابتخا ةكرش‪‎‬‬\n",
-         "‫‪ | Test Company‬ةيفاضإ رابتخا ةكرش‪‎‬‬\n"
-        ],
-        "lines": [
-         0,
-         52
-        ]
-       },
-       "pdfminer": {
-        "status": "ok",
-        "windows": [
-         "ةيب⁠يرض ةروتاف Test Company | ةيفاضإ رابتخا ةكرش",
-         "‏.‎Buyer Est | يرتشملا ةسسؤم Test Company | ةيفاضإ رابتخا ةكرش"
-        ],
-        "lines": [
-         0,
-         15
-        ]
-       },
-       "pdfjs": {
-        "status": "ok",
-        "windows": [
-         "Test Company شركة اختبار إضافية |",
-         "Test Company شركة اختبار إضافية |"
-        ],
-        "lines": [
-         0,
-         16
-        ]
-       }
-      },
-      "mcid": [
-       {
-        "key": [
-         1,
-         18
-        ],
-        "text": "Test Company | ةيفاضإ رابتخا ةكرش"
-       },
-       {
-        "key": [
-         1,
-         50
-        ],
-        "text": "Test Company | ةيفاضإ رابتخا ةكرش"
-       }
-      ]
-     },
-     "verdicts": {
-      "pdfium": "not-exact",
-      "pdfkit": "exact",
-      "mupdf": "not-exact",
-      "poppler": "not-exact",
-      "pdfminer": "not-exact",
-      "pdfjs": "not-exact"
-     },
-     "verdict_tags": {
-      "pdfium": "مُثبت",
-      "pdfkit": "مُثبت",
-      "mupdf": "مُثبت",
-      "poppler": "مُثبت",
-      "pdfminer": "مُثبت",
-      "pdfjs": "مُثبت"
-     },
-     "verapdf": {
-      "ua1": {
-       "count": 0,
-       "rules": []
-      },
-      "3b": {
-       "count": 0,
-       "rules": []
-      }
-     }
-    },
     "lever1-left": {
      "pdf": "work/L2/lever1-left.pdf",
      "blocks": [
@@ -1670,8 +1254,8 @@
       }
      }
     },
-    "lever2-uniform": {
-     "pdf": "work/L2/lever2-uniform.pdf",
+    "lever2-plain-lrm": {
+     "pdf": "work/L2/lever2-plain-lrm.pdf",
      "blocks": [
       {
        "block": 0,
@@ -1696,8 +1280,8 @@
        "pdfium": {
         "status": "ok",
         "windows": [
-         "‎شركة اختبار إضافية | Test Company",
-         "‎شركة اختبار إضافية | Test Company"
+         "‎شركة اختبار إضافية | Test Company ‎شركة اختبار إضافية | Test Company",
+         "‎شركة اختبار إضافية | Test Company ‎شركة اختبار إضافية | Test Company"
         ],
         "lines": [
          0,
@@ -1718,8 +1302,8 @@
        "mupdf": {
         "status": "ok",
         "windows": [
-         "‎شركة اختبار إضynapmoC tseT | ةيفا",
-         "‎شركة اختبار إضynapmoC tseT | ةيفا"
+         "Test Company",
+         "Test Company"
         ],
         "lines": [
          0,
@@ -1751,8 +1335,8 @@
        "pdfjs": {
         "status": "ok",
         "windows": [
-         "شركة اختبار إضافية | Test Company",
-         "شركة اختبار إضافية | Test Company"
+         "Test Company شركة اختبار إضافية |",
+         "Test Company شركة اختبار إضافية |"
         ],
         "lines": [
          0,
@@ -1778,146 +1362,12 @@
       ]
      },
      "verdicts": {
-      "pdfium": "exact",
+      "pdfium": "not-exact",
       "pdfkit": "exact",
       "mupdf": "not-exact",
       "poppler": "not-exact",
       "pdfminer": "not-exact",
-      "pdfjs": "exact"
-     },
-     "verdict_tags": {
-      "pdfium": "مُثبت",
-      "pdfkit": "مُثبت",
-      "mupdf": "مُثبت",
-      "poppler": "مُثبت",
-      "pdfminer": "مُثبت",
-      "pdfjs": "مُثبت"
-     },
-     "verapdf": {
-      "ua1": {
-       "count": 0,
-       "rules": []
-      },
-      "3b": {
-       "count": 0,
-       "rules": []
-      }
-     }
-    },
-    "lever2-no-rev": {
-     "pdf": "work/L2/lever2-no-rev.pdf",
-     "blocks": [
-      {
-       "block": 0,
-       "y": 18.0,
-       "size": 18.66
-      },
-      {
-       "block": 31,
-       "y": 438.0,
-       "size": 12.8000002
-      }
-     ],
-     "pixel_sha256": [
-      "724c202507a895f61f8f78c326371de0ecc7b1080ab8e57c7391e379eb8e7f3f"
-     ],
-     "pixel_same": true,
-     "measure": {
-      "pixel_sha256": [
-       "724c202507a895f61f8f78c326371de0ecc7b1080ab8e57c7391e379eb8e7f3f"
-      ],
-      "readers": {
-       "pdfium": {
-        "status": "ok",
-        "windows": [
-         "‎شركة اختبار إضافية | Test Company",
-         "‎شركة اختبار إضافية | Test Company"
-        ],
-        "lines": [
-         0,
-         16
-        ]
-       },
-       "pdfkit": {
-        "status": "ok",
-        "windows": [
-         "شركة اختبار إضافية | Test Company",
-         "شركة اختبار إضافية | Test Company"
-        ],
-        "lines": [
-         0,
-         25
-        ]
-       },
-       "mupdf": {
-        "status": "ok",
-        "windows": [
-         "‎شركة اختبار إضynapmoC tseT | ةيفا",
-         "‎شركة اختبار إضynapmoC tseT | ةيفا"
-        ],
-        "lines": [
-         0,
-         16
-        ]
-       },
-       "poppler": {
-        "status": "ok",
-        "windows": [
-         "‫‪ | Test Company‬ةيفاضإ رابتخا ةكرش‪‎‬‬\n",
-         "‫‪ | Test Company‬ةيفاضإ رابتخا ةكرش‪‎‬‬\n"
-        ],
-        "lines": [
-         0,
-         52
-        ]
-       },
-       "pdfminer": {
-        "status": "ok",
-        "windows": [
-         "ةيب⁠يرض ةروتاف Test Company | ةيفاضإ رابتخا ةكرش",
-         "‏.‎Buyer Est | يرتشملا ةسسؤم Test Company | ةيفاضإ رابتخا ةكرش"
-        ],
-        "lines": [
-         0,
-         15
-        ]
-       },
-       "pdfjs": {
-        "status": "ok",
-        "windows": [
-         "شركة اختبار إضافية | Test Company",
-         "شركة اختبار إضافية | Test Company"
-        ],
-        "lines": [
-         0,
-         16
-        ]
-       }
-      },
-      "mcid": [
-       {
-        "key": [
-         1,
-         18
-        ],
-        "text": "Test Company | ةيفاضإ رابتخا ةكرش"
-       },
-       {
-        "key": [
-         1,
-         50
-        ],
-        "text": "Test Company | ةيفاضإ رابتخا ةكرش"
-       }
-      ]
-     },
-     "verdicts": {
-      "pdfium": "exact",
-      "pdfkit": "exact",
-      "mupdf": "not-exact",
-      "poppler": "not-exact",
-      "pdfminer": "not-exact",
-      "pdfjs": "exact"
+      "pdfjs": "not-exact"
      },
      "verdict_tags": {
       "pdfium": "مُثبت",

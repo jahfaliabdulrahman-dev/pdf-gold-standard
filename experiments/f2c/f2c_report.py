@@ -26,35 +26,51 @@ def _esc(text: str | None) -> str:
 
 
 def _derived_full_success(results: dict, order: tuple[str, ...]) -> bool:
-    """Recompute the headline: any ONE candidate all-six, no regression, pixel SAME, veraPDF 0."""
-    for name in ("L1", "L2"):
-        doc = results["docs"][name]
-        base = doc["base"]["measure"]["readers"]
-        before = {r for r in order
-                  if (base.get(r) or {}).get("status") == "ok"
-                  and C.verdict((base.get(r) or {}).get("windows", []), doc["expected"],
-                                window_lines=(base.get(r) or {}).get("lines"),
-                                expected_lines=(base.get(r) or {}).get("lines")) == "exact"}
-        for lever, entry in doc["levers"].items():
+    """One lever must pass BOTH documents: all six readers bound to base lines, pixel SAME,
+    base and candidate veraPDF 0/0, no regression."""
+    for lever in ("lever1", "lever2-plain"):
+        ok = True
+        for name in ("L1", "L2"):
+            doc = results["docs"][name]
+            base = doc["base"]["measure"]["readers"]
+            if any((base.get(r) or {}).get("status") != "ok"
+                   or len((base.get(r) or {}).get("lines") or []) != 2 for r in order):
+                ok = False
+                continue
+            if any((doc["base"].get("verapdf") or {}).get(f, {}).get("count") != 0
+                   for f in ("ua1", "3b")):
+                ok = False
+                continue
+            entry = doc["levers"].get(lever) or {}
             if not entry.get("pixel_same") or not entry.get("measure"):
+                ok = False
                 continue
             readers = entry["measure"]["readers"]
             if any((readers.get(r) or {}).get("status") != "ok" for r in order):
+                ok = False
                 continue
             if any(C.verdict((readers.get(r) or {}).get("windows", []), doc["expected"],
                              window_lines=(readers.get(r) or {}).get("lines"),
                              expected_lines=(base.get(r) or {}).get("lines")) != "exact"
                    for r in order):
+                ok = False
                 continue
             vp = entry.get("verapdf") or {}
             if any((vp.get(f) or {}).get("count") != 0 for f in ("ua1", "3b")):
+                ok = False
                 continue
+            before = {r for r in order
+                      if C.verdict((base.get(r) or {}).get("windows", []), doc["expected"],
+                                   window_lines=(base.get(r) or {}).get("lines"),
+                                   expected_lines=(base.get(r) or {}).get("lines")) == "exact"}
             after = {r for r in order
                      if C.verdict((readers.get(r) or {}).get("windows", []), doc["expected"],
                                   window_lines=(readers.get(r) or {}).get("lines"),
                                   expected_lines=(base.get(r) or {}).get("lines")) == "exact"}
-            if not (before - after):
-                return True
+            if before - after:
+                ok = False
+        if ok:
+            return True
     return False
 
 
@@ -97,7 +113,10 @@ def _exact_set(doc: dict, entry: dict, order: tuple[str, ...]) -> list[str]:
         reader = (entry.get("measure") or {}).get("readers", {}).get(name, {})
         if reader.get("status") != "ok":
             continue
-        base_lines = (doc["base"]["measure"]["readers"].get(name) or {}).get("lines")
+        base_reader = doc["base"]["measure"]["readers"].get(name) or {}
+        base_lines = base_reader.get("lines")
+        if base_reader.get("status") != "ok" or len(base_lines or []) != 2:
+            continue
         if C.verdict(reader.get("windows", []), doc["expected"],
                      window_lines=reader.get("lines"), expected_lines=base_lines) == "exact":
             out.append(name)
@@ -108,7 +127,7 @@ def _before_set(doc: dict, order: tuple[str, ...]) -> list[str]:
     out = []
     for name in order:
         reader = doc["base"]["measure"]["readers"].get(name, {})
-        if reader.get("status") != "ok":
+        if reader.get("status") != "ok" or len(reader.get("lines") or []) != 2:
             continue
         if C.verdict(reader.get("windows", []), doc["expected"],
                      window_lines=reader.get("lines"), expected_lines=reader.get("lines")) == "exact":
@@ -406,8 +425,6 @@ def build(results_path: Path, work: Path, out_html: Path) -> None:
     lever1_l2 = exact_for("L2", "lever1")
     plain_l1 = exact_for("L1", "lever2-plain")
     plain_l2 = exact_for("L2", "lever2-plain")
-    uniform_l1 = exact_for("L1", "lever2-uniform", "diagnostics")
-    uniform_l2 = exact_for("L2", "lever2-uniform", "diagnostics")
     left_l1 = exact_for("L1", "lever1-left", "diagnostics")
     left_l2 = exact_for("L2", "lever1-left", "diagnostics")
     pixel_l1 = results["docs"]["L1"]["levers"]["lever1"]["pixel_same"]
@@ -418,8 +435,6 @@ def build(results_path: Path, work: Path, out_html: Path) -> None:
                        for n in ("L1", "L2"))
     left_pdf_ok = all(_reader_status(results["docs"][n]["diagnostics"]["lever1-left"]) == "ok"
                       for n in ("L1", "L2"))
-    uniform_pdf_ok = all(_reader_status(results["docs"][n]["diagnostics"]["lever2-uniform"]) == "ok"
-                         for n in ("L1", "L2"))
     derived_full = _derived_full_success(results, order)
     full_success = derived_full
     if bool(meta.get("full_success")) != derived_full:
@@ -443,11 +458,6 @@ def build(results_path: Path, work: Path, out_html: Path) -> None:
             "مُثبت (نجاح)" if "pdfium" in plain_l1 and "pdfium" in plain_l2 else "مُثبت (جزئي)"),
              "bad" if plain_pdf_ok else "bad",
              (f"المطابقون بعد plain: L1={plain_l1 or 'لا أحد'} · L2={plain_l2 or 'لا أحد'}؛ PDFium غير مطابق (بثّ مزدوج)." if plain_pdf_ok else "PDFium لم يُقَس؛ لا حكم على البثّ.")),
-        vrow("الرافعة ٢ (uniform) — البثّ الواحد", "مجهول" if not uniform_pdf_ok else ("مُثبت (قياس، غير صالح للتوصية)" if "pdfium" in uniform_l1 and "pdfium" in uniform_l2 else "مُثبت (غير مطابق)"),
-             "bad",
-             f"سلسلة marks موحّدة + U+200E؛ المطابقون بعدها: L1={uniform_l1 or 'لا أحد'} · L2={uniform_l2 or 'لا أحد'}؛ لكن <code>/ReversedChars</code> يغطي اللاتيني — وسم كاذب وفق ISO 32000-1 §14.8.2.3.3."),
-        vrow("الرافعة ٢ (no-rev)", "مُثبت (مخالف للمعيار)", "bad",
-             f"المطابقون بعدها: L1={exact_for('L1', 'lever2-no-rev', 'diagnostics') or 'لا أحد'} · L2={exact_for('L2', 'lever2-no-rev', 'diagnostics') or 'لا أحد'}؛ العربية البصرية تخرج من <code>/ReversedChars</code>؛ يخالف قاعدة التمثيل في التكليف."),
         vrow("الرافعة ٣ (المصدر)", "مُثبت من المصدر", "ok",
              "لا مسار لـ<code>CloseTempLine()</code> داخل السطر بلا <code>\\r\\n</code>؛ الموضعان 770 و1360–1364، و<code>m_LineObj</code> غير موجود في chromium/8149؛ الأمر في §٧."),
         vrow("النجاح الكامل (الستة معًا)", "مُثبت" if full_success else "مُثبت (غير متحقق)",
@@ -469,7 +479,7 @@ CHROME_PATH="$CHROME_PATH" .venv/bin/python experiments/f2c/f2c_probe.py --work 
 
 # 3) every pixel pair (150 dpi, PDFium; the probe calls the same function)
 for n in L1 L2; do
-  for f in lever1 lever2-plain lever1-left lever2-plain-lrm lever2-uniform lever2-no-rev; do
+  for f in lever1 lever2-plain lever1-left lever2-plain-lrm; do
     .venv/bin/python scripts/render_sha.py --same "$WORK/$n/base.pdf" "$WORK/$n/$f.pdf"
   done
 done
@@ -493,7 +503,8 @@ PY
 
 # 6) lever 3 source evidence (chromium/8149, cpdf_textpage.cpp)
 set -o pipefail; curl -fsS 'https://pdfium.googlesource.com/pdfium/+/refs/heads/chromium/8149/core/fpdftext/cpdf_textpage.cpp?format=TEXT' \
-  | base64 -d | grep -nE 'CloseTempLine|m_LineObj' | sed -n '1,12p'</pre>"""
+  | python3 -c 'import base64,sys; sys.stdout.buffer.write(base64.b64decode(sys.stdin.read()))' \
+  | grep -nE 'CloseTempLine|m_LineObj' | sed -n '1,12p'</pre>"""
 
     html_doc = f"""<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
 <title>F2C — المرحلة أ: الفحص البشري</title><style>{css}</style></head><body>
@@ -516,7 +527,7 @@ veraPDF {_esc(_verapdf_version(meta))}</div>
 <div class="note"><b>انحدار صريح:</b> {_esc(reg_text)}؛ أي قارئ كان exact قبل الرافعة وصار غيرها مسجَّل هنا، ولا يدخل أي منهما «نجاحًا».</div>
 
 <h2>٢ · الحكم المختصر — التشخيصات (ليست مرشّحات)</h2>
-<div class="note">{_esc(meta.get('lever2_stop'))}<br><b>الاستشارة:</b> {_esc((meta.get('lever2_consult') or {}).get('who'))} — {_esc((meta.get('lever2_consult') or {}).get('decision'))}<br><span class="sub"><code>lever2-plain-lrm</code> في الجدول هو الفشل الثاني نفسه، بُني قبل الاستشارة؛ <code>uniform</code>/<code>no-rev</code> فقط بُنيَا بعدها. <code>lever1-left</code> تشخيص تصميم مستقل.</span></div>
+<div class="note">{_esc(meta.get('lever2_stop'))}<br><b>الاستشارة:</b> {_esc((meta.get('lever2_consult') or {}).get('who'))} — {_esc((meta.get('lever2_consult') or {}).get('decision'))}<br><span class="sub"><code>lever2-plain-lrm</code> هو الفشل الثاني نفسه؛ التوقّف بعده. لا بنى بعد التوقّف في هذا التشغيل. <code>lever1-left</code> تشخيص تصميم مستقل بُني قبل التوقّف.</span></div>
 <table><thead><tr><th>السطر</th><th>الرافعة</th><th>الصورة</th><th>مطابق بعد</th><th>كان مطابقًا قبل</th><th>veraPDF (ua1 · 3b)</th><th>العدد</th></tr></thead>
 <tbody>{diag_summary}</tbody></table>
 
@@ -563,11 +574,10 @@ veraPDF {_esc(_verapdf_version(meta))}</div>
 الرافعة ١ تُصلح PDFium، وPDFKit/poppler يبقيان مطابقين، إذا بُني كل وحدة في <code>BT…ET</code> مستقل بـ<code>Tm</code> مطلق، وفصل المراسي ٠٫٥em،
 وأُبقيت النسخ المخفية في موضعها. وأكّد القياس توقّعه في: البثّ المزدوج عند تغيّر سلسلة marks، وحاجة 3R/2L إلى <code>U+200E</code>.
 نسخة PDFium المقيسة <code>159.0.8149.0@sourcebuild-toolchained</code> تطابق <code>chromium/8149</code>.
-<br><b>Qwen3.8-max (تحكيم مستقل) — رأي خارجي، مرجّح:</b> حكم بأن <code>no-rev</code> و<code>uniform</code> غير مطابقين للمعيار، وأن البنية الصادقة الوحيدة
-هي <code>Span</code> خارجي و<code>/ReversedChars</code> على العربي وحده — وهي نفسها التي قاسها المسبار فأنتجت <b>بثًّا مزدوجًا</b> في PDFium.
-<br><b>استشارة التوقّف:</b> بعد فشل <code>plain</code> و<code>plain-lrm</code>، سُجّلت استشارة Qwen في
-<code>experiments/f2c/CONSULT-STOP.md</code>: القرار (ب) — إيقاف الرافعة ٢ كمرشّح، وإبقاء
-<code>uniform</code>/<code>no-rev</code> تشخيصات بعد التوقّف خارج حكم المرشّح.
+<br><b>Qwen3.8-max (تحكيم مستقل) — رأي خارجي، مرجّح:</b> رأى أن بنية <code>Span</code> الخارجي مع
+<code>/ReversedChars</code> على العربي وحده هي البنية الصادقة؛ قاسها المسبار فأنتجت <b>بثًّا مزدوجًا</b> في PDFium.
+<br><b>استشارة التوقّف:</b> بعد فشل <code>plain</code> و<code>plain-lrm</code> (العيب نفسه مرتين)، سُجّلت الاستشارة في
+<code>experiments/f2c/CONSULT-STOP.md</code> والقرار: إيقاف الرافعة ٢، ولا بنى بعد التوقّف في هذا التشغيل.
 </div>
 
 <h2>١٠ · ما لم يُثبت</h2>

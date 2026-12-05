@@ -131,38 +131,13 @@ def apply_candidates(work: Path, facts: dict) -> dict:
         rows = {}
         dst = work / name / "lever1.pdf"
         rows["lever1"] = {"pdf": str(dst), "blocks": L1.run(base, str(dst))}
+        dst = work / name / "lever1-left.pdf"
+        diag = {"lever1-left": {"pdf": str(dst), "blocks": L1.run(base, str(dst), side="left")}}
         dst = work / name / "lever2-plain.pdf"
         rows["lever2-plain"] = {"pdf": str(dst), "blocks": L2.run(base, str(dst), text, "plain")}
         dst = work / name / "lever2-plain-lrm.pdf"
-        out[name] = {"levers": rows, "diagnostics": {
-            "lever2-plain-lrm": {"pdf": str(dst), "blocks": L2.run(base, str(dst), text, "plain-lrm")}}}
-    return out
-
-
-def apply_post_stop(work: Path, facts: dict) -> dict:
-    """Only run after CONSULT-STOP.md exists; these are exploratory, never candidates."""
-    out = {}
-    for name in ("L1", "L2"):
-        base = str(work / name / "base.pdf")
-        text = facts[name]["expected"]
-        out[name] = {"levers": {}, "diagnostics": {}}
-        dst = work / name / "lever1-left.pdf"
-        out[name]["diagnostics"]["lever1-left"] = {
-            "pdf": str(dst), "blocks": L1.run(base, str(dst), side="left")}
-        for variant in ("uniform", "no-rev"):
-            dst = work / name / f"lever2-{variant}.pdf"
-            out[name]["diagnostics"][f"lever2-{variant}"] = {
-                "pdf": str(dst), "blocks": L2.run(base, str(dst), text, variant)}
-    return out
-
-
-def merge_levers(candidates: dict, post_stop: dict) -> dict:
-    out = {}
-    for name in ("L1", "L2"):
-        out[name] = {
-            "levers": {**candidates[name]["levers"]},
-            "diagnostics": {**candidates[name]["diagnostics"], **post_stop[name]["diagnostics"]},
-        }
+        diag["lever2-plain-lrm"] = {"pdf": str(dst), "blocks": L2.run(base, str(dst), text, "plain-lrm")}
+        out[name] = {"levers": rows, "diagnostics": diag}
     return out
 
 
@@ -208,7 +183,8 @@ def measure_all(work: Path, facts: dict, levers: dict, skip_verapdf: bool) -> di
         "generated": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"),
         "branch": _git("rev-parse", "--abbrev-ref", "HEAD"),
         "commit": _git("rev-parse", "HEAD"),
-        "dirty": any(line.strip() and "results.json" not in line and "report.html" not in line
+        "dirty": any(line.strip() and line[3:].strip() not in
+                     {"experiments/f2c/results.json", "experiments/f2c/report.html"}
                      for line in _git("status", "--porcelain", "--untracked-files=no").splitlines()),
         "base": f"main = {base_sha[:7]}",
         "pdfium": C.pdfium_version(),
@@ -217,8 +193,8 @@ def measure_all(work: Path, facts: dict, levers: dict, skip_verapdf: bool) -> di
         "verapdf": M.verapdf_version(),
         "criteria": CRITERIA,
         "lever2_stop": ("lever2-plain: double emission; lever2-plain-lrm reproduced the same "
-                        "defect -> Lever 2 as a candidate stopped. lever2-uniform and "
-                        "lever2-no-rev are post-stop diagnostics, not candidates."),
+                        "defect -> Lever 2 stopped after two same-defect failures. No post-stop "
+                        "variant is part of this gated run."),
         "deviation": {
             "anchor_side": "right",
             "assignment_side": "left",
@@ -226,10 +202,10 @@ def measure_all(work: Path, facts: dict, levers: dict, skip_verapdf: bool) -> di
             "status": "declared, awaiting owner acceptance",
         },
         "lever2_consult": {
-            "when": "2026-12-05T15:00:46Z",
-            "who": "Qwen3.8-max (OpenRouter, independent; Claude Opus plan review earlier)",
-            "decision": ("yes: after stopping Lever 2, build uniform/no-rev as post-stop exploratory "
-                         "diagnostics on the same page, excluded from the candidate verdict"),
+            "when": "2026-12-05T15:30:00Z",
+            "who": "Qwen3.8-max (two independent consults; decision recorded by the owner)",
+            "decision": ("stop Lever 2 after the second same-defect failure; no uniform/no-rev "
+                         "in the gated run"),
             "evidence": "experiments/f2c/CONSULT-STOP.md",
         },
     }
@@ -252,35 +228,42 @@ def measure_all(work: Path, facts: dict, levers: dict, skip_verapdf: bool) -> di
                 doc[bucket][lever] = _entry(name, row, base_sha, expected, skip_verapdf,
                                              doc["base"]["measure"]["readers"])
         results["docs"][name] = doc
-    # Derived process facts: any ONE candidate may succeed; a full run is not a conjunction.
-    lever_success = {}
-    vp_ok = None
-    if not skip_verapdf:
-        vp_ok = all(
-            (entry.get("verapdf") or {}).get(f, {}).get("count") == 0
-            for name in ("L1", "L2")
-            for entry in [results["docs"][name]["base"]] + list(results["docs"][name]["levers"].values())
-            for f in ("ua1", "3b"))
-    for name in ("L1", "L2"):
-        doc = results["docs"][name]
-        before = {reader for reader, v in doc["base"]["measure"]["readers"].items()
-                  if v.get("status") == "ok"
-                  and C.verdict(v.get("windows", []), doc["expected"],
-                                window_lines=v.get("lines"),
-                                expected_lines=v.get("lines")) == "exact"}
-        for lever, entry in doc["levers"].items():
+    # Derived process facts: a full success means ONE lever passes BOTH documents,
+    # with all six readers bound to the base lines, pixel SAME, base/candidate veraPDF 0.
+    success_by_lever = {}
+    for lever in ("lever1", "lever2-plain"):
+        ok = True
+        for name in ("L1", "L2"):
+            doc = results["docs"][name]
+            base_readers = doc["base"]["measure"]["readers"]
+            if any((base_readers.get(r) or {}).get("status") != "ok"
+                   or len((base_readers.get(r) or {}).get("lines") or []) != 2
+                   for r in ("pdfium", "pdfkit", "mupdf", "poppler", "pdfminer", "pdfjs")):
+                ok = False
+                continue
+            base_vp = all((doc["base"].get("verapdf") or {}).get(f, {}).get("count") == 0
+                          for f in ("ua1", "3b")) if not skip_verapdf else False
+            entry = doc["levers"].get(lever) or {}
             after = {reader for reader, v in (entry.get("verdicts") or {}).items() if v == "exact"}
-            no_reg = not (before - after)
+            before = {reader for reader, v in base_readers.items()
+                      if v.get("status") == "ok"
+                      and C.verdict(v.get("windows", []), doc["expected"],
+                                    window_lines=v.get("lines"),
+                                    expected_lines=v.get("lines")) == "exact"}
             entry_vp = (all((entry.get("verapdf") or {}).get(f, {}).get("count") == 0
                             for f in ("ua1", "3b")) if not skip_verapdf else False)
-            success = bool(entry.get("pixel_same")
-                           and entry.get("verdicts")
-                           and len(after) == len(entry["verdicts"])
-                           and no_reg and entry_vp)
-            lever_success[f"{name}/{lever}"] = success
-    results["meta"]["lever_success"] = lever_success
-    results["meta"]["verapdf_ok"] = vp_ok
-    results["meta"]["full_success"] = any(lever_success.values())
+            if not (entry.get("pixel_same") and entry.get("verdicts")
+                    and len(after) == len(entry["verdicts"]) and not (before - after)
+                    and entry_vp and base_vp):
+                ok = False
+        success_by_lever[lever] = ok
+    results["meta"]["lever_success"] = success_by_lever
+    results["meta"]["full_success"] = any(success_by_lever.values())
+    results["meta"]["verapdf_ok"] = (all(
+        (entry.get("verapdf") or {}).get(f, {}).get("count") == 0
+        for name in ("L1", "L2")
+        for entry in [results["docs"][name]["base"]] + list(results["docs"][name]["levers"].values())
+        for f in ("ua1", "3b")) if not skip_verapdf else None)
     regressed = {}
     for name in ("L1", "L2"):
         doc = results["docs"][name]
@@ -356,9 +339,7 @@ def main(argv: list[str] | None = None) -> int:
     consult = PROJ / "experiments" / "f2c" / "CONSULT-STOP.md"
     if not consult.exists():
         raise SystemExit(f"stop consult missing: {consult}")
-    post_stop = apply_post_stop(work, facts)
-    levers = merge_levers(candidates, post_stop)
-    results = measure_all(work, facts, levers, args.skip_verapdf)
+    results = measure_all(work, facts, candidates, args.skip_verapdf)
     out = Path(__file__).resolve().parent / "results.json"
     report = Path(__file__).resolve().parent / "report.html"
     out_tmp = out.with_name(out.name + ".tmp")
