@@ -20,8 +20,9 @@ from __future__ import annotations
 
 import pikepdf
 
-from f2c_common import (ANCHOR_EM, BLOCK_RE, PageFonts, choose_anchor_code,
-                        clone_anchor_font, find_seller_blocks, glyphs_in_block)
+from f2c_common import (ANCHOR_EM, ANCHOR_FONT, BLOCK_RE, PageFonts, choose_anchor_code,
+                        clone_anchor_font, content_bytes, find_seller_blocks, glyphs_in_block,
+                        write_content)
 
 
 class Lever1Error(RuntimeError):
@@ -100,6 +101,11 @@ def _rebuild_block(pdf, block: bytes, fonts: PageFonts, anchor_code: int,
         raise Lever1Error(f"the seller block is not one line: sizes={sizes} ys={ys}")
     if fonts_in_block != {font_name}:
         raise Lever1Error(f"the seller block uses {fonts_in_block}, not the single {font_name} face")
+    modes = {g.tr for g in glyphs}
+    if not modes <= {0, 3}:
+        raise Lever1Error(f"unhandled text render modes in the seller block: {modes}")
+    if glyphs[0].tr != 0:
+        raise Lever1Error("the seller block does not start in 0 Tr: the mode is inherited, not measured")
     size = sizes.pop()
     y = ys.pop()
 
@@ -136,7 +142,7 @@ def _rebuild_block(pdf, block: bytes, fonts: PageFonts, anchor_code: int,
     out: list[bytes] = []
 
     def emit_unit(unit, ax):
-        out.append(b"BT\n/FA %.6f Tf\n" % size)
+        out.append(b"BT\n" + ANCHOR_FONT.encode() + b" %.6f Tf\n" % size)
         out.append(b"1 0 0 -1 %.4f %.4f Tm\n" % (ax, y))
         if any(_arabic(g) for g in unit):
             out.append(b"/ReversedChars BMC\n")
@@ -151,7 +157,7 @@ def _rebuild_block(pdf, block: bytes, fonts: PageFonts, anchor_code: int,
     # before the next anchor at x_max + eps. With side="left" they are left to sort after every
     # anchor; that is exactly the failure the diagnostic measures.
     for g in [g for g in units[0] if g.tr == 3]:
-        out.append(b"BT\n/FA %.6f Tf\n1 0 0 -1 %.4f %.4f Tm\n/ReversedChars BMC\n3 Tr\n<%04X> Tj\n0 Tr\nEMC\nET\n"
+        out.append(b"BT\n" + ANCHOR_FONT.encode() + b" %.6f Tf\n1 0 0 -1 %.4f %.4f Tm\n/ReversedChars BMC\n3 Tr\n<%04X> Tj\n0 Tr\nEMC\nET\n"
                    % (size, g.x, g.y, g.code))
     for k, unit in enumerate(units[1:], 1):
         if any(g.tr == 3 for g in unit):
@@ -170,17 +176,17 @@ def apply(pdf, page, fonts: PageFonts, side: str = "right") -> list[dict]:
     used = {g.code for _i, _m, glyphs in blocks for g in glyphs}
     anchor_code = choose_anchor_code(fonts.font(font_name), used)
     clone_anchor_font(pdf, page, source=font_name, code=anchor_code)
-    raw = page["/Contents"].read_bytes()
-    replacements = {i: _rebuild_block(pdf, m.group(0), fonts, anchor_code, font_name, side)
-                    for i, m, _g in blocks}
+    raw = content_bytes(page)
+    replacements = {m.start(): _rebuild_block(pdf, m.group(0), fonts, anchor_code, font_name, side)
+                    for _i, m, _g in blocks}
     chunks: list[bytes] = []
     pos = 0
-    for i, m in enumerate(BLOCK_RE.finditer(raw)):
+    for m in BLOCK_RE.finditer(raw):
         chunks.append(raw[pos:m.start()])
-        chunks.append(replacements.get(i, m.group(0)))
+        chunks.append(replacements.get(m.start(), m.group(0)))
         pos = m.end()
     chunks.append(raw[pos:])
-    page["/Contents"].write(b"".join(chunks))
+    write_content(page, b"".join(chunks))
     return [{"block": i, "y": round(min(g.y for g in glyphs), 2), "size": glyphs[0].size,
              "font": font_name, "anchor_code": anchor_code, "side": side}
             for i, _m, glyphs in blocks]

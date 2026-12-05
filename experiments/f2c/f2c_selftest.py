@@ -10,6 +10,7 @@ a red one. `--work` is shared with the probe so the two cannot silently test dif
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import re
 import sys
@@ -23,6 +24,7 @@ import pikepdf  # noqa: E402
 import f2c_common as C  # noqa: E402
 import f2c_measure as M  # noqa: E402
 import f2c_probe as P  # noqa: E402
+import f2c_report as R  # noqa: E402
 
 RUN = 0
 
@@ -57,15 +59,30 @@ def test_anchor_mapping(work: Path) -> None:
         page = doc.pages[0]
         fonts = C.PageFonts(page)
         blocks = C.find_seller_blocks(doc, page, fonts)
+        font_name = next(iter({g.font for _i, _m, glyphs in blocks for g in glyphs}))
         used = {g.code for _i, _m, glyphs in blocks for g in glyphs}
-        code = C.choose_anchor_code(fonts.font("/F4"), used)
-        blank = C.glyph_is_blank(fonts.font("/F4"), code)
-        C.clone_anchor_font(doc, page, source="/F4", code=code)
+        code = C.choose_anchor_code(fonts.font(font_name), used)
+        blank = C.glyph_is_blank(fonts.font(font_name), code)
+        gid = C.cid_to_gid(fonts.font(font_name), code)
+        C.clone_anchor_font(doc, page, source=font_name, code=code)
         clone = page["/Resources"]["/Font"][C.ANCHOR_FONT]
         umap = C.unicode_map(clone)
         w, dw = C.widths(clone)
     check("anchor is a blank zero-width GID", blank and w.get(code, dw) == 0,
-          f"GID {code:#06x} width={w.get(code, dw)}")
+          f"CID {code:#06x} -> GID {gid} width={w.get(code, dw)}")
+    check("anchor CID maps to a non-.notdef GID", gid not in (None, 0), str(gid))
+    with pikepdf.open(str(pdf)) as doc2:
+        page2 = doc2.pages[0]
+        fonts2 = C.PageFonts(page2)
+        alt = C.choose_anchor_code(fonts2.font(font_name), used | {code})
+        try:
+            C.clone_anchor_font(doc2, page2, source=font_name, code=0x0003)
+        except RuntimeError:
+            refused = True
+        else:
+            refused = False
+    check("anchor selection skips a used CID", alt != code, f"used {code:#06x} -> {alt:#06x}")
+    check("clone refuses a non-blank CID", refused)
     check("anchor maps to U+200E", umap.get(code) == "\u200e", repr(umap.get(code)))
 
 
@@ -86,7 +103,7 @@ def test_gate_bites(work: Path) -> None:
         page["/Contents"].write(raw[:m.start()] + body2 + raw[m.end():])
         doc.save(str(dst))
     check("render gate moves on a 1 pt shift", C.render_sha(str(src)) != C.render_sha(str(dst)))
-    entry = P._entry(work, "L1", "selftest", {"pdf": str(dst), "blocks": []},
+    entry = P._entry("L1", {"pdf": str(dst), "blocks": []},
                      C.render_sha(str(src)), P.L1_TEXT, True)
     check("probe refuses a MOVED lever before readout",
           entry.get("pixel_same") is False and "measure" not in entry and "stopped" in entry,
@@ -111,6 +128,12 @@ def test_reader_windows() -> None:
           C.verdict(["شركة اختبار | Test Company", "garbage"], "شركة اختبار | Test Company") != "exact")
     check("three fragments are not exact",
           C.verdict(["a", "b", "c"], "شركة اختبار | Test Company") == "wrong-count")
+    check("a line split at the pipe is fragmented, not exact",
+          C.verdict(["شركة اختبار |\nTest Company", "شركة اختبار |\nTest Company"],
+                    "شركة اختبار | Test Company") == "fragmented")
+    check("two identical windows on adjacent lines are a duplicate, not exact",
+          C.verdict(["شركة اختبار | Test Company", "شركة اختبار | Test Company"],
+                    "شركة اختبار | Test Company", window_lines=[10, 11]) == "duplicate")
 
 
 def test_parser_fails_loudly(work: Path) -> None:
@@ -131,11 +154,29 @@ def test_parser_fails_loudly(work: Path) -> None:
 def test_unicode_is_canonical(work: Path) -> None:
     pdf = require(work / "L1" / "base.pdf")
     with pikepdf.open(str(pdf)) as doc:
-        font = doc.pages[0]["/Resources"]["/Font"]["/F4"]
-        umap = C.unicode_map(font)
+        page = doc.pages[0]
+        fonts = C.PageFonts(page)
+        blocks = C.find_seller_blocks(doc, page, fonts)
+        font_name = next(iter({g.font for _i, _m, glyphs in blocks for g in glyphs}))
+        umap = C.unicode_map(fonts.font(font_name))
     check("canonical ToUnicode has no codespace-range artefact", 0 not in umap and 0xFFFF not in umap,
           f"entries={len(umap)}")
     check("canonical ToUnicode has the visible space", umap.get(0x0003) == " ", repr(umap.get(0x0003)))
+
+
+def test_report_renders_stopped(work: Path) -> None:
+    results_path = PROJ / "experiments" / "f2c" / "results.json"
+    if not results_path.exists():
+        raise SystemExit("missing results.json; run the probe first")
+    results = json.loads(results_path.read_text())
+    doc = results["docs"]["L1"]
+    doc["levers"]["lever1"] = {"pdf": "work/L1/lever1.pdf", "blocks": [],
+                               "pixel_same": False, "stopped": "pixel changed: selftest"}
+    tmp_json = work / "selftest-results.json"
+    tmp_html = work / "selftest-report.html"
+    tmp_json.write_text(json.dumps(results, ensure_ascii=False))
+    R.build(tmp_json, work, tmp_html)
+    check("report renders a MOVED lever as STOPPED", "STOPPED" in tmp_html.read_text())
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -149,6 +190,7 @@ def main(argv: list[str] | None = None) -> int:
     test_reader_windows()
     test_parser_fails_loudly(work)
     test_unicode_is_canonical(work)
+    test_report_renders_stopped(work)
     print(f"ALL PASS ({RUN} checks)")
     return 0
 

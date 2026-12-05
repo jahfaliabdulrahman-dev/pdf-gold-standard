@@ -23,6 +23,7 @@ import io
 import re
 import sys
 from dataclasses import dataclass
+from decimal import Decimal
 from pathlib import Path
 
 import pikepdf
@@ -38,7 +39,7 @@ from fix_text_layer import parse_w  # noqa: E402
 from invoice_text_measure import normalize  # noqa: E402
 from render_sha import page_hashes  # noqa: E402
 
-BLOCK_RE = re.compile(rb"BT\n(?:(?!ET\n).)*?ET\n", re.S)
+BLOCK_RE = re.compile(rb"BT\r?\n(?:(?!ET\r?\n).)*?ET\r?\n", re.S)
 
 #: The clone font that carries the anchor. The original F4 maps no code to U+200E; cloning is
 #: the smallest change that gives the anchor a standard name without touching a code the
@@ -79,16 +80,35 @@ def unicode_map(font) -> dict[int, str]:
     return report["map"]
 
 
+def content_bytes(page) -> bytes:
+    """The page's content stream, or a named refusal for the multi-stream form this probe omits."""
+    contents = page["/Contents"]
+    if isinstance(contents, pikepdf.Array):
+        raise UnsupportedContent("a /Contents array is outside this probe's measured scope")
+    return contents.read_bytes()
+
+
+def write_content(page, data: bytes) -> None:
+    contents = page["/Contents"]
+    if isinstance(contents, pikepdf.Array):
+        raise UnsupportedContent("a /Contents array is outside this probe's measured scope")
+    contents.write(data)
+
+
 class PageFonts:
     """The page's font resources, parsed once: widths and ToUnicode per resource name."""
 
     def __init__(self, page):
         self.page = page
+        node = page
+        while "/Resources" not in node and "/Parent" in node:
+            node = node["/Parent"]
+        self.resources = node["/Resources"]
         self._widths: dict[str, tuple[dict[int, float], float]] = {}
         self._unicode: dict[str, dict[int, str]] = {}
 
     def font(self, name: str):
-        return self.page["/Resources"]["/Font"][name]
+        return self.resources["/Font"][name]
 
     def widths(self, name: str):
         if name not in self._widths:
@@ -110,8 +130,27 @@ def _font_program(font):
     return TTFont(io.BytesIO(data))
 
 
-def glyph_is_blank(font, gid: int) -> bool:
-    """Empty outline and zero advance. The probe's anchor must satisfy both."""
+def cid_to_gid(font, cid: int) -> int | None:
+    """The GID a CID selects, via /CIDToGIDMap (a stream, not necessarily identity).
+
+    `/F4` carries a /CIDToGIDMap stream: CID 1 -> GID 1 for this font, but the probe must not
+    assume identity for another font. A missing/out-of-range entry is `None`, never 0.
+    """
+    desc = font["/DescendantFonts"][0]
+    mapping = desc.get("/CIDToGIDMap", "/Identity")
+    if isinstance(mapping, pikepdf.Name):
+        return cid
+    data = mapping.read_bytes()
+    if len(data) < 2 * (cid + 1):
+        return None
+    return int.from_bytes(data[2 * cid:2 * cid + 2], "big")
+
+
+def glyph_is_blank(font, cid: int) -> bool:
+    """Empty outline and zero advance for the GID that this CID selects."""
+    gid = cid_to_gid(font, cid)
+    if gid is None or gid == 0:
+        return False
     tt = _font_program(font)
     order = tt.getGlyphOrder()
     if gid >= len(order):
@@ -123,14 +162,18 @@ def glyph_is_blank(font, gid: int) -> bool:
 
 
 def choose_anchor_code(font, used_codes: set[int]) -> int:
-    """First GID that is blank, zero-width and not used by the visible block."""
+    """First CID that is blank, zero-width, unmapped in ToUnicode and unused by the block."""
     tt = _font_program(font)
-    for gid in range(1, tt["maxp"].numGlyphs):
-        if gid in used_codes:
+    umap = unicode_map(font)
+    wmap, dw = widths(font)
+    for cid in range(1, tt["maxp"].numGlyphs):
+        if cid in used_codes or cid in umap:
             continue
-        if glyph_is_blank(font, gid):
-            return gid
-    raise RuntimeError("no blank zero-width GID outside the visible block: the anchor cannot be hollow")
+        if wmap.get(cid, dw) != 0:
+            continue
+        if glyph_is_blank(font, cid):
+            return cid
+    raise RuntimeError("no blank zero-width CID outside the visible block: the anchor cannot be hollow")
 
 
 def glyphs_in_block(pdf, block: bytes, fonts: PageFonts) -> list[Glyph]:
@@ -204,7 +247,7 @@ def glyphs_in_block(pdf, block: bytes, fonts: PageFonts) -> list[Glyph]:
             w, dw = fonts.widths(font)
             umap = fonts.unicode(font)
             for item in list(args[0]):
-                if isinstance(item, (int, float)):
+                if isinstance(item, (int, float, Decimal)):
                     x -= float(item) * size / 1000.0
                     continue
                 raw = bytes(item)
@@ -231,19 +274,21 @@ def find_seller_blocks(pdf, page, fonts: PageFonts) -> list[tuple[int, re.Match,
     A seller line is the only place that prints `Test` + `Company` + the Arabic seller word;
     the address lines carry `Test Street`/`Test District` and no `Company`.
     """
-    raw = page["/Contents"].read_bytes()
+    raw = content_bytes(page)
     out = []
+    skipped = []
     for i, m in enumerate(BLOCK_RE.finditer(raw)):
         try:
             glyphs = glyphs_in_block(pdf, m.group(0), fonts)
-        except UnsupportedContent:
+        except UnsupportedContent as exc:
+            skipped.append((i, str(exc)[:80]))
             continue                    # a non-seller block this probe does not model
         text = block_text(glyphs)
         if "Test" in text and "Company" in text and ("شركة" in text or "ةكرش" in text):
             out.append((i, m, glyphs))
     if len(out) != 2:
         raise RuntimeError(f"expected two seller-name blocks, found {len(out)}: "
-                           f"{[(i, block_text(g)[:60]) for i, _m, g in out]}")
+                           f"{[(i, block_text(g)[:60]) for i, _m, g in out]}; skipped={skipped[:6]}")
     return sorted(out, key=lambda row: min(g.y for g in row[2]))
 
 
@@ -272,10 +317,21 @@ def pdfium_text(path: str) -> str:
         doc.close()
 
 
-def verdict(windows: list[str], expected: str, occurrences: int = 2) -> str:
-    """`exact` only when EVERY expected seller occurrence is the logical text."""
+def verdict(windows: list[str], expected: str, occurrences: int = 2,
+            window_lines: list[int] | None = None) -> str:
+    """`exact` only when EVERY expected seller occurrence is one logical text line.
+
+    A window that contains an internal newline is a split line: `fragmented`, never `exact`.
+    When the caller supplies the source line indices, two windows on the same/adjacent lines
+    are a duplicate of one occurrence, not the header+card pair.
+    """
     if len(windows) != occurrences:
         return "missing" if not windows else "wrong-count"
+    if any("\n" in w.strip("\r\n") for w in windows):
+        return "fragmented"
+    if window_lines is not None and len(window_lines) == occurrences:
+        if min(window_lines[i + 1] - window_lines[i] for i in range(len(window_lines) - 1)) <= 1:
+            return "duplicate"
     want = normalize(expected)
     return "exact" if all(normalize(w) == want for w in windows) else "not-exact"
 

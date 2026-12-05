@@ -16,7 +16,7 @@ from __future__ import annotations
 
 import pikepdf
 
-from f2c_common import BLOCK_RE, PageFonts, find_seller_blocks
+from f2c_common import BLOCK_RE, PageFonts, content_bytes, find_seller_blocks, write_content
 
 SPAN_OPEN = b"/Span << /ActualText <"
 SPAN_CLOSE = b"> >> BDC\n"
@@ -52,16 +52,16 @@ def _wrap(body: bytes, text: str, variant: str) -> bytes:
 
 def apply(pdf, page, fonts: PageFonts, text: str, variant: str) -> list[dict]:
     blocks = find_seller_blocks(pdf, page, fonts)
-    raw = page["/Contents"].read_bytes()
-    replacements = {i: _wrap(m.group(0), text, variant) for i, m, _g in blocks}
+    raw = content_bytes(page)
+    replacements = {m.start(): _wrap(m.group(0), text, variant) for _i, m, _g in blocks}
     chunks: list[bytes] = []
     pos = 0
-    for i, m in enumerate(BLOCK_RE.finditer(raw)):
+    for m in BLOCK_RE.finditer(raw):
         chunks.append(raw[pos:m.start()])
-        chunks.append(replacements.get(i, m.group(0)))
+        chunks.append(replacements.get(m.start(), m.group(0)))
         pos = m.end()
     chunks.append(raw[pos:])
-    page["/Contents"].write(b"".join(chunks))
+    write_content(page, b"".join(chunks))
     return [{"block": i, "y": round(min(g.y for g in glyphs), 2), "size": glyphs[0].size}
             for i, _m, glyphs in blocks]
 

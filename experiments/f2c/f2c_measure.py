@@ -33,10 +33,6 @@ LATIN_COMPANY = ("Company", "ynapmoC")
 LATIN_SELLER = ("Test", "tseT")
 
 
-def reader_matrix() -> tuple[dict, dict]:
-    return readers.available()
-
-
 def reader_versions() -> dict[str, str]:
     ok, missing = readers.available()
     out = {}
@@ -55,10 +51,6 @@ def _has_arabic(line: str) -> bool:
     return any(token in line for token in COMPANY_ARABIC)
 
 
-def _has_seller_arabic(line: str) -> bool:
-    return any(token in line for token in ARABIC_SELLER)
-
-
 def _has_company(line: str) -> bool:
     return any(token in line for token in LATIN_COMPANY)
 
@@ -71,7 +63,7 @@ def _is_address(line: str) -> bool:
     return any(marker in line for marker in ADDRESS_MARKERS) and not _has_company(line)
 
 
-def _window_score(window: str, anchor: str) -> tuple:
+def _window_score(window: str) -> tuple:
     """Smaller and complete beats larger and incomplete; an address-only line never wins."""
     company = _has_company(window)
     arabic = _has_arabic(window)
@@ -79,13 +71,14 @@ def _window_score(window: str, anchor: str) -> tuple:
     return (int(company) + int(arabic), int(not address), -len(window.splitlines()), len(window))
 
 
-def seller_windows(text: str, limit: int | None = None) -> list[str]:
-    """Every literal seller-name window, fragments included, in reading order.
+def seller_window_spans(text: str) -> list[tuple[int, int, str]]:
+    """(start_line, end_line, literal_window), every seller occurrence, in reading order.
 
     Anchors are the lines that print `Company` (or its visual reversal); the window expands up
     to three lines on either side to include an Arabic-only fragment. Address-only lines are
-    excluded unless they are merged with a `Company` line. The result is never truncated
-    before the verdict; `limit` exists only for a caller that explicitly wants the first N.
+    excluded unless they are merged with a `Company` line. Callers that need a verdict must
+    pass the start lines to `f2c_common.verdict`, so a split line or a duplicated header cannot
+    pass as two exact occurrences.
     """
     lines = text.splitlines()
     anchors = [i for i, line in enumerate(lines) if _has_company(line)]
@@ -100,7 +93,7 @@ def seller_windows(text: str, limit: int | None = None) -> list[str]:
                 window = "\n".join(lines[a:b + 1])
                 if _is_address(window) and not _has_company(window):
                     continue
-                score = _window_score(window, lines[i])
+                score = _window_score(window)
                 if best is None or score > best[0]:
                     best = (score, a, window)
         if best is not None:
@@ -112,23 +105,27 @@ def seller_windows(text: str, limit: int | None = None) -> list[str]:
         if any(not (b < c or a > d) for c, d, _w in chosen):
             for idx, (c, d, old) in enumerate(chosen):
                 if not (b < c or a > d):
-                    if score > _window_score(old, lines[a]):
+                    if score > _window_score(old):
                         chosen[idx] = (a, b, window)
                     break
             continue
         chosen.append((a, b, window))
-    out = [window for _a, _b, window in sorted(chosen)]
-    return out[:limit] if limit is not None else out
+    return sorted(chosen)
 
 
-def mcid_windows(path: str, limit: int | None = None) -> list[tuple[tuple[int, int], str]]:
+def seller_windows(text: str) -> list[str]:
+    """The literal windows only (for callers that do not need their source lines)."""
+    return [window for _a, _b, window in seller_window_spans(text)]
+
+
+def mcid_windows(path: str) -> list[tuple[tuple[int, int], str]]:
     scan = mcid_text.scan(path)
     out = []
     for key, text in scan["text"].items():
         if any(marker in text for marker in ARABIC_SELLER + LATIN_COMPANY + LATIN_SELLER) and not (
                 any(marker in text for marker in ADDRESS_MARKERS) and not _has_company(text)):
             out.append((key, text))
-    return out[:limit] if limit is not None else out
+    return out
 
 
 def verapdf_version() -> str:
@@ -161,7 +158,9 @@ def measure_readers(path: str) -> dict:
             continue
         try:
             text = ok[name].text(path)
-            out[name] = {"status": "ok", "windows": seller_windows(text)}
+            spans = seller_window_spans(text)
+            out[name] = {"status": "ok", "windows": [w for _a, _b, w in spans],
+                         "lines": [a for a, _b, _w in spans]}
         except Exception as exc:  # noqa: BLE001
             out[name] = {"status": "error", "reason": f"{type(exc).__name__}: {exc}"}
     return out

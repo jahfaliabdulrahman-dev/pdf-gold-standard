@@ -34,8 +34,10 @@ def _win(windows: list[str]) -> str:
 def _labels(meta: dict) -> dict[str, str]:
     out = {"pdfium": f"PDFium {meta.get('pdfium', '?')}"}
     for name, version in (meta.get("readers") or {}).items():
+        if name == "pdfium":
+            continue
         text = str(version)
-        out[name] = text if text.lower().startswith(name.lower()) else f"{name} {text}"
+        out[name] = text if (name.lower() in text.lower() or text.lower().startswith("pdfminer")) else f"{name} {text}"
     return out
 
 
@@ -50,26 +52,32 @@ def _status(entry: dict) -> str:
     return ""
 
 
-def _exact_set(doc: dict, entry: dict) -> list[str]:
-    """Readers whose EVERY seller occurrence is exact, derived from the stored windows."""
+def _reader_windows(entry: dict, reader: str = "pdfium") -> list[str]:
+    """An entry with no measurement (a MOVED lever) has no windows; it must not crash the page."""
+    return (((entry.get("measure") or {}).get("readers", {}) or {}).get(reader, {}) or {}).get("windows", [])
+
+
+def _exact_set(doc: dict, entry: dict, order: tuple[str, ...]) -> list[str]:
+    """Readers whose EVERY seller occurrence is one exact line, derived from stored windows."""
     out = []
-    for name in READER_ORDER:
-        status = (entry.get("measure") or {}).get("readers", {}).get(name, {}).get("status")
-        if status not in ("ok",):
+    for name in order:
+        reader = (entry.get("measure") or {}).get("readers", {}).get(name, {})
+        if reader.get("status") != "ok":
             continue
-        windows = entry["measure"]["readers"][name].get("windows", [])
-        if C.verdict(windows, doc["expected"]) == "exact":
+        if C.verdict(reader.get("windows", []), doc["expected"],
+                     window_lines=reader.get("lines")) == "exact":
             out.append(name)
     return out
 
 
-def _before_set(doc: dict) -> list[str]:
+def _before_set(doc: dict, order: tuple[str, ...]) -> list[str]:
     out = []
-    for name in READER_ORDER:
+    for name in order:
         reader = doc["base"]["measure"]["readers"].get(name, {})
         if reader.get("status") != "ok":
             continue
-        if C.verdict(reader.get("windows", []), doc["expected"]) == "exact":
+        if C.verdict(reader.get("windows", []), doc["expected"],
+                     window_lines=reader.get("lines")) == "exact":
             out.append(name)
     return out
 
@@ -88,11 +96,19 @@ def _vp(entry: dict) -> str:
     return " · ".join(bits)
 
 
-def crop_occurrences(pdf: Path, name: str, tag: str, out_dir: Path) -> list[Path]:
-    """Crop the two seller-name lines from one render; the caption names the exact file."""
+def crop_occurrences(pdf: Path, name: str, tag: str, out_dir: Path,
+                     expected_sha: list[str] | None = None) -> list[Path]:
+    """Crop one band per distinct seller-line baseline, from the file the entry names.
+
+    The earlier version took the first two `Test` hits; in the double-emission PDF both hits
+    can be on the header, so the card was never shown. Hits are now deduped by baseline, two
+    distinct baselines are required, and the crop file's pixel hash must equal the entry's.
+    """
     import pypdfium2 as pdfium
     from PIL import Image
 
+    if expected_sha is not None and C.render_sha(str(pdf)) != expected_sha:
+        raise RuntimeError(f"{name}/{tag}: crop PDF does not match the measured pixel hash")
     doc = pdfium.PdfDocument(str(pdf))
     try:
         page = doc[0]
@@ -102,7 +118,7 @@ def crop_occurrences(pdf: Path, name: str, tag: str, out_dir: Path) -> list[Path
             textpage = page.get_textpage()
             try:
                 text = textpage.get_text_range()
-                hits = []
+                hits: list[tuple[float, int]] = []
                 start = 0
                 while True:
                     i = text.find("Test", start)
@@ -111,12 +127,18 @@ def crop_occurrences(pdf: Path, name: str, tag: str, out_dir: Path) -> list[Path
                     start = i + 1
                     window = text[max(0, i - 15):i + 15]
                     if "Company" in window:
-                        hits.append(i)
-                if len(hits) < 2:
-                    raise RuntimeError(f"{name}/{tag}: expected two 'Test Company' occurrences, found {len(hits)}")
+                        box = textpage.get_charbox(i)
+                        hits.append((round(float(box[1]), 1), i))
+                # One hit per distinct baseline: the header duplicates must not hide the card.
+                by_baseline: dict[float, int] = {}
+                for bottom, i in hits:
+                    by_baseline.setdefault(bottom, i)
+                if len(by_baseline) < 2:
+                    raise RuntimeError(f"{name}/{tag}: expected two distinct seller baselines, "
+                                       f"found {len(by_baseline)}")
                 page_h = float(page.get_size()[1])
                 out = []
-                for n, i in enumerate(hits[:2], 1):
+                for n, i in enumerate(list(by_baseline.values())[:2], 1):
                     box = textpage.get_charbox(i)
                     left, bottom, right, top = (float(v) for v in box)
                     line_boxes = []
@@ -148,8 +170,9 @@ def _img64(path: Path) -> str:
     return base64.b64encode(path.read_bytes()).decode()
 
 
-def _summary_rows(results: dict, bucket: str) -> str:
+def _summary_rows(results: dict, bucket: str, order: tuple[str, ...]) -> str:
     rows = []
+    total = len(order)
     for name in ("L1", "L2"):
         doc = results["docs"][name]
         for lever, entry in doc[bucket].items():
@@ -157,18 +180,22 @@ def _summary_rows(results: dict, bucket: str) -> str:
                 rows.append(f"<tr><td>{name}</td><td>{lever}</td><td class='bad'>✘ MOVED</td>"
                             f"<td>—</td><td>—</td><td>—</td><td>{_esc(_status(entry))}</td></tr>")
                 continue
-            after = _exact_set(doc, entry)
-            before = _before_set(doc)
+            after = _exact_set(doc, entry, order)
+            before = _before_set(doc, order)
+            ok_readers = [r for r in order
+                          if entry["measure"]["readers"].get(r, {}).get("status") == "ok"]
+            na = total - len(ok_readers)
+            denom = f"{len(after)}/{len(ok_readers)}" + (f" (+{na} n/a)" if na else "")
             rows.append(
                 "<tr>"
                 f"<td>{name}</td><td>{lever}</td><td class='ok'>✔</td>"
                 f"<td>{', '.join(after) or '—'}</td><td>{', '.join(before) or '—'}</td>"
-                f"<td>{_vp(entry)}</td><td>{len(after)}/6</td>"
+                f"<td>{_vp(entry)}</td><td>{denom}</td>"
                 "</tr>")
     return "\n".join(rows)
 
 
-def _literal_tables(results: dict, labels: dict[str, str]) -> str:
+def _literal_tables(results: dict, labels: dict[str, str], order: tuple[str, ...]) -> str:
     blocks = []
     for name in ("L1", "L2"):
         doc = results["docs"][name]
@@ -178,7 +205,7 @@ def _literal_tables(results: dict, labels: dict[str, str]) -> str:
                 if not entry.get("pixel_same", False):
                     rows.append(f"<tr><td colspan='3' class='bad'>{_esc(_status(entry))}</td></tr>")
                 else:
-                    for reader in READER_ORDER:
+                    for reader in order:
                         before = doc["base"]["measure"]["readers"].get(reader, {})
                         after = entry["measure"]["readers"].get(reader, {})
                         bw = before.get("windows", [])
@@ -188,7 +215,7 @@ def _literal_tables(results: dict, labels: dict[str, str]) -> str:
                         elif after.get("status") != "ok":
                             verdict = f"بعد: {after.get('status')}"
                         else:
-                            verdict = C.verdict(aw, doc["expected"])
+                            verdict = C.verdict(aw, doc["expected"], window_lines=after.get("lines"))
                         mark = "✔" if verdict == "exact" else "✘"
                         if verdict not in ("exact",):
                             mark = f"✘ <span class='sub'>{_esc(verdict)}</span>"
@@ -216,6 +243,7 @@ def build(results_path: Path, work: Path, out_html: Path) -> None:
     results = json.loads(results_path.read_text())
     meta = results["meta"]
     labels = _labels(meta)
+    order = tuple((meta.get("readers") or {}).keys()) or READER_ORDER
     img_dir = work / "crops"
     img_dir.mkdir(parents=True, exist_ok=True)
 
@@ -225,10 +253,18 @@ def build(results_path: Path, work: Path, out_html: Path) -> None:
                   ("L2", "base", work / "L2" / "base.pdf"),
                   ("L2", "lever1", work / "L2" / "lever1.pdf"),
                   ("L2", "lever2-plain", work / "L2" / "lever2-plain.pdf")]
+    sha_by = {}
+    for name in ("L1", "L2"):
+        doc = results["docs"][name]
+        sha_by[(name, "base")] = doc["base"]["measure"]["pixel_sha256"]
+        for bucket in ("levers", "diagnostics"):
+            for lever, entry in doc[bucket].items():
+                sha_by[(name, lever)] = entry.get("pixel_sha256")
     crops = {}
     for name, tag, pdf in crop_specs:
-        if pdf.exists():
-            crops[(name, tag)] = crop_occurrences(pdf, name, tag, img_dir)
+        if not pdf.exists():
+            raise FileNotFoundError(f"crop fixture missing: {pdf}")
+        crops[(name, tag)] = crop_occurrences(pdf, name, tag, img_dir, sha_by.get((name, tag)))
 
     css = """
     :root{--ink:#14231f;--muted:#5d6b66;--line:#d7dfdc;--ok:#0b6b4f;--bad:#a33a2a;--bg:#f6f8f7}
@@ -252,9 +288,9 @@ def build(results_path: Path, work: Path, out_html: Path) -> None:
     .pill{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:1px 9px;font-size:12px;color:var(--muted)}
     """
 
-    summary = _summary_rows(results, "levers")
-    diag_summary = _summary_rows(results, "diagnostics")
-    literals = _literal_tables(results, labels)
+    summary = _summary_rows(results, "levers", order)
+    diag_summary = _summary_rows(results, "diagnostics", order)
+    literals = _literal_tables(results, labels, order)
 
     # veraPDF table: every measured entry, including the diagnostics and plain-lrm.
     vp_rows = []
@@ -296,7 +332,7 @@ def build(results_path: Path, work: Path, out_html: Path) -> None:
     # Derive the verdict rows from the stored data; the prose is the author's interpretation.
     def exact_for(name: str, lever: str, bucket: str = "levers") -> list[str]:
         doc = results["docs"][name]
-        return _exact_set(doc, doc[bucket][lever]) if doc[bucket].get(lever) else []
+        return _exact_set(doc, doc[bucket][lever], order) if doc[bucket].get(lever) else []
 
     def vrow(item: str, verdict: str, klass: str, evidence: str) -> str:
         return f"<tr><td>{item}</td><td class='{klass}'>{verdict}</td><td>{evidence}</td></tr>"
@@ -304,36 +340,46 @@ def build(results_path: Path, work: Path, out_html: Path) -> None:
     lever1_l1 = exact_for("L1", "lever1")
     lever1_l2 = exact_for("L2", "lever1")
     plain_l1 = exact_for("L1", "lever2-plain")
+    plain_l2 = exact_for("L2", "lever2-plain")
     uniform_l1 = exact_for("L1", "lever2-uniform", "diagnostics")
+    uniform_l2 = exact_for("L2", "lever2-uniform", "diagnostics")
     left_l1 = exact_for("L1", "lever1-left", "diagnostics")
+    left_l2 = exact_for("L2", "lever1-left", "diagnostics")
+    pixel_l1 = results["docs"]["L1"]["levers"]["lever1"]["pixel_same"]
+    pixel_l2 = results["docs"]["L2"]["levers"]["lever1"]["pixel_same"]
+    full_success = bool(meta.get("full_success"))
+    full_evidence = ("كل القرّاء الستة exact للظهورين، والصورة SAME، وveraPDF 0/0 — الشرط تحقق."
+                     if full_success else
+                     f"لا رافعة تعطي exact للستة على السطرين معًا؛ L1={lever1_l1 or '—'} · L2={lever1_l2 or '—'}.")
     verdict_rows = [
-        vrow("الرافعة ١ — PDFium", "مُثبت" if "pdfium" in lever1_l1 and "pdfium" in lever1_l2 else "غير محقق",
+        vrow("الرافعة ١ — PDFium", "مُثبت" if "pdfium" in lever1_l1 and "pdfium" in lever1_l2 else "مُثبت (غير محقق)",
              "ok" if "pdfium" in lever1_l1 and "pdfium" in lever1_l2 else "bad",
-             f"PDFium بعد الرافعة ١: L1={lever1_l1} · L2={lever1_l2}؛ الصورة SAME."),
+             f"PDFium بعد الرافعة ١: L1={lever1_l1} · L2={lever1_l2}؛ الصورة {'SAME' if pixel_l1 and pixel_l2 else 'MOVED'}."),
         vrow("الرافعة ١ — بقية القرّاء", "مُثبت (قياس)" if lever1_l1 or lever1_l2 else "—", "ok",
-             f"المطابقون بعدها: L1={lever1_l1} · L2={lever1_l2}؛ من لم يُذكر يُفتّت السطر (الجدول الحرفي)."),
-        vrow("الرافعة ١ — المرساة يسارًا (كما في نصّ التكليف)", "مُثبت (فشل تشخيصي)" if not left_l1 or "pdfium" not in left_l1 else "مُثبت (نجاح)",
-             "bad" if "pdfium" not in left_l1 else "ok",
-             "قياس <code>lever1-left</code>: النسخة المخفية 3Tr تنتقل إلى نهاية السطر وتسقط «ش» من «شركة»، مع مسافة زائدة؛ لذلك اختيرت المراسي عند الحافة اليمنى، وهذا خروج معلن عن صياغة التكليف، لا نجاح خفي."),
-        vrow("الرافعة ٢ (plain) — البثّ المزدوج", "مُثبت (فشل)" if "pdfium" not in plain_l1 else "مُثبت (نجاح)",
-             "bad" if "pdfium" not in plain_l1 else "ok",
-             f"المطابقون بعد plain: {plain_l1 or 'لا أحد'}؛ PDFium غير مطابق (بثّ مزدوج)، والوسم الصادق وحده لا يكفي."),
-        vrow("الرافعة ٢ (uniform) — البثّ الواحد", "مُثبت (قياس، غير صالح للتوصية)" if "pdfium" in uniform_l1 else "غير مطابق",
-             "bad" if "pdfium" in uniform_l1 else "bad",
-             f"سلسلة marks موحّدة + U+200E؛ المطابقون بعدها: {uniform_l1 or 'لا أحد'}؛ لكن <code>/ReversedChars</code> يغطي اللاتيني — وسم كاذب وفق ISO 32000-1 §14.8.2.3.3."),
-        vrow("الرافعة ٢ (no-rev)", "غير مطابق للمعيار", "bad",
+             f"المطابقون بعدها: L1={lever1_l1} · L2={lever1_l2}؛ من لم يُذكر يُفتّت (MuPDF)، أو يفقد Company (pdf.js)، أو يعكس (pdfminer) — الجدول الحرفي."),
+        vrow("الرافعة ١ — المرساة يسارًا (كما في نصّ التكليف)", "مُثبت (فشل تشخيصي)" if not left_l1 and not left_l2 else "مُثبت (نجاح)",
+             "bad" if not left_l1 and not left_l2 else "ok",
+             f"قياس <code>lever1-left</code> على الستة: L1={left_l1 or 'لا أحد'} · L2={left_l2 or 'لا أحد'}؛ النسخة المخفية 3Tr تنتقل إلى نهاية السطر فتخرج «شركة» ناقصة، مع مسافة زائدة؛ لذلك اختيرت المراسي عند الحافة اليمنى، وهذا خروج معلن عن صياغة التكليف، لا نجاح خفي."),
+        vrow("الرافعة ٢ (plain) — البثّ المزدوج", "مُثبت (فشل)" if "pdfium" not in plain_l1 and "pdfium" not in plain_l2 else "مُثبت (نجاح)",
+             "bad" if "pdfium" not in plain_l1 and "pdfium" not in plain_l2 else "ok",
+             f"المطابقون بعد plain: L1={plain_l1 or 'لا أحد'} · L2={plain_l2 or 'لا أحد'}؛ PDFium غير مطابق (بثّ مزدوج)، والوسم الصادق وحده لا يكفي."),
+        vrow("الرافعة ٢ (uniform) — البثّ الواحد", "مُثبت (قياس، غير صالح للتوصية)" if "pdfium" in uniform_l1 and "pdfium" in uniform_l2 else "مُثبت (غير مطابق)",
+             "bad",
+             f"سلسلة marks موحّدة + U+200E؛ المطابقون بعدها: L1={uniform_l1 or 'لا أحد'} · L2={uniform_l2 or 'لا أحد'}؛ لكن <code>/ReversedChars</code> يغطي اللاتيني — وسم كاذب وفق ISO 32000-1 §14.8.2.3.3."),
+        vrow("الرافعة ٢ (no-rev)", "مُثبت (مخالف للمعيار)", "bad",
              "العربية البصرية تخرج من <code>/ReversedChars</code>؛ يخالف قاعدة التمثيل في التكليف."),
         vrow("الرافعة ٣ (المصدر)", "مُثبت من المصدر", "ok",
-             "لا مسار لـ<code>CloseTempLine()</code> داخل السطر بلا <code>\\r\\n</code>؛ الموضعان 770 و1360–1364، و<code>m_LineObj</code> غير موجود في chromium/8149."),
-        vrow("النجاح الكامل (الستة معًا)", "غير متحقق", "bad",
-             "لا رافعة تعطي <code>exact</code> للستة على السطرين معًا؛ التفصيل في الجدولين أعلاه."),
+             "لا مسار لـ<code>CloseTempLine()</code> داخل السطر بلا <code>\\r\\n</code>؛ الموضعان 770 و1360–1364، و<code>m_LineObj</code> غير موجود في chromium/8149؛ الأمر في §٧."),
+        vrow("النجاح الكامل (الستة معًا)", "مُثبت" if full_success else "مُثبت (غير متحقق)",
+             "ok" if full_success else "bad", full_evidence),
     ]
 
     commands = f"""<pre class='cmd'># 0) pin (the versions this page measured)
-# Chrome for Testing 157.0.8103.78
+# Chrome for Testing {_esc(meta.get("chrome") or "?")}
 # PDFium {_esc(meta.get('pdfium', '?'))}
 # veraPDF {_esc(_verapdf_version(meta))}
 
+# export WORK=/path/to/f2c-work   (the caller sets it; step 5 passes "$WORK" explicitly)
 # 1) build both documents, apply every lever, enforce the pixel gate, measure the six readers
 CHROME_PATH="$CHROME_PATH" .venv/bin/python experiments/f2c/f2c_probe.py --work "$WORK"
 
@@ -350,13 +396,21 @@ r = json.load(open('experiments/f2c/results.json'))
 print(json.dumps(r['docs']['L1']['levers']['lever1'], ensure_ascii=False, indent=1))
 PY
 
-# 5) veraPDF counts for one file (ua1 and 3b)
-.venv/bin/python - <<'PY'
-import sys; sys.path.insert(0, 'scripts')
+# 5) veraPDF counts for one file (ua1 and 3b); $WORK is a positional argument, not a quoted heredoc
+.venv/bin/python - "$WORK" <<'PY'
+import sys
+sys.path.insert(0, 'scripts')
 from verapdf_json import failing_rules_detail
-for f in ('ua1','3b'):
-    print(f, len(failing_rules_detail('$WORK/L1/lever1.pdf', f)))
-PY</pre>"""
+work = sys.argv[1]
+for f in ('ua1', '3b'):
+    print(f, len(failing_rules_detail(f'{{work}}/L1/lever1.pdf', f)))
+PY
+
+# 6) lever 3 source evidence (chromium/8149, cpdf_textpage.cpp)
+curl -s 'https://chromium.googlesource.com/chromium/src/+/refs/heads/8149/core/fpdftext/cpdf_textpage.cpp?format=TEXT' \
+  | base64 -d | sed -n '765,775p;1355,1365p'
+# the same file has no m_LineObj member:
+# curl ... | base64 -d | grep -n 'm_LineObj' || echo 'no m_LineObj'</pre>"""
 
     html_doc = f"""<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
 <title>F2C — المرحلة أ: الفحص البشري</title><style>{css}</style></head><body>
@@ -369,24 +423,26 @@ veraPDF {_esc(_verapdf_version(meta))}</div>
 لذلك جدول النص الحرفي هو الدليل، والصورة تثبت أن الحبر لم يتحرك (<code>sha256</code> 150dpi).</div>
 
 <div class="note"><b>تعريف النجاح المستخدم (ثابت في <code>meta.criteria</code>):</b> {_esc(meta.get('criteria'))}</div>
+<div class="note"><b>انحراف معلن:</b> نصّ التكليف يطلب المراسي يسار السطر، والتصميم العامل يستخدم الحافة اليمنى. حالة الانحراف: {_esc((meta.get('deviation') or {}).get('status'))}؛ القياس: {_esc((meta.get('deviation') or {}).get('measurement'))}.</div>
 
 <h2>١ · الحكم المختصر — المرشّحان</h2>
 <table><thead><tr><th>السطر</th><th>الرافعة</th><th>الصورة</th><th>مطابق بعد</th><th>كان مطابقًا قبل</th><th>veraPDF (ua1 · 3b)</th><th>العدد</th></tr></thead>
 <tbody>{summary}</tbody></table>
+<div class="note"><b>انحدار صريح:</b> {_esc(str(meta.get('regressed')))}؛ أي قارئ كان exact قبل الرافعة وصار غيرها مسجَّل هنا، ولا يدخل أي منهما «نجاحًا».</div>
 
-<h2>٢ · الحكم المختصر — التشخيصات بعد التوقف</h2>
-<div class="note">{_esc(meta.get('lever2_stop'))}</div>
+<h2>٢ · الحكم المختصر — التشخيصات (ليست مرشّحات)</h2>
+<div class="note">{_esc(meta.get('lever2_stop'))}<br><b>الاستشارة:</b> {_esc((meta.get('lever2_consult') or {}).get('who'))} — {_esc((meta.get('lever2_consult') or {}).get('decision'))}</div>
 <table><thead><tr><th>السطر</th><th>الرافعة</th><th>الصورة</th><th>مطابق بعد</th><th>كان مطابقًا قبل</th><th>veraPDF (ua1 · 3b)</th><th>العدد</th></tr></thead>
 <tbody>{diag_summary}</tbody></table>
 
 <h2>٣ · السطران</h2>
 <table><thead><tr><th>المستند</th><th>المتوقع منطقيًّا</th><th>حالة PDFium قبل</th><th>حالة PDFium بعد — الرافعة ١</th></tr></thead><tbody>
 <tr><td>L1 (2R/2L)</td><td class="lit">{_esc(results['docs']['L1']['expected'])}</td>
-<td class="lit">{_esc(results['docs']['L1']['base']['measure']['readers']['pdfium']['windows'][0])}</td>
-<td class="lit">{_esc(results['docs']['L1']['levers']['lever1']['measure']['readers']['pdfium']['windows'][0])}</td></tr>
+<td class="lit">{_win(_reader_windows(results['docs']['L1']['base']))}</td>
+<td class="lit">{_win(_reader_windows(results['docs']['L1']['levers']['lever1']))}</td></tr>
 <tr><td>L2 (3R/2L)</td><td class="lit">{_esc(results['docs']['L2']['expected'])}</td>
-<td class="lit">{_esc(results['docs']['L2']['base']['measure']['readers']['pdfium']['windows'][0])}</td>
-<td class="lit">{_esc(results['docs']['L2']['levers']['lever1']['measure']['readers']['pdfium']['windows'][0])}</td></tr>
+<td class="lit">{_win(_reader_windows(results['docs']['L2']['base']))}</td>
+<td class="lit">{_win(_reader_windows(results['docs']['L2']['levers']['lever1']))}</td></tr>
 </tbody></table>
 
 <h2>٤ · الصورة والهاش (قبل/بعد)</h2>
@@ -397,6 +453,7 @@ veraPDF {_esc(_verapdf_version(meta))}</div>
 {''.join(sha_rows)}</tbody></table>
 
 <h2>٥ · النص الحرفي لكل قارئ (المرشّحون والتشخيصات)</h2>
+<div class="sub">النافذة حرفية كما خرجت؛ قد تضم سطرًا مجاورًا دمجه القارئ (مثل عنوان الفاتورة أو عمود المشتري). الحكم <code>not-exact/fragmented</code> لا يعدّها نجاحًا. السطران المطلوبان هما الترويسة والبطاقة، لا أي نافذة واحدة.</div>
 {literals}
 
 <h2>٦ · veraPDF</h2>
@@ -422,6 +479,9 @@ veraPDF {_esc(_verapdf_version(meta))}</div>
 نسخة PDFium المقيسة <code>159.0.8149.0@sourcebuild-toolchained</code> تطابق <code>chromium/8149</code>.
 <br><b>Qwen3.8-max (تحكيم مستقل) — رأي خارجي، مرجّح:</b> حكم بأن <code>no-rev</code> و<code>rev-whole</code> غير مطابقين للمعيار، وأن البنية الصادقة الوحيدة
 هي <code>Span</code> خارجي و<code>/ReversedChars</code> على العربي وحده — وهي نفسها التي قاسها المسبار فأنتجت <b>بثًّا مزدوجًا</b> في PDFium.
+<br><b>استشارة التوقّف:</b> بعد فشل <code>plain</code> و<code>plain-lrm</code>، سُجّلت استشارة Qwen في
+<code>experiments/f2c/CONSULT-STOP.md</code>: القرار (ب) — إيقاف الرافعة ٢ كمرشّح، وإبقاء
+<code>uniform</code>/<code>no-rev</code> تشخيصات بعد التوقّف خارج حكم المرشّح.
 </div>
 
 <h2>١٠ · ما لم يُثبت</h2>
@@ -430,7 +490,7 @@ veraPDF {_esc(_verapdf_version(meta))}</div>
 <li>لم يُقَس أثر التعديل على البحث داخل Chrome (find) ولا على التحديد.</li>
 <li>«النجاح» هنا هو نصّ السطر بعد إسقاط Cf؛ لم يُحكم على تجربة القراءة الكاملة للمستند.</li>
 <li>لم تُقَس الرافعة ٣ بمسبار PDF، لأن المصدر يثبت غياب الانقسام داخل السطر؛ هذا استنتاج من المصدر، لا قياس مستند.</li>
-<li>التشخيص <code>lever1-left</code> قيس على PDFium فقط، وهو سبب معلن لاختيار المراسي عند اليمين لا نجاحًا بديلًا.</li>
+<li>التشخيص <code>lever1-left</code> قيس على الستة وكلهم ✘؛ PDFium هو سبب اختيار المراسي عند اليمين لا نجاحًا بديلًا.</li>
 </ul>
 
 <div class="sub">هذه الصفحة مولَّدة من <code>results.json</code>. كل رقم في الجداول مسحوب من الملف؛
