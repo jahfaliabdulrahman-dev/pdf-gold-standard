@@ -88,13 +88,30 @@ class FontState:
         tt = TTFont(io.BytesIO(self.D.FontDescriptor.FontFile2.read_bytes()), lazy=True)
         self.nglyphs = tt["maxp"].numGlyphs
         glyf, order = tt["glyf"], tt.getGlyphOrder()
-        self.blank = next((g for g in range(1, self.nglyphs) if glyf[order[g]].numberOfContours == 0), None)
+        self.empty = frozenset(g for g in range(1, self.nglyphs) if glyf[order[g]].numberOfContours == 0)
+        self.blank = min(self.empty) if self.empty else None
+        self.space_gid = None               # the glyph the FACE calls U+0020, when the subset kept a cmap
+        try:
+            name = (tt.getBestCmap() or {}).get(0x20)
+            if name is not None:
+                self.space_gid = tt.getGlyphID(name)
+        except Exception:
+            self.space_gid = None
         self.map = {}                       # cid -> final text (1 code point, or marks only)
         self.gid = {}                       # alias cid -> gid
         self.alias = {}                     # (gid, text) -> cid
         self.signed_marks = set()           # mark CIDs that close a signed amount: published, never renamed
         self.next = max(self.nglyphs, max(self.old, default=0) + 1)
         self.neww = {}
+
+    def is_space_glyph(self, cid):
+        """Is this CID the font's own space — an empty glyph, or the one its cmap names U+0020?
+
+        Used to decide whether an `/ActualText <U+200E>` span is Chrome misnaming a space or a mark wrapped
+        around a real letter: only a glyph that IS the space may be renamed to U+0020.
+        """
+        gid = self.gid.get(cid, cid)
+        return gid in self.empty or (self.space_gid is not None and gid == self.space_gid)
 
     def base(self, cid):
         """Default text of a glyph: its ToUnicode entry with single Presentation Forms folded to the base letter."""
@@ -706,13 +723,15 @@ def process(src, dst, strict_widths=False):
                 if len(gids) == 1:
                     g = gids[0]
                     if len(text) == 1:
-                        if text in ("\u200e", "\u200f") and (st.width.get(g, st.dw) or 0) > 0:
+                        if text in ("\u200e", "\u200f") and st.is_space_glyph(g):
                             # Chrome wraps its SPACE in /ActualText <U+200E>. Honouring it renames the space glyph to
                             # a direction mark: every space leaves the copy, and the marks change the line's bidi
                             # segments — measured on the seller's address, which lost three spaces and gained an
                             # alef in «الاختبار» from the same cause. A direction mark is zero-width; a glyph that
                             # draws width is a space whatever the span calls it.
                             text = " "; stats["space_repair"] += 1
+                        elif text in ("\u200e", "\u200f"):
+                            stats["mark_on_drawn_glyph"] += 1      # a letter the span wraps: kept as the span says
                         c = st.want(g, text); stats["single"] += 1
                         return body if c == g else TJ.sub(hexs([c]) + b" Tj", body)
                     chars = list(text)                               # ligature / base+mark in one glyph
