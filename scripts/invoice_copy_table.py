@@ -9,6 +9,10 @@ number in the report cannot disagree: they are the same arithmetic.
 from __future__ import annotations
 
 import argparse
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import collections
 import json
 import os
@@ -128,6 +132,31 @@ def table(before: dict, after: dict) -> str:
     return "\n".join(out)
 
 
+def declarations() -> str:
+    """The certificate's line count per invoice — the producer of the «17/17/18» in the documents.
+
+    `declaration_lines` returns the DECLARED lines; the certificate also prints `FIXED_LINES` (contact and
+    terms) above them, so the page shows both numbers and this printout says which is which — the difference
+    between 17 and 22 on an Arabic invoice is that constant, and a reader who does not know it thinks the
+    two documents disagree.
+    """
+    from pdf_gold.invoice import copy_limits
+    from pdf_gold.invoice.parse import parse_invoice
+
+    out = ["document                declared limitation lines"]
+    for name in ("standard-clear", "standard-latin-id", "standard-no-crn", "simplified"):
+        path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                            "conformance", "corpus", "invoices", name + ".xml")
+        if not os.path.exists(path):
+            continue
+        with open(path, "rb") as fh:
+            invoice = parse_invoice(fh.read())
+        declared = len(copy_limits.declaration_lines(invoice))
+        out.append(f"{name:22}{declared:>10}")
+    out.append("(the certificate prints its own fixed lines above these: `certificate.limitations_applied`)")
+    return "\n".join(out)
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--before", help="the run on the old template")
@@ -136,6 +165,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--declared", metavar="RUN", help="print element × reader with its declared class")
     parser.add_argument("--compare", nargs=2, metavar=("FIRST", "SECOND"),
                         help="the same document set measured twice: 0 differences or a list")
+    parser.add_argument("--declarations", action="store_true",
+                        help="how many limitation lines each invoice's certificate prints, and why")
     args = parser.parse_args(argv)
     if args.by_case:
         print(by_case(args.by_case))
@@ -145,6 +176,9 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     if args.compare:
         print(compare(*args.compare))
+        return 0
+    if args.declarations:
+        print(declarations())
         return 0
     if not (args.before and args.after):
         parser.error("--before and --after are both required unless --by-case is given")

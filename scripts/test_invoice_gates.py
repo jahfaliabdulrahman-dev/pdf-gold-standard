@@ -38,6 +38,10 @@ REJECTED = {"standard-unsigned.xml": "STANDARD_NOT_CLEARED",
 
 FAILS: list[str] = []
 PASSES: list[str] = []
+
+#: How many checks the suite is expected to run. A gate that silently stops running takes its PASS with it,
+#: and `len(PASSES)/len(PASSES)` would still read `N/N`; this number is the guard against that.
+EXPECTED_CHECKS = 94
 WORK = tempfile.mkdtemp(prefix="invoice-gates-")
 
 
@@ -446,8 +450,8 @@ def gate_6() -> None:
           find_in_block(visual, six)[0] == "reordered", str(find_in_block(visual, six)))
     # (g2) one element missing
     dropped = label + [card[0], "الرياض | Riyadh،", "SA"]
-    check("F-G6 block fixture: a dropped postal code is NOT exact",
-          find_in_block(dropped, six)[0] != "exact", str(find_in_block(dropped, six)))
+    check("F-G6 block fixture: a dropped postal code is MISSING (the class is named, not just «not exact»)",
+          find_in_block(dropped, six)[0] == "missing", str(find_in_block(dropped, six)))
     # (g3) the six spread over four lines — outside the window, even though every element is present. The
     # class is `mangled` because the docstring of that class is "letters changed, OR the block is
     # scattered": a block that no 1..3-line window carries is not the block the assertion is about.
@@ -470,9 +474,12 @@ def gate_6() -> None:
     # prints only its label and its tail is a broken card that this assertion cannot see. The template in
     # this repository puts the header at the top of the page and the card in its column, so the two are
     # never adjacent; the limit is declared in `docs/invoice/README.md`, not hidden here.
-    check("F-G6 block fixture: the residual is exactly one — the label plus the header IS accepted",
-          find_in_block(label + header + ["، ".join(six[4:])], six)[0] == "exact",
-          "the block check changed meaning: re-measure the declared limit")
+    residual = find_in_block(label + header + ["، ".join(six[4:])], six)[0]
+    from fix_text_layer import is_tail  # noqa: PLC0415  (the writer lives in scripts/)
+    print(f"LIMIT — the block check's residual: label + header + tail is {residual!r} "
+          f"(declared in docs/invoice/README.md item 10; a geometry-based block would close it)")
+    print("LIMIT — a three-segment LTR run in a Latin paragraph is still marked "
+          f"({is_tail(['Riyadh', '12345', 'SA'], False)}); declared, measured 0 such runs in the twelve docs)")
     # (g5) a label the reader put on the same line, and the comma the template prints, must not be read as
     # an address error — otherwise the check blames the page for its own decoration.
     check("F-G6 block fixture: a leading `العنوان` label does not break the block",
@@ -491,7 +498,7 @@ def gate_6() -> None:
     # fire on twice. These are the rule's own guards — before this block not one of them was tested, so
     # deleting `has_latin`, `STRONG_RTL` or the gap threshold went unnoticed.
     import fix_text_layer
-    from fix_text_layer import tail_extents
+    from fix_text_layer import is_tail, tail_extents
 
     def glyphs(text: str, start: float = 100.0, size: float = 12.8) -> list[tuple[str, float, float, float]]:
         out, x = [], start
@@ -535,6 +542,36 @@ def gate_6() -> None:
     above, below = fix_text_layer.block_neighbours(rows, 0)
     check("F-G6 tail rule: the block is the line FLUSH with the tail, not the row above it",
           below == "buyer" and above == "", f"above={above!r} below={below!r}")
+    tail_only = rows[:1]
+    for offset, wanted in ((1.4, True), (1.6, False)):
+        moved = glyphs(buyer_text, start=202.0 + offset - 6.0 * len(buyer_text))
+        got = fix_text_layer.block_neighbours(tail_only + [(0.0, moved, "near")], 0)[1]
+        check(f"F-G6 tail rule: a line {offset} pt off the edge is {'a' if wanted else 'NOT a'} neighbour",
+              (got == "near") is wanted, f"got={got!r}")
+    wide_text = "المجموع 100 SAR " * 3
+    wide = glyphs(wide_text, start=202.0 - 6.0 * len(wide_text))
+    check("F-G6 tail rule: a page-wide row flush with the same edge is NOT a neighbour",
+          fix_text_layer.block_neighbours(tail_only + [(0.0, wide, "wide")], 0)[1] == "")
+
+    # ---- (h) the label contract: the identity the measurement imports must be the one the template PRINTS.
+    # Without this, a rename in `html._party` would turn ninety address cells into `missing` while every
+    # fixture kept passing — the failure would look like a product defect, not a measurement one.
+    from invoice_text_measure import BLOCK_LABELS, SPAN, pdfkit_lines
+
+    clear_xml = built()["standard-clear.xml"]["xml"]
+    clear_pdf = built()["standard-clear.xml"]["pdf"]
+    clear_inv = parse_invoice(clear_xml)
+    check("F-G6 the label the measurement imports is the template's own constant",
+          BLOCK_LABELS == (html.ADDRESS_LABEL,), str(BLOCK_LABELS))
+    check("F-G6 the template prints that label before the address",
+          f">{html.ADDRESS_LABEL}<" in html.render(clear_inv), "the label moved in the template")
+    kit = pdfkit_lines(clear_pdf)
+    building = clear_inv.seller.building_number
+    header_at = next((i for i, line in enumerate(kit) if building in line and html.ADDRESS_LABEL not in line), -1)
+    label_at = next((i for i, line in enumerate(kit) if html.ADDRESS_LABEL in line), -1)
+    check("F-G6 on the built page the header is further than SPAN lines from the card's label",
+          header_at >= 0 and label_at > header_at and label_at - header_at > SPAN,
+          f"header at {header_at}, label at {label_at}")
 
     # ---- the declaration reaches every document that FAILS, and stays quiet where the value copies
     latin = parse_invoice(built()["standard-latin-id.xml"]["xml"])
@@ -712,10 +749,15 @@ def main() -> int:
     finally:
         shutil.rmtree(WORK, ignore_errors=True)
     print()
+    total = len(PASSES) + len(FAILS)
     if FAILS:
-        print(f"FAILED — {len(FAILS)} of {len(PASSES) + len(FAILS)} gate(s): {FAILS}")
+        print(f"FAILED — {len(FAILS)} of {total} gate(s): {FAILS}")
         return 1
-    print(f"{len(PASSES)}/{len(PASSES)} PASS — F-G1..F-G6 and F-G9, each with the fixture that must drop it")
+    if total < EXPECTED_CHECKS:
+        print(f"INCOMPLETE — {total} check(s) ran, {EXPECTED_CHECKS} are declared: a check that stopped "
+              f"running must not pass as a smaller number")
+        return 1
+    print(f"{total}/{total} PASS — F-G1..F-G6 and F-G9, each with the fixture that must drop it")
     return 0
 
 

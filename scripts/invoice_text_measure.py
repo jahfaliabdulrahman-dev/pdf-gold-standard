@@ -44,6 +44,7 @@ import unicodedata
 PROJ = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 sys.path[:0] = [PROJ, os.path.join(PROJ, "scripts")]
 
+from pdf_gold.invoice.html import ADDRESS_LABEL  # noqa: E402
 from pdf_gold.invoice.parse import parse_invoice  # noqa: E402
 from pdf_gold.invoice.render import build  # noqa: E402
 
@@ -53,10 +54,11 @@ CASES = ["standard-clear", "simplified", "standard-doc-allowance", "standard-rou
 #: A field may span this many visual lines (a bilingual value is two, a wrapped address at most three).
 SPAN = 3
 
-#: The label the party card prints before its address — the block's identity in the text. The page header
-#: prints the same four elements under the logo with no label, so a window can only be a card's block when
-#: one of these is on it or on the line immediately before it.
-BLOCK_LABELS = ("العنوان", "Address")
+#: The label the party card prints before its address — the block's identity. Imported from the template
+#: that prints it, never re-typed here: a rename must break one named check, not ninety silent cells. The
+#: page header prints the same four elements under the logo with no label at all, which is why a window can
+#: only be a card's block when this label is on it or on the line immediately before it.
+BLOCK_LABELS = (ADDRESS_LABEL,)
 
 
 # ---------------------------------------------------------------- normalisation and classification
@@ -232,8 +234,10 @@ def find_in_block(lines: list[str], values: list[str], span: int = SPAN) -> tupl
         two-from-the-card impossible: a seat built that window and `find_in_block` returned `exact`, because
         the four elements really do precede the two. With the label, the same window returns `missing`.
         """
-        return any(label in text for label in BLOCK_LABELS
-                   for text in lines[max(0, start - 1):start + size])
+        return any(token.strip("،,.|") == label
+                   for label in BLOCK_LABELS
+                   for text in lines[max(0, start - 1):start + size]
+                   for token in _tokens(text))
 
     for start, size, raw, have in windows:                  # (a) consecutive, in order — the assertion
         if not labelled(start, size):

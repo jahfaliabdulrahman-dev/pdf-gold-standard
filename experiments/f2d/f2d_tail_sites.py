@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Every site the address-tail rule would mark, across the eleven documents that ship.
+"""Every site the address-tail rule would mark, across the twelve documents that ship.
 
 Why a scanner and not the build log alone: the writer reports how many marks it planted, not WHERE. A rule
 that fires on the wrong line is invisible in a count that happens to match, and the three long documents
@@ -15,7 +15,10 @@ prints one tail, so a document must show `seller` + `buyer` sites — two for th
 has no address (the authority's `Simplified_Invoice`). A count that drifts from that is either a rule that
 stopped seeing a tail or one that invented a site, and both are failures.
 
-Run:  .venv/bin/python experiments/f2d/f2d_tail_sites.py [--json]
+The output of the writer is a second run of the same command: `--pdf-dir <dir>` points it at a fresh build,
+where the expected count is ZERO — the rule must find nothing left to mark.
+
+Run:  .venv/bin/python experiments/f2d/f2d_tail_sites.py [--json] [--pdf-dir DIR]
 """
 from __future__ import annotations
 
@@ -31,7 +34,9 @@ sys.path[:0] = [PROJ, os.path.join(PROJ, "scripts"), os.path.join(PROJ, "experim
 import pikepdf  # noqa: E402
 
 from f2d_marks import PageBlocks  # noqa: E402
-from fix_text_layer import STRONG_RTL, _segment_ok, tail_extents  # noqa: E402
+from fix_text_layer import STRONG_RTL  # noqa: E402
+from fix_text_layer import block_neighbours as writer_neighbours  # noqa: E402
+from fix_text_layer import is_tail, tail_extents  # noqa: E402
 from pdf_gold.invoice.parse import parse_invoice  # noqa: E402
 
 CORPUS = os.path.join(PROJ, "conformance", "corpus", "invoices")
@@ -78,12 +83,10 @@ def _card_sites(party) -> int:
     parts = [party.building_number, party.street, party.district, party.city, party.postal_code,
              party.country_code]
     tail = _model_tail([part for part in parts if part])
-    if len(tail) < 2:
-        return 0
-    flags = [_segment_ok(segment) for segment in tail]
-    if sum(1 for alnum, _latin in flags if alnum) < 2 or not any(latin for _alnum, latin in flags):
-        return 0
-    return 1
+    # the SAME predicate the writer applies (`fix_text_layer.is_tail`), never a second copy of it: a change
+    # to the shape test has to move the writer and this expectation together, or the scanner reports a
+    # correct writer as a MISMATCH. A card is always inside an Arabic invoice, so `in_block` is true here.
+    return 1 if is_tail(tail, True) else 0
 
 
 def expected_sites(xml_path: str | None) -> int | None:
@@ -111,35 +114,15 @@ def sites(path: str) -> list[dict]:
             order = sorted(lines, reverse=True)          # y grows downward: this is reading order
             text_of = {y: "".join(item[0] for item in sorted(lines[y], key=lambda item: item[1]))
                        for y in order}
-            def edges(items_):
-                return (items_[0][1], items_[-1][1] + items_[-1][3]) if items_ else None
-
-            def block_neighbours(position: int, y, reach: int = 6):
-                """The same rule the writer applies (`fix_text_layer.block_neighbours`): a block is FLUSH.
-
-                A neighbouring row belongs to the block when its left or right edge is within 1.5 pt of this
-                line's edge, and the search may skip up to `reach` rows because the two party cards
-                interleave. A scanner that passed the page's neighbours instead would report sites the
-                writer never marks — measured: 15 vs 14 on the eight documents.
-                """
-                mine = edges(sorted(lines[y], key=lambda item: item[1]))
-                found = {"above": "", "below": ""}
-                for direction, name in ((-1, "above"), (1, "below")):
-                    for step in range(1, reach + 1):
-                        other = position + direction * step
-                        if not (0 <= other < len(order)):
-                            break
-                        theirs = edges(sorted(lines[order[other]], key=lambda item: item[1]))
-                        if theirs is None:
-                            continue
-                        if min(abs(theirs[0] - mine[0]), abs(theirs[1] - mine[1])) <= 1.5:
-                            found[name] = text_of[order[other]]
-                            break
-                return found["above"], found["below"]
+            # the writer's own rule, imported — not re-typed: a change to the edge tolerance or to `reach`
+            # has to move the guard with it, and a guard that restates the rule is a second rule.
+            def neighbours(position: int, y):
+                rows = [(yy, sorted(lines[yy], key=lambda item: item[1]), text_of[yy]) for yy in order]
+                return writer_neighbours(rows, position)
 
             for position, y in enumerate(order):
                 items = sorted(lines[y], key=lambda item: item[1])
-                above, below = block_neighbours(position, y)
+                above, below = neighbours(position, y)
                 for first, last in tail_extents(items, above + " " + below):
                     out.append({"page": page_index, "y": y,
                                 "text": "".join(item[0] for item in items[first:last + 1]),
@@ -149,11 +132,16 @@ def sites(path: str) -> list[dict]:
         pdf.close()
 
 
-def main(as_json: bool) -> int:
+def main(as_json: bool, pdf_dir: str | None = None) -> int:
     report, problems = {}, []
     for name, path, xml in DOCS:
+        if pdf_dir and xml is not None:      # a fresh build: same names, a different directory
+            path = os.path.join(pdf_dir, name + ".pdf")
         found = sites(path)
-        report[name] = {"sites": found, "expected": expected_sites(xml)}
+        # over a FRESH build the expectation inverts: the writer has already marked every tail, so the rule
+        # must find nothing. Two different questions, two different expectations — never one number.
+        expected = 0 if pdf_dir else expected_sites(xml)
+        report[name] = {"sites": found, "expected": expected}
         want = report[name]["expected"]
         verdict = "" if want is None else ("  ok" if len(found) == want else f"  MISMATCH want {want}")
         print(f"{name:24} sites={len(found)}{verdict}")
@@ -168,6 +156,8 @@ def main(as_json: bool) -> int:
           f"over 4 (12 + 17 + 17 + 11 = 57 pages)")
     if as_json:
         print(json.dumps(report, ensure_ascii=False, indent=1))
+    if pdf_dir:
+        print(f"--pdf-dir {pdf_dir}: the same rule, run over a fresh build")
     if long_docs:
         problems.append(f"{long_docs} site(s) on the long documents: the rule fired outside an invoice card")
     for problem in problems:
@@ -176,4 +166,8 @@ def main(as_json: bool) -> int:
 
 
 if __name__ == "__main__":
-    raise SystemExit(main("--json" in sys.argv))
+    directory = None
+    for index, argument in enumerate(sys.argv):
+        if argument == "--pdf-dir" and index + 1 < len(sys.argv):
+            directory = sys.argv[index + 1]
+    raise SystemExit(main("--json" in sys.argv, directory))

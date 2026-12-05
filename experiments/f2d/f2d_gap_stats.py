@@ -33,7 +33,7 @@ sys.path[:0] = [PROJ, os.path.join(PROJ, "scripts"), os.path.join(PROJ, "experim
 import pikepdf  # noqa: E402
 
 from f2d_marks import PageBlocks  # noqa: E402
-from fix_text_layer import tail_extents  # noqa: E402
+from fix_text_layer import block_neighbours, tail_extents  # noqa: E402
 
 DEFAULT = os.path.expanduser("~/.hermes/cache/scratch/f2d/pdft-old/standard-clear.pdf")
 
@@ -65,10 +65,17 @@ def main(path: str, only_y: float | None) -> int:
     pdf = pikepdf.open(path)
     try:
         for index, page in enumerate(pdf.pages, 1):
-            for y, items in sorted(rows_of(pdf, page).items(), reverse=True):
+            table = rows_of(pdf, page)
+            order = sorted(table, reverse=True)
+            rows = [(y, table[y], "".join(item[0] for item in table[y])) for y in order]
+            for position, y in enumerate(order):
+                items = table[y]
                 if only_y is not None and abs(y - only_y) > 0.5:
                     continue
-                runs = tail_extents(items)
+                # the same context the writer passes, so a two-segment tail is measured too — the number
+                # this script publishes is the one the threshold is applied to.
+                above, below = block_neighbours(rows, position)
+                runs = tail_extents(items, above + " " + below)
                 if not runs:
                     continue
                 text = "".join(item[0] for item in items)

@@ -491,6 +491,30 @@ def _segment_ok(segment: str) -> tuple[bool, bool]:
     return has_alnum, has_latin
 
 
+def is_tail(segments: list[str], in_block: bool) -> bool:
+    """Is this run the END OF AN ADDRESS — the one predicate the writer and the scanner both call.
+
+    Three segments are a tail anywhere; TWO need an RTL block. The asymmetry is MEASURED, not a preference:
+    requiring `in_block` for three segments as well drops `Simplified_Invoice`'s tail (it sits alone on its
+    baseline, with no flush neighbour carrying Arabic) — 14 sites instead of 15, and that is exactly the site
+    Preview reads as `Riyadh، 23333، SA` only after the mark. The price of the asymmetry is the case a seat
+    named: a three-segment Latin run inside a Latin paragraph would be marked although it is already in
+    logical order. No document in this corpus is Latin-only (the four long ones are Arabic and carry ZERO
+    sites, measured), so the case is declared in `docs/invoice/README.md` §١١ rather than "fixed" by
+    breaking a site that is real.
+
+    `_segment_ok` is the shape test: a segment carries a letter or a digit, and "Latin" means ASCII letters
+    — which is what makes `SA ،12222` and `SA ،12345 ،Riyadh` tails in any country, with no city list and
+    no fixed coordinate anywhere in the rule.
+    """
+    if len(segments) < 2:
+        return False
+    if len(segments) == 2 and not in_block:
+        return False
+    flags = [_segment_ok(segment) for segment in segments]
+    return sum(1 for alnum, _latin in flags if alnum) >= 2 and any(latin for _alnum, latin in flags)
+
+
 def tail_extents(items, context: str = ""):
     """Every `(first, last)` glyph-index pair of an address-tail run in one visual line.
 
@@ -550,12 +574,7 @@ def tail_extents(items, context: str = ""):
         text = "".join(item[0] for item in items[first:last + 1])
         segments = [seg.strip() for seg in text.split("\u060c")]
         segments = [seg for seg in segments if seg]
-        if len(segments) < 2:
-            continue
-        if len(segments) == 2 and not in_block:
-            continue
-        flags = [_segment_ok(seg) for seg in segments]
-        if sum(1 for alnum, _latin in flags if alnum) < 2 or not any(latin for _alnum, latin in flags):
+        if not is_tail(segments, in_block):
             continue
         out.append((first, last))
     return out
@@ -574,6 +593,17 @@ def bidi_kind(txt):
         if t in ("L", "EN"): return "L"
     return "N"
 
+
+#: Two lines are flush when their edges agree within this many points. Measured on `Standard_Invoice`: the
+#: three lines of the buyer's card end at 208.92, 208.93 and 208.93 — agreeing to 0.01 pt — while the next
+#: row (the seller's) ends at 572.25.
+EDGE_TOLERANCE_PT = 1.5
+
+#: A neighbour may be at most this many times wider than the line it neighbours. Measured on
+#: `Standard_Invoice`: the buyer's wrapped line is 175.6 pt against a 60.6 pt tail (2.9x), while the
+#: full-width totals row is 554 pt (9.1x). 4 sits between them with margin on both sides — a threshold
+#: chosen from the two ends of the measurement, not a round number.
+WIDTH_RATIO = 4.0
 
 def block_neighbours(rows, index: int, reach: int = 6) -> tuple[str, str]:
     """The text of the lines that belong to the SAME BLOCK as `rows[index]` — above and below it.
@@ -624,7 +654,14 @@ def block_neighbours(rows, index: int, reach: int = 6) -> tuple[str, str]:
             theirs = edges(rows[other][1])
             if theirs is None:
                 continue
-            if min(abs(theirs[0] - mine[0]), abs(theirs[1] - mine[1])) <= 1.5:
+            flush = min(abs(theirs[0] - mine[0]), abs(theirs[1] - mine[1])) <= EDGE_TOLERANCE_PT
+            # ... and it must be a LINE OF THE SAME COLUMN, not a row as wide as the page: a totals row that
+            # ends on the same right edge as the card is otherwise a neighbour, and its Arabic proved a block
+            # for a two-segment run that has none. A block's lines are of comparable width; a full-width row
+            # is a different thing by construction.
+            similar = max(theirs[1] - theirs[0], mine[1] - mine[0]) <= \
+                WIDTH_RATIO * min(theirs[1] - theirs[0], mine[1] - mine[0])
+            if flush and similar:
                 found[name] = rows[other][2]
                 break
     return found["above"], found["below"]

@@ -64,7 +64,30 @@ def verdict(text: str) -> dict:
             "shape": "".join(d[0] for d, _n in segs), "rlms": text.count("\u200f")}
 
 
-def main(as_json: bool) -> int:
+def totals(pair: list[str]) -> int:
+    """How many U+200F each reader's text layer carries, per document, before and after — one command.
+
+    The table in `docs/invoice/f2d/review.html` §٥ (2 -> 6, 3 -> 5, 0 -> 2 in PDFKit and unchanged in
+    PDFium) had no producer: this script read one directory and counted one shape. Passing the two build
+    directories measures the writer's effect directly, which is the claim that matters.
+    """
+    before, after = pair
+    print(f"{'document':22}{'reader':8}{'before':>7}{'after':>7}")
+    for name in DOCS:
+        for reader, lines_of in (("pdfium", pdfium_lines), ("pdfkit", pdfkit_lines)):
+            old = os.path.join(before, name + ".pdf")
+            new = os.path.join(after, name + ".pdf")
+            if not (os.path.exists(old) and os.path.exists(new)):
+                continue
+            first = sum(line.count("\u200f") for line in lines_of(old))
+            second = sum(line.count("\u200f") for line in lines_of(new))
+            print(f"{name:22}{reader:8}{first:7}{second:7}")
+    return 0
+
+
+def main(as_json: bool, pair: list[str] | None = None) -> int:
+    if pair:
+        return totals(pair)
     rows = []
     for name in DOCS:
         path = os.path.join(PDFS, name + ".pdf")
@@ -92,4 +115,9 @@ def main(as_json: bool) -> int:
 
 
 if __name__ == "__main__":
-    raise SystemExit(main("--json" in sys.argv))
+    arguments = sys.argv[1:]
+    pair = None
+    if "--totals" in arguments:
+        at = arguments.index("--totals")
+        pair = arguments[at + 1:at + 3]
+    raise SystemExit(main("--json" in arguments, pair))
