@@ -348,13 +348,20 @@ def verdict(windows: list[str], expected: str, occurrences: int = 2,
     return "exact" if all(normalize(w) == want for w in windows) else "not-exact"
 
 
-def clone_anchor_font(pdf, page, source: str, code: int, resources=None, used_codes=None) -> None:
-    """Add /FA: the same font program and widths as `source`, with `code` -> U+200E.
+def clone_anchor_font(pdf, page, source: str, code: int, resources=None, used_codes=None,
+                      mark: str = "\u200e") -> None:
+    """Add /FA: the same font program and widths as `source`, with `code` -> `mark`.
 
     The three preconditions that make the anchor hollow are asserted here, not in prose:
     the chosen GID is empty and zero-width (font program), it is absent from the block, and
-    the clone's ToUnicode really maps it to U+200E after the rewrite.
+    the clone's ToUnicode really maps it to `mark` after the rewrite.
+
+    `mark` is a parameter because the three marks a text layer can need are the same glyph:
+    U+200E (LRM), U+200F (RLM) and U+0020 (a space the writer dropped). F2C used the LRM and
+    this default keeps its behaviour byte-identical.
     """
+    if not mark:
+        raise ValueError("an empty mark would add a glyph with no text: the anchor must carry one")
     res = resources if resources is not None else page["/Resources"]
     if ANCHOR_FONT in res["/Font"]:
         raise RuntimeError(f"{ANCHOR_FONT} already exists; refusing to repoint a page resource")
@@ -370,8 +377,14 @@ def clone_anchor_font(pdf, page, source: str, code: int, resources=None, used_co
     tu = font["/ToUnicode"].read_bytes().decode("latin-1")
     if tu.count("endcmap") != 1:
         raise RuntimeError(f"{source}: ToUnicode must carry exactly one endcmap")
-    tu = tu.replace("endcmap", f"1 beginbfchar\n<{code:04X}> <200E>\nendbfchar\nendcmap", 1)
+    # UTF-16BE: a BMP mark is one code unit; anything longer (a base + combining mark) must not be
+    # silently truncated, so it is refused rather than written wrong.
+    units = mark.encode("utf-16-be")
+    if len(units) % 2:
+        raise RuntimeError("the mark is not representable as UTF-16BE")
+    hexmark = " ".join(units[i:i + 2].hex().upper() for i in range(0, len(units), 2))
+    tu = tu.replace("endcmap", f"1 beginbfchar\n<{code:04X}> <{hexmark}>\nendbfchar\nendcmap", 1)
     clone["/ToUnicode"] = pdf.make_stream(tu.encode("latin-1"))
     res["/Font"][ANCHOR_FONT] = clone
-    if unicode_map(clone).get(code) != "\u200e":
+    if unicode_map(clone).get(code) != mark:
         raise RuntimeError("the clone's ToUnicode did not take the anchor mapping")
