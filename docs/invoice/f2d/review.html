@@ -94,6 +94,13 @@
 33  '‏Riyadh، 12345، ‏SA'          ← كان 'SA ،12345 ،Riyadh'</pre>
 
 <h2>٥ · لماذا لم يتحرّك PDFium — بالعدّ لا بالرأي</h2>
+<p>العلامات تُزرع بالعدد المتوقَّع في نصّ PDFKit، ولا تظهر أبدًا في نصّ PDFium:</p>
+<table>
+  <tr><th>المستند</th><th>ذيلات</th><th>U+200F في PDFKit قبل → بعد</th><th>U+200F في PDFium قبل → بعد</th></tr>
+  <tr><td><span class="mono">standard-clear</span></td><td class="num">2</td><td class="num">2 → 6</td><td class="num">2 → 2</td></tr>
+  <tr><td><span class="mono">Standard_Invoice</span></td><td class="num">1</td><td class="num">3 → 5</td><td class="num">3 → 3</td></tr>
+  <tr><td><span class="mono">Simplified_Invoice</span></td><td class="num">1</td><td class="num">0 → 2</td><td class="num">0 → 0</td></tr>
+</table>
 <p>PDFium يقرّر اتجاه السطر بـ<span class="mono">nR2L &gt; nL2R</span> ويعدّ <b>المقاطع</b> لا المحارف
   (<span class="mono">core/fxcrt/fx_bidi.cpp:79-91</span>)، والمقاطع الضعيفة (<span class="mono">EN/CS/NSM</span>)
   لا تُعدّ في أي من العدّادين. عدّينا سطر الذيل نفسه في المستندات الثمانية:</p>
