@@ -494,14 +494,13 @@ def _segment_ok(segment: str) -> tuple[bool, bool]:
 def is_tail(segments: list[str], in_block: bool) -> bool:
     """Is this run the END OF AN ADDRESS — the one predicate the writer and the scanner both call.
 
-    Three segments are a tail anywhere; TWO need an RTL block. The asymmetry is MEASURED, not a preference:
-    requiring `in_block` for three segments as well drops `Simplified_Invoice`'s tail (it sits alone on its
-    baseline, with no flush neighbour carrying Arabic) — 14 sites instead of 15, and that is exactly the site
-    Preview reads as `Riyadh، 23333، SA` only after the mark. The price of the asymmetry is the case a seat
-    named: a three-segment Latin run inside a Latin paragraph would be marked although it is already in
-    logical order. No document in this corpus is Latin-only (the four long ones are Arabic and carry ZERO
-    sites, measured), so the case is declared in `docs/invoice/README.md` §١١ rather than "fixed" by
-    breaking a site that is real.
+    EVERY tail needs an RTL block — there is no asymmetry by length. An earlier version required the block
+    for two segments only, because the block was read from the NEIGHBOURING lines alone: `Simplified_Invoice`'s
+    `Riyadh، 23333، SA` sits alone on its baseline and lost its mark (14 sites instead of 15). The cause was
+    the block's definition, not the rule: the line that CARRIES the tail is part of the block too. Reading
+    the block from the line and its neighbours makes one condition cover both lengths — measured 15 sites
+    and 0 on the four long documents. A three-segment Latin run in a Latin paragraph is now unmarked, which
+    is the answer a seat asked for and the one the rule always meant.
 
     `_segment_ok` is the shape test: a segment carries a letter or a digit, and "Latin" means ASCII letters
     — which is what makes `SA ،12222` and `SA ،12345 ،Riyadh` tails in any country, with no city list and
@@ -509,13 +508,13 @@ def is_tail(segments: list[str], in_block: bool) -> bool:
     """
     if len(segments) < 2:
         return False
-    if len(segments) == 2 and not in_block:
+    if not in_block:
         return False
     flags = [_segment_ok(segment) for segment in segments]
     return sum(1 for alnum, _latin in flags if alnum) >= 2 and any(latin for _alnum, latin in flags)
 
 
-def tail_extents(items, context: str = ""):
+def tail_extents(items, context: str):
     """Every `(first, last)` glyph-index pair of an address-tail run in one visual line.
 
     `items` is `[(text, x, size, advance), ...]` in visual order (left to right), one entry per drawn glyph:
@@ -526,8 +525,9 @@ def tail_extents(items, context: str = ""):
     the space after it) are trimmed, so the closing mark lands against the tail's own last letter and not
     against the punctuation of its neighbour.
 
-    `context` is the text of the block's neighbouring lines, and it decides ONE case: a 2-segment run is a
-    wrapped tail only inside an RTL block (see the note above).
+    `context` is the text of the block — the neighbouring lines, and the line itself is added inside — and it
+    is REQUIRED, with no default: a tail exists only inside an RTL block, so a caller that forgets the block
+    would get silence, and silence reads as "nothing to mark". The signature makes that a TypeError.
 
     A LIST, not the first hit: the two party cards share one baseline in these invoices, so the seller's
     tail and the buyer's tail are two runs of the same line, and a rule that returned one would leave the
@@ -551,7 +551,12 @@ def tail_extents(items, context: str = ""):
                 start = index
     if start is not None:
         runs.append((start, len(items) - 1))
-    in_block = any(unicodedata.bidirectional(ch) in STRONG_RTL for ch in context if ch not in MARKERS)
+    # The block is the LINE that carries the tail plus the lines flush with it. Reading it from the
+    # neighbours alone was the defect behind the old "two segments need a block, three do not" asymmetry:
+    # a tail alone on its baseline had no neighbour to vouch for it. `line` is what the writer already has.
+    line = "".join(item[0] for item in items)
+    in_block = any(unicodedata.bidirectional(ch) in STRONG_RTL
+                   for ch in line + context if ch not in MARKERS)
     out = []
     for first, last in runs:
         # A run that ALREADY carries an RLM is left alone. Two reasons, and the first is the invariant: the
@@ -621,7 +626,9 @@ def block_neighbours(rows, index: int, reach: int = 6) -> tuple[str, str]:
     A block is flush: its lines share an EDGE. An RTL card is flush right (three lines ending within 0.01 pt
     of each other on `Standard_Invoice`), an LTR block flush left. So a neighbouring row belongs to the
     block when its left or right edge is within 1.5 pt of this line's, and the search may skip up to
-    `reach` rows in the reading order because the two party cards interleave: the buyer's tail at y=511 is
+    `reach` rows in the reading order because the two party cards interleave (measured: the buyer's own
+    line is 4 rows away on `Standard_Invoice`, so 6 leaves two rows of slack; a card that grows past that
+    loses its block, which is why the number is written here with its measurement): the buyer's tail at y=511 is
     followed by the seller's rows before the buyer's own y=471.
     """
     def edges(glyphs):
@@ -673,7 +680,7 @@ def direction_marks(data, fontmap, st_of, stats):
     marks where the isolate's edges were: LRM outside a bracket that belongs to the Latin run, RLM outside
     sentence punctuation that sits between the run and the line edge. No ink, no advance."""
     st = None; x = y = 0.0; ox = oy = 0.0; glyphs = []
-    # ONE GLYPH, TWELVE FIELDS — `tail_extents` reads 2, 3 and 9, and the mark writer reads 7, 8, 9, 10, 11:
+    # ONE GLYPH, TWELVE FIELDS — `tail_extents` reads 2, 9 and 10 (the advance comes from 3 and 11), and the mark writer reads 7, 8, 9, 10, 11:
     #   0 y (text space, rounded)  1 x for ORDER ONLY (`ox + px`, points mixed with em — two spaces in one
     #   sum, kept because the older rules order by it)   2 the character   3 the `FontState`   4 the byte
     #   position of the show's `<`   5 the glyph's index inside that show   6 how many glyphs the show

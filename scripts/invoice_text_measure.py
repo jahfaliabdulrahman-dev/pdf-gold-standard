@@ -232,12 +232,33 @@ def find_in_block(lines: list[str], values: list[str], span: int = SPAN) -> tupl
         building/street/district/city under the logo with no label at all (`html.render`). Requiring the
         label on the window or on the line immediately before it is what makes four-from-the-header plus
         two-from-the-card impossible: a seat built that window and `find_in_block` returned `exact`, because
-        the four elements really do precede the two. With the label, the same window returns `missing`.
+        the four elements really do precede the two. With the label, the same window returns `extra-text`.
         """
-        return any(token.strip("،,.|") == label
-                   for label in BLOCK_LABELS
-                   for text in lines[max(0, start - 1):start + size]
-                   for token in _tokens(text))
+        # The label must be the CELL, not a word inside a longer line: `<dt>العنوان</dt>` prints `العنوان`,
+        # or `العنوان | Address` in a bilingual build. Nothing else may follow it on its line — otherwise a
+        # heading like `العنوان الوطني` or a priced row would hand any window the card's identity, which is
+        # the hole the label was introduced to close.
+        # The label is the CELL (`<dt>العنوان</dt>`), so the line may end with it — or CONTINUE into the
+        # address when a reader merged the two cells. What it may not do is continue into a HEADING: the
+        # token after the label must be part of the address being asserted (or the bilingual `Address`).
+        # `العنوان الوطني 2322 …` fails that test; `العنوان 2322 …` and `العنوان: 2322 …` pass it.
+        suffix = {"address", "العنوان"}
+        wanted_tokens = {token.lower() for value in wanted for token in bare(value)}
+
+        def cells(text: str) -> list[str]:
+            """The line as label-sized cells: split on spaces AND on a colon that has no space after it."""
+            return [part.strip("،,.|:") for chunk in _tokens(text) for part in chunk.split(":") if part.strip("،,.|:")]
+
+        for offset in range(max(0, start - 1), start + size):
+            tokens = cells(lines[offset])
+            for label in BLOCK_LABELS:
+                if label not in tokens:
+                    continue
+                rest = tokens[tokens.index(label) + 1:]
+                if not rest or rest[0].lower() in suffix:
+                    return True
+                if any(token.lower() in wanted_tokens for token in bare([rest[0]])):
+                    return True
 
     for start, size, raw, have in windows:                  # (a) consecutive, in order — the assertion
         if not labelled(start, size):

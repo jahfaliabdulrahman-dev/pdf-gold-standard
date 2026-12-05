@@ -41,7 +41,9 @@ PASSES: list[str] = []
 
 #: How many checks the suite is expected to run. A gate that silently stops running takes its PASS with it,
 #: and `len(PASSES)/len(PASSES)` would still read `N/N`; this number is the guard against that.
-EXPECTED_CHECKS = 94
+EXPECTED_CHECKS = 102
+#: Per-family counts. The total alone cannot see a check that moved from one gate to another; these can.
+EXPECTED_BY_FAMILY = {"F-G6 block": 13, "F-G6 tail rule": 17}
 WORK = tempfile.mkdtemp(prefix="invoice-gates-")
 
 
@@ -398,8 +400,8 @@ def gate_6() -> None:
           find_in_block(["، ".join(shuffled)], wanted)[0] != "exact", str(find_in_block(["، ".join(shuffled)], wanted)))
     # ... and the same line WITHOUT the card's label is not a card's block: the label is the identity, so a
     # page that prints the six elements under another heading is not this assertion's business.
-    check("F-G6 fixture: the same six elements without the card's label are NOT the block",
-          find_in_block([rendered], wanted)[0] != "exact", str(find_in_block([rendered], wanted)))
+    check("F-G6 block fixture: the same six elements without the card's label are NOT the block",
+          find_in_block([rendered], wanted)[0] == "extra-text", str(find_in_block([rendered], wanted)))
 
     # ---- (e2) a SECOND copy of a value that is printed twice must also be exact. The seller's name is
     # in the header and in the card; the authority's sample loses a space in the card's copy and the old
@@ -469,6 +471,17 @@ def gate_6() -> None:
     check("F-G6 block fixture: four elements from the header plus two from the card are NOT exact",
           borrowed[0] != "exact", str(borrowed))
     # THE RESIDUAL, PINNED SO IT CANNOT GROW QUIETLY: put the card's own label on a line above and the same
+    # The label must be the CELL, not a word inside a longer line: `العنوان الوطني …` is a section heading,
+    # `العنوان | Address` and `العنوان:` are the same cell. Both directions pinned, because a label test that
+    # accepts a prefix hands ANY window the card's identity.
+    check("F-G6 block fixture: a heading that starts with the label is NOT the card's label",
+          find_in_block(["العنوان الوطني " + card[0]] + card[1:], six)[0] == "extra-text",
+          "the label matches a prefix")
+    check("F-G6 block fixture: the bilingual label cell (`العنوان | Address`) IS the label",
+          find_in_block(["العنوان | Address"] + card, six)[0] == "exact")
+    check("F-G6 block fixture: the label with a colon (`العنوان:`) IS the label",
+          find_in_block(["العنوان:"] + card, six)[0] == "exact")
+
     # window IS exact, because all six elements really are printed, four in the header and two in the card.
     # That is the honest limit of a text-level block check — it asserts a BLOCK, and a document whose card
     # prints only its label and its tail is a broken card that this assertion cannot see. The template in
@@ -478,8 +491,12 @@ def gate_6() -> None:
     from fix_text_layer import is_tail  # noqa: PLC0415  (the writer lives in scripts/)
     print(f"LIMIT — the block check's residual: label + header + tail is {residual!r} "
           f"(declared in docs/invoice/README.md item 10; a geometry-based block would close it)")
-    print("LIMIT — a three-segment LTR run in a Latin paragraph is still marked "
-          f"({is_tail(['Riyadh', '12345', 'SA'], False)}); declared, measured 0 such runs in the twelve docs)")
+    # The block is the line AND its neighbours, so the rule has ONE condition for every length: a tail
+    # without an RTL block is not a tail, whether it has two segments or three. Both directions pinned.
+    check("F-G6 tail rule: a three-segment run in a LATIN paragraph is not a tail",
+          is_tail(["Riyadh", "12345", "SA"], False) is False, "the block condition became length-dependent")
+    check("F-G6 tail rule: the same three segments inside an RTL block ARE a tail",
+          is_tail(["Riyadh", "12345", "SA"], True) is True)
     # (g5) a label the reader put on the same line, and the comma the template prints, must not be read as
     # an address error — otherwise the check blames the page for its own decoration.
     check("F-G6 block fixture: a leading `العنوان` label does not break the block",
@@ -510,17 +527,21 @@ def gate_6() -> None:
 
     tail = glyphs("SA ،12345 ،Riyadh")
     check("F-G6 tail rule: a three-segment LTR tail is one site",
-          tail_extents(tail) == [(0, len(tail) - 1)], str(tail_extents(tail)))
+          tail_extents(tail, "العنوان") == [(0, len(tail) - 1)], str(tail_extents(tail, "العنوان")))
     check("F-G6 tail rule: a bare list of digits is NOT a tail",
-          tail_extents(glyphs("١٢٣ ،٤٥٦ ،٧٨٩")) == [])
-    check("F-G6 tail rule: a run carrying a strong RTL letter is NOT a tail",
-          tail_extents(glyphs("الرياض ،12345 ،SA")) == [])
+          tail_extents(glyphs("١٢٣ ،٤٥٦ ،٧٨٩"), "العنوان") == [])
+    # A strong RTL letter ENDS the run instead of joining it: the mark belongs on the LTR remainder, not on
+    # the Arabic word in front of it. Measured span: `12345 ،SA` (indices 8..16 of the line).
+    arabic_then_tail = glyphs("الرياض ،12345 ،SA")
+    check("F-G6 tail rule: a strong RTL letter CUTS the run — the mark lands on the tail only",
+          tail_extents(arabic_then_tail, "العنوان") == [(8, 16)],
+          str(tail_extents(arabic_then_tail, "العنوان")))
     two_cards = glyphs("SA ،12345 ،Riyadh") + glyphs("SA ،54321 ،Jeddah", start=400.0)
     check("F-G6 tail rule: two cards on one baseline are two sites, not one",
-          len(tail_extents(two_cards)) == 2, str(tail_extents(two_cards)))
+          len(tail_extents(two_cards, "العنوان")) == 2, str(tail_extents(two_cards, "العنوان")))
     marked = ([("\u200f", 99.0, 12.8, 0.0)] + tail + [("\u200f", tail[-1][1] + 6.0, 12.8, 0.0)])
     check("F-G6 tail rule: a tail that already carries its marks is left alone (the writer is idempotent)",
-          tail_extents(marked) == [], str(tail_extents(marked)))
+          tail_extents(marked, "العنوان") == [], str(tail_extents(marked, "العنوان")))
     wrapped = glyphs("SA ،12222")
     check("F-G6 tail rule: a two-segment tail inside an RTL block is a site (the buyer card wraps)",
           tail_extents(wrapped, context="الرياض") == [(0, len(wrapped) - 1)], str(tail_extents(wrapped, "الرياض")))
@@ -548,10 +569,21 @@ def gate_6() -> None:
         got = fix_text_layer.block_neighbours(tail_only + [(0.0, moved, "near")], 0)[1]
         check(f"F-G6 tail rule: a line {offset} pt off the edge is {'a' if wanted else 'NOT a'} neighbour",
               (got == "near") is wanted, f"got={got!r}")
-    wide_text = "المجموع 100 SAR " * 3
-    wide = glyphs(wide_text, start=202.0 - 6.0 * len(wide_text))
-    check("F-G6 tail rule: a page-wide row flush with the same edge is NOT a neighbour",
-          fix_text_layer.block_neighbours(tail_only + [(0.0, wide, "wide")], 0)[1] == "")
+    # Both ends of the real measurement AND the constant itself: the buyer's wrapped line is 2.90x the tail
+    # and IS the block, the totals row is 9.14x and is NOT, and the threshold sits at 4.00 — 3.99 in, 4.01
+    # Both ends of the real measurement AND the constant itself: the buyer's wrapped line is 2.90x the
+    # tail's 60.57 pt and IS the block; the totals row is 9.14x and is NOT; the threshold sits at 4.00 —
+    # 3.99 in, 4.01 out. Pinning only points far from the threshold would let it drift unobserved.
+    def sized(count: int, width: float, right: float = 208.93):
+        step = width / count
+        return [("x", right - width + index * step, 12.8, step) for index in range(count)]
+
+    tail_row = (0.0, sized(9, 60.57), "tail")
+    for ratio, wanted in ((2.90, True), (3.99, True), (4.01, False), (9.14, False)):
+        row = (0.0, sized(48, 60.57 * ratio), "row")
+        got = fix_text_layer.block_neighbours([tail_row, row], 0)[1]
+        check(f"F-G6 tail rule: a row {ratio}x the tail's width is {'a' if wanted else 'NOT a'} neighbour",
+              (got == "row") is wanted, f"ratio {ratio} -> {got!r}")
 
     # ---- (h) the label contract: the identity the measurement imports must be the one the template PRINTS.
     # Without this, a rename in `html._party` would turn ninety address cells into `missing` while every
@@ -757,6 +789,12 @@ def main() -> int:
         print(f"INCOMPLETE — {total} check(s) ran, {EXPECTED_CHECKS} are declared: a check that stopped "
               f"running must not pass as a smaller number")
         return 1
+    for family, wanted in EXPECTED_BY_FAMILY.items():
+        got = sum(1 for name in PASSES + FAILS if name.startswith(family))
+        if got != wanted:
+            print(f"INCOMPLETE — {family}: {got} check(s) running, {wanted} declared: a check left this "
+                  f"family (a total that stayed the same hides the move)")
+            return 1
     print(f"{total}/{total} PASS — F-G1..F-G6 and F-G9, each with the fixture that must drop it")
     return 0
 

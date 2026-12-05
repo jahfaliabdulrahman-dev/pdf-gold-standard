@@ -67,21 +67,28 @@ def verdict(text: str) -> dict:
 def totals(pair: list[str]) -> int:
     """How many U+200F each reader's text layer carries, per document, before and after — one command.
 
-    The table in `docs/invoice/f2d/review.html` §٥ (2 -> 6, 3 -> 5, 0 -> 2 in PDFKit and unchanged in
+    The table in `docs/invoice/f2d/review.html` §٥ (2 -> 6, 3 -> 7, 0 -> 2 in PDFKit and unchanged in
     PDFium) had no producer: this script read one directory and counted one shape. Passing the two build
     directories measures the writer's effect directly, which is the claim that matters.
     """
     before, after = pair
-    print(f"{'document':22}{'reader':8}{'before':>7}{'after':>7}")
+    missing = 0
+    print(f"{'document':23}{'reader':8}{'before':>7}{'after':>7}")
     for name in DOCS:
         for reader, lines_of in (("pdfium", pdfium_lines), ("pdfkit", pdfkit_lines)):
             old = os.path.join(before, name + ".pdf")
             new = os.path.join(after, name + ".pdf")
             if not (os.path.exists(old) and os.path.exists(new)):
+                # a wrong directory must not pass as an empty table: this script's whole job is the count
+                print(f"MISSING {name}.pdf in {'before' if not os.path.exists(old) else 'after'}", file=sys.stderr)
+                missing += 1
                 continue
             first = sum(line.count("\u200f") for line in lines_of(old))
             second = sum(line.count("\u200f") for line in lines_of(new))
-            print(f"{name:22}{reader:8}{first:7}{second:7}")
+            print(f"{name:23}{reader:8}{first:7}{second:7}")
+    if missing:
+        print(f"{missing} file(s) missing — nothing was compared for them", file=sys.stderr)
+        return 1
     return 0
 
 

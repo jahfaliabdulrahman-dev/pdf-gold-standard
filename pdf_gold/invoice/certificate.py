@@ -15,6 +15,17 @@ import re
 import pikepdf
 
 NS = {"x": "adobe:ns:meta/", "rdf": "http://www.w3.org/1999/02/22-rdf-syntax-ns#"}
+
+#: The lines every certificate carries whatever the invoice says. `{max_lines}` is filled at call time.
+#: The MEASURED declarations are appended after these, so `len(limitations_applied)` = this + declared.
+FIXED_LIMITATION_LINES = (
+    "one page: the line count is capped at N={max_lines}; a longer invoice is refused, not shrunk",
+    "no numerals other than latn with ASCII separators (owner, 19 November)",
+    "the stamp is checked STRUCTURALLY, not cryptographically — that is the authority SDK's test",
+    "the full UBL schema is not validated; each printed value is checked lexically instead",
+    "copy limits below are the measured behaviour of each READER for that field; the F-G6 gate "
+    "re-measures them on every build and fails on any undeclared difference",
+)
 PDFA = "{http://www.aiim.org/pdfa/ns/id/}"
 PDFUA = "{http://www.aiim.org/pdfa/ns/ua/}"
 
@@ -121,16 +132,14 @@ def inspect_pdf(path: str, invoice_xml: bytes, facts: dict) -> dict:
         "attachment": facts["attachment"],
         "engine": facts["engine"],
         "checks": [{"id": i + 1, "check": name, "ok": bool(ok)} for i, (name, ok) in enumerate(checks)],
+        # The fixed lines come first and the MEASURED declarations after them: one list, two sources.
+        # `FIXED_LIMITATION_LINES` is a module constant so the count is a fact the scripts can print
+        # (`invoice_copy_table.py --declarations`) — «17» alone made a reader count 22 and think one lied.
         "limitations_applied": [
-            f"one page: the line count is capped at N={_max_lines()}; a longer invoice is refused, not shrunk",
-            "no numerals other than latn with ASCII separators (owner, 19 November)",
-            "the stamp is checked STRUCTURALLY, not cryptographically — that is the authority SDK's test",
-            "the full UBL schema is not validated; each printed value is checked lexically instead",
+            *(line.format(max_lines=_max_lines()) for line in FIXED_LIMITATION_LINES),
             # One line per field that does NOT copy exactly, with its reader and the class of the difference.
             # The list is measured (`scripts/invoice_text_measure.py`) and enforced by the F-G6 gate: an
             # undeclared failure fails the gate, and so does a declaration that has healed.
-            "copy limits below are the measured behaviour of each READER for that field; the F-G6 gate "
-            "re-measures them on every build and fails on any undeclared difference",
             *declaration_lines(_invoice_model(invoice_xml)),
         ],
         "warnings": warnings,

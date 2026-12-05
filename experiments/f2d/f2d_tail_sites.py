@@ -2,7 +2,7 @@
 """Every site the address-tail rule would mark, across the twelve documents that ship.
 
 Why a scanner and not the build log alone: the writer reports how many marks it planted, not WHERE. A rule
-that fires on the wrong line is invisible in a count that happens to match, and the three long documents
+that fires on the wrong line is invisible in a count that happens to match, and the four long documents
 must carry ZERO sites. This prints the text of each site so the answer can be read, and it shares the rule
 itself (`fix_text_layer.tail_extents`) rather than restating it.
 
@@ -116,13 +116,12 @@ def sites(path: str) -> list[dict]:
                        for y in order}
             # the writer's own rule, imported — not re-typed: a change to the edge tolerance or to `reach`
             # has to move the guard with it, and a guard that restates the rule is a second rule.
-            def neighbours(position: int, y):
-                rows = [(yy, sorted(lines[yy], key=lambda item: item[1]), text_of[yy]) for yy in order]
-                return writer_neighbours(rows, position)
+            # built once per page, not once per row: the writer's rule takes the page as a table
+            rows = [(y, sorted(lines[y], key=lambda item: item[1]), text_of[y]) for y in order]
 
             for position, y in enumerate(order):
-                items = sorted(lines[y], key=lambda item: item[1])
-                above, below = neighbours(position, y)
+                items = rows[position][1]
+                above, below = writer_neighbours(rows, position)
                 for first, last in tail_extents(items, above + " " + below):
                     out.append({"page": page_index, "y": y,
                                 "text": "".join(item[0] for item in items[first:last + 1]),
@@ -132,15 +131,32 @@ def sites(path: str) -> list[dict]:
         pdf.close()
 
 
-def main(as_json: bool, pdf_dir: str | None = None) -> int:
+#: The file each document is called on disk. `guide` is `guide-v2-ar.pdf`; the rest match their name. The
+#: mapping exists so `--pdf-dir` can swap EVERY document — the four long ones included. Reading the long ones
+#: from an old build while printing "0 on a fresh build" would have been a claim the command did not measure.
+FILENAME = {"guide": "guide-v2-ar.pdf"}
+
+
+def main(as_json: bool, pdf_dirs: list[str] | None = None) -> int:
     report, problems = {}, []
+    pdf_dirs = pdf_dirs or []
     for name, path, xml in DOCS:
-        if pdf_dir and xml is not None:      # a fresh build: same names, a different directory
-            path = os.path.join(pdf_dir, name + ".pdf")
+        if pdf_dirs:                         # a fresh build: the same documents, in other directories
+            # Several directories are allowed because the build writes the eight invoices and the four long
+            # documents in two places; the first directory that HAS the file answers for it, and a document
+            # nobody has is a FAIL, never a silent read of an old build.
+            found_path = next((os.path.join(directory, FILENAME.get(name, name + ".pdf"))
+                               for directory in pdf_dirs
+                               if os.path.exists(os.path.join(directory, FILENAME.get(name, name + ".pdf")))), None)
+            if found_path is None:
+                problems.append(f"{name}: not in {', '.join(pdf_dirs)}")
+                report[name] = {"sites": [], "expected": 0, "missing": True}
+                continue
+            path = found_path
         found = sites(path)
         # over a FRESH build the expectation inverts: the writer has already marked every tail, so the rule
         # must find nothing. Two different questions, two different expectations — never one number.
-        expected = 0 if pdf_dir else expected_sites(xml)
+        expected = 0 if pdf_dirs else expected_sites(xml)
         report[name] = {"sites": found, "expected": expected}
         want = report[name]["expected"]
         verdict = "" if want is None else ("  ok" if len(found) == want else f"  MISMATCH want {want}")
@@ -150,14 +166,15 @@ def main(as_json: bool, pdf_dir: str | None = None) -> int:
         if want is not None and len(found) != want:
             problems.append(f"{name}: {len(found)} site(s), the model prints {want}")
     print()
-    long_docs = sum(len(report[name]["sites"]) for name in ("guide", "report", "report-print", "najd"))
+    long_docs = sum(len(report[name]["sites"]) for name in ("guide", "report", "report-print", "najd")
+                    if name in report)
     total = sum(len(report[name]["sites"]) for name, _p, _x in DOCS[:8])
     print(f"invoices: {total} site(s) over 8 document(s) · long documents: {long_docs} site(s) "
           f"over 4 (12 + 17 + 17 + 11 = 57 pages)")
     if as_json:
         print(json.dumps(report, ensure_ascii=False, indent=1))
-    if pdf_dir:
-        print(f"--pdf-dir {pdf_dir}: the same rule, run over a fresh build")
+    if pdf_dirs:
+        print(f"--pdf-dir {' '.join(pdf_dirs)}: the same rule, run over a fresh build")
     if long_docs:
         problems.append(f"{long_docs} site(s) on the long documents: the rule fired outside an invoice card")
     for problem in problems:
@@ -166,8 +183,6 @@ def main(as_json: bool, pdf_dir: str | None = None) -> int:
 
 
 if __name__ == "__main__":
-    directory = None
-    for index, argument in enumerate(sys.argv):
-        if argument == "--pdf-dir" and index + 1 < len(sys.argv):
-            directory = sys.argv[index + 1]
-    raise SystemExit(main("--json" in sys.argv, directory))
+    directories = [sys.argv[index + 1] for index, argument in enumerate(sys.argv)
+                   if argument == "--pdf-dir" and index + 1 < len(sys.argv)]
+    raise SystemExit(main("--json" in sys.argv, directories))

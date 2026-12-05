@@ -134,9 +134,9 @@
 <h2>٦ · البوابات — ما شُغّل، وما قال</h2>
 <table>
   <tr><th>البوابة</th><th>المخرَج</th></tr>
-  <tr><td><span class="mono">scripts/test_invoice_gates.py</span> (F-G1..F-G6 وF-G9)</td><td class="ok">94/94 PASS — الرقم يطبعه الأمر، ويعلن INCOMPLETE لو توقّف فحص (سجل <span class="mono">gates-brand.out</span>)</td></tr>
-  <tr><td>كتلة العنوان: <b>١٠</b> فحوص، منها <b>٧</b> طفرات (<span class="mono">g1..g4</span> · <span class="mono">g6a/b</span> · ٤+٢)</td><td class="ok">PASS</td></tr>
-  <tr><td>قاعدة الذيل: <b>١٢</b> فحصًا (أرقام · حرف عربي · فجوة · تمرير ثانٍ · مقطعين عربية/لاتينية · العلامات ليست سياقًا · الحافة لا الترتيب · ١٫٤/١٫٦pt · الصفّ العريض)</td><td class="ok">PASS</td></tr>
+  <tr><td><span class="mono">scripts/test_invoice_gates.py</span> (F-G1..F-G6 وF-G9)</td><td class="ok">102/102 PASS — الرقم يطبعه الأمر، ويعلن INCOMPLETE لو توقّف فحص (سجل <span class="mono">gates-brand.out</span>)</td></tr>
+  <tr><td>كتلة العنوان: <b>١٣</b> فحصًا، منها <b>٨</b> طفرات (<span class="mono">g1..g4</span> · <span class="mono">g6a/b</span> · ٤+٢)</td><td class="ok">PASS</td></tr>
+  <tr><td>قاعدة الذيل: <b>١٧</b> فحصًا (أرقام · حرف عربي · فجوة · تمرير ثانٍ · مقطعين عربية/لاتينية · العلامات ليست سياقًا · الحافة لا الترتيب · ١٫٤/١٫٦pt · الصفّ العريض)</td><td class="ok">PASS</td></tr>
   <tr><td>F-G10 — SDK الهيئة على الـXML المستخرج</td><td class="ok">PASSED ×٢</td></tr>
   <tr><td>veraPDF — الستة المدوّنة</td><td class="ok">3b = 0 · ua1 = 0 (ستة أسطر <span class="mono">passes 3b</span> في سجل الحزمة)</td></tr>
   <tr><td>veraPDF — عيّنتا الهيئة (<span class="mono">Standard_Invoice</span> · <span class="mono">Simplified_Invoice</span>)</td><td class="ok">صفر قواعد فاشلة في 3b وua1 — <span class="mono">verapdf --format text --flavour 3b|ua1</span> على الملفّين</td></tr>
@@ -158,11 +158,12 @@
       (والـCI يثبّت 26.11.0). القرّاء الأربعة الذين لهم أرضيات طُوبِقوا على ٦٦ حالة لكل منهم. نقل الأرضيات
       قرار المالك — <b>لا يُنفَّذ <span class="mono">ratchet accept</span> من الوكيل</b>.</li>
   <li><b>حدّ الأداة (هوية نصّية لا هندسية):</b> هوية الكتلة <b>وسم البطاقة</b> <span class="mono">html.ADDRESS_LABEL</span>
-      — تطبعه البطاقة، ولا تطبعه الترويسة. فالباقي الوحيد: وسمٌ على سطر يليه الأربعة (التي تطبعها الترويسة
-      بلا وسم) ثم الذيل ⇒ <span class="mono">exact</span>، لأن الأجزاء الستة مطبوعة فعلًا. والقالب هنا يضع
-      الترويسة أعلى الصفحة والبطاقة في عمودها، وقد قيس على الصفحة المبنيّة أن بينهما أكثر من
-      <span class="mono">SPAN</span> سطرًا — فلا يتجاوران. ما يُغلق البند: قياس هندسي بحدود الكتلة من
-      <span class="mono">PageBlocks</span>.</li>
+      — تطبعه البطاقة، ولا تطبعه الترويسة، ويُطابَق كخليّة: قد ينتهي السطر به أو يمتدّ منه إلى العنوان، لكن
+      <b>عنوانَ قسم</b> بعده (<span class="mono">العنوان الوطني</span>) لا يمنح الهوية (مقيس). فالباقي الوحيد:
+      وسمٌ على سطر يليه الأربعة (التي تطبعها الترويسة بلا وسم) ثم الذيل ⇒ <span class="mono">exact</span>،
+      لأن الأجزاء الستة مطبوعة فعلًا. والقالب هنا يضع الترويسة أعلى الصفحة والبطاقة في عمودها، وقد قيس على
+      الصفحة المبنيّة أن بينهما أكثر من <span class="mono">SPAN</span> سطرًا — فلا يتجاوران. ما يُغلق البند:
+      قياس هندسي بحدود الكتلة من <span class="mono">PageBlocks</span>.</li>
   <li><b>القرّاء الأربعة الآخرون</b> (poppler · MuPDF · pdf.js · pdfminer) لا تُقاس في
       <span class="mono">after.json</span> — يُقاسون في <span class="mono">conformance</span> على ٦٦ حالة،
       والعلامة صفرية العرض لا تُحرّك بكسلاتهم.</li>

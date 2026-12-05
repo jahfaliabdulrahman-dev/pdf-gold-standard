@@ -9,14 +9,13 @@ number in the report cannot disagree: they are the same arithmetic.
 from __future__ import annotations
 
 import argparse
-import os
-import sys
-
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import collections
 import json
 import os
 import sys
+
+# the package lives one level up: the scripts run from anywhere
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 
 def load(path: str) -> dict[tuple[str, str], collections.Counter]:
@@ -135,15 +134,16 @@ def table(before: dict, after: dict) -> str:
 def declarations() -> str:
     """The certificate's line count per invoice — the producer of the «17/17/18» in the documents.
 
-    `declaration_lines` returns the DECLARED lines; the certificate also prints `FIXED_LINES` (contact and
-    terms) above them, so the page shows both numbers and this printout says which is which — the difference
-    between 17 and 22 on an Arabic invoice is that constant, and a reader who does not know it thinks the
-    two documents disagree.
+    `declaration_lines` returns the DECLARED lines; the certificate prints `certificate.FIXED_LIMITATION_LINES`
+    above them, so the field holds both. This printout gives the three numbers — declared, fixed, total —
+    because a reader who is told only «17» will count 22 in the certificate and think one of them is wrong.
     """
     from pdf_gold.invoice import copy_limits
     from pdf_gold.invoice.parse import parse_invoice
 
-    out = ["document                declared limitation lines"]
+    from pdf_gold.invoice import certificate
+    fixed = len(certificate.FIXED_LIMITATION_LINES)
+    out = [f"document                declared  fixed  total"]
     for name in ("standard-clear", "standard-latin-id", "standard-no-crn", "simplified"):
         path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
                             "conformance", "corpus", "invoices", name + ".xml")
@@ -152,8 +152,7 @@ def declarations() -> str:
         with open(path, "rb") as fh:
             invoice = parse_invoice(fh.read())
         declared = len(copy_limits.declaration_lines(invoice))
-        out.append(f"{name:22}{declared:>10}")
-    out.append("(the certificate prints its own fixed lines above these: `certificate.limitations_applied`)")
+        out.append(f"{name:22}{declared:>10}{fixed:>7}{declared + fixed:>7}")
     return "\n".join(out)
 
 
@@ -165,6 +164,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--declared", metavar="RUN", help="print element × reader with its declared class")
     parser.add_argument("--compare", nargs=2, metavar=("FIRST", "SECOND"),
                         help="the same document set measured twice: 0 differences or a list")
+    parser.add_argument("--exclude", metavar="PREFIX",
+                        help="recompute the totals without the fields that start with PREFIX "
+                             "(used to publish the pre-F2D figure of 149/149 as a command, not a claim)")
     parser.add_argument("--declarations", action="store_true",
                         help="how many limitation lines each invoice's certificate prints, and why")
     args = parser.parse_args(argv)
@@ -176,6 +178,14 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     if args.compare:
         print(compare(*args.compare))
+        return 0
+    if args.exclude:
+        rows = [row for row in json.load(open(args.after, encoding="utf-8"))
+                if not row["field"].startswith(args.exclude)]
+        for reader in ("pdfium", "pdfkit"):
+            mine = [row for row in rows if row["reader"] == reader]
+            exact = sum(1 for row in mine if row["status"] == "exact")
+            print(f"{reader}: {exact}/{len(mine)} exact, excluding {args.exclude}*")
         return 0
     if args.declarations:
         print(declarations())
