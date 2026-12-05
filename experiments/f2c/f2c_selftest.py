@@ -197,6 +197,44 @@ def test_report_renders_stopped(work: Path) -> None:
     check("report derives full_success instead of trusting meta", "الشرط تحقق" not in tmp_html.read_text())
 
 
+def test_success_predicate(work: Path) -> None:
+    results = json.loads((PROJ / "experiments" / "f2c" / "results.json").read_text())
+    order = tuple(results["meta"]["readers"])
+    for name in ("L1", "L2"):
+        doc = results["docs"][name]
+        for reader in order:
+            base = doc["base"]["measure"]["readers"][reader]
+            base["status"] = "ok"
+            base["lines"] = [0, 16]
+            base["windows"] = [doc["expected"], doc["expected"]]
+        doc["base"]["verapdf"] = {"ua1": {"count": 0}, "3b": {"count": 0}}
+        entry = doc["levers"]["lever1"]
+        entry["pixel_same"] = True
+        entry["measure"] = {"readers": {}}
+        entry["verapdf"] = {"ua1": {"count": 0}, "3b": {"count": 0}}
+        for reader in order:
+            entry["measure"]["readers"][reader] = {
+                "status": "ok", "lines": [0, 16],
+                "windows": [doc["expected"], doc["expected"]]}
+    check("one lever on both documents is full success", R._derived_full_success(results, order))
+    results["docs"]["L2"]["levers"]["lever1"]["measure"]["readers"]["pdfium"]["windows"] = ["x", "x"]
+    check("one document alone is not full success", not R._derived_full_success(results, order))
+    results["docs"]["L2"]["levers"]["lever1"]["measure"]["readers"]["pdfium"]["windows"] = [
+        results["docs"]["L2"]["expected"], results["docs"]["L2"]["expected"]]
+    results["docs"]["L1"]["base"]["verapdf"]["ua1"]["count"] = 1
+    check("a failing base veraPDF is not full success", not R._derived_full_success(results, order))
+    results["docs"]["L1"]["base"]["verapdf"]["ua1"]["count"] = 0
+    results["docs"]["L1"]["base"]["measure"]["readers"]["pdfium"]["status"] = "error"
+    check("an unmeasured base reader is not full success", not R._derived_full_success(results, order))
+
+
+def test_dirty_rule() -> None:
+    check("dirty ignores the two generated artifacts",
+          not P._dirty(" M experiments/f2c/results.json\n M experiments/f2c/report.html"))
+    check("dirty catches another tracked report",
+          P._dirty(" M docs/pdfium-arabic-fields/31-final-report.html"))
+
+
 def test_inherited_resources(work: Path) -> None:
     src = require(work / "L1" / "base.pdf")
     inherited = work / "selftest-inherited.pdf"
@@ -223,6 +261,8 @@ def main(argv: list[str] | None = None) -> int:
     test_unicode_is_canonical(work)
     test_report_renders_stopped(work)
     test_inherited_resources(work)
+    test_success_predicate(work)
+    test_dirty_rule()
     print(f"ALL PASS ({RUN} checks)")
     return 0
 

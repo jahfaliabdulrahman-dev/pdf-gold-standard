@@ -42,11 +42,13 @@ BASE_L1 = "Test Company | اختبار شركة"
 BASE_L2 = "شركة اختبار إضافية | Company Test"
 SELLER_RE = re.compile(r"<cbc:RegistrationName>([^<]*)</cbc:RegistrationName>")
 
-CRITERIA = ("full success = pixel SAME on 150 dpi AND every one of the six readers returns "
-            "the seller line exact for BOTH occurrences (header and card), each occurrence ONE "
-            "line (a split line is fragmented, not exact) AND no reader that was exact before "
-            "becomes not-exact after AND veraPDF ua1/3b report 0 failing rules before and after; "
-            "mcid_text is printed, not gated.")
+CRITERIA = ("full success = ONE lever passes BOTH L1 and L2; on each document pixel SAME on "
+            "150 dpi AND every one of the six readers returns the seller line exact for BOTH "
+            "occurrences (header and card), each occurrence ONE line at the base reader's lines "
+            "(a split line is fragmented, a duplicate header is wrong-occurrence) AND all six "
+            "base readers are ok with two source lines AND no reader that was exact before "
+            "becomes not-exact after AND veraPDF ua1/3b report 0 failing rules on the base and "
+            "the candidate; mcid_text is printed, not gated.")
 
 
 def seller_names(xml: str) -> list[str]:
@@ -171,6 +173,12 @@ def _entry(name: str, row: dict, base_sha: list[str],
     return entry
 
 
+def _dirty(status_text: str) -> bool:
+    generated = {"experiments/f2c/results.json", "experiments/f2c/report.html"}
+    return any(line.strip() and line[3:].strip() not in generated
+               for line in status_text.splitlines())
+
+
 def _consult_when() -> str:
     path = PROJ / "experiments" / "f2c" / "CONSULT-STOP.md"
     text = path.read_text(encoding="utf-8") if path.exists() else ""
@@ -190,9 +198,7 @@ def measure_all(work: Path, facts: dict, levers: dict, skip_verapdf: bool) -> di
         "generated": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"),
         "branch": _git("rev-parse", "--abbrev-ref", "HEAD"),
         "commit": _git("rev-parse", "HEAD"),
-        "dirty": any(line.strip() and line[3:].strip() not in
-                     {"experiments/f2c/results.json", "experiments/f2c/report.html"}
-                     for line in _git("status", "--porcelain", "--untracked-files=no").splitlines()),
+        "dirty": _dirty(_git("status", "--porcelain", "--untracked-files=no")),
         "base": f"main = {base_sha[:7]}",
         "pdfium": C.pdfium_version(),
         "chrome": facts["L1"].get("engine"),

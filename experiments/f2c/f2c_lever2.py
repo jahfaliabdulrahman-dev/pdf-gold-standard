@@ -7,10 +7,10 @@ Measured structure fact (PDFium chromium/8149: cpdf_textpage.cpp:962-1067, 1096-
   · One emission therefore requires a uniform mark chain. This module exposes:
       plain       — the task's literal lever (Span around BT, inner /ReversedChars untouched).
       plain-lrm   — plain + U+200E first in the ActualText (direction declaration).
-      uniform     — /ReversedChars moved outside the Span to cover the whole line; one chain,
-                    one emission; the tag is false for the Latin strings (declared).
-      no-rev      — /ReversedChars removed; one chain, one emission; violates the task's
-                    "visual Arabic must be tagged" rule (kept as a measured negative).
+      uniform     — exploratory only, outside the gated run: /ReversedChars moved outside the
+                    Span to cover the whole line; one emission; the tag is false for Latin.
+      no-rev      — exploratory only, outside the gated run: /ReversedChars removed; one
+                    emission; violates the task's "visual Arabic must be tagged" rule.
 """
 from __future__ import annotations
 
