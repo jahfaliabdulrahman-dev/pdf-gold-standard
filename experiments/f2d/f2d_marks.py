@@ -120,6 +120,15 @@ class PageBlocks:
             # rows here would silently shift every later ordinal by one.
             self.rows.append({"index": index, "match": match, "glyphs": glyphs, "error": None})
 
+    def errors(self) -> list[dict]:
+        """The blocks this probe could not model — counted, never silently dropped.
+
+        They still occupy an ordinal (see the note in `__init__`), so a silent drop here would
+        shift the `drop_actualtext` map; a silent *ignore* would hide a parser gap. Both are
+        written into the probe's JSON by the caller.
+        """
+        return [{"index": row["index"], "error": row["error"]} for row in self.rows if row["error"]]
+
     def used_codes(self) -> dict[str, set[int]]:
         out: dict[str, set[int]] = {}
         for row in self.rows:

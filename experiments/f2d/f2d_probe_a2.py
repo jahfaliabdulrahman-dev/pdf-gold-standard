@@ -104,17 +104,38 @@ def tail_site(name: str) -> dict:
         pdf.close()
 
 
-def first_line_with(text: str, needle: str) -> str:
-    """The first line that carries `needle` AS A TOKEN.
+def lines_with(text: str, needle: str) -> list[str]:
+    """Every line carrying `needle` as a PHRASE (its tokens, consecutively, in order).
 
-    A plain substring match is wrong here and was measured wrong: `12345` is a substring of the
-    invoice number `7001234567`, so the probe judged the invoice-number line instead of the address
-    tail and reported a fix as a failure.
+    Two instrument defects are paid for here, both measured:
+      · a plain substring match found `12345` inside the invoice number `7001234567`;
+      · a single-token match made `NEEDLE2 = "الرقم الموحد"` — a two-word phrase — impossible to
+        satisfy, so probe 2 published six empty strings per variant while the report quoted numbers.
+    Returning a LIST (not the first hit, not "") is deliberate: the caller must face multiplicity
+    and absence instead of receiving a plausible line.
     """
+    want = [tok for tok in re.split(r"[^\w]+", needle) if tok]
+    if not want:
+        raise ValueError(f"needle {needle!r} has no tokens")
+    hits: list[str] = []
     for line in text.splitlines():
-        if needle in {token for token in re.split(r"[^\w]+", line) if token}:
-            return line
-    return ""
+        tokens = [tok for tok in re.split(r"[^\w]+", line) if tok]
+        for start in range(len(tokens) - len(want) + 1):
+            if tokens[start:start + len(want)] == want:
+                hits.append(line)
+                break
+    return hits
+
+
+def one_line(text: str, needle: str, who: str) -> str:
+    """The single line carrying the phrase — absence and ambiguity are both named refusals."""
+    hits = lines_with(text, needle)
+    if not hits:
+        raise SystemExit(f"{who}: no line carries {needle!r} — the instrument found nothing, "
+                         f"so nothing about this reader may be claimed")
+    if len(hits) > 1:
+        raise SystemExit(f"{who}: {len(hits)} lines carry {needle!r}: {[h[:50] for h in hits]}")
+    return hits[0]
 
 
 def read_all(path: str) -> dict:
@@ -127,10 +148,66 @@ def read_all(path: str) -> dict:
     return out
 
 
-def tail_row(path: str, needle: str = "12345") -> dict:
+def bracket_state(text: str) -> dict:
+    """Classify each line that shows the `700` group WITH parentheses, by ORDER not by a needle.
+
+    A needle cannot carry this: three readers store the Arabic label in presentation forms, and the
+    line splits differently per reader. Two further traps are measured, not assumed:
+      · PDFium writes `الرقم الموحد) 700(` — the pair is separated by a space;
+      · poppler wraps each run in U+202A..U+202E, so its raw line is `(  )700` and a substring test
+        sees no pair at all.
+    So the direction controls are stripped first, and the three positions are compared:
+    `(` before `700` before `)` is CORRECT; the reverse is MIRRORED; anything else is AMBIGUOUS and
+    is reported as such rather than scored either way.
+    """
+    controls = "".join(chr(cp) for cp in (*range(0x202A, 0x202F), *range(0x2066, 0x206A)))
+    lines = [line for line in text.splitlines()
+             if "700" in line and ("(" in line or ")" in line)]
+    verdicts = []
+    for line in lines:
+        clean = line
+        for ch in controls:
+            clean = clean.replace(ch, "")
+        open_at, close_at, num_at = clean.find("("), clean.find(")"), clean.find("700")
+        if open_at < 0 or close_at < 0 or num_at < 0:
+            verdicts.append("ambiguous")
+        elif open_at < num_at < close_at:
+            verdicts.append("correct")
+        elif close_at < num_at < open_at:
+            verdicts.append("mirrored")
+        else:
+            verdicts.append("ambiguous")
+    if "mirrored" in verdicts:
+        state = "mirrored"
+    elif "correct" in verdicts:
+        state = "correct"
+    else:
+        state = "ambiguous" if verdicts else "absent"
+    return {"lines": lines, "verdicts": verdicts, "state": state}
+
+
+def bracket_row(path: str) -> dict:
     texts = read_all(path)
-    return {name: (first_line_with(rec["text"], needle) if rec["ran"] else f"NOT RUN: {rec['why']}")
-            for name, rec in texts.items()}
+    out = {}
+    for name, rec in texts.items():
+        out[name] = (f"NOT RUN: {rec['why']}" if not rec["ran"]
+                     else bracket_state(rec["text"]))
+    return out
+
+
+def tail_row(path: str, needle: str = "12345") -> dict:
+    """Per reader, the one line carrying the phrase; a reader that cannot find it says so loudly."""
+    texts = read_all(path)
+    out = {}
+    for name, rec in texts.items():
+        if not rec["ran"]:
+            out[name] = f"NOT RUN: {rec['why']}"
+            continue
+        try:
+            out[name] = one_line(rec["text"], needle, f"{os.path.basename(path)}/{name}")
+        except SystemExit as exc:
+            out[name] = f"INSTRUMENT: {exc}"
+    return out
 
 
 def probe1() -> dict:
@@ -168,6 +245,7 @@ def probe1_all() -> dict:
     skipped = {}
     for name in names:
         src = built(name)
+        base_rules = verapdf_rules(src)
         try:
             site = tail_site(name)
         except SystemExit as exc:
@@ -183,12 +261,19 @@ def probe1_all() -> dict:
         info = add_marks(src, out, [(site["right"] + 0.1, site["y"], site["size"]),
                                     (site["left"] - 0.6, site["y"], site["size"])],
                          mark="\u200f", inside=True)
+        doc_rules = verapdf_rules(out)
         # The needle must come from THIS file's tail: the constant "12345" picked the invoice
         # number line in standard-no-crn and found nothing at all in Standard_Invoice (postal 23333).
         digits = [seg.strip() for seg in site["painted"].split("،") if any(c.isdigit() for c in seg)]
         needle = digits[0] if digits else "SA"
         before = read_all(src)
         after = read_all(out)
+        if not before["pdfkit"]["ran"] or not after["pdfkit"]["ran"]:
+            raise SystemExit(f"{name}: pdfkit did not run — the row cannot be scored")
+        before_hits = lines_with(before["pdfkit"]["text"], needle)
+        after_hits = lines_with(after["pdfkit"]["text"], needle)
+        if not before_hits:
+            raise SystemExit(f"{name}: pdfkit baseline carries no {needle!r} line — instrument failure")
         # The logical order of a visual-order RTL run with no Arabic letter is the REVERSE of its
         # comma-separated segments — derived from the file, not typed in.
         segments = [seg.strip() for seg in site["painted"].split("،")]
@@ -196,12 +281,16 @@ def probe1_all() -> dict:
         rows[name] = {
             "anchor": info,
             "pixels_identical": pixel_gate(src, out)["identical"],
-            "needle": needle,
-            "pdfkit_before": first_line_with(before["pdfkit"]["text"], needle).replace("\u200f", ""),
-            "pdfkit_after": first_line_with(after["pdfkit"]["text"], needle).replace("\u200f", ""),
-            "pdfium_after": first_line_with(after["pdfium"]["text"], needle).replace("\u200f", ""),
+            "needle": needle, "hits_before": len(before_hits), "hits_after": len(after_hits),
+            "pdfkit_before": before_hits[0].replace("\u200f", ""),
+            "pdfkit_after": (after_hits[0] if after_hits else "").replace("\u200f", ""),
+            "pdfium_after": "; ".join(h.replace("\u200f", "") for h in
+                                      lines_with(after["pdfium"]["text"], needle)),
             "expected": want,
-            "pdfkit_tail_exact": first_line_with(after["pdfkit"]["text"], needle).replace("\u200f", "") == want,
+            # EVERY occurrence of the tail must read logically, not just the first one.
+            "pdfkit_tail_exact": bool(after_hits) and all(h.replace("\u200f", "") == want for h in after_hits),
+            "verapdf_rules": doc_rules, "mcid": mcid_contains(out, needle),
+            "rules_same_as_base": doc_rules == base_rules,
         }
     return {"expected": "the reverse of each file's own segments", "documents": rows, "skipped": skipped,
             "pdfkit_exact": sum(1 for r in rows.values() if r["pdfkit_tail_exact"]), "total": len(rows)}
@@ -213,6 +302,7 @@ def probe2() -> dict:
     pdf = pikepdf.open(src)
     try:
         blocks = PageBlocks(pdf, pdf.pages[0])
+        parser_errors = blocks.errors()
         marks = []
         for row in blocks.rows:
             glyphs = row["glyphs"]
@@ -225,16 +315,24 @@ def probe2() -> dict:
         pdf.close()
     if len(marks) < 2:
         raise SystemExit(f"expected at least two bracket glyphs, found {len(marks)}")
+    parser_errors = []
 
     base_rules = verapdf_rules(src)
-    rows = {"baseline": {"lines": tail_row(src, NEEDLE2), "verapdf_rules": base_rules}}
+    baseline_lines = bracket_row(src)
+    unreadable = {k: v for k, v in baseline_lines.items()
+                  if not isinstance(v, dict) or v["state"] in ("absent", "ambiguous")}
+    scored = {k: v for k, v in baseline_lines.items() if isinstance(v, dict) and v["state"] in ("correct", "mirrored")}
+    if len(scored) < 4:
+        # Gate 0: a variant scored against a baseline that shows no pair at all is not a measurement.
+        raise SystemExit(f"probe 2 baseline shows no classifiable pair in {len(scored)} readers: {unreadable}")
+    rows = {"baseline": {"lines": baseline_lines, "verapdf_rules": base_rules}}
     out_lrm = os.path.join(WORK, "probe2-lrm.pdf")
     info = add_marks(src, out_lrm, marks, mark="\u200e", inside=True)
     lrm_rules = verapdf_rules(out_lrm)
     rows["lrm-marks"] = {"marks": len(marks), "anchor": info,
                          "pixels_identical": pixel_gate(src, out_lrm)["identical"],
-                         "lines": tail_row(out_lrm, NEEDLE2),
-                         "mcid": mcid_contains(out_lrm, NEEDLE2),
+                         "lines": bracket_row(out_lrm),
+                         "mcid": mcid_contains(out_lrm, "700"),
                          "verapdf_rules": lrm_rules, "rules_same_as_base": lrm_rules == base_rules}
 
     out_strip = os.path.join(WORK, "probe2-strip.pdf")
@@ -242,18 +340,18 @@ def probe2() -> dict:
     strip_rules = verapdf_rules(out_strip)
     rows["no-actualtext"] = {"spans": strip,
                              "pixels_identical": pixel_gate(src, out_strip)["identical"],
-                             "lines": tail_row(out_strip, NEEDLE2),
-                             "mcid": mcid_contains(out_strip, NEEDLE2),
+                             "lines": bracket_row(out_strip),
+                             "mcid": mcid_contains(out_strip, "700"),
                              "verapdf_rules": strip_rules, "rules_same_as_base": strip_rules == base_rules}
-    return {"bracket_glyphs": len(marks), "variants": rows}
+    return {"bracket_glyphs": len(marks), "variants": rows, "blocks_error": parser_errors}
 
 
 def probe3() -> dict:
     """The glued pair: what the char array holds, and whether a real space glyph heals it."""
     src = built("Standard_Invoice")
 
-    def chars_near(needle: str) -> list[dict]:
-        doc = pdfium.PdfDocument(src)
+    def chars_near(path: str, needle: str) -> list[dict]:
+        doc = pdfium.PdfDocument(path)
         try:
             page = doc[0]
             textpage = page.get_textpage()
@@ -309,6 +407,31 @@ def probe3() -> dict:
     finally:
         pdf.close()
 
+    # Independent falsification of the "overlapping boxes" reading: the ADVANCE widths come from the
+    # embedded font's /W, not from PDFium's charbox (which is the component under test).
+    pdf = pikepdf.open(src)
+    try:
+        blocks = PageBlocks(pdf, pdf.pages[0])
+        advances = {}
+        for row in blocks.rows:
+            glyphs = row["glyphs"]
+            if not glyphs or abs(glyphs[0]["y"] - 18.0) > 1.5:
+                continue
+            table, default = blocks.fonts.widths(glyphs[0]["font"])
+            for glyph in glyphs:
+                if glyph["ch"] in ("س", "ى"):
+                    advances[glyph["ch"]] = round(table.get(glyph["code"], default) / 1000.0
+                                                  * glyph["size"], 3)
+    finally:
+        pdf.close()
+    advance_sum = round(sum(advances.values()), 3)
+    site["advances_pt"] = advances
+    site["advance_sum_pt"] = advance_sum
+    # NOT a verdict: Chrome positions every glyph with its own `Td`, so /W advances do not drive the
+    # layout and "advance sum > gap" says nothing about the page. Recorded so the next reader sees
+    # that this test was run and failed to settle the question, instead of re-running it.
+    site["advances_are_not_layout"] = True
+
     out = os.path.join(WORK, "probe3-space.pdf")
     info = add_marks(src, out, [(site["x"], site["y"], site["size"])], mark=" ", inside=True)
     texts = read_all(out)
@@ -318,8 +441,11 @@ def probe3() -> dict:
              for name, rec in texts.items()}
     return {"site": site, "anchor": info,
             "pixels_identical": pixel_gate(src, out)["identical"],
-            "char_array_around_glue": chars_near("بأقصىسرعة"),
-            "char_array_spaced": chars_near("بأقصى سرعة"),
+            "char_array_around_glue": chars_near(src, "بأقصىسرعة"),
+            # The 'spaced' array must come from the MUTATED file: reading it from `src` returned 0
+            # characters and turned a missing measurement into a decorative empty list.
+            "char_array_spaced": chars_near(out, "بأقصى سرعة"),
+            "char_array_spaced_baseline": chars_near(src, "بأقصى سرعة"),
             "space_mark_healed": healed, "still_glued": glued,
             "verapdf_rules": verapdf_rules(out)}
 
@@ -355,12 +481,17 @@ def main() -> int:
     for tag, row in result["probe2"]["variants"].items():
         lines.append(f"  [{tag}] pixels_identical={row.get('pixels_identical')} "
                      f"rules_same_as_base={row.get('rules_same_as_base')}")
-        for reader, line in row["lines"].items():
-            lines.append(f"      {reader:9} {line!r}")
+        for reader, rec in row["lines"].items():
+            if isinstance(rec, dict):
+                lines.append(f"      {reader:9} {rec['state']:9} {rec['verdicts']} | {rec['lines']}")
+            else:
+                lines.append(f"      {reader:9} {rec}")
     lines.append("")
     lines.append("PROBE 3 — the glued pair")
     p3 = result["probe3"]
     lines.append(f"  site: {p3['site']} pixels_identical={p3['pixels_identical']}")
+    lines.append(f"  advances (informational only): {p3['site']['advances_pt']} "
+                 f"sum={p3['site']['advance_sum_pt']}pt gap={p3['site']['gap_pt']}pt")
     lines.append(f"  space mark healed: {' '.join(f'{k}={v}' for k, v in p3['space_mark_healed'].items())}")
     lines.append(f"  still glued      : {' '.join(f'{k}={v}' for k, v in p3['still_glued'].items())}")
     for key in ("char_array_around_glue", "char_array_spaced"):

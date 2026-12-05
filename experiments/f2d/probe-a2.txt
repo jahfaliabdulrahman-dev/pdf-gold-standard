@@ -16,7 +16,7 @@ PROBE 1 — the address tail (target: `Riyadh، 12345، SA`)
       pdfjs     'SA ،12345 ،Riyadh'
   [rlm-left] pixels_identical=True rules_same_as_base=True
       pdfium    'SA ،12345 ،Riyadh'
-      pdfkit    ''
+      pdfkit    "INSTRUMENT: probe1-rlm-left.pdf/pdfkit: no line carries '12345' — the instrument found nothing, so nothing about this reader may be claimed"
       poppler   '\u202b\u202a SA ،12345 ،Riyadh\u202c\u200f\u202c'
       mupdf     'SA\u200f ،12345 ،Riyadh'
       pdfminer  'SA ،54321 ،Jeddah \u200fSA ،12345 ،Riyadh'
@@ -56,29 +56,30 @@ PROBE 1b — the winning placement applied to all eight (target `the reverse of 
 
 PROBE 2 — the brackets
   [baseline] pixels_identical=None rules_same_as_base=None
-      pdfium    ''
-      pdfkit    ''
-      poppler   ''
-      mupdf     ''
-      pdfminer  ''
-      pdfjs     ''
+      pdfium    mirrored  ['mirrored', 'mirrored'] | ['الرقم الموحد) 700( للبائع 7001234567', 'الرقم الموحد) 700( 7001234567']
+      pdfkit    correct   ['correct', 'correct'] | ['الرقم الموحد (700) للبائع', 'الرقم الموحد (700)']
+      poppler   ambiguous ['ambiguous', 'ambiguous'] | ['\u202bالرقم الموحد (\u202a )700\u202cللبائع\u202c', '\u202bالرقم الموحد (\u202a)700\u202c\u202c']
+      mupdf     mirrored  ['mirrored', 'mirrored'] | [' للبائع) 700( الرقم الموحد7001234567', ') 700( الرقم الموحد7001234567']
+      pdfminer  ambiguous ['ambiguous', 'ambiguous'] | ['7001234567 عئابلل \u200e(700) \u200eدحوملا مقرلا', '1010020000 يراجتلا لجسلا 7001234567 \u200e(700) \u200eدحوملا مقرلا']
+      pdfjs     correct   ['correct', 'correct'] | ['للبائع (700) الرقم الموحد7001234567', '(700) الرقم الموحد7001234567']
   [lrm-marks] pixels_identical=True rules_same_as_base=True
-      pdfium    ''
-      pdfkit    ''
-      poppler   ''
-      mupdf     ''
-      pdfminer  ''
-      pdfjs     ''
+      pdfium    mirrored  ['mirrored', 'mirrored'] | ['الرقم الموحد) 700( للبائع 7001234567', 'الرقم الموحد) 700( 7001234567']
+      pdfkit    mirrored  ['correct', 'mirrored'] | ['\u200eالرقم الموحد (700) للبائع\u200e7001234567', '399999999900003 \u200e)700( الرقم الموحد\u200e7001234567']
+      poppler   mirrored  ['mirrored', 'mirrored'] | ['\u202bالرقم الموحد \u202a \u200e)700(\u200e\u202cللبائع\u202c', '\u202bالرقم الموحد \u202a\u200e)700(\u200e\u202c\u202c']
+      mupdf     mirrored  ['mirrored', 'mirrored'] | ['\u200e للبائع) 700( الرقم الموحد\u200e', ') 700( الرقم الموحد\u200e']
+      pdfminer  ambiguous ['ambiguous', 'ambiguous'] | ['7001234567 عئابلل \u200e(\u200e 700\u200e) \u200eدحوملا مقرلا', '1010020000 يراجتلا لجسلا 7001234567 \u200e(\u200e700\u200e) \u200eدحوملا مقرلا']
+      pdfjs     correct   ['correct', 'correct'] | ['للبائع (700) الرقم الموحد7001234567', '(700) الرقم الموحد7001234567']
   [no-actualtext] pixels_identical=True rules_same_as_base=True
-      pdfium    ''
-      pdfkit    ''
-      poppler   ''
-      mupdf     ''
-      pdfminer  ''
-      pdfjs     ''
+      pdfium    mirrored  ['mirrored', 'ambiguous'] | ['الرقم الموحد \u200e)700(\u200e للبائع 7001234567', '7001234567 \u200e(700)\u200e الموحد الرقم']
+      pdfkit    correct   ['correct', 'correct'] | ['الرقم الموحد \u200e(700)\u200e للبائع', 'الرقم الموحد \u200e(700)\u200e']
+      poppler   correct   ['correct', 'correct'] | ['\u202bالرقم الموحد \u202a \u200e(700)\u200e\u202cللبائع\u202c', '\u202bالرقم الموحد \u202a\u200e(700)\u200e\u202c\u202c']
+      mupdf     correct   ['correct', 'correct'] | [' للبائع\u200e(700)\u200e الرقم الموحد7001234567', '\u200e(700)\u200e الرقم الموحد7001234567']
+      pdfminer  ambiguous ['ambiguous', 'ambiguous'] | ['7001234567 عئابلل \u200e(700) \u200eدحوملا مقرلا', '1010020000 يراجتلا لجسلا 7001234567 \u200e(700) \u200eدحوملا مقرلا']
+      pdfjs     correct   ['correct', 'correct'] | ['للبائع (700) الرقم الموحد7001234567', '(700) الرقم الموحد7001234567']
 
 PROBE 3 — the glued pair
-  site: {'x': 484.478, 'y': 18.0, 'size': 18.66, 'space_glyphs_between': 1, 'space_x': [483.58], 'gap_pt': 7.016} pixels_identical=True
+  site: {'x': 484.478, 'y': 18.0, 'size': 18.66, 'space_glyphs_between': 1, 'space_x': [483.58], 'gap_pt': 7.016, 'advances_pt': {'س': 2.612, 'ى': 28.643}, 'advance_sum_pt': 31.255, 'advances_are_not_layout': True} pixels_identical=True
+  advances (informational only): {'س': 2.612, 'ى': 28.643} sum=31.255pt gap=7.016pt
   space mark healed: pdfium=False pdfkit=True poppler=True mupdf=True pdfminer=False pdfjs=True
   still glued      : pdfium=True pdfkit=False poppler=False mupdf=False pdfminer=False pdfjs=False
   [char_array_around_glue] 15 chars

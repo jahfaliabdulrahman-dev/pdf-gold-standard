@@ -112,6 +112,13 @@ def ok_bad(flag: bool, yes: str = "مطابق", no: str = "مختلف") -> str:
     return f"<td class='{'ok' if flag else 'bad'}'>{yes if flag else no}</td>"
 
 
+def gate_cell(value) -> str:
+    """Three states, because a gate that did not run is not a gate that passed."""
+    if value is None:
+        return "<td class='sub'>لم يُقس</td>"
+    return ok_bad(bool(value), "مطابق", "تغيّر")
+
+
 def main() -> int:
     try:
         main_rows = load("phaseA-main.json")
@@ -282,12 +289,19 @@ Chrome <code>{html.escape(step0['chrome'].split()[-1])}</code> ·
                      + "، ".join(html.escape(k) for k in a2["probe1_all"]["skipped"]) + "</div>")
 
         parts.append("<h3>البند ٣ — القوسان</h3><table><tr><th>النسخة</th>" +
-                     "".join(f"<th>{r}</th>" for r in ("pdfium", "pdfkit", "mupdf")) + "<th>البكسل</th></tr>")
+                     "".join(f"<th>{r}</th>" for r in ("pdfium", "pdfkit", "poppler", "mupdf", "pdfjs"))
+                     + "<th>البكسل</th></tr>")
         for tag, row in a2["probe2"]["variants"].items():
-            cells = "".join(f"<td><code>{html.escape(row['lines'].get(r, ''))}</code></td>"
-                            for r in ("pdfium", "pdfkit", "mupdf"))
+            cells = ""
+            for reader in ("pdfium", "pdfkit", "poppler", "mupdf", "pdfjs"):
+                rec = row["lines"].get(reader)
+                if not isinstance(rec, dict):
+                    cells += "<td class='sub'>لم يُقس</td>"
+                    continue
+                cls = {"correct": "ok", "mirrored": "bad", "ambiguous": "sub"}.get(rec["state"], "sub")
+                cells += f"<td class='{cls}'>{html.escape(rec['state'])}</td>"
             parts.append(f"<tr><td>{html.escape(tag)}</td>{cells}"
-                         f"{ok_bad(row.get('pixels_identical', True), 'مطابق', 'تغيّر')}</tr>")
+                         f"{gate_cell(row.get('pixels_identical'))}</tr>")
         parts.append("</table>")
 
         parts.append("<h3>البند ٤ — المسافة</h3>")
@@ -299,13 +313,18 @@ Chrome <code>{html.escape(step0['chrome'].split()[-1])}</code> ·
                      + "، ".join(f"{r}={v}" for r, v in p3["still_glued"].items() if v) + "</div>")
 
     # ---- 6
-    parts.append("""<h2>٦ · ما لم يُثبت</h2><ol class="sub">
-<li>البوابة الداخلية التي تنفّذ القلب في PDFium: الشرط المقيس هو اتجاه الفقرة RTL، وأي سطر في
-<code>CloseTempLine</code> ينفّذ القلب — مجهول.</li>
-<li>مسبار إصلاح ذيل العنوان (البند ٢) لم يُشغَّل؛ مؤجَّل إلى المرحلة ب بإعلان.</li>
-<li>إصلاح معياري للقوسين: مجهول — مرشّح LRM سقط بالقياس.</li>
-<li>القرّاء الأربعة الأخرى على المستندات الثمانية: قيسوا في المسبار المعزول فقط.</li>
-</ol>""")
+    unproven = [
+        "البوابة الداخلية التي تنفّذ القلب في PDFium: الشرط المقيس هو اتجاه الفقرة RTL، وأي سطر في "
+        "<code>CloseTempLine</code> ينفّذ القلب — مجهول.",
+        "إصلاح معياري للقوسين: مجهول — مرشّح LRM سقط بالقياس، وإزالة <code>/ActualText</code> لم تُصلح PDFium.",
+        "القرّاء الأربعة الأخرى على المستندات الثمانية: قيسوا في المسبار المعزول فقط.",
+        "مساحة ساقطة في PDFium: التفسير (تراكب الصندوقين) مشتقّ من <code>get_charbox</code> وهو مكوّن "
+        "تحت الاختبار — يلزم قياس مستقلّ (عرض الجليف من <code>/W</code>).",
+    ]
+    if a2 is None:
+        unproven.append("مسبار إصلاح ذيل العنوان (البند ٢) لم يُشغَّل.")
+    parts.append("<h2>٦ · ما لم يُثبت</h2><ol class='sub'>"
+                 + "".join(f"<li>{item}</li>" for item in unproven) + "</ol>")
 
     document = f"""<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
 <title>F2D — المرحلة أ — الفحص البشري</title><style>{CSS}</style></head>
