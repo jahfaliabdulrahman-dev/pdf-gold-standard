@@ -208,7 +208,7 @@ def measure_all(work: Path, facts: dict, levers: dict, skip_verapdf: bool) -> di
         "generated": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"),
         "branch": _git("rev-parse", "--abbrev-ref", "HEAD"),
         "commit": _git("rev-parse", "HEAD"),
-        "dirty": bool(_git("status", "--porcelain")),
+        "dirty": bool(_git("status", "--porcelain", "--untracked-files=no")),
         "base": f"main = {base_sha[:7]}",
         "pdfium": C.pdfium_version(),
         "chrome": facts["L1"].get("engine"),
