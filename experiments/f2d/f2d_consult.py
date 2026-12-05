@@ -13,8 +13,13 @@ Rules that are already paid for (pdf-gold-standard-gate skill):
     the working shape is effort `minimal` + a 600-900s timeout + max_tokens 4000.
   · Never write the output file when the answer is empty (`if c:`) — an empty write erases a good consult.
 
-Run:  .venv/bin/python experiments/f2d/f2d_consult.py --prompt experiments/f2d/CONSULT-1-plan.md \
-        --out experiments/f2d/CONSULT-1-plan.answer.md
+The prompt files are NOT in the repository (F2C convention: the decision is committed, the transcript is
+not); they live under `~/.hermes/cache/scratch/f2d-consults/`. A truncated answer is written WITH a
+header saying so and exits non-zero, because a partial transcript that looks complete is worse than none.
+
+Run:  .venv/bin/python experiments/f2d/f2d_consult.py \
+        --prompt ~/.hermes/cache/scratch/f2d-consults/CONSULT-2-challenge.md \
+        --out ~/.hermes/cache/scratch/f2d-consults/CONSULT-2-challenge.answer.md
 """
 from __future__ import annotations
 
@@ -37,8 +42,11 @@ def api_key() -> str:
             continue
         with open(path, encoding="utf-8") as fh:
             for line in fh:
-                if line.strip().startswith("OPENROUTER_API_KEY="):
-                    return line.split("=", 1)[1].strip().strip('"').strip("'")
+                text = line.strip()
+                if text.startswith("export "):
+                    text = text[len("export "):].strip()
+                if text.startswith("OPENROUTER_API_KEY="):
+                    return text.split("=", 1)[1].strip().strip('"').strip("'")
     raise SystemExit("no OPENROUTER_API_KEY (env or ~/.hermes/.env)")
 
 
@@ -73,15 +81,18 @@ def main() -> int:
 
     choice = payload["choices"][0]
     content = (choice.get("message", {}).get("content") or "").strip()
-    print(f"finish={choice.get('finish_reason')} chars={len(content)} model={payload.get('model')}")
-    if content:
-        with open(args.out, "w", encoding="utf-8") as fh:
-            fh.write(content + "\n")
-        print(f"wrote {args.out}")
-    else:
+    finish = choice.get("finish_reason")
+    print(f"finish={finish} chars={len(content)} model={payload.get('model')}")
+    if not content:
         print("EMPTY ANSWER — file not written (a good previous consult must not be erased)")
         return 1
-    return 0
+    with open(args.out, "w", encoding="utf-8") as fh:
+        if finish != "stop":
+            fh.write(f"<!-- TRUNCATED: finish_reason={finish} — the answer below is the whole of what "
+                     f"the provider returned; it is not a complete review -->\n\n")
+        fh.write(content + "\n")
+    print(f"wrote {args.out}")
+    return 0 if finish == "stop" else 2
 
 
 if __name__ == "__main__":
