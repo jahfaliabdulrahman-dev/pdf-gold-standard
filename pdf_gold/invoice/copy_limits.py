@@ -64,10 +64,21 @@ DECLARED_LIMITS: list[dict[str, str]] = [
     {"reader": "pdfium", "field": "seller.address.city", "got_class": "reordered", "when": "always", "scope": "corpus"},
     {"reader": "pdfium", "field": "seller.address.postal", "got_class": "reordered", "when": "always", "scope": "corpus"},
     {"reader": "pdfium", "field": "seller.address.country", "got_class": "reordered", "when": "always", "scope": "corpus"},
+    # THE BUYER'S CARD carries the same run in a narrower column, so the same defect: measured
+    # `reordered` on all seven documents whose buyer has an address (the authority's `Simplified_Invoice`
+    # prints no buyer address, so no assertion and no limit). PDFKit copies all six exactly — no entry.
+    {"reader": "pdfium", "field": "buyer.address.building", "got_class": "reordered", "when": "always", "scope": "corpus"},
+    {"reader": "pdfium", "field": "buyer.address.street", "got_class": "reordered", "when": "always", "scope": "corpus"},
+    {"reader": "pdfium", "field": "buyer.address.district", "got_class": "reordered", "when": "always", "scope": "corpus"},
+    {"reader": "pdfium", "field": "buyer.address.city", "got_class": "reordered", "when": "always", "scope": "corpus"},
+    {"reader": "pdfium", "field": "buyer.address.postal", "got_class": "reordered", "when": "always", "scope": "corpus"},
+    {"reader": "pdfium", "field": "buyer.address.country", "got_class": "reordered", "when": "always", "scope": "corpus"},
     # PDFKit HAS NO ADDRESS LIMIT ANY MORE. It read the tail in visual order (`SA ،12345 ،Riyadh`) until
     # F2D planted one RLM at each edge of the run (`fix_text_layer.direction_marks`, `tail_extents`); it now
     # copies all six elements exactly on all eight documents — `docs/invoice/f2d/after.json`, 149/149.
-    # An entry here would be a stale excuse, and the gate refuses one.
+    # An entry here would be a stale excuse, and the gate refuses one — against that COMMITTED measurement,
+    # because a CI runner has no PDFKit (PyObjC is macOS only): `test_invoice_gates.py` reads `after.json`
+    # and drops on any PDFKit address entry, or on any non-exact address cell in it.
     # the label carries a parenthesised code (`الرقم الموحد (700)`): in an RTL line the brackets mirror,
     # so the label comes back as `)700(`. Only that label — a CRN or a licence label has no brackets.
     {"reader": "pdfium", "field": "seller.identifier", "got_class": "reordered",

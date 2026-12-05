@@ -375,17 +375,19 @@ def gate_6() -> None:
     check("F-G6 fixture: a row whose VAT cell prints 0.00 is not satisfied by the totals row",
           status != "exact", f"scan_row said {status!r}")
 
-    # ---- (e) the address elements in the wrong order: the real values, shuffled
+    # ---- (e) the address elements in the wrong order: the real values, read from the model
     ordered_inv = gate_6.cases["standard-clear.xml"][0]     # type: ignore[attr-defined]
     from pdf_gold.invoice.expected import assertions as _assertions
 
-    from invoice_text_measure import find_sequence
+    from invoice_text_measure import find_in_block
 
     wanted = [item.expected for item in _assertions(ordered_inv) if item.field.startswith("seller.address.")]
-    reordered = list(reversed(wanted))
-    seen_status = [status for status, _got in find_sequence(reordered, wanted)]
-    check("F-G6 fixture: the address printed in the wrong order drops the gate",
-          "reordered" in seen_status, str(seen_status))
+    rendered = "، ".join(wanted)                             # the six elements, in the model's own order
+    check("F-G6 fixture: the address printed in the model's order is exact",
+          find_in_block([rendered], wanted)[0] == "exact", str(find_in_block([rendered], wanted)))
+    shuffled = wanted[:4] + [wanted[5], wanted[4]]           # the tail in VISUAL order: country، postal
+    check("F-G6 fixture: the address with its tail read in visual order drops the gate",
+          find_in_block(["، ".join(shuffled)], wanted)[0] != "exact", str(find_in_block(["، ".join(shuffled)], wanted)))
 
     # ---- (e2) a SECOND copy of a value that is printed twice must also be exact. The seller's name is
     # in the header and in the card; the authority's sample loses a space in the card's copy and the old
@@ -419,8 +421,6 @@ def gate_6() -> None:
     # lines. The window is the assertion, so every way a window can lie must drop it. The fixtures are the
     # reader's own lines: the card the owner's Preview prints (three lines), the header (one line, four
     # elements), and mutations of the card.
-    from invoice_text_measure import find_in_block
-
     six = ["2322", "الامير سلطان | Prince Sultan", "المربع | Al-Murabba", "الرياض | Riyadh", "23333", "SA"]
     card = ["2322، الامير سلطان | Prince Sultan، المربع | Al-Murabba،",
             "الرياض | Riyadh، 23333،",
@@ -429,30 +429,74 @@ def gate_6() -> None:
           find_in_block(card, six)[0] == "exact", str(find_in_block(card, six)))
     check("F-G6 block: the same six on ONE line are exact too (a wider card)",
           find_in_block([" ".join(card)], six)[0] == "exact")
-    # (g1) two elements swapped — the tail read in visual order, which is the defect this phase is about
-    swapped = [line for line in card]
-    swapped[2] = "،23333 ،SA"
-    check("F-G6 block fixture: `SA` printed before `23333` is NOT exact",
-          find_in_block(swapped, six)[0] != "exact", str(find_in_block(swapped, six)))
+    # (g1) the tail printed in VISUAL order — the defect this phase exists for: `SA ،23333` on the last
+    # line, exactly what Chrome writes and what Preview copied until F2D. The two elements are swapped and
+    # the class must be `reordered`, not "anything but exact": the gate has to NAME the defect.
+    visual = [card[0], "الرياض | Riyadh", "SA ،23333"]
+    check("F-G6 block fixture: the tail in visual order (`SA` before `23333`) is REORDERED",
+          find_in_block(visual, six)[0] == "reordered", str(find_in_block(visual, six)))
     # (g2) one element missing
     dropped = [card[0], "الرياض | Riyadh،", "SA"]
     check("F-G6 block fixture: a dropped postal code is NOT exact",
           find_in_block(dropped, six)[0] != "exact", str(find_in_block(dropped, six)))
-    # (g3) the six spread over four lines — outside the window, even though every element is present
+    # (g3) the six spread over four lines — outside the window, even though every element is present. The
+    # class is `mangled` because the docstring of that class is "letters changed, OR the block is
+    # scattered": a block that no 1..3-line window carries is not the block the assertion is about.
     spread = ["2322، الامير سلطان | Prince Sultan،", "المربع | Al-Murabba،", "الرياض | Riyadh، 23333،", "SA"]
     check("F-G6 block fixture: the six spread over four lines are NOT exact",
-          find_in_block(spread, six)[0] != "exact", str(find_in_block(spread, six)))
-    # (g4) borrowing: the header prints the first four elements and the card starts again at the first, so
-    # a window over both cannot reach the postal code without walking back — the reason consecutiveness is
-    # the rule and presence is not.
-    header = ["2322، الامير سلطان | Prince Sultan، المربع | Al-Murabba، الرياض | Riyadh"]
-    borrowed = find_in_block(header + card[:2], six)
-    check("F-G6 block fixture: four elements from the header plus two from the card are NOT exact",
+          find_in_block(spread, six)[0] == "mangled", str(find_in_block(spread, six)))
+    # (g4) borrowing: a REALISTIC header (the invoice's title and its tax number — not an address) plus the
+    # card's last two elements. No window can start in the header, because a prefix that is not a short
+    # digit-free label ends the search on that line.
+    header = ["فاتورة ضريبية | Tax Invoice", "الرقم الضريبي 300000000000003"]
+    borrowed = find_in_block(header + ["23333", "SA"], six)
+    check("F-G6 block fixture: two elements borrowed from the card, after the header, are NOT exact",
           borrowed[0] != "exact", str(borrowed))
     # (g5) a label the reader put on the same line, and the comma the template prints, must not be read as
     # an address error — otherwise the check blames the page for its own decoration.
     check("F-G6 block fixture: a leading `العنوان` label does not break the block",
           find_in_block([card[0].replace("2322", "العنوان 2322")] + card[1:], six)[0] == "exact")
+    # (g6) the two classes that used to hide behind `reordered` when tokens were compared as substrings:
+    # a country printed `SAR`, and a postal that only exists inside a total. Both must be refused, and
+    # neither may come back as `reordered` — that is the class the address fields declare.
+    printed_sar = [card[0], "الرياض | Riyadh، 23333،", "SAR"]
+    check("F-G6 block fixture: a country printed `SAR` is not read as `SA`",
+          find_in_block(printed_sar, six)[0] != "reordered", str(find_in_block(printed_sar, six)))
+    totals_substring = [card[0], "الرياض | Riyadh،", "المجموع 123333 SAR"]
+    check("F-G6 block fixture: `23333` inside a total `123333` is not a postal code",
+          find_in_block(totals_substring, six)[0] != "reordered", str(find_in_block(totals_substring, six)))
+
+    # ---- (t) the TAIL RULE itself, on glyph lists: the five ways it must stay quiet, and the one it must
+    # fire on twice. These are the rule's own guards — before this block not one of them was tested, so
+    # deleting `has_latin`, `STRONG_RTL` or the gap threshold went unnoticed.
+    from fix_text_layer import tail_extents
+
+    def glyphs(text: str, start: float = 100.0, size: float = 12.8) -> list[tuple[str, float, float, float]]:
+        out, x = [], start
+        for ch in text:
+            wide = 0.0 if ch == "\u200f" else 6.0
+            out.append((ch, x, size, wide))
+            x += wide
+        return out
+
+    tail = glyphs("SA ،12345 ،Riyadh")
+    check("F-G6 tail rule: a three-segment LTR tail is one site",
+          tail_extents(tail) == [(0, len(tail) - 1)], str(tail_extents(tail)))
+    check("F-G6 tail rule: a bare list of digits is NOT a tail",
+          tail_extents(glyphs("١٢٣ ،٤٥٦ ،٧٨٩")) == [])
+    check("F-G6 tail rule: a run carrying a strong RTL letter is NOT a tail",
+          tail_extents(glyphs("الرياض ،12345 ،SA")) == [])
+    two_cards = glyphs("SA ،12345 ،Riyadh") + glyphs("SA ،54321 ،Jeddah", start=400.0)
+    check("F-G6 tail rule: two cards on one baseline are two sites, not one",
+          len(tail_extents(two_cards)) == 2, str(tail_extents(two_cards)))
+    marked = ([("\u200f", 99.0, 12.8, 0.0)] + tail + [("\u200f", tail[-1][1] + 6.0, 12.8, 0.0)])
+    check("F-G6 tail rule: a tail that already carries its marks is left alone (the writer is idempotent)",
+          tail_extents(marked) == [], str(tail_extents(marked)))
+    wrapped = glyphs("SA ،12222")
+    check("F-G6 tail rule: a two-segment tail inside an RTL block is a site (the buyer card wraps)",
+          tail_extents(wrapped, context="الرياض") == [(0, len(wrapped) - 1)], str(tail_extents(wrapped, "الرياض")))
+    check("F-G6 tail rule: the same two segments in a LATIN block are NOT a tail",
+          tail_extents(wrapped, context="Invoice Total") == [])
 
     # ---- the declaration reaches every document that FAILS, and stays quiet where the value copies
     latin = parse_invoice(built()["standard-latin-id.xml"]["xml"])
@@ -465,6 +509,57 @@ def gate_6() -> None:
     mixed_ids = [line for line in copy_limits.declaration_lines(mixed) if "· invoice.id ·" in line]
     check("F-G6 the invoice-number limit IS printed for the mixed Arabic invoice number",
           any("· pdfium ·" in line for line in mixed_ids), "the certificate would hide a real limit")
+
+    # ---- (t2) the shape of the writer's output: text objects balanced, and every `Tj` sets its own font.
+    # This is why the `Tm` mark is safe — it emits `Tf … Tm … Tj` as ONE instruction and lands immediately
+    # before its block's `ET`, so nothing in the object can inherit the matrix it sets. A show that inherited
+    # a matrix from an earlier object would move the text it draws (Qwen's objection to `Tm`, and the reason
+    # the invariant is tested rather than argued). Read from the PARSED stream: `postprocess` re-serializes
+    # the page content, so a byte search for `Tm <` would miss every mark (measured — that mistake is here).
+    for name in ("standard-clear", "standard-rounding"):
+        with pikepdf.open(built()[name + ".xml"]["pdf"]) as pdf:
+            instrs = list(pikepdf.parse_content_stream(pdf.pages[0]))
+        ops = [str(ins.operator) for ins in instrs]
+        check(f"F-G6 {name}: the text objects are balanced (BT == ET)",
+              ops.count("BT") == ops.count("ET"), f"{ops.count('BT')} BT vs {ops.count('ET')} ET")
+        orphan = []
+        for index, op in enumerate(ops):
+            if op != "Tj":
+                continue
+            back = index - 1
+            while back >= 0 and ops[back] not in ("BT", "Tf"):
+                back -= 1
+            if back < 0 or ops[back] != "Tf":
+                orphan.append(index)
+        check(f"F-G6 {name}: every `Tj` has a `Tf` in its own text object", not orphan, str(orphan[:3]))
+        # ... and no text object leaves a matrix for a LATER show to inherit: every object that shows text
+        # ends with its last show, never with a dangling `Tm`. The mark is emitted as `Tf … Tm … Tj` and is
+        # therefore last in its object; `postprocess` then gives it an artifact run of its own.
+        dangling = [index for index, op in enumerate(ops)
+                    if op == "ET" and index >= 1 and ops[index - 1] == "Tm"]
+        check(f"F-G6 {name}: no text object ends on a `Tm` (nothing can inherit a stale matrix)",
+              not dangling, str(dangling[:3]))
+    # ---- (b4) an ADDRESS declaration for PDFKit is a stale excuse, and the gate refuses one — against the
+    # COMMITTED measurement, because a CI runner has no PDFKit (PyObjC is macOS only). `after.json` is the
+    # artifact the certificate's table is generated from, so a declaration that contradicts it is stale by
+    # definition; without this check the claim in `copy_limits` would be prose, not a gate.
+    import json as _json
+
+    with open(os.path.join(PROJ, "docs/invoice/f2d/after.json"), encoding="utf-8") as fh:
+        measured_rows = _json.load(fh)
+    kit_address = [row for row in measured_rows
+                   if row["reader"] == "pdfkit" and ".address." in row["field"]]
+    # ٤٨ for the seller (six elements on eight documents) + ٤٢ for the buyer (six on the seven whose buyer
+    # prints an address; the authority's `Simplified_Invoice` has no buyer card).
+    check("F-G6 the committed measurement covers all 90 PDFKit address cells (both cards)",
+          len(kit_address) == 90, str(len(kit_address)))
+    check("F-G6 a PDFKit address declaration would be stale: the measurement says every cell copies exactly",
+          not any(row["status"] != "exact" for row in kit_address),
+          str([row for row in kit_address if row["status"] != "exact"][:3]))
+    check("F-G6 no PDFKit address limit is declared while the measurement says exact",
+          not any(entry["reader"] == "pdfkit" and ".address." in entry["field"]
+                  for entry in copy_limits.DECLARED_LIMITS),
+          str([entry for entry in copy_limits.DECLARED_LIMITS if entry["reader"] == "pdfkit"][:2]))
 
 
 def _glued_amount_cell(lines: list[str]) -> str:

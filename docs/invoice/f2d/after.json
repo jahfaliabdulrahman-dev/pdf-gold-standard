@@ -152,6 +152,54 @@
   "case": "standard-clear"
  },
  {
+  "reader": "pdfium",
+  "field": "buyer.address.building",
+  "status": "reordered",
+  "expected": "4321",
+  "got": "،4321 شارع المشتري | Street ‎Buyer،‏ حي المشتري | District Buyer، جدة | SA ،54321 ،Jeddah",
+  "case": "standard-clear"
+ },
+ {
+  "reader": "pdfium",
+  "field": "buyer.address.street",
+  "status": "reordered",
+  "expected": "شارع المشتري | Buyer Street",
+  "got": "،4321 شارع المشتري | Street ‎Buyer،‏ حي المشتري | District Buyer، جدة | SA ،54321 ،Jeddah",
+  "case": "standard-clear"
+ },
+ {
+  "reader": "pdfium",
+  "field": "buyer.address.district",
+  "status": "reordered",
+  "expected": "حي المشتري | Buyer District",
+  "got": "،4321 شارع المشتري | Street ‎Buyer،‏ حي المشتري | District Buyer، جدة | SA ،54321 ،Jeddah",
+  "case": "standard-clear"
+ },
+ {
+  "reader": "pdfium",
+  "field": "buyer.address.city",
+  "status": "reordered",
+  "expected": "جدة | Jeddah",
+  "got": "،4321 شارع المشتري | Street ‎Buyer،‏ حي المشتري | District Buyer، جدة | SA ،54321 ،Jeddah",
+  "case": "standard-clear"
+ },
+ {
+  "reader": "pdfium",
+  "field": "buyer.address.postal",
+  "status": "reordered",
+  "expected": "54321",
+  "got": "،4321 شارع المشتري | Street ‎Buyer،‏ حي المشتري | District Buyer، جدة | SA ،54321 ،Jeddah",
+  "case": "standard-clear"
+ },
+ {
+  "reader": "pdfium",
+  "field": "buyer.address.country",
+  "status": "reordered",
+  "expected": "SA",
+  "got": "،4321 شارع المشتري | Street ‎Buyer،‏ حي المشتري | District Buyer، جدة | SA ،54321 ،Jeddah",
+  "case": "standard-clear"
+ },
+ {
   "field": "document.pages",
   "reader": "pdfkit",
   "status": "exact",
@@ -304,6 +352,54 @@
   "case": "standard-clear"
  },
  {
+  "reader": "pdfkit",
+  "field": "buyer.address.building",
+  "status": "exact",
+  "expected": "4321",
+  "got": "4321، شارع المشتري | ‎Buyer Street،‏ حي المشتري | Buyer District، جدة | ‏Jeddah، 54321، ‏SA",
+  "case": "standard-clear"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "buyer.address.street",
+  "status": "exact",
+  "expected": "شارع المشتري | Buyer Street",
+  "got": "4321، شارع المشتري | ‎Buyer Street،‏ حي المشتري | Buyer District، جدة | ‏Jeddah، 54321، ‏SA",
+  "case": "standard-clear"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "buyer.address.district",
+  "status": "exact",
+  "expected": "حي المشتري | Buyer District",
+  "got": "4321، شارع المشتري | ‎Buyer Street،‏ حي المشتري | Buyer District، جدة | ‏Jeddah، 54321، ‏SA",
+  "case": "standard-clear"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "buyer.address.city",
+  "status": "exact",
+  "expected": "جدة | Jeddah",
+  "got": "4321، شارع المشتري | ‎Buyer Street،‏ حي المشتري | Buyer District، جدة | ‏Jeddah، 54321، ‏SA",
+  "case": "standard-clear"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "buyer.address.postal",
+  "status": "exact",
+  "expected": "54321",
+  "got": "4321، شارع المشتري | ‎Buyer Street،‏ حي المشتري | Buyer District، جدة | ‏Jeddah، 54321، ‏SA",
+  "case": "standard-clear"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "buyer.address.country",
+  "status": "exact",
+  "expected": "SA",
+  "got": "4321، شارع المشتري | ‎Buyer Street،‏ حي المشتري | Buyer District، جدة | ‏Jeddah، 54321، ‏SA",
+  "case": "standard-clear"
+ },
+ {
   "field": "document.pages",
   "reader": "pdfium",
   "status": "exact",
@@ -453,6 +549,54 @@
   "status": "reordered",
   "expected": "SA",
   "got": "،1234 شارع الاختبار | Street Test، العنوان حي | الرياض ،Test District | الاختبار SA ،12345 ،Riyadh",
+  "case": "simplified"
+ },
+ {
+  "reader": "pdfium",
+  "field": "buyer.address.building",
+  "status": "reordered",
+  "expected": "4321",
+  "got": "،4321 شارع المشتري | Street ‎Buyer،‏ حي المشتري | District Buyer، جدة | SA ،54321 ،Jeddah",
+  "case": "simplified"
+ },
+ {
+  "reader": "pdfium",
+  "field": "buyer.address.street",
+  "status": "reordered",
+  "expected": "شارع المشتري | Buyer Street",
+  "got": "،4321 شارع المشتري | Street ‎Buyer،‏ حي المشتري | District Buyer، جدة | SA ،54321 ،Jeddah",
+  "case": "simplified"
+ },
+ {
+  "reader": "pdfium",
+  "field": "buyer.address.district",
+  "status": "reordered",
+  "expected": "حي المشتري | Buyer District",
+  "got": "،4321 شارع المشتري | Street ‎Buyer،‏ حي المشتري | District Buyer، جدة | SA ،54321 ،Jeddah",
+  "case": "simplified"
+ },
+ {
+  "reader": "pdfium",
+  "field": "buyer.address.city",
+  "status": "reordered",
+  "expected": "جدة | Jeddah",
+  "got": "،4321 شارع المشتري | Street ‎Buyer،‏ حي المشتري | District Buyer، جدة | SA ،54321 ،Jeddah",
+  "case": "simplified"
+ },
+ {
+  "reader": "pdfium",
+  "field": "buyer.address.postal",
+  "status": "reordered",
+  "expected": "54321",
+  "got": "،4321 شارع المشتري | Street ‎Buyer،‏ حي المشتري | District Buyer، جدة | SA ،54321 ،Jeddah",
+  "case": "simplified"
+ },
+ {
+  "reader": "pdfium",
+  "field": "buyer.address.country",
+  "status": "reordered",
+  "expected": "SA",
+  "got": "،4321 شارع المشتري | Street ‎Buyer،‏ حي المشتري | District Buyer، جدة | SA ،54321 ،Jeddah",
   "case": "simplified"
  },
  {
@@ -608,6 +752,54 @@
   "case": "simplified"
  },
  {
+  "reader": "pdfkit",
+  "field": "buyer.address.building",
+  "status": "exact",
+  "expected": "4321",
+  "got": "4321، شارع المشتري | ‎Buyer Street،‏ حي المشتري | Buyer District، جدة | ‏Jeddah، 54321، ‏SA",
+  "case": "simplified"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "buyer.address.street",
+  "status": "exact",
+  "expected": "شارع المشتري | Buyer Street",
+  "got": "4321، شارع المشتري | ‎Buyer Street،‏ حي المشتري | Buyer District، جدة | ‏Jeddah، 54321، ‏SA",
+  "case": "simplified"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "buyer.address.district",
+  "status": "exact",
+  "expected": "حي المشتري | Buyer District",
+  "got": "4321، شارع المشتري | ‎Buyer Street،‏ حي المشتري | Buyer District، جدة | ‏Jeddah، 54321، ‏SA",
+  "case": "simplified"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "buyer.address.city",
+  "status": "exact",
+  "expected": "جدة | Jeddah",
+  "got": "4321، شارع المشتري | ‎Buyer Street،‏ حي المشتري | Buyer District، جدة | ‏Jeddah، 54321، ‏SA",
+  "case": "simplified"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "buyer.address.postal",
+  "status": "exact",
+  "expected": "54321",
+  "got": "4321، شارع المشتري | ‎Buyer Street،‏ حي المشتري | Buyer District، جدة | ‏Jeddah، 54321، ‏SA",
+  "case": "simplified"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "buyer.address.country",
+  "status": "exact",
+  "expected": "SA",
+  "got": "4321، شارع المشتري | ‎Buyer Street،‏ حي المشتري | Buyer District، جدة | ‏Jeddah، 54321، ‏SA",
+  "case": "simplified"
+ },
+ {
   "field": "document.pages",
   "reader": "pdfium",
   "status": "exact",
@@ -757,6 +949,54 @@
   "status": "reordered",
   "expected": "SA",
   "got": "،1234 شارع الاختبار | Street Test، العنوان حي | الرياض ،Test District | الاختبار SA ،12345 ،Riyadh",
+  "case": "standard-doc-allowance"
+ },
+ {
+  "reader": "pdfium",
+  "field": "buyer.address.building",
+  "status": "reordered",
+  "expected": "4321",
+  "got": "،4321 شارع المشتري | Street ‎Buyer،‏ حي المشتري | District Buyer، جدة | SA ،54321 ،Jeddah",
+  "case": "standard-doc-allowance"
+ },
+ {
+  "reader": "pdfium",
+  "field": "buyer.address.street",
+  "status": "reordered",
+  "expected": "شارع المشتري | Buyer Street",
+  "got": "،4321 شارع المشتري | Street ‎Buyer،‏ حي المشتري | District Buyer، جدة | SA ،54321 ،Jeddah",
+  "case": "standard-doc-allowance"
+ },
+ {
+  "reader": "pdfium",
+  "field": "buyer.address.district",
+  "status": "reordered",
+  "expected": "حي المشتري | Buyer District",
+  "got": "،4321 شارع المشتري | Street ‎Buyer،‏ حي المشتري | District Buyer، جدة | SA ،54321 ،Jeddah",
+  "case": "standard-doc-allowance"
+ },
+ {
+  "reader": "pdfium",
+  "field": "buyer.address.city",
+  "status": "reordered",
+  "expected": "جدة | Jeddah",
+  "got": "،4321 شارع المشتري | Street ‎Buyer،‏ حي المشتري | District Buyer، جدة | SA ،54321 ،Jeddah",
+  "case": "standard-doc-allowance"
+ },
+ {
+  "reader": "pdfium",
+  "field": "buyer.address.postal",
+  "status": "reordered",
+  "expected": "54321",
+  "got": "،4321 شارع المشتري | Street ‎Buyer،‏ حي المشتري | District Buyer، جدة | SA ،54321 ،Jeddah",
+  "case": "standard-doc-allowance"
+ },
+ {
+  "reader": "pdfium",
+  "field": "buyer.address.country",
+  "status": "reordered",
+  "expected": "SA",
+  "got": "،4321 شارع المشتري | Street ‎Buyer،‏ حي المشتري | District Buyer، جدة | SA ،54321 ،Jeddah",
   "case": "standard-doc-allowance"
  },
  {
@@ -912,6 +1152,54 @@
   "case": "standard-doc-allowance"
  },
  {
+  "reader": "pdfkit",
+  "field": "buyer.address.building",
+  "status": "exact",
+  "expected": "4321",
+  "got": "4321، شارع المشتري | ‎Buyer Street،‏ حي المشتري | Buyer District، جدة | ‏Jeddah، 54321، ‏SA",
+  "case": "standard-doc-allowance"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "buyer.address.street",
+  "status": "exact",
+  "expected": "شارع المشتري | Buyer Street",
+  "got": "4321، شارع المشتري | ‎Buyer Street،‏ حي المشتري | Buyer District، جدة | ‏Jeddah، 54321، ‏SA",
+  "case": "standard-doc-allowance"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "buyer.address.district",
+  "status": "exact",
+  "expected": "حي المشتري | Buyer District",
+  "got": "4321، شارع المشتري | ‎Buyer Street،‏ حي المشتري | Buyer District، جدة | ‏Jeddah، 54321، ‏SA",
+  "case": "standard-doc-allowance"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "buyer.address.city",
+  "status": "exact",
+  "expected": "جدة | Jeddah",
+  "got": "4321، شارع المشتري | ‎Buyer Street،‏ حي المشتري | Buyer District، جدة | ‏Jeddah، 54321، ‏SA",
+  "case": "standard-doc-allowance"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "buyer.address.postal",
+  "status": "exact",
+  "expected": "54321",
+  "got": "4321، شارع المشتري | ‎Buyer Street،‏ حي المشتري | Buyer District، جدة | ‏Jeddah، 54321، ‏SA",
+  "case": "standard-doc-allowance"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "buyer.address.country",
+  "status": "exact",
+  "expected": "SA",
+  "got": "4321، شارع المشتري | ‎Buyer Street،‏ حي المشتري | Buyer District، جدة | ‏Jeddah، 54321، ‏SA",
+  "case": "standard-doc-allowance"
+ },
+ {
   "field": "document.pages",
   "reader": "pdfium",
   "status": "exact",
@@ -1064,6 +1352,54 @@
   "case": "standard-rounding"
  },
  {
+  "reader": "pdfium",
+  "field": "buyer.address.building",
+  "status": "reordered",
+  "expected": "4321",
+  "got": "،4321 شارع المشتري | Street ‎Buyer،‏ حي المشتري | District Buyer، جدة | SA ،54321 ،Jeddah",
+  "case": "standard-rounding"
+ },
+ {
+  "reader": "pdfium",
+  "field": "buyer.address.street",
+  "status": "reordered",
+  "expected": "شارع المشتري | Buyer Street",
+  "got": "،4321 شارع المشتري | Street ‎Buyer،‏ حي المشتري | District Buyer، جدة | SA ،54321 ،Jeddah",
+  "case": "standard-rounding"
+ },
+ {
+  "reader": "pdfium",
+  "field": "buyer.address.district",
+  "status": "reordered",
+  "expected": "حي المشتري | Buyer District",
+  "got": "،4321 شارع المشتري | Street ‎Buyer،‏ حي المشتري | District Buyer، جدة | SA ،54321 ،Jeddah",
+  "case": "standard-rounding"
+ },
+ {
+  "reader": "pdfium",
+  "field": "buyer.address.city",
+  "status": "reordered",
+  "expected": "جدة | Jeddah",
+  "got": "،4321 شارع المشتري | Street ‎Buyer،‏ حي المشتري | District Buyer، جدة | SA ،54321 ،Jeddah",
+  "case": "standard-rounding"
+ },
+ {
+  "reader": "pdfium",
+  "field": "buyer.address.postal",
+  "status": "reordered",
+  "expected": "54321",
+  "got": "،4321 شارع المشتري | Street ‎Buyer،‏ حي المشتري | District Buyer، جدة | SA ،54321 ،Jeddah",
+  "case": "standard-rounding"
+ },
+ {
+  "reader": "pdfium",
+  "field": "buyer.address.country",
+  "status": "reordered",
+  "expected": "SA",
+  "got": "،4321 شارع المشتري | Street ‎Buyer،‏ حي المشتري | District Buyer، جدة | SA ،54321 ،Jeddah",
+  "case": "standard-rounding"
+ },
+ {
   "field": "document.pages",
   "reader": "pdfkit",
   "status": "exact",
@@ -1213,6 +1549,54 @@
   "status": "exact",
   "expected": "SA",
   "got": "1234، شارع الاختبار | Test Street، حي الاختبار | Test District، الرياض | ‏Riyadh، 12345، ‏SA",
+  "case": "standard-rounding"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "buyer.address.building",
+  "status": "exact",
+  "expected": "4321",
+  "got": "4321، شارع المشتري | ‎Buyer Street،‏ حي المشتري | Buyer District، جدة | ‏Jeddah، 54321، ‏SA",
+  "case": "standard-rounding"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "buyer.address.street",
+  "status": "exact",
+  "expected": "شارع المشتري | Buyer Street",
+  "got": "4321، شارع المشتري | ‎Buyer Street،‏ حي المشتري | Buyer District، جدة | ‏Jeddah، 54321، ‏SA",
+  "case": "standard-rounding"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "buyer.address.district",
+  "status": "exact",
+  "expected": "حي المشتري | Buyer District",
+  "got": "4321، شارع المشتري | ‎Buyer Street،‏ حي المشتري | Buyer District، جدة | ‏Jeddah، 54321، ‏SA",
+  "case": "standard-rounding"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "buyer.address.city",
+  "status": "exact",
+  "expected": "جدة | Jeddah",
+  "got": "4321، شارع المشتري | ‎Buyer Street،‏ حي المشتري | Buyer District، جدة | ‏Jeddah، 54321، ‏SA",
+  "case": "standard-rounding"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "buyer.address.postal",
+  "status": "exact",
+  "expected": "54321",
+  "got": "4321، شارع المشتري | ‎Buyer Street،‏ حي المشتري | Buyer District، جدة | ‏Jeddah، 54321، ‏SA",
+  "case": "standard-rounding"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "buyer.address.country",
+  "status": "exact",
+  "expected": "SA",
+  "got": "4321، شارع المشتري | ‎Buyer Street،‏ حي المشتري | Buyer District، جدة | ‏Jeddah، 54321، ‏SA",
   "case": "standard-rounding"
  },
  {
@@ -1368,6 +1752,54 @@
   "case": "standard-latin-id"
  },
  {
+  "reader": "pdfium",
+  "field": "buyer.address.building",
+  "status": "reordered",
+  "expected": "4321",
+  "got": "،4321 شارع المشتري | Street ‎Buyer،‏ حي المشتري | District Buyer، جدة | SA ،54321 ،Jeddah",
+  "case": "standard-latin-id"
+ },
+ {
+  "reader": "pdfium",
+  "field": "buyer.address.street",
+  "status": "reordered",
+  "expected": "شارع المشتري | Buyer Street",
+  "got": "،4321 شارع المشتري | Street ‎Buyer،‏ حي المشتري | District Buyer، جدة | SA ،54321 ،Jeddah",
+  "case": "standard-latin-id"
+ },
+ {
+  "reader": "pdfium",
+  "field": "buyer.address.district",
+  "status": "reordered",
+  "expected": "حي المشتري | Buyer District",
+  "got": "،4321 شارع المشتري | Street ‎Buyer،‏ حي المشتري | District Buyer، جدة | SA ،54321 ،Jeddah",
+  "case": "standard-latin-id"
+ },
+ {
+  "reader": "pdfium",
+  "field": "buyer.address.city",
+  "status": "reordered",
+  "expected": "جدة | Jeddah",
+  "got": "،4321 شارع المشتري | Street ‎Buyer،‏ حي المشتري | District Buyer، جدة | SA ،54321 ،Jeddah",
+  "case": "standard-latin-id"
+ },
+ {
+  "reader": "pdfium",
+  "field": "buyer.address.postal",
+  "status": "reordered",
+  "expected": "54321",
+  "got": "،4321 شارع المشتري | Street ‎Buyer،‏ حي المشتري | District Buyer، جدة | SA ،54321 ،Jeddah",
+  "case": "standard-latin-id"
+ },
+ {
+  "reader": "pdfium",
+  "field": "buyer.address.country",
+  "status": "reordered",
+  "expected": "SA",
+  "got": "،4321 شارع المشتري | Street ‎Buyer،‏ حي المشتري | District Buyer، جدة | SA ،54321 ،Jeddah",
+  "case": "standard-latin-id"
+ },
+ {
   "field": "document.pages",
   "reader": "pdfkit",
   "status": "exact",
@@ -1517,6 +1949,54 @@
   "status": "exact",
   "expected": "SA",
   "got": "1234، شارع الاختبار | Test Street، حي الاختبار | Test District، الرياض | ‏Riyadh، 12345، ‏SA",
+  "case": "standard-latin-id"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "buyer.address.building",
+  "status": "exact",
+  "expected": "4321",
+  "got": "4321، شارع المشتري | ‎Buyer Street،‏ حي المشتري | Buyer District، جدة | ‏Jeddah، 54321، ‏SA",
+  "case": "standard-latin-id"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "buyer.address.street",
+  "status": "exact",
+  "expected": "شارع المشتري | Buyer Street",
+  "got": "4321، شارع المشتري | ‎Buyer Street،‏ حي المشتري | Buyer District، جدة | ‏Jeddah، 54321، ‏SA",
+  "case": "standard-latin-id"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "buyer.address.district",
+  "status": "exact",
+  "expected": "حي المشتري | Buyer District",
+  "got": "4321، شارع المشتري | ‎Buyer Street،‏ حي المشتري | Buyer District، جدة | ‏Jeddah، 54321، ‏SA",
+  "case": "standard-latin-id"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "buyer.address.city",
+  "status": "exact",
+  "expected": "جدة | Jeddah",
+  "got": "4321، شارع المشتري | ‎Buyer Street،‏ حي المشتري | Buyer District، جدة | ‏Jeddah، 54321، ‏SA",
+  "case": "standard-latin-id"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "buyer.address.postal",
+  "status": "exact",
+  "expected": "54321",
+  "got": "4321، شارع المشتري | ‎Buyer Street،‏ حي المشتري | Buyer District، جدة | ‏Jeddah، 54321، ‏SA",
+  "case": "standard-latin-id"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "buyer.address.country",
+  "status": "exact",
+  "expected": "SA",
+  "got": "4321، شارع المشتري | ‎Buyer Street،‏ حي المشتري | Buyer District، جدة | ‏Jeddah، 54321، ‏SA",
   "case": "standard-latin-id"
  },
  {
@@ -1672,6 +2152,54 @@
   "case": "standard-no-crn"
  },
  {
+  "reader": "pdfium",
+  "field": "buyer.address.building",
+  "status": "reordered",
+  "expected": "4321",
+  "got": "،4321 شارع المشتري | Street ‎Buyer،‏ حي المشتري | District Buyer، جدة | SA ،54321 ،Jeddah",
+  "case": "standard-no-crn"
+ },
+ {
+  "reader": "pdfium",
+  "field": "buyer.address.street",
+  "status": "reordered",
+  "expected": "شارع المشتري | Buyer Street",
+  "got": "،4321 شارع المشتري | Street ‎Buyer،‏ حي المشتري | District Buyer، جدة | SA ،54321 ،Jeddah",
+  "case": "standard-no-crn"
+ },
+ {
+  "reader": "pdfium",
+  "field": "buyer.address.district",
+  "status": "reordered",
+  "expected": "حي المشتري | Buyer District",
+  "got": "،4321 شارع المشتري | Street ‎Buyer،‏ حي المشتري | District Buyer، جدة | SA ،54321 ،Jeddah",
+  "case": "standard-no-crn"
+ },
+ {
+  "reader": "pdfium",
+  "field": "buyer.address.city",
+  "status": "reordered",
+  "expected": "جدة | Jeddah",
+  "got": "،4321 شارع المشتري | Street ‎Buyer،‏ حي المشتري | District Buyer، جدة | SA ،54321 ،Jeddah",
+  "case": "standard-no-crn"
+ },
+ {
+  "reader": "pdfium",
+  "field": "buyer.address.postal",
+  "status": "reordered",
+  "expected": "54321",
+  "got": "،4321 شارع المشتري | Street ‎Buyer،‏ حي المشتري | District Buyer، جدة | SA ،54321 ،Jeddah",
+  "case": "standard-no-crn"
+ },
+ {
+  "reader": "pdfium",
+  "field": "buyer.address.country",
+  "status": "reordered",
+  "expected": "SA",
+  "got": "،4321 شارع المشتري | Street ‎Buyer،‏ حي المشتري | District Buyer، جدة | SA ،54321 ،Jeddah",
+  "case": "standard-no-crn"
+ },
+ {
   "field": "document.pages",
   "reader": "pdfkit",
   "status": "exact",
@@ -1824,6 +2352,54 @@
   "case": "standard-no-crn"
  },
  {
+  "reader": "pdfkit",
+  "field": "buyer.address.building",
+  "status": "exact",
+  "expected": "4321",
+  "got": "4321، شارع المشتري | ‎Buyer Street،‏ حي المشتري | Buyer District، جدة | ‏Jeddah، 54321، ‏SA",
+  "case": "standard-no-crn"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "buyer.address.street",
+  "status": "exact",
+  "expected": "شارع المشتري | Buyer Street",
+  "got": "4321، شارع المشتري | ‎Buyer Street،‏ حي المشتري | Buyer District، جدة | ‏Jeddah، 54321، ‏SA",
+  "case": "standard-no-crn"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "buyer.address.district",
+  "status": "exact",
+  "expected": "حي المشتري | Buyer District",
+  "got": "4321، شارع المشتري | ‎Buyer Street،‏ حي المشتري | Buyer District، جدة | ‏Jeddah، 54321، ‏SA",
+  "case": "standard-no-crn"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "buyer.address.city",
+  "status": "exact",
+  "expected": "جدة | Jeddah",
+  "got": "4321، شارع المشتري | ‎Buyer Street،‏ حي المشتري | Buyer District، جدة | ‏Jeddah، 54321، ‏SA",
+  "case": "standard-no-crn"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "buyer.address.postal",
+  "status": "exact",
+  "expected": "54321",
+  "got": "4321، شارع المشتري | ‎Buyer Street،‏ حي المشتري | Buyer District، جدة | ‏Jeddah، 54321، ‏SA",
+  "case": "standard-no-crn"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "buyer.address.country",
+  "status": "exact",
+  "expected": "SA",
+  "got": "4321، شارع المشتري | ‎Buyer Street،‏ حي المشتري | Buyer District، جدة | ‏Jeddah، 54321، ‏SA",
+  "case": "standard-no-crn"
+ },
+ {
   "field": "document.pages",
   "reader": "pdfium",
   "status": "exact",
@@ -1968,6 +2544,54 @@
   "case": "Standard_Invoice"
  },
  {
+  "reader": "pdfium",
+  "field": "buyer.address.building",
+  "status": "reordered",
+  "expected": "1111",
+  "got": "‏،‎Salah Al-Din | الدين صلاح ،1111 ‏،‎Riyadh | الرياض ،Al-Murooj | المروج SA ،12222",
+  "case": "Standard_Invoice"
+ },
+ {
+  "reader": "pdfium",
+  "field": "buyer.address.street",
+  "status": "reordered",
+  "expected": "صلاح الدين | Salah Al-Din",
+  "got": "‏،‎Salah Al-Din | الدين صلاح ،1111 ‏،‎Riyadh | الرياض ،Al-Murooj | المروج SA ،12222",
+  "case": "Standard_Invoice"
+ },
+ {
+  "reader": "pdfium",
+  "field": "buyer.address.district",
+  "status": "reordered",
+  "expected": "المروج | Al-Murooj",
+  "got": "‏،‎Salah Al-Din | الدين صلاح ،1111 ‏،‎Riyadh | الرياض ،Al-Murooj | المروج SA ،12222",
+  "case": "Standard_Invoice"
+ },
+ {
+  "reader": "pdfium",
+  "field": "buyer.address.city",
+  "status": "reordered",
+  "expected": "الرياض | Riyadh",
+  "got": "‏،‎Salah Al-Din | الدين صلاح ،1111 ‏،‎Riyadh | الرياض ،Al-Murooj | المروج SA ،12222",
+  "case": "Standard_Invoice"
+ },
+ {
+  "reader": "pdfium",
+  "field": "buyer.address.postal",
+  "status": "reordered",
+  "expected": "12222",
+  "got": "‏،‎Salah Al-Din | الدين صلاح ،1111 ‏،‎Riyadh | الرياض ،Al-Murooj | المروج SA ،12222",
+  "case": "Standard_Invoice"
+ },
+ {
+  "reader": "pdfium",
+  "field": "buyer.address.country",
+  "status": "reordered",
+  "expected": "SA",
+  "got": "‏،‎Salah Al-Din | الدين صلاح ،1111 ‏،‎Riyadh | الرياض ،Al-Murooj | المروج SA ،12222",
+  "case": "Standard_Invoice"
+ },
+ {
   "field": "document.pages",
   "reader": "pdfkit",
   "status": "exact",
@@ -2109,6 +2733,54 @@
   "status": "exact",
   "expected": "SA",
   "got": "2322، الامير سلطان | ‎Prince Sultan،‏ المربع | Al-Murabba، الرياض | ‏Riyadh، 23333، ‏SA",
+  "case": "Standard_Invoice"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "buyer.address.building",
+  "status": "exact",
+  "expected": "1111",
+  "got": "1111، صلاح الدين | ‎Salah Al-Din،‏ المروج | Al-Murooj، الرياض | ‎Riyadh،‏ ‏12222، ‏SA",
+  "case": "Standard_Invoice"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "buyer.address.street",
+  "status": "exact",
+  "expected": "صلاح الدين | Salah Al-Din",
+  "got": "1111، صلاح الدين | ‎Salah Al-Din،‏ المروج | Al-Murooj، الرياض | ‎Riyadh،‏ ‏12222، ‏SA",
+  "case": "Standard_Invoice"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "buyer.address.district",
+  "status": "exact",
+  "expected": "المروج | Al-Murooj",
+  "got": "1111، صلاح الدين | ‎Salah Al-Din،‏ المروج | Al-Murooj، الرياض | ‎Riyadh،‏ ‏12222، ‏SA",
+  "case": "Standard_Invoice"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "buyer.address.city",
+  "status": "exact",
+  "expected": "الرياض | Riyadh",
+  "got": "1111، صلاح الدين | ‎Salah Al-Din،‏ المروج | Al-Murooj، الرياض | ‎Riyadh،‏ ‏12222، ‏SA",
+  "case": "Standard_Invoice"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "buyer.address.postal",
+  "status": "exact",
+  "expected": "12222",
+  "got": "1111، صلاح الدين | ‎Salah Al-Din،‏ المروج | Al-Murooj، الرياض | ‎Riyadh،‏ ‏12222، ‏SA",
+  "case": "Standard_Invoice"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "buyer.address.country",
+  "status": "exact",
+  "expected": "SA",
+  "got": "1111، صلاح الدين | ‎Salah Al-Din،‏ المروج | Al-Murooj، الرياض | ‎Riyadh،‏ ‏12222، ‏SA",
   "case": "Standard_Invoice"
  },
  {

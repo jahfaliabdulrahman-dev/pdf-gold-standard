@@ -202,6 +202,15 @@ def find_in_block(lines: list[str], values: list[str], span: int = SPAN) -> tupl
     def hit(have: list[str], want: list[str], at: int) -> int:
         return at if want and have[at:at + len(want)] == want else -1
 
+    def label_only(tokens: list[str]) -> bool:
+        """A prefix that may precede the block on its first line: a short tag, never a value.
+
+        Three tokens at most and not one digit: `العنوان` and `العنوان | Address` pass, `فاتورة ضريبية |
+        Tax Invoice` (five tokens) does not. This is what makes borrowing a NEIGHBOURING block impossible:
+        the window may start before the block only across a tag, never across another line's content.
+        """
+        return len(tokens) <= 3 and not any(ch.isdigit() for token in tokens for ch in token)
+
     wanted = [bare(_tokens(value)) for value in values if _tokens(value)]
     if not wanted:
         return "missing", ""
@@ -210,6 +219,8 @@ def find_in_block(lines: list[str], values: list[str], span: int = SPAN) -> tupl
 
     for _start, raw, have in windows:                        # (a) consecutive, in order — the assertion
         for first in range(len(have)):
+            if first and not label_only(have[:first]):
+                break                                        # the block starts later: this window spans two
             if hit(have, wanted[0], first) < 0:
                 continue
             cursor = first + len(wanted[0])
@@ -228,11 +239,15 @@ def find_in_block(lines: list[str], values: list[str], span: int = SPAN) -> tupl
             cursor = at + len(want)
         else:
             return "extra-text", raw
+    # (c) and (d) compare TOKENS, not substrings. `token in other` was substring containment and it
+    # collapsed two different failures into `reordered`: a country printed `SAR` instead of `SA` passed as
+    # `SA` ⊂ `SAR`, and a postal `23333` found inside a total `123333` passed the same way — and `reordered`
+    # is exactly the class the address fields declare, so the gate would have blessed both.
     for _start, raw, have in windows:                        # (c) all present, wrong order
-        if all(all(any(token in other for other in have) for token in want) for want in wanted):
+        if all(all(token in have for token in want) for want in wanted):
             return "reordered", raw
     page = bare(_tokens(" ".join(lines)))                    # (d) letters changed, or the block is scattered
-    if all(all(any(token in other for other in page) for token in want) for want in wanted):
+    if all(all(token in page for token in want) for want in wanted):
         return "mangled", ""
     return "missing", ""
 
@@ -240,24 +255,6 @@ def find_in_block(lines: list[str], values: list[str], span: int = SPAN) -> tupl
 def find(lines: list[str], expected: str, times: int = 1) -> tuple[str, str]:
     status, got, _start = locate(lines, expected, times)
     return status, got
-
-
-def find_sequence(lines: list[str], expected_values: list[str]) -> list[tuple[str, str]]:
-    """Values that must appear in this order on the page — the four address elements.
-
-    Each is located by itself, then the positions must climb. Two parts of one address printed in the
-    wrong order are a different address, so presence alone is not the assertion.
-    """
-    out: list[tuple[str, str]] = []
-    previous = -1
-    for value in expected_values:
-        status, got, start = locate(lines, value)
-        if status == "exact" and start < previous:
-            status = "reordered"
-        if status == "exact":
-            previous = start
-        out.append((status, got))
-    return out
 
 
 def scan_row(lines: list[str], cells: tuple[tuple[str, str], ...]) -> tuple[str, str]:
@@ -313,24 +310,34 @@ def scan_row(lines: list[str], cells: tuple[tuple[str, str], ...]) -> tuple[str,
 
 
 def sweep(lines: list[str], inv) -> list[dict]:
-    """Every assertion against one reader's lines."""
+    """Every assertion against one reader's lines.
+
+    The `sub` assertions are judged ONE PARTY CARD AT A TIME: the six elements of a card are one block (see
+    `find_in_block`), and the seller's block and the buyer's block are two different blocks — a single window
+    over both would never match, and a measurement that asked for one would report every address as broken
+    (measured: 42/42 `mangled` on both cards before this split).
+    """
     rows: list[dict] = []
     items = assertions(inv)
-    address = [item for item in items if item.kind == "sub"]
+    groups: dict[str, list] = {}
     for item in items:
-        if item is address[0] and len(address) > 1:
-            continue                      # the group is one line, judged once, then split into fields
+        if item.kind == "sub":
+            groups.setdefault(item.field.split(".")[0], []).append(item)     # `seller`, `buyer`
+    judged = {item.field for group in groups.values() for item in group}
+    for item in items:
+        if item.field in judged:
+            continue                      # judged as its card's block, below
         if item.kind == "row":
             status, got = scan_row(lines, item.cells)
-        elif item.kind == "sub":
-            status, got = find_in_block(lines, [item.expected])
         else:
             status, got = find(lines, item.expected, item.times)
         rows.append({"field": item.field, "status": status, "expected": item.expected, "got": got})
-    if len(address) > 1:
-        status, got = find_in_block(lines, [item.expected for item in address])
-        for item in address:
-            rows = [row for row in rows if row["field"] != item.field]
+    for group in groups.values():
+        if len(group) > 1:
+            status, got = find_in_block(lines, [item.expected for item in group])
+        else:
+            status, got = find_in_block(lines, [group[0].expected])
+        for item in group:
             rows.append({"field": item.field, "status": status, "expected": item.expected, "got": got})
     return rows
 

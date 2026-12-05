@@ -170,11 +170,23 @@ CHROME_PATH=... python3 scripts/invoice_text_measure.py \
 python3 scripts/invoice_copy_table.py --declared docs/invoice/f2d/after.json
 ```
 
-**المجموع: PDFium 63/149 · PDFKit 149/149.** وكل فشل في الجدول أدناه مُعلَن بقرائه وصنفه وبالمستندات
+**المجموع: PDFium 63/191 · PDFKit 191/191.** وكل فشل في الجدول أدناه مُعلَن بقرائه وصنفه وبالمستندات
 التي قِيس عليها.
 
 | العنصر | القارئ | مطابق | فشل | الصنف | أين قِيس |
 |---|---|---|---|---|---|
+| `buyer.address.building` | pdfium | 0/7 | 7 | `reordered`×7 | `reordered` (corpus) |
+| `buyer.address.building` | pdfkit | 7/7 | 0 | — | — |
+| `buyer.address.city` | pdfium | 0/7 | 7 | `reordered`×7 | `reordered` (corpus) |
+| `buyer.address.city` | pdfkit | 7/7 | 0 | — | — |
+| `buyer.address.country` | pdfium | 0/7 | 7 | `reordered`×7 | `reordered` (corpus) |
+| `buyer.address.country` | pdfkit | 7/7 | 0 | — | — |
+| `buyer.address.district` | pdfium | 0/7 | 7 | `reordered`×7 | `reordered` (corpus) |
+| `buyer.address.district` | pdfkit | 7/7 | 0 | — | — |
+| `buyer.address.postal` | pdfium | 0/7 | 7 | `reordered`×7 | `reordered` (corpus) |
+| `buyer.address.postal` | pdfkit | 7/7 | 0 | — | — |
+| `buyer.address.street` | pdfium | 0/7 | 7 | `reordered`×7 | `reordered` (corpus) |
+| `buyer.address.street` | pdfkit | 7/7 | 0 | — | — |
 | `buyer.identifier` | pdfium | 6/6 | 0 | — | — |
 | `buyer.identifier` | pdfkit | 6/6 | 0 | — | — |
 | `buyer.name` | pdfium | 0/7 | 7 | `reordered`×7 | `reordered` (corpus) |
@@ -240,35 +252,45 @@ check("F-G6 the invoice-number limit IS printed for the mixed Arabic invoice num
 check("F-G6 fixture: a limit whose `when` stops covering the failing document drops the gate", …)
 ```
 
-الشهادة تطبع الإعلانات في `limitations_applied`: **١١ سطرًا** لفاتورة معرّفها عربي و**١١** لمعرّفها
-لاتيني — الحدّ يُطبع حيث يفشل القياس لا حيث يشتهيه النصّ. (فاتورة `schemeID=700` تجمع ١٢ لأن تسمية
-المعرّف نفسها تحمل قوسين ينقلبان.) وكانت ٢٢/٢٣ قبل F2D: نصفها كان حدود PDFKit الستة في العنوان، وقد
-شُفيت فحُذفت — والإعلان المتقادم ترفضه البوابة.
+الشهادة تطبع الإعلانات في `limitations_applied`: **١٧ سطرًا** لفاتورة معرّفها عربي و**١٧** لمعرّفها
+لاتيني — الحدّ يُطبع حيث يفشل القياس لا حيث يشتهيه النصّ. (فاتورة `schemeID=700` تجمع ١٨ لأن تسمية
+المعرّف نفسها تحمل قوسين ينقلبان.) ومنها ستة أسطر جديدة لعنوان المشتري في PDFium، وستة أسطر **حُذفت**
+لأن PDFKit شُفي — إعلانًا لا يُبقى على قارئ يقرأ صحيحًا، والبوابة ترفض إعلانًا متقادمًا بمقارنته
+**بالقياس المودَع** نفسه (`docs/invoice/f2d/after.json`) لا بقارئ لا تستطيع تشغيله.
 
 ### F2D — ذيل العنوان: RLM عند الطرفين، وقياس كتلة
 
 **العيب:** آخر ثلاثة أجزاء من العنوان (`المدينة، الرمز البريدي، الدولة`) يكتبها كروم في طبقة النص
 بالترتيب **البصري** `SA ،12345 ،Riyadh`. والـPDF لا يحمل اتجاه فقرة — فالـPDFKit يسلّمه كما هو
-فيُنسخ مقلوبًا، وPDFium كذلك (حدّه المعلن أعلاه).  ٦ أجزاء × ٨ مستندات = **٤٨ فشلًا في كل قارئ**.
+فيُنسخ مقلوبًا، وPDFium كذلك (حدّه المعلن أعلاه).  قبل F2D: **٤٨ فشلًا في كل قارئ** (٦ أجزاء × ٨
+مستندات)؛ بعده: **٠ في PDFKit و٤٨ في PDFium**. وفي بطاقة المشتري الضيّقة يلتفّ الذيل داخل نفسه فيبقى
+`SA ،12222` وحده على سطر — وهو ذيلٌ بمقطعين لا ثلاثة، وكان خارج القاعدة حتى قِيس.
 
-**الآلية (رسمية):** UAX #9 §2.7 — العلامة الضمنية `RLM` (U+200F، صنفها R) «effect on bidirectional
-ordering is exactly the same as a corresponding strong directional character; the only difference is
-that they do not appear in the display»؛ وقاعدة **P2** تُحدّد اتجاه الفقرة بأوّل محرف قوي. فزرع `RLM`
-عند طرفَي المقطع يجعل P3 يرفعه إلى 1، فيقلب القارئ المخزون البصري **مرة واحدة** إلى منطقي.
-<https://www.unicode.org/reports/tr9/>
+**الآلية (رسمية):** UAX #9 §2.6 (Implicit Directional Marks) — «their effect on bidirectional ordering is
+exactly the same as a corresponding strong directional character; the only difference is that they do
+not appear in the display»؛ و§3.3.1 قاعدة **P2** («find the first character of type L, AL, or R») تحدد
+اتجاه الفقرة، و**P3** يرفعه إلى 1. فزرع `RLM` (U+200F، صنفها R) عند طرفَي المقطع يقلب المخزون البصري
+**مرة واحدة** إلى منطقي. <https://www.unicode.org/reports/tr9/#Implicit_Directional_Marks>
 
 **القاعدة في `fix_text_layer.tail_extents`** — بنيوية، بلا أسماء ولا إحداثيات:
 مقطع لا يحمل حرفًا عربيًّا قويًّا (`bidi ∈ {R, AL}`)، يُقطع أيضًا عند فجوة أفقية حقيقية
-`x_next − (x_prev + advance) > 1em`، ثم ≥ ٣ أجزاء مفصولة بـ`U+060C` فيها جزءان بحرف أو رقم وواحد
-بحرف لاتيني ASCII على الأقل (قائمة أرقام محضة خارج القاعدة). العلامة تُكتب بـ`Tm` صريح **في نهاية**
-كتلة الحرف — الشكل الوحيد الذي قِيس أخضر (البند §٥ من القياسات أدناه). والقاعدة **عدمية**: مقطع يحمل
-`RLM` يُترك، فتمرير الكاتب مرتين لا يضيف علامة.
+`x_next − (x_prev + advance) > 1em` (المقيس: الباقي داخل الذيل لا يتجاوز **+0.0147pt**، والباقي بين
+الكرتين **+257.1006pt = 20.09em**)، ثم **≥ ٣ أجزاء** مفصولة بـ`U+060C` فيها جزءان بحرف أو رقم وواحد
+بحرف لاتيني ASCII على الأقل (قائمة أرقام محضة خارج القاعدة). و**جزءان يُقبلان بشرط**: أن يحمل سطر
+مجاور في الكتلة حرفًا عربيًّا قويًّا — فسطر لاتيني بمقطعين داخل كتلة لاتينية ليس نهاية عنوان عربي.
+العلامة تُكتب بـ`Tm` صريح **في نهاية** كتلة الحرف — الشكل الوحيد الذي قِيس أخضر — والـ`ET` تُثبَّت على
+الكتلة نفسها (وجود `BT` بين الإظهار والـ`ET` يُسقط الموضع لا يُخمَّن). والقاعدة **عدمية**: مقطع طرفه
+يحمل `RLM`/`ALM` يُترك — مقيس: القاعدة تجد **٠** موضعًا على مخرَج الكاتب نفسه.
 
-**القياس:** `docs/invoice/f2d/after.json` (أمر التوليد أعلاه) — **PDFKit 101/149 → 149/149**،
-و**PDFium 63/149 كما هو** حرفًا بحرف. والفشل كلُّه الآن في PDFium وحده، وكل صفّ منه مُعلن.
+**القياس:** `docs/invoice/f2d/after.json` (أمر التوليد أعلاه) — **PDFKit 101/191 → 191/191** (٤٢ صفًّا جديدًا لعنوان المشتري، كلها `exact`).
+**PDFium 63/191 → 63/191**: المجموع لم يتغيّر، لكن صفوف العنوان الـ٩٠ (٤٨ للبائع + ٤٢ للمشتري) صارت
+`reordered` بدل `mangled`/`` لأن وحدة القياس صارت `block` — تغيير في التصنيف لا في قراءة PDFium. والفشل
+كلُّه الآن في PDFium وحده، وكل صفّ مُعلن.
 
-**البوابات المقيسة على هذا الفرع:** `test_invoice_gates.py` ٦٦/٦٦ PASS (وفيها ٧ فحوص جديدة لكتلة
-العنوان، كل واحدة بطفرتها) · F-G10 على SDK الهيئة `GLOBAL VALIDATION RESULT = PASSED` ×٢ · veraPDF
+**البوابات المقيسة على هذا الفرع:** `test_invoice_gates.py` ٨٥/٨٥ PASS — وفيه لكتلة العنوان **٨ فحوص
+موجبة/تسمية وطفرات `g1..g4` و`g6` (ستّ طفرات)**، ولقاعدة الذيل **٧ فحوص وحدات** (قائمة أرقام ·
+حرف عربي قوي · فجوة الكرتين · تمرير ثانٍ · مقطعين داخل كتلة عربية · مقطعين في كتلة لاتينية) ·
+F-G10 على SDK الهيئة `GLOBAL VALIDATION RESULT = PASSED` ×٢ · veraPDF
 `3b` و`ua1` = ٠ قاعدة فاشلة على الثمانية · البكسل 150dpi متطابق على الثمانية وعلى المستندات الأربعة
 الكبيرة (guide ١٢ · report ١٧ · report-print ١٧ · najd ١١ صفحة) · `test_fix_text_layer_parity` PASS
 (الطبقة هي القديمة بايتًا ببايت على الأربعة).
@@ -289,6 +311,9 @@ PDFium يبني سطر الصفحة من كائنات النص مرتّبة بإ
 
 - الترتيب البصري: <https://pdfium.googlesource.com/pdfium/+/refs/heads/chromium/8149/core/fpdftext/cpdf_textpage.cpp>
 - اتجاه السطر وقطعه: <https://pdfium.googlesource.com/pdfium/+/refs/heads/chromium/8149/core/fxcrt/fx_bidi.cpp>
+- **البلاغ الرسمي (مفتوح):** <https://issues.chromium.org/issues/593531962> — «Two or more LTR segments on
+  an RTL-majority line, OR `nR2L <= nL2R`»: حدُّ PDFium الذي بقي بعد F2D، بمثال كرومي وحده وشاهدَين
+  مضادّين (PDFKit وpoppler). كل إعلان `pdfium` في `copy_limits.py` يشير إليه.
 
 ### عيبان في `fix_text_layer` — أُصلحا، ولكل واحد قياسه
 

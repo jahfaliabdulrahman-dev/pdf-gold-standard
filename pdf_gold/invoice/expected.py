@@ -22,8 +22,14 @@ class Assertion:
 
     `value`    one element's printed text, alone on the page   `فاتورة-2026-0001`
     `labelled` a template label and one element, one window    `المستحق 1,150.00 ⃁`
-    `sub`      one element, inside the line that carries it    `شارع الاختبار` in the address line
+    `sub`      one element, inside the BLOCK that carries it   `شارع الاختبار` in the address block
     `row`      every cell of one line, in order                index, name, quantity, amounts…
+
+    `sub` is a BLOCK, not a line: the party card prints its six address elements joined by `،` and the
+    card's width wraps them onto two or three lines (measured: three, on every corpus document, in both
+    readers), so the unit is the shortest window of 1..3 consecutive lines that carries the elements in
+    order. A part that moved OUT of that block is not the same address any more — which is why the
+    measurement is `scripts/invoice_text_measure.find_in_block` and not a page-wide search.
 
     The bilingual description is asserted through its row, not as a separate `part`: a half of a cell is
     not a window of its own, and asserting it by presence alone would pass a description that moved to
@@ -47,16 +53,24 @@ def assertions(inv) -> list[Assertion]:
     # the seller's name is in the header AND in the party card — two copies, so two must be exact
     out: list[Assertion] = [Assertion("seller.name", inv.seller.registration_name or "", times=2)]
 
-    # The card prints the address as ONE line — `1234، شارع الاختبار، حي النموذج، …` — so each element is
-    # asserted INSIDE that line (`sub`), never as a window of its own: the line is the smallest unit the
-    # reader agrees on, and a part that moved to another line is not the same address any more. The comma
-    # is not asserted: U+060C is bidi class CS (weak) and lands on whichever side the line's direction
-    # puts it, which is the template's decoration and not the data.
-    for name, value in (("building", inv.seller.building_number), ("street", inv.seller.street),
-                        ("district", inv.seller.district), ("city", inv.seller.city),
-                        ("postal", inv.seller.postal_code), ("country", inv.seller.country_code)):
-        if value:
-            out.append(Assertion(f"seller.address.{name}", value, "sub"))
+    # The card prints the address as ONE comma-separated run, but at the card's width it WRAPS onto two or
+    # three lines, so each element is asserted inside that BLOCK (`sub`) and never as a window of its own:
+    # the block is the smallest unit the reader agrees on, and a part that moved out of it is not the same
+    # address any more. The comma is not asserted: U+060C is bidi class CS (weak) and lands on whichever
+    # side the line's direction puts it, which is the template's decoration and not the data.
+    #
+    # BOTH party cards, because the owner's condition is «البائع والمشتري معًا إن وجد»: the buyer's card is
+    # printed by the same template, and the buyer's tail is where the defect was worst (a narrow column wraps
+    # `SA ،12222` onto a line of its own). Measured on the eight documents: PDFKit exact 7/7, PDFium
+    # `reordered` 7/7 — so the assertion holds for the reason it was written, and PDFium's share is declared.
+    for party, prefix in ((inv.seller, "seller"), (inv.buyer, "buyer")):
+        if party is None:
+            continue
+        for name, value in (("building", party.building_number), ("street", party.street),
+                            ("district", party.district), ("city", party.city),
+                            ("postal", party.postal_code), ("country", party.country_code)):
+            if value:
+                out.append(Assertion(f"{prefix}.address.{name}", value, "sub"))
 
     out.append(Assertion("invoice.id", inv.invoice_id))
     out.append(Assertion("issue.date", f"تاريخ الإصدار {inv.issue_date}", "labelled"))
