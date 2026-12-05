@@ -1,0 +1,453 @@
+{
+ "items": {
+  "1": {
+   "standard-clear": {
+    "parts": [
+     "1234",
+     "شارع الاختبار | Test Street",
+     "حي الاختبار | Test District",
+     "الرياض | Riyadh",
+     "12345",
+     "SA"
+    ],
+    "readers": {
+     "pdfium": {
+      "ran": true,
+      "one_line_exact": false,
+      "window_exact": false,
+      "window": null,
+      "carrier_lines": [
+       "Test Company | اختبار شركة",
+       "Riyadh | الرياض ،Test District | الاختبار حي ،Test Street | الاختبار شارع ،1234",
+       "Test Company | اختبار شركة",
+       "،1234 شارع الاختبار | Street Test، العنوان حي",
+       "| الرياض ،Test District | الاختبار",
+       "SA ،12345 ،Riyadh",
+       "،4321 شارع المشتري | Street ‎Buyer،‏",
+       "حي المشتري | District Buyer، جدة |",
+       "SA ،54321 ،Jeddah"
+      ]
+     },
+     "pdfkit": {
+      "ran": true,
+      "one_line_exact": false,
+      "window_exact": false,
+      "window": null,
+      "carrier_lines": [
+       "شركة اختبار | Test Company",
+       "1234، شارع الاختبار | Test Street، حي الاختبار | Test District، الرياض | Riyadh",
+       "شركة اختبار | Test Company",
+       "1234، شارع الاختبار | Test Street، حي",
+       "الاختبار | Test District، الرياض |",
+       "SA ،12345 ،Riyadh",
+       "4321، شارع المشتري | ‎Buyer Street،‏",
+       "حي المشتري | Buyer District، جدة |",
+       "SA ،54321 ،Jeddah"
+      ]
+     }
+    }
+   },
+   "simplified": {
+    "parts": [
+     "1234",
+     "شارع الاختبار | Test Street",
+     "حي الاختبار | Test District",
+     "الرياض | Riyadh",
+     "12345",
+     "SA"
+    ],
+    "readers": {
+     "pdfium": {
+      "ran": true,
+      "one_line_exact": false,
+      "window_exact": false,
+      "window": null,
+      "carrier_lines": [
+       "Test Company | اختبار شركة",
+       "Riyadh | الرياض ،Test District | الاختبار حي ،Test Street | الاختبار شارع ،1234",
+       "Test Company | اختبار شركة",
+       "،1234 شارع الاختبار | Street Test، العنوان حي",
+       "| الرياض ،Test District | الاختبار",
+       "SA ،12345 ،Riyadh",
+       "،4321 شارع المشتري | Street ‎Buyer،‏",
+       "حي المشتري | District Buyer، جدة |",
+       "SA ،54321 ،Jeddah"
+      ]
+     },
+     "pdfkit": {
+      "ran": true,
+      "one_line_exact": false,
+      "window_exact": false,
+      "window": null,
+      "carrier_lines": [
+       "شركة اختبار | Test Company",
+       "1234، شارع الاختبار | Test Street، حي الاختبار | Test District، الرياض | Riyadh",
+       "شركة اختبار | Test Company",
+       "1234، شارع الاختبار | Test Street، حي",
+       "الاختبار | Test District، الرياض |",
+       "SA ،12345 ،Riyadh",
+       "4321، شارع المشتري | ‎Buyer Street،‏",
+       "حي المشتري | Buyer District، جدة |",
+       "SA ،54321 ،Jeddah"
+      ]
+     }
+    }
+   },
+   "standard-doc-allowance": {
+    "parts": [
+     "1234",
+     "شارع الاختبار | Test Street",
+     "حي الاختبار | Test District",
+     "الرياض | Riyadh",
+     "12345",
+     "SA"
+    ],
+    "readers": {
+     "pdfium": {
+      "ran": true,
+      "one_line_exact": false,
+      "window_exact": false,
+      "window": null,
+      "carrier_lines": [
+       "Test Company | اختبار شركة",
+       "Riyadh | الرياض ،Test District | الاختبار حي ،Test Street | الاختبار شارع ،1234",
+       "Test Company | اختبار شركة",
+       "،1234 شارع الاختبار | Street Test، العنوان حي",
+       "| الرياض ،Test District | الاختبار",
+       "SA ،12345 ،Riyadh",
+       "،4321 شارع المشتري | Street ‎Buyer،‏",
+       "حي المشتري | District Buyer، جدة |",
+       "SA ،54321 ،Jeddah"
+      ]
+     },
+     "pdfkit": {
+      "ran": true,
+      "one_line_exact": false,
+      "window_exact": false,
+      "window": null,
+      "carrier_lines": [
+       "شركة اختبار | Test Company",
+       "1234، شارع الاختبار | Test Street، حي الاختبار | Test District، الرياض | Riyadh",
+       "شركة اختبار | Test Company",
+       "1234، شارع الاختبار | Test Street، حي",
+       "الاختبار | Test District، الرياض |",
+       "SA ،12345 ،Riyadh",
+       "4321، شارع المشتري | ‎Buyer Street،‏",
+       "حي المشتري | Buyer District، جدة |",
+       "SA ،54321 ،Jeddah"
+      ]
+     }
+    }
+   },
+   "standard-rounding": {
+    "parts": [
+     "1234",
+     "شارع الاختبار | Test Street",
+     "حي الاختبار | Test District",
+     "الرياض | Riyadh",
+     "12345",
+     "SA"
+    ],
+    "readers": {
+     "pdfium": {
+      "ran": true,
+      "one_line_exact": false,
+      "window_exact": false,
+      "window": null,
+      "carrier_lines": [
+       "Test Company | اختبار شركة",
+       "Riyadh | الرياض ،Test District | الاختبار حي ،Test Street | الاختبار شارع ،1234",
+       "Test Company | اختبار شركة",
+       "،1234 شارع الاختبار | Street Test، العنوان حي",
+       "| الرياض ،Test District | الاختبار",
+       "SA ،12345 ،Riyadh",
+       "،4321 شارع المشتري | Street ‎Buyer،‏",
+       "حي المشتري | District Buyer، جدة |",
+       "SA ،54321 ،Jeddah"
+      ]
+     },
+     "pdfkit": {
+      "ran": true,
+      "one_line_exact": false,
+      "window_exact": false,
+      "window": null,
+      "carrier_lines": [
+       "شركة اختبار | Test Company",
+       "1234، شارع الاختبار | Test Street، حي الاختبار | Test District، الرياض | Riyadh",
+       "شركة اختبار | Test Company",
+       "1234، شارع الاختبار | Test Street، حي",
+       "الاختبار | Test District، الرياض |",
+       "SA ،12345 ،Riyadh",
+       "4321، شارع المشتري | ‎Buyer Street،‏",
+       "حي المشتري | Buyer District، جدة |",
+       "SA ،54321 ،Jeddah"
+      ]
+     }
+    }
+   },
+   "standard-latin-id": {
+    "parts": [
+     "1234",
+     "شارع الاختبار | Test Street",
+     "حي الاختبار | Test District",
+     "الرياض | Riyadh",
+     "12345",
+     "SA"
+    ],
+    "readers": {
+     "pdfium": {
+      "ran": true,
+      "one_line_exact": false,
+      "window_exact": false,
+      "window": null,
+      "carrier_lines": [
+       "Test Company | اختبار شركة",
+       "Riyadh | الرياض ،Test District | الاختبار حي ،Test Street | الاختبار شارع ،1234",
+       "Test Company | اختبار شركة",
+       "،1234 شارع الاختبار | Street Test، العنوان حي",
+       "| الرياض ،Test District | الاختبار",
+       "SA ،12345 ،Riyadh",
+       "،4321 شارع المشتري | Street ‎Buyer،‏",
+       "حي المشتري | District Buyer، جدة |",
+       "SA ،54321 ،Jeddah"
+      ]
+     },
+     "pdfkit": {
+      "ran": true,
+      "one_line_exact": false,
+      "window_exact": false,
+      "window": null,
+      "carrier_lines": [
+       "شركة اختبار | Test Company",
+       "1234، شارع الاختبار | Test Street، حي الاختبار | Test District، الرياض | Riyadh",
+       "شركة اختبار | Test Company",
+       "1234، شارع الاختبار | Test Street، حي",
+       "الاختبار | Test District، الرياض |",
+       "SA ،12345 ،Riyadh",
+       "4321، شارع المشتري | ‎Buyer Street،‏",
+       "حي المشتري | Buyer District، جدة |",
+       "SA ،54321 ،Jeddah"
+      ]
+     }
+    }
+   },
+   "standard-no-crn": {
+    "parts": [
+     "1234",
+     "شارع الاختبار | Test Street",
+     "حي الاختبار | Test District",
+     "الرياض | Riyadh",
+     "12345",
+     "SA"
+    ],
+    "readers": {
+     "pdfium": {
+      "ran": true,
+      "one_line_exact": false,
+      "window_exact": false,
+      "window": null,
+      "carrier_lines": [
+       "Test Company | اختبار شركة",
+       "Riyadh | الرياض ،Test District | الاختبار حي ،Test Street | الاختبار شارع ،1234",
+       "Test Company | اختبار شركة",
+       "،1234 شارع الاختبار | Street Test، العنوان حي",
+       "| الرياض ،Test District | الاختبار",
+       "SA ،12345 ،Riyadh",
+       "،4321 شارع المشتري | Street ‎Buyer،‏",
+       "حي المشتري | District Buyer، جدة |",
+       "SA ،54321 ،Jeddah"
+      ]
+     },
+     "pdfkit": {
+      "ran": true,
+      "one_line_exact": false,
+      "window_exact": false,
+      "window": null,
+      "carrier_lines": [
+       "شركة اختبار | Test Company",
+       "1234، شارع الاختبار | Test Street، حي الاختبار | Test District، الرياض | Riyadh",
+       "شركة اختبار | Test Company",
+       "1234، شارع الاختبار | Test Street، حي",
+       "الاختبار | Test District، الرياض |",
+       "SA ،12345 ،Riyadh",
+       "4321، شارع المشتري | ‎Buyer Street،‏",
+       "حي المشتري | Buyer District، جدة |",
+       "SA ،54321 ،Jeddah"
+      ]
+     }
+    }
+   },
+   "Standard_Invoice": {
+    "parts": [
+     "2322",
+     "الامير سلطان | Prince Sultan",
+     "المربع | Al-Murabba",
+     "الرياض | Riyadh",
+     "23333",
+     "SA"
+    ],
+    "readers": {
+     "pdfium": {
+      "ran": true,
+      "one_line_exact": false,
+      "window_exact": false,
+      "window": null,
+      "carrier_lines": [
+       "Riyadh | الرياض ،Al-Murabba | المربع ،Prince Sultan | سلطان الامير ،2322",
+       "،2322 الامير سلطان | Sultan ‎Prince،‏",
+       "| الرياض ،Al-Murabba | المربع",
+       "SA ،23333 ،Riyadh",
+       "‏،‎Riyadh | الرياض ،Al-Murooj | المروج",
+       "SA ،12222"
+      ]
+     },
+     "pdfkit": {
+      "ran": true,
+      "one_line_exact": false,
+      "window_exact": false,
+      "window": null,
+      "carrier_lines": [
+       "2322، الامير سلطان | Prince Sultan، المربع | Al-Murabba، الرياض | Riyadh",
+       "2322، الامير سلطان | ‎Prince Sultan،‏",
+       "المربع | Al-Murabba، الرياض |",
+       "SA ،23333 ،Riyadh",
+       "المروج | Al-Murooj، الرياض | ‎Riyadh،‏",
+       "SA ،12222"
+      ]
+     }
+    }
+   },
+   "Simplified_Invoice": {
+    "parts": [
+     "2322",
+     "الامير سلطان | Prince Sultan",
+     "المربع | Al-Murabba",
+     "الرياض | Riyadh",
+     "23333",
+     "SA"
+    ],
+    "readers": {
+     "pdfium": {
+      "ran": true,
+      "one_line_exact": false,
+      "window_exact": false,
+      "window": null,
+      "carrier_lines": [
+       "Riyadh | الرياض ،Al-Murabba | المربع ،Prince Sultan | سلطان الامير ،2322",
+       "SA العنوان ،23333 ،Riyadh | الرياض ،Al-Murabba | المربع ،Prince Sultan | سلطان الامير ،2322"
+      ]
+     },
+     "pdfkit": {
+      "ran": true,
+      "one_line_exact": false,
+      "window_exact": false,
+      "window": null,
+      "carrier_lines": [
+       "2322، الامير سلطان | Prince Sultan، المربع | Al-Murabba، الرياض | Riyadh",
+       "2322، الامير سلطان | Prince Sultan، المربع | Al-Murabba، الرياض | SA ،23333 ،Riyadh"
+      ]
+     }
+    }
+   }
+  },
+  "2": {
+   "standard-clear": [
+    "SA ،12345 ،Riyadh"
+   ],
+   "simplified": [
+    "SA ،12345 ،Riyadh"
+   ],
+   "standard-doc-allowance": [
+    "SA ،12345 ،Riyadh"
+   ],
+   "standard-rounding": [
+    "SA ،12345 ،Riyadh"
+   ],
+   "standard-latin-id": [
+    "SA ،12345 ،Riyadh"
+   ],
+   "standard-no-crn": [
+    "SA ،12345 ،Riyadh"
+   ],
+   "Standard_Invoice": [
+    "SA ،23333 ،Riyadh"
+   ],
+   "Simplified_Invoice": [
+    "2322، الامير سلطان | Prince Sultan، المربع | Al-Murabba، الرياض | SA ،23333 ،Riyadh"
+   ]
+  },
+  "3": {
+   "readers": {
+    "pdfium": {
+     "ran": true,
+     "lines": [
+      "الرقم الموحد) 700( للبائع 7001234567",
+      "الرقم الموحد) 700( 7001234567"
+     ],
+     "codepoints": [
+      "U+0627 U+0644 U+0631 U+0642 U+0645 U+0020 U+0627 U+0644 U+0645 U+0648 U+062D U+062F U+0029 U+0020 U+0037 U+0030 U+0030 U+0028 U+0020 U+0644 U+0644 U+0628 U+0627 U+0626 U+0639 U+0020 U+0037 U+0030 U+0030 U+0031 U+0032 U+0033 U+0034 U+0035 U+0036 U+0037",
+      "U+0627 U+0644 U+0631 U+0642 U+0645 U+0020 U+0627 U+0644 U+0645 U+0648 U+062D U+062F U+0029 U+0020 U+0037 U+0030 U+0030 U+0028 U+0020 U+0037 U+0030 U+0030 U+0031 U+0032 U+0033 U+0034 U+0035 U+0036 U+0037"
+     ]
+    },
+    "pdfkit": {
+     "ran": true,
+     "lines": [
+      "الرقم الموحد (700) للبائع",
+      "الرقم الموحد (700)"
+     ],
+     "codepoints": [
+      "U+0627 U+0644 U+0631 U+0642 U+0645 U+0020 U+0627 U+0644 U+0645 U+0648 U+062D U+062F U+0020 U+0028 U+0037 U+0030 U+0030 U+0029 U+0020 U+0644 U+0644 U+0628 U+0627 U+0626 U+0639",
+      "U+0627 U+0644 U+0631 U+0642 U+0645 U+0020 U+0627 U+0644 U+0645 U+0648 U+062D U+062F U+0020 U+0028 U+0037 U+0030 U+0030 U+0029"
+     ]
+    }
+   },
+   "stream": {
+    "raw_blocks": [],
+    "built_blocks": [],
+    "raw_pdf": "/Users/abdurrahmanjahfali/.hermes/cache/scratch/f2d-work/f2d-raw-w2jynnff/standard-no-crn.raw.pdf"
+   },
+   "raw_readers": {
+    "pdfium": [],
+    "pdfkit": [
+     "الرقم الموحد (700) للبائع",
+     "الرقم الموحد (700)"
+    ]
+   }
+  },
+  "4": {
+   "readers": {
+    "pdfium": {
+     "ran": true,
+     "lines": [
+      "شركة توري⁠د التكنولوجيا بأقصىسرعة المحدودة |",
+      "شركة توري⁠د التكنولوجيا بأقصىسرعة المحدودة | Maximum"
+     ],
+     "glued": [
+      true,
+      true
+     ],
+     "spaced": [
+      false,
+      false
+     ]
+    },
+    "pdfkit": {
+     "ran": true,
+     "lines": [
+      "شركة توري⁠د التكنولوجيا بأقصى سرعة المحدودة |",
+      "شركة توري⁠د التكنولوجيا بأقصى سرعة المحدودة | Maximum"
+     ],
+     "glued": [
+      false,
+      false
+     ],
+     "spaced": [
+      true,
+      true
+     ]
+    }
+   }
+  }
+ },
+ "documents": {}
+}

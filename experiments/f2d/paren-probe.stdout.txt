@@ -1,0 +1,38 @@
+
+=== pdfium ===
+  A [DIFFERS] 'الرقم الموحد) 700( 7001234567'
+  B [DIFFERS] '7001234567 )700('
+  C [EXACT  ] 'الرقم الموحد 7001234567'
+  D [EXACT  ] 'Invoice (700) 7001234567'
+
+=== pdfkit ===
+  A [EXACT  ] 'الرقم الموحد (700) 7001234567'
+  B [EXACT  ] '(700) 7001234567'
+  C [EXACT  ] 'الرقم الموحد 7001234567'
+  D [EXACT  ] 'Invoice (700) 7001234567'
+
+=== poppler ===
+  A [DIFFERS] '\u202bالرقم الموحد (\u202a7001234567 )700\u202c\u202c'
+  B [DIFFERS] '\u202b(\u202a7001234567 )700\u202c\u202c'
+  C [DIFFERS] '\u202bالرقم الموحد \u202a7001234567\u202c\u202c'
+  D [DIFFERS] '\u202b\u202aInvoice (700) 7001234567\u202c\u202c'
+
+=== mupdf ===
+  A [DIFFERS] '7001234567 )700( الرقم الموحد'
+  B [DIFFERS] '7001234567 )700('
+  C [DIFFERS] '7001234567 الرقم الموحد'
+  D [EXACT  ] 'Invoice (700) 7001234567'
+
+=== pdfminer ===
+  A [DIFFERS] '7001234567 (700) دﺣوﻣﻟا مﻗرﻟا'
+  B [DIFFERS] '7001234567 (700)'
+  C [DIFFERS] '7001234567 دﺣوﻣﻟا مﻗرﻟا'
+  D [EXACT  ] 'Invoice (700) 7001234567'
+
+=== pdfjs ===
+  A [DIFFERS] '7001234567 (700) دﺣوﻣﻟم اﻗرﻟا'
+  B [DIFFERS] '7001234567 (700)'
+  C [DIFFERS] '7001234567 دﺣوﻣﻟم اﻗرﻟا'
+  D [EXACT  ] 'Invoice (700) 7001234567'
+
+wrote experiments/f2d/paren-probe.json
