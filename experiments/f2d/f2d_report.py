@@ -261,8 +261,45 @@ Chrome <code>{html.escape(step0['chrome'].split()[-1])}</code> ·
     parts.append(f"<div class='card'>ملتصقة الآن في PDFium؟ <b>{'نعم' if glued_now else 'لا'}</b> "
                  f"(مشتقّ من الملف). <span class='tag'>مُثبت</span></div>")
 
-    # ---- 5
-    parts.append("""<h2>٥ · ما لم يُثبت</h2><ol class="sub">
+    # ---- 5 (A2)
+    parts.append("<h2>٥ · المرحلة أ٢ — ثلاثة مسابر إصلاح</h2>")
+    try:
+        a2 = load("probe-a2.json")
+    except InputMissing as exc:
+        a2 = None
+        parts.append(f"<div class='missing'>لم يُشغَّل المسبار بعد — {html.escape(str(exc))}</div>")
+    if a2:
+        parts.append("<h3>البند ٢ — ذيل العنوان: RLM على الطرفين</h3>")
+        parts.append("<table><tr><th>المستند</th><th>PDFKit قبل</th><th>PDFKit بعد</th><th>PDFium بعد</th><th>البكسل</th></tr>")
+        for name, row in a2["probe1_all"]["documents"].items():
+            parts.append(f"<tr><td>{html.escape(name)}</td><td><code>{html.escape(row['pdfkit_before'])}</code></td>"
+                         f"<td class='{'ok' if row['pdfkit_tail_exact'] else 'bad'}'><code>{html.escape(row['pdfkit_after'])}</code></td>"
+                         f"<td><code>{html.escape(row['pdfium_after'])}</code></td>"
+                         f"{ok_bad(row['pixels_identical'], 'مطابق', 'تغيّر')}</tr>")
+        parts.append("</table>")
+        parts.append(f"<div class='card'>PDFKit مطابق: <b>{a2['probe1_all']['pdfkit_exact']}"
+                     f"/{a2['probe1_all']['total']}</b> · مستثنى: "
+                     + "، ".join(html.escape(k) for k in a2["probe1_all"]["skipped"]) + "</div>")
+
+        parts.append("<h3>البند ٣ — القوسان</h3><table><tr><th>النسخة</th>" +
+                     "".join(f"<th>{r}</th>" for r in ("pdfium", "pdfkit", "mupdf")) + "<th>البكسل</th></tr>")
+        for tag, row in a2["probe2"]["variants"].items():
+            cells = "".join(f"<td><code>{html.escape(row['lines'].get(r, ''))}</code></td>"
+                            for r in ("pdfium", "pdfkit", "mupdf"))
+            parts.append(f"<tr><td>{html.escape(tag)}</td>{cells}"
+                         f"{ok_bad(row.get('pixels_identical', True), 'مطابق', 'تغيّر')}</tr>")
+        parts.append("</table>")
+
+        parts.append("<h3>البند ٤ — المسافة</h3>")
+        p3 = a2["probe3"]
+        parts.append(f"<div class='card'>الملف يحمل مسافة فعلية: "
+                     f"<b>{p3['site']['space_glyphs_between']}</b> جليف عند "
+                     f"<code>x={p3['site']['space_x']}</code>، والفجوة "
+                     f"<b>{p3['site']['gap_pt']}pt</b>. بعد إضافة مسافة ثانية: "
+                     + "، ".join(f"{r}={v}" for r, v in p3["still_glued"].items() if v) + "</div>")
+
+    # ---- 6
+    parts.append("""<h2>٦ · ما لم يُثبت</h2><ol class="sub">
 <li>البوابة الداخلية التي تنفّذ القلب في PDFium: الشرط المقيس هو اتجاه الفقرة RTL، وأي سطر في
 <code>CloseTempLine</code> ينفّذ القلب — مجهول.</li>
 <li>مسبار إصلاح ذيل العنوان (البند ٢) لم يُشغَّل؛ مؤجَّل إلى المرحلة ب بإعلان.</li>
