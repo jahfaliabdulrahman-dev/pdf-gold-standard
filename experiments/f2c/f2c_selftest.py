@@ -22,6 +22,7 @@ sys.path[:0] = [str(PROJ), str(PROJ / "scripts"), str(Path(__file__).resolve().p
 import pikepdf  # noqa: E402
 
 import f2c_common as C  # noqa: E402
+import f2c_lever1 as L1  # noqa: E402
 import f2c_measure as M  # noqa: E402
 import f2c_probe as P  # noqa: E402
 import f2c_report as R  # noqa: E402
@@ -103,8 +104,10 @@ def test_gate_bites(work: Path) -> None:
         page["/Contents"].write(raw[:m.start()] + body2 + raw[m.end():])
         doc.save(str(dst))
     check("render gate moves on a 1 pt shift", C.render_sha(str(src)) != C.render_sha(str(dst)))
+    with pikepdf.open(str(src)) as doc:
+        base_readers = {"pdfium": {"lines": [0, 16]}}
     entry = P._entry("L1", {"pdf": str(dst), "blocks": []},
-                     C.render_sha(str(src)), P.L1_TEXT, True)
+                     C.render_sha(str(src)), P.L1_TEXT, True, base_readers)
     check("probe refuses a MOVED lever before readout",
           entry.get("pixel_same") is False and "measure" not in entry and "stopped" in entry,
           repr({k: entry.get(k) for k in ("pixel_same", "measure", "stopped")})[:160])
@@ -134,6 +137,14 @@ def test_reader_windows() -> None:
     check("two identical windows on adjacent lines are a duplicate, not exact",
           C.verdict(["شركة اختبار | Test Company", "شركة اختبار | Test Company"],
                     "شركة اختبار | Test Company", window_lines=[10, 11]) == "duplicate")
+    check("a duplicate header at a non-base line is not exact",
+          C.verdict(["شركة اختبار | Test Company", "شركة اختبار | Test Company"],
+                    "شركة اختبار | Test Company", window_lines=[0, 5],
+                    expected_lines=[0, 16]) == "wrong-occurrence")
+    check("the base header/card lines are accepted",
+          C.verdict(["شركة اختبار | Test Company", "شركة اختبار | Test Company"],
+                    "شركة اختبار | Test Company", window_lines=[0, 16],
+                    expected_lines=[0, 16]) == "exact")
 
 
 def test_parser_fails_loudly(work: Path) -> None:
@@ -176,7 +187,27 @@ def test_report_renders_stopped(work: Path) -> None:
     tmp_html = work / "selftest-report.html"
     tmp_json.write_text(json.dumps(results, ensure_ascii=False))
     R.build(tmp_json, work, tmp_html)
-    check("report renders a MOVED lever as STOPPED", "STOPPED" in tmp_html.read_text())
+    rendered = tmp_html.read_text()
+    check("report renders a MOVED lever as STOPPED", "STOPPED" in rendered)
+    check("report names the measured commit", str(results["meta"].get("commit")) in rendered)
+    results["meta"]["full_success"] = True
+    tmp2 = work / "selftest-results-claim.json"
+    tmp2.write_text(json.dumps(results, ensure_ascii=False))
+    R.build(tmp2, work, tmp_html)
+    check("report derives full_success instead of trusting meta", "الشرط تحقق" not in tmp_html.read_text())
+
+
+def test_inherited_resources(work: Path) -> None:
+    src = require(work / "L1" / "base.pdf")
+    inherited = work / "selftest-inherited.pdf"
+    out = work / "selftest-inherited-lever1.pdf"
+    with pikepdf.open(str(src)) as doc:
+        page = doc.pages[0]
+        page["/Parent"]["/Resources"] = page["/Resources"]
+        del page["/Resources"]
+        doc.save(str(inherited))
+    L1.run(str(inherited), str(out))
+    check("lever1 writes the anchor into inherited /Resources", out.exists())
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -191,6 +222,7 @@ def main(argv: list[str] | None = None) -> int:
     test_parser_fails_loudly(work)
     test_unicode_is_canonical(work)
     test_report_renders_stopped(work)
+    test_inherited_resources(work)
     print(f"ALL PASS ({RUN} checks)")
     return 0
 

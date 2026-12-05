@@ -25,6 +25,39 @@ def _esc(text: str | None) -> str:
     return html.escape(text if text is not None else "")
 
 
+def _derived_full_success(results: dict, order: tuple[str, ...]) -> bool:
+    """Recompute the headline: any ONE candidate all-six, no regression, pixel SAME, veraPDF 0."""
+    for name in ("L1", "L2"):
+        doc = results["docs"][name]
+        base = doc["base"]["measure"]["readers"]
+        before = {r for r in order
+                  if (base.get(r) or {}).get("status") == "ok"
+                  and C.verdict((base.get(r) or {}).get("windows", []), doc["expected"],
+                                window_lines=(base.get(r) or {}).get("lines"),
+                                expected_lines=(base.get(r) or {}).get("lines")) == "exact"}
+        for lever, entry in doc["levers"].items():
+            if not entry.get("pixel_same") or not entry.get("measure"):
+                continue
+            readers = entry["measure"]["readers"]
+            if any((readers.get(r) or {}).get("status") != "ok" for r in order):
+                continue
+            if any(C.verdict((readers.get(r) or {}).get("windows", []), doc["expected"],
+                             window_lines=(readers.get(r) or {}).get("lines"),
+                             expected_lines=(base.get(r) or {}).get("lines")) != "exact"
+                   for r in order):
+                continue
+            vp = entry.get("verapdf") or {}
+            if any((vp.get(f) or {}).get("count") != 0 for f in ("ua1", "3b")):
+                continue
+            after = {r for r in order
+                     if C.verdict((readers.get(r) or {}).get("windows", []), doc["expected"],
+                                  window_lines=(readers.get(r) or {}).get("lines"),
+                                  expected_lines=(base.get(r) or {}).get("lines")) == "exact"}
+            if not (before - after):
+                return True
+    return False
+
+
 def _win(windows: list[str]) -> str:
     if not windows:
         return "—"
@@ -64,8 +97,9 @@ def _exact_set(doc: dict, entry: dict, order: tuple[str, ...]) -> list[str]:
         reader = (entry.get("measure") or {}).get("readers", {}).get(name, {})
         if reader.get("status") != "ok":
             continue
+        base_lines = (doc["base"]["measure"]["readers"].get(name) or {}).get("lines")
         if C.verdict(reader.get("windows", []), doc["expected"],
-                     window_lines=reader.get("lines")) == "exact":
+                     window_lines=reader.get("lines"), expected_lines=base_lines) == "exact":
             out.append(name)
     return out
 
@@ -77,9 +111,13 @@ def _before_set(doc: dict, order: tuple[str, ...]) -> list[str]:
         if reader.get("status") != "ok":
             continue
         if C.verdict(reader.get("windows", []), doc["expected"],
-                     window_lines=reader.get("lines")) == "exact":
+                     window_lines=reader.get("lines"), expected_lines=reader.get("lines")) == "exact":
             out.append(name)
     return out
+
+
+def _reader_status(entry: dict, reader: str = "pdfium") -> str:
+    return (((entry.get("measure") or {}).get("readers", {}) or {}).get(reader, {}) or {}).get("status", "missing")
 
 
 def _vp(entry: dict) -> str:
@@ -129,22 +167,31 @@ def crop_occurrences(pdf: Path, name: str, tag: str, out_dir: Path,
                     if "Company" in window:
                         box = textpage.get_charbox(i)
                         hits.append((round(float(box[1]), 1), i))
-                # One hit per distinct baseline: the header duplicates must not hide the card.
-                by_baseline: dict[float, int] = {}
+                # Cluster hits by a real baseline tolerance: multiple header emissions at
+                # 792.8/794.7 must count as one line, or the card at 479.7 is never selected.
+                clusters: list[list] = []
                 for bottom, i in hits:
-                    by_baseline.setdefault(bottom, i)
-                if len(by_baseline) < 2:
+                    for cluster in clusters:
+                        if abs(bottom - cluster[0][0]) <= 8.0:
+                            cluster.append((bottom, i))
+                            break
+                    else:
+                        clusters.append([(bottom, i)])
+                reps = [max(cluster, key=lambda row: row[1])[1] for cluster in clusters]
+                if len(reps) < 2:
                     raise RuntimeError(f"{name}/{tag}: expected two distinct seller baselines, "
-                                       f"found {len(by_baseline)}")
+                                       f"found {len(reps)}")
+                if len(clusters) >= 2 and abs(clusters[0][0][0] - clusters[1][0][0]) < 20:
+                    raise RuntimeError(f"{name}/{tag}: the two seller baselines are not distinct")
                 page_h = float(page.get_size()[1])
                 out = []
-                for n, i in enumerate(list(by_baseline.values())[:2], 1):
+                for n, i in enumerate(reps[:2], 1):
                     box = textpage.get_charbox(i)
                     left, bottom, right, top = (float(v) for v in box)
                     line_boxes = []
                     for j in range(len(text)):
                         b = textpage.get_charbox(j)
-                        if abs(float(b[1]) - bottom) < 2.0 and abs(float(b[3]) - top) < 2.0:
+                        if float(b[3]) >= bottom - 6.0 and float(b[1]) <= top + 6.0:
                             line_boxes.append(tuple(float(v) for v in b))
                     if not line_boxes:
                         line_boxes = [tuple(float(v) for v in box)]
@@ -172,7 +219,6 @@ def _img64(path: Path) -> str:
 
 def _summary_rows(results: dict, bucket: str, order: tuple[str, ...]) -> str:
     rows = []
-    total = len(order)
     for name in ("L1", "L2"):
         doc = results["docs"][name]
         for lever, entry in doc[bucket].items():
@@ -182,10 +228,16 @@ def _summary_rows(results: dict, bucket: str, order: tuple[str, ...]) -> str:
                 continue
             after = _exact_set(doc, entry, order)
             before = _before_set(doc, order)
-            ok_readers = [r for r in order
-                          if entry["measure"]["readers"].get(r, {}).get("status") == "ok"]
-            na = total - len(ok_readers)
-            denom = f"{len(after)}/{len(ok_readers)}" + (f" (+{na} n/a)" if na else "")
+            statuses = [entry["measure"]["readers"].get(r, {}).get("status") for r in order]
+            ok_readers = [r for r, st in zip(order, statuses) if st == "ok"]
+            na = sum(st == "n/a" for st in statuses)
+            err = sum(st == "error" for st in statuses)
+            extra = []
+            if na:
+                extra.append(f"{na} n/a")
+            if err:
+                extra.append(f"{err} error")
+            denom = f"{len(after)}/{len(ok_readers)}" + (f" ({' + '.join(extra)})" if extra else "")
             rows.append(
                 "<tr>"
                 f"<td>{name}</td><td>{lever}</td><td class='ok'>✔</td>"
@@ -215,13 +267,15 @@ def _literal_tables(results: dict, labels: dict[str, str], order: tuple[str, ...
                         elif after.get("status") != "ok":
                             verdict = f"بعد: {after.get('status')}"
                         else:
-                            verdict = C.verdict(aw, doc["expected"], window_lines=after.get("lines"))
+                            verdict = C.verdict(aw, doc["expected"],
+                                                window_lines=after.get("lines"),
+                                                expected_lines=before.get("lines"))
                         mark = "✔" if verdict == "exact" else "✘"
                         if verdict not in ("exact",):
                             mark = f"✘ <span class='sub'>{_esc(verdict)}</span>"
                         rows.append(
                             "<tr>"
-                            f"<td>{_esc(labels.get(reader, reader))}</td>"
+                            f"<td>{_esc(labels.get(reader, reader))} <span class='sub'>{_esc((entry.get('verdict_tags') or {}).get(reader, ''))}</span></td>"
                             f"<td class='lit'>{_win(bw)}</td>"
                             f"<td class='lit'>{_win(aw)} <span class='mark'>{mark}</span></td>"
                             "</tr>")
@@ -247,12 +301,16 @@ def build(results_path: Path, work: Path, out_html: Path) -> None:
     img_dir = work / "crops"
     img_dir.mkdir(parents=True, exist_ok=True)
 
-    crop_specs = [("L1", "base", work / "L1" / "base.pdf"),
-                  ("L1", "lever1", work / "L1" / "lever1.pdf"),
-                  ("L1", "lever2-plain", work / "L1" / "lever2-plain.pdf"),
-                  ("L2", "base", work / "L2" / "base.pdf"),
-                  ("L2", "lever1", work / "L2" / "lever1.pdf"),
-                  ("L2", "lever2-plain", work / "L2" / "lever2-plain.pdf")]
+    crop_specs = []
+    for name in ("L1", "L2"):
+        crop_specs.append((name, "base", work / name / "base.pdf"))
+        # Only the working candidate's before/after crops are visual evidence. The stopped
+        # plain candidate is textual evidence; its PDFium charboxes collapse under ActualText,
+        # so a partial crop there would show less than the measured line.
+        tag = "lever1"
+        entry = results["docs"][name]["levers"].get(tag) or {}
+        if entry.get("pixel_same") and entry.get("pixel_sha256"):
+            crop_specs.append((name, tag, work / name / Path(entry["pdf"]).name))
     sha_by = {}
     for name in ("L1", "L2"):
         doc = results["docs"][name]
@@ -291,6 +349,13 @@ def build(results_path: Path, work: Path, out_html: Path) -> None:
     summary = _summary_rows(results, "levers", order)
     diag_summary = _summary_rows(results, "diagnostics", order)
     literals = _literal_tables(results, labels, order)
+
+    reg_bits = []
+    for name in ("L1", "L2"):
+        for lever, readers in (meta.get("regressed") or {}).get(name, {}).items():
+            if isinstance(readers, list) and readers:
+                reg_bits.append(f"{name}/{lever}: {', '.join(readers)}")
+    reg_text = " · ".join(reg_bits) or "لا انحدار مقيس"
 
     # veraPDF table: every measured entry, including the diagnostics and plain-lrm.
     vp_rows = []
@@ -347,27 +412,42 @@ def build(results_path: Path, work: Path, out_html: Path) -> None:
     left_l2 = exact_for("L2", "lever1-left", "diagnostics")
     pixel_l1 = results["docs"]["L1"]["levers"]["lever1"]["pixel_same"]
     pixel_l2 = results["docs"]["L2"]["levers"]["lever1"]["pixel_same"]
-    full_success = bool(meta.get("full_success"))
+    lever1_pdf_ok = all(_reader_status(results["docs"][n]["levers"]["lever1"]) == "ok"
+                        for n in ("L1", "L2"))
+    plain_pdf_ok = all(_reader_status(results["docs"][n]["levers"]["lever2-plain"]) == "ok"
+                       for n in ("L1", "L2"))
+    left_pdf_ok = all(_reader_status(results["docs"][n]["diagnostics"]["lever1-left"]) == "ok"
+                      for n in ("L1", "L2"))
+    uniform_pdf_ok = all(_reader_status(results["docs"][n]["diagnostics"]["lever2-uniform"]) == "ok"
+                         for n in ("L1", "L2"))
+    derived_full = _derived_full_success(results, order)
+    full_success = derived_full
+    if bool(meta.get("full_success")) != derived_full:
+        full_success_note = f" (meta.full_success={meta.get('full_success')} يخالف الاشتقاق={derived_full})"
+    else:
+        full_success_note = ""
     full_evidence = ("كل القرّاء الستة exact للظهورين، والصورة SAME، وveraPDF 0/0 — الشرط تحقق."
                      if full_success else
-                     f"لا رافعة تعطي exact للستة على السطرين معًا؛ L1={lever1_l1 or '—'} · L2={lever1_l2 or '—'}.")
+                     f"لا رافعة تعطي exact للستة على السطرين معًا؛ L1={lever1_l1 or '—'} · L2={lever1_l2 or '—'}.") + full_success_note
     verdict_rows = [
-        vrow("الرافعة ١ — PDFium", "مُثبت" if "pdfium" in lever1_l1 and "pdfium" in lever1_l2 else "مُثبت (غير محقق)",
-             "ok" if "pdfium" in lever1_l1 and "pdfium" in lever1_l2 else "bad",
-             f"PDFium بعد الرافعة ١: L1={lever1_l1} · L2={lever1_l2}؛ الصورة {'SAME' if pixel_l1 and pixel_l2 else 'MOVED'}."),
+        vrow("الرافعة ١ — PDFium (مرساة يمين، انحراف معلن)", "مُثبت" if lever1_pdf_ok and "pdfium" in lever1_l1 and "pdfium" in lever1_l2 else ("مجهول" if not lever1_pdf_ok else "مُثبت (غير محقق)"),
+             "ok" if lever1_pdf_ok and "pdfium" in lever1_l1 and "pdfium" in lever1_l2 else "bad",
+             f"PDFium بعد الرافعة ١: L1={lever1_l1} · L2={lever1_l2}؛ الصورة {'SAME' if pixel_l1 and pixel_l2 else 'MOVED'}" + ("" if lever1_pdf_ok else "؛ PDFium لم يُقَس") + "."),
         vrow("الرافعة ١ — بقية القرّاء", "مُثبت (قياس)" if lever1_l1 or lever1_l2 else "—", "ok",
-             f"المطابقون بعدها: L1={lever1_l1} · L2={lever1_l2}؛ من لم يُذكر يُفتّت (MuPDF)، أو يفقد Company (pdf.js)، أو يعكس (pdfminer) — الجدول الحرفي."),
-        vrow("الرافعة ١ — المرساة يسارًا (كما في نصّ التكليف)", "مُثبت (فشل تشخيصي)" if not left_l1 and not left_l2 else "مُثبت (نجاح)",
-             "bad" if not left_l1 and not left_l2 else "ok",
+             f"المطابقون بعدها: L1={lever1_l1} · L2={lever1_l2}؛ من لم يُذكر يُفتّت (MuPDF)، أو يفقد Company ويقصّ Test ويعكس (pdf.js)، أو يعكس (pdfminer) — الجدول الحرفي."),
+        vrow("الرافعة ١ — المرساة يسارًا (كما في نصّ التكليف)", "مجهول" if not left_pdf_ok else ("مُثبت (فشل تشخيصي)" if not left_l1 and not left_l2 else "مُثبت (جزئي)"),
+             "bad" if left_pdf_ok else "bad",
              f"قياس <code>lever1-left</code> على الستة: L1={left_l1 or 'لا أحد'} · L2={left_l2 or 'لا أحد'}؛ النسخة المخفية 3Tr تنتقل إلى نهاية السطر فتخرج «شركة» ناقصة، مع مسافة زائدة؛ لذلك اختيرت المراسي عند الحافة اليمنى، وهذا خروج معلن عن صياغة التكليف، لا نجاح خفي."),
-        vrow("الرافعة ٢ (plain) — البثّ المزدوج", "مُثبت (فشل)" if "pdfium" not in plain_l1 and "pdfium" not in plain_l2 else "مُثبت (نجاح)",
-             "bad" if "pdfium" not in plain_l1 and "pdfium" not in plain_l2 else "ok",
-             f"المطابقون بعد plain: L1={plain_l1 or 'لا أحد'} · L2={plain_l2 or 'لا أحد'}؛ PDFium غير مطابق (بثّ مزدوج)، والوسم الصادق وحده لا يكفي."),
-        vrow("الرافعة ٢ (uniform) — البثّ الواحد", "مُثبت (قياس، غير صالح للتوصية)" if "pdfium" in uniform_l1 and "pdfium" in uniform_l2 else "مُثبت (غير مطابق)",
+        vrow("الرافعة ٢ (plain) — البثّ المزدوج", "مجهول" if not plain_pdf_ok else (
+            "مُثبت (فشل)" if "pdfium" not in plain_l1 and "pdfium" not in plain_l2 else
+            "مُثبت (نجاح)" if "pdfium" in plain_l1 and "pdfium" in plain_l2 else "مُثبت (جزئي)"),
+             "bad" if plain_pdf_ok else "bad",
+             (f"المطابقون بعد plain: L1={plain_l1 or 'لا أحد'} · L2={plain_l2 or 'لا أحد'}؛ PDFium غير مطابق (بثّ مزدوج)." if plain_pdf_ok else "PDFium لم يُقَس؛ لا حكم على البثّ.")),
+        vrow("الرافعة ٢ (uniform) — البثّ الواحد", "مجهول" if not uniform_pdf_ok else ("مُثبت (قياس، غير صالح للتوصية)" if "pdfium" in uniform_l1 and "pdfium" in uniform_l2 else "مُثبت (غير مطابق)"),
              "bad",
              f"سلسلة marks موحّدة + U+200E؛ المطابقون بعدها: L1={uniform_l1 or 'لا أحد'} · L2={uniform_l2 or 'لا أحد'}؛ لكن <code>/ReversedChars</code> يغطي اللاتيني — وسم كاذب وفق ISO 32000-1 §14.8.2.3.3."),
         vrow("الرافعة ٢ (no-rev)", "مُثبت (مخالف للمعيار)", "bad",
-             "العربية البصرية تخرج من <code>/ReversedChars</code>؛ يخالف قاعدة التمثيل في التكليف."),
+             f"المطابقون بعدها: L1={exact_for('L1', 'lever2-no-rev', 'diagnostics') or 'لا أحد'} · L2={exact_for('L2', 'lever2-no-rev', 'diagnostics') or 'لا أحد'}؛ العربية البصرية تخرج من <code>/ReversedChars</code>؛ يخالف قاعدة التمثيل في التكليف."),
         vrow("الرافعة ٣ (المصدر)", "مُثبت من المصدر", "ok",
              "لا مسار لـ<code>CloseTempLine()</code> داخل السطر بلا <code>\\r\\n</code>؛ الموضعان 770 و1360–1364، و<code>m_LineObj</code> غير موجود في chromium/8149؛ الأمر في §٧."),
         vrow("النجاح الكامل (الستة معًا)", "مُثبت" if full_success else "مُثبت (غير متحقق)",
@@ -375,6 +455,7 @@ def build(results_path: Path, work: Path, out_html: Path) -> None:
     ]
 
     commands = f"""<pre class='cmd'># 0) pin (the versions this page measured)
+# commit {_esc(meta.get('commit', '?'))} (dirty={_esc(str(meta.get('dirty', '?')))})
 # Chrome for Testing {_esc(meta.get("chrome") or "?")}
 # PDFium {_esc(meta.get('pdfium', '?'))}
 # veraPDF {_esc(_verapdf_version(meta))}
@@ -386,8 +467,12 @@ CHROME_PATH="$CHROME_PATH" .venv/bin/python experiments/f2c/f2c_probe.py --work 
 # 2) the probe's own gates (a missing fixture is a failure, not a skip)
 .venv/bin/python experiments/f2c/f2c_selftest.py --work "$WORK"
 
-# 3) the pixel gate alone (150 dpi, PDFium; the probe calls the same function)
-.venv/bin/python scripts/render_sha.py --same "$WORK/L1/base.pdf" "$WORK/L1/lever1.pdf"
+# 3) every pixel pair (150 dpi, PDFium; the probe calls the same function)
+for n in L1 L2; do
+  for f in lever1 lever2-plain lever1-left lever2-plain-lrm lever2-uniform lever2-no-rev; do
+    .venv/bin/python scripts/render_sha.py --same "$WORK/$n/base.pdf" "$WORK/$n/$f.pdf"
+  done
+done
 
 # 4) one measured row, literally
 .venv/bin/python - <<'PY'
@@ -407,15 +492,14 @@ for f in ('ua1', '3b'):
 PY
 
 # 6) lever 3 source evidence (chromium/8149, cpdf_textpage.cpp)
-curl -s 'https://chromium.googlesource.com/chromium/src/+/refs/heads/8149/core/fpdftext/cpdf_textpage.cpp?format=TEXT' \
-  | base64 -d | sed -n '765,775p;1355,1365p'
-# the same file has no m_LineObj member:
-# curl ... | base64 -d | grep -n 'm_LineObj' || echo 'no m_LineObj'</pre>"""
+set -o pipefail; curl -fsS 'https://pdfium.googlesource.com/pdfium/+/refs/heads/chromium/8149/core/fpdftext/cpdf_textpage.cpp?format=TEXT' \
+  | base64 -d | grep -nE 'CloseTempLine|m_LineObj' | sed -n '1,12p'</pre>"""
 
     html_doc = f"""<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
 <title>F2C — المرحلة أ: الفحص البشري</title><style>{css}</style></head><body>
 <h1>F2C — المرحلة أ: ترتيب السطر المختلط في كروم</h1>
 <div class="sub">الفرع <code>{_esc(meta['branch'])}</code> · الأساس <code>{_esc(meta['base'])}</code> ·
+commit <code>{_esc(meta.get('commit', '?'))}</code> · dirty <code>{_esc(str(meta.get('dirty', '?')))}</code> ·
 التاريخ {_esc(meta['generated'])} · PDFium {_esc(meta['pdfium'])} · Chrome {_esc(meta.get('chrome') or '')} ·
 veraPDF {_esc(_verapdf_version(meta))}</div>
 
@@ -425,28 +509,30 @@ veraPDF {_esc(_verapdf_version(meta))}</div>
 <div class="note"><b>تعريف النجاح المستخدم (ثابت في <code>meta.criteria</code>):</b> {_esc(meta.get('criteria'))}</div>
 <div class="note"><b>انحراف معلن:</b> نصّ التكليف يطلب المراسي يسار السطر، والتصميم العامل يستخدم الحافة اليمنى. حالة الانحراف: {_esc((meta.get('deviation') or {}).get('status'))}؛ القياس: {_esc((meta.get('deviation') or {}).get('measurement'))}.</div>
 
-<h2>١ · الحكم المختصر — المرشّحان</h2>
+<h2>١ · الحكم المختصر — المرشّح والرافعة الموقوفة</h2>
+<div class="sub">المرشّح المتبقي هو <code>lever1</code>؛ <code>lever2-plain</code> موقوف بعد فشلين متطابقين، ويُعرض للمقارنة لا كمرشّح حي.</div>
 <table><thead><tr><th>السطر</th><th>الرافعة</th><th>الصورة</th><th>مطابق بعد</th><th>كان مطابقًا قبل</th><th>veraPDF (ua1 · 3b)</th><th>العدد</th></tr></thead>
 <tbody>{summary}</tbody></table>
-<div class="note"><b>انحدار صريح:</b> {_esc(str(meta.get('regressed')))}؛ أي قارئ كان exact قبل الرافعة وصار غيرها مسجَّل هنا، ولا يدخل أي منهما «نجاحًا».</div>
+<div class="note"><b>انحدار صريح:</b> {_esc(reg_text)}؛ أي قارئ كان exact قبل الرافعة وصار غيرها مسجَّل هنا، ولا يدخل أي منهما «نجاحًا».</div>
 
 <h2>٢ · الحكم المختصر — التشخيصات (ليست مرشّحات)</h2>
-<div class="note">{_esc(meta.get('lever2_stop'))}<br><b>الاستشارة:</b> {_esc((meta.get('lever2_consult') or {}).get('who'))} — {_esc((meta.get('lever2_consult') or {}).get('decision'))}</div>
+<div class="note">{_esc(meta.get('lever2_stop'))}<br><b>الاستشارة:</b> {_esc((meta.get('lever2_consult') or {}).get('who'))} — {_esc((meta.get('lever2_consult') or {}).get('decision'))}<br><span class="sub"><code>lever2-plain-lrm</code> في الجدول هو الفشل الثاني نفسه، بُني قبل الاستشارة؛ <code>uniform</code>/<code>no-rev</code> فقط بُنيَا بعدها. <code>lever1-left</code> تشخيص تصميم مستقل.</span></div>
 <table><thead><tr><th>السطر</th><th>الرافعة</th><th>الصورة</th><th>مطابق بعد</th><th>كان مطابقًا قبل</th><th>veraPDF (ua1 · 3b)</th><th>العدد</th></tr></thead>
 <tbody>{diag_summary}</tbody></table>
 
 <h2>٣ · السطران</h2>
-<table><thead><tr><th>المستند</th><th>المتوقع منطقيًّا</th><th>حالة PDFium قبل</th><th>حالة PDFium بعد — الرافعة ١</th></tr></thead><tbody>
-<tr><td>L1 (2R/2L)</td><td class="lit">{_esc(results['docs']['L1']['expected'])}</td>
+<table><thead><tr><th>المستند</th><th>R/L المقيس</th><th>المتوقع منطقيًّا</th><th>حالة PDFium قبل</th><th>حالة PDFium بعد — الرافعة ١</th></tr></thead><tbody>
+<tr><td>L1</td><td class="lit">{_esc(str(results['docs']['L1'].get('runs')))}</td><td class="lit">{_esc(results['docs']['L1']['expected'])}</td>
 <td class="lit">{_win(_reader_windows(results['docs']['L1']['base']))}</td>
 <td class="lit">{_win(_reader_windows(results['docs']['L1']['levers']['lever1']))}</td></tr>
-<tr><td>L2 (3R/2L)</td><td class="lit">{_esc(results['docs']['L2']['expected'])}</td>
+<tr><td>L2</td><td class="lit">{_esc(str(results['docs']['L2'].get('runs')))}</td><td class="lit">{_esc(results['docs']['L2']['expected'])}</td>
 <td class="lit">{_win(_reader_windows(results['docs']['L2']['base']))}</td>
 <td class="lit">{_win(_reader_windows(results['docs']['L2']['levers']['lever1']))}</td></tr>
 </tbody></table>
 
 <h2>٤ · الصورة والهاش (قبل/بعد)</h2>
 <div class="note">{_esc(pixel_sentence)}</div>
+<div class="sub">الصور لـ<code>base</code>/<code>lever1</code> فقط؛ <code>lever2-plain</code> دليل نصي (هاشه SAME في الجدول) لأن مربعات نص PDFium تنكمش تحت ActualText فتُنتج قصًّا مضللًا.</div>
 <div class="crop">{''.join(images)}</div>
 <h3>sha256 الكامل لكل ملف (150dpi، كل الصفحات)</h3>
 <table><thead><tr><th>المستند</th><th>الملف</th><th>sha256</th><th>الحكم</th></tr></thead><tbody>
@@ -477,7 +563,7 @@ veraPDF {_esc(_verapdf_version(meta))}</div>
 الرافعة ١ تُصلح PDFium، وPDFKit/poppler يبقيان مطابقين، إذا بُني كل وحدة في <code>BT…ET</code> مستقل بـ<code>Tm</code> مطلق، وفصل المراسي ٠٫٥em،
 وأُبقيت النسخ المخفية في موضعها. وأكّد القياس توقّعه في: البثّ المزدوج عند تغيّر سلسلة marks، وحاجة 3R/2L إلى <code>U+200E</code>.
 نسخة PDFium المقيسة <code>159.0.8149.0@sourcebuild-toolchained</code> تطابق <code>chromium/8149</code>.
-<br><b>Qwen3.8-max (تحكيم مستقل) — رأي خارجي، مرجّح:</b> حكم بأن <code>no-rev</code> و<code>rev-whole</code> غير مطابقين للمعيار، وأن البنية الصادقة الوحيدة
+<br><b>Qwen3.8-max (تحكيم مستقل) — رأي خارجي، مرجّح:</b> حكم بأن <code>no-rev</code> و<code>uniform</code> غير مطابقين للمعيار، وأن البنية الصادقة الوحيدة
 هي <code>Span</code> خارجي و<code>/ReversedChars</code> على العربي وحده — وهي نفسها التي قاسها المسبار فأنتجت <b>بثًّا مزدوجًا</b> في PDFium.
 <br><b>استشارة التوقّف:</b> بعد فشل <code>plain</code> و<code>plain-lrm</code>، سُجّلت استشارة Qwen في
 <code>experiments/f2c/CONSULT-STOP.md</code>: القرار (ب) — إيقاف الرافعة ٢ كمرشّح، وإبقاء

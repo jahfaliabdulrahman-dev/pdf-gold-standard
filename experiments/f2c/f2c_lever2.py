@@ -14,6 +14,8 @@ Measured structure fact (PDFium chromium/8149: cpdf_textpage.cpp:962-1067, 1096-
 """
 from __future__ import annotations
 
+import re
+
 import pikepdf
 
 from f2c_common import BLOCK_RE, PageFonts, content_bytes, find_seller_blocks, write_content
@@ -21,6 +23,8 @@ from f2c_common import BLOCK_RE, PageFonts, content_bytes, find_seller_blocks, w
 SPAN_OPEN = b"/Span << /ActualText <"
 SPAN_CLOSE = b"> >> BDC\n"
 REV_OPEN = b"/ReversedChars BMC\n"
+REV_RE = rb"/ReversedChars BMC\r?\n"
+REV_CLOSE_RE = rb"0 Tr\r?\nEMC\r?\n"
 
 
 def _payload(text: str) -> bytes:
@@ -28,12 +32,13 @@ def _payload(text: str) -> bytes:
 
 
 def _strip_rev(body: bytes) -> bytes:
-    if body.count(REV_OPEN) != 1:
-        raise RuntimeError(f"expected one /ReversedChars BMC, found {body.count(REV_OPEN)}")
-    stripped = body.replace(REV_OPEN, b"", 1)
-    if stripped.count(b"0 Tr\nEMC\n") != 1:
+    found = len(re.findall(REV_RE, body))
+    if found != 1:
+        raise RuntimeError(f"expected one /ReversedChars BMC, found {found}")
+    stripped = re.sub(REV_RE, b"", body, count=1)
+    if len(re.findall(REV_CLOSE_RE, stripped)) != 1:
         raise RuntimeError("the ReversedChars close is not the expected `0 Tr / EMC` pair")
-    stripped = stripped.replace(b"0 Tr\nEMC\n", b"0 Tr\n", 1)
+    stripped = re.sub(REV_CLOSE_RE, b"0 Tr\n", stripped, count=1)
     return stripped
 
 

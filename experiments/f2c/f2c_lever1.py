@@ -175,7 +175,8 @@ def apply(pdf, page, fonts: PageFonts, side: str = "right") -> list[dict]:
     font_name = font_names.pop()
     used = {g.code for _i, _m, glyphs in blocks for g in glyphs}
     anchor_code = choose_anchor_code(fonts.font(font_name), used)
-    clone_anchor_font(pdf, page, source=font_name, code=anchor_code)
+    clone_anchor_font(pdf, page, source=font_name, code=anchor_code, resources=fonts.resources,
+                       used_codes=used)
     raw = content_bytes(page)
     replacements = {m.start(): _rebuild_block(pdf, m.group(0), fonts, anchor_code, font_name, side)
                     for _i, m, _g in blocks}

@@ -38,6 +38,8 @@ import f2c_report  # noqa: E402
 CORPUS = PROJ / "conformance" / "corpus" / "invoices" / "standard-clear.xml"
 L1_TEXT = "شركة اختبار | Test Company"
 L2_TEXT = "شركة اختبار إضافية | Test Company"
+BASE_L1 = "Test Company | اختبار شركة"
+BASE_L2 = "شركة اختبار إضافية | Company Test"
 SELLER_RE = re.compile(r"<cbc:RegistrationName>([^<]*)</cbc:RegistrationName>")
 
 CRITERIA = ("full success = pixel SAME on 150 dpi AND every one of the six readers returns "
@@ -49,6 +51,13 @@ CRITERIA = ("full success = pixel SAME on 150 dpi AND every one of the six reade
 
 def seller_names(xml: str) -> list[str]:
     return [m.group(1) for m in SELLER_RE.finditer(xml)]
+
+
+def seller_runs(text: str) -> tuple[int, int]:
+    """(Arabic-word runs, Latin-word runs); the pipe is neutral."""
+    arabic = sum(1 for word in text.split() if any("\u0600" <= ch <= "\u06FF" for ch in word))
+    latin = sum(1 for word in text.split() if any("A" <= ch <= "Z" or "a" <= ch <= "z" for ch in word))
+    return arabic, latin
 
 
 def build_docs(work: Path) -> dict:
@@ -91,10 +100,10 @@ def build_docs(work: Path) -> dict:
         if C.verdict(windows, L2_TEXT if name == "L2" else L1_TEXT,
                      window_lines=[a for a, _b, _w in spans]) == "exact":
             raise SystemExit(f"{name}: the base already reads exactly; there is no defect to measure")
-        if name == "L1" and "Test Company" not in windows[0]:
-            raise SystemExit(f"{name}: the base does not carry the L1 visual signature 'Test Company |'")
-        if name == "L2" and "Company Test" not in windows[0]:
-            raise SystemExit(f"{name}: the base does not carry the L2 visual signature '| Company Test'")
+        expected_base = BASE_L1 if name == "L1" else BASE_L2
+        if windows != [expected_base, expected_base]:
+            raise SystemExit(f"{name}: base windows are not the measured defect literals: {windows!r}")
+        facts[name]["base_expected"] = expected_base
         seller_xml = names2[0] if name == "L2" else names[0]
         expected_constant = L2_TEXT if name == "L2" else L1_TEXT
         if seller_xml != expected_constant:
@@ -102,6 +111,10 @@ def build_docs(work: Path) -> dict:
         facts[name]["expected"] = seller_xml          # the XML is the source of the expectation
         facts[name]["expected_constant"] = expected_constant
         facts[name]["seller_xml"] = seller_xml
+        runs = seller_runs(seller_xml)
+        if runs != ((3, 2) if name == "L2" else (2, 2)):
+            raise SystemExit(f"{name}: seller runs {runs} are not the assignment's R/L mix")
+        facts[name]["runs"] = runs
         facts[name]["base_windows"] = windows
         facts[name]["base_lines"] = [a for a, _b, _w in spans]
         facts[name]["base_sha256"] = C.render_sha(str(pdf))
@@ -109,15 +122,8 @@ def build_docs(work: Path) -> dict:
     return facts
 
 
-def apply_levers(work: Path, facts: dict) -> dict:
-    """Candidates first, then the post-stop diagnostics.
-
-    Lever 2's literal design (`plain`) is the candidate. `plain-lrm` reproduced the same
-    double-emission defect; after that second same-defect failure Lever 2 as a candidate was
-    stopped. `uniform` and `no-rev` are post-stop diagnostics: they test whether ANY one-emission
-    structure exists, and both are disqualified by the representation rule (they tag the Latin
-    run as reversed, or leave the visual Arabic untagged).
-    """
+def apply_candidates(work: Path, facts: dict) -> dict:
+    """Build the candidate and its second same-defect attempt; no post-stop variants here."""
     out = {}
     for name in ("L1", "L2"):
         base = str(work / name / "base.pdf")
@@ -127,19 +133,41 @@ def apply_levers(work: Path, facts: dict) -> dict:
         rows["lever1"] = {"pdf": str(dst), "blocks": L1.run(base, str(dst))}
         dst = work / name / "lever2-plain.pdf"
         rows["lever2-plain"] = {"pdf": str(dst), "blocks": L2.run(base, str(dst), text, "plain")}
-        out[name] = {"levers": rows, "diagnostics": {}}
+        dst = work / name / "lever2-plain-lrm.pdf"
+        out[name] = {"levers": rows, "diagnostics": {
+            "lever2-plain-lrm": {"pdf": str(dst), "blocks": L2.run(base, str(dst), text, "plain-lrm")}}}
+    return out
+
+
+def apply_post_stop(work: Path, facts: dict) -> dict:
+    """Only run after CONSULT-STOP.md exists; these are exploratory, never candidates."""
+    out = {}
+    for name in ("L1", "L2"):
+        base = str(work / name / "base.pdf")
+        text = facts[name]["expected"]
+        out[name] = {"levers": {}, "diagnostics": {}}
         dst = work / name / "lever1-left.pdf"
         out[name]["diagnostics"]["lever1-left"] = {
             "pdf": str(dst), "blocks": L1.run(base, str(dst), side="left")}
-        for variant in ("plain-lrm", "uniform", "no-rev"):
+        for variant in ("uniform", "no-rev"):
             dst = work / name / f"lever2-{variant}.pdf"
             out[name]["diagnostics"][f"lever2-{variant}"] = {
                 "pdf": str(dst), "blocks": L2.run(base, str(dst), text, variant)}
     return out
 
 
+def merge_levers(candidates: dict, post_stop: dict) -> dict:
+    out = {}
+    for name in ("L1", "L2"):
+        out[name] = {
+            "levers": {**candidates[name]["levers"]},
+            "diagnostics": {**candidates[name]["diagnostics"], **post_stop[name]["diagnostics"]},
+        }
+    return out
+
+
 def _entry(name: str, row: dict, base_sha: list[str],
-           expected: str, skip_verapdf: bool) -> dict:
+           expected: str, skip_verapdf: bool, base_readers: dict) -> dict:
     """One lever row: the pixel gate is checked BEFORE any reader is called."""
     pdf = row["pdf"]
     after_sha = C.render_sha(pdf)
@@ -155,10 +183,12 @@ def _entry(name: str, row: dict, base_sha: list[str],
     entry["pixel_same"] = True
     meas = M.measure(pdf)
     entry["measure"] = meas
-    entry["verdicts"] = {reader: (C.verdict(v.get("windows", []), expected,
-                                                 window_lines=v.get("lines"))
-                                  if v.get("status") == "ok" else v.get("status", "error"))
-                         for reader, v in meas["readers"].items()}
+    entry["verdicts"] = {
+        reader: (C.verdict(v.get("windows", []), expected,
+                           window_lines=v.get("lines"),
+                           expected_lines=(base_readers.get(reader) or {}).get("lines"))
+                 if v.get("status") == "ok" else v.get("status", "error"))
+        for reader, v in meas["readers"].items()}
     entry["verdict_tags"] = {reader: ("مجهول" if verdict in ("n/a", "error") else "مُثبت")
                              for reader, verdict in entry["verdicts"].items()}
     if not skip_verapdf:
@@ -178,6 +208,7 @@ def measure_all(work: Path, facts: dict, levers: dict, skip_verapdf: bool) -> di
         "generated": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"),
         "branch": _git("rev-parse", "--abbrev-ref", "HEAD"),
         "commit": _git("rev-parse", "HEAD"),
+        "dirty": bool(_git("status", "--porcelain")),
         "base": f"main = {base_sha[:7]}",
         "pdfium": C.pdfium_version(),
         "chrome": facts["L1"].get("engine"),
@@ -194,10 +225,10 @@ def measure_all(work: Path, facts: dict, levers: dict, skip_verapdf: bool) -> di
             "status": "declared, awaiting owner acceptance",
         },
         "lever2_consult": {
-            "when": "2026-12-05T14:33:29Z",
+            "when": "2026-12-05T15:00:46Z",
             "who": "Qwen3.8-max (OpenRouter, independent; Claude Opus plan review earlier)",
-            "decision": ("(b) stop Lever 2 as a candidate; uniform/no-rev remain post-stop "
-                         "exploratory diagnostics on the same page, excluded from the candidate verdict"),
+            "decision": ("yes: after stopping Lever 2, build uniform/no-rev as post-stop exploratory "
+                         "diagnostics on the same page, excluded from the candidate verdict"),
             "evidence": "experiments/f2c/CONSULT-STOP.md",
         },
     }
@@ -206,6 +237,7 @@ def measure_all(work: Path, facts: dict, levers: dict, skip_verapdf: bool) -> di
         expected = facts[name]["expected"]
         doc = {
             "seller_xml": facts[name]["seller_xml"],
+            "runs": facts[name].get("runs"),
             "expected": expected,
             "base": {"pdf": f"work/{name}/base.pdf", "measure": M.measure(base)},
             "levers": {},
@@ -216,13 +248,11 @@ def measure_all(work: Path, facts: dict, levers: dict, skip_verapdf: bool) -> di
         base_sha = doc["base"]["measure"]["pixel_sha256"]
         for bucket in ("levers", "diagnostics"):
             for lever, row in levers[name][bucket].items():
-                doc[bucket][lever] = _entry(name, row, base_sha, expected, skip_verapdf)
+                doc[bucket][lever] = _entry(name, row, base_sha, expected, skip_verapdf,
+                                             doc["base"]["measure"]["readers"])
         results["docs"][name] = doc
-    # Derived process facts, so the report does not write "full success" by hand.
-    levers_only = [entry for name in ("L1", "L2") for entry in results["docs"][name]["levers"].values()]
-    all_pixel = all(entry.get("pixel_same", False) for entry in levers_only)
-    all_readers = all(entry.get("verdicts") and all(v == "exact" for v in entry["verdicts"].values())
-                      for entry in levers_only)
+    # Derived process facts: any ONE candidate may succeed; a full run is not a conjunction.
+    lever_success = {}
     vp_ok = None
     if not skip_verapdf:
         vp_ok = all(
@@ -230,21 +260,50 @@ def measure_all(work: Path, facts: dict, levers: dict, skip_verapdf: bool) -> di
             for name in ("L1", "L2")
             for entry in [results["docs"][name]["base"]] + list(results["docs"][name]["levers"].values())
             for f in ("ua1", "3b"))
+    for name in ("L1", "L2"):
+        doc = results["docs"][name]
+        before = {reader for reader, v in doc["base"]["measure"]["readers"].items()
+                  if v.get("status") == "ok"
+                  and C.verdict(v.get("windows", []), doc["expected"],
+                                window_lines=v.get("lines"),
+                                expected_lines=v.get("lines")) == "exact"}
+        for lever, entry in doc["levers"].items():
+            after = {reader for reader, v in (entry.get("verdicts") or {}).items() if v == "exact"}
+            no_reg = not (before - after)
+            entry_vp = (all((entry.get("verapdf") or {}).get(f, {}).get("count") == 0
+                            for f in ("ua1", "3b")) if not skip_verapdf else False)
+            success = bool(entry.get("pixel_same")
+                           and entry.get("verdicts")
+                           and len(after) == len(entry["verdicts"])
+                           and no_reg and entry_vp)
+            lever_success[f"{name}/{lever}"] = success
+    results["meta"]["lever_success"] = lever_success
     results["meta"]["verapdf_ok"] = vp_ok
-    results["meta"]["full_success"] = bool(all_pixel and all_readers and vp_ok is True)
+    results["meta"]["full_success"] = any(lever_success.values())
     regressed = {}
     for name in ("L1", "L2"):
         doc = results["docs"][name]
         before = {reader for reader, v in doc["base"]["measure"]["readers"].items()
                   if v.get("status") == "ok"
                   and C.verdict(v.get("windows", []), doc["expected"],
-                                window_lines=v.get("lines")) == "exact"}
+                                window_lines=v.get("lines"),
+                                expected_lines=v.get("lines")) == "exact"}
         regressed[name] = {}
         for bucket in ("levers", "diagnostics"):
             for lever, entry in doc[bucket].items():
-                after = {reader for reader, v in (entry.get("verdicts") or {}).items() if v == "exact"}
+                if not entry.get("pixel_same") or not entry.get("verdicts"):
+                    regressed[name][lever] = "not measured"
+                    continue
+                after = {reader for reader, v in entry["verdicts"].items() if v == "exact"}
                 regressed[name][lever] = sorted(before - after)
     results["meta"]["regressed"] = regressed
+    left_entries = [results["docs"][n]["diagnostics"]["lever1-left"] for n in ("L1", "L2")]
+    left_fail = all(entry.get("pixel_same") and entry.get("verdicts")
+                    and all(v != "exact" for v in entry["verdicts"].values())
+                    for entry in left_entries)
+    results["meta"]["deviation"]["measurement"] = (
+        "lever1-left is not exact for any reader in L1 or L2" if left_fail
+        else "lever1-left is exact for at least one reader; inspect the diagnostics")
     return results
 
 
@@ -267,12 +326,14 @@ def _validate_facts(facts: dict, work: Path) -> None:
             raise SystemExit(f"{name}: facts.json windows do not match base.pdf")
         if len(windows) != 2 or ("إضافية" in "\n".join(windows)) != (name == "L2"):
             raise SystemExit(f"{name}: the built base does not carry the 3R/2L marker correctly")
+        if facts[name].get("runs") != ((3, 2) if name == "L2" else (2, 2)):
+            raise SystemExit(f"{name}: facts.json does not carry the 2R/2L or 3R/2L run mix")
         if C.verdict(windows, expected, window_lines=lines) == "exact":
             raise SystemExit(f"{name}: the base already reads exactly; there is no defect to measure")
-        if name == "L1" and "Test Company" not in windows[0]:
-            raise SystemExit(f"{name}: the base does not carry the L1 visual signature 'Test Company |'")
-        if name == "L2" and "Company Test" not in windows[0]:
-            raise SystemExit(f"{name}: the base does not carry the L2 visual signature '| Company Test'")
+        expected_base = BASE_L1 if name == "L1" else BASE_L2
+        if windows != [expected_base, expected_base]:
+            raise SystemExit(f"{name}: base windows are not the measured defect literals: {windows!r}")
+        facts[name]["base_expected"] = expected_base
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -290,7 +351,12 @@ def main(argv: list[str] | None = None) -> int:
         facts = build_docs(work)
         facts_path.write_text(json.dumps(facts, ensure_ascii=False, indent=1))
     _validate_facts(facts, work)
-    levers = apply_levers(work, facts)
+    candidates = apply_candidates(work, facts)
+    consult = PROJ / "experiments" / "f2c" / "CONSULT-STOP.md"
+    if not consult.exists():
+        raise SystemExit(f"stop consult missing: {consult}")
+    post_stop = apply_post_stop(work, facts)
+    levers = merge_levers(candidates, post_stop)
     results = measure_all(work, facts, levers, args.skip_verapdf)
     out = Path(__file__).resolve().parent / "results.json"
     report = Path(__file__).resolve().parent / "report.html"

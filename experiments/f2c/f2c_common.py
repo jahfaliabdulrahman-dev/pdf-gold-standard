@@ -75,8 +75,11 @@ def widths(font) -> tuple[dict[int, float], float]:
 def unicode_map(font) -> dict[int, str]:
     """The repository's one ToUnicode reader. A failed parse is a named refusal, not `{}`."""
     report = parse_tu_report(font["/ToUnicode"].read_bytes().decode("latin-1"))
-    if report.get("unparsable"):
-        raise RuntimeError("ToUnicode is unparsable: " + "; ".join(report.get("problems") or [])[:300])
+    if report.get("unparsable") or report.get("capped"):
+        raise RuntimeError("ToUnicode is unparsable/capped: " + "; ".join(report.get("problems") or [])[:300])
+    widths = report.get("codespace_widths") or []
+    if widths and 2 not in widths:
+        raise RuntimeError(f"ToUnicode codespace is not 2-byte: {widths}")
     return report["map"]
 
 
@@ -99,7 +102,6 @@ class PageFonts:
     """The page's font resources, parsed once: widths and ToUnicode per resource name."""
 
     def __init__(self, page):
-        self.page = page
         node = page
         while "/Resources" not in node and "/Parent" in node:
             node = node["/Parent"]
@@ -164,9 +166,11 @@ def glyph_is_blank(font, cid: int) -> bool:
 def choose_anchor_code(font, used_codes: set[int]) -> int:
     """First CID that is blank, zero-width, unmapped in ToUnicode and unused by the block."""
     tt = _font_program(font)
+    desc = font["/DescendantFonts"][0]
+    cid_count = int(desc.get("/CIDCount", tt["maxp"].numGlyphs))
     umap = unicode_map(font)
     wmap, dw = widths(font)
-    for cid in range(1, tt["maxp"].numGlyphs):
+    for cid in range(1, min(cid_count, 65535) + 1):
         if cid in used_codes or cid in umap:
             continue
         if wmap.get(cid, dw) != 0:
@@ -318,33 +322,46 @@ def pdfium_text(path: str) -> str:
 
 
 def verdict(windows: list[str], expected: str, occurrences: int = 2,
-            window_lines: list[int] | None = None) -> str:
-    """`exact` only when EVERY expected seller occurrence is one logical text line.
+            window_lines: list[int] | None = None,
+            expected_lines: list[int] | None = None) -> str:
+    """`exact` only when EVERY expected seller occurrence is one logical text line
+    at the same source line as the base occurrence.
 
-    A window that contains an internal newline is a split line: `fragmented`, never `exact`.
-    When the caller supplies the source line indices, two windows on the same/adjacent lines
-    are a duplicate of one occurrence, not the header+card pair.
+    A window with an internal newline is `fragmented`. Two windows on adjacent lines are a
+    duplicate. When the base occurrence lines are supplied, the candidate's two start lines
+    must match them within one line; a duplicated header at another line cannot pass.
     """
     if len(windows) != occurrences:
         return "missing" if not windows else "wrong-count"
     if any("\n" in w.strip("\r\n") for w in windows):
         return "fragmented"
     if window_lines is not None and len(window_lines) == occurrences:
-        if min(window_lines[i + 1] - window_lines[i] for i in range(len(window_lines) - 1)) <= 1:
+        if min(abs(window_lines[i + 1] - window_lines[i]) for i in range(len(window_lines) - 1)) <= 1:
             return "duplicate"
+    if expected_lines is not None:
+        if (window_lines is None or len(window_lines) != occurrences
+                or len(expected_lines) != occurrences):
+            return "unbound"
+        if any(abs(window_lines[i] - expected_lines[i]) > 1 for i in range(occurrences)):
+            return "wrong-occurrence"
     want = normalize(expected)
     return "exact" if all(normalize(w) == want for w in windows) else "not-exact"
 
 
-def clone_anchor_font(pdf, page, source: str, code: int) -> None:
+def clone_anchor_font(pdf, page, source: str, code: int, resources=None, used_codes=None) -> None:
     """Add /FA: the same font program and widths as `source`, with `code` -> U+200E.
 
     The three preconditions that make the anchor hollow are asserted here, not in prose:
     the chosen GID is empty and zero-width (font program), it is absent from the block, and
     the clone's ToUnicode really maps it to U+200E after the rewrite.
     """
-    font = page["/Resources"]["/Font"][source]
+    res = resources if resources is not None else page["/Resources"]
+    if ANCHOR_FONT in res["/Font"]:
+        raise RuntimeError(f"{ANCHOR_FONT} already exists; refusing to repoint a page resource")
+    font = res["/Font"][source]
     w, dw = widths(font)
+    if used_codes is not None and code in used_codes:
+        raise RuntimeError(f"{source}: CID {code:#06x} is used by the visible block")
     if w.get(code, dw) != 0 or not glyph_is_blank(font, code):
         raise RuntimeError(f"{source}: GID {code:#06x} is not a blank zero-width glyph")
     if code in unicode_map(font):
@@ -355,6 +372,6 @@ def clone_anchor_font(pdf, page, source: str, code: int) -> None:
         raise RuntimeError(f"{source}: ToUnicode must carry exactly one endcmap")
     tu = tu.replace("endcmap", f"1 beginbfchar\n<{code:04X}> <200E>\nendbfchar\nendcmap", 1)
     clone["/ToUnicode"] = pdf.make_stream(tu.encode("latin-1"))
-    page["/Resources"]["/Font"][ANCHOR_FONT] = clone
+    res["/Font"][ANCHOR_FONT] = clone
     if unicode_map(clone).get(code) != "\u200e":
         raise RuntimeError("the clone's ToUnicode did not take the anchor mapping")
