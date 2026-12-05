@@ -1,0 +1,2386 @@
+[
+ {
+  "field": "document.pages",
+  "reader": "pdfium",
+  "status": "exact",
+  "expected": "1 page",
+  "got": "1 pages",
+  "case": "standard-clear"
+ },
+ {
+  "reader": "pdfium",
+  "field": "seller.name",
+  "status": "reordered",
+  "expected": "شركة اختبار | Test Company",
+  "got": "Test Company | اختبار شركة",
+  "case": "standard-clear"
+ },
+ {
+  "reader": "pdfium",
+  "field": "invoice.id",
+  "status": "mangled",
+  "expected": "فاتورة-2026-0001",
+  "got": "رقم الفاتورة فاتورة0001-2026-",
+  "case": "standard-clear"
+ },
+ {
+  "reader": "pdfium",
+  "field": "issue.date",
+  "status": "exact",
+  "expected": "تاريخ الإصدار 2026-12-03",
+  "got": "تاري⁠خ الإصدار 2026-12-03",
+  "case": "standard-clear"
+ },
+ {
+  "reader": "pdfium",
+  "field": "issue.time",
+  "status": "exact",
+  "expected": "وقت الإصدار 09:30:00",
+  "got": "وقت الإصدار 09:30:00",
+  "case": "standard-clear"
+ },
+ {
+  "reader": "pdfium",
+  "field": "seller.vat",
+  "status": "exact",
+  "expected": "الرقم الضريبي 399999999900003",
+  "got": "الرقم الضريبي 399999999900003",
+  "case": "standard-clear"
+ },
+ {
+  "reader": "pdfium",
+  "field": "seller.identifier",
+  "status": "exact",
+  "expected": "السجل التجاري 1010010000",
+  "got": "السجل التجاري 1010010000",
+  "case": "standard-clear"
+ },
+ {
+  "reader": "pdfium",
+  "field": "buyer.name",
+  "status": "reordered",
+  "expected": "مؤسسة المشتري | Buyer Est.",
+  "got": "مؤسسة المشتري | Est ‎Buyer.‏",
+  "case": "standard-clear"
+ },
+ {
+  "reader": "pdfium",
+  "field": "buyer.identifier",
+  "status": "exact",
+  "expected": "السجل التجاري 1010020000",
+  "got": "السجل التجاري 1010020000",
+  "case": "standard-clear"
+ },
+ {
+  "reader": "pdfium",
+  "field": "buyer.vat",
+  "status": "exact",
+  "expected": "الرقم الضريبي 311111111100003",
+  "got": "الرقم الضريبي 311111111100003",
+  "case": "standard-clear"
+ },
+ {
+  "reader": "pdfium",
+  "field": "currency",
+  "status": "reversed-words",
+  "expected": "العملة SAR",
+  "got": "SAR العملة",
+  "case": "standard-clear"
+ },
+ {
+  "reader": "pdfium",
+  "field": "line1.row",
+  "status": "missing",
+  "expected": "1 خدمة استشارية | Consulting service 1.00 1,000.00 ⃁ 1,000.00 ⃁ 150.00 ⃁",
+  "got": "1",
+  "case": "standard-clear"
+ },
+ {
+  "reader": "pdfium",
+  "field": "totals.payable",
+  "status": "exact",
+  "expected": "المستحق 1,150.00 ⃁",
+  "got": "المستحق 1,150.00 ⃁",
+  "case": "standard-clear"
+ },
+ {
+  "reader": "pdfium",
+  "field": "seller.address.building",
+  "status": "mangled",
+  "expected": "1234",
+  "got": "",
+  "case": "standard-clear"
+ },
+ {
+  "reader": "pdfium",
+  "field": "seller.address.street",
+  "status": "mangled",
+  "expected": "شارع الاختبار | Test Street",
+  "got": "",
+  "case": "standard-clear"
+ },
+ {
+  "reader": "pdfium",
+  "field": "seller.address.district",
+  "status": "mangled",
+  "expected": "حي الاختبار | Test District",
+  "got": "",
+  "case": "standard-clear"
+ },
+ {
+  "reader": "pdfium",
+  "field": "seller.address.city",
+  "status": "mangled",
+  "expected": "الرياض | Riyadh",
+  "got": "",
+  "case": "standard-clear"
+ },
+ {
+  "reader": "pdfium",
+  "field": "seller.address.postal",
+  "status": "mangled",
+  "expected": "12345",
+  "got": "",
+  "case": "standard-clear"
+ },
+ {
+  "reader": "pdfium",
+  "field": "seller.address.country",
+  "status": "mangled",
+  "expected": "SA",
+  "got": "",
+  "case": "standard-clear"
+ },
+ {
+  "field": "document.pages",
+  "reader": "pdfkit",
+  "status": "exact",
+  "expected": "1 page",
+  "got": "1 pages",
+  "case": "standard-clear"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "seller.name",
+  "status": "exact",
+  "expected": "شركة اختبار | Test Company",
+  "got": "شركة اختبار | Test Company",
+  "case": "standard-clear"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "invoice.id",
+  "status": "exact",
+  "expected": "فاتورة-2026-0001",
+  "got": "فاتورة-2026-0001",
+  "case": "standard-clear"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "issue.date",
+  "status": "exact",
+  "expected": "تاريخ الإصدار 2026-12-03",
+  "got": "تاري⁠خ الإصدار 2026-12-03",
+  "case": "standard-clear"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "issue.time",
+  "status": "exact",
+  "expected": "وقت الإصدار 09:30:00",
+  "got": "وقت الإصدار 09:30:00",
+  "case": "standard-clear"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "seller.vat",
+  "status": "exact",
+  "expected": "الرقم الضريبي 399999999900003",
+  "got": "الرقم الضريبي 399999999900003",
+  "case": "standard-clear"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "seller.identifier",
+  "status": "exact",
+  "expected": "السجل التجاري 1010010000",
+  "got": "السجل التجاري 1010010000",
+  "case": "standard-clear"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "buyer.name",
+  "status": "exact",
+  "expected": "مؤسسة المشتري | Buyer Est.",
+  "got": "مؤسسة المشتري | ‎Buyer Est.‏",
+  "case": "standard-clear"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "buyer.identifier",
+  "status": "exact",
+  "expected": "السجل التجاري 1010020000",
+  "got": "السجل التجاري 1010020000",
+  "case": "standard-clear"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "buyer.vat",
+  "status": "exact",
+  "expected": "الرقم الضريبي 311111111100003",
+  "got": "الرقم الضريبي 311111111100003",
+  "case": "standard-clear"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "currency",
+  "status": "exact",
+  "expected": "العملة SAR",
+  "got": "العملة SAR",
+  "case": "standard-clear"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "line1.row",
+  "status": "exact",
+  "expected": "1 خدمة استشارية | Consulting service 1.00 1,000.00 ⃁ 1,000.00 ⃁ 150.00 ⃁",
+  "got": "1 خدمة استشارية | Consulting service 1.00 1,000.00 ⃁ 1,000.00 ⃁ 150.00 ⃁",
+  "case": "standard-clear"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "totals.payable",
+  "status": "exact",
+  "expected": "المستحق 1,150.00 ⃁",
+  "got": "المستحق 1,150.00 ⃁",
+  "case": "standard-clear"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "seller.address.building",
+  "status": "mangled",
+  "expected": "1234",
+  "got": "",
+  "case": "standard-clear"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "seller.address.street",
+  "status": "mangled",
+  "expected": "شارع الاختبار | Test Street",
+  "got": "",
+  "case": "standard-clear"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "seller.address.district",
+  "status": "mangled",
+  "expected": "حي الاختبار | Test District",
+  "got": "",
+  "case": "standard-clear"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "seller.address.city",
+  "status": "mangled",
+  "expected": "الرياض | Riyadh",
+  "got": "",
+  "case": "standard-clear"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "seller.address.postal",
+  "status": "mangled",
+  "expected": "12345",
+  "got": "",
+  "case": "standard-clear"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "seller.address.country",
+  "status": "mangled",
+  "expected": "SA",
+  "got": "",
+  "case": "standard-clear"
+ },
+ {
+  "field": "document.pages",
+  "reader": "pdfium",
+  "status": "exact",
+  "expected": "1 page",
+  "got": "1 pages",
+  "case": "simplified"
+ },
+ {
+  "reader": "pdfium",
+  "field": "seller.name",
+  "status": "reordered",
+  "expected": "شركة اختبار | Test Company",
+  "got": "Test Company | اختبار شركة",
+  "case": "simplified"
+ },
+ {
+  "reader": "pdfium",
+  "field": "invoice.id",
+  "status": "mangled",
+  "expected": "فاتورة-2026-0001",
+  "got": "رقم الفاتورة فاتورة0001-2026-",
+  "case": "simplified"
+ },
+ {
+  "reader": "pdfium",
+  "field": "issue.date",
+  "status": "exact",
+  "expected": "تاريخ الإصدار 2026-12-03",
+  "got": "تاري⁠خ الإصدار 2026-12-03",
+  "case": "simplified"
+ },
+ {
+  "reader": "pdfium",
+  "field": "issue.time",
+  "status": "exact",
+  "expected": "وقت الإصدار 09:30:00",
+  "got": "وقت الإصدار 09:30:00",
+  "case": "simplified"
+ },
+ {
+  "reader": "pdfium",
+  "field": "seller.vat",
+  "status": "exact",
+  "expected": "الرقم الضريبي 399999999900003",
+  "got": "الرقم الضريبي 399999999900003",
+  "case": "simplified"
+ },
+ {
+  "reader": "pdfium",
+  "field": "seller.identifier",
+  "status": "exact",
+  "expected": "السجل التجاري 1010010000",
+  "got": "السجل التجاري 1010010000",
+  "case": "simplified"
+ },
+ {
+  "reader": "pdfium",
+  "field": "buyer.name",
+  "status": "reordered",
+  "expected": "مؤسسة المشتري | Buyer Est.",
+  "got": "مؤسسة المشتري | Est ‎Buyer.‏",
+  "case": "simplified"
+ },
+ {
+  "reader": "pdfium",
+  "field": "buyer.identifier",
+  "status": "exact",
+  "expected": "السجل التجاري 1010020000",
+  "got": "السجل التجاري 1010020000",
+  "case": "simplified"
+ },
+ {
+  "reader": "pdfium",
+  "field": "buyer.vat",
+  "status": "exact",
+  "expected": "الرقم الضريبي 311111111100003",
+  "got": "الرقم الضريبي 311111111100003",
+  "case": "simplified"
+ },
+ {
+  "reader": "pdfium",
+  "field": "currency",
+  "status": "reversed-words",
+  "expected": "العملة SAR",
+  "got": "SAR العملة",
+  "case": "simplified"
+ },
+ {
+  "reader": "pdfium",
+  "field": "line1.row",
+  "status": "missing",
+  "expected": "1 خدمة استشارية | Consulting service 1.00 1,000.00 ⃁ 1,150.00 ⃁",
+  "got": "1",
+  "case": "simplified"
+ },
+ {
+  "reader": "pdfium",
+  "field": "totals.payable",
+  "status": "exact",
+  "expected": "المستحق 1,150.00 ⃁",
+  "got": "المستحق 1,150.00 ⃁",
+  "case": "simplified"
+ },
+ {
+  "reader": "pdfium",
+  "field": "seller.address.building",
+  "status": "mangled",
+  "expected": "1234",
+  "got": "",
+  "case": "simplified"
+ },
+ {
+  "reader": "pdfium",
+  "field": "seller.address.street",
+  "status": "mangled",
+  "expected": "شارع الاختبار | Test Street",
+  "got": "",
+  "case": "simplified"
+ },
+ {
+  "reader": "pdfium",
+  "field": "seller.address.district",
+  "status": "mangled",
+  "expected": "حي الاختبار | Test District",
+  "got": "",
+  "case": "simplified"
+ },
+ {
+  "reader": "pdfium",
+  "field": "seller.address.city",
+  "status": "mangled",
+  "expected": "الرياض | Riyadh",
+  "got": "",
+  "case": "simplified"
+ },
+ {
+  "reader": "pdfium",
+  "field": "seller.address.postal",
+  "status": "mangled",
+  "expected": "12345",
+  "got": "",
+  "case": "simplified"
+ },
+ {
+  "reader": "pdfium",
+  "field": "seller.address.country",
+  "status": "mangled",
+  "expected": "SA",
+  "got": "",
+  "case": "simplified"
+ },
+ {
+  "field": "document.pages",
+  "reader": "pdfkit",
+  "status": "exact",
+  "expected": "1 page",
+  "got": "1 pages",
+  "case": "simplified"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "seller.name",
+  "status": "exact",
+  "expected": "شركة اختبار | Test Company",
+  "got": "شركة اختبار | Test Company",
+  "case": "simplified"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "invoice.id",
+  "status": "exact",
+  "expected": "فاتورة-2026-0001",
+  "got": "فاتورة-2026-0001",
+  "case": "simplified"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "issue.date",
+  "status": "exact",
+  "expected": "تاريخ الإصدار 2026-12-03",
+  "got": "تاري⁠خ الإصدار 2026-12-03",
+  "case": "simplified"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "issue.time",
+  "status": "exact",
+  "expected": "وقت الإصدار 09:30:00",
+  "got": "وقت الإصدار 09:30:00",
+  "case": "simplified"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "seller.vat",
+  "status": "exact",
+  "expected": "الرقم الضريبي 399999999900003",
+  "got": "الرقم الضريبي 399999999900003",
+  "case": "simplified"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "seller.identifier",
+  "status": "exact",
+  "expected": "السجل التجاري 1010010000",
+  "got": "السجل التجاري 1010010000",
+  "case": "simplified"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "buyer.name",
+  "status": "exact",
+  "expected": "مؤسسة المشتري | Buyer Est.",
+  "got": "مؤسسة المشتري | ‎Buyer Est.‏",
+  "case": "simplified"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "buyer.identifier",
+  "status": "exact",
+  "expected": "السجل التجاري 1010020000",
+  "got": "السجل التجاري 1010020000",
+  "case": "simplified"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "buyer.vat",
+  "status": "exact",
+  "expected": "الرقم الضريبي 311111111100003",
+  "got": "الرقم الضريبي 311111111100003",
+  "case": "simplified"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "currency",
+  "status": "exact",
+  "expected": "العملة SAR",
+  "got": "العملة SAR",
+  "case": "simplified"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "line1.row",
+  "status": "exact",
+  "expected": "1 خدمة استشارية | Consulting service 1.00 1,000.00 ⃁ 1,150.00 ⃁",
+  "got": "1 خدمة استشارية | Consulting service 1.00 1,000.00 ⃁ 1,150.00 ⃁",
+  "case": "simplified"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "totals.payable",
+  "status": "exact",
+  "expected": "المستحق 1,150.00 ⃁",
+  "got": "المستحق 1,150.00 ⃁",
+  "case": "simplified"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "seller.address.building",
+  "status": "mangled",
+  "expected": "1234",
+  "got": "",
+  "case": "simplified"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "seller.address.street",
+  "status": "mangled",
+  "expected": "شارع الاختبار | Test Street",
+  "got": "",
+  "case": "simplified"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "seller.address.district",
+  "status": "mangled",
+  "expected": "حي الاختبار | Test District",
+  "got": "",
+  "case": "simplified"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "seller.address.city",
+  "status": "mangled",
+  "expected": "الرياض | Riyadh",
+  "got": "",
+  "case": "simplified"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "seller.address.postal",
+  "status": "mangled",
+  "expected": "12345",
+  "got": "",
+  "case": "simplified"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "seller.address.country",
+  "status": "mangled",
+  "expected": "SA",
+  "got": "",
+  "case": "simplified"
+ },
+ {
+  "field": "document.pages",
+  "reader": "pdfium",
+  "status": "exact",
+  "expected": "1 page",
+  "got": "1 pages",
+  "case": "standard-doc-allowance"
+ },
+ {
+  "reader": "pdfium",
+  "field": "seller.name",
+  "status": "reordered",
+  "expected": "شركة اختبار | Test Company",
+  "got": "Test Company | اختبار شركة",
+  "case": "standard-doc-allowance"
+ },
+ {
+  "reader": "pdfium",
+  "field": "invoice.id",
+  "status": "mangled",
+  "expected": "فاتورة-2026-0001",
+  "got": "رقم الفاتورة فاتورة0001-2026-",
+  "case": "standard-doc-allowance"
+ },
+ {
+  "reader": "pdfium",
+  "field": "issue.date",
+  "status": "exact",
+  "expected": "تاريخ الإصدار 2026-12-03",
+  "got": "تاري⁠خ الإصدار 2026-12-03",
+  "case": "standard-doc-allowance"
+ },
+ {
+  "reader": "pdfium",
+  "field": "issue.time",
+  "status": "exact",
+  "expected": "وقت الإصدار 09:30:00",
+  "got": "وقت الإصدار 09:30:00",
+  "case": "standard-doc-allowance"
+ },
+ {
+  "reader": "pdfium",
+  "field": "seller.vat",
+  "status": "exact",
+  "expected": "الرقم الضريبي 399999999900003",
+  "got": "الرقم الضريبي 399999999900003",
+  "case": "standard-doc-allowance"
+ },
+ {
+  "reader": "pdfium",
+  "field": "seller.identifier",
+  "status": "exact",
+  "expected": "السجل التجاري 1010010000",
+  "got": "السجل التجاري 1010010000",
+  "case": "standard-doc-allowance"
+ },
+ {
+  "reader": "pdfium",
+  "field": "buyer.name",
+  "status": "reordered",
+  "expected": "مؤسسة المشتري | Buyer Est.",
+  "got": "مؤسسة المشتري | Est ‎Buyer.‏",
+  "case": "standard-doc-allowance"
+ },
+ {
+  "reader": "pdfium",
+  "field": "buyer.identifier",
+  "status": "exact",
+  "expected": "السجل التجاري 1010020000",
+  "got": "السجل التجاري 1010020000",
+  "case": "standard-doc-allowance"
+ },
+ {
+  "reader": "pdfium",
+  "field": "buyer.vat",
+  "status": "exact",
+  "expected": "الرقم الضريبي 311111111100003",
+  "got": "الرقم الضريبي 311111111100003",
+  "case": "standard-doc-allowance"
+ },
+ {
+  "reader": "pdfium",
+  "field": "currency",
+  "status": "reversed-words",
+  "expected": "العملة SAR",
+  "got": "SAR العملة",
+  "case": "standard-doc-allowance"
+ },
+ {
+  "reader": "pdfium",
+  "field": "line1.row",
+  "status": "missing",
+  "expected": "1 خدمة استشارية | Consulting service 1.00 1,000.00 ⃁ 1,000.00 ⃁ 150.00 ⃁",
+  "got": "1",
+  "case": "standard-doc-allowance"
+ },
+ {
+  "reader": "pdfium",
+  "field": "totals.payable",
+  "status": "exact",
+  "expected": "المستحق 1,150.00 ⃁",
+  "got": "المستحق 1,150.00 ⃁",
+  "case": "standard-doc-allowance"
+ },
+ {
+  "reader": "pdfium",
+  "field": "seller.address.building",
+  "status": "mangled",
+  "expected": "1234",
+  "got": "",
+  "case": "standard-doc-allowance"
+ },
+ {
+  "reader": "pdfium",
+  "field": "seller.address.street",
+  "status": "mangled",
+  "expected": "شارع الاختبار | Test Street",
+  "got": "",
+  "case": "standard-doc-allowance"
+ },
+ {
+  "reader": "pdfium",
+  "field": "seller.address.district",
+  "status": "mangled",
+  "expected": "حي الاختبار | Test District",
+  "got": "",
+  "case": "standard-doc-allowance"
+ },
+ {
+  "reader": "pdfium",
+  "field": "seller.address.city",
+  "status": "mangled",
+  "expected": "الرياض | Riyadh",
+  "got": "",
+  "case": "standard-doc-allowance"
+ },
+ {
+  "reader": "pdfium",
+  "field": "seller.address.postal",
+  "status": "mangled",
+  "expected": "12345",
+  "got": "",
+  "case": "standard-doc-allowance"
+ },
+ {
+  "reader": "pdfium",
+  "field": "seller.address.country",
+  "status": "mangled",
+  "expected": "SA",
+  "got": "",
+  "case": "standard-doc-allowance"
+ },
+ {
+  "field": "document.pages",
+  "reader": "pdfkit",
+  "status": "exact",
+  "expected": "1 page",
+  "got": "1 pages",
+  "case": "standard-doc-allowance"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "seller.name",
+  "status": "exact",
+  "expected": "شركة اختبار | Test Company",
+  "got": "شركة اختبار | Test Company",
+  "case": "standard-doc-allowance"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "invoice.id",
+  "status": "exact",
+  "expected": "فاتورة-2026-0001",
+  "got": "فاتورة-2026-0001",
+  "case": "standard-doc-allowance"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "issue.date",
+  "status": "exact",
+  "expected": "تاريخ الإصدار 2026-12-03",
+  "got": "تاري⁠خ الإصدار 2026-12-03",
+  "case": "standard-doc-allowance"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "issue.time",
+  "status": "exact",
+  "expected": "وقت الإصدار 09:30:00",
+  "got": "وقت الإصدار 09:30:00",
+  "case": "standard-doc-allowance"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "seller.vat",
+  "status": "exact",
+  "expected": "الرقم الضريبي 399999999900003",
+  "got": "الرقم الضريبي 399999999900003",
+  "case": "standard-doc-allowance"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "seller.identifier",
+  "status": "exact",
+  "expected": "السجل التجاري 1010010000",
+  "got": "السجل التجاري 1010010000",
+  "case": "standard-doc-allowance"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "buyer.name",
+  "status": "exact",
+  "expected": "مؤسسة المشتري | Buyer Est.",
+  "got": "مؤسسة المشتري | ‎Buyer Est.‏",
+  "case": "standard-doc-allowance"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "buyer.identifier",
+  "status": "exact",
+  "expected": "السجل التجاري 1010020000",
+  "got": "السجل التجاري 1010020000",
+  "case": "standard-doc-allowance"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "buyer.vat",
+  "status": "exact",
+  "expected": "الرقم الضريبي 311111111100003",
+  "got": "الرقم الضريبي 311111111100003",
+  "case": "standard-doc-allowance"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "currency",
+  "status": "exact",
+  "expected": "العملة SAR",
+  "got": "العملة SAR",
+  "case": "standard-doc-allowance"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "line1.row",
+  "status": "exact",
+  "expected": "1 خدمة استشارية | Consulting service 1.00 1,000.00 ⃁ 1,000.00 ⃁ 150.00 ⃁",
+  "got": "1 خدمة استشارية | Consulting service 1.00 1,000.00 ⃁ 1,000.00 ⃁ 150.00 ⃁",
+  "case": "standard-doc-allowance"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "totals.payable",
+  "status": "exact",
+  "expected": "المستحق 1,150.00 ⃁",
+  "got": "المستحق 1,150.00 ⃁",
+  "case": "standard-doc-allowance"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "seller.address.building",
+  "status": "mangled",
+  "expected": "1234",
+  "got": "",
+  "case": "standard-doc-allowance"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "seller.address.street",
+  "status": "mangled",
+  "expected": "شارع الاختبار | Test Street",
+  "got": "",
+  "case": "standard-doc-allowance"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "seller.address.district",
+  "status": "mangled",
+  "expected": "حي الاختبار | Test District",
+  "got": "",
+  "case": "standard-doc-allowance"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "seller.address.city",
+  "status": "mangled",
+  "expected": "الرياض | Riyadh",
+  "got": "",
+  "case": "standard-doc-allowance"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "seller.address.postal",
+  "status": "mangled",
+  "expected": "12345",
+  "got": "",
+  "case": "standard-doc-allowance"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "seller.address.country",
+  "status": "mangled",
+  "expected": "SA",
+  "got": "",
+  "case": "standard-doc-allowance"
+ },
+ {
+  "field": "document.pages",
+  "reader": "pdfium",
+  "status": "exact",
+  "expected": "1 page",
+  "got": "1 pages",
+  "case": "standard-rounding"
+ },
+ {
+  "reader": "pdfium",
+  "field": "seller.name",
+  "status": "reordered",
+  "expected": "شركة اختبار | Test Company",
+  "got": "Test Company | اختبار شركة",
+  "case": "standard-rounding"
+ },
+ {
+  "reader": "pdfium",
+  "field": "invoice.id",
+  "status": "mangled",
+  "expected": "فاتورة-2026-0001",
+  "got": "رقم الفاتورة فاتورة0001-2026-",
+  "case": "standard-rounding"
+ },
+ {
+  "reader": "pdfium",
+  "field": "issue.date",
+  "status": "exact",
+  "expected": "تاريخ الإصدار 2026-12-03",
+  "got": "تاري⁠خ الإصدار 2026-12-03",
+  "case": "standard-rounding"
+ },
+ {
+  "reader": "pdfium",
+  "field": "issue.time",
+  "status": "exact",
+  "expected": "وقت الإصدار 09:30:00",
+  "got": "وقت الإصدار 09:30:00",
+  "case": "standard-rounding"
+ },
+ {
+  "reader": "pdfium",
+  "field": "seller.vat",
+  "status": "exact",
+  "expected": "الرقم الضريبي 399999999900003",
+  "got": "الرقم الضريبي 399999999900003",
+  "case": "standard-rounding"
+ },
+ {
+  "reader": "pdfium",
+  "field": "seller.identifier",
+  "status": "exact",
+  "expected": "السجل التجاري 1010010000",
+  "got": "السجل التجاري 1010010000",
+  "case": "standard-rounding"
+ },
+ {
+  "reader": "pdfium",
+  "field": "buyer.name",
+  "status": "reordered",
+  "expected": "مؤسسة المشتري | Buyer Est.",
+  "got": "مؤسسة المشتري | Est ‎Buyer.‏",
+  "case": "standard-rounding"
+ },
+ {
+  "reader": "pdfium",
+  "field": "buyer.identifier",
+  "status": "exact",
+  "expected": "السجل التجاري 1010020000",
+  "got": "السجل التجاري 1010020000",
+  "case": "standard-rounding"
+ },
+ {
+  "reader": "pdfium",
+  "field": "buyer.vat",
+  "status": "exact",
+  "expected": "الرقم الضريبي 311111111100003",
+  "got": "الرقم الضريبي 311111111100003",
+  "case": "standard-rounding"
+ },
+ {
+  "reader": "pdfium",
+  "field": "currency",
+  "status": "reversed-words",
+  "expected": "العملة SAR",
+  "got": "SAR العملة",
+  "case": "standard-rounding"
+ },
+ {
+  "reader": "pdfium",
+  "field": "line1.row",
+  "status": "missing",
+  "expected": "1 خدمة استشارية | Consulting service 1.00 1,000.00 ⃁ 1,000.00 ⃁ 150.00 ⃁",
+  "got": "1",
+  "case": "standard-rounding"
+ },
+ {
+  "reader": "pdfium",
+  "field": "totals.payable",
+  "status": "exact",
+  "expected": "المستحق 1,150.00 ⃁",
+  "got": "المستحق 1,150.00 ⃁",
+  "case": "standard-rounding"
+ },
+ {
+  "reader": "pdfium",
+  "field": "seller.address.building",
+  "status": "mangled",
+  "expected": "1234",
+  "got": "",
+  "case": "standard-rounding"
+ },
+ {
+  "reader": "pdfium",
+  "field": "seller.address.street",
+  "status": "mangled",
+  "expected": "شارع الاختبار | Test Street",
+  "got": "",
+  "case": "standard-rounding"
+ },
+ {
+  "reader": "pdfium",
+  "field": "seller.address.district",
+  "status": "mangled",
+  "expected": "حي الاختبار | Test District",
+  "got": "",
+  "case": "standard-rounding"
+ },
+ {
+  "reader": "pdfium",
+  "field": "seller.address.city",
+  "status": "mangled",
+  "expected": "الرياض | Riyadh",
+  "got": "",
+  "case": "standard-rounding"
+ },
+ {
+  "reader": "pdfium",
+  "field": "seller.address.postal",
+  "status": "mangled",
+  "expected": "12345",
+  "got": "",
+  "case": "standard-rounding"
+ },
+ {
+  "reader": "pdfium",
+  "field": "seller.address.country",
+  "status": "mangled",
+  "expected": "SA",
+  "got": "",
+  "case": "standard-rounding"
+ },
+ {
+  "field": "document.pages",
+  "reader": "pdfkit",
+  "status": "exact",
+  "expected": "1 page",
+  "got": "1 pages",
+  "case": "standard-rounding"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "seller.name",
+  "status": "exact",
+  "expected": "شركة اختبار | Test Company",
+  "got": "شركة اختبار | Test Company",
+  "case": "standard-rounding"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "invoice.id",
+  "status": "exact",
+  "expected": "فاتورة-2026-0001",
+  "got": "فاتورة-2026-0001",
+  "case": "standard-rounding"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "issue.date",
+  "status": "exact",
+  "expected": "تاريخ الإصدار 2026-12-03",
+  "got": "تاري⁠خ الإصدار 2026-12-03",
+  "case": "standard-rounding"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "issue.time",
+  "status": "exact",
+  "expected": "وقت الإصدار 09:30:00",
+  "got": "وقت الإصدار 09:30:00",
+  "case": "standard-rounding"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "seller.vat",
+  "status": "exact",
+  "expected": "الرقم الضريبي 399999999900003",
+  "got": "الرقم الضريبي 399999999900003",
+  "case": "standard-rounding"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "seller.identifier",
+  "status": "exact",
+  "expected": "السجل التجاري 1010010000",
+  "got": "السجل التجاري 1010010000",
+  "case": "standard-rounding"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "buyer.name",
+  "status": "exact",
+  "expected": "مؤسسة المشتري | Buyer Est.",
+  "got": "مؤسسة المشتري | ‎Buyer Est.‏",
+  "case": "standard-rounding"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "buyer.identifier",
+  "status": "exact",
+  "expected": "السجل التجاري 1010020000",
+  "got": "السجل التجاري 1010020000",
+  "case": "standard-rounding"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "buyer.vat",
+  "status": "exact",
+  "expected": "الرقم الضريبي 311111111100003",
+  "got": "الرقم الضريبي 311111111100003",
+  "case": "standard-rounding"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "currency",
+  "status": "exact",
+  "expected": "العملة SAR",
+  "got": "العملة SAR",
+  "case": "standard-rounding"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "line1.row",
+  "status": "exact",
+  "expected": "1 خدمة استشارية | Consulting service 1.00 1,000.00 ⃁ 1,000.00 ⃁ 150.00 ⃁",
+  "got": "1 خدمة استشارية | Consulting service 1.00 1,000.00 ⃁ 1,000.00 ⃁ 150.00 ⃁",
+  "case": "standard-rounding"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "totals.payable",
+  "status": "exact",
+  "expected": "المستحق 1,150.00 ⃁",
+  "got": "المستحق 1,150.00 ⃁",
+  "case": "standard-rounding"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "seller.address.building",
+  "status": "mangled",
+  "expected": "1234",
+  "got": "",
+  "case": "standard-rounding"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "seller.address.street",
+  "status": "mangled",
+  "expected": "شارع الاختبار | Test Street",
+  "got": "",
+  "case": "standard-rounding"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "seller.address.district",
+  "status": "mangled",
+  "expected": "حي الاختبار | Test District",
+  "got": "",
+  "case": "standard-rounding"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "seller.address.city",
+  "status": "mangled",
+  "expected": "الرياض | Riyadh",
+  "got": "",
+  "case": "standard-rounding"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "seller.address.postal",
+  "status": "mangled",
+  "expected": "12345",
+  "got": "",
+  "case": "standard-rounding"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "seller.address.country",
+  "status": "mangled",
+  "expected": "SA",
+  "got": "",
+  "case": "standard-rounding"
+ },
+ {
+  "field": "document.pages",
+  "reader": "pdfium",
+  "status": "exact",
+  "expected": "1 page",
+  "got": "1 pages",
+  "case": "standard-latin-id"
+ },
+ {
+  "reader": "pdfium",
+  "field": "seller.name",
+  "status": "reordered",
+  "expected": "شركة اختبار | Test Company",
+  "got": "Test Company | اختبار شركة",
+  "case": "standard-latin-id"
+ },
+ {
+  "reader": "pdfium",
+  "field": "invoice.id",
+  "status": "mangled",
+  "expected": "INV-2026-001",
+  "got": "رقم الفاتورة -2026-001INV",
+  "case": "standard-latin-id"
+ },
+ {
+  "reader": "pdfium",
+  "field": "issue.date",
+  "status": "exact",
+  "expected": "تاريخ الإصدار 2026-12-03",
+  "got": "تاري⁠خ الإصدار 2026-12-03",
+  "case": "standard-latin-id"
+ },
+ {
+  "reader": "pdfium",
+  "field": "issue.time",
+  "status": "exact",
+  "expected": "وقت الإصدار 09:30:00",
+  "got": "وقت الإصدار 09:30:00",
+  "case": "standard-latin-id"
+ },
+ {
+  "reader": "pdfium",
+  "field": "seller.vat",
+  "status": "exact",
+  "expected": "الرقم الضريبي 399999999900003",
+  "got": "الرقم الضريبي 399999999900003",
+  "case": "standard-latin-id"
+ },
+ {
+  "reader": "pdfium",
+  "field": "seller.identifier",
+  "status": "exact",
+  "expected": "السجل التجاري 1010010000",
+  "got": "السجل التجاري 1010010000",
+  "case": "standard-latin-id"
+ },
+ {
+  "reader": "pdfium",
+  "field": "buyer.name",
+  "status": "reordered",
+  "expected": "مؤسسة المشتري | Buyer Est.",
+  "got": "مؤسسة المشتري | Est ‎Buyer.‏",
+  "case": "standard-latin-id"
+ },
+ {
+  "reader": "pdfium",
+  "field": "buyer.identifier",
+  "status": "exact",
+  "expected": "السجل التجاري 1010020000",
+  "got": "السجل التجاري 1010020000",
+  "case": "standard-latin-id"
+ },
+ {
+  "reader": "pdfium",
+  "field": "buyer.vat",
+  "status": "exact",
+  "expected": "الرقم الضريبي 311111111100003",
+  "got": "الرقم الضريبي 311111111100003",
+  "case": "standard-latin-id"
+ },
+ {
+  "reader": "pdfium",
+  "field": "currency",
+  "status": "reversed-words",
+  "expected": "العملة SAR",
+  "got": "SAR العملة",
+  "case": "standard-latin-id"
+ },
+ {
+  "reader": "pdfium",
+  "field": "line1.row",
+  "status": "missing",
+  "expected": "1 خدمة استشارية | Consulting service 1.00 1,000.00 ⃁ 1,000.00 ⃁ 150.00 ⃁",
+  "got": "1",
+  "case": "standard-latin-id"
+ },
+ {
+  "reader": "pdfium",
+  "field": "totals.payable",
+  "status": "exact",
+  "expected": "المستحق 1,150.00 ⃁",
+  "got": "المستحق 1,150.00 ⃁",
+  "case": "standard-latin-id"
+ },
+ {
+  "reader": "pdfium",
+  "field": "seller.address.building",
+  "status": "mangled",
+  "expected": "1234",
+  "got": "",
+  "case": "standard-latin-id"
+ },
+ {
+  "reader": "pdfium",
+  "field": "seller.address.street",
+  "status": "mangled",
+  "expected": "شارع الاختبار | Test Street",
+  "got": "",
+  "case": "standard-latin-id"
+ },
+ {
+  "reader": "pdfium",
+  "field": "seller.address.district",
+  "status": "mangled",
+  "expected": "حي الاختبار | Test District",
+  "got": "",
+  "case": "standard-latin-id"
+ },
+ {
+  "reader": "pdfium",
+  "field": "seller.address.city",
+  "status": "mangled",
+  "expected": "الرياض | Riyadh",
+  "got": "",
+  "case": "standard-latin-id"
+ },
+ {
+  "reader": "pdfium",
+  "field": "seller.address.postal",
+  "status": "mangled",
+  "expected": "12345",
+  "got": "",
+  "case": "standard-latin-id"
+ },
+ {
+  "reader": "pdfium",
+  "field": "seller.address.country",
+  "status": "mangled",
+  "expected": "SA",
+  "got": "",
+  "case": "standard-latin-id"
+ },
+ {
+  "field": "document.pages",
+  "reader": "pdfkit",
+  "status": "exact",
+  "expected": "1 page",
+  "got": "1 pages",
+  "case": "standard-latin-id"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "seller.name",
+  "status": "exact",
+  "expected": "شركة اختبار | Test Company",
+  "got": "شركة اختبار | Test Company",
+  "case": "standard-latin-id"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "invoice.id",
+  "status": "exact",
+  "expected": "INV-2026-001",
+  "got": "INV-2026-001",
+  "case": "standard-latin-id"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "issue.date",
+  "status": "exact",
+  "expected": "تاريخ الإصدار 2026-12-03",
+  "got": "تاري⁠خ الإصدار 2026-12-03",
+  "case": "standard-latin-id"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "issue.time",
+  "status": "exact",
+  "expected": "وقت الإصدار 09:30:00",
+  "got": "وقت الإصدار 09:30:00",
+  "case": "standard-latin-id"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "seller.vat",
+  "status": "exact",
+  "expected": "الرقم الضريبي 399999999900003",
+  "got": "الرقم الضريبي 399999999900003",
+  "case": "standard-latin-id"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "seller.identifier",
+  "status": "exact",
+  "expected": "السجل التجاري 1010010000",
+  "got": "السجل التجاري 1010010000",
+  "case": "standard-latin-id"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "buyer.name",
+  "status": "exact",
+  "expected": "مؤسسة المشتري | Buyer Est.",
+  "got": "مؤسسة المشتري | ‎Buyer Est.‏",
+  "case": "standard-latin-id"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "buyer.identifier",
+  "status": "exact",
+  "expected": "السجل التجاري 1010020000",
+  "got": "السجل التجاري 1010020000",
+  "case": "standard-latin-id"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "buyer.vat",
+  "status": "exact",
+  "expected": "الرقم الضريبي 311111111100003",
+  "got": "الرقم الضريبي 311111111100003",
+  "case": "standard-latin-id"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "currency",
+  "status": "exact",
+  "expected": "العملة SAR",
+  "got": "العملة SAR",
+  "case": "standard-latin-id"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "line1.row",
+  "status": "exact",
+  "expected": "1 خدمة استشارية | Consulting service 1.00 1,000.00 ⃁ 1,000.00 ⃁ 150.00 ⃁",
+  "got": "1 خدمة استشارية | Consulting service 1.00 1,000.00 ⃁ 1,000.00 ⃁ 150.00 ⃁",
+  "case": "standard-latin-id"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "totals.payable",
+  "status": "exact",
+  "expected": "المستحق 1,150.00 ⃁",
+  "got": "المستحق 1,150.00 ⃁",
+  "case": "standard-latin-id"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "seller.address.building",
+  "status": "mangled",
+  "expected": "1234",
+  "got": "",
+  "case": "standard-latin-id"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "seller.address.street",
+  "status": "mangled",
+  "expected": "شارع الاختبار | Test Street",
+  "got": "",
+  "case": "standard-latin-id"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "seller.address.district",
+  "status": "mangled",
+  "expected": "حي الاختبار | Test District",
+  "got": "",
+  "case": "standard-latin-id"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "seller.address.city",
+  "status": "mangled",
+  "expected": "الرياض | Riyadh",
+  "got": "",
+  "case": "standard-latin-id"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "seller.address.postal",
+  "status": "mangled",
+  "expected": "12345",
+  "got": "",
+  "case": "standard-latin-id"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "seller.address.country",
+  "status": "mangled",
+  "expected": "SA",
+  "got": "",
+  "case": "standard-latin-id"
+ },
+ {
+  "field": "document.pages",
+  "reader": "pdfium",
+  "status": "exact",
+  "expected": "1 page",
+  "got": "1 pages",
+  "case": "standard-no-crn"
+ },
+ {
+  "reader": "pdfium",
+  "field": "seller.name",
+  "status": "reordered",
+  "expected": "شركة اختبار | Test Company",
+  "got": "Test Company | اختبار شركة",
+  "case": "standard-no-crn"
+ },
+ {
+  "reader": "pdfium",
+  "field": "invoice.id",
+  "status": "mangled",
+  "expected": "فاتورة-2026-0001",
+  "got": "رقم الفاتورة فاتورة0001-2026-",
+  "case": "standard-no-crn"
+ },
+ {
+  "reader": "pdfium",
+  "field": "issue.date",
+  "status": "exact",
+  "expected": "تاريخ الإصدار 2026-12-03",
+  "got": "تاري⁠خ الإصدار 2026-12-03",
+  "case": "standard-no-crn"
+ },
+ {
+  "reader": "pdfium",
+  "field": "issue.time",
+  "status": "exact",
+  "expected": "وقت الإصدار 09:30:00",
+  "got": "وقت الإصدار 09:30:00",
+  "case": "standard-no-crn"
+ },
+ {
+  "reader": "pdfium",
+  "field": "seller.vat",
+  "status": "exact",
+  "expected": "الرقم الضريبي 399999999900003",
+  "got": "الرقم الضريبي 399999999900003",
+  "case": "standard-no-crn"
+ },
+ {
+  "reader": "pdfium",
+  "field": "seller.identifier",
+  "status": "reordered",
+  "expected": "الرقم الموحد (700) 7001234567",
+  "got": "الرقم الموحد) 700( 7001234567",
+  "case": "standard-no-crn"
+ },
+ {
+  "reader": "pdfium",
+  "field": "buyer.name",
+  "status": "reordered",
+  "expected": "مؤسسة المشتري | Buyer Est.",
+  "got": "مؤسسة المشتري | Est ‎Buyer.‏",
+  "case": "standard-no-crn"
+ },
+ {
+  "reader": "pdfium",
+  "field": "buyer.identifier",
+  "status": "exact",
+  "expected": "السجل التجاري 1010020000",
+  "got": "السجل التجاري 1010020000",
+  "case": "standard-no-crn"
+ },
+ {
+  "reader": "pdfium",
+  "field": "buyer.vat",
+  "status": "exact",
+  "expected": "الرقم الضريبي 311111111100003",
+  "got": "الرقم الضريبي 311111111100003",
+  "case": "standard-no-crn"
+ },
+ {
+  "reader": "pdfium",
+  "field": "currency",
+  "status": "reversed-words",
+  "expected": "العملة SAR",
+  "got": "SAR العملة",
+  "case": "standard-no-crn"
+ },
+ {
+  "reader": "pdfium",
+  "field": "line1.row",
+  "status": "missing",
+  "expected": "1 خدمة استشارية | Consulting service 1.00 1,000.00 ⃁ 1,000.00 ⃁ 150.00 ⃁",
+  "got": "1",
+  "case": "standard-no-crn"
+ },
+ {
+  "reader": "pdfium",
+  "field": "totals.payable",
+  "status": "exact",
+  "expected": "المستحق 1,150.00 ⃁",
+  "got": "المستحق 1,150.00 ⃁",
+  "case": "standard-no-crn"
+ },
+ {
+  "reader": "pdfium",
+  "field": "seller.address.building",
+  "status": "mangled",
+  "expected": "1234",
+  "got": "",
+  "case": "standard-no-crn"
+ },
+ {
+  "reader": "pdfium",
+  "field": "seller.address.street",
+  "status": "mangled",
+  "expected": "شارع الاختبار | Test Street",
+  "got": "",
+  "case": "standard-no-crn"
+ },
+ {
+  "reader": "pdfium",
+  "field": "seller.address.district",
+  "status": "mangled",
+  "expected": "حي الاختبار | Test District",
+  "got": "",
+  "case": "standard-no-crn"
+ },
+ {
+  "reader": "pdfium",
+  "field": "seller.address.city",
+  "status": "mangled",
+  "expected": "الرياض | Riyadh",
+  "got": "",
+  "case": "standard-no-crn"
+ },
+ {
+  "reader": "pdfium",
+  "field": "seller.address.postal",
+  "status": "mangled",
+  "expected": "12345",
+  "got": "",
+  "case": "standard-no-crn"
+ },
+ {
+  "reader": "pdfium",
+  "field": "seller.address.country",
+  "status": "mangled",
+  "expected": "SA",
+  "got": "",
+  "case": "standard-no-crn"
+ },
+ {
+  "field": "document.pages",
+  "reader": "pdfkit",
+  "status": "exact",
+  "expected": "1 page",
+  "got": "1 pages",
+  "case": "standard-no-crn"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "seller.name",
+  "status": "exact",
+  "expected": "شركة اختبار | Test Company",
+  "got": "شركة اختبار | Test Company",
+  "case": "standard-no-crn"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "invoice.id",
+  "status": "exact",
+  "expected": "فاتورة-2026-0001",
+  "got": "فاتورة-2026-0001",
+  "case": "standard-no-crn"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "issue.date",
+  "status": "exact",
+  "expected": "تاريخ الإصدار 2026-12-03",
+  "got": "تاري⁠خ الإصدار 2026-12-03",
+  "case": "standard-no-crn"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "issue.time",
+  "status": "exact",
+  "expected": "وقت الإصدار 09:30:00",
+  "got": "وقت الإصدار 09:30:00",
+  "case": "standard-no-crn"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "seller.vat",
+  "status": "exact",
+  "expected": "الرقم الضريبي 399999999900003",
+  "got": "الرقم الضريبي 399999999900003",
+  "case": "standard-no-crn"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "seller.identifier",
+  "status": "exact",
+  "expected": "الرقم الموحد (700) 7001234567",
+  "got": "الرقم الموحد (700) 7001234567",
+  "case": "standard-no-crn"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "buyer.name",
+  "status": "exact",
+  "expected": "مؤسسة المشتري | Buyer Est.",
+  "got": "مؤسسة المشتري | ‎Buyer Est.‏",
+  "case": "standard-no-crn"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "buyer.identifier",
+  "status": "exact",
+  "expected": "السجل التجاري 1010020000",
+  "got": "السجل التجاري 1010020000",
+  "case": "standard-no-crn"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "buyer.vat",
+  "status": "exact",
+  "expected": "الرقم الضريبي 311111111100003",
+  "got": "الرقم الضريبي 311111111100003",
+  "case": "standard-no-crn"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "currency",
+  "status": "exact",
+  "expected": "العملة SAR",
+  "got": "العملة SAR",
+  "case": "standard-no-crn"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "line1.row",
+  "status": "exact",
+  "expected": "1 خدمة استشارية | Consulting service 1.00 1,000.00 ⃁ 1,000.00 ⃁ 150.00 ⃁",
+  "got": "1 خدمة استشارية | Consulting service 1.00 1,000.00 ⃁ 1,000.00 ⃁ 150.00 ⃁",
+  "case": "standard-no-crn"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "totals.payable",
+  "status": "exact",
+  "expected": "المستحق 1,150.00 ⃁",
+  "got": "المستحق 1,150.00 ⃁",
+  "case": "standard-no-crn"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "seller.address.building",
+  "status": "mangled",
+  "expected": "1234",
+  "got": "",
+  "case": "standard-no-crn"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "seller.address.street",
+  "status": "mangled",
+  "expected": "شارع الاختبار | Test Street",
+  "got": "",
+  "case": "standard-no-crn"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "seller.address.district",
+  "status": "mangled",
+  "expected": "حي الاختبار | Test District",
+  "got": "",
+  "case": "standard-no-crn"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "seller.address.city",
+  "status": "mangled",
+  "expected": "الرياض | Riyadh",
+  "got": "",
+  "case": "standard-no-crn"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "seller.address.postal",
+  "status": "mangled",
+  "expected": "12345",
+  "got": "",
+  "case": "standard-no-crn"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "seller.address.country",
+  "status": "mangled",
+  "expected": "SA",
+  "got": "",
+  "case": "standard-no-crn"
+ },
+ {
+  "field": "document.pages",
+  "reader": "pdfium",
+  "status": "exact",
+  "expected": "1 page",
+  "got": "1 pages",
+  "case": "Standard_Invoice"
+ },
+ {
+  "reader": "pdfium",
+  "field": "seller.name",
+  "status": "reordered",
+  "expected": "شركة توريد التكنولوجيا بأقصى سرعة المحدودة | Maximum Speed Tech Supply LTD",
+  "got": "شركة توري⁠د التكنولوجيا بأقصىسرعة المحدودة | Maximum Speed Tech Supply LTD",
+  "case": "Standard_Invoice"
+ },
+ {
+  "reader": "pdfium",
+  "field": "invoice.id",
+  "status": "reversed-groups",
+  "expected": "SME00023",
+  "got": "رقم الفاتورة 00023SME",
+  "case": "Standard_Invoice"
+ },
+ {
+  "reader": "pdfium",
+  "field": "issue.date",
+  "status": "exact",
+  "expected": "تاريخ الإصدار 2022-09-07",
+  "got": "تاري⁠خ الإصدار 2022-09-07",
+  "case": "Standard_Invoice"
+ },
+ {
+  "reader": "pdfium",
+  "field": "issue.time",
+  "status": "exact",
+  "expected": "وقت الإصدار 12:21:28",
+  "got": "وقت الإصدار 12:21:28",
+  "case": "Standard_Invoice"
+ },
+ {
+  "reader": "pdfium",
+  "field": "seller.vat",
+  "status": "exact",
+  "expected": "الرقم الضريبي 399999999900003",
+  "got": "الرقم الضريبي 399999999900003",
+  "case": "Standard_Invoice"
+ },
+ {
+  "reader": "pdfium",
+  "field": "seller.identifier",
+  "status": "exact",
+  "expected": "السجل التجاري 1010010000",
+  "got": "السجل التجاري 1010010000",
+  "case": "Standard_Invoice"
+ },
+ {
+  "reader": "pdfium",
+  "field": "buyer.name",
+  "status": "reordered",
+  "expected": "شركة نماذج فاتورة المحدودة | Fatoora Samples LTD",
+  "got": "شركة نماذج فاتورة المحدودة | LTD Samples Fatoora",
+  "case": "Standard_Invoice"
+ },
+ {
+  "reader": "pdfium",
+  "field": "buyer.vat",
+  "status": "exact",
+  "expected": "الرقم الضريبي 399999999800003",
+  "got": "الرقم الضريبي 399999999800003",
+  "case": "Standard_Invoice"
+ },
+ {
+  "reader": "pdfium",
+  "field": "currency",
+  "status": "reversed-words",
+  "expected": "العملة SAR",
+  "got": "SAR العملة",
+  "case": "Standard_Invoice"
+ },
+ {
+  "reader": "pdfium",
+  "field": "line1.row",
+  "status": "exact",
+  "expected": "1 قلم رصاص 2.000000 2.00 ⃁ 4.00 ⃁ 0.60 ⃁",
+  "got": "1 قلم رصاص 2.000000 2.00 ⃁ 4.00 ⃁ 0.60 ⃁",
+  "case": "Standard_Invoice"
+ },
+ {
+  "reader": "pdfium",
+  "field": "totals.payable",
+  "status": "exact",
+  "expected": "المستحق 4.60 ⃁",
+  "got": "المستحق 4.60 ⃁",
+  "case": "Standard_Invoice"
+ },
+ {
+  "reader": "pdfium",
+  "field": "seller.address.building",
+  "status": "mangled",
+  "expected": "2322",
+  "got": "",
+  "case": "Standard_Invoice"
+ },
+ {
+  "reader": "pdfium",
+  "field": "seller.address.street",
+  "status": "mangled",
+  "expected": "الامير سلطان | Prince Sultan",
+  "got": "",
+  "case": "Standard_Invoice"
+ },
+ {
+  "reader": "pdfium",
+  "field": "seller.address.district",
+  "status": "mangled",
+  "expected": "المربع | Al-Murabba",
+  "got": "",
+  "case": "Standard_Invoice"
+ },
+ {
+  "reader": "pdfium",
+  "field": "seller.address.city",
+  "status": "mangled",
+  "expected": "الرياض | Riyadh",
+  "got": "",
+  "case": "Standard_Invoice"
+ },
+ {
+  "reader": "pdfium",
+  "field": "seller.address.postal",
+  "status": "mangled",
+  "expected": "23333",
+  "got": "",
+  "case": "Standard_Invoice"
+ },
+ {
+  "reader": "pdfium",
+  "field": "seller.address.country",
+  "status": "mangled",
+  "expected": "SA",
+  "got": "",
+  "case": "Standard_Invoice"
+ },
+ {
+  "field": "document.pages",
+  "reader": "pdfkit",
+  "status": "exact",
+  "expected": "1 page",
+  "got": "1 pages",
+  "case": "Standard_Invoice"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "seller.name",
+  "status": "exact",
+  "expected": "شركة توريد التكنولوجيا بأقصى سرعة المحدودة | Maximum Speed Tech Supply LTD",
+  "got": "شركة توري⁠د التكنولوجيا بأقصى سرعة المحدودة | Maximum Speed Tech Supply LTD",
+  "case": "Standard_Invoice"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "invoice.id",
+  "status": "exact",
+  "expected": "SME00023",
+  "got": "SME00023",
+  "case": "Standard_Invoice"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "issue.date",
+  "status": "exact",
+  "expected": "تاريخ الإصدار 2022-09-07",
+  "got": "تاري⁠خ الإصدار 2022-09-07",
+  "case": "Standard_Invoice"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "issue.time",
+  "status": "exact",
+  "expected": "وقت الإصدار 12:21:28",
+  "got": "وقت الإصدار 12:21:28",
+  "case": "Standard_Invoice"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "seller.vat",
+  "status": "exact",
+  "expected": "الرقم الضريبي 399999999900003",
+  "got": "الرقم الضريبي 399999999900003",
+  "case": "Standard_Invoice"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "seller.identifier",
+  "status": "exact",
+  "expected": "السجل التجاري 1010010000",
+  "got": "السجل التجاري 1010010000",
+  "case": "Standard_Invoice"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "buyer.name",
+  "status": "exact",
+  "expected": "شركة نماذج فاتورة المحدودة | Fatoora Samples LTD",
+  "got": "شركة نماذج فاتورة المحدودة | Fatoora Samples LTD",
+  "case": "Standard_Invoice"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "buyer.vat",
+  "status": "exact",
+  "expected": "الرقم الضريبي 399999999800003",
+  "got": "الرقم الضريبي 399999999800003",
+  "case": "Standard_Invoice"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "currency",
+  "status": "exact",
+  "expected": "العملة SAR",
+  "got": "العملة SAR",
+  "case": "Standard_Invoice"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "line1.row",
+  "status": "exact",
+  "expected": "1 قلم رصاص 2.000000 2.00 ⃁ 4.00 ⃁ 0.60 ⃁",
+  "got": "1 قلم رصاص 2.000000 2.00 ⃁ 4.00 ⃁ 0.60 ⃁",
+  "case": "Standard_Invoice"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "totals.payable",
+  "status": "exact",
+  "expected": "المستحق 4.60 ⃁",
+  "got": "المستحق 4.60 ⃁",
+  "case": "Standard_Invoice"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "seller.address.building",
+  "status": "mangled",
+  "expected": "2322",
+  "got": "",
+  "case": "Standard_Invoice"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "seller.address.street",
+  "status": "mangled",
+  "expected": "الامير سلطان | Prince Sultan",
+  "got": "",
+  "case": "Standard_Invoice"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "seller.address.district",
+  "status": "mangled",
+  "expected": "المربع | Al-Murabba",
+  "got": "",
+  "case": "Standard_Invoice"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "seller.address.city",
+  "status": "mangled",
+  "expected": "الرياض | Riyadh",
+  "got": "",
+  "case": "Standard_Invoice"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "seller.address.postal",
+  "status": "mangled",
+  "expected": "23333",
+  "got": "",
+  "case": "Standard_Invoice"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "seller.address.country",
+  "status": "mangled",
+  "expected": "SA",
+  "got": "",
+  "case": "Standard_Invoice"
+ },
+ {
+  "field": "document.pages",
+  "reader": "pdfium",
+  "status": "exact",
+  "expected": "1 page",
+  "got": "1 pages",
+  "case": "Simplified_Invoice"
+ },
+ {
+  "reader": "pdfium",
+  "field": "seller.name",
+  "status": "reordered",
+  "expected": "شركة توريد التكنولوجيا بأقصى سرعة المحدودة | Maximum Speed Tech Supply LTD",
+  "got": "شركة توري⁠د التكنولوجيا بأقصىسرعة المحدودة | LTD Supply Tech Speed Maximum",
+  "case": "Simplified_Invoice"
+ },
+ {
+  "reader": "pdfium",
+  "field": "invoice.id",
+  "status": "reversed-groups",
+  "expected": "SME00010",
+  "got": "رقم الفاتورة 00010SME",
+  "case": "Simplified_Invoice"
+ },
+ {
+  "reader": "pdfium",
+  "field": "issue.date",
+  "status": "exact",
+  "expected": "تاريخ الإصدار 2022-08-17",
+  "got": "تاري⁠خ الإصدار 2022-08-17",
+  "case": "Simplified_Invoice"
+ },
+ {
+  "reader": "pdfium",
+  "field": "issue.time",
+  "status": "exact",
+  "expected": "وقت الإصدار 17:41:08",
+  "got": "وقت الإصدار 17:41:08",
+  "case": "Simplified_Invoice"
+ },
+ {
+  "reader": "pdfium",
+  "field": "seller.vat",
+  "status": "exact",
+  "expected": "الرقم الضريبي 399999999900003",
+  "got": "الرقم الضريبي 399999999900003",
+  "case": "Simplified_Invoice"
+ },
+ {
+  "reader": "pdfium",
+  "field": "seller.identifier",
+  "status": "exact",
+  "expected": "السجل التجاري 1010010000",
+  "got": "السجل التجاري 1010010000",
+  "case": "Simplified_Invoice"
+ },
+ {
+  "reader": "pdfium",
+  "field": "currency",
+  "status": "reversed-words",
+  "expected": "العملة SAR",
+  "got": "SAR العملة",
+  "case": "Simplified_Invoice"
+ },
+ {
+  "reader": "pdfium",
+  "field": "line1.row",
+  "status": "exact",
+  "expected": "1 كتاب 33.000000 3.00 ⃁ 113.85 ⃁",
+  "got": "1 كتاب 33.000000 3.00 ⃁ 113.85 ⃁",
+  "case": "Simplified_Invoice"
+ },
+ {
+  "reader": "pdfium",
+  "field": "line2.row",
+  "status": "exact",
+  "expected": "2 قلم 3.000000 34.00 ⃁ 117.30 ⃁",
+  "got": "2 قلم 3.000000 34.00 ⃁ 117.30 ⃁",
+  "case": "Simplified_Invoice"
+ },
+ {
+  "reader": "pdfium",
+  "field": "totals.payable",
+  "status": "exact",
+  "expected": "المستحق 231.15 ⃁",
+  "got": "المستحق 231.15 ⃁",
+  "case": "Simplified_Invoice"
+ },
+ {
+  "reader": "pdfium",
+  "field": "seller.address.building",
+  "status": "reordered",
+  "expected": "2322",
+  "got": "SA العنوان ،23333 ،Riyadh | الرياض ،Al-Murabba | المربع ،Prince Sultan | سلطان الامير ،2322",
+  "case": "Simplified_Invoice"
+ },
+ {
+  "reader": "pdfium",
+  "field": "seller.address.street",
+  "status": "reordered",
+  "expected": "الامير سلطان | Prince Sultan",
+  "got": "SA العنوان ،23333 ،Riyadh | الرياض ،Al-Murabba | المربع ،Prince Sultan | سلطان الامير ،2322",
+  "case": "Simplified_Invoice"
+ },
+ {
+  "reader": "pdfium",
+  "field": "seller.address.district",
+  "status": "reordered",
+  "expected": "المربع | Al-Murabba",
+  "got": "SA العنوان ،23333 ،Riyadh | الرياض ،Al-Murabba | المربع ،Prince Sultan | سلطان الامير ،2322",
+  "case": "Simplified_Invoice"
+ },
+ {
+  "reader": "pdfium",
+  "field": "seller.address.city",
+  "status": "reordered",
+  "expected": "الرياض | Riyadh",
+  "got": "SA العنوان ،23333 ،Riyadh | الرياض ،Al-Murabba | المربع ،Prince Sultan | سلطان الامير ،2322",
+  "case": "Simplified_Invoice"
+ },
+ {
+  "reader": "pdfium",
+  "field": "seller.address.postal",
+  "status": "reordered",
+  "expected": "23333",
+  "got": "SA العنوان ،23333 ،Riyadh | الرياض ،Al-Murabba | المربع ،Prince Sultan | سلطان الامير ،2322",
+  "case": "Simplified_Invoice"
+ },
+ {
+  "reader": "pdfium",
+  "field": "seller.address.country",
+  "status": "reordered",
+  "expected": "SA",
+  "got": "SA العنوان ،23333 ،Riyadh | الرياض ،Al-Murabba | المربع ،Prince Sultan | سلطان الامير ،2322",
+  "case": "Simplified_Invoice"
+ },
+ {
+  "field": "document.pages",
+  "reader": "pdfkit",
+  "status": "exact",
+  "expected": "1 page",
+  "got": "1 pages",
+  "case": "Simplified_Invoice"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "seller.name",
+  "status": "exact",
+  "expected": "شركة توريد التكنولوجيا بأقصى سرعة المحدودة | Maximum Speed Tech Supply LTD",
+  "got": "شركة توري⁠د التكنولوجيا بأقصى سرعة المحدودة | Maximum Speed Tech Supply LTD",
+  "case": "Simplified_Invoice"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "invoice.id",
+  "status": "exact",
+  "expected": "SME00010",
+  "got": "SME00010",
+  "case": "Simplified_Invoice"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "issue.date",
+  "status": "exact",
+  "expected": "تاريخ الإصدار 2022-08-17",
+  "got": "تاري⁠خ الإصدار 2022-08-17",
+  "case": "Simplified_Invoice"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "issue.time",
+  "status": "exact",
+  "expected": "وقت الإصدار 17:41:08",
+  "got": "وقت الإصدار 17:41:08",
+  "case": "Simplified_Invoice"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "seller.vat",
+  "status": "exact",
+  "expected": "الرقم الضريبي 399999999900003",
+  "got": "الرقم الضريبي 399999999900003",
+  "case": "Simplified_Invoice"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "seller.identifier",
+  "status": "exact",
+  "expected": "السجل التجاري 1010010000",
+  "got": "السجل التجاري 1010010000",
+  "case": "Simplified_Invoice"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "currency",
+  "status": "exact",
+  "expected": "العملة SAR",
+  "got": "العملة SAR",
+  "case": "Simplified_Invoice"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "line1.row",
+  "status": "exact",
+  "expected": "1 كتاب 33.000000 3.00 ⃁ 113.85 ⃁",
+  "got": "1 كتاب 33.000000 3.00 ⃁ 113.85 ⃁",
+  "case": "Simplified_Invoice"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "line2.row",
+  "status": "exact",
+  "expected": "2 قلم 3.000000 34.00 ⃁ 117.30 ⃁",
+  "got": "2 قلم 3.000000 34.00 ⃁ 117.30 ⃁",
+  "case": "Simplified_Invoice"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "totals.payable",
+  "status": "exact",
+  "expected": "المستحق 231.15 ⃁",
+  "got": "المستحق 231.15 ⃁",
+  "case": "Simplified_Invoice"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "seller.address.building",
+  "status": "reordered",
+  "expected": "2322",
+  "got": "2322، الامير سلطان | Prince Sultan، المربع | Al-Murabba، الرياض | SA ،23333 ،Riyadh",
+  "case": "Simplified_Invoice"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "seller.address.street",
+  "status": "reordered",
+  "expected": "الامير سلطان | Prince Sultan",
+  "got": "2322، الامير سلطان | Prince Sultan، المربع | Al-Murabba، الرياض | SA ،23333 ،Riyadh",
+  "case": "Simplified_Invoice"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "seller.address.district",
+  "status": "reordered",
+  "expected": "المربع | Al-Murabba",
+  "got": "2322، الامير سلطان | Prince Sultan، المربع | Al-Murabba، الرياض | SA ،23333 ،Riyadh",
+  "case": "Simplified_Invoice"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "seller.address.city",
+  "status": "reordered",
+  "expected": "الرياض | Riyadh",
+  "got": "2322، الامير سلطان | Prince Sultan، المربع | Al-Murabba، الرياض | SA ،23333 ،Riyadh",
+  "case": "Simplified_Invoice"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "seller.address.postal",
+  "status": "reordered",
+  "expected": "23333",
+  "got": "2322، الامير سلطان | Prince Sultan، المربع | Al-Murabba، الرياض | SA ،23333 ،Riyadh",
+  "case": "Simplified_Invoice"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "seller.address.country",
+  "status": "reordered",
+  "expected": "SA",
+  "got": "2322، الامير سلطان | Prince Sultan، المربع | Al-Murabba، الرياض | SA ،23333 ،Riyadh",
+  "case": "Simplified_Invoice"
+ }
+]

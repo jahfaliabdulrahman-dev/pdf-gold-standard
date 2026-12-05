@@ -102,6 +102,23 @@ TR_MODE = re.compile(rb"\b([0-7]) Tr\b")
 #: set neither, and a stream that does is refused rather than silently misplaced (`process`).
 TC_MODE = re.compile(rb"\b(-?[\d.]+) Tc\b")
 TZ_MODE = re.compile(rb"\b(-?[\d.]+) Tz\b")
+#: A show this walker does not model: a literal-string `(...) Tj`, or the `'`/`\"` operators that move to the next
+#: line and show in one step. Chrome writes hex strings and separate `Td`, so a stream with one of these is refused
+#: by name (`process`) rather than offset by an unknown amount.
+UNMODELLED = re.compile(rb"\)\s*T[jJ]\b|(?:^|[\s>;])['\"]\s")
+
+
+def restore_mode(text, pos, default: int = 0) -> int:
+    """The text render mode in force at byte `pos` of `text` — the operator that puts it back after a hidden copy.
+
+    The mode is graphics state (ISO 32000-1:2008 §9.3.1, Table 105) and survives `BT`/`ET`, so a hard-coded `0 Tr`
+    is right only where the stream draws at 0. This reads what the block itself set, which is where the mode of a
+    Chrome line lives; a stream that carried a non-zero mode across a `BT` would be read as 0 here.
+    """
+    cur = default
+    for m in TR_MODE.finditer(text, 0, pos):
+        cur = int(m.group(1))
+    return cur
 
 
 def _advance(st, hexcodes, size):
@@ -121,8 +138,15 @@ def pen_offsets(data, fontmap, st_of, stats=None):
 
     A font whose `/ToUnicode` cannot be read stops the pen where it stands (`pen_font_unread`) instead of
     failing the build: the writer already refuses such a font when it has to rewrite a span in it, and a font
-    it never touches must not become a new hard error here.
+    it never touches must not become a new hard error here. Where a show's font has no width table at all the
+    pen is a guess from that point on, and `process` refuses a span after it (`pen_gap_at`).
+
+    A show written as a literal string — `(A) Tj` — or with the `'`/`"` operators is a pen move this walker does
+    not model, so the stream is counted (`pen_unmodelled`) and `process` refuses it by name rather than placing an
+    invisible copy at an offset that is off by an unknown amount.
     """
+    if stats is not None and UNMODELLED.search(data):
+        stats["pen_unmodelled"] += 1
     out, st, size, origin, pen = {}, None, 0.0, 0.0, 0.0
     for t in PEN_TOK.finditer(data):
         if t.group(1) is not None:                       # Tm replaces the line matrix: measure from it
@@ -139,9 +163,13 @@ def pen_offsets(data, fontmap, st_of, stats=None):
             size = float(t.group(10))
         elif t.group(11) is not None:
             out[t.start()] = pen - origin                # keyed at the show's opening `<`, like TJ in `repl`
+            if st is None and stats is not None and "pen_gap_at" not in stats:
+                stats["pen_gap_at"] = t.start()          # a show whose font has no width table: the pen is a guess
             pen += _advance(st, t.group(11), size)
         elif t.group(12) is not None:
             out[t.start()] = pen - origin
+            if st is None and stats is not None and "pen_gap_at" not in stats:
+                stats["pen_gap_at"] = t.start()
             for el in re.finditer(rb"<([0-9A-Fa-f]+)>|(-?[\d.]+)", t.group(12)):
                 pen += _advance(st, el.group(1), size) if el.group(1) else -float(el.group(2)) / 1000 * size
         elif t.group(0) in (b"BT", b"ET"):
@@ -321,7 +349,9 @@ def hoist_marks(data, fontmap, st_of, stats):
             st = st_of(fontmap.get(f1.group(1).decode())); c0 = int(tj1.group(1), 16)
             if all(is_mark(ch) for ch in st.map.get(c0, "x")):
                 rl = st.want(c0, RLM, width=0.0)
-                line = line[:tm1.end()] + b"3 Tr <%04X> Tj 0 Tr\n" % rl + line[tm1.end():]; stats["rlm_line_start"] += 1
+                at = tm1.end()
+                line = (line[:at] + b"3 Tr <%04X> Tj %d Tr\n" % (rl, restore_mode(line, at)) + line[at:])
+                stats["rlm_line_start"] += 1
         return b"".join(pre) + line
     return BLOCK.sub(one, data)
 
@@ -389,7 +419,9 @@ def close_gaps(data, fontmap, st_of, stats):
                     stats["gap_closed" if hidden else "gap_closed_by_width"] += 1
                 else:
                     wide = s.want(cid, text, width=round((b[0] - x0) / sz * 1000, 4)); drawn = s.want(cid, GAP_JOINER)
-                    edits.append((pos - 1, 4 + len(b"<> Tj"), b"<%04X> Tj 0 0 Td 3 Tr <%04X> Tj 0 Tr" % (drawn, wide))); stats["gap_filled"] += 1
+                    edits.append((pos - 1, 4 + len(b"<> Tj"),
+                                  b"<%04X> Tj 0 0 Td 3 Tr <%04X> Tj %d Tr"
+                                  % (drawn, wide, restore_mode(data, pos - 1)))); stats["gap_filled"] += 1
             break
     out = bytearray(data)
     for pos, n, new in sorted(edits, reverse=True):
@@ -467,7 +499,8 @@ def direction_marks(data, fontmap, st_of, stats):
         # the sign (U+20A0..U+20CF) and the space that separates it as part of the amount keeps the run off the
         # line edge, so no mark is inserted and the space stands. Reached by measurement on the same page; the
         # right fix for the general case is a bidi implementation that agrees with PDFium's own table, which is a
-        # declared limit of this module (`docs/invoice/f2b/plan.md` §٦).
+        # declared limit of this module (`docs/invoice/f2b/gates.json`, `declared` — and `docs/invoice/f2b/plan.md`
+        # §٦ lists the risks this change carries).
         for i, g in enumerate(line):
             if kinds[i] != "N": continue
             ch = g[2].strip()[:1]
@@ -598,7 +631,9 @@ def join_lines(data, fontmap, st_of, stats):
                 if sc is None: continue
                 body = TF.sub(b"", g[0])                               # the space no longer selects the Latin font
                 k = ONE_TJ.search(body)
-                g[0] = body[:k.start()] + b"%s %s Tf 3 Tr <%04X> Tj 0 Tr" % (nf[0].encode(), nf[1].encode(), sc) + body[k.end():]
+                at = k.start()
+                g[0] = (body[:at] + b"%s %s Tf 3 Tr <%04X> Tj %d Tr"
+                        % (nf[0].encode(), nf[1].encode(), sc, restore_mode(body, at)) + body[k.end():])
                 g.append(nf); stats["space_refont"] += 1
             # PDFium keeps consecutive objects on one line while they are vertically closer than a fraction of their
             # widths, then sorts that line by x: the last hoisted mark would land inside the line's first word. End the
@@ -622,7 +657,8 @@ def join_lines(data, fontmap, st_of, stats):
                     elif t.group(4): y += float(t.group(5))
                     elif t.group(6): last = t.group(6)[:4]
                 if last and size:
-                    g[0] = g[0][:-7] + b"0 %.7f Td 3 Tr <%s> Tj 0 Tr\nEMC\nET\n" % (-max(SEP_MIN * size, SEP_W * w) - y, last)
+                    g[0] = (g[0][:-7] + b"0 %.7f Td 3 Tr <%s> Tj %d Tr\nEMC\nET\n"
+                            % (-max(SEP_MIN * size, SEP_W * w) - y, last, restore_mode(g[0], len(g[0]) - 7)))
             # every block must start in the font it originally started in, and the line must leave the font state
             # it originally left; then drop each Tf that changes nothing (pdf.js starts a new item at every Tf)
             parts, actual, changed = [], None, False
@@ -717,6 +753,7 @@ def process(src, dst, strict_widths=False):
         for cs in streams:
             data = cs.read_bytes()
             tfs = [(m.start(), m.group(1).decode(), float(m.group(2))) for m in TF.finditer(data)]
+            unmodelled = stats.get("pen_unmodelled", 0)
             pen = pen_offsets(data, fontmap, st_of, stats)   # per show: pen − line origin (see PEN_TOK)
             modes = [(m.start(), int(m.group(1))) for m in TR_MODE.finditer(data)]
             # 0 is the line drawing normally; 3 is a stream that is already a text layer of this module's own
@@ -733,6 +770,10 @@ def process(src, dst, strict_widths=False):
                 raise RuntimeError("refusing to rewrite a stream that sets character spacing %s / horizontal "
                                    "scaling %s: the pen this module computes adds glyph widths only"
                                    % (sorted(tc) or "0", sorted(tz) or "100"))
+            if stats.get("pen_unmodelled", 0) > unmodelled:
+                raise RuntimeError("refusing to rewrite a stream whose text is shown as a literal string or with "
+                                   "the quote operators: the pen pass does not model those, so every invisible "
+                                   "copy in it would be off by an unknown amount")
 
             def font_at(pos):
                 cur = (None, 0.0)
@@ -833,10 +874,26 @@ def process(src, dst, strict_widths=False):
             def repl(m):
                 text = bytes.fromhex(m.group(1).decode()).decode("utf-16-be")
                 body = m.group(2)
+                gap_at = stats.get("pen_gap_at")
+                if gap_at is not None and m.start() > gap_at:
+                    raise RuntimeError("the pen after byte %d of this stream is unknown: a show there uses a "
+                                       "font with no readable width table, so every offset after it would be a "
+                                       "guess" % gap_at)
 
                 def pen_at(pos):
-                    """The pen's offset from the line origin at a show in this span (0 when unknown)."""
-                    return pen.get(m.start(2) + pos, 0.0)
+                    """The pen's offset from the line origin at a show in this span.
+
+                    A show the pen pass did not see is NOT at the line origin — that is the geometry this change
+                    removes — so a miss is refused by name instead of answered with 0. A miss means this span
+                    contains a show `PEN_TOK` does not model (a literal-string `(...) Tj`, a `'`/`"`
+                    operator, or a show after a font whose widths could not be read), and the caller has to
+                    learn that before an invisible copy is placed at a guessed x.
+                    """
+                    key = m.start(2) + pos
+                    if key not in pen:
+                        raise RuntimeError("no pen for the show at byte %d of the span: the pen pass did not "
+                                           "model every operator this span uses" % key)
+                    return pen[key]
 
                 tr0 = 0                                      # the text render mode this line draws with
                 for at_pos, mode in modes:

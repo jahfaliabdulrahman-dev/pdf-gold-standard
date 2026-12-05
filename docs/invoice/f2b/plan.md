@@ -63,7 +63,7 @@
 | # | الإثبات | الأداة |
 |---|---|---|
 | ١ | `الاختبار` تُنسخ صحيحة في `standard-clear` (و«شارع»/«حي» كذلك) | `invoice_text_measure.py` |
-| ٢ | `sha256` لصورة 150dpi **متطابق** قبل/بعد لكل صفحة، لكل مستند | `scripts/invoice_dd_pin.py`؟ لا — `scripts/f2b_render_sha.py` (يُضاف) |
+| ٢ | `sha256` لصورة 150dpi **متطابق** قبل/بعد لكل صفحة، لكل مستند | `scripts/invoice_dd_pin.py`؟ لا — `scripts/render_sha.py` (مودَع) |
 | ٣ | طفرة تُسقط الإصلاح: تثبيت `at=0` يعيد العيب في اختبار الذاكرة | `scripts/test_fix_text_layer_ligature.py` |
 | ٤ | B4: لا تراجع في PDFium/PDFKit في أي خانة كانت مطابقة (قبل/بعد على ٨ مستندات) | `invoice_text_measure.py --json` |
 | ٥ | B5: الفاحص `RATCHET HELD` والنسب الخمس في رأس `fix_text_layer.py` لا تنخفض | `scripts/checker_measure.py`, `lam_alef_measure.py`, `line_order_report.py` |
