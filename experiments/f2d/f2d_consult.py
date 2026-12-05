@@ -54,6 +54,10 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--prompt", required=True)
     parser.add_argument("--out", required=True)
+    parser.add_argument("--effort", default="minimal",
+                        help="OpenRouter reasoning effort (minimal is the measured working shape; "
+                             "high can spend the whole budget thinking and return zero characters)")
+    parser.add_argument("--max-tokens", type=int, default=4000)
     args = parser.parse_args()
 
     with open(args.prompt, encoding="utf-8") as fh:
@@ -68,8 +72,8 @@ def main() -> int:
              "إن رأيت أن جزءًا صحيحًا فقل صحيح ولماذا، ولا تخترع عيوبًا. اكتب بالعربية، واترك المصطلحات التقنية بالإنجليزية."},
             {"role": "user", "content": prompt},
         ],
-        "max_tokens": 4000,
-        "reasoning": {"effort": "minimal"},
+        "max_tokens": args.max_tokens,
+        "reasoning": {"effort": args.effort},
     }).encode("utf-8")
 
     request = urllib.request.Request(URL, data=body, headers={

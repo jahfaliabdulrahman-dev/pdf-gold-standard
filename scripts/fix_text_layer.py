@@ -440,6 +440,102 @@ WJ = "\u200b"          # zero-width space: what a DRAWN mark maps to (Preview dr
 MARKS_ACTUAL = b"/Span <</ActualText <FEFF0009>>> BDC\n"
 OPEN, CLOSE = "([{", ")]}"
 
+# --- the address tail: a run with NO strong right-to-left letter, split by the Arabic comma ----------
+#
+# WHY A MARK AT ALL. A PDF carries glyph codes, not a paragraph direction. What decides the copy order is
+# the READER applying the Unicode Bidirectional Algorithm to the string it sees, and UAX #9 P2 finds the
+# paragraph direction from "the first character of type L, AL, or R" (UAX #9 v18 §3.3.1, and §2.7: an
+# implicit mark's "effect on bidirectional ordering is exactly the same as a corresponding strong
+# directional character; the only difference is that they do not appear in the display"). Chrome writes a
+# `city، postal، country` run in VISUAL order — `SA ،12345 ،Riyadh` — with no strong R letter of its own
+# (U+060C is class CS), so a reader that does not guess reverses nothing and copies it backwards. One RLM
+# at each edge makes the run right-to-left by P3 and it is reversed exactly once.
+#
+# WHY NO NAME, NO COORDINATE. The rule has to hold for any issuer, so the tail is recognised by SHAPE:
+# a run of glyphs with no strong RTL letter, broken by at least two U+060C, with at least three non-empty
+# segments of which two carry a Latin letter or a digit and at least one carries an ASCII letter. A bare
+# list of numbers is excluded on purpose (reversing a numeric list is a different claim, and nothing
+# measured needs it).
+#
+# WHY 1 EM OF EMPTY SPACE. The run must not run across the page into a neighbouring card on the SAME
+# baseline: the two party cards share one in these invoices. The quantity that decides that is the gap the
+# reader sees — `x_next − (x_prev + advance_prev)` — not the distance between origins, because a wide glyph
+# pushes its origin far from its neighbour while leaving no gap at all. Measured on `standard-clear` (line
+# y=544, which carries BOTH cards): the residual inside a tail never exceeds 0.179 pt (0.014 em, and it can
+# be negative where glyphs overlap), and the one residual above 1 em is 257.101 pt = 20.09 em, between the
+# buyer's `h` and the seller's `S`. One em sits ~70x above the noise and ~20x below the boundary.
+TAIL_GAP_EM = 1.0
+#: Bidi classes that END a tail run: a strong right-to-left LETTER. `AN` (Arabic-Indic digits) and `CS`
+#: (the Arabic comma) deliberately do not — a tail of digits and commas is still one run.
+STRONG_RTL = ("R", "AL")
+
+
+def _segment_ok(segment: str) -> tuple[bool, bool]:
+    """`(carries a letter or a digit, carries an ASCII letter)` for one U+060C-separated segment."""
+    has_alnum = any(ch.isalnum() for ch in segment)
+    has_latin = any(ch.isascii() and ch.isalpha() for ch in segment)
+    return has_alnum, has_latin
+
+
+def tail_extents(items):
+    """Every `(first, last)` glyph-index pair of an address-tail run in one visual line.
+
+    `items` is `[(text, x, size, advance), ...]` in visual order (left to right), one entry per drawn glyph:
+    `x` the glyph's origin in points from the page origin, `advance` its own width in points. Each returned
+    pair points at the FIRST and LAST glyph that carry a letter or a digit: the trailing separators a bidi
+    split leaves behind (`|` between the two halves of a bilingual city, and the space after it) are
+    trimmed, so the closing mark lands against the tail's own last letter and not against the punctuation
+    of its neighbour.
+
+    A LIST, not the first hit: the two party cards share one baseline in these invoices, so the seller's
+    tail and the buyer's tail are two runs of the same line, and a rule that returned one would leave the
+    other in visual order (measured on `standard-clear`, whose buyer's tail came first in x).
+    """
+    runs: list[tuple[int, int]] = []
+    start = None
+    for index, (text, x, size, _advance) in enumerate(items):
+        if any(unicodedata.bidirectional(ch) in STRONG_RTL for ch in text):
+            if start is not None:
+                runs.append((start, index - 1))
+                start = None
+            continue
+        if start is None:
+            start = index
+        else:
+            previous = items[index - 1]
+            if x - (previous[1] + previous[3]) > TAIL_GAP_EM * max(size, previous[2]):
+                runs.append((start, index - 1))
+                start = index
+    if start is not None:
+        runs.append((start, len(items) - 1))
+    out = []
+    for first, last in runs:
+        # A run that ALREADY carries an RLM is left alone. Two reasons, and the first is the invariant: the
+        # mark exists to give the run a strong R direction, so a run that has one is done. The second is
+        # that the writer is run twice in this project (`test_fix_text_layer_parity` runs it over an
+        # already-written document), and a rule that fired on its own output would add a mark per pass.
+        raw = "".join(item[0] for item in items[first:last + 1])
+        if RLM in raw:
+            continue
+        while first <= last and not any(ch.isalnum() for ch in items[first][0]):
+            first += 1
+        while last >= first and not any(ch.isalnum() for ch in items[last][0]):
+            last -= 1
+        if first > last:
+            continue
+        text = "".join(item[0] for item in items[first:last + 1])
+        if text.count("\u060c") < 2:
+            continue
+        segments = [seg.strip() for seg in text.split("\u060c")]
+        segments = [seg for seg in segments if seg]
+        if len(segments) < 3:
+            continue
+        flags = [_segment_ok(seg) for seg in segments]
+        if sum(1 for alnum, _latin in flags if alnum) < 2 or not any(latin for _alnum, latin in flags):
+            continue
+        out.append((first, last))
+    return out
+
 
 # A sign extends a number to the left (UAX#9: ES adjacent to EN). `%` is deliberately NOT here: it is ET,
 # and treating it as a sign marked `dig-percent` as a signed amount and cost Preview's reading
@@ -460,7 +556,7 @@ def direction_marks(data, fontmap, st_of, stats):
     its brackets (and the sentence punctuation next to it) to the wrong side. Put invisible, zero-width direction
     marks where the isolate's edges were: LRM outside a bracket that belongs to the Latin run, RLM outside
     sentence punctuation that sits between the run and the line edge. No ink, no advance."""
-    st = None; x = y = 0.0; ox = oy = 0.0; glyphs = []            # (y, x, text, st, hex_start, index)
+    st = None; x = y = 0.0; ox = oy = 0.0; glyphs = []            # (y, x, text, st, hex_start, index, count, end, font, size, x_pt)
     fname, size = None, 0.0                                        # the active font resource and its size
     for t in POS.finditer(data):
         if t.group(1):
@@ -473,13 +569,18 @@ def direction_marks(data, fontmap, st_of, stats):
             h = t.group(7).decode(); px = x
             for i in range(0, len(h), 4):
                 c = int(h[i:i + 4], 16)
+                # `ox + px` mixes points (the Tm/Td offsets) with em units (the advances) and is kept only
+                # because the existing rules order by it; `ox + x + (px - x) * size` is the glyph's real
+                # position in points, which the tail rule needs to tell one run from its neighbour.
                 glyphs.append((round(oy - y, 1), ox + px, st.map.get(c) or st.base(c) or "", st, t.start(7),
-                               i // 4, len(h) // 4, t.end(), fname, size))
+                               i // 4, len(h) // 4, t.end(), fname, size,
+                               ox + x + (px - x) * size, c))
                 px += st.neww.get(c, st.width.get(c, st.dw)) / 1000      # only ordering matters here
     lines = {}
     for g in glyphs: lines.setdefault(g[0], []).append(g)
     ins = []                                               # (hex_start, glyph index to insert before, st, mark)
-    objs = []                                              # (byte position, st) — a mark drawn as its own show
+    objs = []                                              # (byte position, st, mark, signed) — a mark shown at the pen
+    marks = []                                             # (byte position, whole instruction) — a mark with its own Tm
     for line in lines.values():
         line.sort(key=lambda g: g[1])
         kinds = [bidi_kind(g[2]) if g[2].strip() else "S" for g in line]
@@ -540,8 +641,8 @@ def direction_marks(data, fontmap, st_of, stats):
                 if a > 0:
                     # `line[a][4]` is the first hex digit INSIDE `<...>`; inserting there would corrupt the
                     # show. The object goes before the whole show, i.e. at the `<`.
-                    objs.append((max(0, line[a][4] - 1), line[a][3], True))
-                objs.append((line[b][7], line[b][3], True))        # after the last digit's show
+                    objs.append((max(0, line[a][4] - 1), line[a][3], LRM, True))
+                objs.append((line[b][7], line[b][3], LRM, True))        # after the last digit's show
             if True:                                                  # punctuation between the run and the LEFT line edge
                 k = a - 1
                 while k >= 0 and kinds[k] in ("N", "S"): k -= 1
@@ -550,6 +651,31 @@ def direction_marks(data, fontmap, st_of, stats):
                     ins.append((line[first], 0, RLM))
                     if not left_attached: ins.append((line[a], 0, LRM))
             i = j + 1
+        # THE ADDRESS TAIL (see `tail_extents`): one RLM at each edge of a run that carries no strong RTL
+        # letter, so UAX #9 P2/P3 gives the run a right-to-left direction and a reader reverses it once.
+        #
+        # THE MARK IS PLACED BY AN EXPLICIT `Tm`, AT THE END OF ITS GLYPH'S TEXT OBJECT. Measured four
+        # ways on `Simplified_Invoice` (the file whose tail shares a baseline with Arabic): a mark spliced
+        # as a bare show at the pen — the shape the signed amounts below use — leaves the tail in visual
+        # order, while the same mark with its own `Tm`, appended at the end of the block, makes Preview
+        # read `Riyadh، 23333، SA`. The `Tm` is safe exactly because it is LAST in its object: every
+        # Chrome block opens with its own `Tm`, so nothing after it inherits the origin it sets.
+        extent = tail_extents([(g[2], g[10], g[9],
+                                g[3].neww.get(g[11], g[3].width.get(g[11], g[3].dw)) / 1000 * g[9])
+                               for g in line])
+        for t_first, t_last in extent:
+            first_glyph, last_glyph = line[t_first], line[t_last]
+            advance = last_glyph[3].neww.get(last_glyph[11],
+                                             last_glyph[3].width.get(last_glyph[11], last_glyph[3].dw))
+            for glyph, x in ((first_glyph, first_glyph[10]),
+                             (last_glyph, last_glyph[10] + advance / 1000 * last_glyph[9])):
+                c = glyph[3].mark_cid(RLM)
+                if c is None: continue
+                end = data.find(b"ET", glyph[7])
+                if end < 0: continue
+                marks.append((end, b"%s %.2f Tf 1 0 0 -1 %.4f %.4f Tm <%04X> Tj\n"
+                              % (glyph[8].encode(), glyph[9], x, glyph[0], c)))
+                stats["tail_marks"] += 1
     edit_marks = {}
     for g, after, mark in ins:
         c = g[3].mark_cid(mark)
@@ -569,11 +695,19 @@ def direction_marks(data, fontmap, st_of, stats):
     # The separate objects go at the END of the stream: a zero-advance, zero-bbox glyph has no paint, and text
     # order in every reader is decided by position, not by stream order. Nothing inside the number's own `Tj`
     # is touched, so its bounding box — and PDFium's ordering of the row — does not move.
-    for pos, st, signed in objs:
-        c = st.mark_cid(LRM, signed=signed)
+    inserts: dict[int, list[bytes]] = {}
+    for pos, st, mark, signed in objs:
+        c = st.mark_cid(mark, signed=signed)
         if c is None: continue
-        ops.append((pos, pos, b" <%04X> Tj" % c))     # a show of its own, inside the amount's own text object
+        inserts.setdefault(pos, []).append(b" <%04X> Tj" % c)     # a show of its own, at the pen
         stats["dir_marks"] += 1
+    for pos, body in marks:
+        inserts.setdefault(pos, []).append(body)
+    # Several insertions at one byte position must land in the order they were built, so they are joined
+    # here rather than queued as separate (pos, pos) operations — two operations at one position apply in
+    # reverse order, which silently reverses two marks on one line.
+    for pos, bodies in inserts.items():
+        ops.append((pos, pos, b"".join(bodies)))
     out = bytearray(data)
     for start, end, replacement in sorted(ops, key=lambda t: t[0], reverse=True):
         out[start:end] = replacement

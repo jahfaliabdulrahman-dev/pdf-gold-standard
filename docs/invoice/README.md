@@ -154,19 +154,23 @@ python3 scripts/invoice_copy_table.py --compare docs/invoice/f2a/before.json doc
 
 الوحدة عنصر XML واحد. `normalize` يُسقط محارف Cf و**يطوي** المسافات (تتابعها يصير مسافة واحدة) — لا
 يحذفها: حذفها كان عيب الأداة القديمة، إذ يمرّ «كلمتان ملتصقتان». و`row` يُفحص خانةً خانةً بالترتيب،
-لأن PDFium يضمّ خانات السطر الواحد في سطر، وPDFKit يسلّم كل خانة في سطرها. وأجزاء العنوان تُفحص
-**بالترتيب داخل السطر** الذي يجمعها (لا كل جزء نافذةً مستقلة): ستة أجزاء ظهرت كلها بترتيب مغيّر عنوانٌ
-آخر، لا العنوان نفسه.
+لأن PDFium يضمّ خانات السطر الواحد في سطر، وPDFKit يسلّم كل خانة في سطرها.
+
+وأجزاء العنوان تُفحص **كتلةً** لا سطرًا ولا جزءًا جزءًا: بطاقة الطرف تطبع الأجزاء الستة على سطر منطقي
+واحد **يلتفّ على ٢–٣ أسطر** عند عرض البطاقة، فالوحدة هي «أقصر نافذة من ١..٣ أسطر متتالية تحمل الأجزاء
+الستة **متتالية بترتيبها**» (`find_in_block`). والتتابع بلا فجوة هو ما يمنع الاستعارة: الترويسة تطبع
+الأجزاء الأربعة الأولى وتنتهي عند المدينة، والبطاقة تبدأ برقم المبنى — فالنافذة التي تغطي الاثنين لا
+تصل إلى الرمز البريدي إلا بعودة إلى الجزء الأول.
 
 ```bash
 # يبني الحالات الست وعيّنتا الهيئة ويقارن كل قيمة مطبوعة بما في الـXML
 CHROME_PATH=... python3 scripts/invoice_text_measure.py \
-    --samples <sdk>/Data/Samples --json > docs/invoice/f2a/after.json
+    --samples <sdk>/Data/Samples --json > docs/invoice/f2d/after.json
 # ثم الجدول أدناه، مُولَّدًا من الملف نفسه ومن الإعلانات في الحزمة:
-python3 scripts/invoice_copy_table.py --declared docs/invoice/f2b/after.json
+python3 scripts/invoice_copy_table.py --declared docs/invoice/f2d/after.json
 ```
 
-**المجموع: PDFium 63/149 · PDFKit 101/149.** وكل فشل في الجدول أدناه مُعلَن بقرائه وصنفه وبالمستندات
+**المجموع: PDFium 63/149 · PDFKit 149/149.** وكل فشل في الجدول أدناه مُعلَن بقرائه وصنفه وبالمستندات
 التي قِيس عليها.
 
 | العنصر | القارئ | مطابق | فشل | الصنف | أين قِيس |
@@ -191,18 +195,18 @@ python3 scripts/invoice_copy_table.py --declared docs/invoice/f2b/after.json
 | `line1.row` | pdfkit | 8/8 | 0 | — | — |
 | `line2.row` | pdfium | 1/1 | 0 | — | — |
 | `line2.row` | pdfkit | 1/1 | 0 | — | — |
-| `seller.address.building` | pdfium | 0/8 | 8 | `mangled`×7, `reordered`×1 | `mangled` (corpus), `reordered` (samples) |
-| `seller.address.building` | pdfkit | 0/8 | 8 | `mangled`×7, `reordered`×1 | `mangled` (corpus), `reordered` (samples) |
-| `seller.address.city` | pdfium | 0/8 | 8 | `mangled`×7, `reordered`×1 | `mangled` (corpus), `reordered` (samples) |
-| `seller.address.city` | pdfkit | 0/8 | 8 | `mangled`×7, `reordered`×1 | `mangled` (corpus), `reordered` (samples) |
-| `seller.address.country` | pdfium | 0/8 | 8 | `mangled`×7, `reordered`×1 | `mangled` (corpus), `reordered` (samples) |
-| `seller.address.country` | pdfkit | 0/8 | 8 | `mangled`×7, `reordered`×1 | `mangled` (corpus), `reordered` (samples) |
-| `seller.address.district` | pdfium | 0/8 | 8 | `mangled`×7, `reordered`×1 | `mangled` (corpus), `reordered` (samples) |
-| `seller.address.district` | pdfkit | 0/8 | 8 | `mangled`×7, `reordered`×1 | `mangled` (corpus), `reordered` (samples) |
-| `seller.address.postal` | pdfium | 0/8 | 8 | `mangled`×7, `reordered`×1 | `mangled` (corpus), `reordered` (samples) |
-| `seller.address.postal` | pdfkit | 0/8 | 8 | `mangled`×7, `reordered`×1 | `mangled` (corpus), `reordered` (samples) |
-| `seller.address.street` | pdfium | 0/8 | 8 | `mangled`×7, `reordered`×1 | `mangled` (corpus), `reordered` (samples) |
-| `seller.address.street` | pdfkit | 0/8 | 8 | `mangled`×7, `reordered`×1 | `mangled` (corpus), `reordered` (samples) |
+| `seller.address.building` | pdfium | 0/8 | 8 | `reordered`×8 | `reordered` (corpus) |
+| `seller.address.building` | pdfkit | 8/8 | 0 | — | — |
+| `seller.address.city` | pdfium | 0/8 | 8 | `reordered`×8 | `reordered` (corpus) |
+| `seller.address.city` | pdfkit | 8/8 | 0 | — | — |
+| `seller.address.country` | pdfium | 0/8 | 8 | `reordered`×8 | `reordered` (corpus) |
+| `seller.address.country` | pdfkit | 8/8 | 0 | — | — |
+| `seller.address.district` | pdfium | 0/8 | 8 | `reordered`×8 | `reordered` (corpus) |
+| `seller.address.district` | pdfkit | 8/8 | 0 | — | — |
+| `seller.address.postal` | pdfium | 0/8 | 8 | `reordered`×8 | `reordered` (corpus) |
+| `seller.address.postal` | pdfkit | 8/8 | 0 | — | — |
+| `seller.address.street` | pdfium | 0/8 | 8 | `reordered`×8 | `reordered` (corpus) |
+| `seller.address.street` | pdfkit | 8/8 | 0 | — | — |
 | `seller.identifier` | pdfium | 7/8 | 1 | `reordered`×1 | `reordered` (corpus) |
 | `seller.identifier` | pdfkit | 8/8 | 0 | — | — |
 | `seller.name` | pdfium | 0/8 | 8 | `reordered`×8 | `reordered` (corpus) |
@@ -236,9 +240,38 @@ check("F-G6 the invoice-number limit IS printed for the mixed Arabic invoice num
 check("F-G6 fixture: a limit whose `when` stops covering the failing document drops the gate", …)
 ```
 
-الشهادة تطبع الإعلانات في `limitations_applied`: **٢٢ سطرًا** لفاتورة معرّفها عربي و**٢٢** لمعرّفها
-لاتيني — الحدّ يُطبع حيث يفشل القياس لا حيث يشتهيه النصّ. (فاتورة `schemeID=700` تجمع ٢٣ لأن تسمية
-المعرّف نفسها تحمل قوسين ينقلبان.)
+الشهادة تطبع الإعلانات في `limitations_applied`: **١١ سطرًا** لفاتورة معرّفها عربي و**١١** لمعرّفها
+لاتيني — الحدّ يُطبع حيث يفشل القياس لا حيث يشتهيه النصّ. (فاتورة `schemeID=700` تجمع ١٢ لأن تسمية
+المعرّف نفسها تحمل قوسين ينقلبان.) وكانت ٢٢/٢٣ قبل F2D: نصفها كان حدود PDFKit الستة في العنوان، وقد
+شُفيت فحُذفت — والإعلان المتقادم ترفضه البوابة.
+
+### F2D — ذيل العنوان: RLM عند الطرفين، وقياس كتلة
+
+**العيب:** آخر ثلاثة أجزاء من العنوان (`المدينة، الرمز البريدي، الدولة`) يكتبها كروم في طبقة النص
+بالترتيب **البصري** `SA ،12345 ،Riyadh`. والـPDF لا يحمل اتجاه فقرة — فالـPDFKit يسلّمه كما هو
+فيُنسخ مقلوبًا، وPDFium كذلك (حدّه المعلن أعلاه).  ٦ أجزاء × ٨ مستندات = **٤٨ فشلًا في كل قارئ**.
+
+**الآلية (رسمية):** UAX #9 §2.7 — العلامة الضمنية `RLM` (U+200F، صنفها R) «effect on bidirectional
+ordering is exactly the same as a corresponding strong directional character; the only difference is
+that they do not appear in the display»؛ وقاعدة **P2** تُحدّد اتجاه الفقرة بأوّل محرف قوي. فزرع `RLM`
+عند طرفَي المقطع يجعل P3 يرفعه إلى 1، فيقلب القارئ المخزون البصري **مرة واحدة** إلى منطقي.
+<https://www.unicode.org/reports/tr9/>
+
+**القاعدة في `fix_text_layer.tail_extents`** — بنيوية، بلا أسماء ولا إحداثيات:
+مقطع لا يحمل حرفًا عربيًّا قويًّا (`bidi ∈ {R, AL}`)، يُقطع أيضًا عند فجوة أفقية حقيقية
+`x_next − (x_prev + advance) > 1em`، ثم ≥ ٣ أجزاء مفصولة بـ`U+060C` فيها جزءان بحرف أو رقم وواحد
+بحرف لاتيني ASCII على الأقل (قائمة أرقام محضة خارج القاعدة). العلامة تُكتب بـ`Tm` صريح **في نهاية**
+كتلة الحرف — الشكل الوحيد الذي قِيس أخضر (البند §٥ من القياسات أدناه). والقاعدة **عدمية**: مقطع يحمل
+`RLM` يُترك، فتمرير الكاتب مرتين لا يضيف علامة.
+
+**القياس:** `docs/invoice/f2d/after.json` (أمر التوليد أعلاه) — **PDFKit 101/149 → 149/149**،
+و**PDFium 63/149 كما هو** حرفًا بحرف. والفشل كلُّه الآن في PDFium وحده، وكل صفّ منه مُعلن.
+
+**البوابات المقيسة على هذا الفرع:** `test_invoice_gates.py` ٦٦/٦٦ PASS (وفيها ٧ فحوص جديدة لكتلة
+العنوان، كل واحدة بطفرتها) · F-G10 على SDK الهيئة `GLOBAL VALIDATION RESULT = PASSED` ×٢ · veraPDF
+`3b` و`ua1` = ٠ قاعدة فاشلة على الثمانية · البكسل 150dpi متطابق على الثمانية وعلى المستندات الأربعة
+الكبيرة (guide ١٢ · report ١٧ · report-print ١٧ · najd ١١ صفحة) · `test_fix_text_layer_parity` PASS
+(الطبقة هي القديمة بايتًا ببايت على الأربعة).
 
 ### العرض المرئي لمعرّف الفاتورة
 
@@ -284,15 +317,18 @@ PDFium يبني سطر الصفحة من كائنات النص مرتّبة بإ
 ## ما لم يُثبت
 
 1. **سعة 9 عند وصف من ثلاثة أسطر**: هي 5. الفرق مقيس ومعلن، ويُرفض في البناء بـ`TOO_LONG_V1` لا بصمت.
-2. **PDFKit لا يُقاس في CI** (PyObjC على macOS وحده). قياسه هنا محليّ ومنشور بأرقامه، لا في بوابة آلية؛
-   وإعلاناته `scope: corpus` لا يمكن أن تتقادم داخل البوابة لأنها لا تشغّله — يحرسها القياس المحلي.
-3. **صنفان ظهرا على عيّنتَي الهيئة وحدهما** (`invoice.id` → `reversed-groups`، وأجزاء العنوان →
-   `reordered` على `Simplified_Invoice`) — البوابة لا ترى تلك العيّنة، وهي معلنة بـ`scope: samples`،
-   والمسندة `always` فلا تُخفي مستندًا.
-4. **الإصلاحان المذكوران في `fix_text_layer`** صارا مُصلَحين ومقيسين في هذا الفرع (البند §العيبان). المقيس
-   على المستندات الثلاثة: البكسل فقط — 12/17/11 صفحة متطابقة عند 150dpi. والنسب الخمس مقيسة على الدليل
-   وحده، ومتطابقة مع `main` على المدخل نفسه (0.9577 · 0.9821 · 0.7849 · 0.9513 · 0.5749). **لم تُعَد**
-   بوابات المستندات الثلاثة الكاملة (verify_pdf · gate_selftest · veraPDF) في هذه الجلسة.
+2. **PDFKit لا يُقاس في CI** (PyObjC على macOS وحده). قياسه هنا محليّ ومنشور بأرقامه، لا في بوابة آلية.
+   ولم يبقَ له إعلان واحد في `copy_limits` بعد F2D، فالشهادة لا تطبع له حدًّا — يحرسه القياس المحلي
+   وحده (`docs/invoice/f2d/after.json`).
+3. **صنف واحد ظهر على عيّنتَي الهيئة وحدهما** (`invoice.id` → `reversed-groups`) — البوابة لا ترى تلك
+   العيّنة، وهو معلن بـ`scope: samples` ومسنده `always` فلا يُخفي مستندًا. وأجزاء العنوان كانت صنفًا
+   ثانيًا (`reordered` على العيّنتين) فصارت **في صنف المدوّنة نفسه** بعد أن وحّدت F2D التصنيف: ثمانية
+   مستندات، صنف واحد، إعلان واحد.
+4. **`fix_text_layer`**: الإصلاحات الأربعة (لام-ألف · المسافة · ذيل العنوان · الرمز النقدي) مقيسة في هذا
+   الفرع. على المستندات الأربعة: البكسل متطابق 150dpi صفحةً صفحة (12/17/17/11)، و`test_fix_text_layer_parity`
+   يقول إن الطبقة **هي نفسها بايتًا ببايت** — أي أن الكاتب على هذه المستندات لم يتغيّر سلوكه أصلًا لأن
+   القاعدة لا تجد فيها ذيلًا. **ومع ذلك** بواباتها (verify_pdf · gate_selftest · verapdf_gate) تُشغَّل في
+   هذه الجولة على المخرجات الجديدة، ومخرجاتها في `docs/invoice/f2d/review.html`.
 5. **سعة الصفّ**: نافذة الصفّ تُبلَّط، لكن خانات الصفّ تُقرأ من خطوط متتالية؛ فصفٌّ فقد خانةً وجاء
    السطر التالي بالرموز الباقية وحدها قد يُمرَّر. لا يقع اليوم لأن سطر تسمية يفصل الصفّ عن المجاميع —
    **عيب بلا طفرة بعد**، مسجَّل لا مخفي.
@@ -300,3 +336,11 @@ PDFium يبني سطر الصفحة من كائنات النص مرتّبة بإ
    بالقياس نفسه لا بالرواية.
 7. **`@schemeID` للبائع** (BR-KSA-08) يُقرأ ولا يُلزم بقائمة القيم الست، ويُطبع كما ورد — حدّ معلن.
 8. **مخطّط UBL الكامل غير مُتحقَّق منه** بقرار المالك؛ يلتقطه SDK الهيئة (F-G10) لا هذا الفحص.
+9. **حافظة Preview/Acrobat/Word/iOS لم تُجرَّب باليد.** الدليل هو نصّ القارئ نفسه (`PDFKit = محرّك Preview`)،
+   والـRNA المزروع `U+200F` يُرى في نصّ PDFKit (٤ علامات في `standard-clear` بدل ٢). ما يُغلق البند: نسخٌ
+   فعليّ من Preview ولصقه (`pbpaste | xxd`) — خطوة بشرية، لا تُدَّعى.
+10. **`conformance ratchet` لا يُثبت HELD على هذا الجهاز**، ولسببين سابقين للتغيير ولا علاقة لهما به:
+    `pdfjs` بلا أرضيات في `conformance/ratchet.json` أصلًا، وpoppler المثبّت هنا 26.07.0 بينما الأرضيات
+    لـ26.11.0 (والـCI يثبّت 26.11.0 من conda-forge: `POPPLER_VERSION` في `build-pdf.yml`). القرّاء
+    الأربعة الذين لهم أرضيات طُوبِقوا على ٦٦ حالة لكل منهم. **القرار للمالك**: `ratchet accept --from`
+    نقلُ أرضيات إلى إصدار آخر — لا يُنفَّذ منّي.

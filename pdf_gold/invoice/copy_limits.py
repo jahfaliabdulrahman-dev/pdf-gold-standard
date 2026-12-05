@@ -15,6 +15,12 @@ directions, and PDFium decides one direction per line by COUNTING segments (`cor
 `nR2L > nL2R`, then the whole segment list is reversed at `:104`) — so the outcome depends on the line,
 not on the value's markup. The measurement below is what that costs: every field that still copies wrong
 is listed here instead of being hidden behind a re-shaped page.
+
+The reader defect behind the two mixed-line classes is filed with Chromium:
+<https://issues.chromium.org/issues/593531962> — "Two or more LTR segments on an RTL-majority line, OR
+`nR2L <= nL2R` on an RTL line", with a Chrome-only minimal repro and PDFKit/poppler as the counter-witness.
+The issue is a REPORT, not a fix: these limits stand until PDFium changes, and the gate re-measures them
+on every build.
 """
 from __future__ import annotations
 
@@ -45,47 +51,27 @@ DECLARED_LIMITS: list[dict[str, str]] = [
     # documents: `mangled` 6/6 before the space repair, `missing` 6/6 after it, and the two authority samples
     # (a shorter row) copy exactly. Nothing about the page changed; the class is what changed.
     {"reader": "pdfium", "field": "line1.row", "got_class": "missing", "when": "bilingual-line", "scope": "corpus"},
-    {"reader": "pdfium", "field": "seller.address.building", "got_class": "mangled", "when": "always", "scope": "corpus"},
-    {"reader": "pdfium", "field": "seller.address.street", "got_class": "mangled", "when": "always", "scope": "corpus"},
-    {"reader": "pdfium", "field": "seller.address.district", "got_class": "mangled", "when": "always", "scope": "corpus"},
-    {"reader": "pdfium", "field": "seller.address.city", "got_class": "mangled", "when": "always", "scope": "corpus"},
-    {"reader": "pdfium", "field": "seller.address.postal", "got_class": "mangled", "when": "always", "scope": "corpus"},
-    {"reader": "pdfium", "field": "seller.address.country", "got_class": "mangled", "when": "always", "scope": "corpus"},
-    # ---- PDFKit, same six documents: the address is the only thing it copies wrong there
-    {"reader": "pdfkit", "field": "seller.address.building", "got_class": "mangled", "when": "always", "scope": "corpus"},
-    {"reader": "pdfkit", "field": "seller.address.street", "got_class": "mangled", "when": "always", "scope": "corpus"},
-    {"reader": "pdfkit", "field": "seller.address.district", "got_class": "mangled", "when": "always", "scope": "corpus"},
-    {"reader": "pdfkit", "field": "seller.address.city", "got_class": "mangled", "when": "always", "scope": "corpus"},
-    {"reader": "pdfkit", "field": "seller.address.postal", "got_class": "mangled", "when": "always", "scope": "corpus"},
-    {"reader": "pdfkit", "field": "seller.address.country", "got_class": "mangled", "when": "always", "scope": "corpus"},
+    # THE ADDRESS IS ONE BLOCK: six elements joined by `،` that wrap onto two or three lines in the card.
+    # PDFium reverses the block (the R segment count wins on the tail's line, `fx_bidi.cpp:89-91`) while the
+    # hyphenated Latin halves inside it keep their own order, so all six elements come back in the wrong
+    # place at once — measured on all eight documents, the two authority samples included, and the class is
+    # `reordered` on every one of them (`docs/invoice/f2d/after.json`). ONE declaration per element, `always`,
+    # because the samples show the same class: the earlier split into `mangled` (corpus) + `reordered`
+    # (samples) was two names for one measurement.
+    {"reader": "pdfium", "field": "seller.address.building", "got_class": "reordered", "when": "always", "scope": "corpus"},
+    {"reader": "pdfium", "field": "seller.address.street", "got_class": "reordered", "when": "always", "scope": "corpus"},
+    {"reader": "pdfium", "field": "seller.address.district", "got_class": "reordered", "when": "always", "scope": "corpus"},
+    {"reader": "pdfium", "field": "seller.address.city", "got_class": "reordered", "when": "always", "scope": "corpus"},
+    {"reader": "pdfium", "field": "seller.address.postal", "got_class": "reordered", "when": "always", "scope": "corpus"},
+    {"reader": "pdfium", "field": "seller.address.country", "got_class": "reordered", "when": "always", "scope": "corpus"},
+    # PDFKit HAS NO ADDRESS LIMIT ANY MORE. It read the tail in visual order (`SA ،12345 ،Riyadh`) until
+    # F2D planted one RLM at each edge of the run (`fix_text_layer.direction_marks`, `tail_extents`); it now
+    # copies all six elements exactly on all eight documents — `docs/invoice/f2d/after.json`, 149/149.
+    # An entry here would be a stale excuse, and the gate refuses one.
     # the label carries a parenthesised code (`الرقم الموحد (700)`): in an RTL line the brackets mirror,
     # so the label comes back as `)700(`. Only that label — a CRN or a licence label has no brackets.
     {"reader": "pdfium", "field": "seller.identifier", "got_class": "reordered",
      "when": "parenthesised-scheme", "scope": "corpus"},
-    {"reader": "pdfium", "field": "seller.address.building", "got_class": "reordered",
-     "when": "always", "scope": "samples"},
-    {"reader": "pdfium", "field": "seller.address.street", "got_class": "reordered",
-     "when": "always", "scope": "samples"},
-    {"reader": "pdfium", "field": "seller.address.district", "got_class": "reordered",
-     "when": "always", "scope": "samples"},
-    {"reader": "pdfium", "field": "seller.address.city", "got_class": "reordered",
-     "when": "always", "scope": "samples"},
-    {"reader": "pdfium", "field": "seller.address.postal", "got_class": "reordered",
-     "when": "always", "scope": "samples"},
-    {"reader": "pdfium", "field": "seller.address.country", "got_class": "reordered",
-     "when": "always", "scope": "samples"},
-    {"reader": "pdfkit", "field": "seller.address.building", "got_class": "reordered",
-     "when": "always", "scope": "samples"},
-    {"reader": "pdfkit", "field": "seller.address.street", "got_class": "reordered",
-     "when": "always", "scope": "samples"},
-    {"reader": "pdfkit", "field": "seller.address.district", "got_class": "reordered",
-     "when": "always", "scope": "samples"},
-    {"reader": "pdfkit", "field": "seller.address.city", "got_class": "reordered",
-     "when": "always", "scope": "samples"},
-    {"reader": "pdfkit", "field": "seller.address.postal", "got_class": "reordered",
-     "when": "always", "scope": "samples"},
-    {"reader": "pdfkit", "field": "seller.address.country", "got_class": "reordered",
-     "when": "always", "scope": "samples"},
     # ---- seen ONLY on the two authority samples: the same field, a different defect on that page
     {"reader": "pdfium", "field": "invoice.id", "got_class": "reversed-groups",
      "when": "always", "scope": "samples"},

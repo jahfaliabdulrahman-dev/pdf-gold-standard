@@ -9,6 +9,13 @@ THE UNIT OF ASSERTION IS ONE PRINTED XML ELEMENT, not a string the template comp
     value     one element's printed text               `فاتورة-2026-0001`
     labelled  a label the template prints, and one element  `المستحق 1,150.00 ⃁`
     row       every cell of one line, in order         index, name, quantity, amounts…
+    block     a run of elements the card prints on one or more lines, in order
+              `1234، شارع…، حي…، الرياض | Riyadh، 12345، SA`
+
+`block` is the unit for the party card's address: six XML elements joined by `،` on ONE printed line that
+wraps onto two or three, so the assertion is not "each part appears" (six parts in the wrong order are a
+different address) and not "one line carries them" (the card's width forbids it) but "the six appear
+consecutively, in order, inside one window of at most `SPAN` consecutive lines".
 
 `row` is checked CELL BY CELL, in order, and the window must TILE: its tokens, in order, are exactly
 the cells' tokens and no others. The two readers do not agree on what a line is — PDFium joins every
@@ -171,42 +178,61 @@ def locate(lines: list[str], expected: str, times: int = 1) -> tuple[str, str, i
     return verdicts.pop(), final[0][1], final[0][0]
 
 
-def find_in_line(lines: list[str], values: list[str]) -> tuple[str, str]:
-    """Elements that share one visible line — the card's address — judged BY ORDER inside that line.
+def find_in_block(lines: list[str], values: list[str], span: int = SPAN) -> tuple[str, str]:
+    """The elements of one BLOCK — a party card's address — in order, across the 1..span lines it wraps to.
 
-    The restored card prints the address as one line (`1234، شارع الاختبار، حي النموذج، …`), so a part is
-    not a window of its own and cannot be judged by presence alone: six parts that all appear but in the
-    wrong order are a different address. Each part is matched as a contiguous run of TOKENS (which is what
-    stops `SA` from being found inside `SAR`), and each must start after the previous one ended.
+    A block, not a line: the card prints its six address elements joined by `،`, and at the card's width
+    they wrap onto two or three lines (measured: three, on every corpus document, in both readers). So the
+    unit of assertion is the block, and the block is DEFINED as the shortest window of 1..span consecutive
+    lines that carries the elements CONSECUTIVELY, in order — each element starting exactly where the
+    previous one ended.
+
+    Consecutiveness is what stops a window from borrowing: the header prints the first four elements and
+    ends on the city, while the card's block opens on the building number, so a window covering both
+    cannot reach the postal code without walking back through the first element. Nothing outside the
+    matched token span is asserted, so a label the reader put on the same line is not an address error.
+
+    The commas are the template's decoration — U+060C is bidi class CS, so it lands on whichever side the
+    line's direction puts it — and they are stripped from both sides before comparing, so what is
+    compared is the words themselves.
     """
-    # the template joins the parts with `، `, which the tokenizer keeps attached to the word before it:
-    # `1234،` is not `1234`. The comma is the template's decoration (and bidi class CS), so it is stripped
-    # from both sides before comparing, and what is compared is the words themselves.
     def bare(tokens: list[str]) -> list[str]:
         return [token.strip("،,.|") for token in tokens if token.strip("،,.|")]
 
-    wanted = [bare(_tokens(value)) for value in values]
-    for line in lines:
-        have = bare(_tokens(line))
+    def hit(have: list[str], want: list[str], at: int) -> int:
+        return at if want and have[at:at + len(want)] == want else -1
+
+    wanted = [bare(_tokens(value)) for value in values if _tokens(value)]
+    if not wanted:
+        return "missing", ""
+    windows = [(start, " ".join(lines[start:start + size]), bare(_tokens(" ".join(lines[start:start + size]))))
+               for size in range(1, span + 1) for start in range(len(lines) - size + 1)]
+
+    for _start, raw, have in windows:                        # (a) consecutive, in order — the assertion
+        for first in range(len(have)):
+            if hit(have, wanted[0], first) < 0:
+                continue
+            cursor = first + len(wanted[0])
+            for want in wanted[1:]:
+                if hit(have, want, cursor) < 0:
+                    break
+                cursor += len(want)
+            else:
+                return "exact", raw
+    for _start, raw, have in windows:                        # (b) in order, with something in between
         cursor = 0
         for want in wanted:
-            found = -1
-            for start in range(cursor, len(have) - len(want) + 1):
-                if have[start:start + len(want)] == want:
-                    found = start
-                    break
-            if found < 0:
+            at = next((i for i in range(cursor, len(have)) if hit(have, want, i) >= 0), -1)
+            if at < 0:
                 break
-            cursor = found + len(want)
+            cursor = at + len(want)
         else:
-            return "exact", line
-    for line in lines:                       # every part on one line, but not in this order
-        have = bare(_tokens(line))
-        if all(want and all(token in have for token in want) for want in wanted):
-            return "reordered", line
-    joined = " ".join(lines)
-    flat = bare(_tokens(joined))
-    if all(want and any(token in other for other in flat for token in want) for want in wanted):
+            return "extra-text", raw
+    for _start, raw, have in windows:                        # (c) all present, wrong order
+        if all(all(any(token in other for other in have) for token in want) for want in wanted):
+            return "reordered", raw
+    page = bare(_tokens(" ".join(lines)))                    # (d) letters changed, or the block is scattered
+    if all(all(any(token in other for other in page) for token in want) for want in wanted):
         return "mangled", ""
     return "missing", ""
 
@@ -297,12 +323,12 @@ def sweep(lines: list[str], inv) -> list[dict]:
         if item.kind == "row":
             status, got = scan_row(lines, item.cells)
         elif item.kind == "sub":
-            status, got = find_in_line(lines, [item.expected])
+            status, got = find_in_block(lines, [item.expected])
         else:
             status, got = find(lines, item.expected, item.times)
         rows.append({"field": item.field, "status": status, "expected": item.expected, "got": got})
     if len(address) > 1:
-        status, got = find_in_line(lines, [item.expected for item in address])
+        status, got = find_in_block(lines, [item.expected for item in address])
         for item in address:
             rows = [row for row in rows if row["field"] != item.field]
             rows.append({"field": item.field, "status": status, "expected": item.expected, "got": got})

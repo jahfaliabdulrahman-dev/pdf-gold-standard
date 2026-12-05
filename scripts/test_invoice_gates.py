@@ -415,6 +415,45 @@ def gate_6() -> None:
     check("F-G6 fixture: a two-page document is reported too-long",
           bool(page_rows) and page_rows[0]["status"] == "too-long", str(page_rows[:1]))
 
+    # ---- (g) the address is a BLOCK: six elements, consecutive, in order, inside one window of 1..SPAN
+    # lines. The window is the assertion, so every way a window can lie must drop it. The fixtures are the
+    # reader's own lines: the card the owner's Preview prints (three lines), the header (one line, four
+    # elements), and mutations of the card.
+    from invoice_text_measure import find_in_block
+
+    six = ["2322", "الامير سلطان | Prince Sultan", "المربع | Al-Murabba", "الرياض | Riyadh", "23333", "SA"]
+    card = ["2322، الامير سلطان | Prince Sultan، المربع | Al-Murabba،",
+            "الرياض | Riyadh، 23333،",
+            "SA"]
+    check("F-G6 block: the card's own three lines carry the six elements, in order, in one window",
+          find_in_block(card, six)[0] == "exact", str(find_in_block(card, six)))
+    check("F-G6 block: the same six on ONE line are exact too (a wider card)",
+          find_in_block([" ".join(card)], six)[0] == "exact")
+    # (g1) two elements swapped — the tail read in visual order, which is the defect this phase is about
+    swapped = [line for line in card]
+    swapped[2] = "،23333 ،SA"
+    check("F-G6 block fixture: `SA` printed before `23333` is NOT exact",
+          find_in_block(swapped, six)[0] != "exact", str(find_in_block(swapped, six)))
+    # (g2) one element missing
+    dropped = [card[0], "الرياض | Riyadh،", "SA"]
+    check("F-G6 block fixture: a dropped postal code is NOT exact",
+          find_in_block(dropped, six)[0] != "exact", str(find_in_block(dropped, six)))
+    # (g3) the six spread over four lines — outside the window, even though every element is present
+    spread = ["2322، الامير سلطان | Prince Sultan،", "المربع | Al-Murabba،", "الرياض | Riyadh، 23333،", "SA"]
+    check("F-G6 block fixture: the six spread over four lines are NOT exact",
+          find_in_block(spread, six)[0] != "exact", str(find_in_block(spread, six)))
+    # (g4) borrowing: the header prints the first four elements and the card starts again at the first, so
+    # a window over both cannot reach the postal code without walking back — the reason consecutiveness is
+    # the rule and presence is not.
+    header = ["2322، الامير سلطان | Prince Sultan، المربع | Al-Murabba، الرياض | Riyadh"]
+    borrowed = find_in_block(header + card[:2], six)
+    check("F-G6 block fixture: four elements from the header plus two from the card are NOT exact",
+          borrowed[0] != "exact", str(borrowed))
+    # (g5) a label the reader put on the same line, and the comma the template prints, must not be read as
+    # an address error — otherwise the check blames the page for its own decoration.
+    check("F-G6 block fixture: a leading `العنوان` label does not break the block",
+          find_in_block([card[0].replace("2322", "العنوان 2322")] + card[1:], six)[0] == "exact")
+
     # ---- the declaration reaches every document that FAILS, and stays quiet where the value copies
     latin = parse_invoice(built()["standard-latin-id.xml"]["xml"])
     latin_ids = [line for line in copy_limits.declaration_lines(latin) if "· invoice.id ·" in line]
