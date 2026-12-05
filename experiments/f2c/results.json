@@ -1,0 +1,1135 @@
+{
+ "meta": {
+  "generated": "2026-12-05T13:38:43+00:00",
+  "branch": "feat/f2c-chrome-mixed-order",
+  "base": "main = 8cac795",
+  "pdfium": "159.0.8149.0@sourcebuild-toolchained",
+  "chrome": "157.0.8103.78",
+  "readers": {
+   "pdfium": "5.15.2",
+   "pdfkit": "PDFKit 27.2.1",
+   "mupdf": "2.1",
+   "poppler": "26.07.0",
+   "pdfminer": "pdfplumber 0.11.10 · pdfminer.six 20260107",
+   "pdfjs": "6.5.438"
+  }
+ },
+ "docs": {
+  "L1": {
+   "expected": "شركة اختبار | Test Company",
+   "base": {
+    "pdf": "work/L1/base.pdf",
+    "measure": {
+     "pixel_sha256": [
+      "4e49ea1e1a09c0d6706f282b4894bd62f268b49ddef3328164748cd5aaff2a99"
+     ],
+     "readers": {
+      "pdfium": {
+       "status": "ok",
+       "windows": [
+        "Test Company | اختبار شركة",
+        "Test Company | اختبار شركة"
+       ]
+      },
+      "pdfkit": {
+       "status": "ok",
+       "windows": [
+        "شركة اختبار | Test Company",
+        "شركة اختبار | Test Company"
+       ]
+      },
+      "mupdf": {
+       "status": "ok",
+       "windows": [
+        "Test Company | شركة اختبار",
+        "Test Company | شركة اختبار"
+       ]
+      },
+      "poppler": {
+       "status": "ok",
+       "windows": [
+        "‫شركة اختبار | ‪Test Company‬‬",
+        "‫شركة اختبار | ‪Test Company‬‬"
+       ]
+      },
+      "pdfminer": {
+       "status": "ok",
+       "windows": [
+        "ةيب⁠يرض ةروتاف Test Company | رابتخا ةكرش",
+        "‏.‎Buyer Est | يرتشملا ةسسؤم Test Company | رابتخا ةكرش"
+       ]
+      },
+      "pdfjs": {
+       "status": "ok",
+       "windows": [
+        "Test Company شركة اختبار |",
+        "Test Company شركة اختبار |"
+       ]
+      }
+     },
+     "mcid": [
+      {
+       "key": [
+        1,
+        18
+       ],
+       "text": "Test Company | رابتخا ةكرش"
+      },
+      {
+       "key": [
+        1,
+        50
+       ],
+       "text": "Test Company | رابتخا ةكرش"
+      }
+     ]
+    },
+    "verapdf": {
+     "ua1": {
+      "count": 0,
+      "rules": []
+     },
+     "3b": {
+      "count": 0,
+      "rules": []
+     }
+    }
+   },
+   "levers": {
+    "lever1": {
+     "pdf": "work/L1/lever1.pdf",
+     "blocks": [
+      {
+       "block": 0,
+       "y": 18.0,
+       "size": 18.66
+      },
+      {
+       "block": 31,
+       "y": 438.0,
+       "size": 12.8000002
+      }
+     ],
+     "pixel_same": true,
+     "measure": {
+      "pixel_sha256": [
+       "4e49ea1e1a09c0d6706f282b4894bd62f268b49ddef3328164748cd5aaff2a99"
+      ],
+      "readers": {
+       "pdfium": {
+        "status": "ok",
+        "windows": [
+         "‎شركة ‎اختبار ‎| ‎Test Company",
+         "‎شركة ‎اختبار ‎| ‎Test Company"
+        ]
+       },
+       "pdfkit": {
+        "status": "ok",
+        "windows": [
+         "‎شركة ‎اختبار ‎| ‎Test Company",
+         "‎شركة ‎اختبار ‎| ‎Test Company"
+        ]
+       },
+       "mupdf": {
+        "status": "ok",
+        "windows": [
+         "‎شركة\nاختبار|\nTest Company",
+         "‎شركة‎اختبار|\nTest Company"
+        ]
+       },
+       "poppler": {
+        "status": "ok",
+        "windows": [
+         "‫‪‎ ‎ ‎ ‎‬شركة اختبار | ‪Test Company‬‬",
+         "‫‪‎ ‎ ‎ ‎‬شركة اختبار | ‪Test Company‬‬"
+        ]
+       },
+       "pdfminer": {
+        "status": "ok",
+        "windows": [
+         "ةيب⁠يرض ةروتاف Test Company | رابتخا ةكر‎ش ‎ ‎ ‎",
+         "‏.‎Buyer Est | يرتشملا ةسسؤم Test Company|رابتخاةكر‎ش ‎ ‎ ‎"
+        ]
+       },
+       "pdfjs": {
+        "status": "ok",
+        "windows": [
+         "ركةش اختبار|Te",
+         "ركةش اختبار|Test Co"
+        ]
+       }
+      },
+      "mcid": [
+       {
+        "key": [
+         1,
+         18
+        ],
+        "text": "‎ةكرش‎رابتخا‎|‎Test Company"
+       },
+       {
+        "key": [
+         1,
+         50
+        ],
+        "text": "‎ةكرش‎رابتخا‎|‎Test Company"
+       }
+      ]
+     },
+     "windows_exact": {
+      "pdfium": "exact",
+      "pdfkit": "exact",
+      "mupdf": "not-exact",
+      "poppler": "exact",
+      "pdfminer": "not-exact",
+      "pdfjs": "not-exact"
+     },
+     "verapdf": {
+      "ua1": {
+       "count": 0,
+       "rules": []
+      },
+      "3b": {
+       "count": 0,
+       "rules": []
+      }
+     }
+    },
+    "lever2-plain": {
+     "pdf": "work/L1/lever2-plain.pdf",
+     "blocks": [
+      {
+       "block": 0,
+       "y": 18.0,
+       "size": 18.66
+      },
+      {
+       "block": 31,
+       "y": 438.0,
+       "size": 12.8000002
+      }
+     ],
+     "pixel_same": true,
+     "measure": {
+      "pixel_sha256": [
+       "4e49ea1e1a09c0d6706f282b4894bd62f268b49ddef3328164748cd5aaff2a99"
+      ],
+      "readers": {
+       "pdfium": {
+        "status": "ok",
+        "windows": [
+         "شركة اختبار | Test Company شركة اختبار | Test Company",
+         "شركة اختبار | Test Company شركة اختبار | Test Company"
+        ]
+       },
+       "pdfkit": {
+        "status": "ok",
+        "windows": [
+         "شركة اختبار | Test Company",
+         "شركة اختبار | Test Company"
+        ]
+       },
+       "mupdf": {
+        "status": "ok",
+        "windows": [
+         "Test Company",
+         "Test Company"
+        ]
+       },
+       "poppler": {
+        "status": "ok",
+        "windows": [
+         "‫‪ | Test Company‬رابتخا ةكرش‬",
+         "‫‪ | Test Company‬رابتخا ةكرش‬"
+        ]
+       },
+       "pdfminer": {
+        "status": "ok",
+        "windows": [
+         "ةيب⁠يرض ةروتاف Test Company | رابتخا ةكرش",
+         "‏.‎Buyer Est | يرتشملا ةسسؤم Test Company | رابتخا ةكرش"
+        ]
+       },
+       "pdfjs": {
+        "status": "ok",
+        "windows": [
+         "Test Company شركة اختبار |",
+         "Test Company شركة اختبار |"
+        ]
+       }
+      },
+      "mcid": [
+       {
+        "key": [
+         1,
+         18
+        ],
+        "text": "Test Company | رابتخا ةكرش"
+       },
+       {
+        "key": [
+         1,
+         50
+        ],
+        "text": "Test Company | رابتخا ةكرش"
+       }
+      ]
+     },
+     "windows_exact": {
+      "pdfium": "not-exact",
+      "pdfkit": "exact",
+      "mupdf": "not-exact",
+      "poppler": "not-exact",
+      "pdfminer": "not-exact",
+      "pdfjs": "not-exact"
+     },
+     "verapdf": {
+      "ua1": {
+       "count": 0,
+       "rules": []
+      },
+      "3b": {
+       "count": 0,
+       "rules": []
+      }
+     }
+    },
+    "lever2-plain-lrm": {
+     "pdf": "work/L1/lever2-plain-lrm.pdf",
+     "blocks": [
+      {
+       "block": 0,
+       "y": 18.0,
+       "size": 18.66
+      },
+      {
+       "block": 31,
+       "y": 438.0,
+       "size": 12.8000002
+      }
+     ],
+     "pixel_same": true,
+     "measure": {
+      "pixel_sha256": [
+       "4e49ea1e1a09c0d6706f282b4894bd62f268b49ddef3328164748cd5aaff2a99"
+      ],
+      "readers": {
+       "pdfium": {
+        "status": "ok",
+        "windows": [
+         "‎شركة اختبار | Test Company ‎شركة اختبار | Test Company",
+         "‎شركة اختبار | Test Company ‎شركة اختبار | Test Company"
+        ]
+       },
+       "pdfkit": {
+        "status": "ok",
+        "windows": [
+         "شركة اختبار | Test Company",
+         "شركة اختبار | Test Company"
+        ]
+       },
+       "mupdf": {
+        "status": "ok",
+        "windows": [
+         "Test Company",
+         "Test Company"
+        ]
+       },
+       "poppler": {
+        "status": "ok",
+        "windows": [
+         "‫‪ | Test Company‬رابتخا ةكرش‪‎‬‬",
+         "‫‪ | Test Company‬رابتخا ةكرش‪‎‬‬"
+        ]
+       },
+       "pdfminer": {
+        "status": "ok",
+        "windows": [
+         "ةيب⁠يرض ةروتاف Test Company | رابتخا ةكرش",
+         "‏.‎Buyer Est | يرتشملا ةسسؤم Test Company | رابتخا ةكرش"
+        ]
+       },
+       "pdfjs": {
+        "status": "ok",
+        "windows": [
+         "Test Company شركة اختبار |",
+         "Test Company شركة اختبار |"
+        ]
+       }
+      },
+      "mcid": [
+       {
+        "key": [
+         1,
+         18
+        ],
+        "text": "Test Company | رابتخا ةكرش"
+       },
+       {
+        "key": [
+         1,
+         50
+        ],
+        "text": "Test Company | رابتخا ةكرش"
+       }
+      ]
+     },
+     "windows_exact": {
+      "pdfium": "not-exact",
+      "pdfkit": "exact",
+      "mupdf": "not-exact",
+      "poppler": "not-exact",
+      "pdfminer": "not-exact",
+      "pdfjs": "not-exact"
+     }
+    },
+    "lever2-uniform": {
+     "pdf": "work/L1/lever2-uniform.pdf",
+     "blocks": [
+      {
+       "block": 0,
+       "y": 18.0,
+       "size": 18.66
+      },
+      {
+       "block": 31,
+       "y": 438.0,
+       "size": 12.8000002
+      }
+     ],
+     "pixel_same": true,
+     "measure": {
+      "pixel_sha256": [
+       "4e49ea1e1a09c0d6706f282b4894bd62f268b49ddef3328164748cd5aaff2a99"
+      ],
+      "readers": {
+       "pdfium": {
+        "status": "ok",
+        "windows": [
+         "‎شركة اختبار | Test Company",
+         "‎شركة اختبار | Test Company"
+        ]
+       },
+       "pdfkit": {
+        "status": "ok",
+        "windows": [
+         "شركة اختبار | Test Company",
+         "شركة اختبار | Test Company"
+        ]
+       },
+       "mupdf": {
+        "status": "ok",
+        "windows": [
+         "‎شركة اختبار | ynapmoC tseT",
+         "‎شركة اختبار | ynapmoC tseT"
+        ]
+       },
+       "poppler": {
+        "status": "ok",
+        "windows": [
+         "‫‪ | Test Company‬رابتخا ةكرش‪‎‬‬",
+         "‫‪ | Test Company‬رابتخا ةكرش‪‎‬‬"
+        ]
+       },
+       "pdfminer": {
+        "status": "ok",
+        "windows": [
+         "ةيب⁠يرض ةروتاف Test Company | رابتخا ةكرش",
+         "‏.‎Buyer Est | يرتشملا ةسسؤم Test Company | رابتخا ةكرش"
+        ]
+       },
+       "pdfjs": {
+        "status": "ok",
+        "windows": [
+         "شركة اختبار | Test Company",
+         "شركة اختبار | Test Company"
+        ]
+       }
+      },
+      "mcid": [
+       {
+        "key": [
+         1,
+         18
+        ],
+        "text": "Test Company | رابتخا ةكرش"
+       },
+       {
+        "key": [
+         1,
+         50
+        ],
+        "text": "Test Company | رابتخا ةكرش"
+       }
+      ]
+     },
+     "windows_exact": {
+      "pdfium": "exact",
+      "pdfkit": "exact",
+      "mupdf": "not-exact",
+      "poppler": "not-exact",
+      "pdfminer": "not-exact",
+      "pdfjs": "exact"
+     },
+     "verapdf": {
+      "ua1": {
+       "count": 0,
+       "rules": []
+      },
+      "3b": {
+       "count": 0,
+       "rules": []
+      }
+     }
+    },
+    "lever2-no-rev": {
+     "pdf": "work/L1/lever2-no-rev.pdf",
+     "blocks": [
+      {
+       "block": 0,
+       "y": 18.0,
+       "size": 18.66
+      },
+      {
+       "block": 31,
+       "y": 438.0,
+       "size": 12.8000002
+      }
+     ],
+     "pixel_same": true,
+     "measure": {
+      "pixel_sha256": [
+       "4e49ea1e1a09c0d6706f282b4894bd62f268b49ddef3328164748cd5aaff2a99"
+      ],
+      "readers": {
+       "pdfium": {
+        "status": "ok",
+        "windows": [
+         "‎شركة اختبار | Test Company",
+         "‎شركة اختبار | Test Company"
+        ]
+       },
+       "pdfkit": {
+        "status": "ok",
+        "windows": [
+         "شركة اختبار | Test Company",
+         "شركة اختبار | Test Company"
+        ]
+       },
+       "mupdf": {
+        "status": "ok",
+        "windows": [
+         "‎شركة اختبار | ynapmoC tseT",
+         "‎شركة اختبار | ynapmoC tseT"
+        ]
+       },
+       "poppler": {
+        "status": "ok",
+        "windows": [
+         "‫‪ | Test Company‬رابتخا ةكرش‪‎‬‬",
+         "‫‪ | Test Company‬رابتخا ةكرش‪‎‬‬"
+        ]
+       },
+       "pdfminer": {
+        "status": "ok",
+        "windows": [
+         "ةيب⁠يرض ةروتاف Test Company | رابتخا ةكرش",
+         "‏.‎Buyer Est | يرتشملا ةسسؤم Test Company | رابتخا ةكرش"
+        ]
+       },
+       "pdfjs": {
+        "status": "ok",
+        "windows": [
+         "شركة اختبار | Test Company",
+         "شركة اختبار | Test Company"
+        ]
+       }
+      },
+      "mcid": [
+       {
+        "key": [
+         1,
+         18
+        ],
+        "text": "Test Company | رابتخا ةكرش"
+       },
+       {
+        "key": [
+         1,
+         50
+        ],
+        "text": "Test Company | رابتخا ةكرش"
+       }
+      ]
+     },
+     "windows_exact": {
+      "pdfium": "exact",
+      "pdfkit": "exact",
+      "mupdf": "not-exact",
+      "poppler": "not-exact",
+      "pdfminer": "not-exact",
+      "pdfjs": "exact"
+     }
+    }
+   }
+  },
+  "L2": {
+   "expected": "شركة اختبار إضافية | Test Company",
+   "base": {
+    "pdf": "work/L2/base.pdf",
+    "measure": {
+     "pixel_sha256": [
+      "724c202507a895f61f8f78c326371de0ecc7b1080ab8e57c7391e379eb8e7f3f"
+     ],
+     "readers": {
+      "pdfium": {
+       "status": "ok",
+       "windows": [
+        "شركة اختبار إضافية | Company Test",
+        "شركة اختبار إضافية | Company Test"
+       ]
+      },
+      "pdfkit": {
+       "status": "ok",
+       "windows": [
+        "شركة اختبار إضافية | Test Company",
+        "شركة اختبار إضافية | Test Company"
+       ]
+      },
+      "mupdf": {
+       "status": "ok",
+       "windows": [
+        "Test Company | شركة اختبار إضافية",
+        "Test Company | شركة اختبار إضافية"
+       ]
+      },
+      "poppler": {
+       "status": "ok",
+       "windows": [
+        "‫شركة اختبار إضافية | ‪Test Company‬‬",
+        "‫شركة اختبار إضافية | ‪Test Company‬‬"
+       ]
+      },
+      "pdfminer": {
+       "status": "ok",
+       "windows": [
+        "ةيب⁠يرض ةروتاف Test Company | ةيفاضإ رابتخا ةكرش",
+        "‏.‎Buyer Est | يرتشملا ةسسؤم Test Company | ةيفاضإ رابتخا ةكرش"
+       ]
+      },
+      "pdfjs": {
+       "status": "ok",
+       "windows": [
+        "Test Company شركة اختبار إضافية |",
+        "Test Company شركة اختبار إضافية |"
+       ]
+      }
+     },
+     "mcid": [
+      {
+       "key": [
+        1,
+        18
+       ],
+       "text": "Test Company | ةيفاضإ رابتخا ةكرش"
+      },
+      {
+       "key": [
+        1,
+        50
+       ],
+       "text": "Test Company | ةيفاضإ رابتخا ةكرش"
+      }
+     ]
+    },
+    "verapdf": {
+     "ua1": {
+      "count": 0,
+      "rules": []
+     },
+     "3b": {
+      "count": 0,
+      "rules": []
+     }
+    }
+   },
+   "levers": {
+    "lever1": {
+     "pdf": "work/L2/lever1.pdf",
+     "blocks": [
+      {
+       "block": 0,
+       "y": 18.0,
+       "size": 18.66
+      },
+      {
+       "block": 31,
+       "y": 438.0,
+       "size": 12.8000002
+      }
+     ],
+     "pixel_same": true,
+     "measure": {
+      "pixel_sha256": [
+       "724c202507a895f61f8f78c326371de0ecc7b1080ab8e57c7391e379eb8e7f3f"
+      ],
+      "readers": {
+       "pdfium": {
+        "status": "ok",
+        "windows": [
+         "‎شركة ‎اختبار ‎إضافية ‎| ‎Test Company",
+         "‎شركة ‎اختبار ‎إضافية ‎| ‎Test Company"
+        ]
+       },
+       "pdfkit": {
+        "status": "ok",
+        "windows": [
+         "‎شركة ‎اختبار ‎إضافية ‎| ‎Test Company",
+         "‎شركة ‎اختبار ‎إضافية ‎| ‎Test Company"
+        ]
+       },
+       "mupdf": {
+        "status": "ok",
+        "windows": [
+         "‎شركة\nاختبار\nإضافية|\nTest Company",
+         "‎شركة‎اختبار\nإضافية|\nTest Company"
+        ]
+       },
+       "poppler": {
+        "status": "ok",
+        "windows": [
+         "‫‪‎ ‎ ‎ ‎ ‎‬شركة اختبار إضافية | ‪Test Company‬‬",
+         "‫‪‎ ‎ ‎ ‎ ‎‬شركة اختبار إضافية | ‪Test Company‬‬"
+        ]
+       },
+       "pdfminer": {
+        "status": "ok",
+        "windows": [
+         "ةيب⁠يرض ةروتاف Test Company | ةيفاضإ رابتخا ةكر‎ش ‎ ‎ ‎ ‎",
+         "‏.‎Buyer Est | يرتشملا ةسسؤم Test Company|ةيفاضإرابتخاةكر‎ش ‎ ‎ ‎ ‎"
+        ]
+       },
+       "pdfjs": {
+        "status": "ok",
+        "windows": [
+         "ركةش اختبارافية|Te",
+         "ركةش اختبارإضافية|Test C"
+        ]
+       }
+      },
+      "mcid": [
+       {
+        "key": [
+         1,
+         18
+        ],
+        "text": "‎ةكرش‎رابتخا‎ةيفاضإ‎|‎Test Company"
+       },
+       {
+        "key": [
+         1,
+         50
+        ],
+        "text": "‎ةكرش‎رابتخا‎ةيفاضإ‎|‎Test Company"
+       }
+      ]
+     },
+     "windows_exact": {
+      "pdfium": "exact",
+      "pdfkit": "exact",
+      "mupdf": "not-exact",
+      "poppler": "exact",
+      "pdfminer": "not-exact",
+      "pdfjs": "not-exact"
+     },
+     "verapdf": {
+      "ua1": {
+       "count": 0,
+       "rules": []
+      },
+      "3b": {
+       "count": 0,
+       "rules": []
+      }
+     }
+    },
+    "lever2-plain": {
+     "pdf": "work/L2/lever2-plain.pdf",
+     "blocks": [
+      {
+       "block": 0,
+       "y": 18.0,
+       "size": 18.66
+      },
+      {
+       "block": 31,
+       "y": 438.0,
+       "size": 12.8000002
+      }
+     ],
+     "pixel_same": true,
+     "measure": {
+      "pixel_sha256": [
+       "724c202507a895f61f8f78c326371de0ecc7b1080ab8e57c7391e379eb8e7f3f"
+      ],
+      "readers": {
+       "pdfium": {
+        "status": "ok",
+        "windows": [
+         "Company Test | إضافية اختبار شركة Company Test | إضافية اختبار شركة",
+         "Company Test | إضافية اختبار شركة ةكرش رابتخا ةيفاضإ | tseT ynapmoC"
+        ]
+       },
+       "pdfkit": {
+        "status": "ok",
+        "windows": [
+         "شركة اختبار إضافية | Test Company",
+         "شركة اختبار إضافية | Test Company"
+        ]
+       },
+       "mupdf": {
+        "status": "ok",
+        "windows": [
+         "Test Company",
+         "Test Company"
+        ]
+       },
+       "poppler": {
+        "status": "ok",
+        "windows": [
+         "‫‪ | Test Company‬ةيفاضإ رابتخا ةكرش‬",
+         "‫‪ | Test Company‬ةيفاضإ رابتخا ةكرش‬"
+        ]
+       },
+       "pdfminer": {
+        "status": "ok",
+        "windows": [
+         "ةيب⁠يرض ةروتاف Test Company | ةيفاضإ رابتخا ةكرش",
+         "‏.‎Buyer Est | يرتشملا ةسسؤم Test Company | ةيفاضإ رابتخا ةكرش"
+        ]
+       },
+       "pdfjs": {
+        "status": "ok",
+        "windows": [
+         "Test Company شركة اختبار إضافية |",
+         "Test Company شركة اختبار إضافية |"
+        ]
+       }
+      },
+      "mcid": [
+       {
+        "key": [
+         1,
+         18
+        ],
+        "text": "Test Company | ةيفاضإ رابتخا ةكرش"
+       },
+       {
+        "key": [
+         1,
+         50
+        ],
+        "text": "Test Company | ةيفاضإ رابتخا ةكرش"
+       }
+      ]
+     },
+     "windows_exact": {
+      "pdfium": "not-exact",
+      "pdfkit": "exact",
+      "mupdf": "not-exact",
+      "poppler": "not-exact",
+      "pdfminer": "not-exact",
+      "pdfjs": "not-exact"
+     },
+     "verapdf": {
+      "ua1": {
+       "count": 0,
+       "rules": []
+      },
+      "3b": {
+       "count": 0,
+       "rules": []
+      }
+     }
+    },
+    "lever2-plain-lrm": {
+     "pdf": "work/L2/lever2-plain-lrm.pdf",
+     "blocks": [
+      {
+       "block": 0,
+       "y": 18.0,
+       "size": 18.66
+      },
+      {
+       "block": 31,
+       "y": 438.0,
+       "size": 12.8000002
+      }
+     ],
+     "pixel_same": true,
+     "measure": {
+      "pixel_sha256": [
+       "724c202507a895f61f8f78c326371de0ecc7b1080ab8e57c7391e379eb8e7f3f"
+      ],
+      "readers": {
+       "pdfium": {
+        "status": "ok",
+        "windows": [
+         "‎شركة اختبار إضافية | Test Company ‎شركة اختبار إضافية | Test Company",
+         "‎شركة اختبار إضافية | Test Company ‎شركة اختبار إضافية | Test Company"
+        ]
+       },
+       "pdfkit": {
+        "status": "ok",
+        "windows": [
+         "شركة اختبار إضافية | Test Company",
+         "شركة اختبار إضافية | Test Company"
+        ]
+       },
+       "mupdf": {
+        "status": "ok",
+        "windows": [
+         "Test Company",
+         "Test Company"
+        ]
+       },
+       "poppler": {
+        "status": "ok",
+        "windows": [
+         "‫‪ | Test Company‬ةيفاضإ رابتخا ةكرش‪‎‬‬",
+         "‫‪ | Test Company‬ةيفاضإ رابتخا ةكرش‪‎‬‬"
+        ]
+       },
+       "pdfminer": {
+        "status": "ok",
+        "windows": [
+         "ةيب⁠يرض ةروتاف Test Company | ةيفاضإ رابتخا ةكرش",
+         "‏.‎Buyer Est | يرتشملا ةسسؤم Test Company | ةيفاضإ رابتخا ةكرش"
+        ]
+       },
+       "pdfjs": {
+        "status": "ok",
+        "windows": [
+         "Test Company شركة اختبار إضافية |",
+         "Test Company شركة اختبار إضافية |"
+        ]
+       }
+      },
+      "mcid": [
+       {
+        "key": [
+         1,
+         18
+        ],
+        "text": "Test Company | ةيفاضإ رابتخا ةكرش"
+       },
+       {
+        "key": [
+         1,
+         50
+        ],
+        "text": "Test Company | ةيفاضإ رابتخا ةكرش"
+       }
+      ]
+     },
+     "windows_exact": {
+      "pdfium": "not-exact",
+      "pdfkit": "exact",
+      "mupdf": "not-exact",
+      "poppler": "not-exact",
+      "pdfminer": "not-exact",
+      "pdfjs": "not-exact"
+     }
+    },
+    "lever2-uniform": {
+     "pdf": "work/L2/lever2-uniform.pdf",
+     "blocks": [
+      {
+       "block": 0,
+       "y": 18.0,
+       "size": 18.66
+      },
+      {
+       "block": 31,
+       "y": 438.0,
+       "size": 12.8000002
+      }
+     ],
+     "pixel_same": true,
+     "measure": {
+      "pixel_sha256": [
+       "724c202507a895f61f8f78c326371de0ecc7b1080ab8e57c7391e379eb8e7f3f"
+      ],
+      "readers": {
+       "pdfium": {
+        "status": "ok",
+        "windows": [
+         "‎شركة اختبار إضافية | Test Company",
+         "‎شركة اختبار إضافية | Test Company"
+        ]
+       },
+       "pdfkit": {
+        "status": "ok",
+        "windows": [
+         "شركة اختبار إضافية | Test Company",
+         "شركة اختبار إضافية | Test Company"
+        ]
+       },
+       "mupdf": {
+        "status": "ok",
+        "windows": [
+         "‎شركة اختبار إضynapmoC tseT | ةيفا",
+         "‎شركة اختبار إضynapmoC tseT | ةيفا"
+        ]
+       },
+       "poppler": {
+        "status": "ok",
+        "windows": [
+         "‫‪ | Test Company‬ةيفاضإ رابتخا ةكرش‪‎‬‬",
+         "‫‪ | Test Company‬ةيفاضإ رابتخا ةكرش‪‎‬‬"
+        ]
+       },
+       "pdfminer": {
+        "status": "ok",
+        "windows": [
+         "ةيب⁠يرض ةروتاف Test Company | ةيفاضإ رابتخا ةكرش",
+         "‏.‎Buyer Est | يرتشملا ةسسؤم Test Company | ةيفاضإ رابتخا ةكرش"
+        ]
+       },
+       "pdfjs": {
+        "status": "ok",
+        "windows": [
+         "شركة اختبار إضافية | Test Company",
+         "شركة اختبار إضافية | Test Company"
+        ]
+       }
+      },
+      "mcid": [
+       {
+        "key": [
+         1,
+         18
+        ],
+        "text": "Test Company | ةيفاضإ رابتخا ةكرش"
+       },
+       {
+        "key": [
+         1,
+         50
+        ],
+        "text": "Test Company | ةيفاضإ رابتخا ةكرش"
+       }
+      ]
+     },
+     "windows_exact": {
+      "pdfium": "exact",
+      "pdfkit": "exact",
+      "mupdf": "not-exact",
+      "poppler": "not-exact",
+      "pdfminer": "not-exact",
+      "pdfjs": "exact"
+     },
+     "verapdf": {
+      "ua1": {
+       "count": 0,
+       "rules": []
+      },
+      "3b": {
+       "count": 0,
+       "rules": []
+      }
+     }
+    },
+    "lever2-no-rev": {
+     "pdf": "work/L2/lever2-no-rev.pdf",
+     "blocks": [
+      {
+       "block": 0,
+       "y": 18.0,
+       "size": 18.66
+      },
+      {
+       "block": 31,
+       "y": 438.0,
+       "size": 12.8000002
+      }
+     ],
+     "pixel_same": true,
+     "measure": {
+      "pixel_sha256": [
+       "724c202507a895f61f8f78c326371de0ecc7b1080ab8e57c7391e379eb8e7f3f"
+      ],
+      "readers": {
+       "pdfium": {
+        "status": "ok",
+        "windows": [
+         "‎شركة اختبار إضافية | Test Company",
+         "‎شركة اختبار إضافية | Test Company"
+        ]
+       },
+       "pdfkit": {
+        "status": "ok",
+        "windows": [
+         "شركة اختبار إضافية | Test Company",
+         "شركة اختبار إضافية | Test Company"
+        ]
+       },
+       "mupdf": {
+        "status": "ok",
+        "windows": [
+         "‎شركة اختبار إضynapmoC tseT | ةيفا",
+         "‎شركة اختبار إضynapmoC tseT | ةيفا"
+        ]
+       },
+       "poppler": {
+        "status": "ok",
+        "windows": [
+         "‫‪ | Test Company‬ةيفاضإ رابتخا ةكرش‪‎‬‬",
+         "‫‪ | Test Company‬ةيفاضإ رابتخا ةكرش‪‎‬‬"
+        ]
+       },
+       "pdfminer": {
+        "status": "ok",
+        "windows": [
+         "ةيب⁠يرض ةروتاف Test Company | ةيفاضإ رابتخا ةكرش",
+         "‏.‎Buyer Est | يرتشملا ةسسؤم Test Company | ةيفاضإ رابتخا ةكرش"
+        ]
+       },
+       "pdfjs": {
+        "status": "ok",
+        "windows": [
+         "شركة اختبار إضافية | Test Company",
+         "شركة اختبار إضافية | Test Company"
+        ]
+       }
+      },
+      "mcid": [
+       {
+        "key": [
+         1,
+         18
+        ],
+        "text": "Test Company | ةيفاضإ رابتخا ةكرش"
+       },
+       {
+        "key": [
+         1,
+         50
+        ],
+        "text": "Test Company | ةيفاضإ رابتخا ةكرش"
+       }
+      ]
+     },
+     "windows_exact": {
+      "pdfium": "exact",
+      "pdfkit": "exact",
+      "mupdf": "not-exact",
+      "poppler": "not-exact",
+      "pdfminer": "not-exact",
+      "pdfjs": "exact"
+     }
+    }
+   }
+  }
+ }
+}

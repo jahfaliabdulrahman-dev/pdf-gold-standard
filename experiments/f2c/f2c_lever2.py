@@ -1,0 +1,77 @@
+"""Lever 2: /Span << /ActualText <FEFF...>>> — the logical replacement, glyphs untouched.
+
+Measured structure fact (PDFium chromium/8149: cpdf_textpage.cpp:962-1067, 1096-1148):
+  · PreMarkedContent returns kDone only when the previous object has the SAME mark count and
+    the SAME innermost parameter pointer. A /ReversedChars BMC inside the Span changes the
+    count at the Latin->Arabic boundary, so the replacement is emitted a second time.
+  · One emission therefore requires a uniform mark chain. This module exposes:
+      plain       — the task's literal lever (Span around BT, inner /ReversedChars untouched).
+      plain-lrm   — plain + U+200E first in the ActualText (direction declaration).
+      uniform     — /ReversedChars moved outside the Span to cover the whole line; one chain,
+                    one emission; the tag is false for the Latin strings (declared).
+      no-rev      — /ReversedChars removed; one chain, one emission; violates the task's
+                    "visual Arabic must be tagged" rule (kept as a measured negative).
+"""
+from __future__ import annotations
+
+import re
+
+import pikepdf
+
+from f2c_common import BLOCK_RE, PageFonts, find_seller_blocks
+
+SPAN_OPEN = b"/Span << /ActualText <"
+SPAN_CLOSE = b"> >> BDC\n"
+REV_OPEN = b"/ReversedChars BMC\n"
+
+
+def _payload(text: str) -> bytes:
+    return (b"\xfe\xff" + text.encode("utf-16-be")).hex().upper().encode()
+
+
+def _strip_rev(body: bytes) -> bytes:
+    if body.count(REV_OPEN) != 1:
+        raise RuntimeError(f"expected one /ReversedChars BMC, found {body.count(REV_OPEN)}")
+    stripped = body.replace(REV_OPEN, b"", 1)
+    if stripped.count(b"0 Tr\nEMC\n") != 1:
+        raise RuntimeError("the ReversedChars close is not the expected `0 Tr / EMC` pair")
+    stripped = stripped.replace(b"0 Tr\nEMC\n", b"0 Tr\n", 1)
+    return stripped
+
+
+def _wrap(body: bytes, text: str, variant: str) -> bytes:
+    span = SPAN_OPEN + _payload(text) + SPAN_CLOSE
+    if variant == "plain":
+        return span + body + b"EMC\n"
+    if variant == "plain-lrm":
+        return SPAN_OPEN + _payload("\u200e" + text) + SPAN_CLOSE + body + b"EMC\n"
+    if variant == "uniform":
+        return REV_OPEN + SPAN_OPEN + _payload("\u200e" + text) + SPAN_CLOSE + _strip_rev(body) + b"EMC\nEMC\n"
+    if variant == "no-rev":
+        return SPAN_OPEN + _payload("\u200e" + text) + SPAN_CLOSE + _strip_rev(body) + b"EMC\n"
+    raise ValueError(variant)
+
+
+def apply(pdf, page, fonts: PageFonts, text: str, variant: str) -> list[dict]:
+    blocks = find_seller_blocks(page, fonts)
+    raw = page["/Contents"].read_bytes()
+    replacements = {i: _wrap(m.group(0), text, variant) for i, m, _g in blocks}
+    chunks: list[bytes] = []
+    pos = 0
+    for i, m in enumerate(BLOCK_RE.finditer(raw)):
+        chunks.append(raw[pos:m.start()])
+        chunks.append(replacements.get(i, m.group(0)))
+        pos = m.end()
+    chunks.append(raw[pos:])
+    page["/Contents"].write(b"".join(chunks))
+    return [{"block": i, "y": round(min(g.y for g in glyphs), 2), "size": glyphs[0].size}
+            for i, _m, glyphs in blocks]
+
+
+def run(src: str, dst: str, text: str, variant: str) -> list[dict]:
+    pdf = pikepdf.open(src)
+    page = pdf.pages[0]
+    fonts = PageFonts(page)
+    rows = apply(pdf, page, fonts, text, variant)
+    pdf.save(dst)
+    return rows
