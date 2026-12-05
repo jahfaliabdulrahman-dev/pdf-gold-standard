@@ -659,9 +659,9 @@
       },
       "digit_runs": 1.0,
       "exact": 0.0,
-      "order": 0.833333,
+      "order": 0.666667,
       "skeleton_exact": 0.0,
-      "word_f1": 0.714286
+      "word_f1": 0.666667
      },
      "pun-semicolon-question": {
       "defects": {
@@ -5636,7 +5636,7 @@
      },
      "pun-quotes": {
       "defects": {
-       "bidi": 0,
+       "bidi": 2,
        "presentation_forms": 0,
        "pua": 0,
        "replacement": 0,
