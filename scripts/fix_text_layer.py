@@ -97,6 +97,11 @@ PEN_TOK = re.compile(rb"(-?[\d.]+) (-?[\d.]+) (-?[\d.]+) (-?[\d.]+) (-?[\d.]+) (
 #: not a hard-coded `0 Tr` — Chrome's fake bold is `2 Tr` plus a line width, and restoring 0 would turn it off for
 #: the rest of the run without changing a single coordinate.
 TR_MODE = re.compile(rb"\b([0-7]) Tr\b")
+#: Character spacing and horizontal scaling. `pen_offsets` adds glyph widths only, so a non-zero `Tc` or a `Tz`
+#: below 100 would make the pen it computes wrong by `Tc`/`Th` per glyph — the streams this module was measured on
+#: set neither, and a stream that does is refused rather than silently misplaced (`process`).
+TC_MODE = re.compile(rb"\b(-?[\d.]+) Tc\b")
+TZ_MODE = re.compile(rb"\b(-?[\d.]+) Tz\b")
 
 
 def _advance(st, hexcodes, size):
@@ -714,11 +719,20 @@ def process(src, dst, strict_widths=False):
             tfs = [(m.start(), m.group(1).decode(), float(m.group(2))) for m in TF.finditer(data)]
             pen = pen_offsets(data, fontmap, st_of, stats)   # per show: pen − line origin (see PEN_TOK)
             modes = [(m.start(), int(m.group(1))) for m in TR_MODE.finditer(data)]
-            odd = sorted({mode for _, mode in modes} - {0})
+            # 0 is the line drawing normally; 3 is a stream that is already a text layer of this module's own
+            # making (the parity test re-runs the writer over a shipped file). Anything else — 2 is Chrome's fake
+            # bold — would be a mode the passes that add a `3 Tr` copy assume away, so the stream is refused.
+            odd = sorted({mode for _, mode in modes} - {0, 3})
             if odd:
-                raise RuntimeError("refusing to rewrite a stream that sets text render mode %d: every invisible "
-                                   "copy this module writes is its own, and the passes that add one assume the "
-                                   "line draws with mode 0" % odd[0])
+                raise RuntimeError("refusing to rewrite a stream that sets text render mode %d: the passes that "
+                                   "add an invisible copy restore the line's own mode, and only 0 and 3 are "
+                                   "modelled" % odd[0])
+            tc = {float(m.group(1)) for m in TC_MODE.finditer(data)} - {0.0}
+            tz = {float(m.group(1)) for m in TZ_MODE.finditer(data)} - {100.0}
+            if tc or tz:
+                raise RuntimeError("refusing to rewrite a stream that sets character spacing %s / horizontal "
+                                   "scaling %s: the pen this module computes adds glyph widths only"
+                                   % (sorted(tc) or "0", sorted(tz) or "100"))
 
             def font_at(pos):
                 cur = (None, 0.0)
