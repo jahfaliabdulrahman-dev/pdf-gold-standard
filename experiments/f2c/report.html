@@ -22,14 +22,14 @@
     </style></head><body>
 <h1>F2C — المرحلة أ: ترتيب السطر المختلط في كروم</h1>
 <div class="sub">الفرع <code>feat/f2c-chrome-mixed-order</code> · الأساس <code>main = 8cac795</code> ·
-commit <code>78b54fbffc5a288398475199d46e09ac9abd6e74</code> · dirty <code>False</code> ·
-التاريخ 2026-12-05T15:33:18+00:00 · PDFium 159.0.8149.0@sourcebuild-toolchained · Chrome 157.0.8103.78 ·
+commit <code>2cb63f78c3cab15573b59d46f9dfe853ab1fd047</code> · dirty <code>False</code> ·
+التاريخ 2026-12-05T15:34:29+00:00 · PDFium 159.0.8149.0@sourcebuild-toolchained · Chrome 157.0.8103.78 ·
 veraPDF 1.30.0</div>
 
 <div class="note"><b>ما يفحصه الإنسان هنا:</b> الصفحة تبدو صحيحة قبل الإصلاح وبعده — العيب في <b>نص النسخ</b> لا في الرسم.
 لذلك جدول النص الحرفي هو الدليل، والصورة تثبت أن الحبر لم يتحرك (<code>sha256</code> 150dpi).</div>
 
-<div class="note"><b>تعريف النجاح المستخدم (ثابت في <code>meta.criteria</code>):</b> full success = pixel SAME on 150 dpi AND every one of the six readers returns the seller line exact for BOTH occurrences (header and card), each occurrence ONE line (a split line is fragmented, not exact) AND no reader that was exact before becomes not-exact after AND veraPDF ua1/3b report 0 failing rules before and after; mcid_text is printed, not gated.</div>
+<div class="note"><b>تعريف النجاح المستخدم (ثابت في <code>meta.criteria</code>):</b> full success = ONE lever passes BOTH L1 and L2; on each document pixel SAME on 150 dpi AND every one of the six readers returns the seller line exact for BOTH occurrences (header and card), each occurrence ONE line at the base reader&#x27;s lines (a split line is fragmented, a duplicate header is wrong-occurrence) AND all six base readers are ok with two source lines AND no reader that was exact before becomes not-exact after AND veraPDF ua1/3b report 0 failing rules on the base and the candidate; mcid_text is printed, not gated.</div>
 <div class="note"><b>انحراف معلن:</b> نصّ التكليف يطلب المراسي يسار السطر، والتصميم العامل يستخدم الحافة اليمنى. حالة الانحراف: declared, awaiting owner acceptance؛ القياس: lever1-left is not exact for any reader in L1 or L2.</div>
 
 <h2>١ · الحكم المختصر — المرشّح والرافعة الموقوفة</h2>
@@ -85,7 +85,7 @@ veraPDF 1.30.0</div>
 
 <h2>٧ · الأوامر التي تعيد كل رقم</h2>
 <pre class='cmd'># 0) pin (the versions this page measured)
-# commit 78b54fbffc5a288398475199d46e09ac9abd6e74 (dirty=False)
+# commit 2cb63f78c3cab15573b59d46f9dfe853ab1fd047 (dirty=False)
 # Chrome for Testing 157.0.8103.78
 # PDFium 159.0.8149.0@sourcebuild-toolchained
 # veraPDF 1.30.0

@@ -1,8 +1,8 @@
 {
  "meta": {
-  "generated": "2026-12-05T15:33:18+00:00",
+  "generated": "2026-12-05T15:34:29+00:00",
   "branch": "feat/f2c-chrome-mixed-order",
-  "commit": "78b54fbffc5a288398475199d46e09ac9abd6e74",
+  "commit": "2cb63f78c3cab15573b59d46f9dfe853ab1fd047",
   "dirty": false,
   "base": "main = 8cac795",
   "pdfium": "159.0.8149.0@sourcebuild-toolchained",
@@ -16,7 +16,7 @@
    "pdfjs": "6.5.438"
   },
   "verapdf": "veraPDF 1.30.0",
-  "criteria": "full success = pixel SAME on 150 dpi AND every one of the six readers returns the seller line exact for BOTH occurrences (header and card), each occurrence ONE line (a split line is fragmented, not exact) AND no reader that was exact before becomes not-exact after AND veraPDF ua1/3b report 0 failing rules before and after; mcid_text is printed, not gated.",
+  "criteria": "full success = ONE lever passes BOTH L1 and L2; on each document pixel SAME on 150 dpi AND every one of the six readers returns the seller line exact for BOTH occurrences (header and card), each occurrence ONE line at the base reader's lines (a split line is fragmented, a duplicate header is wrong-occurrence) AND all six base readers are ok with two source lines AND no reader that was exact before becomes not-exact after AND veraPDF ua1/3b report 0 failing rules on the base and the candidate; mcid_text is printed, not gated.",
   "lever2_stop": "lever2-plain: double emission; lever2-plain-lrm reproduced the same defect -> Lever 2 stopped after two same-defect failures. No post-stop variant is part of this gated run.",
   "deviation": {
    "anchor_side": "right",
