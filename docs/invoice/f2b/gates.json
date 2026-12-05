@@ -1,93 +1,93 @@
 {
-  "gates": [
-    {
-      "id": "B1",
-      "what": "صورة 150dpi لكل صفحة متطابقة قبل/بعد (8 مستندات الفاتورة + الدليل والتقرير ونجد ونسخة الطباعة)",
-      "ok": true,
-      "verdict": "SAME · 1/1 صفحة × 8 مستندات · 12 / 17 / 11 / 17 صفحة",
-      "command": "scripts/render_sha.py --same BEFORE AFTER"
-    },
-    {
-      "id": "B4",
-      "what": "لا تراجع: الجدول المنشور في docs/invoice/f2a/after.json مقابل هذه الشجرة، في PDFium ولا PDFKit",
-      "ok": true,
-      "verdict": "pdfium 63/149 → 63/149 · pdfkit 101/149 → 101/149 · صفر خانة خرجت من exact · 6 خانات غيّرت صنفًا فاشلًا آخر (line1.row: mangled → missing)",
-      "command": "invoice_copy_table.py --before docs/invoice/f2a/after.json --after docs/invoice/f2b/after.json"
-    },
-    {
-      "id": "B4-ب",
-      "what": "أثر القلم وحده: نفس الشجرة بقلم مُعطَّل مقابل الشجرة",
-      "ok": true,
-      "verdict": "0 خانة غيّرت صنفها: pdfium 63/149 → 63/149 · القلم يغيّر النصّ المنسوخ لا العدّ (سطر العنوان يبقى mangled لسبب آخر)",
-      "command": "scripts/f2b_penoff_measure.py --samples … --json ↔ invoice_text_measure.py --samples … --json"
-    },
-    {
-      "id": "B5-النسب",
-      "what": "نسب القرّاء الخمس لا تنخفض مقابل main على المدخل نفسه (الدليل)",
-      "ok": true,
-      "verdict": "متطابقة تمامًا مع كاتب main: pdfium 0.9577 · pdfkit 0.9821 · mupdf 0.7849 · poppler 0.9513 · pdfjs 0.5749 — الستة بلا فرق",
-      "command": "sequence_ratios.py على مخرج الكاتبين من المدخل نفسه — ستة قرّاء، ستة أرقام متطابقة (guide-v2-ar)"
-    },
-    {
-      "id": "B5-الفاحص",
-      "what": "الفاحص RATCHET HELD",
-      "ok": true,
-      "verdict": "PASSED في الـCI بعد إعادة تثبيت pun-quotes من results.json الخاص بالمشغّل؛ محليًّا يرفض على هوية إصدار poppler (26.07.0 مقابل 26.11.0 المثبّتة) — رفض بيئي لا تراجع، وهو نفسه على main",
-      "command": "python -m conformance run --engine chrome --cases all --ratchet (poppler المثبّت 26.11.0)"
-    },
-    {
-      "id": "B7",
-      "what": "بوابات الفاتورة F-G1..F-G9، وF-G10 محليًا، وveraPDF ua1/3b",
-      "ok": true,
-      "verdict": "59 PASS · 0 FAIL · F-G10 PASSED على العيّنتين",
-      "command": "scripts/test_invoice_gates.py · scripts/invoice_sdk_gate.py --samples … --sdk …"
-    }
-  ],
-  "geometry": [
-    {
-      "what": "أصل السطر قبل العنقود",
-      "value": "516.85",
-      "from": "سلسلة Td من Tm · f2b_block_index.py"
-    },
-    {
-      "what": "عرض خ (/W = 634) عند 11.2pt",
-      "value": "7.1008",
-      "from": "قاموس الخط · نفس المصدر"
-    },
-    {
-      "what": "موضع رسم جليف العنقود = القلم بعد خ",
-      "value": "523.95",
-      "from": "516.85 + 7.1008 · يقيسه f2b_block_index.py"
-    },
-    {
-      "what": "موضع النسخة المخفية كما كان المحرّك يكتبها",
-      "value": "521.08",
-      "from": "516.85 + (518−140)·11.2/1000",
-      "cls": "no"
-    },
-    {
-      "what": "الفرق: النسخة المخفية يسار جليفها",
-      "value": "−2.87",
-      "from": "داخل خانة خ",
-      "cls": "no"
-    },
-    {
-      "what": "موضعها الصحيح (حدّ الجليف الأيمن − 0.14em)",
-      "value": "528.18",
-      "from": "523.95 + 518·11.2/1000 − 140·11.2/1000",
-      "cls": "ok"
-    }
-  ],
-  "declared": "<ul><li><b>الصفّ المقلوب</b> (<code>line1.row</code> في PDFium، ستة مستندات): ترتيب السطر المختلط مُغلق بقرار، والصفّ يعود مقلوبًا فيسمّيه المصنّف <code>missing</code>. المستندان المرجعيان يُنسخان مطابقين.</li><li><b>عنوان البائع وأجزاء العنوان</b>: <code>reordered</code>/<code>mangled</code> — نفس حدّ السطر المختلط، معلن في <code>copy_limits.py</code> بالمسند والنطاق. إصلاح اللام-ألف يُصحّح <b>الكلمة</b> داخل هذه الخانة، ولا ينقلها إلى <code>exact</code>.</li><li><b>معرّف الفاتورة</b>: <code>mangled</code> في PDFium (ستة)، و<code>reversed-groups</code> على عيّنتَي الهيئة.</li><li><b>حدّ التصنيف الاتجاهي</b>: تصنيف المحارف في <code>direction_marks</code> يدوي (يطابق تقسيم PDFium الثلاثي)، واستثناء العملة مقيس لا قاعدة UAX#9 (W5 لا تعبر مسافة). البديل المكتبي (libbidi/ICU) يوافق UAX#9 لا PDFium — يُعلن ولا يُستعمل حتى يُقاس.</li><li><b>لام-ألف في اتجاه LTR</b> (<code>ffi</code>): <code>letters_plan</code> عقدها «الوحدة الأولى يسارًا»؛ لا يُدَّعى لها إلا في المقاطع RTL التي يخزّنها كروم بصريًّا.</li><li><b>ممرّ القلم يرفض ما لا ينمذجه</b> بالاسم: وضع عرض غير 0/3، و<code>Tc</code>/<code>Tz</code> غير افتراضيين، وإظهار بسلسلة نصّية أو بـ<code>'</code>/<code>\"</code>، وإظهار بعد خطّ بلا جدول عروض — بدل تقدير الإزاحة.</li></ul>",
-  "unproven": "<ul><li>المستندات الثلاثة لم تُعَد بواباتها الكاملة (verify_pdf/gate_selftest/veraPDF) في هذه الجلسة؛ المقيس عليها: البكسل (12/17/11 صفحة) والنسب على الدليل وحده.</li><li><code>ratchet accept</code> لإصدار poppler الحالي قرار مالك، لا يُنفَّذ هنا.</li><li>كتبة <code>drawn_width_mismatches</code> (= 0) على الثمانية لم تُعَد في هذه الجلسة بعد؛ الشاهد التاريخي في <code>test_vocalised.py</code> ورأس الدالة.</li><li>ثلاث أدوات تمشي تدفّق المحتوى لكل منها (TOK/POS/HT/PEN_TOK) — توحيدها عمل لاحق معلن في تقرير المراجعة، لا يُدَّعى أنه أُنجز.</li></ul>",
-  "copy": {
-    "before": "Riyadh | الرياض ،Test District | االختبار حي ،Test Street | االختبار شارع ،1234",
-    "after": "Riyadh | الرياض ،Test District | الاختبار حي ،Test Street | الاختبار شارع ،1234",
-    "command": "pypdfium2 PdfDocument(fixed).get_textpage().get_text_range() · على standard-clear بعد fix_text_layer وحدها",
-    "sha256": {
-      "before": "4e49ea1e1a09c0d6706f282b4894bd62f268b49ddef3328164748cd5aaff2a99",
-      "after": "4e49ea1e1a09c0d6706f282b4894bd62f268b49ddef3328164748cd5aaff2a99",
-      "command": "sha256(img.tobytes()) لصورة PDFium عند 150dpi · standard-clear · قلم مُعطَّل مقابل مُفعَّل"
-    }
+ "gates": [
+  {
+   "id": "B1",
+   "what": "صورة 150dpi لكل صفحة متطابقة قبل/بعد (8 مستندات الفاتورة + الدليل والتقرير ونجد ونسخة الطباعة)",
+   "ok": true,
+   "verdict": "SAME · 1/1 صفحة × 8 مستندات · 12 / 17 / 11 / 17 صفحة",
+   "command": "scripts/render_sha.py --same BEFORE AFTER"
+  },
+  {
+   "id": "B4",
+   "what": "لا تراجع: الجدول المنشور في docs/invoice/f2a/after.json مقابل هذه الشجرة، في PDFium ولا PDFKit",
+   "ok": true,
+   "verdict": "pdfium 63/149 → 63/149 · pdfkit 101/149 → 101/149 · صفر خانة خرجت من exact · 6 خانات غيّرت صنفًا فاشلًا آخر (line1.row: mangled → missing)",
+   "command": "invoice_copy_table.py --before docs/invoice/f2a/after.json --after docs/invoice/f2b/after.json"
+  },
+  {
+   "id": "B4-ب",
+   "what": "أثر القلم وحده: نفس الشجرة بقلم مُعطَّل مقابل الشجرة",
+   "ok": true,
+   "verdict": "0 خانة غيّرت صنفها: pdfium 63/149 → 63/149 · القلم يغيّر النصّ المنسوخ لا العدّ (سطر العنوان يبقى mangled لسبب آخر)",
+   "command": "scripts/f2b_penoff_measure.py --samples … --json ↔ invoice_text_measure.py --samples … --json"
+  },
+  {
+   "id": "B5-النسب",
+   "what": "نسب القرّاء الخمس لا تنخفض مقابل main على المدخل نفسه (الدليل)",
+   "ok": true,
+   "verdict": "متطابقة تمامًا مع كاتب main: pdfium 0.9577 · pdfkit 0.9821 · mupdf 0.7849 · poppler 0.9513 · pdfjs 0.5749 — الستة بلا فرق",
+   "command": "sequence_ratios.py على مخرج الكاتبين من المدخل نفسه — ستة قرّاء، ستة أرقام متطابقة (guide-v2-ar)"
+  },
+  {
+   "id": "B5-الفاحص",
+   "what": "الفاحص RATCHET HELD",
+   "ok": false,
+   "verdict": "حمراء بقصد: ثلاث أرضيات (MuPDF word_f1/order، وpoppler bidi على pun-quotes) كانت أُهبطت بـ--force فأُعيدت إلى قيمة main. والأثر لا يُفصل — الجدول والأرقام ونصّ كل قارئ في pun-quotes-tradeoff.md؛ القرار للمالك",
+   "command": "python -m conformance run --engine chrome --cases all --ratchet"
+  },
+  {
+   "id": "B7",
+   "what": "بوابات الفاتورة F-G1..F-G9، وF-G10 محليًا، وveraPDF ua1/3b",
+   "ok": true,
+   "verdict": "59 PASS · 0 FAIL · F-G10 PASSED على العيّنتين",
+   "command": "scripts/test_invoice_gates.py · scripts/invoice_sdk_gate.py --samples … --sdk …"
   }
+ ],
+ "geometry": [
+  {
+   "what": "أصل السطر قبل العنقود",
+   "value": "516.85",
+   "from": "سلسلة Td من Tm · f2b_block_index.py"
+  },
+  {
+   "what": "عرض خ (/W = 634) عند 11.2pt",
+   "value": "7.1008",
+   "from": "قاموس الخط · نفس المصدر"
+  },
+  {
+   "what": "موضع رسم جليف العنقود = القلم بعد خ",
+   "value": "523.95",
+   "from": "516.85 + 7.1008 · يقيسه f2b_block_index.py"
+  },
+  {
+   "what": "موضع النسخة المخفية كما كان المحرّك يكتبها",
+   "value": "521.08",
+   "from": "516.85 + (518−140)·11.2/1000",
+   "cls": "no"
+  },
+  {
+   "what": "الفرق: النسخة المخفية يسار جليفها",
+   "value": "−2.87",
+   "from": "داخل خانة خ",
+   "cls": "no"
+  },
+  {
+   "what": "موضعها الصحيح (حدّ الجليف الأيمن − 0.14em)",
+   "value": "528.18",
+   "from": "523.95 + 518·11.2/1000 − 140·11.2/1000",
+   "cls": "ok"
+  }
+ ],
+ "declared": "<ul><li><b>الصفّ المقلوب</b> (<code>line1.row</code> في PDFium، ستة مستندات): ترتيب السطر المختلط مُغلق بقرار، والصفّ يعود مقلوبًا فيسمّيه المصنّف <code>missing</code>. المستندان المرجعيان يُنسخان مطابقين.</li><li><b>عنوان البائع وأجزاء العنوان</b>: <code>reordered</code>/<code>mangled</code> — نفس حدّ السطر المختلط، معلن في <code>copy_limits.py</code> بالمسند والنطاق. إصلاح اللام-ألف يُصحّح <b>الكلمة</b> داخل هذه الخانة، ولا ينقلها إلى <code>exact</code>.</li><li><b>معرّف الفاتورة</b>: <code>mangled</code> في PDFium (ستة)، و<code>reversed-groups</code> على عيّنتَي الهيئة.</li><li><b>حدّ التصنيف الاتجاهي</b>: تصنيف المحارف في <code>direction_marks</code> يدوي (يطابق تقسيم PDFium الثلاثي)، واستثناء العملة مقيس لا قاعدة UAX#9 (W5 لا تعبر مسافة). البديل المكتبي (libbidi/ICU) يوافق UAX#9 لا PDFium — يُعلن ولا يُستعمل حتى يُقاس.</li><li><b>لام-ألف في اتجاه LTR</b> (<code>ffi</code>): <code>letters_plan</code> عقدها «الوحدة الأولى يسارًا»؛ لا يُدَّعى لها إلا في المقاطع RTL التي يخزّنها كروم بصريًّا.</li><li><b>ممرّ القلم يرفض ما لا ينمذجه</b> بالاسم: وضع عرض غير 0/3، و<code>Tc</code>/<code>Tz</code> غير افتراضيين، وإظهار بسلسلة نصّية أو بـ<code>'</code>/<code>\"</code>، وإظهار بعد خطّ بلا جدول عروض — بدل تقدير الإزاحة.</li></ul>",
+ "unproven": "<ul><li>المستندات الثلاثة لم تُعَد بواباتها الكاملة (verify_pdf/gate_selftest/veraPDF) في هذه الجلسة؛ المقيس عليها: البكسل (12/17/11 صفحة) والنسب على الدليل وحده.</li><li><code>ratchet accept</code> لإصدار poppler الحالي قرار مالك، لا يُنفَّذ هنا.</li><li>كتبة <code>drawn_width_mismatches</code> (= 0) على الثمانية لم تُعَد في هذه الجلسة بعد؛ الشاهد التاريخي في <code>test_vocalised.py</code> ورأس الدالة.</li><li>ثلاث أدوات تمشي تدفّق المحتوى لكل منها (TOK/POS/HT/PEN_TOK) — توحيدها عمل لاحق معلن في تقرير المراجعة، لا يُدَّعى أنه أُنجز.</li></ul>",
+ "copy": {
+  "before": "Riyadh | الرياض ،Test District | االختبار حي ،Test Street | االختبار شارع ،1234",
+  "after": "Riyadh | الرياض ،Test District | الاختبار حي ،Test Street | الاختبار شارع ،1234",
+  "command": "pypdfium2 PdfDocument(fixed).get_textpage().get_text_range() · على standard-clear بعد fix_text_layer وحدها",
+  "sha256": {
+   "before": "4e49ea1e1a09c0d6706f282b4894bd62f268b49ddef3328164748cd5aaff2a99",
+   "after": "4e49ea1e1a09c0d6706f282b4894bd62f268b49ddef3328164748cd5aaff2a99",
+   "command": "sha256(img.tobytes()) لصورة PDFium عند 150dpi · standard-clear · قلم مُعطَّل مقابل مُفعَّل"
+  }
+ }
 }
