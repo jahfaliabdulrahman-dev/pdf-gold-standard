@@ -22,6 +22,7 @@ Run:  .venv/bin/python experiments/f2d/f2d_tail_sites.py [--json] [--pdf-dir DIR
 """
 from __future__ import annotations
 
+import argparse
 import json
 import os
 import sys
@@ -121,8 +122,7 @@ def sites(path: str) -> list[dict]:
 
             for position, y in enumerate(order):
                 items = rows[position][1]
-                above, below = writer_neighbours(rows, position)
-                for first, last in tail_extents(items, above + " " + below):
+                for first, last in tail_extents(rows, position):
                     out.append({"page": page_index, "y": y,
                                 "text": "".join(item[0] for item in items[first:last + 1]),
                                 "x": round(items[first][1], 2)})
@@ -183,6 +183,13 @@ def main(as_json: bool, pdf_dirs: list[str] | None = None) -> int:
 
 
 if __name__ == "__main__":
-    directories = [sys.argv[index + 1] for index, argument in enumerate(sys.argv)
-                   if argument == "--pdf-dir" and index + 1 < len(sys.argv)]
-    raise SystemExit(main("--json" in sys.argv, directories))
+    # argparse, not a hand-rolled scan: `--pdf-dir` with no value must be an ERROR. The hand-rolled version
+    # dropped a valueless flag, fell back to the pre-change build, printed 15 sites and exited 0 — a guard
+    # that silently certifies the wrong tree, which is the failure this whole file exists to prevent.
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--json", action="store_true", help="the report as JSON")
+    parser.add_argument("--pdf-dir", action="append", metavar="DIR",
+                        help="read the documents from DIR instead of the recorded builds; repeat it when the "
+                             "eight invoices and the four long documents live in different directories")
+    options = parser.parse_args()
+    raise SystemExit(main(options.json, options.pdf_dir))

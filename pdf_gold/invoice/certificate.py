@@ -136,7 +136,7 @@ def inspect_pdf(path: str, invoice_xml: bytes, facts: dict) -> dict:
         # `FIXED_LIMITATION_LINES` is a module constant so the count is a fact the scripts can print
         # (`invoice_copy_table.py --declarations`) — «17» alone made a reader count 22 and think one lied.
         "limitations_applied": [
-            *(line.format(max_lines=_max_lines()) for line in FIXED_LIMITATION_LINES),
+            *(line.replace("{max_lines}", str(_max_lines())) for line in FIXED_LIMITATION_LINES),
             # One line per field that does NOT copy exactly, with its reader and the class of the difference.
             # The list is measured (`scripts/invoice_text_measure.py`) and enforced by the F-G6 gate: an
             # undeclared failure fails the gate, and so does a declaration that has healed.

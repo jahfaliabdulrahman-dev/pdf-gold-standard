@@ -514,49 +514,63 @@ def is_tail(segments: list[str], in_block: bool) -> bool:
     return sum(1 for alnum, _latin in flags if alnum) >= 2 and any(latin for _alnum, latin in flags)
 
 
-def tail_extents(items, context: str):
-    """Every `(first, last)` glyph-index pair of an address-tail run in one visual line.
+def _view(item):
+    """`(char, x, size, advance)` for either shape a caller has: the writer's 12-field glyph tuple or the
+    4-field view the fixtures and the measurements use. One function, so a rule cannot read one shape and a
+    test another."""
+    if len(item) <= 4:
+        return item[0], item[1], item[2], item[3]
+    state = item[3]
+    return (item[2], item[10], item[9],
+            state.neww.get(item[11], state.width.get(item[11], state.dw)) / 1000 * item[9])
 
-    `items` is `[(text, x, size, advance), ...]` in visual order (left to right), one entry per drawn glyph:
-    `x` the glyph's origin in TEXT SPACE points (the frame `Tm`/`Td` works in — every invoice page wraps
-    its content in one `cm`, so text space and page space differ by a constant scale), `advance` its own
-    width in points. Each returned pair points at the FIRST and LAST glyph that carry a letter or a digit:
-    the trailing separators a bidi split leaves behind (`|` between the two halves of a bilingual city, and
-    the space after it) are trimmed, so the closing mark lands against the tail's own last letter and not
-    against the punctuation of its neighbour.
 
-    `context` is the text of the block — the neighbouring lines, and the line itself is added inside — and it
-    is REQUIRED, with no default: a tail exists only inside an RTL block, so a caller that forgets the block
-    would get silence, and silence reads as "nothing to mark". The signature makes that a TypeError.
+def tail_extents(rows, index: int):
+    """Every `(first, last)` glyph-index pair of an address-tail run in ONE ROW of a page table.
+
+    `rows` is the writer's `[(y, glyphs left to right, text), ...]` — the SAME table `block_neighbours`
+    reads — and `index` picks the row. Taking the table rather than a list plus a context string is what
+    makes "the block" one derivation: the line, its neighbours, and the RTL test all come out of the table
+    at once. An earlier signature took `(items, context)` and the writer built `items` from its own glyph
+    list while the scanner built another, so the two could disagree about which glyphs form the line without
+    any check noticing.
+
+    `x` is the glyph's origin in TEXT SPACE points (the frame `Tm`/`Td` works in — every invoice page wraps
+    its content in one `cm`, so text space and page space differ by a constant scale) and `advance` its own
+    width. Each returned pair points at the FIRST and LAST glyph that carry a letter or a digit: the trailing
+    separators a bidi split leaves behind (`|` between the two halves of a bilingual city, and the space
+    after it) are trimmed, so the closing mark lands against the tail's own last letter.
 
     A LIST, not the first hit: the two party cards share one baseline in these invoices, so the seller's
     tail and the buyer's tail are two runs of the same line, and a rule that returned one would leave the
     other in visual order (measured on `standard-clear`, whose buyer's tail came first in x).
     """
+    items = [_view(item) for item in rows[index][1]]
+    above, below = block_neighbours(rows, index)
     runs: list[tuple[int, int]] = []
     start = None
-    for index, (text, x, size, _advance) in enumerate(items):
+    for position, (text, x, size, _advance) in enumerate(items):
         strong = any(unicodedata.bidirectional(ch) in STRONG_RTL for ch in text if ch not in MARKERS)
         if strong:
             if start is not None:
-                runs.append((start, index - 1))
+                runs.append((start, position - 1))
                 start = None
             continue
         if start is None:
-            start = index
+            start = position
         else:
-            previous = items[index - 1]
+            previous = items[position - 1]
             if x - (previous[1] + previous[3]) > TAIL_GAP_EM * max(size, previous[2]):
-                runs.append((start, index - 1))
-                start = index
+                runs.append((start, position - 1))
+                start = position
     if start is not None:
         runs.append((start, len(items) - 1))
-    # The block is the LINE that carries the tail plus the lines flush with it. Reading it from the
+    # The block is the ROW that carries the tail plus the rows flush with it. Reading it from the
     # neighbours alone was the defect behind the old "two segments need a block, three do not" asymmetry:
-    # a tail alone on its baseline had no neighbour to vouch for it. `line` is what the writer already has.
+    # a tail alone on its baseline had no neighbour to vouch for it.
     line = "".join(item[0] for item in items)
     in_block = any(unicodedata.bidirectional(ch) in STRONG_RTL
-                   for ch in line + context if ch not in MARKERS)
+                   for ch in line + above + below if ch not in MARKERS)
     out = []
     for first, last in runs:
         # A run that ALREADY carries an RLM is left alone. Two reasons, and the first is the invariant: the
@@ -613,9 +627,9 @@ WIDTH_RATIO = 4.0
 def block_neighbours(rows, index: int, reach: int = 6) -> tuple[str, str]:
     """The text of the lines that belong to the SAME BLOCK as `rows[index]` — above and below it.
 
-    `context` decides one case in `tail_extents`: a 2-segment run is a wrapped tail only inside an RTL
-    block. "Inside a block" is a geometric claim, and the first two attempts at it were wrong in opposite
-    directions:
+    `tail_extents` asks one question of this function: is there a strong RTL letter in the row or in its
+    block? EVERY tail needs that answer — no length is exempt. "Inside a block" is a geometric claim, and the
+    first two attempts at it were wrong in opposite directions:
 
       · the page's neighbours (±1 row) are not the block: on `Standard_Invoice` the buyer's tail sits at
         y=511 while the rows at y=512 and y=510 belong to the SELLER's card and to a label — a seat read
@@ -792,10 +806,7 @@ def direction_marks(data, fontmap, st_of, stats):
         # order, while the same mark with its own `Tm`, appended at the end of the block, makes Preview
         # read `Riyadh، 23333، SA`. The `Tm` is safe exactly because it is LAST in its object: every
         # Chrome block opens with its own `Tm`, so nothing after it inherits the origin it sets.
-        above, below = block_neighbours(rows, row_index)
-        extent = tail_extents([(g[2], g[10], g[9],
-                                g[3].neww.get(g[11], g[3].width.get(g[11], g[3].dw)) / 1000 * g[9])
-                               for g in line], above + " " + below)
+        extent = tail_extents(rows, row_index)
         for t_first, t_last in extent:
             first_glyph, last_glyph = line[t_first], line[t_last]
             advance = last_glyph[3].neww.get(last_glyph[11],

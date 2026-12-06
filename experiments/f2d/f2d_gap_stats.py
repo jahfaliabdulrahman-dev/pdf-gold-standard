@@ -72,10 +72,9 @@ def main(path: str, only_y: float | None) -> int:
                 items = table[y]
                 if only_y is not None and abs(y - only_y) > 0.5:
                     continue
-                # the same context the writer passes, so a two-segment tail is measured too — the number
-                # this script publishes is the one the threshold is applied to.
-                above, below = block_neighbours(rows, position)
-                runs = tail_extents(items, above + " " + below)
+                # the same entry point the writer uses, so the table and the block come from one place:
+                # the number this script publishes is the one the threshold is applied to.
+                runs = tail_extents(rows, position)
                 if not runs:
                     continue
                 text = "".join(item[0] for item in items)

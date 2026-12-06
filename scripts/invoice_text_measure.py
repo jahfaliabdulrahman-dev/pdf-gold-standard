@@ -59,6 +59,9 @@ SPAN = 3
 #: page header prints the same four elements under the logo with no label at all, which is why a window can
 #: only be a card's block when this label is on it or on the line immediately before it.
 BLOCK_LABELS = (ADDRESS_LABEL,)
+#: What may follow the label inside its own cell in a bilingual build (`العنوان | Address`). One definition,
+#: here, next to the label it belongs to — not a literal inside the matcher.
+BILINGUAL_SUFFIX = {"address"}
 
 
 # ---------------------------------------------------------------- normalisation and classification

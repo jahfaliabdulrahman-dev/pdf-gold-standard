@@ -180,8 +180,16 @@ def main(argv: list[str] | None = None) -> int:
         print(compare(*args.compare))
         return 0
     if args.exclude:
+        if not args.after:
+            parser.error("--exclude needs --after: it filters a measurement run, it does not guess one")
+        excluded = [row for row in json.load(open(args.after, encoding="utf-8"))
+                    if row["field"].startswith(args.exclude)]
+        if not excluded:
+            parser.error(f"--exclude {args.exclude!r} matched no field: the filter changed nothing, so "
+                         f"the number it prints would be the unfiltered one")
         rows = [row for row in json.load(open(args.after, encoding="utf-8"))
                 if not row["field"].startswith(args.exclude)]
+        print(f"({len(excluded)} row(s) removed by --exclude {args.exclude})")
         for reader in ("pdfium", "pdfkit"):
             mine = [row for row in rows if row["reader"] == reader]
             exact = sum(1 for row in mine if row["status"] == "exact")

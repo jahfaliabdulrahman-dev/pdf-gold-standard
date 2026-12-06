@@ -41,9 +41,9 @@ PASSES: list[str] = []
 
 #: How many checks the suite is expected to run. A gate that silently stops running takes its PASS with it,
 #: and `len(PASSES)/len(PASSES)` would still read `N/N`; this number is the guard against that.
-EXPECTED_CHECKS = 102
+EXPECTED_CHECKS = 105
 #: Per-family counts. The total alone cannot see a check that moved from one gate to another; these can.
-EXPECTED_BY_FAMILY = {"F-G6 block": 13, "F-G6 tail rule": 17}
+EXPECTED_BY_FAMILY = {"F-G6 block": 13, "F-G6 tail rule": 20}
 WORK = tempfile.mkdtemp(prefix="invoice-gates-")
 
 
@@ -525,33 +525,53 @@ def gate_6() -> None:
             x += wide
         return out
 
-    tail = glyphs("SA ،12345 ،Riyadh")
-    check("F-G6 tail rule: a three-segment LTR tail is one site",
-          tail_extents(tail, "العنوان") == [(0, len(tail) - 1)], str(tail_extents(tail, "العنوان")))
+    # The rule reads a PAGE TABLE now, so the fixtures are rows: `[(y, glyphs, text)]`. `spans` returns the
+    # TEXT of each site, because an index count is exactly the kind of assertion that passes by accident.
+    def one_row(*runs, y=0.0):
+        items = [glyph for run in runs for glyph in run]
+        return [(y, items, "".join(glyph[0] for glyph in items))]
+
+    def spans(rows):
+        items = rows[0][1]
+        return ["".join(glyph[0] for glyph in items[first:last + 1])
+                for first, last in tail_extents(rows, 0)]
+
+    label = glyphs("العنوان ", start=100.0)
+    tail = glyphs("SA ،12345 ،Riyadh", start=100.0 + 6.0 * len(label))
+    check("F-G6 tail rule: a three-segment tail inside an RTL row is one site",
+          spans(one_row(label, tail)) == ["SA ،12345 ،Riyadh"], str(spans(one_row(label, tail))))
+    check("F-G6 tail rule: the same three segments in a LATIN row are NOT a tail",
+          spans(one_row(tail)) == [], str(spans(one_row(tail))))
     check("F-G6 tail rule: a bare list of digits is NOT a tail",
-          tail_extents(glyphs("١٢٣ ،٤٥٦ ،٧٨٩"), "العنوان") == [])
+          spans(one_row(label, glyphs("١٢٣ ،٤٥٦ ،٧٨٩", start=100.0 + 6.0 * len(label)))) == [])
     # A strong RTL letter ENDS the run instead of joining it: the mark belongs on the LTR remainder, not on
-    # the Arabic word in front of it. Measured span: `12345 ،SA` (indices 8..16 of the line).
-    arabic_then_tail = glyphs("الرياض ،12345 ،SA")
+    # the Arabic word in front of it. The span is asserted as TEXT, so an off-by-one in the indices shows.
     check("F-G6 tail rule: a strong RTL letter CUTS the run — the mark lands on the tail only",
-          tail_extents(arabic_then_tail, "العنوان") == [(8, 16)],
-          str(tail_extents(arabic_then_tail, "العنوان")))
-    two_cards = glyphs("SA ،12345 ،Riyadh") + glyphs("SA ،54321 ،Jeddah", start=400.0)
+          spans(one_row(glyphs("الرياض ،12345 ،SA"))) == ["12345 ،SA"],
+          str(spans(one_row(glyphs("الرياض ،12345 ،SA")))))
+    two_cards = one_row(label,
+                        glyphs("SA ،12345 ،Riyadh", start=100.0 + 6.0 * len(label)),
+                        glyphs("SA ،54321 ،Jeddah", start=400.0))
     check("F-G6 tail rule: two cards on one baseline are two sites, not one",
-          len(tail_extents(two_cards, "العنوان")) == 2, str(tail_extents(two_cards, "العنوان")))
-    marked = ([("\u200f", 99.0, 12.8, 0.0)] + tail + [("\u200f", tail[-1][1] + 6.0, 12.8, 0.0)])
+          len(spans(two_cards)) == 2, str(spans(two_cards)))
+    marked = one_row(label,
+                     [("\u200f", 100.0 + 6.0 * len(label) - 6.0, 12.8, 0.0)],
+                     tail,
+                     [("\u200f", tail[-1][1] + 6.0, 12.8, 0.0)])
     check("F-G6 tail rule: a tail that already carries its marks is left alone (the writer is idempotent)",
-          tail_extents(marked, "العنوان") == [], str(tail_extents(marked, "العنوان")))
-    wrapped = glyphs("SA ،12222")
-    check("F-G6 tail rule: a two-segment tail inside an RTL block is a site (the buyer card wraps)",
-          tail_extents(wrapped, context="الرياض") == [(0, len(wrapped) - 1)], str(tail_extents(wrapped, "الرياض")))
-    check("F-G6 tail rule: the same two segments in a LATIN block are NOT a tail",
-          tail_extents(wrapped, context="Invoice Total") == [])
+          spans(marked) == [], str(spans(marked)))
+    wrapped = glyphs("SA ،12222", start=100.0 + 6.0 * len(label))
+    check("F-G6 tail rule: a two-segment tail inside an RTL row is a site (the buyer card wraps)",
+          spans(one_row(label, wrapped)) == ["SA ،12222"], str(spans(one_row(label, wrapped))))
+    check("F-G6 tail rule: the same two segments in a LATIN row are NOT a tail",
+          spans(one_row(wrapped)) == [])
     # A mark the writer planted must not be its own evidence: RLM is class R and ALM is class AL, so a
-    # context made only of the marks the first pass wrote made `in_block` true on the second pass — the
+    # row made only of the marks the first pass wrote made `in_block` true on the second pass — the
     # idempotency guard would then fail exactly on the lines it had just fixed.
     check("F-G6 tail rule: the marks alone are NOT an RTL block (a second pass sees its own work)",
-          tail_extents(wrapped, context="\u200f") == [] and tail_extents(wrapped, context="\u061c") == [])
+          spans(one_row([("\u200f", 100.0, 12.8, 0.0)] + wrapped)) == []
+          and spans(one_row([("\u061c", 100.0, 12.8, 0.0)] + wrapped)) == [])
+
     # ... and the block is found by its EDGE, not by row order: the two party cards interleave, so the
     # buyer's own line can be four rows below its tail while the rows in between belong to the seller.
     # `glyphs()` advances 6 pt per character, so the buyer's line starts where its RIGHT edge lands at 202.
@@ -584,6 +604,26 @@ def gate_6() -> None:
         got = fix_text_layer.block_neighbours([tail_row, row], 0)[1]
         check(f"F-G6 tail rule: a row {ratio}x the tail's width is {'a' if wanted else 'NOT a'} neighbour",
               (got == "row") is wanted, f"ratio {ratio} -> {got!r}")
+
+    # `reach` is a constant like the others: the buyer's own line is 4 rows below its tail on
+    # `Standard_Invoice`, so 4 must be found and 7 — past the window — must not. Without this, changing
+    # `reach` to 20 would break nothing.
+    def table_with_flush_at(distance: int):
+        # the tail is `SA 12222` ending at 208.93 — the right margin the buyer's row is flush with
+        text = "SA 12222"
+        tail_items = [(ch, 208.93 - 6.0 * len(text) + 6.0 * i, 12.8, 6.0) for i, ch in enumerate(text)]
+        table = [(0.0, tail_items, text)]
+        for step in range(1, distance):
+            table.append((float(step), [("x", 400.0 + 6.0 * i, 12.8, 6.0) for i in range(6)], "filler"))
+        # flush RIGHT: the buyer's row ends where the tail ends, which is what "flush" means in an RTL card
+        table.append((float(distance), [("العنوان", 208.93 - 42.0 + 6.0 * i, 12.8, 6.0) for i in range(7)],
+                      "buyer"))
+        return table
+
+    check("F-G6 tail rule: a flush row 4 rows away is the block (the cards interleave)",
+          fix_text_layer.block_neighbours(table_with_flush_at(4), 0)[1] == "buyer")
+    check("F-G6 tail rule: a flush row 7 rows away is past `reach` and is NOT the block",
+          fix_text_layer.block_neighbours(table_with_flush_at(7), 0)[1] == "")
 
     # ---- (h) the label contract: the identity the measurement imports must be the one the template PRINTS.
     # Without this, a rename in `html._party` would turn ninety address cells into `missing` while every
@@ -785,9 +825,15 @@ def main() -> int:
     if FAILS:
         print(f"FAILED — {len(FAILS)} of {total} gate(s): {FAILS}")
         return 1
-    if total < EXPECTED_CHECKS:
+    names = PASSES + FAILS
+    if len(set(names)) != len(names):
+        repeated = sorted({name for name in names if names.count(name) > 1})
+        print(f"INCOMPLETE — a check ran twice under one name: {repeated}: two runs of the same assertion "
+              f"can hide a third that stopped")
+        return 1
+    if total != EXPECTED_CHECKS:
         print(f"INCOMPLETE — {total} check(s) ran, {EXPECTED_CHECKS} are declared: a check that stopped "
-              f"running must not pass as a smaller number")
+              f"running must not pass as a different number")
         return 1
     for family, wanted in EXPECTED_BY_FAMILY.items():
         got = sum(1 for name in PASSES + FAILS if name.startswith(family))

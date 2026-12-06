@@ -66,10 +66,13 @@
       والعلامتان <span class="mono">RLM/ALM</span> مستثناتان من ذلك، وإلا قطعت القاعدة مقطعًا زرعته هي.</li>
   <li>يُقطع أيضًا عند <b>فجوة حقيقية</b> <span class="mono">x_next − (x_prev + advance) &gt; 1em</span> — لأن
       بطاقتَي البائع والمشتري على <b>خط أساس واحد</b>.</li>
-  <li><b>أجزاء</b> المقطع على <span class="mono">U+060C</span>؛ الشرط: ≥ ٣ أجزاء، منها ≥ ٢ بحرف أو رقم، وواحد
-      على الأقل بحرف لاتيني <span class="mono">ASCII</span> (قائمة أرقام محضة خارج القاعدة).</li>
-  <li><b>وجزءان يُقبلان بشرط:</b> أن يحمل سطر مجاور في الكتلة حرفًا عربيًّا قويًّا — فالذيل قد يلتفّ داخل
-      نفسه، وسطر لاتيني بمقطعين في كتلة لاتينية ليس نهاية عنوان عربي.</li>
+  <li><b>أجزاء</b> المقطع على <span class="mono">U+060C</span>؛ الشرط: <b>جزءان أو أكثر</b>، منها ≥ ٢ بحرف أو
+      رقم، وواحد على الأقل بحرف لاتيني <span class="mono">ASCII</span> (قائمة أرقام محضة خارج القاعدة).</li>
+  <li><b>وكل ذيل داخل كتلة RTL — شرط واحد لا تباين فيه:</b> الكتلة هي <b>السطر الحامل للذيل</b> مع الأسطر
+      المحاذية لحافته (<span class="mono">1.5pt</span>) والتي لا يتجاوز عرضها <span class="mono">4×</span>
+      عرضه ضمن <span class="mono">6</span> صفوف — فسطر لاتيني في فقرة لاتينية ليس نهاية عنوان عربي، بمقطعين
+      كان أو ثلاثة. (الجولات السابقة استثنت الثلاثة من الشرط لأن الكتلة كانت تُقرأ من الجيران وحدهم، فذيل
+      وحيد على خطّ أساسه كان يفقد علامته — ١٤ بدل ١٥.)</li>
   <li>علامتان <span class="mono">RLM</span> عند الطرفين، بـ<span class="mono">Tm</span> صريح <b>في نهاية</b>
       كتلة الحرف؛ والـ<span class="mono">ET</span> تُثبَّت على الكتلة نفسها (وجود <span class="mono">BT</span>
       بين الإظهار والـ<span class="mono">ET</span> يُسقط الموضع، لا يُخمَّن).</li>
@@ -98,7 +101,8 @@
        <span class="mono">mangled</span> لأن وحدة القياس صارت كتلة — تصنيف لا قراءة.
        (<span class="mono">copy_limits.py</span>)</p></div>
 </div>
-<p><b>الشهادة:</b> <b>١٧</b> سطرًا لفاتورة معرّفها عربي (و١٨ لِـ<span class="mono">schemeID=700</span>): منها ستة
+<p><b>الشهادة:</b> <b>١٧ سطر إعلان + ٥ ثابتة = ٢٢</b> لفاتورة معرّفها عربي (و١٨ + ٥ = ٢٣ لِـ<span class="mono">schemeID=700</span>)، والأمر
+   <span class="mono">invoice_copy_table.py --declarations</span>: منها ستة
    أسطر جديدة لعنوان المشتري في PDFium، وستة <b>حُذفت</b> لأن PDFKit شُفي — إعلانٌ لا يُبقى على قارئ يقرأ
    صحيحًا. والبوابة ترفض إعلانًا متقادمًا بمقارنته بالقياس المودَع نفسه.</p>
 <p>والـ٤٨ القديمة كانت <b>عيب أداة قياس</b> بمقدار مختلف لكل قارئ: <b>٢٤/٤٨ في PDFium و٤٨/٤٨ في PDFKit</b>
@@ -134,17 +138,17 @@
 <h2>٦ · البوابات — ما شُغّل، وما قال</h2>
 <table>
   <tr><th>البوابة</th><th>المخرَج</th></tr>
-  <tr><td><span class="mono">scripts/test_invoice_gates.py</span> (F-G1..F-G6 وF-G9)</td><td class="ok">102/102 PASS — الرقم يطبعه الأمر، ويعلن INCOMPLETE لو توقّف فحص (سجل <span class="mono">gates-brand.out</span>)</td></tr>
-  <tr><td>كتلة العنوان: <b>١٣</b> فحصًا، منها <b>٨</b> طفرات (<span class="mono">g1..g4</span> · <span class="mono">g6a/b</span> · ٤+٢)</td><td class="ok">PASS</td></tr>
-  <tr><td>قاعدة الذيل: <b>١٧</b> فحصًا (أرقام · حرف عربي · فجوة · تمرير ثانٍ · مقطعين عربية/لاتينية · العلامات ليست سياقًا · الحافة لا الترتيب · ١٫٤/١٫٦pt · الصفّ العريض)</td><td class="ok">PASS</td></tr>
+  <tr><td><span class="mono">scripts/test_invoice_gates.py</span> (F-G1..F-G6 وF-G9)</td><td class="ok">105/105 PASS — الرقم يطبعه الأمر، ويعلن INCOMPLETE لو توقّف فحص (سجل <span class="mono">gates-brand.out</span>)</td></tr>
+  <tr><td>كتلة العنوان: <b>١٣</b> فحصًا، منها <b>٨</b> طفرات (<span class="mono">g1..g4</span> · <span class="mono">g6a</span> · <span class="mono">g6b</span> · بلا وسم · عنوان قسم)</td><td class="ok">PASS</td></tr>
+  <tr><td>قاعدة الذيل: <b>٢٠</b> فحصًا (أرقام · حرف عربي · فجوة · تمرير ثانٍ · مقطعين عربية/لاتينية · العلامات ليست سياقًا · الحافة لا الترتيب · ١٫٤/١٫٦pt · الصفّ العريض)</td><td class="ok">PASS</td></tr>
   <tr><td>F-G10 — SDK الهيئة على الـXML المستخرج</td><td class="ok">PASSED ×٢</td></tr>
   <tr><td>veraPDF — الستة المدوّنة</td><td class="ok">3b = 0 · ua1 = 0 (ستة أسطر <span class="mono">passes 3b</span> في سجل الحزمة)</td></tr>
-  <tr><td>veraPDF — عيّنتا الهيئة (<span class="mono">Standard_Invoice</span> · <span class="mono">Simplified_Invoice</span>)</td><td class="ok">صفر قواعد فاشلة في 3b وua1 — <span class="mono">verapdf --format text --flavour 3b|ua1</span> على الملفّين</td></tr>
+  <tr><td>veraPDF — عيّنتا الهيئة (<span class="mono">Standard_Invoice</span> · <span class="mono">Simplified_Invoice</span>)</td><td class="ok">صفر قواعد فاشلة في 3b وua1 — أربعة أسطر <span class="mono">PASS</span> في <span class="mono">vp-samples.out</span> (<span class="mono">verapdf --format text --flavour 3b|ua1</span> على الملفّين)</td></tr>
   <tr><td>البكسل 150dpi — الثمانية</td><td class="ok">SAME ×٨</td></tr>
   <tr><td>البكسل 150dpi — الأربعة الكبيرة</td><td class="ok">SAME: 12 · 17 · 17 · 11 صفحة</td></tr>
   <tr><td><span class="mono">test_fix_text_layer_parity</span></td><td class="ok">PASS — الطبقة هي القديمة بايتًا ببايت</td></tr>
   <tr><td><span class="mono">f2d_tail_sites.py</span> (العدد من النموذج)</td><td class="ok">15/15 · 0 في الطويلة</td></tr>
-  <tr><td><span class="mono">verify_pdf</span> + <span class="mono">verapdf_gate</span> + <span class="mono">gate_selftest</span> على الأربعة الكبيرة</td><td class="ok">نظيف · BASELINE HELD ×٣ · SELFTEST 63/63 · 63/63 · 55/55 · 58/58</td></tr>
+  <tr><td><span class="mono">verify_pdf</span> + <span class="mono">verapdf_gate</span> + <span class="mono">gate_selftest</span> على الأربعة الكبيرة</td><td class="ok">نظيف · BASELINE HELD ×٤ (٣ نكهات ×٣ + نجد 3b/ua1) · SELFTEST 63/63 · 63/63 · 55/55 · 58/58</td></tr>
   <tr><td><span class="mono">conformance run --engine chrome --ratchet</span></td><td class="warn">ليس HELD — سببان سابقان للتغيير (أدناه)</td></tr>
 </table>
 
