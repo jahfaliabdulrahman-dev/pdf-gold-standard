@@ -44,6 +44,21 @@ MAX_LINES_NOTE: int = 7
 MAX_LINES_NOTE_WRAPPED_DESCRIPTION: int = 4  # three-line descriptions: 4 fit, 5 do not
 
 
+#: The two numbers the page gate needs, keyed by document kind and stored TOGETHER: a new kind is a new
+#: row here, not a third `if kind == …` in the caller, and a kind with no row is an import-time KeyError
+#: rather than a silent 9 on a page that holds 7.
+CAPACITY: dict[str, tuple[int, int]] = {
+    "invoice": (MAX_LINES, MAX_LINES_WRAPPED_DESCRIPTION),
+    "credit": (MAX_LINES_NOTE, MAX_LINES_NOTE_WRAPPED_DESCRIPTION),
+    "debit": (MAX_LINES_NOTE, MAX_LINES_NOTE_WRAPPED_DESCRIPTION),
+}
+
+
 def page_capacity(kind: str) -> int:
     """How many one-line rows the page holds for this document kind — the number the refusal quotes."""
-    return MAX_LINES if kind == "invoice" else MAX_LINES_NOTE
+    return CAPACITY[kind][0]
+
+
+def wrapped_capacity(kind: str) -> int:
+    """The same page holding three-line descriptions."""
+    return CAPACITY[kind][1]

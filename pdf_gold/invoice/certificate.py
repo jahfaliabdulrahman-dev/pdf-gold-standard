@@ -31,11 +31,16 @@ PDFUA = "{http://www.aiim.org/pdfa/ns/ua/}"
 
 
 from .copy_limits import declaration_lines
-from .limits import MAX_LINES
+from .limits import page_capacity
 
 
-def _max_lines() -> int:
-    return MAX_LINES
+def _max_lines(kind: str) -> int:
+    """The capacity of THIS document's paper. A note holds seven rows, not nine, and its certificate says so.
+
+    `limits.page_capacity` is the one table; asking it with the kind is the only way a certificate can
+    speak about the pages that were actually printed (a note's first limitation line used to claim N=9).
+    """
+    return page_capacity(kind)
 
 
 def _invoice_model(invoice_xml: bytes):
@@ -122,6 +127,10 @@ def inspect_pdf(path: str, invoice_xml: bytes, facts: dict) -> dict:
                  for f in fonts)),
         ]
 
+    # Parsed once: the page capacity AND the declared copy limits are facts about the same model, and two
+    # parses in one certificate are two chances to describe a document that was never built.
+    model = _invoice_model(invoice_xml)
+
     certificate = {
         "invoice": {
             "id": facts["invoice_id"],
@@ -141,11 +150,11 @@ def inspect_pdf(path: str, invoice_xml: bytes, facts: dict) -> dict:
         # `FIXED_LIMITATION_LINES` is a module constant so the count is a fact the scripts can print
         # (`invoice_copy_table.py --declarations`) — «17» alone made a reader count 22 and think one lied.
         "limitations_applied": [
-            *(line.replace("{max_lines}", str(_max_lines())) for line in FIXED_LIMITATION_LINES),
+            *(line.replace("{max_lines}", str(_max_lines(model.kind))) for line in FIXED_LIMITATION_LINES),
             # One line per field that does NOT copy exactly, with its reader and the class of the difference.
             # The list is measured (`scripts/invoice_text_measure.py`) and enforced by the F-G6 gate: an
             # undeclared failure fails the gate, and so does a declaration that has healed.
-            *declaration_lines(_invoice_model(invoice_xml)),
+            *declaration_lines(model),
         ],
         "warnings": warnings,
     }

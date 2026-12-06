@@ -16,7 +16,7 @@ class RejectionCode(str, Enum):
     XML_UNSAFE = "XML_UNSAFE"
     #: Not well-formed, root is not {Invoice-2}Invoice, or the ZATCA transaction code is malformed.
     XML_NOT_UBL = "XML_NOT_UBL"
-    #: InvoiceTypeCode is not 388 (381/383 are F2's scope, by name).
+    #: InvoiceTypeCode is not one of 388/381/383 (386, 389 and anything else are out of scope BY NAME).
     TYPE_UNSUPPORTED_V1 = "TYPE_UNSUPPORTED_V1"
     #: A standard invoice (`@name` starting `01`) without the clearing structure: signature or QR.
     STANDARD_NOT_CLEARED = "STANDARD_NOT_CLEARED"

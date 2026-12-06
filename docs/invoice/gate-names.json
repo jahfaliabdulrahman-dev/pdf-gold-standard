@@ -7,6 +7,9 @@
   "F-G0 selftest: the certificate count catches a fixed line traded for a declaration",
   "F-G0 selftest: the seal comparison catches a swapped name and a changed body",
   "F-G0 selftest: the stream reader reads a Chrome object and refuses one with no `Tm`",
+  "F-G1 XMP title is the declared title for standard-clear.xml",
+  "F-G1 XMP title is the declared title for standard-credit-note.xml",
+  "F-G1 a note's dc:title begins with the map's title, not a second wording",
   "F-G1 fixture: deleting /AFRelationship ⇒ 3b FAILS",
   "F-G1 simplified-credit-note.xml passes 3b with no failing rule",
   "F-G1 simplified-credit-note.xml passes ua1 with no failing rule",
@@ -50,6 +53,7 @@
   "F-G5 fixture: a QR generated from anything but the XML decodes differently",
   "F-G5 the QR on the page decodes to the XML's own reference string",
   "F-G6 PDFKit is available on this runner (the live measurement is the gate)",
+  "F-G6 a note's certificate quotes the note's capacity (N=7), not the invoice's",
   "F-G6 block fixture: `23333` inside a total `123333` is not a postal code",
   "F-G6 block fixture: a country printed `SAR` is not read as `SA`",
   "F-G6 block fixture: a dropped postal code is MISSING (the class is named, not just «not exact»)",
@@ -85,10 +89,10 @@
   "F-G6 note fixture: a page whose reference row carries a different value drops the page check",
   "F-G6 note fixture: a page without the reason row drops the page check",
   "F-G6 note fixture: a swapped title drops the page check",
-  "F-G6 note simplified-credit-note.xml: title, type, reference and reason are on the page",
-  "F-G6 note simplified-debit-note.xml: title, type, reference and reason are on the page",
-  "F-G6 note standard-credit-note.xml: title, type, reference and reason are on the page",
-  "F-G6 note standard-debit-note.xml: title, type, reference and reason are on the page",
+  "F-G6 note simplified-credit-note.xml: every measured row is exact or covered by its declaration",
+  "F-G6 note simplified-debit-note.xml: every measured row is exact or covered by its declaration",
+  "F-G6 note standard-credit-note.xml: every measured row is exact or covered by its declaration",
+  "F-G6 note standard-debit-note.xml: every measured row is exact or covered by its declaration",
   "F-G6 note: the accepted set carries four note pages (two credit, two debit)",
   "F-G6 on the built page the header is further than SPAN lines from the card's label",
   "F-G6 simplified-credit-note.xml is one page",
@@ -156,6 +160,6 @@
   "F-G9 two builds embed identical XML",
   "F-G9 two builds give an identical text layer"
  ],
- "test_sha256": "146bfa63caf43b6638dd9b31521a95c1756d7b564cb191b09ab63f20686c34c8",
- "because": "F3a: four note cases join ACCEPTED (8 F-G1 + 4 one-page checks), four note page checks and three mutations, and the address-cell check is renamed to its new count (120 cells / ten documents)"
+ "test_sha256": "366f7288de41dea0e29f970099696af9280d98cafa4c48ad6e535cbe5ee2abe0",
+ "because": "F3a review fixes: two XMP-title checks are renamed to the declared title, one is added for the note's map prefix, and a note certificate check joins them (a note must quote N=7)"
 }

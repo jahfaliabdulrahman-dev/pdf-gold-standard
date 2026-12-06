@@ -28,14 +28,14 @@ from .format import first_strong_is_latin, halves, is_mixed_identifier
 
 #: Filled from `scripts/invoice_text_measure.py`, one entry per (reader, field, class) that really fails.
 #:
-#: The numbers are the 8-document run the README carries (6 corpus + 2 authority samples). `when` says
+#: The numbers are the 16-document run the README carries (10 corpus + 6 authority samples). `when` says
 #: which documents the limit is about, so a certificate never prints a limit for a value it was not
 #: measured on: `always` is used only for fields that failed on EVERY document that printed them.
 #: `scope` says where the class was OBSERVED: `corpus` entries are the ones the gate can re-measure and
-#: must see again, `samples` entries were seen only on the authority's two samples — the gate does not see
+#: must see again, `samples` entries were seen only on the authority's six samples — the gate does not see
 #: those, so it must not claim to have checked them (that caveat is printed in the README, not hidden).
 DECLARED_LIMITS: list[dict[str, str]] = [
-    # ---- PDFium, observed on the six corpus documents (the gate's own set)
+    # ---- PDFium, observed on the ten corpus documents (the gate's own set)
     {"reader": "pdfium", "field": "seller.name", "got_class": "reordered", "when": "always", "scope": "corpus"},
     {"reader": "pdfium", "field": "buyer.name", "got_class": "reordered", "when": "always", "scope": "corpus"},
     {"reader": "pdfium", "field": "currency", "got_class": "reversed-words", "when": "always", "scope": "corpus"},
@@ -75,10 +75,10 @@ DECLARED_LIMITS: list[dict[str, str]] = [
     {"reader": "pdfium", "field": "buyer.address.country", "got_class": "reordered", "when": "always", "scope": "corpus"},
     # PDFKit HAS NO ADDRESS LIMIT ANY MORE. It read the tail in visual order (`SA ،12345 ،Riyadh`) until
     # F2D planted one RLM at each edge of the run (`fix_text_layer.direction_marks`, `tail_extents`); it now
-    # copies all six elements exactly on all eight documents — `docs/invoice/f2d/after.json`, 191/191
+    # copies all six elements exactly on every document of the F3a run — `docs/invoice/f3a/after.json`
     # (the file carries 191 assertions per reader: 149 before the buyer's card was asserted, + 42 for it).
     # An entry here would be a stale excuse, and the gate refuses one — against a LIVE PDFKit measurement of
-    # the documents that run just built (`test_invoice_gates.py` measures the six corpus documents on every
+    # the documents that run just built (`test_invoice_gates.py` measures the ten corpus documents on every
     # run; the runner's macOS carries PDFKit, and `requirements.txt` installs pyobjc-framework-Quartz on
     # darwin), with the committed `after.json` kept as the published table. That table is a `PDFKit 27.2.1`
     # reading: on 15.8.2 the reader itself inserts spaces inside Arabic words and prints the address label

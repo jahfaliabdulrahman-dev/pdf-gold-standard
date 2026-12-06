@@ -9,8 +9,9 @@ about the paper, not about the metadata. TWO maxima are printed per template, be
 the nominal capacity (one-line descriptions) and the wrapped-description capacity.
 
 `--note` measures the NOTE template, which prints two more key/value rows than an invoice (`BT-25` and
-`KSA-10`) and therefore holds fewer lines. The two numbers are recorded in `pdf_gold/invoice/limits.py`
-as `MAX_LINES`/`MAX_LINES_WRAPPED_DESCRIPTION` and `MAX_LINES_NOTE`/`MAX_LINES_NOTE_WRAPPED_DESCRIPTION`.
+`KSA-10`) and therefore holds fewer lines. The two numbers are recorded in the `CAPACITY` table in
+`pdf_gold/invoice/limits.py` — `MAX_LINES`/`MAX_LINES_WRAPPED_DESCRIPTION` for the invoice and
+`MAX_LINES_NOTE`/`MAX_LINES_NOTE_WRAPPED_DESCRIPTION` for the notes — one row per kind.
 
 The script asserts nothing: it prints the table the comment in `limits.py` cites, so a future change to
 the template can be re-measured instead of re-guessed.
@@ -45,20 +46,19 @@ def _pages(count: int, description: str | None, corpus: str) -> int:
 
     The product refuses more than the measured capacity (`TOO_LONG_V1`) — that is the limit being
     measured, so the measurer has to lift it for the duration of its own run, or it could only ever
-    confirm the number it is supposed to find. `page_capacity` is replaced rather than a module constant:
-    the refusal reads the capacity through that one function, so patching it lifts the cap for every
-    kind without leaving a changed constant behind. The lift is undone in `finally`.
+    confirm the number it is supposed to find. The lift replaces the CAPACITY TABLE for the same reason
+    the table exists: `page_capacity` and `wrapped_capacity` both read it, so one substitution lifts both
+    numbers for every kind, and the refusal and the measurer cannot ask different questions. The lift is
+    undone in `finally`.
     """
     import pdf_gold.invoice.limits as limits_module
 
-    # `page_capacity` READS these two names at call time, which is what makes the lift possible without
-    # replacing a function: the refusal and the measurer still ask the same question.
-    previous = (limits_module.MAX_LINES, limits_module.MAX_LINES_NOTE)
-    limits_module.MAX_LINES = limits_module.MAX_LINES_NOTE = 10**6
+    previous = limits_module.CAPACITY
+    limits_module.CAPACITY = {kind: (10**6, 10**6) for kind in previous}
     try:
         return _pages_with(count, description, corpus)
     finally:
-        limits_module.MAX_LINES, limits_module.MAX_LINES_NOTE = previous
+        limits_module.CAPACITY = previous
 
 
 def _pages_with(count: int, description: str | None, corpus: str) -> int:

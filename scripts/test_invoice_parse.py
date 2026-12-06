@@ -405,6 +405,42 @@ check(f"{MAX_LINES + 1} lines -> TOO_LONG_V1, naming the count and the limit",
       exc.code is RejectionCode.TOO_LONG_V1 and str(MAX_LINES) in exc.message and str(MAX_LINES + 1) in exc.message,
       exc.message)
 
+# ---- a blank instance of a REQUIRED field is BR-KSA-F-03 in every profile, 388 included ----------
+# Uniform on purpose: `_has_empty` is not a note-only rule. Before F3a a duplicated element whose second
+# instance was empty fell through to `_one()`'s duplicate guard and was reported as `XML_NOT_UBL` — a
+# misleading code for a field that is present-but-blank. The XPath must name the field either way.
+_currency = b"<cbc:DocumentCurrencyCode>SAR</cbc:DocumentCurrencyCode>"
+assert _currency in BASE
+blank_twin = BASE.replace(_currency, _currency + b"<cbc:DocumentCurrencyCode></cbc:DocumentCurrencyCode>")
+blank_exc = rejection(blank_twin)
+check("a 388 with a blank second currency element is FIELD_MISSING, naming the field",
+      blank_exc.code is RejectionCode.FIELD_MISSING
+      and any("DocumentCurrencyCode" in p for p in blank_exc.xpaths), blank_exc.message[:160])
+
+# ---- the NOTE template has its own measured capacity, and its own refusal ------------------------
+# The number in `limits.py` is a measurement of a different paper; a guard that only ever tested the
+# invoice's would let `page_capacity` return 9 for a note and stay green.
+import os as _os                                                            # noqa: E402
+
+from pdf_gold.invoice.limits import page_capacity as _capacity              # noqa: E402
+
+_note_path = _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "..", "conformance", "corpus",
+                           "invoices", "standard-credit-note.xml")
+NOTE_BASE = open(_note_path, "rb").read()
+_note_lines = NOTE_BASE[NOTE_BASE.index(b"<cac:InvoiceLine>"):NOTE_BASE.index(b"</cac:InvoiceLine>")
+                        + len(b"</cac:InvoiceLine>")]
+NOTE_N = _capacity("credit")
+check("the note capacity is the measured 7, not the invoice's 9",
+      NOTE_N == 7 and NOTE_N < MAX_LINES, f"note={NOTE_N} invoice={MAX_LINES}")
+note_fits = NOTE_BASE.replace(_note_lines, b"\n    ".join([_note_lines] * NOTE_N))
+check(f"a note of {NOTE_N} lines is accepted", code_of(note_fits) == "ACCEPTED")
+note_over = NOTE_BASE.replace(_note_lines, b"\n    ".join([_note_lines] * (NOTE_N + 1)))
+note_exc = rejection(note_over)
+check(f"a note of {NOTE_N + 1} lines -> TOO_LONG_V1, naming 7 and 8",
+      note_exc.code is RejectionCode.TOO_LONG_V1 and str(NOTE_N) in note_exc.message
+      and str(NOTE_N + 1) in note_exc.message, note_exc.message)
+check("the debit note shares the note template's capacity", _capacity("debit") == NOTE_N == 7)
+
 print()
 if FAILS:
     print(f"FAILED — {len(FAILS)} check(s): {FAILS}")

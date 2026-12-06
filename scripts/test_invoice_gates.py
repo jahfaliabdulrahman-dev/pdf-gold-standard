@@ -27,6 +27,7 @@ import pypdfium2 as pdfium  # noqa: E402
 
 from conformance.adapters import chrome as chrome_adapter  # noqa: E402
 from pdf_gold.invoice import embed, html  # noqa: E402
+from pdf_gold.invoice.format import is_note  # noqa: E402
 from pdf_gold.invoice.parse import parse_invoice  # noqa: E402
 from pdf_gold.invoice.render import build  # noqa: E402
 
@@ -68,11 +69,11 @@ PASSES: list[str] = []
 
 #: How many checks the suite is expected to run. A gate that silently stops running takes its PASS with it,
 #: and `len(PASSES)/len(PASSES)` would still read `N/N`; this number is the guard against that.
-EXPECTED_CHECKS = 155
+EXPECTED_CHECKS = 159
 #: Per-family counts. The total alone cannot see a check that moved from one gate to another; these can.
 EXPECTED_BY_FAMILY = {"F-G0 selftest": 7, "F-G6 block": 13, "F-G6 tail rule": 26, "F-G6 stream": 8}
 #: The NAMES, sealed. Counts cannot see one check replaced by another of the same family, and
-#: 155 - 7 - 13 - 26 - 8 = 101 of the checks are guarded by the total alone. `--seal` writes this file; every ordinary run compares against it,
+#: 159 - 7 - 13 - 26 - 8 = 105 of the checks are guarded by the total alone. `--seal` writes this file; every ordinary run compares against it,
 #: so a rename, an addition and a swap all have to be said out loud in the diff.
 NAMES_SEAL = os.path.join(PROJ, "docs", "invoice", "gate-names.json")
 REL_SEAL = "docs/invoice/gate-names.json"
@@ -308,6 +309,34 @@ def gate_1() -> None:
     ok, rules = verapdf(broken, "3b")
     check("F-G1 fixture: deleting /AFRelationship ⇒ 3b FAILS", not ok and any("6.8" in r or "6.8" in "".join(r) for r in rules), str(rules[:3]))
 
+    # The metadata's title is the PAGE's title: `format.xmp_title` is the one construction, and these two
+    # checks are what stops `spec.make` from growing a second one (a bound would silently leave an edited
+    # title on the page and the old wording in the XMP).
+    from pdf_gold.invoice.format import DOCUMENT_TITLE, xmp_title
+
+    def _dc_title(pdf_path: str) -> str:
+        import pikepdf
+
+        with pikepdf.open(pdf_path) as pdf:
+            with pdf.open_metadata() as meta:
+                return str(meta.get("dc:title", ""))
+
+    for name in ("standard-clear.xml", "standard-credit-note.xml"):
+        inv = parse_invoice(built()[name]["xml"])
+        expected = xmp_title(inv.kind, inv.mode, inv.invoice_id)
+        check(f"F-G1 XMP title is the declared title for {name}", _dc_title(built()[name]["pdf"]) == expected,
+              repr(_dc_title(built()[name]["pdf"])))
+    # And for a note the declared title must START WITH the map the page prints — the claim `format.py`
+    # makes ("the template, the XMP, the assertion table and the gate all read this map"). An invoice keeps
+    # `main`'s string on purpose (a 388's metadata does not move in F3a), so it is exempt BY KIND, not by
+    # accident: `xmp_title` says so and this pair of checks is the difference between a documented
+    # exception and a silent second source.
+    _note_inv = parse_invoice(built()["standard-credit-note.xml"]["xml"])
+    check("F-G1 a note's dc:title begins with the map's title, not a second wording",
+          _dc_title(built()["standard-credit-note.xml"]["pdf"]).startswith(
+              DOCUMENT_TITLE[(_note_inv.kind, _note_inv.mode)]),
+          repr(_dc_title(built()["standard-credit-note.xml"]["pdf"])))
+
 
 # ---------------------------------------------------------------- F-G2
 def _filespec(pdf_path: str) -> dict:
@@ -358,8 +387,8 @@ def gate_2() -> None:
 
     raised = False
     try:
-        embed.attach(os.path.join(WORK, "copy.pdf"), b"x", "with space.xml", mode="standard",
-                     when=__import__("datetime").datetime.now())
+        embed.attach(os.path.join(WORK, "copy.pdf"), b"x", "with space.xml", kind="invoice",
+                     mode="standard", when=__import__("datetime").datetime.now())
     except ValueError:
         raised = True
     check("F-G2 fixture: a name with a space is refused by the writer", raised)
@@ -949,6 +978,7 @@ def gate_6() -> None:
     # if the placeholder is lost, the certificate prints `N={max_lines}` and every count stays green. An
     # earlier version of this check regenerated the lines from the same constant, so it could not see that.
     from pdf_gold.invoice import certificate, copy_limits
+    from pdf_gold.invoice.limits import page_capacity
     sample = built()["standard-clear.xml"]
     c_report = certificate.inspect_pdf(sample["pdf"], sample["xml"], sample["facts"])
     applied = c_report["limitations_applied"]
@@ -958,13 +988,14 @@ def gate_6() -> None:
     # FIRST line, not "some line": the sentence `N=<n>` lives in the opener, and `any()` also accepted any
     # later line that merely carried `N=<n>` — the check proved the number existed somewhere, not that the
     # certificate said it where it matters.
+    _kind = parse_invoice(sample["xml"]).kind
     check("F-G6 the certificate's FIRST line carries the computed maximum as `N=<number>`",
-          applied[0].startswith("one page:") and f"N={certificate._max_lines()}" in applied[0],
+          applied[0].startswith("one page:") and f"N={certificate._max_lines(_kind)}" in applied[0],
           applied[0] if applied else "(no lines)")
     # COMPOSITION, not a sum: the five fixed lines must be applied verbatim and in place, and exactly 17 must
     # follow. `len(applied) == 22` alone let a fixed line be traded for a declaration, and deriving 17 from
     # `declaration_lines` let a declaration that stopped printing shrink both sides of the comparison.
-    _fixed = [line.replace("{max_lines}", str(certificate._max_lines()))
+    _fixed = [line.replace("{max_lines}", str(certificate._max_lines(_kind)))
               for line in certificate.FIXED_LIMITATION_LINES]
     check("F-G6 the certificate applies the 5 fixed lines verbatim, then exactly 17 declarations",
           cert_composition_ok(applied, _fixed, 17),
@@ -972,6 +1003,17 @@ def gate_6() -> None:
           f"declared={len(applied) - len(_fixed)}")
     check("F-G6 the first declaration begins right after the five fixed lines",
           applied[5].startswith("text copy · "), applied[5] if len(applied) > 5 else "(no 6th line)")
+
+    # A note's certificate must quote the NOTE's paper. Before this check `_max_lines()` returned 9 for every
+    # kind, so a note's own certificate said `N=9` while `limits.page_capacity("credit")` is 7 — one document
+    # claiming a capacity the document does not have.
+    _note = next(name for name in ACCEPTED if is_note(parse_invoice(built()[name]["xml"]).kind))
+    _n_item = built()[_note]
+    _n_report = certificate.inspect_pdf(_n_item["pdf"], _n_item["xml"], _n_item["facts"])
+    check("F-G6 a note's certificate quotes the note's capacity (N=7), not the invoice's",
+          f"N={page_capacity('credit')}" in _n_report["limitations_applied"][0]
+          and page_capacity("credit") != page_capacity("invoice"),
+          _n_report["limitations_applied"][0])
     # The certificate's own twenty checks, by name and order: `all_checks_pass` is `all(c["ok"])` over this
     # list, so deleting a check leaves the verdict true and the gate green. The list IS the coverage.
     check("F-G6 the certificate runs all 20 of its checks, in order",
@@ -1125,68 +1167,37 @@ def gate_6() -> None:
           str([entry for entry in copy_limits.DECLARED_LIMITS if entry["reader"] == "pdfkit"][:2]))
 
     # ---- (g) F3a: a NOTE page carries the title, the type and the two rows `BT-25`/`KSA-10` exist for.
-    # PRESENCE, from the text layer — the ORDER in which a reader hands those values back is a separate
-    # question, measured by the sweep above and declared by name when it differs. A check that demanded
-    # `exact` here would refuse the page for a known reader behaviour; a check that read the markup would
-    # pass a page whose text never reached the paper.
+    # The judgement is the sweep's own: every row `sweep` measures for a note must come back `exact` or in
+    # the class its declaration names for this reader (`g6_verdict`). What this block adds is the NAME of
+    # the document and of the field — the sweep reports a set, and a failing run has to say which note —
+    # plus the mutations below, which is the only part the sweep cannot do.
     note_pages = {name: (parse_invoice(built()[name]["xml"]), pdfium_lines(built()[name]["pdf"]))
-                  for name in ACCEPTED if parse_invoice(built()[name]["xml"]).kind != "invoice"}
+                  for name in ACCEPTED if is_note(parse_invoice(built()[name]["xml"]).kind)}
     check("F-G6 note: the accepted set carries four note pages (two credit, two debit)", len(note_pages) == 4,
           str(sorted(note_pages)))
 
     def _note_problems(inv, lines) -> list[str]:
-        """What is missing from this note's page, by name.
-
-        The TITLE and the TYPE row are demanded exactly: they are template text in Arabic and both readers
-        copy them character for character (measured 8/8). The two VALUES are judged by the SAME classifier
-        the copy measurement uses, and a status that is not `exact` must be the one its declaration names
-        for this reader — so a page that prints a different reference is `mangled`, which is declared for
-        no field here, and the check drops. A character-presence test was tried first and could not fail:
-        every character of `فاتورة-2026-0001` also sits in the label or in the note's own number.
-        """
+        """The note rows that are neither exact nor covered by the declaration their class names."""
         from pdf_gold.invoice import copy_limits
-        from pdf_gold.invoice.format import (DOCUMENT_TITLE, DOCUMENT_TYPE_LABEL, REASON_LABEL,
-                                             REASON_SEPARATOR, REFERENCE_LABEL, REFERENCE_SEPARATOR,
-                                             TYPE_LABEL)
-        from invoice_text_measure import find as _find
+        from invoice_text_measure import sweep
 
-        def has(text: str) -> bool:
-            return normalize(text) in normalize(" ".join(lines))
-
-        def covered(field: str, expected: str) -> tuple[bool, str]:
-            status, got = _find(lines, expected, 1)
-            if status == "exact":
-                return True, status
-            for entry in copy_limits.DECLARED_LIMITS:
-                if (entry["reader"] == "pdfium" and entry["field"] == field
-                        and entry["got_class"] == status
-                        and copy_limits.WHEN[entry.get("when", "always")](inv, expected)):
-                    return True, status
-            return False, f"{status} (undeclared) got={got!r}"
-
-        problems = []
-        title = DOCUMENT_TITLE[(inv.kind, inv.mode)]
-        if not has(title):
-            problems.append(f"title {title!r}")
-        type_row = f"{TYPE_LABEL[inv.kind]} {DOCUMENT_TYPE_LABEL[(inv.kind, inv.mode)]}"
-        if not has(type_row):
-            problems.append(f"type row {type_row!r}")
-        reference_ok, reference_note = covered(
-            "billing.reference", f"{REFERENCE_LABEL} {REFERENCE_SEPARATOR.join(inv.billing_references)}")
-        if not reference_ok:
-            problems.append(f"reference row {inv.billing_references!r}: {reference_note}")
-        reason_ok, reason_note = covered(
-            "note.reason", f"{REASON_LABEL} {REASON_SEPARATOR.join(inv.note_reasons)}")
-        if not reason_ok:
-            problems.append(f"reason row {inv.note_reasons!r}: {reason_note}")
-        return problems
+        out = []
+        for row in sweep(lines, inv):
+            if row["status"] == "exact":
+                continue
+            judged = g6_verdict(inv, "pdfium", row["field"], row["status"], row["expected"],
+                                copy_limits.DECLARED_LIMITS)
+            if judged != "covered":
+                out.append(f"{row['field']} → {row['status']} ({judged})")
+        return out
 
     for name, (inv, lines) in note_pages.items():
-        problems = _note_problems(inv, lines)
-        check(f"F-G6 note {name}: title, type, reference and reason are on the page", not problems,
-              str(problems))
+        check(f"F-G6 note {name}: every measured row is exact or covered by its declaration",
+              not _note_problems(inv, lines), str(_note_problems(inv, lines)))
 
-    # mutations: each of the three claims above must drop when its source is broken
+    # mutations: each claim above must drop when its source is broken. The title is swapped in the one
+    # map, and the two cells are replaced in the template and the document rebuilt — the claim is about
+    # the PAGE, so a string-level mutation would prove nothing about what reached the paper.
     from pdf_gold.invoice import format as _fmt
 
     _sample = next(iter(note_pages))
@@ -1195,30 +1206,19 @@ def gate_6() -> None:
     _fmt.DOCUMENT_TITLE[(_inv.kind, _inv.mode)] = "فاتورة ضريبية"
     try:
         check("F-G6 note fixture: a swapped title drops the page check",
-              any("title" in p for p in _note_problems(_inv, _lines)), "the mutation changed nothing")
+              any("doc.title" in p for p in _note_problems(_inv, _lines)), "the mutation changed nothing")
     finally:
         _fmt.DOCUMENT_TITLE.clear()
         _fmt.DOCUMENT_TITLE.update(_keep)
 
-    # The reference row is the template's work; a page built without it must drop. The renderer builds
-    # its cells from `html._reference_cell`, so that is where the mutation belongs — and the doc is
-    # rebuilt, because the claim is about the PAGE, not about a string.
-    # The reference's characters are ALSO on the page elsewhere (the label carries `فاتورة`, the note's own
-    # number carries `2026` and `0001`), so a mutation that simply empties the cell would leave every
-    # character present and the check would stay green on a page that lost the row. The mutation therefore
-    # prints a value whose characters the page does not carry: that is what makes this check bite.
-    # The reference's characters are ALSO on the page elsewhere (the label carries `فاتورة`, the note's own
-    # number carries `2026` and `0001`), so a mutation that simply empties the cell would leave every
-    # character present and the check would stay green on a page that lost the row. The mutation therefore
-    # prints a value whose characters the page does not carry: that is what makes this check bite.
     _original_cell = html._reference_cell
     html._reference_cell = lambda values: '<bdi dir="ltr">ZZZ-9999</bdi>'
     try:
         _broken = os.path.join(WORK, "wrong-reference-row.pdf")
         build(built()[_sample]["xml"], _broken)
-        _broken_lines = pdfium_lines(_broken)
         check("F-G6 note fixture: a page whose reference row carries a different value drops the page check",
-              any("reference" in p for p in _note_problems(_inv, _broken_lines)), "the mutation changed nothing")
+              any("billing.reference" in p for p in _note_problems(_inv, pdfium_lines(_broken))),
+              "the mutation changed nothing")
     finally:
         html._reference_cell = _original_cell
 
@@ -1228,7 +1228,8 @@ def gate_6() -> None:
         _broken = os.path.join(WORK, "no-reason-row.pdf")
         build(built()[_sample]["xml"], _broken)
         check("F-G6 note fixture: a page without the reason row drops the page check",
-              any("reason" in p for p in _note_problems(_inv, pdfium_lines(_broken))), "the mutation changed nothing")
+              any("note.reason" in p for p in _note_problems(_inv, pdfium_lines(_broken))),
+              "the mutation changed nothing")
     finally:
         html._reason_cell = _original_reason
 
@@ -1264,6 +1265,27 @@ def _failures(cases) -> list[tuple[tuple[str, str], str]]:
     return out
 
 
+def g6_verdict(inv, reader: str, field: str, status: str, value: str, entries) -> str:
+    """`covered`, `hidden` (declared, but not for this document) or `undeclared` — ONE judgement.
+
+    Module-level because the note block below runs the SAME judgement on a rebuilt page: a second copy
+    of these four lines is how a gate starts accepting what its own sweep refuses.
+    """
+    from pdf_gold.invoice import copy_limits
+
+    hidden = False
+    for entry in entries:
+        if entry["reader"] != reader or entry["field"] != field or entry["got_class"] != status:
+            continue
+        predicate = copy_limits.WHEN.get(entry.get("when", "always"))
+        if predicate is None:
+            raise ValueError(f"a declared limit names an unknown predicate: {entry.get('when')!r}")
+        if predicate(inv, value):
+            return "covered"
+        hidden = True
+    return "hidden" if hidden else "undeclared"
+
+
 def f_g6_sweep(cases, entries=None):
     """The predicate, reusable so the mutations run the SAME judgement as the gate.
 
@@ -1282,26 +1304,12 @@ def f_g6_sweep(cases, entries=None):
 
     entries = copy_limits.DECLARED_LIMITS if entries is None else entries
 
-    def verdict(inv, reader: str, field: str, status: str, value: str) -> str:
-        """`covered`, `hidden` (declared, but not for this document) or `undeclared`."""
-        hidden = False
-        for entry in entries:
-            if entry["reader"] != reader or entry["field"] != field or entry["got_class"] != status:
-                continue
-            predicate = copy_limits.WHEN.get(entry.get("when", "always"))
-            if predicate is None:
-                raise ValueError(f"a declared limit names an unknown predicate: {entry.get('when')!r}")
-            if predicate(inv, value):
-                return "covered"
-            hidden = True
-        return "hidden" if hidden else "undeclared"
-
     problems, seen = [], set()
     for name, (inv, lines) in cases.items():
         for row in sweep(lines, inv):
             if row["status"] == "exact":
                 continue
-            judged = verdict(inv, "pdfium", row["field"], row["status"], row["expected"])
+            judged = g6_verdict(inv, "pdfium", row["field"], row["status"], row["expected"], entries)
             if judged == "covered":
                 seen.add(("pdfium", row["field"], row["status"]))
             elif judged == "hidden":

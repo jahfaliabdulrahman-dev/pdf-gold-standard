@@ -89,6 +89,14 @@
  },
  {
   "reader": "pdfium",
+  "field": "doc.title",
+  "status": "exact",
+  "expected": "فاتورة ضريبية",
+  "got": "فاتورة ضري⁠بية",
+  "case": "standard-clear"
+ },
+ {
+  "reader": "pdfium",
   "field": "line1.row",
   "status": "missing",
   "expected": "1 خدمة استشارية | Consulting service 1.00 1,000.00 ⃁ 1,000.00 ⃁ 150.00 ⃁",
@@ -285,6 +293,14 @@
   "status": "exact",
   "expected": "العملة SAR",
   "got": "العملة SAR",
+  "case": "standard-clear"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "doc.title",
+  "status": "exact",
+  "expected": "فاتورة ضريبية",
+  "got": "فاتورة ضري⁠بية",
   "case": "standard-clear"
  },
  {
@@ -489,6 +505,14 @@
  },
  {
   "reader": "pdfium",
+  "field": "doc.title",
+  "status": "exact",
+  "expected": "فاتورة ضريبية مبسطة",
+  "got": "فاتورة ضري⁠بية مبسطة",
+  "case": "simplified"
+ },
+ {
+  "reader": "pdfium",
   "field": "line1.row",
   "status": "missing",
   "expected": "1 خدمة استشارية | Consulting service 1.00 1,000.00 ⃁ 1,150.00 ⃁",
@@ -685,6 +709,14 @@
   "status": "exact",
   "expected": "العملة SAR",
   "got": "العملة SAR",
+  "case": "simplified"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "doc.title",
+  "status": "exact",
+  "expected": "فاتورة ضريبية مبسطة",
+  "got": "فاتورة ضري⁠بية مبسطة",
   "case": "simplified"
  },
  {
@@ -889,6 +921,14 @@
  },
  {
   "reader": "pdfium",
+  "field": "doc.title",
+  "status": "exact",
+  "expected": "فاتورة ضريبية",
+  "got": "فاتورة ضري⁠بية",
+  "case": "standard-doc-allowance"
+ },
+ {
+  "reader": "pdfium",
   "field": "line1.row",
   "status": "missing",
   "expected": "1 خدمة استشارية | Consulting service 1.00 1,000.00 ⃁ 1,000.00 ⃁ 150.00 ⃁",
@@ -1085,6 +1125,14 @@
   "status": "exact",
   "expected": "العملة SAR",
   "got": "العملة SAR",
+  "case": "standard-doc-allowance"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "doc.title",
+  "status": "exact",
+  "expected": "فاتورة ضريبية",
+  "got": "فاتورة ضري⁠بية",
   "case": "standard-doc-allowance"
  },
  {
@@ -1289,6 +1337,14 @@
  },
  {
   "reader": "pdfium",
+  "field": "doc.title",
+  "status": "exact",
+  "expected": "فاتورة ضريبية",
+  "got": "فاتورة ضري⁠بية",
+  "case": "standard-rounding"
+ },
+ {
+  "reader": "pdfium",
   "field": "line1.row",
   "status": "missing",
   "expected": "1 خدمة استشارية | Consulting service 1.00 1,000.00 ⃁ 1,000.00 ⃁ 150.00 ⃁",
@@ -1485,6 +1541,14 @@
   "status": "exact",
   "expected": "العملة SAR",
   "got": "العملة SAR",
+  "case": "standard-rounding"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "doc.title",
+  "status": "exact",
+  "expected": "فاتورة ضريبية",
+  "got": "فاتورة ضري⁠بية",
   "case": "standard-rounding"
  },
  {
@@ -1689,6 +1753,14 @@
  },
  {
   "reader": "pdfium",
+  "field": "doc.title",
+  "status": "exact",
+  "expected": "فاتورة ضريبية",
+  "got": "فاتورة ضري⁠بية",
+  "case": "standard-latin-id"
+ },
+ {
+  "reader": "pdfium",
   "field": "line1.row",
   "status": "missing",
   "expected": "1 خدمة استشارية | Consulting service 1.00 1,000.00 ⃁ 1,000.00 ⃁ 150.00 ⃁",
@@ -1885,6 +1957,14 @@
   "status": "exact",
   "expected": "العملة SAR",
   "got": "العملة SAR",
+  "case": "standard-latin-id"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "doc.title",
+  "status": "exact",
+  "expected": "فاتورة ضريبية",
+  "got": "فاتورة ضري⁠بية",
   "case": "standard-latin-id"
  },
  {
@@ -2089,6 +2169,14 @@
  },
  {
   "reader": "pdfium",
+  "field": "doc.title",
+  "status": "exact",
+  "expected": "فاتورة ضريبية",
+  "got": "فاتورة ضري⁠بية",
+  "case": "standard-no-crn"
+ },
+ {
+  "reader": "pdfium",
   "field": "line1.row",
   "status": "missing",
   "expected": "1 خدمة استشارية | Consulting service 1.00 1,000.00 ⃁ 1,000.00 ⃁ 150.00 ⃁",
@@ -2285,6 +2373,14 @@
   "status": "exact",
   "expected": "العملة SAR",
   "got": "العملة SAR",
+  "case": "standard-no-crn"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "doc.title",
+  "status": "exact",
+  "expected": "فاتورة ضريبية",
+  "got": "فاتورة ضري⁠بية",
   "case": "standard-no-crn"
  },
  {
@@ -4337,6 +4433,14 @@
  },
  {
   "reader": "pdfium",
+  "field": "doc.title",
+  "status": "exact",
+  "expected": "فاتورة ضريبية",
+  "got": "فاتورة ضري⁠بية",
+  "case": "Standard_Invoice"
+ },
+ {
+  "reader": "pdfium",
   "field": "line1.row",
   "status": "exact",
   "expected": "1 قلم رصاص 2.000000 2.00 ⃁ 4.00 ⃁ 0.60 ⃁",
@@ -4529,6 +4633,14 @@
  },
  {
   "reader": "pdfkit",
+  "field": "doc.title",
+  "status": "exact",
+  "expected": "فاتورة ضريبية",
+  "got": "فاتورة ضري⁠بية",
+  "case": "Standard_Invoice"
+ },
+ {
+  "reader": "pdfkit",
   "field": "line1.row",
   "status": "exact",
   "expected": "1 قلم رصاص 2.000000 2.00 ⃁ 4.00 ⃁ 0.60 ⃁",
@@ -4705,6 +4817,14 @@
  },
  {
   "reader": "pdfium",
+  "field": "doc.title",
+  "status": "exact",
+  "expected": "فاتورة ضريبية مبسطة",
+  "got": "فاتورة ضري⁠بية مبسطة",
+  "case": "Simplified_Invoice"
+ },
+ {
+  "reader": "pdfium",
   "field": "line1.row",
   "status": "exact",
   "expected": "1 كتاب 33.000000 3.00 ⃁ 113.85 ⃁",
@@ -4837,6 +4957,14 @@
   "status": "exact",
   "expected": "العملة SAR",
   "got": "العملة SAR",
+  "case": "Simplified_Invoice"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "doc.title",
+  "status": "exact",
+  "expected": "فاتورة ضريبية مبسطة",
+  "got": "فاتورة ضري⁠بية مبسطة",
   "case": "Simplified_Invoice"
  },
  {

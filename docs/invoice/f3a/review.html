@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>F3a — إشعارات الدائن والمدين: صفحة الفحص البشري</title>
 <style>
-  :root { --ink:#12202b; --muted:#5b6b78; --line:#d7dee4; --accent:#0e5a4a; --bad:#8a1c1c; --ok:#0e5a4a; }
+  :root { --ink:#12202b; --muted:#5b6b78; --line:#d7dee4; --accent:#0e5a4a; --bad:#8a1c1c; }
   html { font-family: "Segoe UI", "Geeza Pro", system-ui, sans-serif; font-size: 15px; line-height: 1.7; color: var(--ink); }
   body { margin: 0 auto; max-width: 1040px; padding: 28px 20px 60px; background:#fff; }
   h1 { font-size: 1.6rem; margin: 0 0 4px; color: var(--accent); }
@@ -21,8 +21,7 @@
   figcaption { color: var(--muted); font-size: .85rem; margin-top: 6px; }
   ul { margin: 6px 0 12px 0; padding-inline-start: 22px; }
   li { margin: 4px 0; }
-  .ok { color: var(--ok); font-weight: 700; }
-  .bad { color: var(--bad); font-weight: 700; }
+  .ok { color: var(--accent); font-weight: 700; }
   .note { background:#f7f9fa; border-inline-start: 4px solid var(--accent); padding: 10px 14px; margin: 12px 0; }
   @media (max-width: 760px) { .grid { grid-template-columns: 1fr; } }
 </style>
@@ -31,20 +30,21 @@
 
 <h1>F3a — إشعارات الدائن 381 والمدين 383</h1>
 <p class="lead">صفحة واحدة ليقرأها إنسان: ما بُني، وما قِيس، وما تراه أنت بعينك، وما لم يُثبت. كل رقم هنا
-له أمرٌ يعيده في آخر الصفحة، وكل ما لم يُقَس مكتوبٌ في «ما لم يُثبت» لا مخفيًا في ثنايا الجداول.</p>
+يقابله أمرٌ في §٦ يعيده؛ وما لا يعيده أمرٌ مكتوبٌ في §٥ باسمه.</p>
 
 <h2>١ · الحكم السريع</h2>
 <table>
   <tr><th>البوابة</th><th>النتيجة</th><th>ما تعنيه</th></tr>
-  <tr><td>عيّنات الهيئة (SDK)</td><td class="num ok">19/19 ACCEPTED · 0 مرفوضة · 0 عيوب</td><td>الخمس عشرة فاتورة والأربعة إشعارات تُحلَّل بلا رفض؛ وتوزيع الرموز <code>{388:15, 381:2, 383:2}</code> نفسه مُتحقَّق لا العدد فقط</td></tr>
+  <tr><td>عيّنات الهيئة (SDK)</td><td class="num ok">19/19 ACCEPTED · 0 مرفوضة · 0 عيوب</td><td>الخمس عشرة فاتورة والأربعة إشعارات تُحلَّل بلا رفض؛ والتوزيع <code>{388:15, 381:2, 383:2}</code> نفسه مُتحقَّق، لا العدد فقط</td></tr>
   <tr><td>المدوّنة</td><td class="num ok">13 حالة · 10 مقبولة · 3 مرفوضة كما هو معلن</td><td>أربع حالات إشعار جديدة، بمرجع وسبب في كلٍّ منها</td></tr>
   <tr><td>جدول الحقول مقابل الـData Dictionary</td><td class="num ok">PASS · ستّ أوراق</td><td>الإلزام مشتقّ من الأعمدة <code>O,P,Q,R,S,T</code>؛ والفرق بين الإشعار والفاتورة صفّان: <code>BT-25</code> و<code>KSA-10</code></td></tr>
-  <tr><td>بوابات F-G1…F-G9</td><td class="num ok">155/155 PASS · SEAL match</td><td>كل فحص بطفرة تُسقطه؛ والأسماء مختومة في <code>gate-names.json</code></td></tr>
-  <tr><td>veraPDF 3b · ua1</td><td class="num ok">14/14 · 14/14</td><td>عشر حالات مدوّنة + أربع عيّنات رسمية، بلا قاعدة فاشلة</td></tr>
-  <tr><td>SDK الهيئة على الـXML المستخرَج (F-G10)</td><td class="num ok">6/6 PASSED</td><td>فاتورتان وأربعة إشعارات: <code>GLOBAL VALIDATION RESULT = PASSED</code> ×6</td></tr>
-  <tr><td>البكسل 150dpi مقابل <code>b35a799</code></td><td class="num ok">12/12 SAME</td><td>ثماني فواتير 388 والأربعة الكبيرة: لا بكسل تحرّك</td></tr>
-  <tr><td>الترميز المُسلَّم إلى Chrome (388)</td><td class="num ok">8/8 SAME</td><td>بعد تطبيع مسار الشجرة: <code>html.render</code> ينتج السلسلة نفسها حرفًا بحرف</td></tr>
+  <tr><td>بوابات F-G1…F-G9</td><td class="num ok">158/158 PASS · SEAL match</td><td>الأسماء مختومة في <code>gate-names.json</code>؛ والطفرات في §٤ بحدودها لا بعمومها</td></tr>
+  <tr><td>veraPDF 3b · ua1</td><td class="num ok">16/16 · 16/16</td><td>عشر حالات مدوّنة + ستّ عيّنات رسمية (فاتورتان وأربعة إشعارات)، بلا قاعدة فاشلة</td></tr>
+  <tr><td>SDK الهيئة على الـXML المستخرَج (F-G10)</td><td class="num ok">6/6 PASSED</td><td>فاتورتان وأربعة إشعارات: <code>GLOBAL VALIDATION RESULT = PASSED</code> ×٦</td></tr>
+  <tr><td>البكسل 150dpi مقابل <code>b35a799</code></td><td class="num ok">12/12 SAME</td><td>ثماني فواتير 388 والأربعة الكبيرة: صفحةً صفحة، لا بكسل تحرّك</td></tr>
+  <tr><td>الترميز والـXMP المُسلَّمان (388)</td><td class="num ok">8/8 SAME</td><td>بعد تطبيع مسار الشجرة: <code>html.render</code> و<code>spec.make</code> ينتجان السلسلة نفسها حرفًا بحرف (ستّ حالات مدوّنة + عيّنتا الهيئة)</td></tr>
   <tr><td>طبقة النص (parity)</td><td class="num ok">PASSED</td><td>الكاتب يُمرَّر مرتين، والطبقة هي نفسها بايتًا ببايت</td></tr>
+  <tr><td>القياس المنشور</td><td class="num ok">822 صفًّا · PDFium 145/411 · PDFKit 407/411</td><td><code>docs/invoice/f3a/after.json</code>؛ وكل فشل معلن بقرائه وصنفه</td></tr>
 </table>
 
 <h2>٢ · ما تراه بعينك</h2>
@@ -65,8 +65,8 @@
   </figure>
   <figure>
     <img src="Simplified_Credit_Note.png" alt="إشعار دائن مبسّط (عيّنة الهيئة)">
-    <figcaption><b>إشعار دائن مبسّط — عيّنة الهيئة</b>: بلا بطاقة مشترٍ (BR-KSA-10 لا يطلب عنوان المشتري في
-      <code>02</code>)، والملاحظة الوهمية ليست في العيّنة.</figcaption>
+    <figcaption><b>إشعار دائن مبسّط — عيّنة الهيئة</b>: بلا بطاقة مشترٍ في <code>02</code>، والملاحظة الوهمية
+      ليست في العيّنة.</figcaption>
   </figure>
 </div>
 
@@ -75,26 +75,28 @@
   <li><b>العنوان:</b> يسمّي النوع ولا يطبع الرمز <code>381</code>/<code>383</code> — حكم الصفّ 9 في الـData Dictionary.</li>
   <li><b>الصفّان الجديدان:</b> «رقم الفاتورة المرجعية» و«سبب إصدار الإشعار» — لا يظهران في أي فاتورة 388.</li>
   <li><b>الرقم المرجعي:</b> يُطبع معزولًا LTR كرقم الفاتورة نفسه، فلا يلتصق بالعربية.</li>
-  <li><b>السبب:</b> نصّ الحرّ كما ورد، بلا قصّ — الطويل يلتفّ داخل خانته.</li>
-  <li><b>لا تغيير في 388:</b> افتح فاتورة قديمة وقارنها بصريًّا؛ الترميز المُسلَّم إلى Chrome متطابق 8/8 والبكسل 12/12.</li>
-  <li><b>القيود لم تُرخَّ:</b> <code>MAX_LINES = 9</code> للفاتورة كما هو، وسعة الإشعار قيست وحدها (<code>7</code>).</li>
+  <li><b>السبب:</b> نصّ حرّ كما ورد، بلا قصّ — الطويل يلتفّ داخل خانته.</li>
+  <li><b>لا تغيير في 388:</b> افتح فاتورة قديمة وقارنها بصريًّا؛ الترميز 8/8 والبكسل 12/12.</li>
+  <li><b>الشهادة:</b> إشعار من ٧ أسطر يشهد على ورقته لا على ورقة الفاتورة («سقف N=7»).</li>
 </ul>
 
 <h2>٤ · الحدود المعلنة — بأسمائها</h2>
-<p>النسخ من الصفحة يخضع لقارئين، وهما لا يتّفقان. كل فشل أدناه <b>معلن</b> في <code>copy_limits.py</code>
-بصنفه وبالشرط الذي يحسمه، والشهادة تطبعه لكل مستند يخصّه — ولا يطبع لغيره:</p>
+<p>النسخ من الصفحة يخضع لقارئين لا يتّفقان. كل فشل أدناه <b>معلن</b> في <code>copy_limits.py</code> بصنفه
+وبالشرط الذي يحسمه، والشهادة تطبعه للمستند الذي يخصّه وحده:</p>
 <table>
   <tr><th>الحقل</th><th>القارئ</th><th>الحالة</th><th>الشرط</th><th>لماذا</th></tr>
-  <tr><td><code>billing.reference</code></td><td>PDFium</td><td><code>reordered</code> (المدوّنة) · <code>reversed-groups</code> (العيّنات)</td><td>دائمًا</td><td>مرجع معزول LTR يرث أصناف رقم الفاتورة نفسها. <b>PDFKit ينسخه 8/8 بالضبط</b></td></tr>
+  <tr><td><code>billing.reference</code></td><td>PDFium</td><td><code>reordered</code> (المدوّنة) · <code>reversed-groups</code> (العيّنات)</td><td>دائمًا</td><td>مرجع معزول LTR يرث أصناف رقم الفاتورة نفسه. <b>PDFKit ينسخه 8/8 بالضبط</b></td></tr>
   <tr><td><code>note.reason</code></td><td>PDFium</td><td><code>reordered</code></td><td>دائمًا</td><td>نصّ ثنائي اللغة: المحرّك يقلب نصفيه</td></tr>
   <tr><td><code>note.reason</code></td><td>PDFKit</td><td><code>reordered</code></td><td><code>latin-led-reason</code></td><td>ينسخه بالضبط حين يبدأ السبب بعربي؛ ويقلب نصفيه حين يبدأ بمقطع لاتيني (وهكذا كتبت الهيئة عيّناتها الأربع)</td></tr>
 </table>
 <div class="note">
   <b>لماذا لا «إصلاح» للسبب:</b> جُرِّبت ثلاث صور — <code>dir="ltr"</code>، و<code>RLM</code> عند الطرفين
-  دائمًا، و<code>RLM</code> حين يبدأ المقطع لاتينيًا. الثالثة <b>أصلحت اسم البند</b> بدقّة (فسقط حدّ
-  <code>line1.row</code> في PDFKit) وأصلحت سببين من أربعة، لكن السبب الطويل (١٣١ محرفًا) ينكسر داخل كائن
-  النصّ نفسه فتُلغى العلامتان. فبقي الاسم بعلامتيه، وبقي السبب بلا علامة، وحُدّ بالصنف الذي يحسمه فعلًا.
-  وأي عتبة «طول» كانت ستُعلن ما لا تفهمه: القصير (٦٤) يمرّ، والطويل (٧٢+) ينكسر، وما بينهما بلا شاهد.
+  دائمًا، و<code>RLM</code> حين يبدأ المقطع لاتينيًا. الثالثة أصلحت اسم البند بدقّة (فسقط حدّ
+  <code>line1.row</code> في PDFKit) وأصلحت سببين من أربعة، لكن السبب الطويل ينكسر داخل كائن النصّ نفسه
+  فتُلغى العلامتان. فبقي الاسم بعلامتيه، وبقي السبب بلا علامة، وحُدّ بالصنف الذي يحسمه فعلًا.<br>
+  <b>وحدود الطفرات، بلا تعميم:</b> ٨ طفرات مسمّاة في كتلة العنوان، و٤ في بوابة الشهادة، و٣ في كتلة
+  الإشعار، ورفض السعة يُسقطه «إشعار من ٨ أسطر ⇒ <code>TOO_LONG_V1</code>» في <code>test_invoice_parse</code>.
+  <b>ولا طفرة لنكهة <code>ua1</code></b> (الطفرة الوحيدة تُسقط <code>3b</code>) — مكتوب هنا بدل أن يُدّعى العموم.
 </div>
 
 <h2>٥ · ما لم يُثبت</h2>
@@ -105,6 +107,8 @@
     <code>&lt;Invoice&gt;</code>؛ هل تقبله بوابة التخليص في الإنتاج؟ مجهول.</li>
   <li><b>تعدّد <code>KSA-10</code></b> (<code>0..*</code>): مطبوع ومقيس في النموذج، لكن لا عيّنة تحمل أكثر من
     سبب واحد — فصيغة التعدّد مرجّحة.</li>
+  <li><b>حدّ الطول:</b> أقصر سبب مُقيس (٣٥ محرفًا) يمرّ، وسبب بطول ٧٢ يبدأ لاتينيًا ينكسر؛ وبينهما لا شاهد —
+    فلم يُتّخذ «الطول» شرطًا قط.</li>
   <li><b>«الأحدث» في الـData Dictionary</b>: صفحة الهيئة (آخر تحديث 12 يناير 2026) لا تزال تربط نسخة
     2023-05-19 — مرجّح لا مُثبت.</li>
 </ul>
@@ -112,15 +116,19 @@
 <h2>٦ · كيف تعيد كل رقم</h2>
 <pre style="direction:ltr; text-align:left; background:#f4f6f8; padding:12px; border-radius:4px; overflow-x:auto; font-size:.85rem">
 python3 scripts/invoice_samples.py                  # 19/19 · {388:15, 381:2, 383:2} · 0 defects
-python3 scripts/test_invoice_parse.py               # 46 checks
+python3 scripts/test_invoice_parse.py               # 53 checks
 python3 scripts/test_invoice_corpus.py              # 13 fixtures
 python3 scripts/test_invoice_field_table.py         # six profiles vs the workbook
-CHROME_PATH=... python3 scripts/test_invoice_gates.py            # 155/155 + SEAL
-CHROME_PATH=... python3 scripts/invoice_text_measure.py --samples &lt;sdk&gt;/Data/Samples --json   # 806 rows
+CHROME_PATH=... python3 scripts/test_invoice_gates.py            # 158/158 + SEAL
+CHROME_PATH=... python3 scripts/invoice_text_measure.py --samples &lt;sdk&gt;/Data/Samples --json > docs/invoice/f3a/after.json
 python3 scripts/invoice_copy_table.py --declared docs/invoice/f3a/after.json
-CHROME_PATH=... python3 scripts/invoice_n_measure.py --note standard-credit-note                # 7 / 4
-python3 scripts/render_sha.py --same --dpi 150 &lt;b35a799&gt;.pdf &lt;branch&gt;.pdf                      # 12/12 SAME
+CHROME_PATH=... python3 scripts/invoice_verapdf.py --samples &lt;sdk&gt;/Data/Samples --out &lt;dir&gt;   # 16/16 · 16/16
 CHROME_PATH=... python3 scripts/invoice_sdk_gate.py --samples &lt;sdk&gt;/Data/Samples --sdk &lt;sdk&gt;    # 6/6 PASSED
+CHROME_PATH=... python3 scripts/invoice_n_measure.py --note standard-credit-note                 # 7 / 4
+# 12/12 SAME: one pair per document (render_sha --same takes exactly two files)
+for f in &lt;the 8 invoice names&gt; guide report report-print najd; do
+  python3 scripts/render_sha.py --same --dpi 150 &lt;base-b35a799&gt;/$f.pdf &lt;branch&gt;/$f.pdf; done
+python3 scripts/test_fix_text_layer_parity.py
 </pre>
 
 </body>

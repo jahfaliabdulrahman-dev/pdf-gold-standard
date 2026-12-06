@@ -127,5 +127,11 @@ class Invoice:
 
     @property
     def profile(self) -> str:
-        """The `(kind, mode)` profile the field table is keyed by — one name, computed once."""
-        return f"{self.kind}-{self.mode}"
+        """The `(kind, mode)` profile the field table is keyed by.
+
+        Delegates: `fields.profile` is the one place that knows the six profiles and refuses a seventh,
+        so a model that spelled `f"{kind}-{mode}"` itself could name a profile the table has never heard of.
+        """
+        from .fields import profile as _profile
+
+        return _profile(self.kind, self.mode)

@@ -98,11 +98,12 @@ def assertions(inv) -> list[Assertion]:
             out.append(Assertion("buyer.vat", f"الرقم الضريبي {inv.buyer.vat_number}", "labelled"))
     out.append(Assertion("currency", f"العملة {inv.currency}", "labelled"))
 
+    # `BT-3`'s rule is the same for the six profiles — the type appears as the document's TITLE — so the
+    # title is asserted for every document, not only for the ones that arrived last.
+    out.append(Assertion("doc.title", DOCUMENT_TITLE[(inv.kind, inv.mode)]))
+
     if is_note(inv.kind):
-        # The three things a note carries and an invoice does not. `doc.title` is asserted as a VALUE
-        # because `BT-3`'s rule is exactly that the type appears as the document's title; the other two
-        # are labelled rows, the shape the template prints them in.
-        out.append(Assertion("doc.title", DOCUMENT_TITLE[(inv.kind, inv.mode)]))
+        # The two rows a note carries and an invoice does not: the type and the two `BT-25`/`KSA-10` cells.
         out.append(Assertion("note.type",
                              f"{TYPE_LABEL[inv.kind]} {DOCUMENT_TYPE_LABEL[(inv.kind, inv.mode)]}",
                              "labelled"))

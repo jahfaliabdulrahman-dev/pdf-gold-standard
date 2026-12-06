@@ -44,6 +44,7 @@ from .fields import (
     LINE_FIELDS,
     SIMPLIFIED,
     STANDARD,
+    STANDARD_PROFILES,
     Field,
     profile as profile_of,
 )
@@ -364,7 +365,7 @@ def _br_ksa_63(root: etree._Element, document_profile: str) -> list[str]:
     Demanding these six unconditionally would refuse every export invoice; demanding none of them
     accepts a standard invoice to a Saudi buyer with no district. The condition is the rule.
     """
-    if not document_profile.endswith(f"-{STANDARD}"):
+    if document_profile not in STANDARD_PROFILES:
         return []
     country = _text(root, _field("buyer_country").xpath)
     if (country or "").strip().upper() != "SA":
@@ -462,9 +463,9 @@ def _texts(root: etree._Element, key: str) -> tuple[str, ...]:
     element test is `not isinstance(el, str)` — the same idiom `_first_text` uses, so the two readers of
     a repeating path cannot disagree about what an element is.
 
-    An element that exists with no text is skipped here (it is BR-KSA-F-03's defect and `_has_value`
-    refuses it when the field is required); for a REQUIRED repeating field, one non-empty instance
-    satisfies the rule — the empty sibling is not a value, and it is not our shape to guess at.
+    A blank instance never reaches this function on a REQUIRED field: `_has_empty` refuses the document
+    first, so `()` here means "no instance at all" and not "some instances were empty". The skip below is
+    for the optional fields, where a blank instance is simply no value.
     """
     out: list[str] = []
     for el in _nodes(root, _field(key).xpath):

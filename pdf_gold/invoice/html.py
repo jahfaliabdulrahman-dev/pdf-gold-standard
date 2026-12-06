@@ -183,10 +183,12 @@ def _kv(rows: list[tuple[str, str]]) -> str:
 def _reference_cell(values: tuple[str, ...]) -> str:
     """`BT-25` is `1..n`: every reference is an LTR-isolated value, joined by the template's separator.
 
-    Each value gets its own `<bdi dir="ltr">` — the invoice number is an identifier, and an identifier
-    shared between two references must not let one number's direction leak into the next.
+    Each value is isolated with `cells.ltr` — the SAME spelling the invoice number uses, so an identifier
+    has one isolation in this package and not two. The invoice number is an identifier, and an identifier
+    shared between two references must not let one number's direction leak into the next. (Measured: the
+    helper's output copies exactly like the literal it replaced in both readers.)
     """
-    return REFERENCE_SEPARATOR.join(f'<bdi dir="ltr">{esc(value)}</bdi>' for value in values)
+    return REFERENCE_SEPARATOR.join(ltr(esc(value)) for value in values)
 
 
 def _reason_cell(values: tuple[str, ...]) -> str:

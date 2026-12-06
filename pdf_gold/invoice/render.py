@@ -22,11 +22,7 @@ from conformance.adapters import fonts
 
 from . import embed, html, spec
 from .errors import InvoiceRejected, RejectionCode
-from .limits import (
-    MAX_LINES_NOTE_WRAPPED_DESCRIPTION,
-    MAX_LINES_WRAPPED_DESCRIPTION,
-    page_capacity,
-)
+from .limits import page_capacity, wrapped_capacity
 from .model import Invoice
 from .parse import parse_invoice
 
@@ -63,18 +59,14 @@ def _refuse_if_two_pages(out_pdf: str, lines: int, kind: str) -> None:
     failure `TOO_LONG_V1` exists to prevent. So the finished PDF is counted, and twice is refused by name.
 
     A note is a different paper: it carries two more key/value rows, so its two capacities are its own
-    measured numbers (`limits.MAX_LINES_NOTE`), not the invoice's borrowed ones.
+    measured numbers (`limits.CAPACITY`), not the invoice's borrowed ones.
     """
     import pikepdf
 
     with pikepdf.open(out_pdf) as pdf:
         pages = len(pdf.pages)
     if pages > 1:
-        nominal, wrapped = (
-            (page_capacity(kind), MAX_LINES_WRAPPED_DESCRIPTION)
-            if kind == "invoice"
-            else (page_capacity(kind), MAX_LINES_NOTE_WRAPPED_DESCRIPTION)
-        )
+        nominal, wrapped = page_capacity(kind), wrapped_capacity(kind)
         raise InvoiceRejected(
             RejectionCode.TOO_LONG_V1,
             f"{lines} lines printed {pages} pages: the {kind} template holds {nominal} one-line"
@@ -110,8 +102,8 @@ def build(invoice_xml: bytes, out_pdf: str, *, seller_display: html.SellerDispla
         _refuse_if_two_pages(out_pdf, len(inv.lines), inv.kind)
 
         when = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=3)))
-        attached = embed.attach(out_pdf, invoice_xml, embed.invoice_filename(inv), mode=inv.mode,
-                                when=when, kind=inv.kind)
+        attached = embed.attach(out_pdf, invoice_xml, embed.invoice_filename(inv), kind=inv.kind,
+                                mode=inv.mode, when=when)
 
         return {
             "invoice_id": inv.invoice_id,

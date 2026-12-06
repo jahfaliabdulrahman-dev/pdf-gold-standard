@@ -84,10 +84,14 @@ def profile(kind: str, mode: str) -> str:
     return value
 
 
+#: The kinds that carry a billing reference and a reason. ONE tuple: the presentation (`format.is_note`),
+#: the profile sets below and the tests read it, instead of three copies of ("credit", "debit").
+NOTE_KINDS = (CREDIT, DEBIT)
+
 ALL = frozenset(PROFILES)
 NONE: frozenset[str] = frozenset()
 INVOICES = frozenset(p for p in PROFILES if p.startswith(f"{INVOICE}-"))
-NOTES = frozenset(p for p in PROFILES if p not in INVOICES)
+NOTES = frozenset(p for p in PROFILES if p.split("-")[0] in NOTE_KINDS)
 STANDARD_PROFILES = frozenset(p for p in PROFILES if p.endswith(f"-{STANDARD}"))
 SIMPLIFIED_PROFILES = frozenset(p for p in PROFILES if p.endswith(f"-{SIMPLIFIED}"))
 

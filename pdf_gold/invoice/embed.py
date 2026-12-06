@@ -60,12 +60,13 @@ def invoice_filename(inv: Invoice) -> str:
     return f"{seller}_{date}T{clock}_{irn}.xml"
 
 
-def attach(pdf_path: str, data: bytes, name: str, *, mode: str, when: datetime.datetime,
-           kind: str = "invoice") -> dict:
+def attach(pdf_path: str, data: bytes, name: str, *, kind: str, mode: str,
+           when: datetime.datetime) -> dict:
     """Attach `data` and return the facts the certificate prints (no paths, no timestamps of our own).
 
-    `kind` defaults to `invoice`, so every existing call keeps the 388 description it had. The key is the
-    pair, not the mode: a simplified note and a simplified invoice are two different documents.
+    `kind` is REQUIRED, not defaulted to `invoice`: a default would let a note be described as an invoice
+    by omission, and the description is the string the embedded file is found under. The key is the pair,
+    not the mode — a simplified note and a simplified invoice are two different documents.
     """
     if not re.fullmatch(r"[A-Za-z0-9_.\-]+\.xml", name):
         raise ValueError(f"the embedded name {name!r} is not ASCII [A-Za-z0-9_.-]")
