@@ -777,17 +777,36 @@ def stream_glyphs(data, fontmap, st_of):
     return glyphs
 
 
-def rows_of(glyphs):
-    """`[(y, glyphs left to right, the line's text)]` in reading order (y grows downward). One builder for the
-    writer and for every tool that checks it."""
+def lines_of(glyphs):
+    """`{y: [glyph, ...]}` — one line per baseline, in the order each line first appears in the stream.
+
+    The insertion order is the CONTENT STREAM's order, not the sorted geometric order. `direction_marks`
+    reads it to keep its CID allocation identical to the writer that produced the golden layer (see the loop
+    comment there). Both callers take copies; no list here is mutated.
+    """
     lines = {}
     for g in glyphs:
         lines.setdefault(g[0], []).append(g)
+    return lines
+
+
+def line_x(glyph):
+    """The ordering key inside a line: field 1, `ox + px`, left to right."""
+    return glyph[1]
+
+
+def rows_from_lines(lines):
+    """`[(y, glyphs left to right, the line's text)]`, descending page y, from the one line table."""
     rows = []
     for y in sorted(lines, reverse=True):
-        row = sorted(lines[y], key=lambda g: g[1])
+        row = sorted(lines[y], key=line_x)
         rows.append((y, row, "".join(g[2] for g in row)))
     return rows
+
+
+def rows_of(glyphs):
+    """`rows_from_lines(lines_of(glyphs))` — the page table for the tools that hold glyphs."""
+    return rows_from_lines(lines_of(glyphs))
 
 
 def page_rows(page, st_of):
@@ -808,11 +827,18 @@ def direction_marks(data, fontmap, st_of, stats):
     marks where the isolate's edges were: LRM outside a bracket that belongs to the Latin run, RLM outside
     sentence punctuation that sits between the run and the line edge. No ink, no advance."""
     glyphs = stream_glyphs(data, fontmap, st_of)
-    rows = rows_of(glyphs)                                 # (y, glyphs left to right, the line's text)
+    lines = lines_of(glyphs)                               # flow order: first appearance in the stream
+    rows = rows_from_lines(lines)                          # (y, glyphs left to right, the line's text)
     ins = []                                               # (hex_start, glyph index to insert before, st, mark)
     objs = []                                              # (byte position, st, mark, signed) — a mark shown at the pen
     marks = []                                             # (byte position, whole instruction) — a mark with its own Tm
-    for row_index, (_y, line, _line_text) in enumerate(rows):
+    # THE `ins`/`objs` PASS WALKS THE LINES IN FLOW ORDER — `lines_of`, NOT `rows`.
+    # `FontState.mark_cid` hands out the next CID on the first use of a mark text, so this visit order is
+    # written into `/ToUnicode`: visiting `rows` (descending page y) allocated LRM before RLM on guide-v2-ar and
+    # swapped 0x8B/0x8C against the golden layer (89ede771…), while main's flow order gives 0x8B=RLM,
+    # 0x8C=LRM. The tail pass below needs `rows` for its neighbours; the two orders are not interchangeable.
+    for line in lines.values():
+        line = sorted(line, key=line_x)                  # left-to-right: lines_of groups, it does not order
         kinds = [bidi_kind(g[2]) if g[2].strip() else "S" for g in line]
         # A SIGN ATTACHED TO A NUMBER IS PART OF THE NUMBER (UAX#9: ES/ET adjacent to EN resolves to EN).
         # Without this, a leading `-` in an isolated LTR amount reads as a neutral at the line edge, the code
@@ -881,15 +907,23 @@ def direction_marks(data, fontmap, st_of, stats):
                     ins.append((line[first], 0, RLM))
                     if not left_attached: ins.append((line[a], 0, LRM))
             i = j + 1
-        # THE ADDRESS TAIL (see `tail_extents`): one RLM at each edge of a run that carries no strong RTL
-        # letter, so UAX #9 P2/P3 gives the run a right-to-left direction and a reader reverses it once.
-        #
-        # THE MARK IS PLACED BY AN EXPLICIT `Tm`, AT THE END OF ITS GLYPH'S TEXT OBJECT. Measured four
-        # ways on `Simplified_Invoice` (the file whose tail shares a baseline with Arabic): a mark spliced
-        # as a bare show at the pen — the shape the signed amounts below use — leaves the tail in visual
-        # order, while the same mark with its own `Tm`, appended at the end of the block, makes Preview
-        # read `Riyadh، 23333، SA`. The `Tm` is safe exactly because it is LAST in its object: every
-        # Chrome block opens with its own `Tm`, so nothing after it inherits the origin it sets.
+    # THE ADDRESS TAIL (see `tail_extents`): one RLM at each edge of a run that carries no strong RTL
+    # letter, so UAX #9 P2/P3 gives the run a right-to-left direction and a reader reverses it once.
+    #
+    # THE MARK IS PLACED BY AN EXPLICIT `Tm`, AT THE END OF ITS GLYPH'S TEXT OBJECT. Measured four
+    # ways on `Simplified_Invoice` (the file whose tail shares a baseline with Arabic): a mark spliced
+    # as a bare show at the pen — the shape the signed amounts below use — leaves the tail in visual
+    # order, while the same mark with its own `Tm`, appended at the end of the block, makes Preview
+    # read `Riyadh، 23333، SA`. The `Tm` is safe exactly because it is LAST in its object: every
+    # Chrome block opens with its own `Tm`, so nothing after it inherits the origin it sets.
+    #
+    # `rows`, not the flow order above: `tail_extents` reads the row and its neighbours from the page
+    # table. The visit above fixes the ins/objs allocation order; this pass's own mark_cid calls run
+    # BEFORE those allocations (tail, then ins, then objs), so moving it renumbers every mark on a page
+    # with a tail. The four golden documents carry no tail, so parity cannot see that order; it is a
+    # declared contract here (a sealed invoice layer hash would pin it). On a second pass this pass adds
+    # nothing (a run whose edge already carries RLM is skipped in `tail_extents`).
+    for row_index, (_y, line, _line_text) in enumerate(rows):
         extent = tail_extents(rows, row_index)
         for t_first, t_last in extent:
             first_glyph, last_glyph = line[t_first], line[t_last]
