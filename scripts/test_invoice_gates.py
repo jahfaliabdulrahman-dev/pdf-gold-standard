@@ -1252,9 +1252,11 @@ def gate_6() -> None:
         if _status != "exact" and _verdict != "covered" and not _ghost:
             print(f"    PDFKit {_kit_version} · {_doc} · {_field} → {_status} ({_verdict})")
     _reasons = {item.rsplit("(", 1)[-1].rstrip(")") for item in _kit_excused}
-    check(f"F-G6 every PDFKit row is exact or declared, on this reader "
-          f"({len(kit_rows)} row(s), {len(_kit_excused)} excused: {sorted(_reasons) or '—'})",
-          not _kit_bad, str(_kit_bad[:4]))
+    # The NAME must not carry the counts: they differ per reader (0 excused on 27, hundreds on 15.8.2) and a
+    # seal is a set of names, so a count inside one turns the same code into INCOMPLETE on the other macOS.
+    print(f"  PDFKit {_kit_version}: {len(kit_rows)} row(s) judged, {len(_kit_excused)} excused "
+          f"({', '.join(sorted(_reasons)) or '—'}), {len(_kit_stale)} stale declaration(s)")
+    check("F-G6 every PDFKit row is exact or declared, on this reader", not _kit_bad, str(_kit_bad[:4]))
     check("F-G6 no PDFKit declaration is stale (a limit that still matches an exact row)",
           not _kit_stale, str(_kit_stale[:4]))
 
