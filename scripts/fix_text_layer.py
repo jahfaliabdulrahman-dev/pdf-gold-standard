@@ -429,7 +429,7 @@ def close_gaps(data, fontmap, st_of, stats):
     return bytes(out)
 
 
-POS = re.compile(rb"(/F\w+)\s+([\d.]+)\s+Tf|1 0 0 -1 (-?[\d.]+) (-?[\d.]+) Tm|(-?[\d.]+) (-?[\d.]+) Td|<([0-9A-Fa-f]+)> Tj|\bET\b")
+POS = re.compile(rb"(/F\w+)\s+([\d.]+)\s+Tf|1 0 0 -1(?:\.0+)? (-?[\d.]+) (-?[\d.]+) Tm|(-?[\d.]+) (-?[\d.]+) Td|<([0-9A-Fa-f]+)> Tj|\bET\b|\bBT\b")
 LRM, RLM = "\u200e", "\u200f"
 MARK_W = 20.0          # width (1/1000 em) of an invisible on-baseline mark copy
 DUP_W = 120            # 1/1000 em between a ligature's last hidden letter and the glyph's right edge (see letters_plan)
@@ -695,21 +695,31 @@ def stream_glyphs(data, fontmap, st_of):
 
     This lives here, not inside a pass, because a check that reads the document with a DIFFERENT reader is
     measuring a different document: `tail_extents` takes a page table, so the scanner that certifies the writer
-    must build that table the same way. It did not, and the two tables disagreed on 339 of 1383 rows of the
-    corpus (different y, different rank order, one different line text) while every gate stayed green — the
-    divergence was latent, not visible.
+    must build that table the same way. It did not: the two tables disagreed on the corpus — a different y
+    convention, a different rank order, and a different line text on some rows — while every gate stayed green,
+    because the published COUNTS agreed. The divergence was latent, not visible. No number is quoted here:
+    none is reproducible by a command in this repository, and a number without a producer is a claim.
     """
     glyphs = []
-    st = None; x = y = 0.0; ox = oy = 0.0; placed = False          # a show before `Tm` is refused, not crashed
+    # `st` is the Type0 state of the CURRENT font; `placed` says this TEXT OBJECT has set its origin. Both are
+    # per object: a `BT` starts a new one, and a show that inherits the previous object's matrix would be
+    # placed at an origin the document never gave it.
+    st = None; x = y = 0.0; ox = oy = 0.0; placed = False; seen_tf = False
     fname, size = None, 0.0                                        # the active font resource and its size
     for t in POS.finditer(data):
         if t.group(1):
-            fname, size = t.group(1).decode(), float(t.group(2))
+            fname, size = t.group(1).decode(), float(t.group(2)); seen_tf = True
             F = fontmap.get(fname); st = st_of(F) if F is not None and F.get("/Subtype") == "/Type0" else None
         elif t.group(3):
             ox, oy = float(t.group(3)), float(t.group(4)); x = y = 0.0; placed = True
         elif t.group(5): x += float(t.group(5)); y += float(t.group(6))
+        elif t.group(0) == b"BT":
+            placed = False; x = y = 0.0; ox = oy = 0.0
+            continue
         elif t.group(7):
+            if not seen_tf:
+                raise RuntimeError("text is shown at byte %d with no `Tf` before it: the reader cannot know "
+                                   "which font drew it" % t.start(7))
             if st is None:
                 continue                    # not a Type0 font: this reader models Type0 text only, by design
             if not placed:

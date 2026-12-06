@@ -42,11 +42,11 @@ PASSES: list[str] = []
 
 #: How many checks the suite is expected to run. A gate that silently stops running takes its PASS with it,
 #: and `len(PASSES)/len(PASSES)` would still read `N/N`; this number is the guard against that.
-EXPECTED_CHECKS = 113
+EXPECTED_CHECKS = 116
 #: Per-family counts. The total alone cannot see a check that moved from one gate to another; these can.
-EXPECTED_BY_FAMILY = {"F-G6 block": 13, "F-G6 tail rule": 25}
+EXPECTED_BY_FAMILY = {"F-G6 block": 13, "F-G6 tail rule": 26}
 #: The NAMES, sealed. Counts cannot see one check replaced by another of the same family, and
-#: 113 - 13 - 25 = 75 of the checks are guarded by the total alone. `--seal` writes this file; every ordinary run compares against it,
+#: 116 - 13 - 26 = 77 of the checks are guarded by the total alone. `--seal` writes this file; every ordinary run compares against it,
 #: so a rename, an addition and a swap all have to be said out loud in the diff.
 NAMES_SEAL = os.path.join(PROJ, "docs", "invoice", "gate-names.json")
 #: The block checks that must DROP the block — the mutation controls. They are named here because the
@@ -673,8 +673,11 @@ def gate_6() -> None:
     # testing anything — which is exactly what the first version of this check did.
     rtl_prefix = "العنوان "
     real, view, x = [], [], 100.0
+    total = len(rtl_prefix + "SA ،12222 ،Riyadh")
     for index, ch in enumerate(rtl_prefix + "SA ،12222 ،Riyadh"):
-        real.append((0.0, x, ch, state, 0, index, 16, 0, "/F1", 10.0, x, ord(ch)))
+        # field 1 is the legacy ORDER key (`ox + px`, mixed units) and field 10 is the position in points;
+        # they are deliberately far apart here, or a regression to `item[1]` would pass unnoticed.
+        real.append((0.0, x * 10.0 + 3.0, ch, state, 0, index, total, 0, "/F1", 10.0, x, ord(ch)))
         view.append((ch, x, 10.0, 6.0))
         x += 6.0
     got_real = ["".join(item[2] for item in real[a:b + 1])
@@ -712,19 +715,38 @@ def gate_6() -> None:
               for index in range(len(_rows)) for a, b in tail_extents(_rows, index)]
     check("F-G6 tail rule: on the writer's own output the rule finds nothing left to mark",
           _found == [], str(_found))
+    # ... and the positive control on the SAME production row: take the marks away and the rule must see the
+    # tail again. Without this, a rule that stopped seeing production rows entirely would also print `[]`.
+    _stripped = [(y, [glyph for glyph in items if glyph[2] not in ("\u200f", "\u200e", "\u061c")], text)
+                 for y, items, text in _rows]
+    _again = ["".join(item[2] for item in _stripped[index][1][a:b + 1])
+              for index in range(len(_stripped)) for a, b in tail_extents(_stripped, index)]
+    # TWO tails share this baseline (the seller's card and the buyer's), separated by the 20-em gap the
+    # threshold was measured on — so the exact list is the assertion, not just "something was found".
+    check("F-G6 tail rule: strip the marks from that same row and the rule finds BOTH tails again",
+          _again == ["SA ،54321 ،Jeddah", "SA ،12345 ،Riyadh"], str(_again))
 
     # ---- the certificate's prose, read from the DOCUMENT rather than rebuilt here. `.replace` cannot fail:
     # if the placeholder is lost, the certificate prints `N={max_lines}` and every count stays green. An
     # earlier version of this check regenerated the lines from the same constant, so it could not see that.
-    from pdf_gold.invoice import certificate
+    from pdf_gold.invoice import certificate, copy_limits
     sample = built()["standard-clear.xml"]
-    applied = certificate.inspect_pdf(sample["pdf"], sample["xml"], sample["facts"])["limitations_applied"]
-    check("F-G6 the certificate in the PDF carries no leftover `{placeholder}`",
+    c_report = certificate.inspect_pdf(sample["pdf"], sample["xml"], sample["facts"])
+    applied = c_report["limitations_applied"]
+    check("F-G6 the certificate's applied lines carry no leftover `{placeholder}`",
           all("{" not in line and "}" not in line for line in applied),
           str([line for line in applied if "{" in line]))
-    check("F-G6 the certificate prints the computed maximum as `N=<number>` in its first line",
-          any(f"N={certificate._max_lines()}" in line for line in applied),
-          f"none of {len(applied)} line(s) carries N={certificate._max_lines()}")
+    # FIRST line, not "some line": the sentence `N=<n>` lives in the opener, and `any()` passed on the
+    # unrelated "19 November" line whose day happens to equal MAX_LINES.
+    check("F-G6 the certificate's FIRST line carries the computed maximum as `N=<number>`",
+          applied[0].startswith("one page:") and f"N={certificate._max_lines()}" in applied[0],
+          applied[0] if applied else "(no lines)")
+    # The count is the delivered fact: dropping one fixed limitation line used to pass, because nothing
+    # compared the length. 5 fixed + 17 declared for this invoice = 22.
+    declared = len(copy_limits.declaration_lines(parse_invoice(sample["xml"])))
+    check("F-G6 the certificate applies every line it must (5 fixed + the invoice's own declarations)",
+          len(applied) == 5 + declared, f"{len(applied)} line(s), expected {5 + declared}")
+    check("F-G6 the certificate's own verdict is `all_checks_pass`", c_report.get("all_checks_pass") is True)
 
     # ---- the bilingual cell is defined by `BILINGUAL_SUFFIX`, not by a literal next to it
     from scripts import invoice_text_measure as measure
@@ -942,35 +964,58 @@ def main() -> int:
             print(f"INCOMPLETE — {family}: {got} check(s) running, {wanted} declared: a check left this "
                   f"family (a total that stayed the same hides the move)")
             return 1
-    # The seal comes LAST and is written only after every count has passed: sealing from a run that is about
-    # to fail would bless a broken suite. A missing seal is a FAILURE, not a note — otherwise the guard is
-    # removed by deleting one file, which is the quietest possible way to switch it off.
+    # The seal comes LAST and is a TWO-STEP gate: the existing seal is compared before anything is written,
+    # so "edit a check and re-seal in the same run" cannot pass silently — the run must state the reason
+    # (`--because`) and the file records the commit it was written at. A missing seal is a FAILURE, not a
+    # note: otherwise the guard is removed by deleting one file.
     body = hashlib.sha256(open(os.path.abspath(__file__), "rb").read()).hexdigest()
+    existing = None
+    if os.path.exists(NAMES_SEAL):
+        with open(NAMES_SEAL, encoding="utf-8") as fh:
+            existing = json.load(fh)
+        if not (isinstance(existing, dict) and "checks" in existing and "test_sha256" in existing):
+            print(f"INCOMPLETE — {NAMES_SEAL} is not {{checks, test_sha256}}: an older or looser shape would "
+                  f"skip the body check, so it is refused rather than read")
+            return 1
     if "--seal" in sys.argv:
+        because = sys.argv[sys.argv.index("--because") + 1] if "--because" in sys.argv else ""
+        if not because:
+            print('INCOMPLETE — --seal needs --because "why the names changed": a seal rewritten without a '
+                  'reason blesses whatever the last edit did')
+            return 1
+        gone = sorted(set(existing["checks"]) - set(names)) if existing else []
+        born = sorted(set(names) - set(existing["checks"])) if existing else []
+        try:
+            head = subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True, text=True,
+                                  cwd=PROJ).stdout.strip() or "(no git)"
+        except OSError:
+            head = "(no git)"
         with open(NAMES_SEAL, "w", encoding="utf-8") as fh:
-            json.dump({"checks": sorted(names), "test_sha256": body}, fh, ensure_ascii=False, indent=1)
+            json.dump({"checks": sorted(names), "test_sha256": body, "head": head, "because": because},
+                      fh, ensure_ascii=False, indent=1)
             fh.write("\n")
-        print(f"SEALED — {len(names)} check names written to {NAMES_SEAL}")
+        print(f"SEALED — {len(names)} names · {len(gone)} gone · {len(born)} new · HEAD {head[:9]} · "
+              f"because: {because}")
         return 0
-    if not os.path.exists(NAMES_SEAL):
+    if existing is None:
         print(f"INCOMPLETE — no name seal at {NAMES_SEAL}: without it a check can be replaced by another of "
-              f"the same family and every count still reads green. Run once with --seal and commit the file.")
+              f"the same family and every count still reads green. Run once with --seal --because \"…\" and "
+              f"commit the file.")
         return 1
-    with open(NAMES_SEAL, encoding="utf-8") as fh:
-        seal = json.load(fh)
-    sealed = seal["checks"] if isinstance(seal, dict) else seal
-    gone = sorted(set(sealed) - set(names))
-    born = sorted(set(names) - set(sealed))
-    if gone or born:
-        print(f"INCOMPLETE — the checks no longer match the sealed names: {len(gone)} gone {gone[:3]}, "
-              f"{len(born)} new {born[:3]}: a swap inside one family keeps every count and hides both. "
-              f"If the change is intended, re-seal with --seal and say why in the commit.")
+    name_gone = sorted(set(existing["checks"]) - set(names))
+    name_born = sorted(set(names) - set(existing["checks"]))
+    if name_gone or name_born:
+        print(f"INCOMPLETE — the checks no longer match the sealed names: {len(name_gone)} gone "
+              f"{name_gone[:3]}, {len(name_born)} new {name_born[:3]}: a swap inside one family keeps every "
+              f"count and hides both. Re-seal with --seal --because \"…\" and say why in the commit.")
         return 1
-    if isinstance(seal, dict) and seal.get("test_sha256") != body:
+    if existing["test_sha256"] != body:
         print(f"INCOMPLETE — the sealed names match but this file's body does not: the seal was written for a "
-              f"different version of test_invoice_gates.py ({seal.get('test_sha256', '?')[:12]} vs "
-              f"{body[:12]}). Two checks can trade bodies without trading names; re-seal and say why.")
+              f"different version of test_invoice_gates.py ({existing['test_sha256'][:12]} vs {body[:12]}). "
+              f"Two checks can trade bodies without trading names; re-seal with --seal --because \"…\".")
         return 1
+    print(f"SEAL — {len(names)} names match {body[:12]} (written at {str(existing.get('head', '?'))[:9]}: "
+          f"{existing.get('because', '?')})")
     print(f"{total}/{EXPECTED_CHECKS} PASS — F-G1..F-G6 and F-G9, each with the fixture that must drop it")
     return 0
 

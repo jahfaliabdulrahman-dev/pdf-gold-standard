@@ -75,15 +75,22 @@ def status_counts(run: str) -> str:
     order = ("exact", "mangled", "reordered", "reversed-words", "missing", "reversed-groups")
     with open(run, encoding="utf-8") as fh:
         rows = json.load(fh)
+    # The readers come FROM THE FILE, not from a list in this function: a third reader used to be dropped
+    # without a word, and the table then looked complete.
+    readers = sorted({row["reader"] for row in rows})
+    counted = 0
     out = []
-    for reader in ("pdfium", "pdfkit"):
+    for reader in readers:
         mine = [row for row in rows if row["reader"] == reader]
+        counted += len(mine)
         counts = {status: sum(1 for row in mine if row["status"] == status) for status in order}
         rest = sorted({row["status"] for row in mine} - set(order))
         for status in rest:
             counts[status] = sum(1 for row in mine if row["status"] == status)
         parts = [f"{status} {count}" for status, count in counts.items() if count or status == "exact"]
         out.append(f"{reader}: " + " · ".join(parts) + f"  ({len(mine)} row(s))")
+    if counted != len(rows):
+        raise SystemExit(f"--counts: {counted} row(s) counted, {len(rows)} in {run}: a reader was dropped")
     return "\n".join(out)
 
 
@@ -200,10 +207,10 @@ def main(argv: list[str] | None = None) -> int:
     # A MODE ignores `--before/--after`, so passing both is a silent contradiction: the reader asks for a
     # filtered table and gets the unfiltered one, or asks for a comparison and gets a case list. `--exclude`
     # is the one mode that CONSUMES `--after`, so it is the one exception.
-    mode = args.by_case or args.declared or args.compare or args.declarations
+    mode = args.by_case or args.declared or args.compare or args.declarations or args.counts
     if mode and (args.before or args.after):
-        parser.error("--before/--after belong to the table mode; a mode flag (--by-case, --declared, "
-                     "--compare, --declarations) replaces it — the only flag that reads a run is --exclude")
+        parser.error("--before/--after belong to the table mode; a mode flag (--by-case, --declared, --counts, "
+                     "--compare, --declarations, --exclude) replaces it")
     if args.by_case:
         print(by_case(args.by_case))
         return 0
@@ -237,7 +244,7 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     if not (args.before and args.after):
         parser.error("--before and --after are both required for the table: the modes (--by-case, --declared, "
-                     "--compare, --declarations, --exclude) stand alone")
+                     "--counts, --compare, --declarations, --exclude) stand alone")
     before, after = load(args.before), load(args.after)
     _check_pair(before, after)
     print(table(before, after))

@@ -78,7 +78,8 @@ DEFECTS of an official sample by any other code: 0
 ## قياسات قادت التصميم (لا تُعاد من الذاكرة)
 
 - **`cac:TaxTotal/cbc:TaxAmount` يطابق عقدتين في الـ19 كلها.** الفصل بـ`TaxSubtotal`
-  (BR-KSA-EN16931-08/09): على عيّنة USD القراءة الساذجة تعطي **1068.75 SAR** بدل **285 USD** —
+  (BR-KSA-EN16931-08/09) — والمنتِج `python3 scripts/invoice_samples.py --tax-split` يطبع السطور الأربعة
+  لكل عيّنة مقبولة: على عيّنة USD القراءة الساذجة تعطي **1068.75 SAR** بدل **285 USD** —
   وهو **إجمالي الضريبة** بعملة الفاتورة، لا إجمالي الفاتورة (شامل الضريبة = 2185 USD).
 - **`XML_UNSAFE` لا يُكشف بفحص بايتات `<!DOCTYPE`:** مستند UTF-16/UTF-32 يحمل DTD يُحلَّل بلا أن يُرى،
   والفحص الفعلي هو `docinfo` **بعد** التحليل (مع `resolve_entities=False` و`load_dtd=False`).
@@ -93,9 +94,9 @@ DEFECTS of an official sample by any other code: 0
 ## التشغيل
 
 ```bash
-python3 scripts/invoice_corpus_build.py        # يولّد الثمانية
+python3 scripts/invoice_corpus_build.py        # يولّد التسعة (المدوّنة)
 python3 scripts/test_invoice_parse.py          # العقد والترتيب وقراءة الجدول
-python3 scripts/test_invoice_corpus.py         # الثمانية + UTF-16 + مستمع صامت + لا انحراف
+python3 scripts/test_invoice_corpus.py         # التسعة + UTF-16 + مستمع صامت + لا انحراف
 python3 scripts/test_invoice_field_table.py    # الجدول مقابل الدبّوس، والتوثيق مقابل توليد جديد
 python3 scripts/test_invoice_licence.py        # مسار المنتج بلا AGPL/GPL
 python3 scripts/invoice_samples.py             # الـ19 (جهاز المالك؛ NOT RUN في CI)
@@ -142,9 +143,10 @@ Nothing is shrunk or split to force them in.
 واحد**، وجدول البيانات **تسمية وقيمة في صف**، ولا يختلف شكل الصفحة إلا بإصلاح عيب مرئي قائم. وهذا
 الفرع لا يصلح عيبًا مرئيًّا، فلا يختلف في شيء:
 
-**الدليل، لا الوصف.** قِيست الصفحة نفسها بقالب `1555c0c` وبقالب هذا الفرع بالأداة نفسها، وثمانية
-مستندات: **٢٩٨ حكمًا، صفر اختلاف** (`docs/invoice/f2a/before.json` و`after.json` مُودَعان، والأمر
-أدناه يعيد الحكمين ويقارنهما).
+**الدليل، بحدوده.** القياسان المودَعان (`docs/invoice/f2a/before.json` و`after.json`) **متطابقان بايتًا**:
+٢٩٨ صفًّا، صفر اختلاف. وهذا يثبت أن القياس المودَع لم يتغيّر، **لا** أن قالبين مستقلين أُنتجا نفس الحكم —
+الملفّان blob واحد ولا يحملان بصمة بناء أو قالب، فالأمر أدناه يقارن الملف بنفسه ويجب أن يُقرأ كذلك حتى
+يُعاد توليد `before` من بناء `1555c0c` في مسار مستقل.
 
 ```bash
 python3 scripts/invoice_copy_table.py --compare docs/invoice/f2a/before.json docs/invoice/f2a/after.json
@@ -172,26 +174,27 @@ CHROME_PATH=... python3 scripts/invoice_text_measure.py \
     --samples <sdk>/Data/Samples --json > docs/invoice/f2d/after.json
 # الجدول أدناه، مُولَّدًا من الملف نفسه ومن الإعلانات في الحزمة:
 python3 scripts/invoice_copy_table.py --declared docs/invoice/f2d/after.json
-# الشهادة: عدد أسطر الإعلان لكل فاتورة (١٧/١٧/١٨)
+# الشهادة: عدد أسطر الإعلان لكل فاتورة — أربع فواتير: ١٧ · ١٧ · ١٨ · ١٧ (+٥ ثابتة ⇒ ٢٢ · ٢٢ · ٢٣ · ٢٢)
 python3 scripts/invoice_copy_table.py --declarations
 # البكسل: sha256 لكل صفحة عند 150 dpi — SAME يعني أن الطبقة لم تتحرك بكسلًا واحدًا
 python3 scripts/render_sha.py --same old.pdf new.pdf
 # علامات U+200F قبل/بعد لكل مستند وقارئ (٢→٦ · ٣→٧ · ٠→٢ في PDFKit، وثابتة في PDFium)
 python3 experiments/f2d/f2d_bidi_count.py --totals <old-build-dir> <new-build-dir>
-# مواقع قاعدة الذيل: ١٥ من النموذج على المدوّنة، و٠ على مخرَج الكاتب نفسه
-python3 experiments/f2d/f2d_tail_sites.py --pdf-dir <eight-dir> --pdf-dir <big-dir>   # ٠/١٢
+# مواقع قاعدة الذيل على المدوّنة — أمران، رقمان:
+python3 experiments/f2d/f2d_tail_sites.py                                  # البناء السابق للكاتب: ١٥ · ٠
+python3 experiments/f2d/f2d_tail_sites.py --pdf-dir <eight> --pdf-dir <big> # مخرَج الكاتب: ٠ / ١٢
 # أرقام عتبة 1em
 python3 experiments/f2d/f2d_gap_stats.py --y 544
-# الحزمة تطبع عددها بنفسها (١١٣/١١٣) وتعلن INCOMPLETE لو توقّف فحص عن الجريان
+# الحزمة تطبع عددها بنفسها (١١٦/١١٦) وتعلن INCOMPLETE لو توقّف فحص عن الجريان
 CHROME_PATH=... python3 scripts/test_invoice_gates.py | tail -3
 # بوابات المستندات الكبيرة: bash gate_big.sh <big-dir> → ALL GATES PASSED · BASELINE HELD · SELFTEST
 ```
-> سجلات الجولة الأخيرة: `gates-brand.out` (الحزمة · ١١٣ فحصًا، بأسمائها المختومة) · `chain7.out` (السلسلة
+> سجلات الجولة الأخيرة: `gates-brand.out` (الحزمة · ١١٦ فحصًا، بأسمائها المختومة) · `chain8.out` (السلسلة
 > كاملة في سجل واحد: `gates OK` · بناء ٨ · `measure OK` · بناء الطويلة · ١٢ سطر `SAME` · `gate_big OK` ·
-> `chain exit=0`) · `gate_big3.log` (الطويلة) · `fg10-b7.out` (F-G10: سطرا `PASSED`) · `parity-b7.out` ·
-> `vp-samples-b8.out` (أُعيد على البناء النهائي). كلها في `~/.hermes/cache/scratch/f2d/` خارج المستودع، لأنها مخرجات بناء لا مصادر.
+> `chain exit=0`) · `gate_big3.log` (الطويلة) · `fg10-b9.out` (F-G10: سطرا `PASSED`) · `parity-b9.out` ·
+> `vp-samples-b9.out` (أُعيد على البناء النهائي). كلها في `~/.hermes/cache/scratch/f2d/` خارج المستودع، لأنها مخرجات بناء لا مصادر.
 > (`chain5.out` سبقه وتوقّف عند `2/6` بـ`chain exit=1`؛ **السجل لا يذكر السبب** — سجل تلك الخطوة كُتب فوقه،
-> فلا يُدَّعى سببٌ بلا شاهد. `chain_rest1.out` أكمل خطواته، و`chain7.out` أعلاه هو التشغيل الكامل.)
+> فلا يُدَّعى سببٌ بلا شاهد. `chain_rest1.out` أكمل خطواته، و`chain8.out` أعلاه هو التشغيل الكامل.)
 
 **المجموع: PDFium 63/191 · PDFKit 191/191.** وكل فشل في الجدول أدناه مُعلَن بقرائه وصنفه وبالمستندات
 التي قِيس عليها.
@@ -285,11 +288,13 @@ check("F-G6 fixture: a limit whose `when` stops covering the failing document dr
 
 **العيب:** آخر ثلاثة أجزاء من العنوان (`المدينة، الرمز البريدي، الدولة`) يكتبها كروم في طبقة النص
 بالترتيب **البصري** `SA ،12345 ،Riyadh`. والـPDF لا يحمل اتجاه فقرة — فالـPDFKit يسلّمه كما هو
-فيُنسخ مقلوبًا، وPDFium كذلك (حدّه المعلن أعلاه).  قبل F2D: ٤٨ خلية (٦ أجزاء × ٨
-مستندات) لم تكن `exact` في الأداة القديمة — منها **٢٤/٤٨ فشل حقيقي في PDFium**، و**٤٨/٤٨ عيب أداة في PDFKit**
-(وحدة الحقل: كانت `exact` كلها، والعيب الحقيقي فيه كان ترتيب الكتلة ٠/٨)؛
-بعده: **٠ في PDFKit (والعيب الحقيقي فيه كان ترتيب الكتلة ٠/٨)، و٤٨ باقية في PDFium ومعها ٤٢ خلية مشتري ⇒ ٩٠**. وفي بطاقة المشتري الضيّقة يلتفّ الذيل داخل نفسه فيبقى
-`SA ،12222` وحده على سطر — وهو ذيلٌ بمقطعين لا ثلاثة، وكان خارج القاعدة حتى قِيس.
+فيُنسخ مقلوبًا، وPDFium كذلك (حدّه المعلن أعلاه). قبل F2D قِيس البُعد بوحدة **الجزء**: `per_part_exact`
+كان **٢٤/٤٨ في PDFium** و**٤٨/٤٨ في PDFKit** — أي أن عيب الأداة (نافذة سطر واحد) أصاب القارئ الأضعف
+أولًا. أما **حالات الصف** فكانت **٠/٤٨ `exact` في القارئين** (٤٢ `mangled` + ٦ `reordered`) — وهذا هو
+العيب الذي أصلحه الفرع. بعده، وبوحدة **الكتلة**: **٠/٤٨ غير `exact` في PDFKit**، و**٤٨/٤٨ في PDFium**
+(وعيب PDFKit الحقيقي كان ترتيب الكتلة: ٠/٨ منها صحيحة قبلًا)؛ ومعه ٤٢ خلية مشتري ⇒ ٩٠ خلية عنوان.
+وفي بطاقة المشتري الضيّقة يلتفّ الذيل داخل نفسه فيبقى `SA ،12222` وحده على سطر — وهو ذيلٌ بمقطعين لا ثلاثة،
+وكان خارج القاعدة حتى قِيس.
 
 **الآلية (رسمية):** UAX #9 §2.6 (Implicit Directional Marks) — «their effect on bidirectional ordering is
 exactly the same as a corresponding strong directional character; the only difference is that they do
@@ -316,11 +321,11 @@ not appear in the display»؛ و§3.3.1 قاعدة **P2** («find the first char
  (لأن وحدة القياس صارت كتلة: «الحروف حاضرة والترتيب مغيَّر» بدل «الحروف مفقودة») + ٤٢ خلية
 للمشتري أُضيفت وهي `reordered` كلها. تصنيف لا قراءة. والفشل كلُّه الآن في PDFium وحده، وكل صفّ مُعلن.
 
-**البوابات المقيسة على هذا الفرع:** `test_invoice_gates.py` **١١٣/١١٣ PASS** (الرقم يطبعه الأمر نفسه) — وفيه لكتلة العنوان **١٣ فحصًا**، منها **٨ طفرات مسمّاة** تطبعها الحزمة بسطر `BLOCK MUTATIONS — 8` (فلا هي ولا عدّها يدويّ)،
-ولقاعدة الذيل **٢٥ فحصًا** وحدات (أرقام · حرف عربي قوي · فجوة الكرتين · تمرير ثانٍ · مقطعين عربية/لاتينية · العلامات ليست
+**البوابات المقيسة على هذا الفرع:** `test_invoice_gates.py` **١١٦/١١٦ PASS** (الرقم يطبعه الأمر نفسه) — وفيه لكتلة العنوان **١٣ فحصًا**، منها **٨ طفرات مسمّاة** تطبعها الحزمة بسطر `BLOCK MUTATIONS — 8` (فلا هي ولا عدّها يدويّ)،
+ولقاعدة الذيل **٢٦ فحصًا** وحدات (أرقام · حرف عربي قوي · فجوة الكرتين · تمرير ثانٍ · مقطعين عربية/لاتينية · العلامات ليست
 سياقًا · الحافة لا الترتيب · ١٫٤/١٫٦pt · الصفّ العريض) — والأعداد يطبعها `grep -c '^PASS F-G6 block'`
 و`grep -c '^PASS F-G6 tail rule'` على سجل الحزمة ·
-F-G10 على SDK الهيئة `GLOBAL VALIDATION RESULT = PASSED` ×٢ (`fg10-b7.out` على هذه الشجرة) · veraPDF
+F-G10 على SDK الهيئة `GLOBAL VALIDATION RESULT = PASSED` ×٢ (`fg10-b9.out` على هذه الشجرة بعد آخر تعديل) · veraPDF
 `3b` و`ua1` = ٠ قاعدة فاشلة على الثمانية · البكسل 150dpi متطابق على الثمانية وعلى المستندات الأربعة
 الكبيرة (guide ١٢ · report ١٧ · report-print ١٧ · najd ١١ صفحة) · `test_fix_text_layer_parity` PASS
 (الطبقة هي القديمة بايتًا ببايت على الأربعة).

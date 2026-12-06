@@ -95,6 +95,7 @@
   "F-G6 tail rule: a three-segment tail inside an RTL row is one site",
   "F-G6 tail rule: a two-segment tail inside an RTL row is a site (the buyer card wraps)",
   "F-G6 tail rule: on the writer's own output the rule finds nothing left to mark",
+  "F-G6 tail rule: strip the marks from that same row and the rule finds BOTH tails again",
   "F-G6 tail rule: the 12-field page row and its 4-field view give the SAME site",
   "F-G6 tail rule: the block is the line FLUSH with the tail, not the row above it",
   "F-G6 tail rule: the marks alone are NOT an RTL block (a second pass sees its own work)",
@@ -104,8 +105,10 @@
   "F-G6 tail rule: the writer's own reader reads a BUILT page and sees the tail's row",
   "F-G6 tail rule: two cards on one baseline are two sites, not one",
   "F-G6 the bilingual label cell is read from BILINGUAL_SUFFIX (widening it widens the match)",
-  "F-G6 the certificate in the PDF carries no leftover `{placeholder}`",
-  "F-G6 the certificate prints the computed maximum as `N=<number>` in its first line",
+  "F-G6 the certificate applies every line it must (5 fixed + the invoice's own declarations)",
+  "F-G6 the certificate's FIRST line carries the computed maximum as `N=<number>`",
+  "F-G6 the certificate's applied lines carry no leftover `{placeholder}`",
+  "F-G6 the certificate's own verdict is `all_checks_pass`",
   "F-G6 the committed measurement covers all 90 PDFKit address cells (both cards)",
   "F-G6 the invoice-number limit IS printed for a Latin invoice number in PDFium, which copies it wrong",
   "F-G6 the invoice-number limit IS printed for the mixed Arabic invoice number",
@@ -114,5 +117,7 @@
   "F-G9 two builds embed identical XML",
   "F-G9 two builds give an identical text layer"
  ],
- "test_sha256": "e3946b84dfee66350640dd2d29e939b77e7ddf1b623083cb18d08ae8d575afb7"
+ "test_sha256": "0d02b6e8212d863fe593fa94d3899048b21e95b7e1c7e43c1f1c063f745ca92d",
+ "head": "36d24dd7f643a3294f7b4141d980d3105519667c",
+ "because": "B9: certificate reads its applied lines (first line, count, verdict); 12-field sample separates fields 1 and 10; the stripped-marks control asserts BOTH tails on the shared baseline; 116 checks"
 }
