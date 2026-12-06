@@ -27,8 +27,15 @@ import pikepdf
 from .model import Invoice
 
 _DESC = {
-    "standard": "ZATCA cleared e-invoice (UBL 2.1)",
-    "simplified": "ZATCA signed e-invoice (UBL 2.1)",
+    ("invoice", "standard"): "ZATCA cleared e-invoice (UBL 2.1)",
+    ("invoice", "simplified"): "ZATCA signed e-invoice (UBL 2.1)",
+    # A note says what it is: the buyer extracting the payload must be able to tell a credit note from
+    # the invoice it corrects without parsing the UBL. `ZATCA` stays in every line — the certificate's
+    # tenth check reads it, and it is the only thing that check can see.
+    ("credit", "standard"): "ZATCA cleared e-credit note (UBL 2.1)",
+    ("credit", "simplified"): "ZATCA signed e-credit note (UBL 2.1)",
+    ("debit", "standard"): "ZATCA cleared e-debit note (UBL 2.1)",
+    ("debit", "simplified"): "ZATCA signed e-debit note (UBL 2.1)",
 }
 
 
@@ -53,10 +60,16 @@ def invoice_filename(inv: Invoice) -> str:
     return f"{seller}_{date}T{clock}_{irn}.xml"
 
 
-def attach(pdf_path: str, data: bytes, name: str, *, mode: str, when: datetime.datetime) -> dict:
-    """Attach `data` and return the facts the certificate prints (no paths, no timestamps of our own)."""
+def attach(pdf_path: str, data: bytes, name: str, *, mode: str, when: datetime.datetime,
+           kind: str = "invoice") -> dict:
+    """Attach `data` and return the facts the certificate prints (no paths, no timestamps of our own).
+
+    `kind` defaults to `invoice`, so every existing call keeps the 388 description it had. The key is the
+    pair, not the mode: a simplified note and a simplified invoice are two different documents.
+    """
     if not re.fullmatch(r"[A-Za-z0-9_.\-]+\.xml", name):
         raise ValueError(f"the embedded name {name!r} is not ASCII [A-Za-z0-9_.-]")
+    desc = _DESC[(kind, mode)]
     with pikepdf.open(pdf_path) as pdf:
         stream = pdf.make_stream(data)
         stream["/Type"] = pikepdf.Name("/EmbeddedFile")
@@ -77,7 +90,7 @@ def attach(pdf_path: str, data: bytes, name: str, *, mode: str, when: datetime.d
             "/Type": pikepdf.Name("/Filespec"),
             "/F": pikepdf.String(name),
             "/UF": pikepdf.String(name),
-            "/Desc": pikepdf.String(_DESC[mode]),
+            "/Desc": pikepdf.String(desc),
             "/AFRelationship": pikepdf.Name("/Data"),
             # ISO 19005-3 clause 6.8-1 puts the MIME type on the FILE SPECIFICATION, not the stream
             # (measured: veraPDF 3b failed exactly this on the first build).
@@ -105,5 +118,5 @@ def attach(pdf_path: str, data: bytes, name: str, *, mode: str, when: datetime.d
         "size": len(data),
         "sha256": __import__("hashlib").sha256(data).hexdigest(),
         "afrelationship": "/Data",
-        "desc": _DESC[mode],
+        "desc": desc,
     }

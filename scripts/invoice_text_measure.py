@@ -27,8 +27,9 @@ totals printed below it; a repeated value (`1,000.00 ⃁` twice in one standard 
 to one space — it never deletes whitespace. Deleting it was the old tool's defect: two words glued
 together passed, because the comparison could not see the gap that was missing.
 
-    python3 scripts/invoice_text_measure.py                 # the six accepted cases
-    python3 scripts/invoice_text_measure.py --samples DIR   # also the authority's two samples
+    python3 scripts/invoice_text_measure.py                 # the ten accepted cases
+    python3 scripts/invoice_text_measure.py --samples DIR   # also the authority's six samples
+                                                            # (two invoices and four 381/383 notes)
 """
 from __future__ import annotations
 
@@ -49,7 +50,18 @@ from pdf_gold.invoice.parse import parse_invoice  # noqa: E402
 from pdf_gold.invoice.render import build  # noqa: E402
 
 CASES = ["standard-clear", "simplified", "standard-doc-allowance", "standard-rounding", "standard-latin-id",
-         "standard-no-crn"]
+         "standard-no-crn",
+         # F3a — the four notes. Their pages carry three assertions an invoice's does not: the title
+         # (`BT-3`'s rule), the type row, and the two rows `BT-25`/`KSA-10` exist for.
+         "standard-credit-note", "standard-debit-note",
+         "simplified-credit-note", "simplified-debit-note"]
+
+#: The authority's own samples the `--samples` run adds: two invoices and the four notes. A note sample
+#: is measured for the same reason an invoice one is — the SDK's bytes are the shape a real issuer
+#: sends, and a reason written by the authority is longer than any fixture's.
+SAMPLE_STEMS = ("Standard_Invoice", "Simplified_Invoice",
+                "Standard_Credit_Note", "Standard_Debit_Note",
+                "Simplified_Credit_Note", "Simplified_Debit_Note")
 
 #: A field may span this many visual lines (a bilingual value is two, a wrapped address at most three).
 SPAN = 3
@@ -437,7 +449,7 @@ def main(argv: list[str] | None = None) -> int:
     work = tempfile.mkdtemp(prefix="invoice-measure-")
     sources = [(name, os.path.join(PROJ, "conformance", "corpus", "invoices", name + ".xml")) for name in CASES]
     if args.samples:
-        for stem in ("Standard_Invoice", "Simplified_Invoice"):
+        for stem in SAMPLE_STEMS:
             for root, _dirs, files in os.walk(args.samples):
                 if stem + ".xml" in files:
                     sources.append((stem, os.path.join(root, stem + ".xml")))

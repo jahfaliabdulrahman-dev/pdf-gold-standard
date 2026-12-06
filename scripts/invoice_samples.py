@@ -4,9 +4,10 @@
 The samples live OUTSIDE the repository (`~/.cache/zatca-sdk/…/Data/Samples`), are never committed,
 and are identified here by sha256 so the table cannot drift onto a different file with the same name.
 
-THE DECLARED EXPECTATION, written before the run: of the nineteen, fifteen are type 388 and must be
-ACCEPTED; four are 381/383 and must be refused with `TYPE_UNSUPPORTED_V1`. Any other refusal of an
-official sample is a defect on our side, not a finding about the sample.
+THE DECLARED EXPECTATION, written before the run: **19/19 ACCEPTED** — fifteen are type 388 (a tax
+invoice), two are 381 (credit note) and two are 383 (debit note), in both modes. Any refusal of an
+official sample is a defect on our side, not a finding about the sample; the type-code distribution is
+asserted as a SET, not only as a count, so a run that swapped which note is accepted still fails.
 
 Run:  python3 scripts/invoice_samples.py [--json out.json]
 In CI this prints NOT RUN and exits 0: the SDK is not shipped, and a green claim must not be a claim
@@ -31,7 +32,8 @@ from pdf_gold.invoice import InvoiceRejected, parse_invoice  # noqa: E402
 DEFAULT_SDK = os.path.expanduser(
     "~/.cache/zatca-sdk/238-R3.4.8/zatca-einvoicing-sdk-Java-238-R3.4.8"
 )
-EXPECTED_REJECTED = {"381", "383"}   # F2 by name
+#: `BT-3` -> how many official samples of that type the SDK ships. Asserted with the acceptance run.
+EXPECTED_TYPE_CODES = {"388": 15, "381": 2, "383": 2}
 
 
 def _peek_type_code(data: bytes) -> str:
@@ -83,22 +85,21 @@ def main() -> int:
 
     accepted = sum(1 for r in rows if r["verdict"] == "ACCEPTED")
     rejected = [r for r in rows if r["verdict"] == "REJECTED"]
-    type_rejected = [r for r in rejected if r["code"] == "TYPE_UNSUPPORTED_V1"]
-    other_rejected = [r for r in rejected if r["code"] != "TYPE_UNSUPPORTED_V1"]
-
-    # the SET of refused type codes, not only the count: a run that swapped which note is refused
-    # would still report four.
-    refused_codes = {r["type_code"] for r in type_rejected}
-    check_codes = refused_codes == EXPECTED_REJECTED
-
-    for r in other_rejected:
+    for r in rejected:
         defects.append(f"{r['sample']}: {r['code']} — {r['message']}")
 
+    # the DISTRIBUTION of accepted type codes, not only the count: a run that accepted nineteen
+    # documents but lost a note and gained an invoice would still print `19`.
+    counts: dict[str, int] = {}
+    for r in rows:
+        if r["verdict"] == "ACCEPTED":
+            counts[r["type_code"]] = counts.get(r["type_code"], 0) + 1
+    check_codes = counts == EXPECTED_TYPE_CODES
+
     print()
-    print(f"samples={len(rows)}  accepted={accepted}  rejected={len(rejected)}"
-          f"  (TYPE_UNSUPPORTED_V1={len(type_rejected)}) "
-          f"refused codes {{{', '.join(str(code) for code in sorted(refused_codes))}}}")
-    print(f"DEFECTS of an official sample by any other code: {len(other_rejected)}")
+    print(f"samples={len(rows)}  accepted={accepted}  rejected={len(rejected)}")
+    print(f"accepted by BT-3: {dict(sorted(counts.items()))} (declared {dict(sorted(EXPECTED_TYPE_CODES.items()))})")
+    print(f"DEFECTS of an official sample: {len(rejected)}")
 
     out = os.environ.get("INVOICE_SAMPLES_JSON")
     if "--json" in sys.argv:
@@ -108,16 +109,17 @@ def main() -> int:
             json.dump(dict(sdk=sdk, rows=rows), f, ensure_ascii=False, indent=1)
         print(f"wrote {out}")
 
-    if other_rejected:
-        print("FAIL — an official sample was refused for a reason other than the declared F1 scope:")
+    if rejected:
+        print("FAIL — an official sample was refused; every one of the nineteen must parse:")
         for d in defects:
             print("  " + d)
         return 1
-    if accepted != 15 or len(type_rejected) != 4:
-        print("FAIL — the declared expectation was 15 accepted and 4 TYPE_UNSUPPORTED_V1")
+    if accepted != len(rows):
+        print(f"FAIL — {accepted} of {len(rows)} official samples were accepted")
         return 1
     if not check_codes:
-        print(f"FAIL — the refused type codes are {sorted(refused_codes)}, not {sorted(EXPECTED_REJECTED)}")
+        print(f"FAIL — the accepted type codes are {dict(sorted(counts.items()))},"
+              f" not {dict(sorted(EXPECTED_TYPE_CODES.items()))}")
         return 1
     if "--tax-split" in sys.argv:
         # The numbers that drove the BT-110/BT-111 split, printed rather than quoted: BT-110 is the document's
@@ -135,7 +137,7 @@ def main() -> int:
                   f"BT-111 {money(totals.vat_total_tax_currency):>16} · "
                   f"BT-112 {money(totals.tax_inclusive):>16} · BT-115 {money(totals.payable):>16}")
         return 0
-    print("PASS — 15 accepted, 4 refused by the declared scope, 0 unexplained")
+    print("PASS — 19 accepted, 0 refused, 0 defects")
     return 0
 
 

@@ -28,11 +28,20 @@ def make(inv: Invoice, *, producer: str = "pdf_gold.invoice") -> types.ModuleTyp
     """A module object, not a dict: `postprocess` checks `isinstance(..., ModuleType)` by design."""
     spec = types.ModuleType("pdf_gold_invoice_spec")
     kind = "standard" if inv.mode == "standard" else "simplified"
+    if inv.kind == "invoice":
+        # Byte-identical to `main` for a 388: the XMP of an invoice must not move because the notes
+        # arrived, and the rendering gate compares this module's output.
+        title = f"فاتورة ضريبية {kind} {inv.invoice_id}"
+        description = f"ZATCA {kind} tax invoice rendered from the UBL 2.1 XML supplied by the issuer"
+    else:
+        note = "credit note" if inv.kind == "credit" else "debit note"
+        title = f"إشعار {'دائن' if inv.kind == 'credit' else 'مدين'} {kind} {inv.invoice_id}"
+        description = f"ZATCA {kind} {note} rendered from the UBL 2.1 XML supplied by the issuer"
     constants = {
         "PDFUA": PDFUA,
         "FURNITURE_BANDS": FURNITURE_BANDS,
-        "XMP_TITLE": f"فاتورة ضريبية {kind} {inv.invoice_id}",
-        "XMP_DESCRIPTION": f"ZATCA {kind} tax invoice rendered from the UBL 2.1 XML supplied by the issuer",
+        "XMP_TITLE": title,
+        "XMP_DESCRIPTION": description,
         "XMP_CREATOR": producer,
         # The file DECLARES the two claims it is certified against; a file that does not identify itself is
         # failed by veraPDF clause 5-1 before any content rule is reached.

@@ -24,7 +24,7 @@ on every build.
 """
 from __future__ import annotations
 
-from .format import halves, is_mixed_identifier
+from .format import first_strong_is_latin, halves, is_mixed_identifier
 
 #: Filled from `scripts/invoice_text_measure.py`, one entry per (reader, field, class) that really fails.
 #:
@@ -91,6 +91,22 @@ DECLARED_LIMITS: list[dict[str, str]] = [
     # ---- seen ONLY on the two authority samples: the same field, a different defect on that page
     {"reader": "pdfium", "field": "invoice.id", "got_class": "reversed-groups",
      "when": "always", "scope": "samples"},
+    # ---- F3a: the two rows a note adds ----------------------------------------------------------
+    # `BT-25` is printed as an LTR-isolated identifier, so it inherits the invoice number's classes —
+    # PDFium hands it back reordered on the four corpus notes and reversed by group on the four official
+    # ones, while PDFKit copies it exactly on all eight (measured: 8/8 `exact`).
+    {"reader": "pdfium", "field": "billing.reference", "got_class": "reordered",
+     "when": "always", "scope": "corpus"},
+    {"reader": "pdfium", "field": "billing.reference", "got_class": "reversed-groups",
+     "when": "always", "scope": "samples"},
+    # `KSA-10` is free text. PDFium reorders its halves on every note (8/8). PDFKit copies it exactly when
+    # the value starts with Arabic — the four corpus notes, and any issuer who writes the reason in Arabic
+    # first — and hands the halves back in the other order when it starts with a Latin run, which is how
+    # the authority wrote all four of its samples (`In case of goods or services refund | …`).
+    {"reader": "pdfium", "field": "note.reason", "got_class": "reordered",
+     "when": "always", "scope": "corpus"},
+    {"reader": "pdfkit", "field": "note.reason", "got_class": "reordered",
+     "when": "latin-led-reason", "scope": "samples"},
 ]
 
 #: The predicates a declaration's `when` may name.
@@ -103,6 +119,10 @@ WHEN = {
     "bilingual-line": lambda inv, value: any(len(halves(line.name or "")) == 2 for line in inv.lines),
     # a scheme label the table prints with brackets around the code, e.g. `الرقم الموحد (700)`
     "parenthesised-scheme": lambda inv, value: "(" in value,
+    # the document's own reason starts with a Latin run and carries Arabic later — the shape both readers
+    # hand back with its halves swapped. Read from the MODEL, not from the assertion's text: a `labelled`
+    # window begins with the Arabic label, so the window would never answer for the value inside it.
+    "latin-led-reason": lambda inv, value: any(first_strong_is_latin(r) for r in inv.note_reasons),
 }
 
 

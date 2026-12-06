@@ -1,11 +1,16 @@
 #!/usr/bin/env python3
-"""Write the F1 invoice corpus: eight fixtures we authored, none of them taken from the SDK.
+"""Write the invoice corpus: thirteen fixtures we authored, none of them taken from the SDK.
 
-WHY A BUILDER AND NOT EIGHT HAND-WRITTEN FILES: the eight differ by one or two elements, and a
+WHY A BUILDER AND NOT THIRTEEN HAND-WRITTEN FILES: the fixtures differ by one or two elements, and a
 difference that lives in a keyword argument is reviewable, while the same difference spread over
-eight copies is where a fixture quietly stops testing what its name says. The emitted files are
+thirteen copies is where a fixture quietly stops testing what its name says. The emitted files are
 committed, and `scripts/test_invoice_corpus.py` regenerates them and diffs — so the builder and the
 corpus cannot become two truths.
+
+THE FOUR NOTES ARE FIXTURES, NOT SAMPLES: `381`/`383` in both modes, each carrying `BT-25` (BR-KSA-56)
+and `KSA-10` (BR-KSA-17) — the two rows the Data Dictionary marks `NA` for an invoice and `M` for a
+note. They are ours; the authority's four note samples live outside the repository and are measured by
+`scripts/invoice_samples.py` and `scripts/invoice_text_measure.py --samples`.
 
 THE SELLER IS DECLARED FAKE in every file: `شركة اختبار`, VAT number in the BR-KSA-40 shape
 (15 digits, first and last `3`) that belongs to nobody, and `TEST — NOT A TAX INVOICE` in `cbc:Note`.
@@ -120,16 +125,45 @@ def totals(exclusive: str, vat: str, inclusive: str, payable: str, extra: str = 
   </cac:LegalMonetaryTotal>"""
 
 
+def billing_reference(references: tuple[str, ...]) -> str:
+    """`BT-25`, `1..n` (row 15 column I): one `cac:BillingReference` per original document.
+
+    Placed where the authority's own note samples place it — after `cbc:TaxCurrencyCode` and before the
+    additional document references — so the fixture is the shape the SDK's samples have.
+    """
+    return "".join(
+        "\n  <cac:BillingReference><cac:InvoiceDocumentReference>"
+        f"<cbc:ID>{reference}</cbc:ID>"
+        "</cac:InvoiceDocumentReference></cac:BillingReference>"
+        for reference in references
+    )
+
+
+def payment_means(reasons: tuple[str, ...]) -> str:
+    """`KSA-10`, `0..*` (row 48), written the way the official notes write it: `PaymentMeansCode` 10.
+
+    BR-KSA-17 makes at least one instance mandatory for 381/383; the row's own cardinality allows more,
+    which is why the builder takes a tuple.
+    """
+    if not reasons:
+        return ""
+    notes = "".join(f"<cbc:InstructionNote>{reason}</cbc:InstructionNote>" for reason in reasons)
+    return f"\n  <cac:PaymentMeans><cbc:PaymentMeansCode>10</cbc:PaymentMeansCode>{notes}</cac:PaymentMeans>"
+
+
 def invoice(
     *,
     mode: str = "standard",
     invoice_id: str = "فاتورة-2026-0001",
+    type_code: str = "388",
     signature: bool = True,
     qr: bool = True,
     seller: str = SELLER,
     buyer: str = BUYER,
     body: str = "",
     extra_totals: str = "",
+    references: tuple[str, ...] = (),
+    reasons: tuple[str, ...] = (),
 ) -> str:
     code = "0100000" if mode == "standard" else "0200000"
     return (
@@ -140,13 +174,15 @@ def invoice(
         + "<cbc:UUID>8d487816-70b8-4ade-a618-9d620b73814a</cbc:UUID>"
         + "<cbc:IssueDate>2026-12-03</cbc:IssueDate>"
         + "<cbc:IssueTime>09:30:00</cbc:IssueTime>"
-        + f'<cbc:InvoiceTypeCode name="{code}">388</cbc:InvoiceTypeCode>'
+        + f'<cbc:InvoiceTypeCode name="{code}">{type_code}</cbc:InvoiceTypeCode>'
         + "<cbc:DocumentCurrencyCode>SAR</cbc:DocumentCurrencyCode>"
         + "<cbc:TaxCurrencyCode>SAR</cbc:TaxCurrencyCode>"
         + f"<cbc:Note>{NOTE}</cbc:Note>"
+        + billing_reference(references)
         + (QR_REF if qr else "")
         + seller
         + buyer
+        + payment_means(reasons)
         + body
         + totals("1000.00", "150.00", "1150.00", "1150.00", extra_totals)
         + "</Invoice>\n"
@@ -154,6 +190,16 @@ def invoice(
 
 
 ONE_LINE = line(1, "خدمة استشارية | Consulting service", "1.00", "1000.00", "1000.00", "150.00", "1150.00")
+
+#: The two note fixtures' own identity: an IRN of the same shape as the invoice's (mixed identifier), a
+#: different number, and the reference the note corrects. Deliberately NOT the same string as
+#: `invoice_id`: a measurement that cannot tell the note's number from the invoice it references proves
+#: nothing about either.
+REFERENCE = "فاتورة-2026-0001"
+CREDIT_ID = "إشعار-دائن-2026-0001"
+DEBIT_ID = "إشعار-مدين-2026-0001"
+CREDIT_REASON = "إلغاء التوريد | Supply cancellation"
+DEBIT_REASON = "تعديل قيمة التوريد | Value amendment"
 
 CASES: dict[str, str] = {
     # 1 — a standard invoice carrying the clearing structure (placeholder signature + QR)
@@ -197,6 +243,24 @@ CASES: dict[str, str] = {
         '<Invoice xmlns="urn:oasis:names:specification:ubl:schema:xsd:Invoice-2"'
         ' xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2">'
         "<cbc:ID>&xxe;</cbc:ID></Invoice>\n"
+    ),
+    # ---- F3a: the four notes. 381/383 x standard/simplified, each carrying the two fields the Data
+    # Dictionary marks `NA` for an invoice and `M` for a note: BT-25 (BR-KSA-56) and KSA-10 (BR-KSA-17).
+    "standard-credit-note.xml": invoice(
+        type_code="381", invoice_id=CREDIT_ID, body=ONE_LINE,
+        references=(REFERENCE,), reasons=(CREDIT_REASON,),
+    ),
+    "standard-debit-note.xml": invoice(
+        type_code="383", invoice_id=DEBIT_ID, body=ONE_LINE,
+        references=(REFERENCE,), reasons=(DEBIT_REASON,),
+    ),
+    "simplified-credit-note.xml": invoice(
+        type_code="381", mode="simplified", invoice_id=CREDIT_ID, body=ONE_LINE,
+        references=(REFERENCE,), reasons=(CREDIT_REASON,),
+    ),
+    "simplified-debit-note.xml": invoice(
+        type_code="383", mode="simplified", invoice_id=DEBIT_ID, body=ONE_LINE,
+        references=(REFERENCE,), reasons=(DEBIT_REASON,),
     ),
 }
 

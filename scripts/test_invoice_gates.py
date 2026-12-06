@@ -55,7 +55,10 @@ EXPECTED_CERT_CHECKS = [
 
 CORPUS = os.path.join(PROJ, "conformance", "corpus", "invoices")
 ACCEPTED = ["standard-clear.xml", "simplified.xml", "standard-doc-allowance.xml", "standard-rounding.xml",
-            "standard-latin-id.xml", "standard-no-crn.xml"]
+            "standard-latin-id.xml", "standard-no-crn.xml",
+            # F3a — the four notes: 381/383 in both modes, each carrying BT-25 and KSA-10
+            "standard-credit-note.xml", "standard-debit-note.xml",
+            "simplified-credit-note.xml", "simplified-debit-note.xml"]
 REJECTED = {"standard-unsigned.xml": "STANDARD_NOT_CLEARED",
             "simplified-unsigned.xml": "SIMPLIFIED_NOT_SIGNED",
             "xxe.xml": "XML_UNSAFE"}
@@ -65,11 +68,11 @@ PASSES: list[str] = []
 
 #: How many checks the suite is expected to run. A gate that silently stops running takes its PASS with it,
 #: and `len(PASSES)/len(PASSES)` would still read `N/N`; this number is the guard against that.
-EXPECTED_CHECKS = 135
+EXPECTED_CHECKS = 155
 #: Per-family counts. The total alone cannot see a check that moved from one gate to another; these can.
 EXPECTED_BY_FAMILY = {"F-G0 selftest": 7, "F-G6 block": 13, "F-G6 tail rule": 26, "F-G6 stream": 8}
 #: The NAMES, sealed. Counts cannot see one check replaced by another of the same family, and
-#: 135 - 7 - 13 - 26 - 8 = 81 of the checks are guarded by the total alone. `--seal` writes this file; every ordinary run compares against it,
+#: 155 - 7 - 13 - 26 - 8 = 101 of the checks are guarded by the total alone. `--seal` writes this file; every ordinary run compares against it,
 #: so a rename, an addition and a swap all have to be said out loud in the diff.
 NAMES_SEAL = os.path.join(PROJ, "docs", "invoice", "gate-names.json")
 REL_SEAL = "docs/invoice/gate-names.json"
@@ -1062,13 +1065,12 @@ def gate_6() -> None:
             # KeyError that killed the suite before the summary (run 47614071788 on macos-15).
             kit_address += [{**row, "_doc": _name} for row in _rows_live
                             if row["reader"] == "pdfkit" and ".address." in row["field"]]
-    # ٤٨ for the seller (six elements on eight documents) + ٤٢ for the buyer (six on the seven whose buyer
-    # prints an address; the authority's `Simplified_Invoice` has no buyer card).
-    # 72 = six corpus documents x (6 seller + 6 buyer). The published 90 adds the two SDK samples
+    # 120 = ten corpus documents x (6 seller + 6 buyer). The published count adds the SDK samples
     # (`invoice_samples.py`), which are not part of `built()` — so this check pins what it actually measured
-    # instead of quoting a number that comes from a different run.
-    check("F-G6 the LIVE measurement covers all 72 PDFKit address cells of the six corpus documents",
-          len(kit_address) == 72, str(len(kit_address)))
+    # instead of quoting a number that comes from a different run. The `Simplified_Invoice` sample prints no
+    # buyer card, and it is not one of the ten.
+    check("F-G6 the LIVE measurement covers all 120 PDFKit address cells of the ten corpus documents",
+          len(kit_address) == 120, str(len(kit_address)))
     _bad = [row for row in kit_address if row["status"] != "exact"]
     if _bad:
         # Which document(s) failed drives the dump: an address cell is missing in the reader that produced
@@ -1097,8 +1099,10 @@ def gate_6() -> None:
         if not any(_bare(line).endswith(_suffix) and line.count("\u200f") >= 2
                    for line in _kit_seen.get(_name, [])):
             _tail_missed.append(f"{_name}:{_prefix}")
+    # 20 = ten corpus documents (the `ACCEPTED` set — the SDK samples are NOT in `built()`) x two party
+    # cards. A truncated run fails on the count, not on the verdict.
     check("F-G6 both address tails copy in logical order with both RLM marks, on this reader",
-          len(_tails) == 12 and not _tail_missed,
+          len(_tails) == 20 and not _tail_missed,
           f"{len(_tails)} tail(s), missing {_tail_missed}")
 
     # An `exact` demand is honest only where the reader can carry the text: on 15.8.2 the spaces it inserts
@@ -1114,11 +1118,119 @@ def gate_6() -> None:
         _why = (f"PDFKit {_kit_version} is below 27: exact is not demanded ({len(_bad)} cell(s) differ) "
                 f"because this reader inserts spaces inside Arabic words — the tails still copy in order")
     check("F-G6 every PDFKit address cell copies exactly where the reader can carry it",
-          _verdict_ok and len(kit_address) == 72, _why)
+          _verdict_ok and len(kit_address) == 120, _why)
     check("F-G6 no PDFKit address limit is declared while the measurement says exact",
           not any(entry["reader"] == "pdfkit" and ".address." in entry["field"]
                   for entry in copy_limits.DECLARED_LIMITS),
           str([entry for entry in copy_limits.DECLARED_LIMITS if entry["reader"] == "pdfkit"][:2]))
+
+    # ---- (g) F3a: a NOTE page carries the title, the type and the two rows `BT-25`/`KSA-10` exist for.
+    # PRESENCE, from the text layer — the ORDER in which a reader hands those values back is a separate
+    # question, measured by the sweep above and declared by name when it differs. A check that demanded
+    # `exact` here would refuse the page for a known reader behaviour; a check that read the markup would
+    # pass a page whose text never reached the paper.
+    note_pages = {name: (parse_invoice(built()[name]["xml"]), pdfium_lines(built()[name]["pdf"]))
+                  for name in ACCEPTED if parse_invoice(built()[name]["xml"]).kind != "invoice"}
+    check("F-G6 note: the accepted set carries four note pages (two credit, two debit)", len(note_pages) == 4,
+          str(sorted(note_pages)))
+
+    def _note_problems(inv, lines) -> list[str]:
+        """What is missing from this note's page, by name.
+
+        The TITLE and the TYPE row are demanded exactly: they are template text in Arabic and both readers
+        copy them character for character (measured 8/8). The two VALUES are judged by the SAME classifier
+        the copy measurement uses, and a status that is not `exact` must be the one its declaration names
+        for this reader — so a page that prints a different reference is `mangled`, which is declared for
+        no field here, and the check drops. A character-presence test was tried first and could not fail:
+        every character of `فاتورة-2026-0001` also sits in the label or in the note's own number.
+        """
+        from pdf_gold.invoice import copy_limits
+        from pdf_gold.invoice.format import (DOCUMENT_TITLE, DOCUMENT_TYPE_LABEL, REASON_LABEL,
+                                             REASON_SEPARATOR, REFERENCE_LABEL, REFERENCE_SEPARATOR,
+                                             TYPE_LABEL)
+        from invoice_text_measure import find as _find
+
+        def has(text: str) -> bool:
+            return normalize(text) in normalize(" ".join(lines))
+
+        def covered(field: str, expected: str) -> tuple[bool, str]:
+            status, got = _find(lines, expected, 1)
+            if status == "exact":
+                return True, status
+            for entry in copy_limits.DECLARED_LIMITS:
+                if (entry["reader"] == "pdfium" and entry["field"] == field
+                        and entry["got_class"] == status
+                        and copy_limits.WHEN[entry.get("when", "always")](inv, expected)):
+                    return True, status
+            return False, f"{status} (undeclared) got={got!r}"
+
+        problems = []
+        title = DOCUMENT_TITLE[(inv.kind, inv.mode)]
+        if not has(title):
+            problems.append(f"title {title!r}")
+        type_row = f"{TYPE_LABEL[inv.kind]} {DOCUMENT_TYPE_LABEL[(inv.kind, inv.mode)]}"
+        if not has(type_row):
+            problems.append(f"type row {type_row!r}")
+        reference_ok, reference_note = covered(
+            "billing.reference", f"{REFERENCE_LABEL} {REFERENCE_SEPARATOR.join(inv.billing_references)}")
+        if not reference_ok:
+            problems.append(f"reference row {inv.billing_references!r}: {reference_note}")
+        reason_ok, reason_note = covered(
+            "note.reason", f"{REASON_LABEL} {REASON_SEPARATOR.join(inv.note_reasons)}")
+        if not reason_ok:
+            problems.append(f"reason row {inv.note_reasons!r}: {reason_note}")
+        return problems
+
+    for name, (inv, lines) in note_pages.items():
+        problems = _note_problems(inv, lines)
+        check(f"F-G6 note {name}: title, type, reference and reason are on the page", not problems,
+              str(problems))
+
+    # mutations: each of the three claims above must drop when its source is broken
+    from pdf_gold.invoice import format as _fmt
+
+    _sample = next(iter(note_pages))
+    _inv, _lines = note_pages[_sample]
+    _keep = dict(_fmt.DOCUMENT_TITLE)
+    _fmt.DOCUMENT_TITLE[(_inv.kind, _inv.mode)] = "فاتورة ضريبية"
+    try:
+        check("F-G6 note fixture: a swapped title drops the page check",
+              any("title" in p for p in _note_problems(_inv, _lines)), "the mutation changed nothing")
+    finally:
+        _fmt.DOCUMENT_TITLE.clear()
+        _fmt.DOCUMENT_TITLE.update(_keep)
+
+    # The reference row is the template's work; a page built without it must drop. The renderer builds
+    # its cells from `html._reference_cell`, so that is where the mutation belongs — and the doc is
+    # rebuilt, because the claim is about the PAGE, not about a string.
+    # The reference's characters are ALSO on the page elsewhere (the label carries `فاتورة`, the note's own
+    # number carries `2026` and `0001`), so a mutation that simply empties the cell would leave every
+    # character present and the check would stay green on a page that lost the row. The mutation therefore
+    # prints a value whose characters the page does not carry: that is what makes this check bite.
+    # The reference's characters are ALSO on the page elsewhere (the label carries `فاتورة`, the note's own
+    # number carries `2026` and `0001`), so a mutation that simply empties the cell would leave every
+    # character present and the check would stay green on a page that lost the row. The mutation therefore
+    # prints a value whose characters the page does not carry: that is what makes this check bite.
+    _original_cell = html._reference_cell
+    html._reference_cell = lambda values: '<bdi dir="ltr">ZZZ-9999</bdi>'
+    try:
+        _broken = os.path.join(WORK, "wrong-reference-row.pdf")
+        build(built()[_sample]["xml"], _broken)
+        _broken_lines = pdfium_lines(_broken)
+        check("F-G6 note fixture: a page whose reference row carries a different value drops the page check",
+              any("reference" in p for p in _note_problems(_inv, _broken_lines)), "the mutation changed nothing")
+    finally:
+        html._reference_cell = _original_cell
+
+    _original_reason = html._reason_cell
+    html._reason_cell = lambda values: ""
+    try:
+        _broken = os.path.join(WORK, "no-reason-row.pdf")
+        build(built()[_sample]["xml"], _broken)
+        check("F-G6 note fixture: a page without the reason row drops the page check",
+              any("reason" in p for p in _note_problems(_inv, pdfium_lines(_broken))), "the mutation changed nothing")
+    finally:
+        html._reason_cell = _original_reason
 
 
 def _glued_amount_cell(lines: list[str]) -> str:

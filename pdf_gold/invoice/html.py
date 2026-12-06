@@ -23,7 +23,22 @@ from conformance.adapters.cells import cell, esc, ltr, no_substance
 from .. import invoice as _pkg  # noqa: F401  (kept for the import-time licence gate)
 from conformance.adapters import fonts
 
-from .format import RIYAL, money, scheme_label
+from .format import (
+    DOCUMENT_TITLE,
+    first_strong_is_latin,
+    DOCUMENT_TYPE_LABEL,
+    ID_LABEL,
+    REASON_LABEL,
+    REASON_SEPARATOR,
+    REFERENCE_LABEL,
+    REFERENCE_SEPARATOR,
+    RIYAL,
+    SECTION_LABEL,
+    TYPE_LABEL,
+    is_note,
+    money,
+    scheme_label,
+)
 from .model import Amount, Invoice, Party
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -60,7 +75,7 @@ def amount(el: Amount | None, *, currency: bool = True) -> str:
     return f"{body} {_SYMBOL}"
 
 
-def _plain(value: str | None) -> str:
+def _plain(value: str | None, *, marks: bool = True) -> str:
     """One XML value, isolated, as cell content.
 
     The isolation is the fix for the owner's round-1 finding: without it `Test Company | اختبار شركة` was
@@ -76,6 +91,16 @@ def _plain(value: str | None) -> str:
     # An IDENTIFIER (no spaces, with digits) is laid out LTR as a whole: in an RTL box
     # `فاتورة-2026-0001` came back as `فاتورة0001-2026-`, hyphens moved and number split.
     # A name keeps dir="auto" so a pure-Arabic value is not forced into an LTR box.
+    #
+    # A LATIN-LED value is the one shape a reader hands back with its halves swapped: measured on the
+    # authority's own notes, `Pencil | قلم` and `Amendment of the supply value … | تم الاتفاق…` came back
+    # Arabic-first in BOTH readers, because the cell is read in the table's RTL direction and the leading
+    # Latin run lands last. One RLM at each edge makes the run a single RTL segment that a reader reverses
+    # exactly once, which restores the written order — the mechanism F2D used for the address tail. Only
+    # this shape is touched: Arabic-first, pure-Latin and numeric values keep the markup they had, so no
+    # invoice page changes (proved by `render_sha.py --same` against `b35a799`).
+    if marks and first_strong_is_latin(value):
+        return f'<bdi dir="auto">\u200f{esc(value)}\u200f</bdi>'
     return f'<bdi dir="auto">{esc(value)}</bdi>'
 
 
@@ -155,10 +180,36 @@ def _kv(rows: list[tuple[str, str]]) -> str:
     return f'<table class="kv">{body}</table>'
 
 
+def _reference_cell(values: tuple[str, ...]) -> str:
+    """`BT-25` is `1..n`: every reference is an LTR-isolated value, joined by the template's separator.
+
+    Each value gets its own `<bdi dir="ltr">` — the invoice number is an identifier, and an identifier
+    shared between two references must not let one number's direction leak into the next.
+    """
+    return REFERENCE_SEPARATOR.join(f'<bdi dir="ltr">{esc(value)}</bdi>' for value in values)
+
+
+def _reason_cell(values: tuple[str, ...]) -> str:
+    """`KSA-10` is `0..*` and each instance is free text: isolated like every other printed value.
+
+    WITHOUT the leading/trailing RLM that `_plain` adds to a Latin-led value, on purpose. That pair of
+    marks repairs a Latin-led NAME or identifier exactly (measured: `Pencil | قلم` then copies in both
+    readers), but it does not survive the line break a long reason takes inside its own text object: the
+    reader merges the fragments in object order, which is not the written order either way (measured on
+    the authority's own debit note, 131 characters — the same mark made three reasons exact and left two
+    scrambled, with no measured predicate to tell them apart). So the reason carries no marks, and the
+    limit is declared by the shape that actually decides it: a Latin-led value (`copy_limits.WHEN`).
+    """
+    return REASON_SEPARATOR.join(_plain(value, marks=False) for value in values)
+
+
 def render(inv: Invoice, display: SellerDisplay | None = None, *, css: str | None = None) -> str:
     display = display or SellerDisplay()
     css = css if css is not None else open(TEMPLATE, encoding="utf-8").read()
-    kind = "فاتورة ضريبية" if inv.mode == "standard" else "فاتورة ضريبية مبسطة"
+    # `BT-3`: the TYPE is printed in the title, never the code. One map, in `format`, read by the
+    # template, the XMP and the assertion table — for a 388 invoice it yields the same string as before.
+    kind = DOCUMENT_TITLE[(inv.kind, inv.mode)]
+    note = is_note(inv.kind)
 
     faces = "\n".join(fonts.font_face_css(k) for k in ("plex", "plex-bold", "riyal"))
     accent = f":root {{ --accent: {display.accent}; }}" if display.accent else ""
@@ -177,12 +228,18 @@ def render(inv: Invoice, display: SellerDisplay | None = None, *, css: str | Non
 </header>"""
 
     rows = [
-        ("رقم الفاتورة", f'<bdi dir="ltr">{esc(inv.invoice_id)}</bdi>'),
+        (ID_LABEL[inv.kind], f'<bdi dir="ltr">{esc(inv.invoice_id)}</bdi>'),
         ("تاريخ الإصدار", _plain(inv.issue_date)),
         ("وقت الإصدار", _plain(inv.issue_time)),
-        ("نوع الفاتورة", esc("قياسية" if inv.mode == "standard" else "مبسطة")),
+        (TYPE_LABEL[inv.kind], esc(DOCUMENT_TYPE_LABEL[(inv.kind, inv.mode)])),
         ("الرقم الضريبي للبائع", _plain(inv.seller.vat_number)),
     ]
+    if note:
+        # The two rows that exist only on a note. Their ORDER is the order the assignment lists them in,
+        # and both are required for 381/383 by `fields` (BT-25: BR-KSA-56, KSA-10: BR-KSA-17) — a note
+        # that reached this line has at least one of each, so neither cell is a placeholder.
+        rows.append((REFERENCE_LABEL, _reference_cell(inv.billing_references)))
+        rows.append((REASON_LABEL, _reason_cell(inv.note_reasons)))
     # The label comes from @schemeID and the value from cbc:ID. The summary table used to print the CODE as
     # the value (`السجل التجاري CRN`) — the same defect the party card had, measured in the text layer.
     for party, suffix in ((inv.seller, "للبائع"), (inv.buyer, "للمشتري")):
@@ -257,7 +314,7 @@ def render(inv: Invoice, display: SellerDisplay | None = None, *, css: str | Non
 {accent}</style></head>
 <body>
 {head}
-<h2>بيانات الفاتورة</h2>
+<h2>{esc(SECTION_LABEL[inv.kind])}</h2>
 {identifiers}
 <h2>الأطراف</h2>
 <div class="parties">{_party(inv.seller, 'البائع')}{_party(inv.buyer, 'المشتري')}</div>

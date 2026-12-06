@@ -9,6 +9,7 @@ blame the reader for a change made in the template.
 from __future__ import annotations
 
 import re
+import unicodedata
 
 #: U+20C1, the new riyal sign the authority's design uses.
 RIYAL = "\u20c1"
@@ -87,3 +88,65 @@ def scheme_label(code: str | None) -> str:
     (the README allows it to be printed as it comes) cannot make the gate disagree with the page.
     """
     return SCHEME_LABELS.get(code or "") or (f"معرّف ({code})" if code else "معرّف")
+
+
+#: The document's TITLE, one per `(kind, mode)`. This is `BT-3`'s rule: the Data Dictionary forbids
+#: printing the CODE and requires the TYPE in the title (row 9, cell V/W: «The invoice type -not the
+#: code- will be printed in the title»). It is also the one place the four note titles exist — the
+#: template, the XMP, the assertion table and the gate all read THIS map, so a title edited here moves
+#: everything that must agree and nothing that must not.
+DOCUMENT_TITLE: dict[tuple[str, str], str] = {
+    ("invoice", "standard"): "فاتورة ضريبية",
+    ("invoice", "simplified"): "فاتورة ضريبية مبسطة",
+    ("credit", "standard"): "إشعار دائن للفاتورة الضريبية",
+    ("credit", "simplified"): "إشعار دائن للفاتورة الضريبية المبسطة",
+    ("debit", "standard"): "إشعار مدين للفاتورة الضريبية",
+    ("debit", "simplified"): "إشعار مدين للفاتورة الضريبية المبسطة",
+}
+
+#: The VALUE of the "type" row: `نوع الفاتورة` for an invoice, `نوع الإشعار` for a note.
+DOCUMENT_TYPE_LABEL: dict[tuple[str, str], str] = {
+    ("invoice", "standard"): "قياسية",
+    ("invoice", "simplified"): "مبسطة",
+    ("credit", "standard"): "إشعار دائن قياسي",
+    ("credit", "simplified"): "إشعار دائن مبسط",
+    ("debit", "standard"): "إشعار مدين قياسي",
+    ("debit", "simplified"): "إشعار مدين مبسط",
+}
+
+#: The heading over the key/value block, and the two labels the notes add. One map, because the
+#: assertion table has to know the same words the page prints.
+SECTION_LABEL = {"invoice": "بيانات الفاتورة", "credit": "بيانات الإشعار", "debit": "بيانات الإشعار"}
+ID_LABEL = {"invoice": "رقم الفاتورة", "credit": "رقم الإشعار", "debit": "رقم الإشعار"}
+TYPE_LABEL = {"invoice": "نوع الفاتورة", "credit": "نوع الإشعار", "debit": "نوع الإشعار"}
+REFERENCE_LABEL = "رقم الفاتورة المرجعية"
+REASON_LABEL = "سبب إصدار الإشعار"
+
+#: `BT-25` is `1..n` and `KSA-10` is `0..*`: the separators are the template's decoration and live here
+#: so the page and the expectation cannot disagree about them.
+REFERENCE_SEPARATOR = "، "
+REASON_SEPARATOR = "؛ "
+
+
+def is_note(kind: str) -> bool:
+    """A credit or debit note — the two kinds that carry a billing reference and a reason."""
+    return kind in ("credit", "debit")
+
+
+def first_strong_is_latin(value: str) -> bool:
+    """True when the first character with a bidi class of its own is Latin, and Arabic follows it.
+
+    This is the ONE measured shape that decides whether a reader hands a bilingual cell back in the
+    order it was written: with an Arabic first half the cell copies exactly in both readers, with a
+    Latin first half both readers return the halves swapped (measured on the four official notes:
+    `note.reason` and `line1.row`). The predicate is written on the CHARACTER CLASSES, not on a
+    document name, so a new document with a Latin-led value inherits the declaration honestly.
+    """
+    seen_latin = False
+    for ch in value:
+        bidi = unicodedata.bidirectional(ch)
+        if bidi == "L":
+            seen_latin = True
+        elif bidi in ("R", "AL"):
+            return seen_latin
+    return False

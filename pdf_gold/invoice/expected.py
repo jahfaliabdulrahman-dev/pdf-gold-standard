@@ -13,7 +13,18 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from .format import printed_amount, scheme_label
+from .format import (
+    DOCUMENT_TITLE,
+    DOCUMENT_TYPE_LABEL,
+    REASON_LABEL,
+    REASON_SEPARATOR,
+    REFERENCE_LABEL,
+    REFERENCE_SEPARATOR,
+    TYPE_LABEL,
+    is_note,
+    printed_amount,
+    scheme_label,
+)
 
 
 @dataclass(frozen=True)
@@ -86,6 +97,23 @@ def assertions(inv) -> list[Assertion]:
         if inv.buyer.vat_number:
             out.append(Assertion("buyer.vat", f"الرقم الضريبي {inv.buyer.vat_number}", "labelled"))
     out.append(Assertion("currency", f"العملة {inv.currency}", "labelled"))
+
+    if is_note(inv.kind):
+        # The three things a note carries and an invoice does not. `doc.title` is asserted as a VALUE
+        # because `BT-3`'s rule is exactly that the type appears as the document's title; the other two
+        # are labelled rows, the shape the template prints them in.
+        out.append(Assertion("doc.title", DOCUMENT_TITLE[(inv.kind, inv.mode)]))
+        out.append(Assertion("note.type",
+                             f"{TYPE_LABEL[inv.kind]} {DOCUMENT_TYPE_LABEL[(inv.kind, inv.mode)]}",
+                             "labelled"))
+        if inv.billing_references:
+            out.append(Assertion("billing.reference",
+                                 f"{REFERENCE_LABEL} {REFERENCE_SEPARATOR.join(inv.billing_references)}",
+                                 "labelled"))
+        if inv.note_reasons:
+            out.append(Assertion("note.reason",
+                                 f"{REASON_LABEL} {REASON_SEPARATOR.join(inv.note_reasons)}",
+                                 "labelled"))
 
     for line in inv.lines:
         # the cells exactly as the template prints them: the model's strings, comma-grouped, each

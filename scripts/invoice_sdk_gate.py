@@ -30,7 +30,11 @@ from pdf_gold.invoice.render import build  # noqa: E402
 from pdf_gold.invoice.parse import parse_invoice  # noqa: E402
 
 PASS_LINE = "GLOBAL VALIDATION RESULT = PASSED"
-CASES = ("Standard_Invoice", "Simplified_Invoice")
+CASES = (
+    "Standard_Invoice", "Simplified_Invoice",
+    "Standard_Credit_Note", "Standard_Debit_Note",
+    "Simplified_Credit_Note", "Simplified_Debit_Note",
+)
 
 
 def java11() -> str | None:

@@ -126,6 +126,11 @@ def inspect_pdf(path: str, invoice_xml: bytes, facts: dict) -> dict:
         "invoice": {
             "id": facts["invoice_id"],
             "mode": facts["mode"],
+            # The kind and the raw code are different facts: `kind` is what the template printed, the
+            # code is what the issuer wrote. A certificate that reported only one could not be checked
+            # against the XML it carries.
+            "kind": facts["kind"],
+            "type_code": facts["type_code"],
             "lines": facts["lines"],
             "xml_sha256": facts["xml_sha256"],
         },

@@ -32,8 +32,17 @@ CANDIDATES = [
     os.path.expanduser("~/Projects/.f1-invoice-notes/src/20230519_EInvoice_Data_Dictionary_vF.xlsx"),
 ]
 
-#: A=name, F=term, H=tag cell, O=tax-invoice status, R=simplified status, V/W=visibility
-COLS = {"term": 6, "h": 8, "O": 15, "R": 18, "V": 22, "W": 23}
+#: The six per-document-type status columns, by NAME, because a column letter is an accident of the
+#: workbook's layout while the document it governs is the fact:
+#:
+#:   O = tax invoice (388)              P = debit note (383), tax invoice      Q = credit note (381), tax invoice
+#:   R = simplified tax invoice (388)   S = debit note (383), simplified       T = credit note (381), simplified
+#:
+#: F1 read only O and R because only a 388 invoice was in scope; F3a's notes are the other four, and a
+#: second truth for them in the code is exactly the defect the table exists to prevent.
+STATUS_COLS = {"O": 15, "P": 16, "Q": 17, "R": 18, "S": 19, "T": 20}
+#: A=name, F=term, H=tag cell, V/W=visibility
+COLS = {"term": 6, "h": 8, "V": 22, "W": 23, **STATUS_COLS}
 
 
 def find_workbook() -> str | None:
@@ -89,7 +98,7 @@ def main() -> int:
             "dd_row": row,
             "term": cell(row, COLS["term"]),
             "h": cell(row, COLS["h"]),
-            **{k: cell(row, COLS[k]) for k in ("O", "R", "V", "W")},
+            **{k: cell(row, COLS[k]) for k in (*STATUS_COLS, "V", "W")},
         }
     if problems:
         print("REFUSED — a field could not be located in the workbook by (term, H):")

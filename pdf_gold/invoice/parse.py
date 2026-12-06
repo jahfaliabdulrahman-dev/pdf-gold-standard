@@ -35,7 +35,7 @@ import re
 from lxml import etree
 
 from .errors import InvoiceRejected, RejectionCode
-from .limits import MAX_LINES
+from .limits import page_capacity
 from .fields import (
     BR_KSA_63_GROUP,
     FIELDS,
@@ -45,8 +45,9 @@ from .fields import (
     SIMPLIFIED,
     STANDARD,
     Field,
+    profile as profile_of,
 )
-from .model import Amount, DocumentAllowance, Invoice, Line, Party, Totals
+from .model import Amount, DocumentAllowance, Invoice, Kind, Line, Party, Totals
 
 NS = {
     "ubl": "urn:oasis:names:specification:ubl:schema:xsd:Invoice-2",
@@ -57,6 +58,11 @@ NS = {
 }
 
 UBL_INVOICE_ROOT = "{urn:oasis:names:specification:ubl:schema:xsd:Invoice-2}Invoice"
+
+#: `BT-3` -> what the document IS. Three codes, one layout each. The KSA subset is fixed (UN/CEFACT 1001,
+#: D.16B): 388 tax invoice, 381 credit note, 383 debit note. `386` (prepayment) and `389` (self-billing)
+#: belong to later phases BY NAME, so they stay refused with the same code they always had.
+KIND_BY_TYPE_CODE: dict[str, Kind] = {"388": "invoice", "381": "credit", "383": "debit"}
 
 #: KSA-2 = NNPNESB: NN is the subtype (01 tax / 02 simplified), then five four-valued flags.
 TRANSACTION_CODE = re.compile(r"^0[12][01]{5}$")
@@ -128,15 +134,18 @@ def parse_invoice(invoice_xml: bytes) -> Invoice:
         )
 
     # ---- scope ------------------------------------------------------------------------------
-    if type_text != "388":
+    kind = KIND_BY_TYPE_CODE.get(type_text)
+    if kind is None:
         raise InvoiceRejected(
             RejectionCode.TYPE_UNSUPPORTED_V1,
-            f"InvoiceTypeCode {type_text!r} is outside F1: only 388 (a tax invoice) renders here."
-            " Credit (381) and debit (383) notes are F2 by name.",
+            f"InvoiceTypeCode {type_text!r} is outside this build: 388 (tax invoice), 381 (credit note)"
+            " and 383 (debit note) render here. 386 (prepayment) and 389 (self-billing) are later"
+            " phases by name.",
             (_field("type_code").xpath,),
         )
 
     mode = STANDARD if transaction_code.startswith("01") else SIMPLIFIED
+    document_profile = profile_of(kind, mode)
 
     has_signature = bool(root.xpath(SIGNATURE_XPATH, namespaces=NS))
     has_qr = bool(root.xpath(QR_XPATH, namespaces=NS))
@@ -150,17 +159,17 @@ def parse_invoice(invoice_xml: bytes) -> Invoice:
         )
         raise InvoiceRejected(
             code,
-            f"a {mode} invoice must carry the clearing structure: the UBL signature and the QR reference."
+            f"a {mode} {kind} must carry the clearing structure: the UBL signature and the QR reference."
             " This checks that the structure EXISTS; whether the stamp is cryptographically valid is the"
             " authority SDK's test (F-G10), not ours.",
             tuple(missing),
         )
 
-    missing = _missing(root, mode)
+    missing = _missing(root, document_profile)
     if missing:
         raise InvoiceRejected(
             RejectionCode.FIELD_MISSING,
-            f"{len(missing)} field(s) that the {mode} template needs are absent, empty, or ambiguous",
+            f"{len(missing)} field(s) that the {mode} {kind} template needs are absent, empty, or ambiguous",
             tuple(missing),
         )
 
@@ -168,7 +177,7 @@ def parse_invoice(invoice_xml: bytes) -> Invoice:
     # is checked against its UBL type before anything is drawn. The full schema is NOT validated —
     # that is the authority SDK's job (F-G10) — so `PayableAmount="abc"` stops here instead of
     # reaching the paper.
-    bad = _lexical_problems(root, mode)
+    bad = _lexical_problems(root, document_profile)
     if bad:
         raise InvoiceRejected(
             RejectionCode.XML_NOT_UBL,
@@ -176,18 +185,21 @@ def parse_invoice(invoice_xml: bytes) -> Invoice:
             tuple(xpath for xpath, _value, _type in bad),
         )
 
-    # One A4 page, measured: a longer invoice is refused by name rather than squeezed or split.
-    # Multi-page is F2's work and is named there, not approximated here.
+    # One A4 page, measured: a longer document is refused by name rather than squeezed or split.
+    # Multi-page is F2's work and is named there, not approximated here. The note template carries two
+    # more key/value rows, so its measured capacity is its own number — one number for two shapes would
+    # be a claim about the paper that the paper does not make.
+    capacity = page_capacity(kind)
     count = len(root.findall("cac:InvoiceLine", namespaces=NS))
-    if count > MAX_LINES:
+    if count > capacity:
         raise InvoiceRejected(
             RejectionCode.TOO_LONG_V1,
-            f"{count} lines do not fit one page: the template holds {MAX_LINES}. Nothing is shrunk to force"
-            " them in, and splitting across pages is not built yet (F2).",
+            f"{count} lines do not fit one page: the {kind} template holds {capacity}. Nothing is shrunk"
+            " to force them in, and splitting across pages is not built yet (F2).",
             ("cac:InvoiceLine",),
         )
 
-    return _build(root, mode, transaction_code, has_signature)
+    return _build(root, kind, mode, transaction_code, has_signature)
 
 
 # ---------------------------------------------------------------------------------------------
@@ -225,7 +237,24 @@ def _has_value(node: etree._Element, xpath: str) -> bool:
     return False
 
 
-def _missing(root: etree._Element, mode: str) -> list[str]:
+def _has_empty(node: etree._Element, xpath: str) -> bool:
+    """True when SOME instance of the path exists with no text.
+
+    `_has_value` answers "is at least one instance populated", which is the right question for a
+    repeating path — but not the whole of BR-KSA-F-03: an empty element beside a populated one is still
+    an empty element, and `BT-25` is `1..n` precisely so a note can name two invoices. Ignoring a blank
+    reference quietly rewrites what the issuer wrote, so a required repeating field with a blank
+    instance is refused exactly like an absent one.
+    """
+    for el in _nodes(node, xpath):
+        if isinstance(el, str):
+            continue                      # an attribute path is a value, never an empty element
+        if el.text is None or not el.text.strip():
+            return True
+    return False
+
+
+def _missing(root: etree._Element, document_profile: str) -> list[str]:
     """Every absent required field, in one pass: header fields, then each line by index."""
     out: list[str] = []
 
@@ -236,16 +265,16 @@ def _missing(root: etree._Element, mode: str) -> list[str]:
         out.append("cac:InvoiceLine")
 
     for f in FIELDS:
-        if f.line_level or mode not in f.required:
+        if f.line_level or document_profile not in f.required:
             continue
-        if not _has_value(root, f.xpath):
+        if not _has_value(root, f.xpath) or _has_empty(root, f.xpath):
             out.append(f.xpath)
         elif f.currency_attr and not _attr_present(root, f.xpath, f.currency_attr):
             out.append(f"{f.xpath}/@{f.currency_attr}")
 
     for index, line in enumerate(lines, start=1):
         for f in LINE_FIELDS:
-            if mode not in f.required:
+            if document_profile not in f.required:
                 continue
             rel = _line_path(f)
             if not _has_value(line, rel):
@@ -253,7 +282,7 @@ def _missing(root: etree._Element, mode: str) -> list[str]:
             elif f.currency_attr and not _attr_present(line, rel, f.currency_attr):
                 out.append(f"cac:InvoiceLine[{index}]/{rel}/@{f.currency_attr}")
 
-    out.extend(_br_ksa_63(root, mode))
+    out.extend(_br_ksa_63(root, document_profile))
     out.extend(_qr_attachment(root))
     return out
 
@@ -269,7 +298,7 @@ def _clearing_missing(has_signature: bool, has_qr: bool) -> list[str]:
     return missing
 
 
-def _lexical_problems(root: etree._Element, mode: str) -> list[tuple[str, str, str]]:
+def _lexical_problems(root: etree._Element, document_profile: str) -> list[tuple[str, str, str]]:
     """(xpath, value, expected type) for every PRINTED value whose lexical form is not its UBL type.
 
     Range, not shape only: the pattern for `xsd:date` accepts `2026-13-01`, so the calendar decides.
@@ -290,12 +319,12 @@ def _lexical_problems(root: etree._Element, mode: str) -> list[tuple[str, str, s
             out.append((path, value, expected))
 
     for f in FIELDS:
-        if f.line_level or mode not in f.printed:
+        if f.line_level or document_profile not in f.printed:
             continue
         inspect(root, f.key, f.xpath)
     for index, line in enumerate(root.findall("cac:InvoiceLine", namespaces=NS), start=1):
         for f in LINE_FIELDS:
-            if mode not in f.printed:
+            if document_profile not in f.printed:
                 continue
             inspect(line, f.key, _line_path(f))
     return out
@@ -329,13 +358,13 @@ def _in_range(kind: str, value: str) -> bool:
     return True
 
 
-def _br_ksa_63(root: etree._Element, mode: str) -> list[str]:
+def _br_ksa_63(root: etree._Element, document_profile: str) -> list[str]:
     """BR-KSA-63: a Saudi buyer address is mandatory as a GROUP, not field by field.
 
     Demanding these six unconditionally would refuse every export invoice; demanding none of them
     accepts a standard invoice to a Saudi buyer with no district. The condition is the rule.
     """
-    if mode != STANDARD:
+    if not document_profile.endswith(f"-{STANDARD}"):
         return []
     country = _text(root, _field("buyer_country").xpath)
     if (country or "").strip().upper() != "SA":
@@ -424,6 +453,30 @@ def _first_text(root: etree._Element, key: str) -> str | None:
     return None
 
 
+def _texts(root: etree._Element, key: str) -> tuple[str, ...]:
+    """EVERY non-empty value of a repeating field, in document order — `BT-25` is `1..n`.
+
+    `_nodes` returns `lxml` elements for an element path and `str` only for an attribute one, so the old
+    expression `tuple(el for el in _nodes(...) if isinstance(el, str))` returned `()` on every document:
+    `note_reasons` was empty for everybody, including the four official notes that carry a reason. The
+    element test is `not isinstance(el, str)` — the same idiom `_first_text` uses, so the two readers of
+    a repeating path cannot disagree about what an element is.
+
+    An element that exists with no text is skipped here (it is BR-KSA-F-03's defect and `_has_value`
+    refuses it when the field is required); for a REQUIRED repeating field, one non-empty instance
+    satisfies the rule — the empty sibling is not a value, and it is not our shape to guess at.
+    """
+    out: list[str] = []
+    for el in _nodes(root, _field(key).xpath):
+        if isinstance(el, str):
+            if el.strip():
+                out.append(el)
+            continue
+        if el.text is not None and el.text.strip():
+            out.append(el.text)
+    return tuple(out)
+
+
 _PARTY_SUFFIX = {
     "registration_name": "name",
     "vat_number": "vat",
@@ -467,7 +520,8 @@ def _required_text(root: etree._Element, key: str) -> str:
     return value
 
 
-def _build(root: etree._Element, mode: str, transaction_code: str, has_signature: bool) -> Invoice:
+def _build(root: etree._Element, kind: Kind, mode: str, transaction_code: str,
+           has_signature: bool) -> Invoice:
     lines = []
     for index, line in enumerate(root.findall("cac:InvoiceLine", namespaces=NS), start=1):
         qty_el = _one(line, _line_path(_field("line_quantity")))
@@ -502,12 +556,14 @@ def _build(root: etree._Element, mode: str, transaction_code: str, has_signature
             )
         )
 
+    references = _texts(root, "billing_reference")
     return Invoice(
         invoice_id=_required_text(root, "invoice_id"),
         uuid=_text(root, _field("uuid").xpath),
         issue_date=_required_text(root, "issue_date"),
         issue_time=_required_text(root, "issue_time"),
         type_code=type_text_of(root),
+        kind=kind,
         transaction_code=transaction_code,
         mode=mode,
         currency=(_text(root, _field("currency").xpath) or "").strip(),
@@ -533,10 +589,11 @@ def _build(root: etree._Element, mode: str, transaction_code: str, has_signature
         exemption_reason=_first_text(root, "exemption_reason"),
         supply_date=_text(root, _field("supply_date").xpath),
         supply_end_date=_text(root, _field("supply_end_date").xpath),
-        billing_reference=_text(root, _field("billing_reference").xpath),
-        note_reasons=tuple(
-            el for el in _nodes(root, _field("note_reason").xpath) if isinstance(el, str)
-        ),
+        # BR-KSA-56 makes BT-25 `1..n`: EVERY reference is kept, and the single-value field is the first
+        # one, because a caller that expects one reference must not be handed a tuple by surprise.
+        billing_reference=references[0] if references else None,
+        billing_references=references,
+        note_reasons=_texts(root, "note_reason"),
     )
 
 

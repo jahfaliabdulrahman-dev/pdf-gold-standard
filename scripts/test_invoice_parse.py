@@ -14,6 +14,7 @@ Run: python3 scripts/test_invoice_parse.py
 """
 from __future__ import annotations
 
+import dataclasses
 import os
 import re
 import sys
@@ -22,6 +23,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 PROJ = os.path.abspath(os.path.join(HERE, ".."))
 sys.path.insert(0, PROJ)
 sys.path.insert(0, HERE)
+
+import pdf_gold.invoice.parse as P                                     # noqa: E402
 
 from pdf_gold.invoice import InvoiceRejected, parse_invoice            # noqa: E402
 from pdf_gold.invoice.errors import RejectionCode                      # noqa: E402
@@ -70,11 +73,109 @@ check(
     code_of(b'<CreditNote xmlns="urn:oasis:names:specification:ubl:schema:xsd:CreditNote-2"/>')
     == RejectionCode.XML_NOT_UBL.value,
 )
+# ---- F3a: 381/383 are in scope, and the two codes outside it stay refused by name ---------------
+
+def note(type_code: str = "381", mode: str = "standard", **kwargs) -> str:
+    """A note built by the corpus builder, so the fixture and the corpus cannot disagree."""
+    return invoice(type_code=type_code, invoice_id="إشعار-دائن-2026-0009",
+                   mode=mode, body=line(1, "خدمة | Service", "1.00", "1000.00", "1000.00", "150.00", "1150.00"),
+                   references=("فاتورة-2026-0001",), reasons=("إلغاء التوريد | Supply cancellation",), **kwargs)
+
+
+for code, expected_kind in (("381", "credit"), ("383", "debit")):
+    for mode in ("standard", "simplified"):
+        parsed = parse_invoice(note(code, mode).encode())
+        check(f"a {code} {mode} note is ACCEPTED, kind={expected_kind}",
+              parsed.kind == expected_kind and parsed.mode == mode
+              and parsed.profile == f"{expected_kind}-{mode}",
+              f"got {parsed.kind}/{parsed.mode}/{parsed.profile}")
 check(
-    "a 381 note -> TYPE_UNSUPPORTED_V1",
-    code_of(BASE.replace(b'<cbc:InvoiceTypeCode name="0100000">388<', b'<cbc:InvoiceTypeCode name="0100000">381<'))
-    == RejectionCode.TYPE_UNSUPPORTED_V1.value,
+    "a 381 note reads BOTH note fields (the `isinstance(el, str)` bug returned ())",
+    (lambda inv: inv.billing_reference == "فاتورة-2026-0001"
+     and inv.billing_references == ("فاتورة-2026-0001",)
+     and inv.note_reasons == ("إلغاء التوريد | Supply cancellation",))(parse_invoice(note().encode())),
+    "note_reasons or billing_references came back empty",
 )
+for outside in ("386", "999"):
+    exc = rejection(BASE.replace(b'>388<', f'>{outside}<'.encode()))
+    check(f"a {outside} document -> TYPE_UNSUPPORTED_V1 and the message names what is supported",
+          exc.code is RejectionCode.TYPE_UNSUPPORTED_V1 and "381" in exc.message and "383" in exc.message,
+          f"{exc.code} {exc.message[:60]}")
+
+# ---- the two required note fields, by absence AND by emptiness, with the literal XPath ---------
+BT25 = "cac:BillingReference/cac:InvoiceDocumentReference/cbc:ID"
+KSA10 = "cac:PaymentMeans/cbc:InstructionNote"
+no_reference = note().replace(
+    "<cac:BillingReference><cac:InvoiceDocumentReference><cbc:ID>فاتورة-2026-0001</cbc:ID>"
+    "</cac:InvoiceDocumentReference></cac:BillingReference>", "")
+exc = rejection(no_reference.encode())
+check("a note with NO BT-25 is FIELD_MISSING naming the literal XPath",
+      exc.code is RejectionCode.FIELD_MISSING and BT25 in exc.xpaths, f"{exc.code} {exc.xpaths}")
+empty_reference = note().replace("<cbc:ID>فاتورة-2026-0001</cbc:ID>", "<cbc:ID></cbc:ID>")
+exc = rejection(empty_reference.encode())
+check("a note with an EMPTY BT-25 is FIELD_MISSING too (BR-KSA-F-03)",
+      exc.code is RejectionCode.FIELD_MISSING and BT25 in exc.xpaths, f"{exc.code} {exc.xpaths}")
+no_reason = note().replace(
+    "<cbc:InstructionNote>إلغاء التوريد | Supply cancellation</cbc:InstructionNote>", "")
+exc = rejection(no_reason.encode())
+check("a note with NO KSA-10 is FIELD_MISSING naming the literal XPath",
+      exc.code is RejectionCode.FIELD_MISSING and KSA10 in exc.xpaths, f"{exc.code} {exc.xpaths}")
+empty_reason = note().replace(
+    "<cbc:InstructionNote>إلغاء التوريد | Supply cancellation</cbc:InstructionNote>",
+    "<cbc:InstructionNote></cbc:InstructionNote>")
+exc = rejection(empty_reason.encode())
+check("a note with an EMPTY KSA-10 is FIELD_MISSING too",
+      exc.code is RejectionCode.FIELD_MISSING and KSA10 in exc.xpaths, f"{exc.code} {exc.xpaths}")
+
+# the same absence on a 388 is NOT a refusal: the row's `O`/`R` cells say NA
+check("a 388 invoice without BT-25 or KSA-10 is still ACCEPTED", code_of(BASE) == "ACCEPTED")
+
+# ---- 1..n and 0..*: every instance is read, the single-value field is the first ----------------
+two_refs = note().replace(
+    "</cac:InvoiceDocumentReference></cac:BillingReference>",
+    "</cac:InvoiceDocumentReference></cac:BillingReference>"
+    "<cac:BillingReference><cac:InvoiceDocumentReference><cbc:ID>فاتورة-2026-0002</cbc:ID>"
+    "</cac:InvoiceDocumentReference></cac:BillingReference>")
+parsed = parse_invoice(two_refs.encode())
+check("two BT-25 references are BOTH read, and `billing_reference` is the FIRST",
+      parsed.billing_references == ("فاتورة-2026-0001", "فاتورة-2026-0002")
+      and parsed.billing_reference == "فاتورة-2026-0001",
+      f"got {parsed.billing_references!r} / {parsed.billing_reference!r}")
+two_reasons = note().replace(
+    "</cac:PaymentMeans>",
+    "<cbc:InstructionNote>سبب ثانٍ | Second reason</cbc:InstructionNote></cac:PaymentMeans>")
+parsed = parse_invoice(two_reasons.encode())
+check("two KSA-10 reasons are BOTH read, in document order",
+      parsed.note_reasons == ("إلغاء التوريد | Supply cancellation", "سبب ثانٍ | Second reason"),
+      f"got {parsed.note_reasons!r}")
+
+# ---- a blank instance beside a populated one is still a blank (BR-KSA-F-03) --------------------
+mixed_blank = two_refs.replace("<cbc:ID>فاتورة-2026-0002</cbc:ID>", "<cbc:ID> </cbc:ID>")
+exc = rejection(mixed_blank.encode())
+check("a note whose SECOND BT-25 is blank is refused, not silently printed without it",
+      exc.code is RejectionCode.FIELD_MISSING and BT25 in exc.xpaths, f"{exc.code} {exc.xpaths}")
+mixed_reason = note().replace(
+    "</cac:PaymentMeans>",
+    "<cbc:InstructionNote></cbc:InstructionNote></cac:PaymentMeans>")
+exc = rejection(mixed_reason.encode())
+check("a note whose SECOND KSA-10 is blank is refused too",
+      exc.code is RejectionCode.FIELD_MISSING and KSA10 in exc.xpaths, f"{exc.code} {exc.xpaths}")
+
+# ---- the table IS what demands them (mutating it moves the refusal) ----------------------------
+original_reference = P._FIELDS_BY_KEY["billing_reference"]
+original_tuple = P.FIELDS
+try:
+    relaxed = dataclasses.replace(original_reference, required=frozenset())
+    P._FIELDS_BY_KEY["billing_reference"] = relaxed
+    P.FIELDS = tuple(relaxed if f.key == "billing_reference" else f for f in P.FIELDS)
+    check("relaxing the TABLE's `billing_reference.required` accepts a note without BT-25",
+          code_of(no_reference.encode()) == "ACCEPTED",
+          "the demand lives in the code, not in the table")
+finally:
+    P._FIELDS_BY_KEY["billing_reference"] = original_reference
+    P.FIELDS = original_tuple
+check("the table is restored and the note without BT-25 is refused again",
+      rejection(no_reference.encode()).code is RejectionCode.FIELD_MISSING)
 check(
     "an absent InvoiceTypeCode -> FIELD_MISSING, NOT TYPE_UNSUPPORTED",
     code_of(BASE.replace(b'<cbc:InvoiceTypeCode name="0100000">388</cbc:InvoiceTypeCode>', b""))
@@ -191,13 +292,6 @@ check(
     f"{exc.code} {exc.xpaths}",
 )
 
-# ---- 383, the debit note ------------------------------------------------------------------
-check(
-    "a 383 debit note -> TYPE_UNSUPPORTED_V1",
-    code_of(BASE.replace(b'name="0100000">388<', b'name="0100000">383<'))
-    == RejectionCode.TYPE_UNSUPPORTED_V1.value,
-)
-
 # ---- order: identity before scope ---------------------------------------------------------
 check(
     "381 AND a malformed @name reports XML_NOT_UBL, the earlier defect",
@@ -244,8 +338,6 @@ check(
 )
 
 # ---- the table IS the read path -----------------------------------------------------------
-import dataclasses                                                    # noqa: E402
-import pdf_gold.invoice.parse as P                                    # noqa: E402
 
 original = P._FIELDS_BY_KEY["seller_vat"]
 original_tuple = P.FIELDS
