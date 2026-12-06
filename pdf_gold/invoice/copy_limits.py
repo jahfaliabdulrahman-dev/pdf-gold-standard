@@ -80,7 +80,10 @@ DECLARED_LIMITS: list[dict[str, str]] = [
     # An entry here would be a stale excuse, and the gate refuses one — against a LIVE PDFKit measurement of
     # the documents that run just built (`test_invoice_gates.py` measures the six corpus documents on every
     # run; the runner's macOS carries PDFKit, and `requirements.txt` installs pyobjc-framework-Quartz on
-    # darwin), with the committed `after.json` kept as the published table.
+    # darwin), with the committed `after.json` kept as the published table. That table is a `PDFKit 27.2.1`
+    # reading: on 15.8.2 the reader itself inserts spaces inside Arabic words and prints the address label
+    # between the address's own lines, so the gate demands the tails' logical order there instead of `exact`
+    # (`test_invoice_gates.py`, the versioned verdict, and `run 47614071788` for the literal evidence).
     # the label carries a parenthesised code (`الرقم الموحد (700)`): in an RTL line the brackets mirror,
     # so the label comes back as `)700(`. Only that label — a CRN or a licence label has no brackets.
     {"reader": "pdfium", "field": "seller.identifier", "got_class": "reordered",
