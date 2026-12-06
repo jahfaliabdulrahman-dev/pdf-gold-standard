@@ -135,6 +135,6 @@
   "F-G9 two builds embed identical XML",
   "F-G9 two builds give an identical text layer"
  ],
- "test_sha256": "35572405667125f807ea6a2851df7d85b621f784af33f2c044bcf00e4857876d",
- "because": "B11: the guards are extracted and attacked (7 selftests + no-UNGUARDED), the certificate is checked by composition, the seal is compared against HEAD, and PDFKit is measured live"
+ "test_sha256": "e08707b6c51739eb06ecf25e50db3e42bdd4534384b373b55dcb82878a07f913",
+ "because": "B12 (diagnosis): the two PDFKit checks print the environment and the reader's literal lines on failure; four P3 doc/comment notes corrected"
 }

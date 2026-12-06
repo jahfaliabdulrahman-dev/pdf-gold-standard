@@ -77,9 +77,10 @@ DECLARED_LIMITS: list[dict[str, str]] = [
     # F2D planted one RLM at each edge of the run (`fix_text_layer.direction_marks`, `tail_extents`); it now
     # copies all six elements exactly on all eight documents — `docs/invoice/f2d/after.json`, 191/191
     # (the file carries 191 assertions per reader: 149 before the buyer's card was asserted, + 42 for it).
-    # An entry here would be a stale excuse, and the gate refuses one — against that COMMITTED measurement,
-    # because a CI runner has no PDFKit (PyObjC is macOS only): `test_invoice_gates.py` reads `after.json`
-    # and drops on any PDFKit address entry, or on any non-exact address cell in it.
+    # An entry here would be a stale excuse, and the gate refuses one — against a LIVE PDFKit measurement of
+    # the documents that run just built (`test_invoice_gates.py` measures the six corpus documents on every
+    # run; the runner's macOS carries PDFKit, and `requirements.txt` installs pyobjc-framework-Quartz on
+    # darwin), with the committed `after.json` kept as the published table.
     # the label carries a parenthesised code (`الرقم الموحد (700)`): in an RTL line the brackets mirror,
     # so the label comes back as `)700(`. Only that label — a CRN or a licence label has no brackets.
     {"reader": "pdfium", "field": "seller.identifier", "got_class": "reordered",

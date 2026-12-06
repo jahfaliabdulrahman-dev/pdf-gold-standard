@@ -110,6 +110,32 @@ BLOCK_MUTATIONS = (
 WORK = tempfile.mkdtemp(prefix="invoice-gates-")
 
 
+def pdfkit_dump(pdf: str, lines, limit: int = 45) -> str:
+    """The environment and the reader's literal lines — printed on FAILURE only.
+
+    A gate that fails without showing what the reader actually returned costs a whole CI round-trip: the two
+    PDFKit checks below failed on macos-15 and the log said `header at 13, label at 9` with no way to see the
+    lines themselves. This is diagnosis, not a change of logic: `check()` prints `detail` only when it fails.
+    """
+    import platform
+    try:
+        from Foundation import NSProcessInfo
+        version = str(NSProcessInfo.processInfo().operatingSystemVersionString())
+    except Exception as exc:                                   # noqa: BLE001
+        version = f"({exc})"
+    try:
+        # the SAME version string the conformance ratchet files floors under (`PDFKit 15.8.2`), so a CI log
+        # can be compared with `conformance/ratchet.json` without translation
+        from conformance.readers import pdfkit as _pdfkit_reader
+        kit = _pdfkit_reader.version().replace("PDFKit ", "")
+    except Exception as exc:                                   # noqa: BLE001
+        kit = f"? ({str(exc)[:60]})"
+    body = "\n".join(f"  {index:>3}| {line}" for index, line in enumerate(list(lines)[:limit]))
+    more = f"\n  … {len(list(lines)) - limit} more line(s)" if len(list(lines)) > limit else ""
+    return (f"\n  environment: {version} · PDFKit {kit} · {os.path.basename(pdf)}\n"
+            f"  pdfkit_lines ({len(list(lines))} line(s)):\n{body}{more}")
+
+
 def check(name: str, ok: bool, detail: str = "") -> bool:
     print(("PASS " if ok else "FAIL ") + name + (f" — {detail}" if detail and not ok else ""))
     if not ok:
@@ -806,9 +832,11 @@ def gate_6() -> None:
     building = clear_inv.seller.building_number
     header_at = next((i for i, line in enumerate(kit) if building in line and html.ADDRESS_LABEL not in line), -1)
     label_at = next((i for i, line in enumerate(kit) if html.ADDRESS_LABEL in line), -1)
+    _span_ok = header_at >= 0 and label_at > header_at and label_at - header_at > SPAN
+    if not _span_ok:
+        print(pdfkit_dump(clear_pdf, kit))
     check("F-G6 on the built page the header is further than SPAN lines from the card's label",
-          header_at >= 0 and label_at > header_at and label_at - header_at > SPAN,
-          f"header at {header_at}, label at {label_at}")
+          _span_ok, f"header at {header_at}, label at {label_at}")
 
     # ---- the writer's 12-field shape, and the two guards around it
     # Every fixture above builds `(char, x, size, advance)`. That is the shape of the TESTS, not of the page:
@@ -1005,11 +1033,14 @@ def gate_6() -> None:
     check("F-G6 PDFKit is available on this runner (the live measurement is the gate)", kit is not None,
           "pdfkit_lines returned None: PyObjC/Quartz missing")
     kit_address = []
+    _kit_seen: dict[str, list[str]] = {}
     if kit is not None:
         for _name in ACCEPTED:
             _doc = built()[_name]
+            _lines = pdfkit_lines(_doc["pdf"]) or []
+            _kit_seen[_name] = _lines
             _rows_live = _measure(_doc["pdf"], parse_invoice(_doc["xml"]),
-                                  {"pdfium": _pdfium_lines(_doc["pdf"]), "pdfkit": pdfkit_lines(_doc["pdf"])})
+                                  {"pdfium": _pdfium_lines(_doc["pdf"]), "pdfkit": _lines})
             kit_address += [row for row in _rows_live
                             if row["reader"] == "pdfkit" and ".address." in row["field"]]
     # ٤٨ for the seller (six elements on eight documents) + ٤٢ for the buyer (six on the seven whose buyer
@@ -1019,9 +1050,16 @@ def gate_6() -> None:
     # instead of quoting a number that comes from a different run.
     check("F-G6 the LIVE measurement covers all 72 PDFKit address cells of the six corpus documents",
           len(kit_address) == 72, str(len(kit_address)))
+    _bad = [row for row in kit_address if row["status"] != "exact"]
+    if _bad:
+        # Which document(s) failed drives the dump: an address cell is missing in the reader that produced
+        # these lines, so those lines are the evidence.
+        for _case in sorted({row["case"] for row in _bad})[:2]:
+            for _name, _lines in _kit_seen.items():
+                if _case in _name:
+                    print(pdfkit_dump(built()[_name]["pdf"], _lines))
     check("F-G6 a PDFKit address declaration would be stale: the measurement says every cell copies exactly",
-          not any(row["status"] != "exact" for row in kit_address),
-          str([row for row in kit_address if row["status"] != "exact"][:3]))
+          not _bad, str(_bad[:3]))
     check("F-G6 no PDFKit address limit is declared while the measurement says exact",
           not any(entry["reader"] == "pdfkit" and ".address." in entry["field"]
                   for entry in copy_limits.DECLARED_LIMITS),
