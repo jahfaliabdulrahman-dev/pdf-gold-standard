@@ -6,9 +6,10 @@ that fires on the wrong line is invisible in a count that happens to match, and 
 must carry ZERO sites. This prints the text of each site so the answer can be read, and it shares the rule
 itself (`fix_text_layer.tail_extents`) rather than restating it.
 
-The glyph list here comes from the content stream (`experiments/f2d/f2d_marks.PageBlocks`), which is a
-second reader of the same stream the writer walks; the writer's own count is published beside it, so the
-two instruments have to agree before either is believed.
+The glyph list comes from `fix_text_layer.page_rows` — the writer's own reader — so this tool certifies the
+writer on the very table the writer used. It used to come from `f2d_marks.PageBlocks`, an independent
+second reader of the same stream the writer walks — and the two tables disagreed on 339 of 1383 rows of the
+corpus while every gate stayed green.
 
 THE EXPECTED COUNT IS DERIVED FROM THE MODEL, not typed in. Every party card that carries an address group
 prints one tail, so a document must show `seller` + `buyer` sites — two for the corpus, one where the card
@@ -34,10 +35,8 @@ sys.path[:0] = [PROJ, os.path.join(PROJ, "scripts"), os.path.join(PROJ, "experim
 
 import pikepdf  # noqa: E402
 
-from f2d_marks import PageBlocks  # noqa: E402
 from fix_text_layer import STRONG_RTL  # noqa: E402
-from fix_text_layer import block_neighbours as writer_neighbours  # noqa: E402
-from fix_text_layer import is_tail, tail_extents  # noqa: E402
+from fix_text_layer import FontState, is_tail, page_rows, tail_extents  # noqa: E402
 from pdf_gold.invoice.parse import parse_invoice  # noqa: E402
 
 CORPUS = os.path.join(PROJ, "conformance", "corpus", "invoices")
@@ -76,8 +75,9 @@ def _card_sites(party) -> int:
     when ANY of the six is present — so a standard export invoice (a buyer outside Saudi Arabia, no postal)
     prints `city، country`, the rule finds a two-segment tail there, and the count said 1. The tail is the
     trailing run without a strong RTL letter; it is a site when the rule's own acceptance holds: at least
-    two segments, three if the block has no RTL context (a card is always inside an Arabic document, so two
-    is enough), at least two carrying a letter or digit, and at least one of them Latin.
+    `is_tail(tail, True)` — two segments or more, at least two carrying a letter or digit, at least one of
+    them Latin, and ALWAYS inside an RTL block: a party card is printed inside an Arabic invoice, so the block
+    condition holds there and no length is exempt from it.
     """
     if party is None:
         return 0
@@ -100,32 +100,25 @@ def expected_sites(xml_path: str | None) -> int | None:
 
 
 def sites(path: str) -> list[dict]:
+    """Every address-tail site the writer's rule finds, read from the WRITER'S OWN TABLE.
+
+    It used to read the page through `PageBlocks` — a different extractor, with a different y convention, a
+    different order key and no Type0 filter. The two tables disagreed on 339 of 1383 rows of the corpus (and
+    on the rank order of 157), so `reach` was walking a different neighbourhood in the tool that certifies the
+    writer. The measurement agreed anyway (15/15, 0 on a fresh build), which is exactly why nothing caught it:
+    a check that reads a different document can only be right by luck.
+    """
     pdf = pikepdf.open(path)
     try:
+        states = {}
         out = []
         for page_index, page in enumerate(pdf.pages, 1):
-            blocks = PageBlocks(pdf, page)
-            lines: dict[float, list] = {}
-            for row in blocks.rows:
-                for glyph in row["glyphs"]:
-                    table, default = blocks.fonts.widths(glyph["font"])
-                    advance = table.get(glyph["code"], default) / 1000 * glyph["size"]
-                    lines.setdefault(round(glyph["y"], 1), []).append(
-                        (glyph["ch"], glyph["x"], glyph["size"], advance))
-            order = sorted(lines, reverse=True)          # y grows downward: this is reading order
-            text_of = {y: "".join(item[0] for item in sorted(lines[y], key=lambda item: item[1]))
-                       for y in order}
-            # the writer's own rule, imported — not re-typed: a change to the edge tolerance or to `reach`
-            # has to move the guard with it, and a guard that restates the rule is a second rule.
-            # built once per page, not once per row: the writer's rule takes the page as a table
-            rows = [(y, sorted(lines[y], key=lambda item: item[1]), text_of[y]) for y in order]
-
-            for position, y in enumerate(order):
-                items = rows[position][1]
+            rows = page_rows(page, lambda F: states.setdefault(F.objgen, FontState(F)))
+            for position, (y, items, _text) in enumerate(rows):
                 for first, last in tail_extents(rows, position):
                     out.append({"page": page_index, "y": y,
-                                "text": "".join(item[0] for item in items[first:last + 1]),
-                                "x": round(items[first][1], 2)})
+                                "text": "".join(item[2] for item in items[first:last + 1]),
+                                "x": round(items[first][10], 2)})
         return out
     finally:
         pdf.close()

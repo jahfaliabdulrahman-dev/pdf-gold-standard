@@ -518,8 +518,11 @@ def _view(item):
     """`(char, x, size, advance)` for either shape a caller has: the writer's 12-field glyph tuple or the
     4-field view the fixtures and the measurements use. One function, so a rule cannot read one shape and a
     test another."""
-    if len(item) <= 4:
+    if len(item) == 4:
         return item[0], item[1], item[2], item[3]
+    if len(item) != 12:
+        raise ValueError("a glyph is a 12-field writer tuple or a 4-field (char, x, size, advance) view; got "
+                         "%d fields" % len(item))
     state = item[3]
     return (item[2], item[10], item[9],
             state.neww.get(item[11], state.width.get(item[11], state.dw)) / 1000 * item[9])
@@ -646,22 +649,12 @@ def block_neighbours(rows, index: int, reach: int = 6) -> tuple[str, str]:
     followed by the seller's rows before the buyer's own y=471.
     """
     def edges(glyphs):
-        """The line's left and right edge. A row is the writer's 12-field glyph tuple, or — in the unit
-        tests — the same geometry as a plain `(char, x, size, advance)` 4-tuple; both are accepted so the
-        rule can be tested without inventing a font state."""
+        """The line's left and right edge, read through `_view` so the glyph shape has ONE reader in this
+        module. Two readers is how a rule and its guard drift apart without any check seeing it."""
         if not glyphs:
             return None
-
-        def x_of(glyph):
-            return glyph[10] if len(glyph) > 4 else glyph[1]
-
-        def advance_of(glyph):
-            if len(glyph) <= 4:
-                return glyph[3]
-            state = glyph[3]
-            return state.neww.get(glyph[11], state.width.get(glyph[11], state.dw)) / 1000 * glyph[9]
-
-        return x_of(glyphs[0]), x_of(glyphs[-1]) + advance_of(glyphs[-1])
+        first, last = _view(glyphs[0]), _view(glyphs[-1])
+        return first[1], last[1] + last[3]
 
     mine = edges(rows[index][1])
     if mine is None:
@@ -688,18 +681,24 @@ def block_neighbours(rows, index: int, reach: int = 6) -> tuple[str, str]:
     return found["above"], found["below"]
 
 
-def direction_marks(data, fontmap, st_of, stats):
-    """A Latin phrase inside an Arabic line is an isolate in the HTML, but the PDF carries no isolate: readers attach
-    its brackets (and the sentence punctuation next to it) to the wrong side. Put invisible, zero-width direction
-    marks where the isolate's edges were: LRM outside a bracket that belongs to the Latin run, RLM outside
-    sentence punctuation that sits between the run and the line edge. No ink, no advance."""
-    st = None; x = y = 0.0; ox = oy = 0.0; glyphs = []
-    # ONE GLYPH, TWELVE FIELDS — `tail_extents` reads 2, 9 and 10 (the advance comes from 3 and 11), and the mark writer reads 7, 8, 9, 10, 11:
-    #   0 y (text space, rounded)  1 x for ORDER ONLY (`ox + px`, points mixed with em — two spaces in one
-    #   sum, kept because the older rules order by it)   2 the character   3 the `FontState`   4 the byte
-    #   position of the show's `<`   5 the glyph's index inside that show   6 how many glyphs the show
-    #   carries   7 the byte position just after it   8 the font resource name   9 the size in points
-    #   10 x in TEXT SPACE points (`ox + x + (px - x) * size` — the one geometry may use)   11 the glyph code
+def stream_glyphs(data, fontmap, st_of):
+    """Every glyph ONE content stream shows, in show order — the writer's own reading of the page.
+
+    Twelve fields per glyph: `tail_extents` reads 2, 9 and 10 (the advance comes from 3 and 11), and the mark
+    writer reads 7, 8, 9, 10, 11.
+      0 y (text space, rounded)  1 x for ORDER ONLY (`ox + px`, points mixed with em — two spaces in one
+      sum, kept because the older rules order by it)   2 the character   3 the `FontState`   4 the byte
+      position of the show's `<`   5 the glyph's index inside that show   6 how many glyphs the show
+      carries   7 the byte position just after it   8 the font resource name   9 the size in points
+      10 x in TEXT SPACE points (`ox + x + (px - x) * size` — the one geometry may use)   11 the glyph code
+
+    This lives here, not inside a pass, because a check that reads the document with a DIFFERENT reader is
+    measuring a different document: `tail_extents` takes a page table, so the scanner that certifies the writer
+    must build that table the same way. It did not, and the two tables disagreed on 339 of 1383 rows of the
+    corpus (different y, different rank order, one different line text) while every gate stayed green — the
+    divergence was latent, not visible.
+    """
+    glyphs = []
     fname, size = None, 0.0                                        # the active font resource and its size
     for t in POS.finditer(data):
         if t.group(1):
@@ -719,12 +718,41 @@ def direction_marks(data, fontmap, st_of, stats):
                                i // 4, len(h) // 4, t.end(), fname, size,
                                ox + x + (px - x) * size, c))
                 px += st.neww.get(c, st.width.get(c, st.dw)) / 1000      # only ordering matters here
+    return glyphs
+
+
+def rows_of(glyphs):
+    """`[(y, glyphs left to right, the line's text)]` in reading order (y grows downward). One builder for the
+    writer and for every tool that checks it."""
     lines = {}
-    for g in glyphs: lines.setdefault(g[0], []).append(g)
-    rows = []                                              # (y, glyphs left to right, the line's text)
-    for y in sorted(lines, reverse=True):                   # y grows downward: this is reading order
+    for g in glyphs:
+        lines.setdefault(g[0], []).append(g)
+    rows = []
+    for y in sorted(lines, reverse=True):
         row = sorted(lines[y], key=lambda g: g[1])
         rows.append((y, row, "".join(g[2] for g in row)))
+    return rows
+
+
+def page_rows(page, st_of):
+    """The writer's table for a page. Its unit is ONE content stream — that is what the passes edit — so a page
+    that splits its content over several streams is refused rather than silently flattened: a concatenated
+    table could disagree with the per-stream table the writer actually used."""
+    fontmap = {str(k): v for k, v in page.Resources.get("/Font", {}).items()}
+    streams = [page.Contents] if isinstance(page.Contents, pikepdf.Stream) else list(page.Contents)
+    if len(streams) != 1:
+        raise RuntimeError("page %s has %d content streams: the writer builds its table per stream, so a "
+                           "flattened table could differ from the one it used" % (page.objgen, len(streams)))
+    return rows_of(stream_glyphs(streams[0].read_bytes(), fontmap, st_of))
+
+
+def direction_marks(data, fontmap, st_of, stats):
+    """A Latin phrase inside an Arabic line is an isolate in the HTML, but the PDF carries no isolate: readers attach
+    its brackets (and the sentence punctuation next to it) to the wrong side. Put invisible, zero-width direction
+    marks where the isolate's edges were: LRM outside a bracket that belongs to the Latin run, RLM outside
+    sentence punctuation that sits between the run and the line edge. No ink, no advance."""
+    glyphs = stream_glyphs(data, fontmap, st_of)
+    rows = rows_of(glyphs)                                 # (y, glyphs left to right, the line's text)
     ins = []                                               # (hex_start, glyph index to insert before, st, mark)
     objs = []                                              # (byte position, st, mark, signed) — a mark shown at the pen
     marks = []                                             # (byte position, whole instruction) — a mark with its own Tm

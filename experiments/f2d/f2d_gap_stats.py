@@ -33,7 +33,7 @@ sys.path[:0] = [PROJ, os.path.join(PROJ, "scripts"), os.path.join(PROJ, "experim
 import pikepdf  # noqa: E402
 
 from f2d_marks import PageBlocks  # noqa: E402
-from fix_text_layer import block_neighbours, tail_extents  # noqa: E402
+from fix_text_layer import tail_extents  # noqa: E402
 
 DEFAULT = os.path.expanduser("~/.hermes/cache/scratch/f2d/pdft-old/standard-clear.pdf")
 

@@ -60,7 +60,8 @@
 
 <h2>٣ · القاعدة — بلا اسم مدينة ولا إحداثي</h2>
 <div class="card">
-<p><span class="mono">fix_text_layer.tail_extents(items, context)</span></p>
+<p><span class="mono">fix_text_layer.tail_extents(rows, index)</span> — الجدول <span class="mono">[(y, glyphs, text)]</span>
+   نفسه الذي يقرأه <span class="mono">block_neighbours</span>، والفهرس يختار الصفّ: الخطّ وجيرانه واختبار RTL تخرج من بنية واحدة.</p>
 <ul>
   <li><b>مقطع</b> = أطول تتابع على خط أساس واحد لا يحمل حرفًا عربيًّا قويًّا (<span class="mono">bidi ∈ {R, AL}</span>)؛
       والعلامتان <span class="mono">RLM/ALM</span> مستثناتان من ذلك، وإلا قطعت القاعدة مقطعًا زرعته هي.</li>
@@ -72,7 +73,8 @@
       المحاذية لحافته (<span class="mono">1.5pt</span>) والتي لا يتجاوز عرضها <span class="mono">4×</span>
       عرضه ضمن <span class="mono">6</span> صفوف — فسطر لاتيني في فقرة لاتينية ليس نهاية عنوان عربي، بمقطعين
       كان أو ثلاثة. (الجولات السابقة استثنت الثلاثة من الشرط لأن الكتلة كانت تُقرأ من الجيران وحدهم، فذيل
-      وحيد على خطّ أساسه كان يفقد علامته — ١٤ بدل ١٥.)</li>
+      وحيد على خطّ أساسه كان يفقد علامته — سقط ذيله يومها (العدد ١٤ حينها **تاريخي بلا منتِج**؛ الكود القديم
+      ليس في الشجرة).)</li>
   <li>علامتان <span class="mono">RLM</span> عند الطرفين، بـ<span class="mono">Tm</span> صريح <b>في نهاية</b>
       كتلة الحرف؛ والـ<span class="mono">ET</span> تُثبَّت على الكتلة نفسها (وجود <span class="mono">BT</span>
       بين الإظهار والـ<span class="mono">ET</span> يُسقط الموضع، لا يُخمَّن).</li>
@@ -97,8 +99,8 @@
     <p>لا فشل واحد في المعاينة — ولا في عنوان المشتري (٤٢ صفًّا جديدًا، كلها <span class="mono">exact</span>).
        (<span class="mono">docs/invoice/f2d/after.json</span>)</p></div>
   <div class="card"><h3>PDFium (Chrome/Edge/Android)</h3><p class="big">63/149 → 63/191</p>
-    <p>المجموع كما هو؛ صفوف العنوان الـ٩٠ صارت <span class="mono">reordered</span> بدل
-       <span class="mono">mangled</span> لأن وحدة القياس صارت كتلة — تصنيف لا قراءة.
+    <p>المجموع كما هو؛ الـ٤٨ القديمة صارت <span class="mono">reordered</span> بدل <span class="mono">mangled</span>
+       والـ٤٢ الجديدة (عنوان المشتري) <span class="mono">reordered</span> أصلًا — ٩٠ في المجموع، تصنيف لا قراءة.
        (<span class="mono">copy_limits.py</span>)</p></div>
 </div>
 <p><b>الشهادة:</b> <b>١٧ سطر إعلان + ٥ ثابتة = ٢٢</b> لفاتورة معرّفها عربي (و١٨ + ٥ = ٢٣ لِـ<span class="mono">schemeID=700</span>)، والأمر
@@ -113,7 +115,7 @@
    <span class="mono">SAR</span>، و<span class="mono">23333</span> ليست داخل <span class="mono">123333</span>.</p>
 
 <pre>PDFKit · Standard_Invoice · بطاقة المشتري (الذيل الملفوف)
-     'الرياض | Riyadh،'
+     'المروج | Al-Murooj، الرياض | ‎Riyadh،‏'
      '‏12222، ‏SA'          ← كان 'SA ،12222'</pre>
 
 <h2>٥ · لماذا لم يتحرّك PDFium — بالعدّ لا بالرأي</h2>
@@ -138,10 +140,10 @@
 <h2>٦ · البوابات — ما شُغّل، وما قال</h2>
 <table>
   <tr><th>البوابة</th><th>المخرَج</th></tr>
-  <tr><td><span class="mono">scripts/test_invoice_gates.py</span> (F-G1..F-G6 وF-G9)</td><td class="ok">105/105 PASS — الرقم يطبعه الأمر، ويعلن INCOMPLETE لو توقّف فحص (سجل <span class="mono">gates-brand.out</span>)</td></tr>
+  <tr><td><span class="mono">scripts/test_invoice_gates.py</span> (F-G1..F-G6 وF-G9)</td><td class="ok">111/111 PASS — الرقم يطبعه الأمر، ويعلن INCOMPLETE لو توقّف فحص (سجل <span class="mono">gates-brand.out</span>)</td></tr>
   <tr><td>كتلة العنوان: <b>١٣</b> فحصًا، منها <b>٨</b> طفرات (<span class="mono">g1..g4</span> · <span class="mono">g6a</span> · <span class="mono">g6b</span> · بلا وسم · عنوان قسم)</td><td class="ok">PASS</td></tr>
-  <tr><td>قاعدة الذيل: <b>٢٠</b> فحصًا (أرقام · حرف عربي · فجوة · تمرير ثانٍ · مقطعين عربية/لاتينية · العلامات ليست سياقًا · الحافة لا الترتيب · ١٫٤/١٫٦pt · الصفّ العريض)</td><td class="ok">PASS</td></tr>
-  <tr><td>F-G10 — SDK الهيئة على الـXML المستخرج</td><td class="ok">PASSED ×٢</td></tr>
+  <tr><td>قاعدة الذيل: <b>٢٣</b> فحصًا (أرقام · حرف عربي · فجوة · تمرير ثانٍ · مقطعين عربية/لاتينية · العلامات ليست سياقًا · الحافة لا الترتيب · ١٫٤/١٫٦pt · الصفّ العريض · صفّ ١٢ حقلًا · رفض الشكل الثالث)</td><td class="ok">PASS</td></tr>
+  <tr><td>F-G10 — SDK الهيئة على الـXML المستخرج</td><td class="ok">PASSED ×٢ — سطرا <span class="mono">GLOBAL VALIDATION RESULT = PASSED</span> في <span class="mono">fg10-b7.out</span> (تشغيل على هذه الشجرة)</td></tr>
   <tr><td>veraPDF — الستة المدوّنة</td><td class="ok">3b = 0 · ua1 = 0 (ستة أسطر <span class="mono">passes 3b</span> في سجل الحزمة)</td></tr>
   <tr><td>veraPDF — عيّنتا الهيئة (<span class="mono">Standard_Invoice</span> · <span class="mono">Simplified_Invoice</span>)</td><td class="ok">صفر قواعد فاشلة في 3b وua1 — أربعة أسطر <span class="mono">PASS</span> في <span class="mono">vp-samples.out</span> (<span class="mono">verapdf --format text --flavour 3b|ua1</span> على الملفّين)</td></tr>
   <tr><td>البكسل 150dpi — الثمانية</td><td class="ok">SAME ×٨</td></tr>

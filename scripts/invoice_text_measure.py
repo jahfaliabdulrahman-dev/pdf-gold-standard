@@ -237,15 +237,13 @@ def find_in_block(lines: list[str], values: list[str], span: int = SPAN) -> tupl
         two-from-the-card impossible: a seat built that window and `find_in_block` returned `exact`, because
         the four elements really do precede the two. With the label, the same window returns `extra-text`.
         """
-        # The label must be the CELL, not a word inside a longer line: `<dt>العنوان</dt>` prints `العنوان`,
-        # or `العنوان | Address` in a bilingual build. Nothing else may follow it on its line — otherwise a
-        # heading like `العنوان الوطني` or a priced row would hand any window the card's identity, which is
-        # the hole the label was introduced to close.
         # The label is the CELL (`<dt>العنوان</dt>`), so the line may end with it — or CONTINUE into the
         # address when a reader merged the two cells. What it may not do is continue into a HEADING: the
         # token after the label must be part of the address being asserted (or the bilingual `Address`).
         # `العنوان الوطني 2322 …` fails that test; `العنوان 2322 …` and `العنوان: 2322 …` pass it.
-        suffix = {"address", "العنوان"}
+        # `BILINGUAL_SUFFIX` is consumed rather than restated: a constant nobody reads is a constant that
+        # looks like the owner of a rule while the rule lives somewhere else.
+        suffix = {"العنوان"} | BILINGUAL_SUFFIX
         wanted_tokens = {token.lower() for value in wanted for token in bare(value)}
 
         def cells(text: str) -> list[str]:

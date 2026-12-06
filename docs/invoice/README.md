@@ -182,15 +182,16 @@ python3 experiments/f2d/f2d_bidi_count.py --totals <old-build-dir> <new-build-di
 python3 experiments/f2d/f2d_tail_sites.py --pdf-dir <eight-dir> --pdf-dir <big-dir>   # ٠/١٢
 # أرقام عتبة 1em
 python3 experiments/f2d/f2d_gap_stats.py --y 544
-# الحزمة تطبع عددها بنفسها (١٠٥/١٠٥) وتعلن INCOMPLETE لو توقّف فحص عن الجريان
+# الحزمة تطبع عددها بنفسها (١١١/١١١) وتعلن INCOMPLETE لو توقّف فحص عن الجريان
 CHROME_PATH=... python3 scripts/test_invoice_gates.py | tail -3
 # بوابات المستندات الكبيرة: bash gate_big.sh <big-dir> → ALL GATES PASSED · BASELINE HELD · SELFTEST
 ```
-> سجلات الجولة الأخيرة: `gates-brand.out` (الحزمة · ١٠٥ فحوص) · `gate_big3.log` (الطويلة — كتبته السلسلة نفسها؛ gate_big4 قبله كان يطلب 4f من نجد) · `parity-final.out` (أُعيد في هذه الجولة — PASS) ·
-> `chain5.out` (السلسلة كاملة: بناء + قياس + بكسل + بوابات الطويلة) — كلها في `~/.hermes/cache/scratch/f2d/`، خارج المستودع لأنها
-> مخرجات بناء لا مصادر. (`chain3.out` توقّف عند ٥/٦ لأن `big-b2/guide-v2-ar.pdf` لم يكن موجودًا؛ سجل
-> ذلك البناء كُتب فوقه، فلا يُثبت `chain3.out` وحده سبب الغياب — وأُعيد البناء منفردًا في `chain_big.out`
-> فنجح، و`after.json` لم يتغيّر بايتًا.)
+> سجلات الجولة الأخيرة: `gates-brand.out` (الحزمة · ١١١ فحصًا، بأسمائها المختومة) · `chain6.out` (السلسلة
+> كاملة في سجل واحد: `gates OK` · بناء ٨ · `measure OK` · بناء الطويلة · ١٢ سطر `SAME` · `gate_big OK` ·
+> `chain exit=0`) · `gate_big3.log` (الطويلة) · `fg10-b7.out` (F-G10: سطرا `PASSED`) · `parity-b7.out` ·
+> `vp-samples.out`. كلها في `~/.hermes/cache/scratch/f2d/` خارج المستودع، لأنها مخرجات بناء لا مصادر.
+> (`chain5.out` سبقه وتوقّف عند ٢/٦ بمهلة كروم؛ `chain_rest1.out` أكمل خطواته — و`chain6.out` أعلاه هو
+> التشغيل الكامل بعد آخر تعديل.)
 
 **المجموع: PDFium 63/191 · PDFKit 191/191.** وكل فشل في الجدول أدناه مُعلَن بقرائه وصنفه وبالمستندات
 التي قِيس عليها.
@@ -314,11 +315,11 @@ not appear in the display»؛ و§3.3.1 قاعدة **P2** («find the first char
  (لأن وحدة القياس صارت كتلة: «الحروف حاضرة والترتيب مغيَّر» بدل «الحروف مفقودة») + ٤٢ خلية
 للمشتري أُضيفت وهي `reordered` كلها. تصنيف لا قراءة. والفشل كلُّه الآن في PDFium وحده، وكل صفّ مُعلن.
 
-**البوابات المقيسة على هذا الفرع:** `test_invoice_gates.py` **١٠٥/١٠٥ PASS** (الرقم يطبعه الأمر نفسه) — وفيه لكتلة العنوان **١٣ فحصًا، منها ٨ طفرات** (`g1`..`g4` · `g6a` · `g6b` · بلا وسم · عنوان قسم)،
-ولقاعدة الذيل **٢٠ فحصًا** وحدات (أرقام · حرف عربي قوي · فجوة الكرتين · تمرير ثانٍ · مقطعين عربية/لاتينية · العلامات ليست
+**البوابات المقيسة على هذا الفرع:** `test_invoice_gates.py` **١١١/١١١ PASS** (الرقم يطبعه الأمر نفسه) — وفيه لكتلة العنوان **١٣ فحصًا، منها ٨ طفرات** (`g1`..`g4` · `g6a` · `g6b` · بلا وسم · عنوان قسم)،
+ولقاعدة الذيل **٢٣ فحصًا** وحدات (أرقام · حرف عربي قوي · فجوة الكرتين · تمرير ثانٍ · مقطعين عربية/لاتينية · العلامات ليست
 سياقًا · الحافة لا الترتيب · ١٫٤/١٫٦pt · الصفّ العريض) — والأعداد يطبعها `grep -c '^PASS F-G6 block'`
 و`grep -c '^PASS F-G6 tail rule'` على سجل الحزمة ·
-F-G10 على SDK الهيئة `GLOBAL VALIDATION RESULT = PASSED` ×٢ · veraPDF
+F-G10 على SDK الهيئة `GLOBAL VALIDATION RESULT = PASSED` ×٢ (`fg10-b7.out` على هذه الشجرة) · veraPDF
 `3b` و`ua1` = ٠ قاعدة فاشلة على الثمانية · البكسل 150dpi متطابق على الثمانية وعلى المستندات الأربعة
 الكبيرة (guide ١٢ · report ١٧ · report-print ١٧ · najd ١١ صفحة) · `test_fix_text_layer_parity` PASS
 (الطبقة هي القديمة بايتًا ببايت على الأربعة).

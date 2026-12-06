@@ -10,6 +10,7 @@ F-G10 is local-only and is a separate script by design.
 from __future__ import annotations
 
 import hashlib
+import json
 import os
 import re
 import shutil
@@ -41,9 +42,13 @@ PASSES: list[str] = []
 
 #: How many checks the suite is expected to run. A gate that silently stops running takes its PASS with it,
 #: and `len(PASSES)/len(PASSES)` would still read `N/N`; this number is the guard against that.
-EXPECTED_CHECKS = 105
+EXPECTED_CHECKS = 111
 #: Per-family counts. The total alone cannot see a check that moved from one gate to another; these can.
-EXPECTED_BY_FAMILY = {"F-G6 block": 13, "F-G6 tail rule": 20}
+EXPECTED_BY_FAMILY = {"F-G6 block": 13, "F-G6 tail rule": 23}
+#: The NAMES, sealed. Counts cannot see one check replaced by another of the same family, and 72 of the 105
+#: checks are guarded by the total alone. `--seal` writes this file; every ordinary run compares against it,
+#: so a rename, an addition and a swap all have to be said out loud in the diff.
+NAMES_SEAL = os.path.join(PROJ, "docs", "invoice", "gate-names.json")
 WORK = tempfile.mkdtemp(prefix="invoice-gates-")
 
 
@@ -645,6 +650,52 @@ def gate_6() -> None:
           header_at >= 0 and label_at > header_at and label_at - header_at > SPAN,
           f"header at {header_at}, label at {label_at}")
 
+    # ---- the writer's 12-field shape, and the two guards around it
+    # Every fixture above builds `(char, x, size, advance)`. That is the shape of the TESTS, not of the page:
+    # production rows carry twelve fields, and until this check the branch that runs on every real document
+    # had no test at all — swapping fields 9 and 10 would have passed the whole package.
+    from types import SimpleNamespace
+    state = SimpleNamespace(neww={c: 600 for c in range(0x10000)}, width={}, dw=1000)
+    real = []
+    for index, ch in enumerate("SA 12222"):
+        real.append((0.0, 100.0 + 6.0 * index, ch, state, 0, index, 8, 0, "/F1", 10.0,
+                     100.0 + 6.0 * index, ord(ch)))
+    view = [(item[2], item[10], item[9], 6.0) for item in real]
+    check("F-G6 tail rule: the 12-field page row and its 4-field view give the SAME site",
+          [span for span in tail_extents([(0.0, real, "SA 12222")], 0)] ==
+          [span for span in tail_extents([(0.0, view, "SA 12222")], 0)])
+    check("F-G6 tail rule: `_view` reads 2, 10, 9 and the width table, and says so",
+          fix_text_layer._view(real[0]) == ("S", 100.0, 10.0, 6.0), str(fix_text_layer._view(real[0])))
+    try:
+        fix_text_layer._view(("a", 1.0, 2.0, 3.0, 4.0))
+        refused = False
+    except ValueError as error:
+        refused = "fields" in str(error)
+    check("F-G6 tail rule: a glyph of any other length is refused BY NAME, not by an IndexError deeper in",
+          refused)
+
+    # ---- the certificate's prose: `.replace` cannot fail, so a lost placeholder must be a CHECK
+    from pdf_gold.invoice import certificate
+    prose = [line.replace("{max_lines}", str(certificate._max_lines()))
+             for line in certificate.FIXED_LIMITATION_LINES]
+    check("F-G6 the certificate's fixed lines carry no leftover `{placeholder}` after substitution",
+          all("{" not in line and "}" not in line for line in prose), str([l for l in prose if "{" in l]))
+    check("F-G6 at least one fixed line carries the computed maximum (the substitution did something)",
+          any(str(certificate._max_lines()) in line for line in prose))
+
+    # ---- the bilingual cell is defined by `BILINGUAL_SUFFIX`, not by a literal next to it
+    from scripts import invoice_text_measure as measure
+    six = ["2322", "الامير سلطان | Prince Sultan", "المربع | Al-Murabba", "الرياض | Riyadh", "23333", "SA"]
+    body = "2322، الامير سلطان | Prince Sultan، المربع | Al-Murabba،"
+    tail = "الرياض | Riyadh، 23333،"
+    measure.BILINGUAL_SUFFIX.add("zzz")
+    try:
+        widened = measure.find_in_block(["العنوان | zzz", body, tail, "SA"], six)[0]
+    finally:
+        measure.BILINGUAL_SUFFIX.discard("zzz")
+    check("F-G6 the bilingual label cell is read from BILINGUAL_SUFFIX (widening it widens the match)",
+          widened == "exact", f"got {widened}")
+
     # ---- the declaration reaches every document that FAILS, and stays quiet where the value copies
     latin = parse_invoice(built()["standard-latin-id.xml"]["xml"])
     latin_ids = [line for line in copy_limits.declaration_lines(latin) if "· invoice.id ·" in line]
@@ -826,6 +877,21 @@ def main() -> int:
         print(f"FAILED — {len(FAILS)} of {total} gate(s): {FAILS}")
         return 1
     names = PASSES + FAILS
+    if "--seal" in sys.argv:
+        with open(NAMES_SEAL, "w", encoding="utf-8") as fh:
+            json.dump(sorted(names), fh, ensure_ascii=False, indent=1)
+            fh.write("\n")
+        print(f"SEALED — {len(names)} check names written to {NAMES_SEAL}")
+    elif os.path.exists(NAMES_SEAL):
+        with open(NAMES_SEAL, encoding="utf-8") as fh:
+            sealed = json.load(fh)
+        gone = sorted(set(sealed) - set(names))
+        born = sorted(set(names) - set(sealed))
+        if gone or born:
+            print(f"INCOMPLETE — the checks no longer match the sealed names: {len(gone)} gone {gone[:3]}, "
+                  f"{len(born)} new {born[:3]}: a swap inside one family keeps every count and hides both. "
+                  f"If the change is intended, re-seal with --seal and say why in the commit.")
+            return 1
     if len(set(names)) != len(names):
         repeated = sorted({name for name in names if names.count(name) > 1})
         print(f"INCOMPLETE — a check ran twice under one name: {repeated}: two runs of the same assertion "
@@ -841,7 +907,8 @@ def main() -> int:
             print(f"INCOMPLETE — {family}: {got} check(s) running, {wanted} declared: a check left this "
                   f"family (a total that stayed the same hides the move)")
             return 1
-    print(f"{total}/{total} PASS — F-G1..F-G6 and F-G9, each with the fixture that must drop it")
+    print(f"{total}/{EXPECTED_CHECKS} PASS — F-G1..F-G6 and F-G9, each with the fixture that must drop it"
+          + ("" if os.path.exists(NAMES_SEAL) else " (no name seal yet: run with --seal once and commit it)"))
     return 0
 
 

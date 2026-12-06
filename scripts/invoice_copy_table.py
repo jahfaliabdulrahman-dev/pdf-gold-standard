@@ -160,15 +160,19 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--before", help="the run on the old template")
     parser.add_argument("--after", help="the run on this template")
-    parser.add_argument("--by-case", metavar="RUN", help="print every non-exact row of one run instead")
-    parser.add_argument("--declared", metavar="RUN", help="print element × reader with its declared class")
-    parser.add_argument("--compare", nargs=2, metavar=("FIRST", "SECOND"),
-                        help="the same document set measured twice: 0 differences or a list")
-    parser.add_argument("--exclude", metavar="PREFIX",
-                        help="recompute the totals without the fields that start with PREFIX "
-                             "(used to publish the pre-F2D figure of 149/149 as a command, not a claim)")
-    parser.add_argument("--declarations", action="store_true",
-                        help="how many limitation lines each invoice's certificate prints, and why")
+    # The output modes are MUTUALLY EXCLUSIVE. They used to be ordered by an if-chain, so the second flag on
+    # the command line was dropped in silence: `--exclude … --declarations` printed a filtered table and never
+    # the declarations, and `--compare A B --exclude P` answered a different question than the one asked.
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--by-case", metavar="RUN", help="print every non-exact row of one run instead")
+    mode.add_argument("--declared", metavar="RUN", help="print element × reader with its declared class")
+    mode.add_argument("--compare", nargs=2, metavar=("FIRST", "SECOND"),
+                      help="the same document set measured twice: 0 differences or a list")
+    mode.add_argument("--exclude", metavar="PREFIX",
+                      help="recompute the totals without the fields that start with PREFIX "
+                           "(used to publish the pre-F2D figure of 149/149 as a command, not a claim)")
+    mode.add_argument("--declarations", action="store_true",
+                      help="how many limitation lines each invoice's certificate prints, and why")
     args = parser.parse_args(argv)
     if args.by_case:
         print(by_case(args.by_case))
