@@ -26,7 +26,7 @@ import ci_test_list                                                             
 
 DUMB = re.compile(r"((?:[A-Za-z_][A-Za-z0-9_]*=\S+[ \t]+)*python3[ \t]+"
                   r"(?:scripts|conformance/tests|arabic_pdf_check/tests)/\S*test_\S*\.py(?:[ \t]+.*)?)\s*$")
-JOBS = ("build", "checker-linux")
+JOBS = ("build-guide", "build-reports", "build-invoice", "build-conformance", "build-checker-tests", "checker-linux")
 FAILS = []
 
 

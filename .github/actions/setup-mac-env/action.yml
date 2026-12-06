@@ -1,0 +1,119 @@
+name: Setup macOS CI environment
+description: Configure Python, Chrome for Testing, and optional veraPDF and Poppler pins on macos-15
+
+inputs:
+  chrome-version:
+    description: Pinned Chrome for Testing version
+    required: true
+  verapdf-version:
+    description: Pinned veraPDF CLI version
+    required: false
+    default: ""
+  verapdf-sha256:
+    description: Expected SHA-256 of the veraPDF installer zip
+    required: false
+    default: ""
+  poppler-version:
+    description: Pinned conda-forge poppler version
+    required: false
+    default: ""
+  with-verapdf:
+    description: Install Java 21 and SHA-256-verified veraPDF CLI
+    required: false
+    default: "false"
+  with-poppler:
+    description: Install pinned conda-forge poppler via micromamba and export CONFORMANCE_PDFTOTEXT
+    required: false
+    default: "false"
+  check-readme:
+    description: Assert README.md documents pip install -r requirements.txt
+    required: false
+    default: "false"
+
+runs:
+  using: composite
+  steps:
+    - name: One cache root for the run (the checker reads stored controls)
+      shell: bash
+      run: echo "ARABIC_PDF_CHECK_CACHE=$RUNNER_TEMP/arabic-pdf-check" >> "$GITHUB_ENV"
+
+    - uses: actions/setup-python@v6
+      with:
+        python-version: '3.12'
+        cache: 'pip'
+        cache-dependency-path: requirements.txt
+
+    - name: Install dependencies
+      shell: bash
+      run: |
+        python3 -m pip install --quiet -r requirements.txt
+        if [ "${{ inputs.check-readme }}" = "true" ]; then
+          grep -q "pip install -r requirements.txt" README.md
+        fi
+
+    - name: Chrome — the pinned engine (chrome_pin.py)
+      id: chrome
+      uses: browser-actions/setup-chrome@c785b87e244131f27c9f19c1a33e2ead956ab7ce  # v1.7.3, pinned by SHA
+      with:
+        chrome-version: ${{ inputs.chrome-version }}
+
+    - name: CHROME_PATH — one binary, and it is the pin
+      shell: bash
+      run: |
+        python3 -c "import os, sys, chrome_pin; sys.exit(0 if chrome_pin.CHROME_VERSION == os.environ['CHROME_VERSION'] else 'workflow pin != chrome_pin.CHROME_VERSION — update both in one commit')"
+        echo "CHROME_PATH=${{ steps.chrome.outputs.chrome-path }}" >> "$GITHUB_ENV"
+        "${{ steps.chrome.outputs.chrome-path }}" --version
+
+    - uses: actions/setup-java@v4
+      if: inputs.with-verapdf == 'true'
+      with:
+        distribution: temurin
+        java-version: '21'
+
+    - name: veraPDF — the pinned distribution (URL + SHA-256, no brew)
+      if: inputs.with-verapdf == 'true'
+      shell: bash
+      run: |
+        set -euo pipefail
+        VP_ZIP="$RUNNER_TEMP/verapdf-installer.zip"
+        curl -sSL --fail --retry 3 \
+          https://software.verapdf.org/releases/1.30/verapdf-greenfield-1.30.4-installer.zip \
+          -o "$VP_ZIP"
+        echo "${{ inputs.verapdf-sha256 }}  $VP_ZIP" | shasum -a 256 -c -
+        rm -rf "$RUNNER_TEMP/verapdf-installer" "$RUNNER_TEMP/verapdf"
+        mkdir -p "$RUNNER_TEMP/verapdf-installer"
+        unzip -q "$VP_ZIP" -d "$RUNNER_TEMP/verapdf-installer"
+        JAR="$(find "$RUNNER_TEMP/verapdf-installer" -name 'verapdf-izpack-installer-*.jar' | head -1)"
+        # Console install, CLI pack only: 1 continue · path · O create · 1 continue · N GUI · Y CLI ·
+        # N docs · N samples · 1 continue · N auto-install script. The final N is the installer's question.
+        printf '1\n%s\nO\n1\nN\nY\nN\nN\n1\nN\n' "$RUNNER_TEMP/verapdf" | java -jar "$JAR" -console
+        echo "$RUNNER_TEMP/verapdf" >> "$GITHUB_PATH"
+        export PATH="$RUNNER_TEMP/verapdf:$PATH"
+        got="$(verapdf --version 2>/dev/null | head -1 | awk '{print $2}')"
+        if [ "$got" != "${{ inputs.verapdf-version }}" ]; then
+          echo "veraPDF $got is installed; the pinned distribution is ${{ inputs.verapdf-version }} — refused by name"
+          exit 1
+        fi
+        echo "veraPDF $got — the pinned distribution"
+
+    - name: poppler, pinned to an exact conda-forge build
+      if: inputs.with-poppler == 'true'
+      uses: mamba-org/setup-micromamba@v2
+      with:
+        environment-name: pinned
+        create-args: >-
+          poppler=${{ inputs.poppler-version }}
+
+    - name: Resolve pinned pdftotext and assert version
+      if: inputs.with-poppler == 'true'
+      shell: bash
+      run: |
+        set -euo pipefail
+        pdftext="$(micromamba run -n pinned sh -c 'command -v pdftotext')"
+        echo "CONFORMANCE_PDFTOTEXT=$pdftext" >> "$GITHUB_ENV"
+        got="$("$pdftext" -v 2>&1 | sed -n 's/.*pdftotext version \([^ ]*\).*/\1/p' | head -1)"
+        if [ "$got" != "${{ inputs.poppler-version }}" ]; then
+          echo "::error::poppler $got, pinned ${{ inputs.poppler-version }} — the floors belong to the pinned build"
+          exit 1
+        fi
+        echo "poppler $got (pinned)"
