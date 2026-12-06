@@ -6,10 +6,13 @@ that fires on the wrong line is invisible in a count that happens to match, and 
 must carry ZERO sites. This prints the text of each site so the answer can be read, and it shares the rule
 itself (`fix_text_layer.tail_extents`) rather than restating it.
 
-The glyph list comes from `fix_text_layer.page_rows` — the writer's own reader — so this tool certifies the
-writer on the very table the writer used. It used to come from `f2d_marks.PageBlocks`, an independent
-second reader of the same stream the writer walks — and the two tables disagreed on 339 of 1383 rows of the
-corpus while every gate stayed green.
+The glyph list comes from `fix_text_layer.page_rows` — the writer's OWN reader — so this tool reads the
+document the way the writer does. One precision, because it matters: it reads the stream as STORED, while the
+writer builds its table from the stream as it stands at that pass (after `hoist_marks`/`close_gaps` have run).
+Same reader, and a different moment — which is why the comparison is a second opinion on the result, not a
+transcript of the writer's own decision. It used to come from `f2d_marks.PageBlocks`, an independent second
+reader of the same stream, and the two tables disagreed on 339 of 1383 rows of the corpus (different y,
+different rank order, and on some rows different text) while every gate stayed green.
 
 THE EXPECTED COUNT IS DERIVED FROM THE MODEL, not typed in. Every party card that carries an address group
 prints one tail, so a document must show `seller` + `buyer` sites — two for the corpus, one where the card
@@ -103,10 +106,10 @@ def sites(path: str) -> list[dict]:
     """Every address-tail site the writer's rule finds, read from the WRITER'S OWN TABLE.
 
     It used to read the page through `PageBlocks` — a different extractor, with a different y convention, a
-    different order key and no Type0 filter. The two tables disagreed on 339 of 1383 rows of the corpus (and
-    on the rank order of 157), so `reach` was walking a different neighbourhood in the tool that certifies the
-    writer. The measurement agreed anyway (15/15, 0 on a fresh build), which is exactly why nothing caught it:
-    a check that reads a different document can only be right by luck.
+    different order key and no Type0 filter. The two tables disagreed on 339 of 1383 rows of the corpus, so
+    `reach` was walking a different neighbourhood in the tool that certifies the writer. The measurement agreed
+    anyway (15/15, 0 on a fresh build), which is exactly why nothing caught it: a check that reads a different
+    document can only be right by luck.
     """
     pdf = pikepdf.open(path)
     try:

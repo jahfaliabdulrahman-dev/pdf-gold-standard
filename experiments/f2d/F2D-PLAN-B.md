@@ -27,7 +27,7 @@ $ git merge-base --is-ancestor 8c7ae10 HEAD → نعم
 |---|---|---|
 | [UAX #9](https://www.unicode.org/reports/tr9/) §2.6 (Implicit Directional Marks)، جدول المحارف الضمنية | `RLM = U+200F RIGHT-TO-LEFT MARK`، صنفه **R** (قوي) | RLM هو المحرف الذي نزرعه |
 | UAX #9 §2.6، الفقرة التالية للجدول | «their effect on bidirectional ordering is exactly the same as a corresponding **strong directional character**; the only difference is that they do not appear in the display» | صفر عرض، صفر حبر، وأثر قوي |
-| UAX #9 **P2** (سطر 859 في النسخة 18.0.0) | «In each paragraph, find the first character of type L, AL, or R» | أوّل محرف قوي في المقطع يحدّد اتجاهه، و**P3** يرفعه إلى 1 |
+| UAX #9 **P2** (§3.3.1 في النسخة 18.0.0) | «In each paragraph, find the first character of type L, AL, or R» | أوّل محرف قوي في المقطع يحدّد اتجاهه، و**P3** يرفعه إلى 1 |
 | [PDFium `core/fpdftext/cpdf_textpage.cpp`](https://pdfium.googlesource.com/pdfium/+/refs/heads/chromium/8149/core/fpdftext/cpdf_textpage.cpp) @chromium/8149 | يُرتّب كائنات السطر بـ`GetPos().x` ثم يقرّر اتجاه السطر **مرة واحدة** في `CloseTempLine` | لا يُصلح السطر إلا بتغيير **محتوى** المخزون، لا مواضع الكائنات |
 | [PDFium `core/fxcrt/fx_bidi.cpp`](https://pdfium.googlesource.com/pdfium/+/refs/heads/chromium/8149/core/fxcrt/fx_bidi.cpp) | `nR2L > nL2R` ثم قلب قائمة المقاطع كلها | سطر الذيل (L/N فقط) لا يُقلب في PDFium — ولذلك يبقى حدًّا معلنًا هناك |
 | [Chromium issue 593531962](https://issues.chromium.org/issues/593531962) (مفتوح 2026-12-05) | وصف العيب نفسه: `nR2L <= nL2R` و«Two or more LTR segments on an RTL-majority line» | بلاغ رسمي قائم، ويُذكر في `copy_limits.py` و`README` |
@@ -42,7 +42,8 @@ R في أوّلها (P3 ⇒ level 1)، فيقلب القارئ المخزون ا
 ### ٢.١ الأساس (قياس كامل على ٨ مستندات: ١٤٩ تأكيدًا لكل قارئ × ٢ قارئ = ٢٩٨ صفًّا)
 ```bash
 # المنتِج — لا يُنسخ الجدول يدويًّا:
-python3 scripts/invoice_copy_table.py --declared docs/invoice/f2b/after.json
+python3 scripts/invoice_copy_table.py --counts docs/invoice/f2b/after.json   # الجدول أدناه
+python3 scripts/invoice_copy_table.py --declared docs/invoice/f2b/after.json # الحقل × القارئ
 ```
 ```
 pdfium: exact 63 · mangled 48 · reordered 22 · reversed-words 8 · missing 6 · reversed-groups 2

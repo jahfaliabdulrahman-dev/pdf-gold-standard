@@ -140,12 +140,12 @@
 <h2>٦ · البوابات — ما شُغّل، وما قال</h2>
 <table>
   <tr><th>البوابة</th><th>المخرَج</th></tr>
-  <tr><td><span class="mono">scripts/test_invoice_gates.py</span> (F-G1..F-G6 وF-G9)</td><td class="ok">111/111 PASS — الرقم يطبعه الأمر، ويعلن INCOMPLETE لو توقّف فحص (سجل <span class="mono">gates-brand.out</span>)</td></tr>
+  <tr><td><span class="mono">scripts/test_invoice_gates.py</span> (F-G1..F-G6 وF-G9)</td><td class="ok">113/113 PASS — الرقم يطبعه الأمر، ويعلن INCOMPLETE لو توقّف فحص (سجل <span class="mono">gates-brand.out</span>)</td></tr>
   <tr><td>كتلة العنوان: <b>١٣</b> فحصًا، منها <b>٨</b> طفرات (<span class="mono">g1..g4</span> · <span class="mono">g6a</span> · <span class="mono">g6b</span> · بلا وسم · عنوان قسم)</td><td class="ok">PASS</td></tr>
-  <tr><td>قاعدة الذيل: <b>٢٣</b> فحصًا (أرقام · حرف عربي · فجوة · تمرير ثانٍ · مقطعين عربية/لاتينية · العلامات ليست سياقًا · الحافة لا الترتيب · ١٫٤/١٫٦pt · الصفّ العريض · صفّ ١٢ حقلًا · رفض الشكل الثالث)</td><td class="ok">PASS</td></tr>
+  <tr><td>قاعدة الذيل: <b>٢٥</b> فحصًا (أرقام · حرف عربي · فجوة · تمرير ثانٍ · مقطعين عربية/لاتينية · العلامات ليست سياقًا · الحافة لا الترتيب · ١٫٤/١٫٦pt · الصفّ العريض · صفّ ١٢ حقلًا · رفض الشكل الثالث)</td><td class="ok">PASS</td></tr>
   <tr><td>F-G10 — SDK الهيئة على الـXML المستخرج</td><td class="ok">PASSED ×٢ — سطرا <span class="mono">GLOBAL VALIDATION RESULT = PASSED</span> في <span class="mono">fg10-b7.out</span> (تشغيل على هذه الشجرة)</td></tr>
   <tr><td>veraPDF — الستة المدوّنة</td><td class="ok">3b = 0 · ua1 = 0 (ستة أسطر <span class="mono">passes 3b</span> في سجل الحزمة)</td></tr>
-  <tr><td>veraPDF — عيّنتا الهيئة (<span class="mono">Standard_Invoice</span> · <span class="mono">Simplified_Invoice</span>)</td><td class="ok">صفر قواعد فاشلة في 3b وua1 — أربعة أسطر <span class="mono">PASS</span> في <span class="mono">vp-samples.out</span> (<span class="mono">verapdf --format text --flavour 3b|ua1</span> على الملفّين)</td></tr>
+  <tr><td>veraPDF — عيّنتا الهيئة (<span class="mono">Standard_Invoice</span> · <span class="mono">Simplified_Invoice</span>)</td><td class="ok">صفر قواعد فاشلة في 3b وua1 — أربعة أسطر <span class="mono">PASS</span> في <span class="mono">vp-samples-b8.out</span> (<span class="mono">verapdf --format text --flavour 3b|ua1</span> على الملفّين)</td></tr>
   <tr><td>البكسل 150dpi — الثمانية</td><td class="ok">SAME ×٨</td></tr>
   <tr><td>البكسل 150dpi — الأربعة الكبيرة</td><td class="ok">SAME: 12 · 17 · 17 · 11 صفحة</td></tr>
   <tr><td><span class="mono">test_fix_text_layer_parity</span></td><td class="ok">PASS — الطبقة هي القديمة بايتًا ببايت</td></tr>

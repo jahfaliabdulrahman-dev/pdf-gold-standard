@@ -67,6 +67,26 @@ def compare(first: str, second: str) -> str:
     return "\n".join(lines)
 
 
+def status_counts(run: str) -> str:
+    """`reader: exact N · mangled N · …` for one measured run — the numbers the plan and the review quote.
+
+    One line per reader, statuses in a fixed order so two runs are compared by eye and by diff.
+    """
+    order = ("exact", "mangled", "reordered", "reversed-words", "missing", "reversed-groups")
+    with open(run, encoding="utf-8") as fh:
+        rows = json.load(fh)
+    out = []
+    for reader in ("pdfium", "pdfkit"):
+        mine = [row for row in rows if row["reader"] == reader]
+        counts = {status: sum(1 for row in mine if row["status"] == status) for status in order}
+        rest = sorted({row["status"] for row in mine} - set(order))
+        for status in rest:
+            counts[status] = sum(1 for row in mine if row["status"] == status)
+        parts = [f"{status} {count}" for status, count in counts.items() if count or status == "exact"]
+        out.append(f"{reader}: " + " · ".join(parts) + f"  ({len(mine)} row(s))")
+    return "\n".join(out)
+
+
 def declared_table(run: str) -> str:
     """`element × reader · exact/failed · class · where it was seen` — the table the README publishes.
 
@@ -166,6 +186,9 @@ def main(argv: list[str] | None = None) -> int:
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--by-case", metavar="RUN", help="print every non-exact row of one run instead")
     mode.add_argument("--declared", metavar="RUN", help="print element × reader with its declared class")
+    mode.add_argument("--counts", metavar="RUN",
+                      help="print the status counts per reader (the table the plan publishes: exact, mangled, "
+                           "reordered, …) — the producer of those numbers, so they are not copied by hand")
     mode.add_argument("--compare", nargs=2, metavar=("FIRST", "SECOND"),
                       help="the same document set measured twice: 0 differences or a list")
     mode.add_argument("--exclude", metavar="PREFIX",
@@ -174,11 +197,21 @@ def main(argv: list[str] | None = None) -> int:
     mode.add_argument("--declarations", action="store_true",
                       help="how many limitation lines each invoice's certificate prints, and why")
     args = parser.parse_args(argv)
+    # A MODE ignores `--before/--after`, so passing both is a silent contradiction: the reader asks for a
+    # filtered table and gets the unfiltered one, or asks for a comparison and gets a case list. `--exclude`
+    # is the one mode that CONSUMES `--after`, so it is the one exception.
+    mode = args.by_case or args.declared or args.compare or args.declarations
+    if mode and (args.before or args.after):
+        parser.error("--before/--after belong to the table mode; a mode flag (--by-case, --declared, "
+                     "--compare, --declarations) replaces it — the only flag that reads a run is --exclude")
     if args.by_case:
         print(by_case(args.by_case))
         return 0
     if args.declared:
         print(declared_table(args.declared))
+        return 0
+    if args.counts:
+        print(status_counts(args.counts))
         return 0
     if args.compare:
         print(compare(*args.compare))
@@ -203,7 +236,8 @@ def main(argv: list[str] | None = None) -> int:
         print(declarations())
         return 0
     if not (args.before and args.after):
-        parser.error("--before and --after are both required unless --by-case is given")
+        parser.error("--before and --after are both required for the table: the modes (--by-case, --declared, "
+                     "--compare, --declarations, --exclude) stand alone")
     before, after = load(args.before), load(args.after)
     _check_pair(before, after)
     print(table(before, after))

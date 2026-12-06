@@ -684,8 +684,9 @@ def block_neighbours(rows, index: int, reach: int = 6) -> tuple[str, str]:
 def stream_glyphs(data, fontmap, st_of):
     """Every glyph ONE content stream shows, in show order — the writer's own reading of the page.
 
-    Twelve fields per glyph: `tail_extents` reads 2, 9 and 10 (the advance comes from 3 and 11), and the mark
-    writer reads 7, 8, 9, 10, 11.
+    Twelve fields per glyph. Geometry (2, 9, 10, and the advance from 3+11) is read ONLY through `_view`;
+    the mark writer adds 0 (baseline y), 7 (end of the show), 8 (resource name) and 11 (the code) for identity,
+    never for position.
       0 y (text space, rounded)  1 x for ORDER ONLY (`ox + px`, points mixed with em — two spaces in one
       sum, kept because the older rules order by it)   2 the character   3 the `FontState`   4 the byte
       position of the show's `<`   5 the glyph's index inside that show   6 how many glyphs the show
@@ -699,15 +700,23 @@ def stream_glyphs(data, fontmap, st_of):
     divergence was latent, not visible.
     """
     glyphs = []
+    st = None; x = y = 0.0; ox = oy = 0.0; placed = False          # a show before `Tm` is refused, not crashed
     fname, size = None, 0.0                                        # the active font resource and its size
     for t in POS.finditer(data):
         if t.group(1):
             fname, size = t.group(1).decode(), float(t.group(2))
             F = fontmap.get(fname); st = st_of(F) if F is not None and F.get("/Subtype") == "/Type0" else None
-        elif t.group(3): ox, oy = float(t.group(3)), float(t.group(4)); x = y = 0.0
+        elif t.group(3):
+            ox, oy = float(t.group(3)), float(t.group(4)); x = y = 0.0; placed = True
         elif t.group(5): x += float(t.group(5)); y += float(t.group(6))
         elif t.group(7):
-            if st is None: continue
+            if st is None:
+                continue                    # not a Type0 font: this reader models Type0 text only, by design
+            if not placed:
+                raise RuntimeError("a Type0 show at byte %d is not preceded by Chrome's `1 0 0 -1 x y Tm`: "
+                                   "this reader models the matrix the template emits, and guessing an origin "
+                                   "would place the glyphs somewhere the block rule then believes"
+                                   % t.start(7))
             h = t.group(7).decode(); px = x
             for i in range(0, len(h), 4):
                 c = int(h[i:i + 4], 16)
@@ -837,10 +846,10 @@ def direction_marks(data, fontmap, st_of, stats):
         extent = tail_extents(rows, row_index)
         for t_first, t_last in extent:
             first_glyph, last_glyph = line[t_first], line[t_last]
-            advance = last_glyph[3].neww.get(last_glyph[11],
-                                             last_glyph[3].width.get(last_glyph[11], last_glyph[3].dw))
-            for glyph, x in ((first_glyph, first_glyph[10]),
-                             (last_glyph, last_glyph[10] + advance / 1000 * last_glyph[9])):
+            # Geometry through `_view`, the same reader `tail_extents` and `edges` use: a mark placed by a
+            # second, hand-rolled advance calculation is the drift this module already paid for once.
+            for glyph, x in ((first_glyph, _view(first_glyph)[1]),
+                             (last_glyph, _view(last_glyph)[1] + _view(last_glyph)[3])):
                 c = glyph[3].mark_cid(RLM)
                 if c is None: continue
                 # THE `ET` MUST BE THIS GLYPH'S OWN. `find` returns the first `ET` anywhere after the show;

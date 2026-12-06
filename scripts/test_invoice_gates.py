@@ -42,13 +42,26 @@ PASSES: list[str] = []
 
 #: How many checks the suite is expected to run. A gate that silently stops running takes its PASS with it,
 #: and `len(PASSES)/len(PASSES)` would still read `N/N`; this number is the guard against that.
-EXPECTED_CHECKS = 111
+EXPECTED_CHECKS = 113
 #: Per-family counts. The total alone cannot see a check that moved from one gate to another; these can.
-EXPECTED_BY_FAMILY = {"F-G6 block": 13, "F-G6 tail rule": 23}
-#: The NAMES, sealed. Counts cannot see one check replaced by another of the same family, and 72 of the 105
-#: checks are guarded by the total alone. `--seal` writes this file; every ordinary run compares against it,
+EXPECTED_BY_FAMILY = {"F-G6 block": 13, "F-G6 tail rule": 25}
+#: The NAMES, sealed. Counts cannot see one check replaced by another of the same family, and
+#: 113 - 13 - 25 = 75 of the checks are guarded by the total alone. `--seal` writes this file; every ordinary run compares against it,
 #: so a rename, an addition and a swap all have to be said out loud in the diff.
 NAMES_SEAL = os.path.join(PROJ, "docs", "invoice", "gate-names.json")
+#: The block checks that must DROP the block — the mutation controls. They are named here because the
+#: published count used to be a subtraction (`13 - 5`), and a number nobody can print is a number nobody can
+#: check. A renamed fixture stops matching and the count says so.
+BLOCK_MUTATIONS = (
+    "F-G6 block fixture: four elements from the header plus two from the card are NOT exact",
+    "F-G6 block fixture: the same six elements without the card's label are NOT the block",
+    "F-G6 block fixture: a heading that starts with the label is NOT the card's label",
+    "F-G6 block fixture: the six spread over four lines are NOT exact",
+    "F-G6 block fixture: the tail in visual order (`SA` before `23333`) is REORDERED",
+    "F-G6 block fixture: `23333` inside a total `123333` is not a postal code",
+    "F-G6 block fixture: a country printed `SAR` is not read as `SA`",
+    "F-G6 block fixture: a dropped postal code is MISSING (the class is named, not just «not exact»)",
+)
 WORK = tempfile.mkdtemp(prefix="invoice-gates-")
 
 
@@ -656,16 +669,22 @@ def gate_6() -> None:
     # had no test at all — swapping fields 9 and 10 would have passed the whole package.
     from types import SimpleNamespace
     state = SimpleNamespace(neww={c: 600 for c in range(0x10000)}, width={}, dw=1000)
-    real = []
-    for index, ch in enumerate("SA 12222"):
-        real.append((0.0, 100.0 + 6.0 * index, ch, state, 0, index, 8, 0, "/F1", 10.0,
-                     100.0 + 6.0 * index, ord(ch)))
-    view = [(item[2], item[10], item[9], 6.0) for item in real]
+    # The row must carry a strong RTL letter, or BOTH shapes return `[]` and `[] == []` passes without
+    # testing anything — which is exactly what the first version of this check did.
+    rtl_prefix = "العنوان "
+    real, view, x = [], [], 100.0
+    for index, ch in enumerate(rtl_prefix + "SA ،12222 ،Riyadh"):
+        real.append((0.0, x, ch, state, 0, index, 16, 0, "/F1", 10.0, x, ord(ch)))
+        view.append((ch, x, 10.0, 6.0))
+        x += 6.0
+    got_real = ["".join(item[2] for item in real[a:b + 1])
+                for a, b in tail_extents([(0.0, real, "".join(i[2] for i in real))], 0)]
+    got_view = ["".join(item[0] for item in view[a:b + 1])
+                for a, b in tail_extents([(0.0, view, "".join(i[0] for i in view))], 0)]
     check("F-G6 tail rule: the 12-field page row and its 4-field view give the SAME site",
-          [span for span in tail_extents([(0.0, real, "SA 12222")], 0)] ==
-          [span for span in tail_extents([(0.0, view, "SA 12222")], 0)])
+          got_real == got_view == ["SA ،12222 ،Riyadh"], f"12-field {got_real} · 4-field {got_view}")
     check("F-G6 tail rule: `_view` reads 2, 10, 9 and the width table, and says so",
-          fix_text_layer._view(real[0]) == ("S", 100.0, 10.0, 6.0), str(fix_text_layer._view(real[0])))
+          fix_text_layer._view(real[0]) == ("ا", 100.0, 10.0, 6.0), str(fix_text_layer._view(real[0])))
     try:
         fix_text_layer._view(("a", 1.0, 2.0, 3.0, 4.0))
         refused = False
@@ -674,14 +693,38 @@ def gate_6() -> None:
     check("F-G6 tail rule: a glyph of any other length is refused BY NAME, not by an IndexError deeper in",
           refused)
 
-    # ---- the certificate's prose: `.replace` cannot fail, so a lost placeholder must be a CHECK
+    # ---- the reader the writer's own table comes from, exercised on a real page. No gate touched
+    # `page_rows` before: the rule's table was only ever built by hand-made rows, while production builds it
+    # from a PDF. This opens the built document and asks the writer's reader for the tail it must find.
+    import pikepdf as _pikepdf
+    from fix_text_layer import FontState as _FontState
+    from fix_text_layer import page_rows as _page_rows
+    with _pikepdf.open(built()["standard-clear.xml"]["pdf"]) as _pdf:
+        _states = {}
+        _rows = _page_rows(_pdf.pages[0], lambda F: _states.setdefault(F.objgen, _FontState(F)))
+    _texts = [row[2] for row in _rows]
+    check("F-G6 tail rule: the writer's own reader reads a BUILT page and sees the tail's row",
+          any("SA" in text and "12345" in text and "Riyadh" in text for text in _texts),
+          f"{len(_rows)} row(s), none carrying the tail")
+    # The document was built BY the writer, so its tail already carries the marks: the rule must find nothing
+    # left to mark. That is the idempotency claim measured on a real page instead of on a fixture row.
+    _found = ["".join(item[2] for item in _rows[index][1][a:b + 1])
+              for index in range(len(_rows)) for a, b in tail_extents(_rows, index)]
+    check("F-G6 tail rule: on the writer's own output the rule finds nothing left to mark",
+          _found == [], str(_found))
+
+    # ---- the certificate's prose, read from the DOCUMENT rather than rebuilt here. `.replace` cannot fail:
+    # if the placeholder is lost, the certificate prints `N={max_lines}` and every count stays green. An
+    # earlier version of this check regenerated the lines from the same constant, so it could not see that.
     from pdf_gold.invoice import certificate
-    prose = [line.replace("{max_lines}", str(certificate._max_lines()))
-             for line in certificate.FIXED_LIMITATION_LINES]
-    check("F-G6 the certificate's fixed lines carry no leftover `{placeholder}` after substitution",
-          all("{" not in line and "}" not in line for line in prose), str([l for l in prose if "{" in l]))
-    check("F-G6 at least one fixed line carries the computed maximum (the substitution did something)",
-          any(str(certificate._max_lines()) in line for line in prose))
+    sample = built()["standard-clear.xml"]
+    applied = certificate.inspect_pdf(sample["pdf"], sample["xml"], sample["facts"])["limitations_applied"]
+    check("F-G6 the certificate in the PDF carries no leftover `{placeholder}`",
+          all("{" not in line and "}" not in line for line in applied),
+          str([line for line in applied if "{" in line]))
+    check("F-G6 the certificate prints the computed maximum as `N=<number>` in its first line",
+          any(f"N={certificate._max_lines()}" in line for line in applied),
+          f"none of {len(applied)} line(s) carries N={certificate._max_lines()}")
 
     # ---- the bilingual cell is defined by `BILINGUAL_SUFFIX`, not by a literal next to it
     from scripts import invoice_text_measure as measure
@@ -877,21 +920,6 @@ def main() -> int:
         print(f"FAILED — {len(FAILS)} of {total} gate(s): {FAILS}")
         return 1
     names = PASSES + FAILS
-    if "--seal" in sys.argv:
-        with open(NAMES_SEAL, "w", encoding="utf-8") as fh:
-            json.dump(sorted(names), fh, ensure_ascii=False, indent=1)
-            fh.write("\n")
-        print(f"SEALED — {len(names)} check names written to {NAMES_SEAL}")
-    elif os.path.exists(NAMES_SEAL):
-        with open(NAMES_SEAL, encoding="utf-8") as fh:
-            sealed = json.load(fh)
-        gone = sorted(set(sealed) - set(names))
-        born = sorted(set(names) - set(sealed))
-        if gone or born:
-            print(f"INCOMPLETE — the checks no longer match the sealed names: {len(gone)} gone {gone[:3]}, "
-                  f"{len(born)} new {born[:3]}: a swap inside one family keeps every count and hides both. "
-                  f"If the change is intended, re-seal with --seal and say why in the commit.")
-            return 1
     if len(set(names)) != len(names):
         repeated = sorted({name for name in names if names.count(name) > 1})
         print(f"INCOMPLETE — a check ran twice under one name: {repeated}: two runs of the same assertion "
@@ -901,14 +929,49 @@ def main() -> int:
         print(f"INCOMPLETE — {total} check(s) ran, {EXPECTED_CHECKS} are declared: a check that stopped "
               f"running must not pass as a different number")
         return 1
+    missing = [name for name in BLOCK_MUTATIONS if name not in names]
+    if missing:
+        print(f"INCOMPLETE — {len(missing)} named block mutation(s) did not run: {missing[:2]}: the published "
+              f"count of negative controls would be a subtraction again")
+        return 1
+    print(f"BLOCK MUTATIONS — {len(BLOCK_MUTATIONS)} of {len(names)} checks are block fixtures that must drop "
+          f"the block")
     for family, wanted in EXPECTED_BY_FAMILY.items():
         got = sum(1 for name in PASSES + FAILS if name.startswith(family))
         if got != wanted:
             print(f"INCOMPLETE — {family}: {got} check(s) running, {wanted} declared: a check left this "
                   f"family (a total that stayed the same hides the move)")
             return 1
-    print(f"{total}/{EXPECTED_CHECKS} PASS — F-G1..F-G6 and F-G9, each with the fixture that must drop it"
-          + ("" if os.path.exists(NAMES_SEAL) else " (no name seal yet: run with --seal once and commit it)"))
+    # The seal comes LAST and is written only after every count has passed: sealing from a run that is about
+    # to fail would bless a broken suite. A missing seal is a FAILURE, not a note — otherwise the guard is
+    # removed by deleting one file, which is the quietest possible way to switch it off.
+    body = hashlib.sha256(open(os.path.abspath(__file__), "rb").read()).hexdigest()
+    if "--seal" in sys.argv:
+        with open(NAMES_SEAL, "w", encoding="utf-8") as fh:
+            json.dump({"checks": sorted(names), "test_sha256": body}, fh, ensure_ascii=False, indent=1)
+            fh.write("\n")
+        print(f"SEALED — {len(names)} check names written to {NAMES_SEAL}")
+        return 0
+    if not os.path.exists(NAMES_SEAL):
+        print(f"INCOMPLETE — no name seal at {NAMES_SEAL}: without it a check can be replaced by another of "
+              f"the same family and every count still reads green. Run once with --seal and commit the file.")
+        return 1
+    with open(NAMES_SEAL, encoding="utf-8") as fh:
+        seal = json.load(fh)
+    sealed = seal["checks"] if isinstance(seal, dict) else seal
+    gone = sorted(set(sealed) - set(names))
+    born = sorted(set(names) - set(sealed))
+    if gone or born:
+        print(f"INCOMPLETE — the checks no longer match the sealed names: {len(gone)} gone {gone[:3]}, "
+              f"{len(born)} new {born[:3]}: a swap inside one family keeps every count and hides both. "
+              f"If the change is intended, re-seal with --seal and say why in the commit.")
+        return 1
+    if isinstance(seal, dict) and seal.get("test_sha256") != body:
+        print(f"INCOMPLETE — the sealed names match but this file's body does not: the seal was written for a "
+              f"different version of test_invoice_gates.py ({seal.get('test_sha256', '?')[:12]} vs "
+              f"{body[:12]}). Two checks can trade bodies without trading names; re-seal and say why.")
+        return 1
+    print(f"{total}/{EXPECTED_CHECKS} PASS — F-G1..F-G6 and F-G9, each with the fixture that must drop it")
     return 0
 
 

@@ -32,52 +32,49 @@ sys.path[:0] = [PROJ, os.path.join(PROJ, "scripts"), os.path.join(PROJ, "experim
 
 import pikepdf  # noqa: E402
 
-from f2d_marks import PageBlocks  # noqa: E402
-from fix_text_layer import tail_extents  # noqa: E402
+from fix_text_layer import FontState, _view, page_rows, tail_extents  # noqa: E402
 
 DEFAULT = os.path.expanduser("~/.hermes/cache/scratch/f2d/pdft-old/standard-clear.pdf")
 
 
-def rows_of(pdf, page):
-    """Every baseline on the page, as (y, [(char, x, size, advance)]) in x order."""
-    blocks = PageBlocks(pdf, page)
-    lines: dict[float, list] = {}
-    for row in blocks.rows:
-        for glyph in row["glyphs"]:
-            table, default = blocks.fonts.widths(glyph["font"])
-            advance = table.get(glyph["code"], default) / 1000 * glyph["size"]
-            lines.setdefault(round(glyph["y"], 1), []).append((glyph["ch"], glyph["x"], glyph["size"],
-                                                              advance))
-    return {y: sorted(items, key=lambda item: item[1]) for y, items in lines.items()}
+def writer_table(page, states):
+    """The page as the WRITER reads it — `page_rows`, the same function the rule and the scanner use.
+
+    This script publishes the numbers the 1-em threshold is justified with, so it has to measure the same
+    table the rule applies that threshold to. It used to build its own from `PageBlocks` (a different
+    extractor: TJ as well as Tj, every font, another y convention), which meant the threshold was defended
+    on rows the writer never sees.
+    """
+    return page_rows(page, lambda F: states.setdefault(F.objgen, FontState(F)))
 
 
 def gaps(items):
-    """(pair, remaining pt, em) for every adjacent pair on one baseline."""
+    """(pair, remaining pt, em) for every adjacent pair on one baseline. Geometry through `_view`: the
+    script and the rule must read a glyph the same way, or the measured gap is not the rule's gap."""
     out = []
     for previous, current in zip(items, items[1:]):
-        em = max(previous[2], current[2])
-        remaining = current[1] - (previous[1] + previous[3])
-        out.append((previous[0] + current[0], remaining, remaining / em if em else 0.0))
+        before, after = _view(previous), _view(current)
+        em = max(before[2], after[2])
+        remaining = after[1] - (before[1] + before[3])
+        out.append((before[0] + after[0], remaining, remaining / em if em else 0.0))
     return out
 
 
 def main(path: str, only_y: float | None) -> int:
     pdf = pikepdf.open(path)
     try:
+        states = {}
         for index, page in enumerate(pdf.pages, 1):
-            table = rows_of(pdf, page)
-            order = sorted(table, reverse=True)
-            rows = [(y, table[y], "".join(item[0] for item in table[y])) for y in order]
-            for position, y in enumerate(order):
-                items = table[y]
+            rows = writer_table(page, states)
+            for position, (y, items, _line) in enumerate(rows):
                 if only_y is not None and abs(y - only_y) > 0.5:
                     continue
-                # the same entry point the writer uses, so the table and the block come from one place:
-                # the number this script publishes is the one the threshold is applied to.
+                # same table, same entry point: the number this script publishes is computed on the rows
+                # the threshold is applied to, not on a second reading of the page.
                 runs = tail_extents(rows, position)
                 if not runs:
                     continue
-                text = "".join(item[0] for item in items)
+                text = "".join(item[2] for item in items)
                 inside = []
                 for first, last in runs:
                     inside += gaps(items[first:last + 1])

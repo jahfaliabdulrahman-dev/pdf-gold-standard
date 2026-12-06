@@ -241,9 +241,9 @@ def find_in_block(lines: list[str], values: list[str], span: int = SPAN) -> tupl
         # address when a reader merged the two cells. What it may not do is continue into a HEADING: the
         # token after the label must be part of the address being asserted (or the bilingual `Address`).
         # `العنوان الوطني 2322 …` fails that test; `العنوان 2322 …` and `العنوان: 2322 …` pass it.
-        # `BILINGUAL_SUFFIX` is consumed rather than restated: a constant nobody reads is a constant that
-        # looks like the owner of a rule while the rule lives somewhere else.
-        suffix = {"العنوان"} | BILINGUAL_SUFFIX
+        # `ADDRESS_LABEL` and `BILINGUAL_SUFFIX` are consumed, never restated: a constant nobody reads looks
+        # like the owner of a rule while the rule lives somewhere else, and a re-typed label survives a rename.
+        suffix = {ADDRESS_LABEL} | BILINGUAL_SUFFIX
         wanted_tokens = {token.lower() for value in wanted for token in bare(value)}
 
         def cells(text: str) -> list[str]:
