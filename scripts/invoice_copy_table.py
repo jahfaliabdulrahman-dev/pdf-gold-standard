@@ -78,19 +78,25 @@ def status_counts(run: str) -> str:
     # The readers come FROM THE FILE, not from a list in this function: a third reader used to be dropped
     # without a word, and the table then looked complete.
     readers = sorted({row["reader"] for row in rows})
-    counted = 0
+    expected = {"pdfium", "pdfkit"}
+    if not rows or set(readers) != expected:
+        raise SystemExit(f"--counts: {run} carries reader(s) {readers or '[]'}, not {sorted(expected)}: a run "
+                         f"that lost a whole reader would otherwise print a shorter table that looks complete")
+    cells = {reader: {(row["case"], row["field"]) for row in rows if row["reader"] == reader}
+             for reader in readers}
+    if len({frozenset(cells[reader]) for reader in readers}) != 1:
+        raise SystemExit(f"--counts: the readers did not measure the same cells "
+                         f"({', '.join(f'{r} {len(cells[r])}' for r in readers)}): the totals would compare "
+                         f"different questions")
     out = []
     for reader in readers:
         mine = [row for row in rows if row["reader"] == reader]
-        counted += len(mine)
         counts = {status: sum(1 for row in mine if row["status"] == status) for status in order}
         rest = sorted({row["status"] for row in mine} - set(order))
         for status in rest:
             counts[status] = sum(1 for row in mine if row["status"] == status)
         parts = [f"{status} {count}" for status, count in counts.items() if count or status == "exact"]
         out.append(f"{reader}: " + " · ".join(parts) + f"  ({len(mine)} row(s))")
-    if counted != len(rows):
-        raise SystemExit(f"--counts: {counted} row(s) counted, {len(rows)} in {run}: a reader was dropped")
     return "\n".join(out)
 
 
@@ -224,6 +230,9 @@ def main(argv: list[str] | None = None) -> int:
         print(compare(*args.compare))
         return 0
     if args.exclude:
+        if args.before:
+            parser.error("--exclude filters the --after run; it cannot compare, so --before is refused "
+                         "rather than silently ignored")
         if not args.after:
             parser.error("--exclude needs --after: it filters a measurement run, it does not guess one")
         excluded = [row for row in json.load(open(args.after, encoding="utf-8"))
@@ -234,7 +243,7 @@ def main(argv: list[str] | None = None) -> int:
         rows = [row for row in json.load(open(args.after, encoding="utf-8"))
                 if not row["field"].startswith(args.exclude)]
         print(f"({len(excluded)} row(s) removed by --exclude {args.exclude})")
-        for reader in ("pdfium", "pdfkit"):
+        for reader in sorted({row["reader"] for row in rows}):
             mine = [row for row in rows if row["reader"] == reader]
             exact = sum(1 for row in mine if row["status"] == "exact")
             print(f"{reader}: {exact}/{len(mine)} exact, excluding {args.exclude}*")

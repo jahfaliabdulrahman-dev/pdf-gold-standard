@@ -100,7 +100,13 @@ def main(argv: list[str] | None = None) -> int:
 
             out = run_sdk(jar, args.sdk, xml_path, work)
             ok = PASS_LINE in out
-            print(f"F-G10 {stem}: {'PASS' if ok else 'FAIL'} — {PASS_LINE if ok else 'the line is absent'}")
+            # The log names its INPUT: a PASSED line that does not say which bytes were validated cannot
+            # prove anything about the build it is filed under.
+            import hashlib as _h
+            with open(pdf, "rb") as fh:
+                _digest = _h.sha256(fh.read()).hexdigest()[:16]
+            print(f"F-G10 {stem}: {'PASS' if ok else 'FAIL'} — {PASS_LINE if ok else 'the line is absent'}"
+                  f" — built {os.path.basename(pdf)} sha256:{_digest}")
             if not ok:
                 failures += 1
                 print("\n".join(out.strip().splitlines()[-8:]))

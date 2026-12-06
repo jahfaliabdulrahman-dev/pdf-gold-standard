@@ -429,7 +429,7 @@ def close_gaps(data, fontmap, st_of, stats):
     return bytes(out)
 
 
-POS = re.compile(rb"(/F\w+)\s+([\d.]+)\s+Tf|1 0 0 -1(?:\.0+)? (-?[\d.]+) (-?[\d.]+) Tm|(-?[\d.]+) (-?[\d.]+) Td|<([0-9A-Fa-f]+)> Tj|\bET\b|\bBT\b")
+POS = re.compile(rb"(/F\w+)\s+([\d.]+)\s+Tf|1 0 0 -1(?:\.0+)? (-?[\d.]+) (-?[\d.]+) Tm|(-?[\d.]+) (-?[\d.]+) Td|<([0-9A-Fa-f]+)> Tj|\bET\b|\bBT\b|(?:[-+]?[\d.]+\s+){6}Tm|(?:[-+]?[\d.]+\s+){6}cm")
 LRM, RLM = "\u200e", "\u200f"
 MARK_W = 20.0          # width (1/1000 em) of an invisible on-baseline mark copy
 DUP_W = 120            # 1/1000 em between a ligature's last hidden letter and the glyph's right edge (see letters_plan)
@@ -526,6 +526,16 @@ def _view(item):
     state = item[3]
     return (item[2], item[10], item[9],
             state.neww.get(item[11], state.width.get(item[11], state.dw)) / 1000 * item[9])
+
+
+def y_of(item):
+    """The glyph's baseline y — field 0 of the writer's tuple.
+
+    A named reader for the same reason `_view` exists: `direction_marks` used to reach into `glyph[0]`
+    directly, so a reorder of `stream_glyphs`' tuple would have moved the mark's `Tm` without breaking
+    anything the checks could see.
+    """
+    return item[0]
 
 
 def tail_extents(rows, index: int):
@@ -716,6 +726,12 @@ def stream_glyphs(data, fontmap, st_of):
         elif t.group(0) == b"BT":
             placed = False; x = y = 0.0; ox = oy = 0.0
             continue
+        elif t.group(0).rstrip().endswith((b"Tm", b"cm")):
+            # ANY other matrix — a rotation, a scale, a second `Tm` after Chrome's, a `cm` inside the text
+            # object — invalidates the origin. It used to fall through POS unnoticed, and the next show then
+            # inherited the previous matrix: a glyph placed at an origin the document never gave it.
+            placed = False
+            continue
         elif t.group(7):
             if not seen_tf:
                 raise RuntimeError("text is shown at byte %d with no `Tf` before it: the reader cannot know "
@@ -870,7 +886,7 @@ def direction_marks(data, fontmap, st_of, stats):
                 end = data.find(b"ET", glyph[7])
                 if end < 0 or b"BT" in data[glyph[7]:end]: continue
                 marks.append((end, b"%s %.2f Tf 1 0 0 -1 %.4f %.4f Tm <%04X> Tj\n"
-                              % (glyph[8].encode(), glyph[9], x, glyph[0], c)))
+                              % (glyph[8].encode(), _view(glyph)[2], x, y_of(glyph), c)))
                 stats["tail_marks"] += 1
     edit_marks = {}
     for g, after, mark in ins:

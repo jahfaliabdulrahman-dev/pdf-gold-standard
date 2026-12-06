@@ -108,6 +108,17 @@ def main() -> int:
             json.dump(dict(sdk=sdk, rows=rows), f, ensure_ascii=False, indent=1)
         print(f"wrote {out}")
 
+    if other_rejected:
+        print("FAIL — an official sample was refused for a reason other than the declared F1 scope:")
+        for d in defects:
+            print("  " + d)
+        return 1
+    if accepted != 15 or len(type_rejected) != 4:
+        print("FAIL — the declared expectation was 15 accepted and 4 TYPE_UNSUPPORTED_V1")
+        return 1
+    if not check_codes:
+        print(f"FAIL — the refused type codes are {sorted(refused_codes)}, not {sorted(EXPECTED_REJECTED)}")
+        return 1
     if "--tax-split" in sys.argv:
         # The numbers that drove the BT-110/BT-111 split, printed rather than quoted: BT-110 is the document's
         # VAT total, BT-111 its tax-currency twin, BT-112 the tax-inclusive amount and BT-115 the payable.
@@ -124,17 +135,6 @@ def main() -> int:
                   f"BT-111 {money(totals.vat_total_tax_currency):>16} · "
                   f"BT-112 {money(totals.tax_inclusive):>16} · BT-115 {money(totals.payable):>16}")
         return 0
-    if other_rejected:
-        print("FAIL — an official sample was refused for a reason other than the declared F1 scope:")
-        for d in defects:
-            print("  " + d)
-        return 1
-    if accepted != 15 or len(type_rejected) != 4:
-        print("FAIL — the declared expectation was 15 accepted and 4 TYPE_UNSUPPORTED_V1")
-        return 1
-    if not check_codes:
-        print(f"FAIL — the refused type codes are {sorted(refused_codes)}, not {sorted(EXPECTED_REJECTED)}")
-        return 1
     print("PASS — 15 accepted, 4 refused by the declared scope, 0 unexplained")
     return 0
 

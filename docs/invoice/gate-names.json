@@ -78,6 +78,14 @@
   "F-G6 standard-rounding: every `Tj` has a `Tf` in its own text object",
   "F-G6 standard-rounding: no text object ends on a `Tm` (nothing can inherit a stale matrix)",
   "F-G6 standard-rounding: the text objects are balanced (BT == ET)",
+  "F-G6 stream: `1 0 0 -1.0` is the same matrix as `1 0 0 -1` and is read",
+  "F-G6 stream: a Chrome text object is read at its own matrix origin",
+  "F-G6 stream: a `cm` inside the text object is refused by name",
+  "F-G6 stream: a rotated matrix is refused by name",
+  "F-G6 stream: a second `BT` that inherits no origin is refused by name",
+  "F-G6 stream: a second `Tm` after Chrome's is refused by name",
+  "F-G6 stream: a show with no `Tf` before it is refused by name",
+  "F-G6 stream: a show with no `Tm` of its own is refused by name",
   "F-G6 tail rule: `_view` reads 2, 10, 9 and the width table, and says so",
   "F-G6 tail rule: a bare list of digits is NOT a tail",
   "F-G6 tail rule: a flush row 4 rows away is the block (the cards interleave)",
@@ -105,11 +113,12 @@
   "F-G6 tail rule: the writer's own reader reads a BUILT page and sees the tail's row",
   "F-G6 tail rule: two cards on one baseline are two sites, not one",
   "F-G6 the bilingual label cell is read from BILINGUAL_SUFFIX (widening it widens the match)",
-  "F-G6 the certificate applies every line it must (5 fixed + the invoice's own declarations)",
+  "F-G6 the certificate applies exactly the 22 lines this invoice owes (5 fixed + 17 declared)",
   "F-G6 the certificate's FIRST line carries the computed maximum as `N=<number>`",
   "F-G6 the certificate's applied lines carry no leftover `{placeholder}`",
   "F-G6 the certificate's own verdict is `all_checks_pass`",
   "F-G6 the committed measurement covers all 90 PDFKit address cells (both cards)",
+  "F-G6 the first declaration begins right after the five fixed lines",
   "F-G6 the invoice-number limit IS printed for a Latin invoice number in PDFium, which copies it wrong",
   "F-G6 the invoice-number limit IS printed for the mixed Arabic invoice number",
   "F-G6 the label the measurement imports is the template's own constant",
@@ -117,7 +126,6 @@
   "F-G9 two builds embed identical XML",
   "F-G9 two builds give an identical text layer"
  ],
- "test_sha256": "0d02b6e8212d863fe593fa94d3899048b21e95b7e1c7e43c1f1c063f745ca92d",
- "head": "36d24dd7f643a3294f7b4141d980d3105519667c",
- "because": "B9: certificate reads its applied lines (first line, count, verdict); 12-field sample separates fields 1 and 10; the stripped-marks control asserts BOTH tails on the shared baseline; 116 checks"
+ "test_sha256": "265dfe5de7017e73ab987569943f27230065c52b980b3399b9c319b939fe28cf",
+ "because": "B10: the certificate count is pinned (22) not derived; the stream reader gets eight fixtures of its own; a second Tm or a cm is refused; the seal stops naming a commit it cannot know"
 }
