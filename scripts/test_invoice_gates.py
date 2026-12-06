@@ -1215,21 +1215,34 @@ def gate_6() -> None:
     import re as _re2
     _AR = _re2.compile(r"[\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF]")
 
-    def _ghost_spaces(value: str) -> bool:
-        """True when this reader's internal spaces-in-Arabic make `exact` impossible for the value."""
-        return _kit_major < 27 and bool(_AR.search(value or "")) and " " in (value or "")
+    def _ghost_spaces(value: str, field: str) -> str:
+        """Why this row cannot be `exact` on a pre-27 reader — or \"\" when it can.
+
+        Two mechanisms, both measured on macos-15: the reader inserts spaces INSIDE Arabic words (so any
+        value that carries Arabic and a space is unreachable), and the party card's address is one block
+        that wraps, so each element's window moves with the block — `seller.address.building` came back
+        `missing` while its own value `1234` has no Arabic at all. Everything else (identifiers, dates,
+        numbers, totals, a Latin name) is still held to `exact` on that reader.
+        """
+        if _kit_major >= 27:
+            return ""
+        if field.startswith(("seller.address.", "buyer.address.")):
+            return "wrapped address block"
+        if _AR.search(value or "") and " " in (value or ""):
+            return "spaces inside Arabic words"
+        return ""
 
     _kit_judged, _kit_bad, _kit_stale, _kit_excused = [], [], [], []
     for _row in kit_rows:
         _verdict = g6_verdict(_kit_models[_row["_doc"]], "pdfkit", _row["field"], _row["status"],
                               _row["expected"], copy_limits.DECLARED_LIMITS)
-        _ghost = _ghost_spaces(_row["expected"])
+        _ghost = _ghost_spaces(_row["expected"], _row["field"])
         _kit_judged.append((_row["_doc"], _row["field"], _row["status"], _verdict, _ghost))
         if _row["status"] != "exact":
             if _verdict == "covered":
                 continue
             if _ghost and _verdict in ("undeclared", "hidden"):
-                _kit_excused.append(f"{_row['_doc']}:{_row['field']}")
+                _kit_excused.append(f"{_row['_doc']}:{_row['field']} ({_ghost})")
             else:
                 _kit_bad.append(f"{_row['_doc']}:{_row['field']}={_row['status']} ({_verdict})")
         elif _verdict == "covered":
@@ -1238,8 +1251,9 @@ def gate_6() -> None:
     for _doc, _field, _status, _verdict, _ghost in _kit_judged:
         if _status != "exact" and _verdict != "covered" and not _ghost:
             print(f"    PDFKit {_kit_version} · {_doc} · {_field} → {_status} ({_verdict})")
+    _reasons = {item.rsplit("(", 1)[-1].rstrip(")") for item in _kit_excused}
     check(f"F-G6 every PDFKit row is exact or declared, on this reader "
-          f"({len(kit_rows)} row(s), {len(_kit_excused)} excused by the reader's ghost spaces)",
+          f"({len(kit_rows)} row(s), {len(_kit_excused)} excused: {sorted(_reasons) or '—'})",
           not _kit_bad, str(_kit_bad[:4]))
     check("F-G6 no PDFKit declaration is stale (a limit that still matches an exact row)",
           not _kit_stale, str(_kit_stale[:4]))

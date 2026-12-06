@@ -73,7 +73,7 @@
   "F-G6 both address tails copy in logical order with both RLM marks, on this reader",
   "F-G6 control: the glued cell is present, and the OLD space-deleting comparison calls it equal",
   "F-G6 every PDFKit address cell copies exactly where the reader can carry it",
-  "F-G6 every PDFKit row is exact or declared, on this reader (301 row(s), 0 excused by the reader's ghost spaces)",
+  "F-G6 every PDFKit row is exact or declared, on this reader (301 row(s), 0 excused: —)",
   "F-G6 every printed field copies exactly, or its failure is declared",
   "F-G6 fixture: a corrupted SECOND copy of a two-copy value is not certified",
   "F-G6 fixture: a declared class that no case shows is STALE",
@@ -168,6 +168,6 @@
   "F-G9 two builds embed identical XML",
   "F-G9 two builds give an identical text layer"
  ],
- "test_sha256": "9dc26d3a6ca85776fd3570256b77fefb395a7f69a65bfbd122c4034de597c01f",
- "because": "F3a review round two: the template plants no direction marks (the map, the reference cell and the QR caption follow the review), the Latin-led note joins the corpus and the two fixtures now re-call spec.make / inspect_pdf instead of restating a comparison, and every PDFKit row is judged live against the declarations"
+ "test_sha256": "0d0ce2ca03252956e37236d8c693fd0e9e736e98f872ad0e49bd0f7cd4a3a418",
+ "because": "F3a review round two: the template plants no direction marks, a Latin-led note joins the corpus so the PDFKit limit is measured rather than footnoted, the two fixtures re-call spec.make / inspect_pdf, and every PDFKit row is judged live — on a pre-27 reader the rows its ghost spaces and its wrapped address block make unreachable are excused by name and counted"
 }
