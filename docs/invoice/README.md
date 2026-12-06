@@ -184,6 +184,9 @@ python3 scripts/invoice_copy_table.py --compare docs/invoice/f2a/before.json doc
 # القياس: يبني الحالات العشر وعيّنات الهيئة الست ويقارن كل قيمة مطبوعة بما في الـXML
 CHROME_PATH=... python3 scripts/invoice_text_measure.py \
     --samples <sdk>/Data/Samples --json > docs/invoice/f3a/after.json
+# اللقطة لا تحمل نسختها: بعد كتابة الملف يطبع الأمر سطرًا على stderr —
+#   # PDFKit 27.2.1 · PDFium 159.0.8149.0@sourcebuild-toolchained
+# فالسطر أعلاه هو مصدر النسخة، والملف يبقى قائمة صفوف يقرؤها invoice_copy_table.py بلا وسوم.
 # الجدول أدناه، مُولّدًا من الملف نفسه ومن الإعلانات في الحزمة:
 python3 scripts/invoice_copy_table.py --declared docs/invoice/f3a/after.json
 # الشهادة: عدد أسطر الإعلان لكل فاتورة — أربع فواتير: ١٧ · ١٧ · ١٨ · ١٧ (+٥ ثابتة ⇒ ٢٢ · ٢٢ · ٢٣ · ٢٢)

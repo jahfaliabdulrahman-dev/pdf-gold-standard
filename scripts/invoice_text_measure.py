@@ -127,6 +127,29 @@ from pdf_gold.invoice.expected import assertions  # noqa: E402
 
 
 # ---------------------------------------------------------------- readers
+def _quartz_version() -> str:
+    """The PDFKit version the reader reports, in the same shape `conformance/ratchet.json` floors under."""
+    try:
+        from conformance.readers import pdfkit as _pdfkit_reader
+        return _pdfkit_reader.version().replace("PDFKit ", "")
+    except Exception as exc:                                   # noqa: BLE001
+        return f"(unknown: {exc})"
+
+
+def _pdfium_version() -> str:
+    """The PDFium build string pypdfium2 links, so a differing reader is visible in the log."""
+    try:
+        import pypdfium2 as _pdfium
+        for name in ("PV_PDFIUM_VERSION", "PDFIUM_INFO", "V_PYPDFIUM2"):
+            value = getattr(_pdfium, name, None)
+            if value:
+                return str(value)
+        from importlib.metadata import version as _dist_version
+        return f"pypdfium2 {_dist_version('pypdfium2')}"
+    except Exception as exc:                                   # noqa: BLE001
+        return f"(unknown: {exc})"
+
+
 def pdfium_lines(pdf: str) -> list[str]:
     import pypdfium2 as pdfium
 
@@ -471,6 +494,11 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.json:
         print(json.dumps(all_rows, ensure_ascii=False, indent=1))
+        # THE SNAPSHOT DOES NOT CARRY ITS OWN PROVENANCE. `after.json` is a list of rows, and the README
+        # quotes a PDFKit version with it; a list cannot say which reader produced it, so the command says
+        # it on stderr — a reader who pipes the JSON into a file still sees the line in their terminal, and
+        # `invoice_copy_table.py` keeps reading a plain list.
+        print(f"# PDFKit {_quartz_version()} · PDFium {_pdfium_version()}", file=sys.stderr)
     else:
         for row in all_rows:
             if row["status"] != "exact":
@@ -483,6 +511,7 @@ def main(argv: list[str] | None = None) -> int:
             total = sum(counts.values())
             exact = counts.get("exact", 0)
             print(f"{reader}: {exact}/{total} exact  {counts}")
+        print(f"# PDFKit {_quartz_version()} · PDFium {_pdfium_version()}")
     return 0
 
 
