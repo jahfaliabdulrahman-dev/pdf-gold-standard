@@ -67,27 +67,41 @@ def compare(first: str, second: str) -> str:
     return "\n".join(lines)
 
 
-def status_counts(run: str) -> str:
+def checked_rows(run: str, expect: int | None = None) -> list[dict]:
+    """The rows of one measured run, refused unless BOTH readers measured the SAME cells.
+
+    `--counts` used to sum partitions of `rows` and compare the sum with `len(rows)` — true by construction.
+    `--exclude` (the producer of 149/149) had no check at all. Both go through here, and `--expect N` pins the
+    number of cells so a truncated run cannot print a shorter table that looks complete.
+    """
+    with open(run, encoding="utf-8") as fh:
+        rows = json.load(fh)
+    expected = {"pdfium", "pdfkit"}
+    readers = sorted({row["reader"] for row in rows})
+    if not rows or set(readers) != expected:
+        raise SystemExit(f"--counts/--exclude: {run} carries reader(s) {readers or '[]'}, not "
+                         f"{sorted(expected)}: a run that lost a whole reader would print a shorter table that "
+                         f"looks complete")
+    cells = {reader: {(row["case"], row["field"]) for row in rows if row["reader"] == reader}
+             for reader in readers}
+    if len({frozenset(v) for v in cells.values()}) != 1:
+        raise SystemExit(f"--counts/--exclude: the readers did not measure the same cells "
+                         f"({', '.join(f'{r} {len(cells[r])}' for r in readers)}): the totals would compare "
+                         f"different questions")
+    if expect is not None and len(cells[readers[0]]) != expect:
+        raise SystemExit(f"--counts: {len(cells[readers[0]])} cell(s) measured, --expect {expect} was asked "
+                         f"for: a truncated run must not print as a complete one")
+    return rows
+
+
+def status_counts(run: str, expect: int | None = None) -> str:
     """`reader: exact N · mangled N · …` for one measured run — the numbers the plan and the review quote.
 
     One line per reader, statuses in a fixed order so two runs are compared by eye and by diff.
     """
     order = ("exact", "mangled", "reordered", "reversed-words", "missing", "reversed-groups")
-    with open(run, encoding="utf-8") as fh:
-        rows = json.load(fh)
-    # The readers come FROM THE FILE, not from a list in this function: a third reader used to be dropped
-    # without a word, and the table then looked complete.
+    rows = checked_rows(run, expect)
     readers = sorted({row["reader"] for row in rows})
-    expected = {"pdfium", "pdfkit"}
-    if not rows or set(readers) != expected:
-        raise SystemExit(f"--counts: {run} carries reader(s) {readers or '[]'}, not {sorted(expected)}: a run "
-                         f"that lost a whole reader would otherwise print a shorter table that looks complete")
-    cells = {reader: {(row["case"], row["field"]) for row in rows if row["reader"] == reader}
-             for reader in readers}
-    if len({frozenset(cells[reader]) for reader in readers}) != 1:
-        raise SystemExit(f"--counts: the readers did not measure the same cells "
-                         f"({', '.join(f'{r} {len(cells[r])}' for r in readers)}): the totals would compare "
-                         f"different questions")
     out = []
     for reader in readers:
         mine = [row for row in rows if row["reader"] == reader]
@@ -209,6 +223,9 @@ def main(argv: list[str] | None = None) -> int:
                            "(used to publish the pre-F2D figure of 149/149 as a command, not a claim)")
     mode.add_argument("--declarations", action="store_true",
                       help="how many limitation lines each invoice's certificate prints, and why")
+    parser.add_argument("--expect", type=int, metavar="N",
+                        help="with --counts: the number of (case, field) cells each reader must have measured "
+                             "(191 for f2d, 149 for f2b) — a truncated run then fails instead of printing less")
     args = parser.parse_args(argv)
     # A MODE ignores `--before/--after`, so passing both is a silent contradiction: the reader asks for a
     # filtered table and gets the unfiltered one, or asks for a comparison and gets a case list. `--exclude`
@@ -224,7 +241,7 @@ def main(argv: list[str] | None = None) -> int:
         print(declared_table(args.declared))
         return 0
     if args.counts:
-        print(status_counts(args.counts))
+        print(status_counts(args.counts, args.expect))
         return 0
     if args.compare:
         print(compare(*args.compare))
@@ -240,8 +257,7 @@ def main(argv: list[str] | None = None) -> int:
         if not excluded:
             parser.error(f"--exclude {args.exclude!r} matched no field: the filter changed nothing, so "
                          f"the number it prints would be the unfiltered one")
-        rows = [row for row in json.load(open(args.after, encoding="utf-8"))
-                if not row["field"].startswith(args.exclude)]
+        rows = [row for row in checked_rows(args.after) if not row["field"].startswith(args.exclude)]
         print(f"({len(excluded)} row(s) removed by --exclude {args.exclude})")
         for reader in sorted({row["reader"] for row in rows}):
             mine = [row for row in rows if row["reader"] == reader]

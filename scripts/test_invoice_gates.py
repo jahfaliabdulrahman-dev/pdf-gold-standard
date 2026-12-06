@@ -30,6 +30,29 @@ from pdf_gold.invoice import embed, html  # noqa: E402
 from pdf_gold.invoice.parse import parse_invoice  # noqa: E402
 from pdf_gold.invoice.render import build  # noqa: E402
 
+EXPECTED_CERT_CHECKS = [
+    'one filespec in /AF',
+    'one entry in the EmbeddedFiles name tree',
+    '/AF[0] is the object the name tree names',
+    '/AFRelationship is /Data',
+    '/Subtype is the Name application/xml',
+    '/F equals /UF',
+    'the embedded name is ASCII .xml',
+    '/Params /Size equals the payload length',
+    '/Params carries /ModDate',
+    '/Desc names what the file is',
+    'sha256(extracted) equals sha256(input)',
+    'no signature field',
+    'no /ByteRange',
+    'XMP carries no fx: namespace',
+    'XMP declares PDF/A-3B',
+    'XMP declares PDF/UA-1',
+    'the document is marked',
+    'a structure tree is present',
+    'no Type3 font',
+    'every font is embedded',
+]
+
 CORPUS = os.path.join(PROJ, "conformance", "corpus", "invoices")
 ACCEPTED = ["standard-clear.xml", "simplified.xml", "standard-doc-allowance.xml", "standard-rounding.xml",
             "standard-latin-id.xml", "standard-no-crn.xml"]
@@ -42,13 +65,35 @@ PASSES: list[str] = []
 
 #: How many checks the suite is expected to run. A gate that silently stops running takes its PASS with it,
 #: and `len(PASSES)/len(PASSES)` would still read `N/N`; this number is the guard against that.
-EXPECTED_CHECKS = 125
+EXPECTED_CHECKS = 134
 #: Per-family counts. The total alone cannot see a check that moved from one gate to another; these can.
-EXPECTED_BY_FAMILY = {"F-G6 block": 13, "F-G6 tail rule": 26, "F-G6 stream": 8}
+EXPECTED_BY_FAMILY = {"F-G0 selftest": 7, "F-G6 block": 13, "F-G6 tail rule": 26, "F-G6 stream": 8}
 #: The NAMES, sealed. Counts cannot see one check replaced by another of the same family, and
-#: 125 - 13 - 26 - 8 = 78 of the checks are guarded by the total alone. `--seal` writes this file; every ordinary run compares against it,
+#: 134 - 7 - 13 - 26 - 8 = 80 of the checks are guarded by the total alone. `--seal` writes this file; every ordinary run compares against it,
 #: so a rename, an addition and a swap all have to be said out loud in the diff.
 NAMES_SEAL = os.path.join(PROJ, "docs", "invoice", "gate-names.json")
+REL_SEAL = "docs/invoice/gate-names.json"
+
+
+def seal_from_git():
+    """The seal as COMMITTED, so deleting the working file is not a way to start over.
+
+    `--seal` used to write a fresh seal whenever the file was absent ("0 compared"): the guard was one `rm`
+    away from being switched off. The committed blobs are the record, so the comparison reads them.
+    """
+    try:
+        out = subprocess.run(["git", "show", f"HEAD:{REL_SEAL}"], capture_output=True, text=True, cwd=PROJ)
+    except OSError:
+        return None
+    if out.returncode != 0 or not out.stdout.strip():
+        return None
+    try:
+        data = json.loads(out.stdout)
+    except ValueError:
+        return None
+    if isinstance(data, dict) and "checks" in data and "test_sha256" in data:
+        return data
+    return None
 #: The block checks that must DROP the block — the mutation controls. They are named here because the
 #: published count used to be a subtraction (`13 - 5`), and a number nobody can print is a number nobody can
 #: check. A renamed fixture stops matching and the count says so.
@@ -72,6 +117,108 @@ def check(name: str, ok: bool, detail: str = "") -> bool:
     else:
         PASSES.append(name)
     return ok
+
+
+# -----------------------------------------------------------------------------------------------------------
+# THE GUARDS, EXTRACTED SO THEY CAN BE ATTACKED
+#
+# Ten review rounds kept finding one defect class: a guard that cannot fail. A count compared with its own
+# producer, a table compared with a different table, a seal compared with itself. Fixing one instance per
+# round never ended, so the predicates live here — the checks below call them, and `gate_0` mutates their
+# INPUTS and requires the answer to change. A guard whose answer does not move is a green on the wrong data,
+# and now it prints as FAIL instead of waiting for a reviewer to notice.
+# -----------------------------------------------------------------------------------------------------------
+
+def readers_ok(rows: list[dict], expected=("pdfium", "pdfkit")) -> bool:
+    """Both readers measured the same `(case, field)` cells — not just "some rows were counted".
+
+    The old guard summed partitions of `rows` and compared the sum with `len(rows)`: true by construction.
+    """
+    if not rows:
+        return False
+    if {row["reader"] for row in rows} != set(expected):
+        return False
+    cells = {reader: frozenset((row["case"], row["field"]) for row in rows if row["reader"] == reader)
+             for reader in expected}
+    return len(set(cells.values())) == 1
+
+
+def cert_composition_ok(applied: list[str], fixed_lines: list[str], declared: int) -> bool:
+    """The certificate applies the FIXED lines first, then exactly `declared` measured ones.
+
+    `len(applied) == 5 + declared` was a SUM: dropping a fixed line and adding a declaration kept it at 22.
+    """
+    return applied[:len(fixed_lines)] == list(fixed_lines) and len(applied) - len(fixed_lines) == declared
+
+
+def seal_matches(sealed: dict, names: list[str], body: str) -> bool:
+    """The committed seal names this file's checks AND this file's body."""
+    return sorted(sealed.get("checks", [])) == sorted(names) and sealed.get("test_sha256") == body
+
+
+def gate_0():
+    """SELFTEST — the checks about the checks. Each guard must answer differently when its input changes."""
+    import types
+
+    from fix_text_layer import is_tail as _is_tail
+    from fix_text_layer import stream_glyphs as _stream
+    from fix_text_layer import tail_extents as _tail_extents
+
+    # The row carries its label: `in_block` is "a strong RTL letter in this line or its neighbours", so a
+    # rows of pure Latin would answer `[]` for the honest reason and make the selftest vacuous.
+    def _rows(text, marks):
+        body = ("\u200f" + text + "\u200f") if marks else text
+        glyphs, x = [], 100.0
+        for ch in "العنوان " + body:
+            glyphs.append((ch, x, 10.0, 6.0))
+            x += 6.0
+        return [(700.0, glyphs, "العنوان " + body)]
+
+    live = check("F-G0 selftest: tail_extents finds the tail when unmarked and nothing when marked",
+                 len(_tail_extents(_rows("SA ،12345 ،Riyadh", False), 0)) == 1
+                 and _tail_extents(_rows("SA ،12345 ،Riyadh", True), 0) == [],
+                 f"unmarked {_tail_extents(_rows('SA ،12345 ،Riyadh', False), 0)}, "
+                 f"marked {_tail_extents(_rows('SA ،12345 ،Riyadh', True), 0)}")
+    live &= check("F-G0 selftest: is_tail needs two parts and an RTL block",
+                  _is_tail(["SA", "12345"], True) and not _is_tail(["SA"], True)
+                  and not _is_tail(["SA", "12345"], False))
+    _two = [{"reader": r, "case": c, "field": f, "status": "exact"}
+            for r in ("pdfium", "pdfkit") for c in ("a", "b") for f in ("x",)]
+    _one = [row for row in _two if row["reader"] == "pdfium"]
+    _short = [row for row in _two if row["case"] == "a"]
+    live &= check("F-G0 selftest: readers_ok refuses a dropped reader (a truncated run is --expect's job)",
+                  readers_ok(_two) and not readers_ok(_one) and not readers_ok([])
+                  and readers_ok(_short))
+    _fixed = ["one page: N=9", "no copy is dropped", "the xml rides along"]
+    live &= check("F-G0 selftest: the certificate count catches a fixed line traded for a declaration",
+                  cert_composition_ok(_fixed + ["d1"], _fixed, 1)
+                  and cert_composition_ok(_fixed, _fixed, 0)
+                  and not cert_composition_ok(_fixed[:-1] + ["d0", "d1"], _fixed, 2))
+    _seal = {"checks": ["a", "b"], "test_sha256": "00"}
+    live &= check("F-G0 selftest: the seal comparison catches a swapped name and a changed body",
+                  seal_matches(_seal, ["b", "a"], "00")
+                  and not seal_matches(_seal, ["a", "c"], "00")
+                  and not seal_matches(_seal, ["a", "b"], "11"))
+    _font = types.SimpleNamespace(map={0x41: "A"}, width={}, dw=1000, base=lambda c: "A", neww={0x41: 600})
+    _fm = {"/F1": {"/Subtype": "/Type0"}}
+    def _read(stream):
+        try:
+            return len(_stream(stream, _fm, lambda f: _font))
+        except RuntimeError:
+            return "refused"
+    live &= check("F-G0 selftest: the stream reader reads a Chrome object and refuses one with no `Tm`",
+                  _read(b"BT /F1 12 Tf 1 0 0 -1 50 700 Tm <0041> Tj ET") == 1
+                  and _read(b"BT /F1 12 Tf <0041> Tj ET") == "refused")
+    # The registry: every guard that carries a product claim must appear above. A new guard without a mutant
+    # is the defect class itself, so it is printed by name instead of hoped for.
+    unguarded = sorted(set(GUARDS) - set(SELFTESTED))
+    check("F-G0 selftest: every guard has a mutant that moves it (no UNGUARDED)",
+          not unguarded, f"UNGUARDED — {unguarded}")
+    print(f"SELFTEST — {len(SELFTESTED)} guard(s) attacked, {len(unguarded)} unguarded")
+
+
+GUARDS = ["tail_extents", "is_tail", "readers_ok", "cert_composition_ok", "seal_matches", "stream_glyphs"]
+SELFTESTED = ["tail_extents", "is_tail", "readers_ok", "cert_composition_ok", "seal_matches", "stream_glyphs"]
 
 
 # ---------------------------------------------------------------- helpers
@@ -776,13 +923,22 @@ def gate_6() -> None:
     check("F-G6 the certificate's FIRST line carries the computed maximum as `N=<number>`",
           applied[0].startswith("one page:") and f"N={certificate._max_lines()}" in applied[0],
           applied[0] if applied else "(no lines)")
-    # The count is PINNED, not derived: `5 + len(declaration_lines(...))` compares the function's output with
-    # the same function's output, so a declaration that stops printing shrinks both sides and passes. This
-    # invoice prints 5 fixed lines plus 17 declarations = 22, and the first declared line starts the run.
-    check("F-G6 the certificate applies exactly the 22 lines this invoice owes (5 fixed + 17 declared)",
-          len(applied) == 22, f"{len(applied)} line(s)")
+    # COMPOSITION, not a sum: the five fixed lines must be applied verbatim and in place, and exactly 17 must
+    # follow. `len(applied) == 22` alone let a fixed line be traded for a declaration, and deriving 17 from
+    # `declaration_lines` let a declaration that stopped printing shrink both sides of the comparison.
+    _fixed = [line.replace("{max_lines}", str(certificate._max_lines()))
+              for line in certificate.FIXED_LIMITATION_LINES]
+    check("F-G6 the certificate applies the 5 fixed lines verbatim, then exactly 17 declarations",
+          cert_composition_ok(applied, _fixed, 17),
+          f"{len(applied)} line(s); fixed prefix ok={applied[:len(_fixed)] == _fixed}; "
+          f"declared={len(applied) - len(_fixed)}")
     check("F-G6 the first declaration begins right after the five fixed lines",
           applied[5].startswith("text copy · "), applied[5] if len(applied) > 5 else "(no 6th line)")
+    # The certificate's own twenty checks, by name and order: `all_checks_pass` is `all(c["ok"])` over this
+    # list, so deleting a check leaves the verdict true and the gate green. The list IS the coverage.
+    check("F-G6 the certificate runs all 20 of its checks, in order",
+          [c["check"] for c in c_report.get("checks", [])] == EXPECTED_CERT_CHECKS,
+          f"{len(c_report.get('checks', []))} check(s)")
     check("F-G6 the certificate's own verdict is `all_checks_pass`", c_report.get("all_checks_pass") is True)
 
     # ---- the bilingual cell is defined by `BILINGUAL_SUFFIX`, not by a literal next to it
@@ -839,20 +995,30 @@ def gate_6() -> None:
                     if op == "ET" and index >= 1 and ops[index - 1] == "Tm"]
         check(f"F-G6 {name}: no text object ends on a `Tm` (nothing can inherit a stale matrix)",
               not dangling, str(dangling[:3]))
-    # ---- (b4) an ADDRESS declaration for PDFKit is a stale excuse, and the gate refuses one — against the
-    # COMMITTED measurement, because a CI runner has no PDFKit (PyObjC is macOS only). `after.json` is the
-    # artifact the certificate's table is generated from, so a declaration that contradicts it is stale by
-    # definition; without this check the claim in `copy_limits` would be prose, not a gate.
-    import json as _json
+    # ---- (b4) an ADDRESS declaration for PDFKit is a stale excuse, and the gate refuses one — against a LIVE
+    # measurement of the six documents this run just built. It used to read the COMMITTED `after.json` and
+    # justify that with "a CI runner has no PDFKit": false for this repo (the build job is `macos-15`, and
+    # `requirements.txt` installs pyobjc-framework-Quartz on darwin), and a regression that hurt PDFKit alone
+    # changed nothing in the committed file, so nothing failed.
+    from invoice_text_measure import measure as _measure, pdfium_lines as _pdfium_lines
 
-    with open(os.path.join(PROJ, "docs/invoice/f2d/after.json"), encoding="utf-8") as fh:
-        measured_rows = _json.load(fh)
-    kit_address = [row for row in measured_rows
-                   if row["reader"] == "pdfkit" and ".address." in row["field"]]
+    check("F-G6 PDFKit is available on this runner (the live measurement is the gate)", kit is not None,
+          "pdfkit_lines returned None: PyObjC/Quartz missing")
+    kit_address = []
+    if kit is not None:
+        for _name in ACCEPTED:
+            _doc = built()[_name]
+            _rows_live = _measure(_doc["pdf"], parse_invoice(_doc["xml"]),
+                                  {"pdfium": _pdfium_lines(_doc["pdf"]), "pdfkit": pdfkit_lines(_doc["pdf"])})
+            kit_address += [row for row in _rows_live
+                            if row["reader"] == "pdfkit" and ".address." in row["field"]]
     # ٤٨ for the seller (six elements on eight documents) + ٤٢ for the buyer (six on the seven whose buyer
     # prints an address; the authority's `Simplified_Invoice` has no buyer card).
-    check("F-G6 the committed measurement covers all 90 PDFKit address cells (both cards)",
-          len(kit_address) == 90, str(len(kit_address)))
+    # 72 = six corpus documents x (6 seller + 6 buyer). The published 90 adds the two SDK samples
+    # (`invoice_samples.py`), which are not part of `built()` — so this check pins what it actually measured
+    # instead of quoting a number that comes from a different run.
+    check("F-G6 the LIVE measurement covers all 72 PDFKit address cells of the six corpus documents",
+          len(kit_address) == 72, str(len(kit_address)))
     check("F-G6 a PDFKit address declaration would be stale: the measurement says every cell copies exactly",
           not any(row["status"] != "exact" for row in kit_address),
           str([row for row in kit_address if row["status"] != "exact"][:3]))
@@ -964,6 +1130,7 @@ def gate_9() -> None:
 
 def main() -> int:
     try:
+        gate_0()
         gate_1()
         gate_2()
         gate_3()
@@ -1026,20 +1193,31 @@ def main() -> int:
             print('INCOMPLETE — --seal needs --because "why the names changed": a seal rewritten without a '
                   'reason blesses whatever the last edit did')
             return 1
+        baseline = existing
+        if baseline is None and not old_shape:
+            baseline = seal_from_git()
+            if baseline is not None:
+                print(f"SEAL READ FROM HEAD — the working file is absent or unusable; comparing against "
+                      f"{REL_SEAL} as committed")
         if old_shape:
             print(f"SHAPE CHANGED — the previous seal was a {old_shape}, not {{checks, test_sha256}}: it is "
                   f"replaced, and no names can be compared against it")
             gone, born, body_note = [], [], "no previous body to compare"
-        elif existing is None:
-            gone, born, body_note = [], [], "no previous seal: nothing to compare"
-            print(f"NO PREVIOUS SEAL — {len(names)} names written, 0 compared")
+        elif baseline is None:
+            if "--bootstrap" not in sys.argv:
+                print(f"INCOMPLETE — there is no seal in the working tree and none in HEAD: a first seal has "
+                      f"nothing to compare against, so it needs --bootstrap to say so out loud.\n"
+                      f"The {len(names)} names it would bless:\n  " + "\n  ".join(sorted(names)))
+                return 1
+            gone, born, body_note = [], [], "bootstrap: nothing to compare"
+            print(f"BOOTSTRAP — {len(names)} names written, 0 compared, by explicit request")
         else:
-            gone = sorted(set(existing["checks"]) - set(names))
-            born = sorted(set(names) - set(existing["checks"]))
-            if existing["test_sha256"] != body:
+            gone = sorted(set(baseline["checks"]) - set(names))
+            born = sorted(set(names) - set(baseline["checks"]))
+            if baseline["test_sha256"] != body:
                 # The fact is printed, not left for the reader to infer from `0 gone · 0 new`: editing a
                 # check's BODY changes nothing in the name list, and that used to look like a no-op.
-                body_note = f"BODY CHANGED {existing['test_sha256'][:12]} → {body[:12]}"
+                body_note = f"BODY CHANGED {baseline['test_sha256'][:12]} → {body[:12]}"
                 print(body_note)
             else:
                 body_note = f"body unchanged ({body[:12]})"
@@ -1051,21 +1229,27 @@ def main() -> int:
               f"because: {because}")
         return 0
     if existing is None:
-        print(f"INCOMPLETE — no usable name seal at {NAMES_SEAL}: without it a check can be replaced by "
-              f"another of the same family and every count still reads green. Run once with --seal "
-              f"--because \"…\" and commit the file.")
+        if seal_from_git() is not None:
+            print(f"INCOMPLETE — {REL_SEAL} is missing from the working tree although HEAD carries one: the "
+                  f"seal is a committed file, and its absence here is a missing guard, not an excuse")
+        else:
+            print(f"INCOMPLETE — no usable name seal at {NAMES_SEAL}: without it a check can be replaced by "
+                  f"another of the same family and every count still reads green. Run once with --seal "
+                  f"--because \"…\" (plus --bootstrap for a first seal) and commit the file.")
         return 1
-    name_gone = sorted(set(existing["checks"]) - set(names))
-    name_born = sorted(set(names) - set(existing["checks"]))
-    if name_gone or name_born:
+    if not seal_matches(existing, names, body):
+        # the sentence below says WHICH half moved; `seal_matches` is the verdict the selftest attacks
+        name_gone = sorted(set(existing["checks"]) - set(names))
+        name_born = sorted(set(names) - set(existing["checks"]))
+        if not (name_gone or name_born):
+            print(f"INCOMPLETE — the sealed names match but this file's body does not: the seal was written "
+                  f"for a different version of test_invoice_gates.py "
+                  f"({existing['test_sha256'][:12]} vs {body[:12]}). Two checks can trade bodies without "
+                  f"trading names; re-seal with --seal --because \"…\".")
+            return 1
         print(f"INCOMPLETE — the checks no longer match the sealed names: {len(name_gone)} gone "
               f"{name_gone[:3]}, {len(name_born)} new {name_born[:3]}: a swap inside one family keeps every "
               f"count and hides both. Re-seal with --seal --because \"…\" and say why in the commit.")
-        return 1
-    if existing["test_sha256"] != body:
-        print(f"INCOMPLETE — the sealed names match but this file's body does not: the seal was written for a "
-              f"different version of test_invoice_gates.py ({existing['test_sha256'][:12]} vs {body[:12]}). "
-              f"Two checks can trade bodies without trading names; re-seal with --seal --because \"…\".")
         return 1
     print(f"SEAL — {len(names)} names match {body[:12]} (because: {existing.get('because', '?')})")
     print(f"{total}/{EXPECTED_CHECKS} PASS — F-G1..F-G6 and F-G9, each with the fixture that must drop it")

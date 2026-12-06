@@ -1,5 +1,12 @@
 {
  "checks": [
+  "F-G0 selftest: every guard has a mutant that moves it (no UNGUARDED)",
+  "F-G0 selftest: is_tail needs two parts and an RTL block",
+  "F-G0 selftest: readers_ok refuses a dropped reader (a truncated run is --expect's job)",
+  "F-G0 selftest: tail_extents finds the tail when unmarked and nothing when marked",
+  "F-G0 selftest: the certificate count catches a fixed line traded for a declaration",
+  "F-G0 selftest: the seal comparison catches a swapped name and a changed body",
+  "F-G0 selftest: the stream reader reads a Chrome object and refuses one with no `Tm`",
   "F-G1 fixture: deleting /AFRelationship ⇒ 3b FAILS",
   "F-G1 simplified.xml passes 3b with no failing rule",
   "F-G1 simplified.xml passes ua1 with no failing rule",
@@ -34,6 +41,7 @@
   "F-G4 xxe.xml ⇒ XML_UNSAFE before any renderer call",
   "F-G5 fixture: a QR generated from anything but the XML decodes differently",
   "F-G5 the QR on the page decodes to the XML's own reference string",
+  "F-G6 PDFKit is available on this runner (the live measurement is the gate)",
   "F-G6 a PDFKit address declaration would be stale: the measurement says every cell copies exactly",
   "F-G6 block fixture: `23333` inside a total `123333` is not a postal code",
   "F-G6 block fixture: a country printed `SAR` is not read as `SA`",
@@ -112,12 +120,13 @@
   "F-G6 tail rule: the same two segments in a LATIN row are NOT a tail",
   "F-G6 tail rule: the writer's own reader reads a BUILT page and sees the tail's row",
   "F-G6 tail rule: two cards on one baseline are two sites, not one",
+  "F-G6 the LIVE measurement covers all 72 PDFKit address cells of the six corpus documents",
   "F-G6 the bilingual label cell is read from BILINGUAL_SUFFIX (widening it widens the match)",
-  "F-G6 the certificate applies exactly the 22 lines this invoice owes (5 fixed + 17 declared)",
+  "F-G6 the certificate applies the 5 fixed lines verbatim, then exactly 17 declarations",
+  "F-G6 the certificate runs all 20 of its checks, in order",
   "F-G6 the certificate's FIRST line carries the computed maximum as `N=<number>`",
   "F-G6 the certificate's applied lines carry no leftover `{placeholder}`",
   "F-G6 the certificate's own verdict is `all_checks_pass`",
-  "F-G6 the committed measurement covers all 90 PDFKit address cells (both cards)",
   "F-G6 the first declaration begins right after the five fixed lines",
   "F-G6 the invoice-number limit IS printed for a Latin invoice number in PDFium, which copies it wrong",
   "F-G6 the invoice-number limit IS printed for the mixed Arabic invoice number",
@@ -126,6 +135,6 @@
   "F-G9 two builds embed identical XML",
   "F-G9 two builds give an identical text layer"
  ],
- "test_sha256": "265dfe5de7017e73ab987569943f27230065c52b980b3399b9c319b939fe28cf",
- "because": "B10: the certificate count is pinned (22) not derived; the stream reader gets eight fixtures of its own; a second Tm or a cm is refused; the seal stops naming a commit it cannot know"
+ "test_sha256": "35572405667125f807ea6a2851df7d85b621f784af33f2c044bcf00e4857876d",
+ "because": "B11: the guards are extracted and attacked (7 selftests + no-UNGUARDED), the certificate is checked by composition, the seal is compared against HEAD, and PDFKit is measured live"
 }

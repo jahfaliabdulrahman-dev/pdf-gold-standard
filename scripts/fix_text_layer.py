@@ -429,7 +429,7 @@ def close_gaps(data, fontmap, st_of, stats):
     return bytes(out)
 
 
-POS = re.compile(rb"(/F\w+)\s+([\d.]+)\s+Tf|1 0 0 -1(?:\.0+)? (-?[\d.]+) (-?[\d.]+) Tm|(-?[\d.]+) (-?[\d.]+) Td|<([0-9A-Fa-f]+)> Tj|\bET\b|\bBT\b|(?:[-+]?[\d.]+\s+){6}Tm|(?:[-+]?[\d.]+\s+){6}cm")
+POS = re.compile(rb"""(/F\w+)\s+([\d.]+)\s+Tf|1 0 0 -1(?:\.0+)? (-?[\d.]+) (-?[\d.]+) Tm|(-?[\d.]+) (-?[\d.]+) Td|<([0-9A-Fa-f]+)> Tj|\bET\b|\bBT\b|(?:[-+]?[\d.]+\s+){6}Tm|(?:[-+]?[\d.]+\s+){6}cm|\bTD\b|\bT\*|\bTJ\b|\([^)]*\)\s*Tj|'|"|\bDo\b""")
 LRM, RLM = "\u200e", "\u200f"
 MARK_W = 20.0          # width (1/1000 em) of an invisible on-baseline mark copy
 DUP_W = 120            # 1/1000 em between a ligature's last hidden letter and the glyph's right edge (see letters_plan)
@@ -714,7 +714,7 @@ def stream_glyphs(data, fontmap, st_of):
     # `st` is the Type0 state of the CURRENT font; `placed` says this TEXT OBJECT has set its origin. Both are
     # per object: a `BT` starts a new one, and a show that inherits the previous object's matrix would be
     # placed at an origin the document never gave it.
-    st = None; x = y = 0.0; ox = oy = 0.0; placed = False; seen_tf = False
+    st = None; x = y = 0.0; ox = oy = 0.0; placed = False; seen_tf = False; in_text = False
     fname, size = None, 0.0                                        # the active font resource and its size
     for t in POS.finditer(data):
         if t.group(1):
@@ -724,13 +724,34 @@ def stream_glyphs(data, fontmap, st_of):
             ox, oy = float(t.group(3)), float(t.group(4)); x = y = 0.0; placed = True
         elif t.group(5): x += float(t.group(5)); y += float(t.group(6))
         elif t.group(0) == b"BT":
-            placed = False; x = y = 0.0; ox = oy = 0.0
+            placed = False; x = y = 0.0; ox = oy = 0.0; in_text = True
+            continue
+        elif t.group(0) == b"ET":
+            in_text = False
             continue
         elif t.group(0).rstrip().endswith((b"Tm", b"cm")):
             # ANY other matrix — a rotation, a scale, a second `Tm` after Chrome's, a `cm` inside the text
             # object — invalidates the origin. It used to fall through POS unnoticed, and the next show then
             # inherited the previous matrix: a glyph placed at an origin the document never gave it.
             placed = False
+            continue
+        elif t.group(0).rstrip().endswith((b"TD", b"T*", b"TJ")):
+            # These move or show text in ways this reader does not model. Ignoring them is how a page turns
+            # into a SHORTER, quieter table: `TD` moves the line, `TJ` shows an array. Refuse by name.
+            raise RuntimeError("%r at byte %d is not modelled by this reader (it models `Tm`/`Td`+`<hex> Tj` "
+                               "only): a page it cannot read must fail, not shrink"
+                               % (t.group(0).rstrip().decode("latin-1"), t.start()))
+        elif t.group(0).rstrip() in (b"'", b'"'):
+            raise RuntimeError("the text-showing operator %r at byte %d moves the line as it shows it; this "
+                               "reader cannot place its glyphs" % (t.group(0).strip().decode("latin-1"),
+                                                                   t.start()))
+        elif t.group(0).lstrip().startswith(b"("):
+            raise RuntimeError("a literal-string show at byte %d: this reader models hex strings only, and a "
+                               "glyph it cannot decode must not vanish" % t.start())
+        elif t.group(0).rstrip().endswith(b"Do"):
+            if in_text:
+                raise RuntimeError("an XObject is painted INSIDE a text object at byte %d: its glyphs are not "
+                                   "in this stream, so the row would be read without them" % t.start())
             continue
         elif t.group(7):
             if not seen_tf:
