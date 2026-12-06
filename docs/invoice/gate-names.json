@@ -10,6 +10,7 @@
   "F-G1 XMP title is the declared title for standard-clear.xml",
   "F-G1 XMP title is the declared title for standard-credit-note.xml",
   "F-G1 a note's dc:title begins with the map's title, not a second wording",
+  "F-G1 fixture: a title moved in the map drops the XMP-title check",
   "F-G1 fixture: deleting /AFRelationship ⇒ 3b FAILS",
   "F-G1 simplified-credit-note.xml passes 3b with no failing rule",
   "F-G1 simplified-credit-note.xml passes ua1 with no failing rule",
@@ -74,6 +75,7 @@
   "F-G6 fixture: a corrupted SECOND copy of a two-copy value is not certified",
   "F-G6 fixture: a declared class that no case shows is STALE",
   "F-G6 fixture: a limit whose `when` stops covering the failing document drops the gate",
+  "F-G6 fixture: a note holding 9 drops the certificate's N=7 check",
   "F-G6 fixture: a row whose VAT cell prints 0.00 is not satisfied by the totals row",
   "F-G6 fixture: a two-page document is reported too-long",
   "F-G6 fixture: a value drawn reversed in the template drops the gate",
@@ -160,6 +162,6 @@
   "F-G9 two builds embed identical XML",
   "F-G9 two builds give an identical text layer"
  ],
- "test_sha256": "366f7288de41dea0e29f970099696af9280d98cafa4c48ad6e535cbe5ee2abe0",
- "because": "F3a review fixes: two XMP-title checks are renamed to the declared title, one is added for the note's map prefix, and a note certificate check joins them (a note must quote N=7)"
+ "test_sha256": "dc3b5b6b5b7e503b9bf4d116468178d1804995f381f48b95c76a908743e4051d",
+ "because": "F3a review fixes, second pass: two fixtures join the metadata and certificate checks (a title moved in the map must drop the XMP check; a note holding 9 must drop the N=7 check), so every new check in this branch now has one that drops it"
 }

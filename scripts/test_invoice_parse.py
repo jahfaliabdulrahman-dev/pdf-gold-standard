@@ -441,6 +441,18 @@ check(f"a note of {NOTE_N + 1} lines -> TOO_LONG_V1, naming 7 and 8",
       and str(NOTE_N + 1) in note_exc.message, note_exc.message)
 check("the debit note shares the note template's capacity", _capacity("debit") == NOTE_N == 7)
 
+# ---- the fixture for the two checks above: a table that gives the note the invoice's number must fail
+import pdf_gold.invoice.limits as _limits                                        # noqa: E402
+
+_keep_capacity = _limits.CAPACITY
+_limits.CAPACITY = dict(_keep_capacity) | {"credit": (MAX_LINES, 5), "debit": (MAX_LINES, 5)}
+try:
+    check("the note-capacity check drops when the note is given the invoice's number",
+          not (_capacity("credit") == 7 and _capacity("credit") < MAX_LINES),
+          f"credit={_capacity('credit')}")
+finally:
+    _limits.CAPACITY = _keep_capacity
+
 print()
 if FAILS:
     print(f"FAILED — {len(FAILS)} check(s): {FAILS}")

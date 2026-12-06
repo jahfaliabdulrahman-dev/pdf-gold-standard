@@ -38,7 +38,7 @@
   <tr><td>عيّنات الهيئة (SDK)</td><td class="num ok">19/19 ACCEPTED · 0 مرفوضة · 0 عيوب</td><td>الخمس عشرة فاتورة والأربعة إشعارات تُحلَّل بلا رفض؛ والتوزيع <code>{388:15, 381:2, 383:2}</code> نفسه مُتحقَّق، لا العدد فقط</td></tr>
   <tr><td>المدوّنة</td><td class="num ok">13 حالة · 10 مقبولة · 3 مرفوضة كما هو معلن</td><td>أربع حالات إشعار جديدة، بمرجع وسبب في كلٍّ منها</td></tr>
   <tr><td>جدول الحقول مقابل الـData Dictionary</td><td class="num ok">PASS · ستّ أوراق</td><td>الإلزام مشتقّ من الأعمدة <code>O,P,Q,R,S,T</code>؛ والفرق بين الإشعار والفاتورة صفّان: <code>BT-25</code> و<code>KSA-10</code></td></tr>
-  <tr><td>بوابات F-G1…F-G9</td><td class="num ok">158/158 PASS · SEAL match</td><td>الأسماء مختومة في <code>gate-names.json</code>؛ والطفرات في §٤ بحدودها لا بعمومها</td></tr>
+  <tr><td>بوابات F-G1…F-G9</td><td class="num ok">161/161 PASS · SEAL match</td><td>الأسماء مختومة في <code>gate-names.json</code>؛ وكل فحص جديد في هذا الفرع له طفرة تُسقطه — الاستثناءات المكتوبة في §٤</td></tr>
   <tr><td>veraPDF 3b · ua1</td><td class="num ok">16/16 · 16/16</td><td>عشر حالات مدوّنة + ستّ عيّنات رسمية (فاتورتان وأربعة إشعارات)، بلا قاعدة فاشلة</td></tr>
   <tr><td>SDK الهيئة على الـXML المستخرَج (F-G10)</td><td class="num ok">6/6 PASSED</td><td>فاتورتان وأربعة إشعارات: <code>GLOBAL VALIDATION RESULT = PASSED</code> ×٦</td></tr>
   <tr><td>البكسل 150dpi مقابل <code>b35a799</code></td><td class="num ok">12/12 SAME</td><td>ثماني فواتير 388 والأربعة الكبيرة: صفحةً صفحة، لا بكسل تحرّك</td></tr>
@@ -94,9 +94,12 @@
   دائمًا، و<code>RLM</code> حين يبدأ المقطع لاتينيًا. الثالثة أصلحت اسم البند بدقّة (فسقط حدّ
   <code>line1.row</code> في PDFKit) وأصلحت سببين من أربعة، لكن السبب الطويل ينكسر داخل كائن النصّ نفسه
   فتُلغى العلامتان. فبقي الاسم بعلامتيه، وبقي السبب بلا علامة، وحُدّ بالصنف الذي يحسمه فعلًا.<br>
-  <b>وحدود الطفرات، بلا تعميم:</b> ٨ طفرات مسمّاة في كتلة العنوان، و٤ في بوابة الشهادة، و٣ في كتلة
-  الإشعار، ورفض السعة يُسقطه «إشعار من ٨ أسطر ⇒ <code>TOO_LONG_V1</code>» في <code>test_invoice_parse</code>.
-  <b>ولا طفرة لنكهة <code>ua1</code></b> (الطفرة الوحيدة تُسقط <code>3b</code>) — مكتوب هنا بدل أن يُدّعى العموم.
+  <b>وحدود الطفرات، بلا تعميم:</b> ٨ طفرات مسمّاة في كتلة العنوان، و٣ في كتلة الإشعار (عنوان · مرجع · سبب)،
+  وشاهد السعة في <code>test_invoice_parse</code> (إشعار من ٨ أسطر ⇒ <code>TOO_LONG_V1</code>)، واثنتان
+  في بوابة الميتاداتا والشهادة (خريطة عنوان مُحرَّكة · إشعار مُعطى سعة ٩). <b>وبلا طفرة، معلنًا:</b> نكهة
+  <code>ua1</code> (طفرة <code>AFRelationship</code> تُسقط <code>3b</code> وحده)، وعداد
+  <code>EXPECTED_CHECKS</code> (يُسقط نفسه)، وفحوص الرفض في <code>test_invoice_parse</code> — المستند
+  المخالف هو طفرتها.
 </div>
 
 <h2>٥ · ما لم يُثبت</h2>
@@ -116,10 +119,10 @@
 <h2>٦ · كيف تعيد كل رقم</h2>
 <pre style="direction:ltr; text-align:left; background:#f4f6f8; padding:12px; border-radius:4px; overflow-x:auto; font-size:.85rem">
 python3 scripts/invoice_samples.py                  # 19/19 · {388:15, 381:2, 383:2} · 0 defects
-python3 scripts/test_invoice_parse.py               # 53 checks
+python3 scripts/test_invoice_parse.py               # 54 checks
 python3 scripts/test_invoice_corpus.py              # 13 fixtures
 python3 scripts/test_invoice_field_table.py         # six profiles vs the workbook
-CHROME_PATH=... python3 scripts/test_invoice_gates.py            # 158/158 + SEAL
+CHROME_PATH=... python3 scripts/test_invoice_gates.py            # 161/161 + SEAL
 CHROME_PATH=... python3 scripts/invoice_text_measure.py --samples &lt;sdk&gt;/Data/Samples --json > docs/invoice/f3a/after.json
 python3 scripts/invoice_copy_table.py --declared docs/invoice/f3a/after.json
 CHROME_PATH=... python3 scripts/invoice_verapdf.py --samples &lt;sdk&gt;/Data/Samples --out &lt;dir&gt;   # 16/16 · 16/16

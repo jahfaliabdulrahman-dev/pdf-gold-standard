@@ -69,11 +69,11 @@ PASSES: list[str] = []
 
 #: How many checks the suite is expected to run. A gate that silently stops running takes its PASS with it,
 #: and `len(PASSES)/len(PASSES)` would still read `N/N`; this number is the guard against that.
-EXPECTED_CHECKS = 159
+EXPECTED_CHECKS = 161
 #: Per-family counts. The total alone cannot see a check that moved from one gate to another; these can.
 EXPECTED_BY_FAMILY = {"F-G0 selftest": 7, "F-G6 block": 13, "F-G6 tail rule": 26, "F-G6 stream": 8}
 #: The NAMES, sealed. Counts cannot see one check replaced by another of the same family, and
-#: 159 - 7 - 13 - 26 - 8 = 105 of the checks are guarded by the total alone. `--seal` writes this file; every ordinary run compares against it,
+#: 161 - 7 - 13 - 26 - 8 = 107 of the checks are guarded by the total alone. `--seal` writes this file; every ordinary run compares against it,
 #: so a rename, an addition and a swap all have to be said out loud in the diff.
 NAMES_SEAL = os.path.join(PROJ, "docs", "invoice", "gate-names.json")
 REL_SEAL = "docs/invoice/gate-names.json"
@@ -332,10 +332,24 @@ def gate_1() -> None:
     # accident: `xmp_title` says so and this pair of checks is the difference between a documented
     # exception and a silent second source.
     _note_inv = parse_invoice(built()["standard-credit-note.xml"]["xml"])
+    _note_xmp = built()["standard-credit-note.xml"]
     check("F-G1 a note's dc:title begins with the map's title, not a second wording",
-          _dc_title(built()["standard-credit-note.xml"]["pdf"]).startswith(
-              DOCUMENT_TITLE[(_note_inv.kind, _note_inv.mode)]),
-          repr(_dc_title(built()["standard-credit-note.xml"]["pdf"])))
+          _dc_title(_note_xmp["pdf"]).startswith(DOCUMENT_TITLE[(_note_inv.kind, _note_inv.mode)]),
+          repr(_dc_title(_note_xmp["pdf"])))
+
+    # the fixture: a title moved in the MAP and not in the file must drop both checks. No rebuild — the
+    # claim is that the metadata follows the map, so the map moving while the file stays put is exactly
+    # the defect, and it is cheap to stage.
+    _key = (_note_inv.kind, _note_inv.mode)
+    _keep = DOCUMENT_TITLE[_key]
+    DOCUMENT_TITLE[_key] = "عنوان مغيَّر"
+    try:
+        check("F-G1 fixture: a title moved in the map drops the XMP-title check",
+              _dc_title(_note_xmp["pdf"]) != xmp_title(_note_inv.kind, _note_inv.mode, _note_inv.invoice_id)
+              and not _dc_title(_note_xmp["pdf"]).startswith(DOCUMENT_TITLE[_key]),
+              "the mutation changed nothing")
+    finally:
+        DOCUMENT_TITLE[_key] = _keep
 
 
 # ---------------------------------------------------------------- F-G2
@@ -1014,6 +1028,19 @@ def gate_6() -> None:
           f"N={page_capacity('credit')}" in _n_report["limitations_applied"][0]
           and page_capacity("credit") != page_capacity("invoice"),
           _n_report["limitations_applied"][0])
+
+    # the fixture: give the note the invoice's capacity and the check above must drop. The report was read
+    # from a file that already exists, so only the live table moves — which is the lie this check exists for.
+    from pdf_gold.invoice import limits as _limits
+    _keep_capacity = _limits.CAPACITY
+    _limits.CAPACITY = dict(_keep_capacity) | {"credit": _keep_capacity["invoice"],
+                                               "debit": _keep_capacity["invoice"]}
+    try:
+        check("F-G6 fixture: a note holding 9 drops the certificate's N=7 check",
+              f"N={page_capacity('credit')}" not in _n_report["limitations_applied"][0],
+              "the mutation changed nothing")
+    finally:
+        _limits.CAPACITY = _keep_capacity
     # The certificate's own twenty checks, by name and order: `all_checks_pass` is `all(c["ok"])` over this
     # list, so deleting a check leaves the verdict true and the gate green. The list IS the coverage.
     check("F-G6 the certificate runs all 20 of its checks, in order",
