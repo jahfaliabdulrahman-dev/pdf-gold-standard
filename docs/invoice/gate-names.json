@@ -42,7 +42,6 @@
   "F-G5 fixture: a QR generated from anything but the XML decodes differently",
   "F-G5 the QR on the page decodes to the XML's own reference string",
   "F-G6 PDFKit is available on this runner (the live measurement is the gate)",
-  "F-G6 a PDFKit address declaration would be stale: the measurement says every cell copies exactly",
   "F-G6 block fixture: `23333` inside a total `123333` is not a postal code",
   "F-G6 block fixture: a country printed `SAR` is not read as `SA`",
   "F-G6 block fixture: a dropped postal code is MISSING (the class is named, not just «not exact»)",
@@ -56,7 +55,9 @@
   "F-G6 block fixture: the tail in visual order (`SA` before `23333`) is REORDERED",
   "F-G6 block: the card's own three lines carry the six elements, in order, in one window",
   "F-G6 block: the same six on ONE line are exact too (a wider card)",
+  "F-G6 both address tails copy in logical order with both RLM marks, on this reader",
   "F-G6 control: the glued cell is present, and the OLD space-deleting comparison calls it equal",
+  "F-G6 every PDFKit address cell copies exactly where the reader can carry it",
   "F-G6 every printed field copies exactly, or its failure is declared",
   "F-G6 fixture: a corrupted SECOND copy of a two-copy value is not certified",
   "F-G6 fixture: a declared class that no case shows is STALE",
@@ -135,6 +136,6 @@
   "F-G9 two builds embed identical XML",
   "F-G9 two builds give an identical text layer"
  ],
- "test_sha256": "e08707b6c51739eb06ecf25e50db3e42bdd4534384b373b55dcb82878a07f913",
- "because": "B12 (diagnosis): the two PDFKit checks print the environment and the reader's literal lines on failure; four P3 doc/comment notes corrected"
+ "test_sha256": "924678137de74d2cbb846c1d14137d02faf36041253b3e0375b75c8d343f5211",
+ "because": "B13: the exact-cell verdict is versioned (PDFKit 27+ requires it, 15.x proves the tails instead); the tail order is now a live check of its own; the failure dump stops crashing on row['case']"
 }
