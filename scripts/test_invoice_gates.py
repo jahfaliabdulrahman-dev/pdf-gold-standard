@@ -26,7 +26,7 @@ import pikepdf  # noqa: E402
 import pypdfium2 as pdfium  # noqa: E402
 
 from conformance.adapters import chrome as chrome_adapter  # noqa: E402
-from pdf_gold.invoice import embed, html  # noqa: E402
+from pdf_gold.invoice import embed, html, spec  # noqa: E402
 from pdf_gold.invoice.format import is_note  # noqa: E402
 from pdf_gold.invoice.parse import parse_invoice  # noqa: E402
 from pdf_gold.invoice.render import build  # noqa: E402
@@ -57,9 +57,10 @@ EXPECTED_CERT_CHECKS = [
 CORPUS = os.path.join(PROJ, "conformance", "corpus", "invoices")
 ACCEPTED = ["standard-clear.xml", "simplified.xml", "standard-doc-allowance.xml", "standard-rounding.xml",
             "standard-latin-id.xml", "standard-no-crn.xml",
-            # F3a — the four notes: 381/383 in both modes, each carrying BT-25 and KSA-10
+            # F3a — the five notes: 381/383 in both modes, each carrying BT-25 and KSA-10, plus one
+            # Latin-led credit note whose reason and item name start in Latin (the shape PDFKit swaps)
             "standard-credit-note.xml", "standard-debit-note.xml",
-            "simplified-credit-note.xml", "simplified-debit-note.xml"]
+            "simplified-credit-note.xml", "simplified-debit-note.xml", "standard-credit-note-latin.xml"]
 REJECTED = {"standard-unsigned.xml": "STANDARD_NOT_CLEARED",
             "simplified-unsigned.xml": "SIMPLIFIED_NOT_SIGNED",
             "xxe.xml": "XML_UNSAFE"}
@@ -69,11 +70,11 @@ PASSES: list[str] = []
 
 #: How many checks the suite is expected to run. A gate that silently stops running takes its PASS with it,
 #: and `len(PASSES)/len(PASSES)` would still read `N/N`; this number is the guard against that.
-EXPECTED_CHECKS = 161
+EXPECTED_CHECKS = 167
 #: Per-family counts. The total alone cannot see a check that moved from one gate to another; these can.
 EXPECTED_BY_FAMILY = {"F-G0 selftest": 7, "F-G6 block": 13, "F-G6 tail rule": 26, "F-G6 stream": 8}
 #: The NAMES, sealed. Counts cannot see one check replaced by another of the same family, and
-#: 161 - 7 - 13 - 26 - 8 = 107 of the checks are guarded by the total alone. `--seal` writes this file; every ordinary run compares against it,
+#: 167 - 7 - 13 - 26 - 8 = 113 of the checks are guarded by the total alone. `--seal` writes this file; every ordinary run compares against it,
 #: so a rename, an addition and a swap all have to be said out loud in the diff.
 NAMES_SEAL = os.path.join(PROJ, "docs", "invoice", "gate-names.json")
 REL_SEAL = "docs/invoice/gate-names.json"
@@ -337,17 +338,19 @@ def gate_1() -> None:
           _dc_title(_note_xmp["pdf"]).startswith(DOCUMENT_TITLE[(_note_inv.kind, _note_inv.mode)]),
           repr(_dc_title(_note_xmp["pdf"])))
 
-    # the fixture: a title moved in the MAP and not in the file must drop both checks. No rebuild — the
-    # claim is that the metadata follows the map, so the map moving while the file stays put is exactly
-    # the defect, and it is cheap to stage.
+    # the fixture: move the title in the MAP and prove the two production readers follow it — `spec.make`
+    # must build a different XMP title, and the file already built must now disagree with it. A mutation
+    # that only restated the comparison would prove nothing about `spec`; this one calls it.
     _key = (_note_inv.kind, _note_inv.mode)
     _keep = DOCUMENT_TITLE[_key]
     DOCUMENT_TITLE[_key] = "عنوان مغيَّر"
     try:
-        check("F-G1 fixture: a title moved in the map drops the XMP-title check",
-              _dc_title(_note_xmp["pdf"]) != xmp_title(_note_inv.kind, _note_inv.mode, _note_inv.invoice_id)
-              and not _dc_title(_note_xmp["pdf"]).startswith(DOCUMENT_TITLE[_key]),
-              "the mutation changed nothing")
+        _moved = spec.make(_note_inv)
+        check("F-G1 fixture: a title moved in the map moves `spec.make`'s XMP title, and the built file no longer matches",
+              _moved.XMP_TITLE.startswith("عنوان مغيَّر")
+              and f"عنوان مغيَّر {_note_inv.mode} {_note_inv.invoice_id}" == _moved.XMP_TITLE
+              and _dc_title(_note_xmp["pdf"]) != _moved.XMP_TITLE,
+              f"{_moved.XMP_TITLE!r} vs dc:title {_dc_title(_note_xmp['pdf'])!r}")
     finally:
         DOCUMENT_TITLE[_key] = _keep
 
@@ -1029,16 +1032,20 @@ def gate_6() -> None:
           and page_capacity("credit") != page_capacity("invoice"),
           _n_report["limitations_applied"][0])
 
-    # the fixture: give the note the invoice's capacity and the check above must drop. The report was read
-    # from a file that already exists, so only the live table moves — which is the lie this check exists for.
+    # the fixture: give the note the invoice's capacity and prove the CERTIFICATE follows — the same
+    # production call, re-run, must now print `N=9` for the same file, and the check above must drop. The
+    # first version compared the old report with `N=9`, which proved nothing about `inspect_pdf`.
     from pdf_gold.invoice import limits as _limits
     _keep_capacity = _limits.CAPACITY
     _limits.CAPACITY = dict(_keep_capacity) | {"credit": _keep_capacity["invoice"],
                                                "debit": _keep_capacity["invoice"]}
     try:
-        check("F-G6 fixture: a note holding 9 drops the certificate's N=7 check",
-              f"N={page_capacity('credit')}" not in _n_report["limitations_applied"][0],
-              "the mutation changed nothing")
+        _moved_report = certificate.inspect_pdf(_n_item["pdf"], _n_item["xml"], _n_item["facts"])
+        _still_holds = (f"N={page_capacity('credit')}" in _moved_report["limitations_applied"][0]
+                        and page_capacity("credit") != page_capacity("invoice"))
+        check("F-G6 fixture: re-running `inspect_pdf` with the table moved prints N=9 and drops the check",
+              "N=9" in _moved_report["limitations_applied"][0] and not _still_holds,
+              _moved_report["limitations_applied"][0])
     finally:
         _limits.CAPACITY = _keep_capacity
     # The certificate's own twenty checks, by name and order: `all_checks_pass` is `all(c["ok"])` over this
@@ -1121,25 +1128,31 @@ def gate_6() -> None:
     _kit_major = int(_kit_version.split(".")[0]) if _kit_version.split(".")[0].isdigit() else 0
     print(f"  PDFKit version: {_kit_version} (the exact-cell verdict is required on 27+)")
     kit_address = []
+    kit_rows = []
     _kit_seen: dict[str, list[str]] = {}
+    _kit_models = {}
     if kit is not None:
         for _name in ACCEPTED:
             _doc = built()[_name]
             _lines = pdfkit_lines(_doc["pdf"]) or []
             _kit_seen[_name] = _lines
-            _rows_live = _measure(_doc["pdf"], parse_invoice(_doc["xml"]),
+            _kit_models[_name] = parse_invoice(_doc["xml"])
+            _rows_live = _measure(_doc["pdf"], _kit_models[_name],
                                   {"pdfium": _pdfium_lines(_doc["pdf"]), "pdfkit": _lines})
             # BOUND to its document: the rows know their reader and their field, not which file they came
             # from — and the failure path below needs the file to print its lines. `row["case"]` here was a
             # KeyError that killed the suite before the summary (run 47614071788 on macos-15).
             kit_address += [{**row, "_doc": _name} for row in _rows_live
                             if row["reader"] == "pdfkit" and ".address." in row["field"]]
-    # 120 = ten corpus documents x (6 seller + 6 buyer). The published count adds the SDK samples
+            # EVERY PDFKit row, not just the address cells: a limit that only the address cells can see is
+            # how `note.reason` and `line1.row` stayed out of the live verdict (F3a review, finding 3).
+            kit_rows += [{**row, "_doc": _name} for row in _rows_live if row["reader"] == "pdfkit"]
+    # 132 = eleven corpus documents x (6 seller + 6 buyer). The published count adds the SDK samples
     # (`invoice_samples.py`), which are not part of `built()` — so this check pins what it actually measured
     # instead of quoting a number that comes from a different run. The `Simplified_Invoice` sample prints no
     # buyer card, and it is not one of the ten.
-    check("F-G6 the LIVE measurement covers all 120 PDFKit address cells of the ten corpus documents",
-          len(kit_address) == 120, str(len(kit_address)))
+    check("F-G6 the LIVE measurement covers all 132 PDFKit address cells of the eleven corpus documents",
+          len(kit_address) == 132, str(len(kit_address)))
     _bad = [row for row in kit_address if row["status"] != "exact"]
     if _bad:
         # Which document(s) failed drives the dump: an address cell is missing in the reader that produced
@@ -1168,10 +1181,10 @@ def gate_6() -> None:
         if not any(_bare(line).endswith(_suffix) and line.count("\u200f") >= 2
                    for line in _kit_seen.get(_name, [])):
             _tail_missed.append(f"{_name}:{_prefix}")
-    # 20 = ten corpus documents (the `ACCEPTED` set — the SDK samples are NOT in `built()`) x two party
+    # 22 = eleven corpus documents (the `ACCEPTED` set — the SDK samples are NOT in `built()`) x two party
     # cards. A truncated run fails on the count, not on the verdict.
     check("F-G6 both address tails copy in logical order with both RLM marks, on this reader",
-          len(_tails) == 20 and not _tail_missed,
+          len(_tails) == 22 and not _tail_missed,
           f"{len(_tails)} tail(s), missing {_tail_missed}")
 
     # An `exact` demand is honest only where the reader can carry the text: on 15.8.2 the spaces it inserts
@@ -1187,11 +1200,49 @@ def gate_6() -> None:
         _why = (f"PDFKit {_kit_version} is below 27: exact is not demanded ({len(_bad)} cell(s) differ) "
                 f"because this reader inserts spaces inside Arabic words — the tails still copy in order")
     check("F-G6 every PDFKit address cell copies exactly where the reader can carry it",
-          _verdict_ok and len(kit_address) == 120, _why)
+          _verdict_ok and len(kit_address) == 132, _why)
     check("F-G6 no PDFKit address limit is declared while the measurement says exact",
           not any(entry["reader"] == "pdfkit" and ".address." in entry["field"]
                   for entry in copy_limits.DECLARED_LIMITS),
           str([entry for entry in copy_limits.DECLARED_LIMITS if entry["reader"] == "pdfkit"][:2]))
+
+    # ---- every PDFKit row, not only the address cells -------------------------------------------------
+    # The verdict is the same judgement the copy table makes (`g6_verdict`): a row is either `exact` or in
+    # the class its declaration names for THIS document. On 27+ the exact demand covers every field; below
+    # 27 Apple's reader inserts spaces INSIDE Arabic words, which makes `exact` unreachable for a value that
+    # carries Arabic and a space — those rows are excluded by name and the reason is printed, while every
+    # other field (identifiers, numbers, dates, pure Latin) is still held to the same rule.
+    import re as _re2
+    _AR = _re2.compile(r"[\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF]")
+
+    def _ghost_spaces(value: str) -> bool:
+        """True when this reader's internal spaces-in-Arabic make `exact` impossible for the value."""
+        return _kit_major < 27 and bool(_AR.search(value or "")) and " " in (value or "")
+
+    _kit_judged, _kit_bad, _kit_stale, _kit_excused = [], [], [], []
+    for _row in kit_rows:
+        _verdict = g6_verdict(_kit_models[_row["_doc"]], "pdfkit", _row["field"], _row["status"],
+                              _row["expected"], copy_limits.DECLARED_LIMITS)
+        _ghost = _ghost_spaces(_row["expected"])
+        _kit_judged.append((_row["_doc"], _row["field"], _row["status"], _verdict, _ghost))
+        if _row["status"] != "exact":
+            if _verdict == "covered":
+                continue
+            if _ghost and _verdict in ("undeclared", "hidden"):
+                _kit_excused.append(f"{_row['_doc']}:{_row['field']}")
+            else:
+                _kit_bad.append(f"{_row['_doc']}:{_row['field']}={_row['status']} ({_verdict})")
+        elif _verdict == "covered":
+            _kit_stale.append(f"{_row['_doc']}:{_row['field']}")
+
+    for _doc, _field, _status, _verdict, _ghost in _kit_judged:
+        if _status != "exact" and _verdict != "covered" and not _ghost:
+            print(f"    PDFKit {_kit_version} · {_doc} · {_field} → {_status} ({_verdict})")
+    check(f"F-G6 every PDFKit row is exact or declared, on this reader "
+          f"({len(kit_rows)} row(s), {len(_kit_excused)} excused by the reader's ghost spaces)",
+          not _kit_bad, str(_kit_bad[:4]))
+    check("F-G6 no PDFKit declaration is stale (a limit that still matches an exact row)",
+          not _kit_stale, str(_kit_stale[:4]))
 
     # ---- (g) F3a: a NOTE page carries the title, the type and the two rows `BT-25`/`KSA-10` exist for.
     # The judgement is the sweep's own: every row `sweep` measures for a note must come back `exact` or in
@@ -1200,7 +1251,7 @@ def gate_6() -> None:
     # plus the mutations below, which is the only part the sweep cannot do.
     note_pages = {name: (parse_invoice(built()[name]["xml"]), pdfium_lines(built()[name]["pdf"]))
                   for name in ACCEPTED if is_note(parse_invoice(built()[name]["xml"]).kind)}
-    check("F-G6 note: the accepted set carries four note pages (two credit, two debit)", len(note_pages) == 4,
+    check("F-G6 note: the accepted set carries five note pages (three credit, two debit)", len(note_pages) == 5,
           str(sorted(note_pages)))
 
     def _note_problems(inv, lines) -> list[str]:

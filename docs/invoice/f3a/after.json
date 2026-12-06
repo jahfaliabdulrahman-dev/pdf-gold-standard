@@ -4357,6 +4357,470 @@
   "status": "exact",
   "expected": "1 page",
   "got": "1 pages",
+  "case": "standard-credit-note-latin"
+ },
+ {
+  "reader": "pdfium",
+  "field": "seller.name",
+  "status": "reordered",
+  "expected": "شركة اختبار | Test Company",
+  "got": "Test Company | اختبار شركة",
+  "case": "standard-credit-note-latin"
+ },
+ {
+  "reader": "pdfium",
+  "field": "invoice.id",
+  "status": "mangled",
+  "expected": "إشعار-دائن-2026-0001",
+  "got": "رقم الإشعار إشعار-دائن0001-2026-",
+  "case": "standard-credit-note-latin"
+ },
+ {
+  "reader": "pdfium",
+  "field": "issue.date",
+  "status": "exact",
+  "expected": "تاريخ الإصدار 2026-12-03",
+  "got": "تاري⁠خ الإصدار 2026-12-03",
+  "case": "standard-credit-note-latin"
+ },
+ {
+  "reader": "pdfium",
+  "field": "issue.time",
+  "status": "exact",
+  "expected": "وقت الإصدار 09:30:00",
+  "got": "وقت الإصدار 09:30:00",
+  "case": "standard-credit-note-latin"
+ },
+ {
+  "reader": "pdfium",
+  "field": "seller.vat",
+  "status": "exact",
+  "expected": "الرقم الضريبي 399999999900003",
+  "got": "الرقم الضريبي 399999999900003",
+  "case": "standard-credit-note-latin"
+ },
+ {
+  "reader": "pdfium",
+  "field": "seller.identifier",
+  "status": "exact",
+  "expected": "السجل التجاري 1010010000",
+  "got": "السجل التجاري 1010010000",
+  "case": "standard-credit-note-latin"
+ },
+ {
+  "reader": "pdfium",
+  "field": "buyer.name",
+  "status": "reordered",
+  "expected": "مؤسسة المشتري | Buyer Est.",
+  "got": "مؤسسة المشتري | Est ‎Buyer.‏",
+  "case": "standard-credit-note-latin"
+ },
+ {
+  "reader": "pdfium",
+  "field": "buyer.identifier",
+  "status": "exact",
+  "expected": "السجل التجاري 1010020000",
+  "got": "السجل التجاري 1010020000",
+  "case": "standard-credit-note-latin"
+ },
+ {
+  "reader": "pdfium",
+  "field": "buyer.vat",
+  "status": "exact",
+  "expected": "الرقم الضريبي 311111111100003",
+  "got": "الرقم الضريبي 311111111100003",
+  "case": "standard-credit-note-latin"
+ },
+ {
+  "reader": "pdfium",
+  "field": "currency",
+  "status": "reversed-words",
+  "expected": "العملة SAR",
+  "got": "SAR العملة",
+  "case": "standard-credit-note-latin"
+ },
+ {
+  "reader": "pdfium",
+  "field": "doc.title",
+  "status": "exact",
+  "expected": "إشعار دائن للفاتورة الضريبية",
+  "got": "إشعار دائن للفاتورة الضري⁠بية",
+  "case": "standard-credit-note-latin"
+ },
+ {
+  "reader": "pdfium",
+  "field": "note.type",
+  "status": "exact",
+  "expected": "نوع الإشعار إشعار دائن قياسي",
+  "got": "نوع الإشعار إشعار دائن قياسي",
+  "case": "standard-credit-note-latin"
+ },
+ {
+  "reader": "pdfium",
+  "field": "billing.reference",
+  "status": "reordered",
+  "expected": "رقم الفاتورة المرجعية فاتورة-2026-0001",
+  "got": "رقم الفاتورة المرجعية فاتورة0001-2026-",
+  "case": "standard-credit-note-latin"
+ },
+ {
+  "reader": "pdfium",
+  "field": "note.reason",
+  "status": "reordered",
+  "expected": "سبب إصدار الإشعار Amendment of the supply value | تعديل قيمة التوريد",
+  "got": "سبب إصدار الإشعار تعديل قيمة التوريد | value supply the of Amendment",
+  "case": "standard-credit-note-latin"
+ },
+ {
+  "reader": "pdfium",
+  "field": "line1.row",
+  "status": "missing",
+  "expected": "1 Pencil | قلم 1.00 1,000.00 ⃁ 1,000.00 ⃁ 150.00 ⃁",
+  "got": "1",
+  "case": "standard-credit-note-latin"
+ },
+ {
+  "reader": "pdfium",
+  "field": "totals.payable",
+  "status": "exact",
+  "expected": "المستحق 1,150.00 ⃁",
+  "got": "المستحق 1,150.00 ⃁",
+  "case": "standard-credit-note-latin"
+ },
+ {
+  "reader": "pdfium",
+  "field": "seller.address.building",
+  "status": "reordered",
+  "expected": "1234",
+  "got": "،1234 شارع الاختبار | Street Test، العنوان حي | الرياض ،Test District | الاختبار SA ،12345 ،Riyadh",
+  "case": "standard-credit-note-latin"
+ },
+ {
+  "reader": "pdfium",
+  "field": "seller.address.street",
+  "status": "reordered",
+  "expected": "شارع الاختبار | Test Street",
+  "got": "،1234 شارع الاختبار | Street Test، العنوان حي | الرياض ،Test District | الاختبار SA ،12345 ،Riyadh",
+  "case": "standard-credit-note-latin"
+ },
+ {
+  "reader": "pdfium",
+  "field": "seller.address.district",
+  "status": "reordered",
+  "expected": "حي الاختبار | Test District",
+  "got": "،1234 شارع الاختبار | Street Test، العنوان حي | الرياض ،Test District | الاختبار SA ،12345 ،Riyadh",
+  "case": "standard-credit-note-latin"
+ },
+ {
+  "reader": "pdfium",
+  "field": "seller.address.city",
+  "status": "reordered",
+  "expected": "الرياض | Riyadh",
+  "got": "،1234 شارع الاختبار | Street Test، العنوان حي | الرياض ،Test District | الاختبار SA ،12345 ،Riyadh",
+  "case": "standard-credit-note-latin"
+ },
+ {
+  "reader": "pdfium",
+  "field": "seller.address.postal",
+  "status": "reordered",
+  "expected": "12345",
+  "got": "،1234 شارع الاختبار | Street Test، العنوان حي | الرياض ،Test District | الاختبار SA ،12345 ،Riyadh",
+  "case": "standard-credit-note-latin"
+ },
+ {
+  "reader": "pdfium",
+  "field": "seller.address.country",
+  "status": "reordered",
+  "expected": "SA",
+  "got": "،1234 شارع الاختبار | Street Test، العنوان حي | الرياض ،Test District | الاختبار SA ،12345 ،Riyadh",
+  "case": "standard-credit-note-latin"
+ },
+ {
+  "reader": "pdfium",
+  "field": "buyer.address.building",
+  "status": "reordered",
+  "expected": "4321",
+  "got": "،4321 شارع المشتري | Street ‎Buyer،‏ حي المشتري | District Buyer، جدة | SA ،54321 ،Jeddah",
+  "case": "standard-credit-note-latin"
+ },
+ {
+  "reader": "pdfium",
+  "field": "buyer.address.street",
+  "status": "reordered",
+  "expected": "شارع المشتري | Buyer Street",
+  "got": "،4321 شارع المشتري | Street ‎Buyer،‏ حي المشتري | District Buyer، جدة | SA ،54321 ،Jeddah",
+  "case": "standard-credit-note-latin"
+ },
+ {
+  "reader": "pdfium",
+  "field": "buyer.address.district",
+  "status": "reordered",
+  "expected": "حي المشتري | Buyer District",
+  "got": "،4321 شارع المشتري | Street ‎Buyer،‏ حي المشتري | District Buyer، جدة | SA ،54321 ،Jeddah",
+  "case": "standard-credit-note-latin"
+ },
+ {
+  "reader": "pdfium",
+  "field": "buyer.address.city",
+  "status": "reordered",
+  "expected": "جدة | Jeddah",
+  "got": "،4321 شارع المشتري | Street ‎Buyer،‏ حي المشتري | District Buyer، جدة | SA ،54321 ،Jeddah",
+  "case": "standard-credit-note-latin"
+ },
+ {
+  "reader": "pdfium",
+  "field": "buyer.address.postal",
+  "status": "reordered",
+  "expected": "54321",
+  "got": "،4321 شارع المشتري | Street ‎Buyer،‏ حي المشتري | District Buyer، جدة | SA ،54321 ،Jeddah",
+  "case": "standard-credit-note-latin"
+ },
+ {
+  "reader": "pdfium",
+  "field": "buyer.address.country",
+  "status": "reordered",
+  "expected": "SA",
+  "got": "،4321 شارع المشتري | Street ‎Buyer،‏ حي المشتري | District Buyer، جدة | SA ،54321 ،Jeddah",
+  "case": "standard-credit-note-latin"
+ },
+ {
+  "field": "document.pages",
+  "reader": "pdfkit",
+  "status": "exact",
+  "expected": "1 page",
+  "got": "1 pages",
+  "case": "standard-credit-note-latin"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "seller.name",
+  "status": "exact",
+  "expected": "شركة اختبار | Test Company",
+  "got": "شركة اختبار | Test Company",
+  "case": "standard-credit-note-latin"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "invoice.id",
+  "status": "exact",
+  "expected": "إشعار-دائن-2026-0001",
+  "got": "إشعار-دائن-2026-0001",
+  "case": "standard-credit-note-latin"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "issue.date",
+  "status": "exact",
+  "expected": "تاريخ الإصدار 2026-12-03",
+  "got": "تاري⁠خ الإصدار 2026-12-03",
+  "case": "standard-credit-note-latin"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "issue.time",
+  "status": "exact",
+  "expected": "وقت الإصدار 09:30:00",
+  "got": "وقت الإصدار 09:30:00",
+  "case": "standard-credit-note-latin"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "seller.vat",
+  "status": "exact",
+  "expected": "الرقم الضريبي 399999999900003",
+  "got": "الرقم الضريبي 399999999900003",
+  "case": "standard-credit-note-latin"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "seller.identifier",
+  "status": "exact",
+  "expected": "السجل التجاري 1010010000",
+  "got": "السجل التجاري 1010010000",
+  "case": "standard-credit-note-latin"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "buyer.name",
+  "status": "exact",
+  "expected": "مؤسسة المشتري | Buyer Est.",
+  "got": "مؤسسة المشتري | ‎Buyer Est.‏",
+  "case": "standard-credit-note-latin"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "buyer.identifier",
+  "status": "exact",
+  "expected": "السجل التجاري 1010020000",
+  "got": "السجل التجاري 1010020000",
+  "case": "standard-credit-note-latin"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "buyer.vat",
+  "status": "exact",
+  "expected": "الرقم الضريبي 311111111100003",
+  "got": "الرقم الضريبي 311111111100003",
+  "case": "standard-credit-note-latin"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "currency",
+  "status": "exact",
+  "expected": "العملة SAR",
+  "got": "العملة SAR",
+  "case": "standard-credit-note-latin"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "doc.title",
+  "status": "exact",
+  "expected": "إشعار دائن للفاتورة الضريبية",
+  "got": "إشعار دائن للفاتورة الضري⁠بية",
+  "case": "standard-credit-note-latin"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "note.type",
+  "status": "exact",
+  "expected": "نوع الإشعار إشعار دائن قياسي",
+  "got": "نوع الإشعار إشعار دائن قياسي",
+  "case": "standard-credit-note-latin"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "billing.reference",
+  "status": "exact",
+  "expected": "رقم الفاتورة المرجعية فاتورة-2026-0001",
+  "got": "رقم الفاتورة المرجعية فاتورة-2026-0001",
+  "case": "standard-credit-note-latin"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "note.reason",
+  "status": "reordered",
+  "expected": "سبب إصدار الإشعار Amendment of the supply value | تعديل قيمة التوريد",
+  "got": "سبب إصدار الإشعار تعديل قيمة التوريد | Amendment of the supply value",
+  "case": "standard-credit-note-latin"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "line1.row",
+  "status": "mangled",
+  "expected": "1 Pencil | قلم 1.00 1,000.00 ⃁ 1,000.00 ⃁ 150.00 ⃁",
+  "got": "قلم | Pencil",
+  "case": "standard-credit-note-latin"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "totals.payable",
+  "status": "exact",
+  "expected": "المستحق 1,150.00 ⃁",
+  "got": "المستحق 1,150.00 ⃁",
+  "case": "standard-credit-note-latin"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "seller.address.building",
+  "status": "exact",
+  "expected": "1234",
+  "got": "1234، شارع الاختبار | Test Street، حي الاختبار | Test District، الرياض | ‏Riyadh، 12345، ‏SA",
+  "case": "standard-credit-note-latin"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "seller.address.street",
+  "status": "exact",
+  "expected": "شارع الاختبار | Test Street",
+  "got": "1234، شارع الاختبار | Test Street، حي الاختبار | Test District، الرياض | ‏Riyadh، 12345، ‏SA",
+  "case": "standard-credit-note-latin"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "seller.address.district",
+  "status": "exact",
+  "expected": "حي الاختبار | Test District",
+  "got": "1234، شارع الاختبار | Test Street، حي الاختبار | Test District، الرياض | ‏Riyadh، 12345، ‏SA",
+  "case": "standard-credit-note-latin"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "seller.address.city",
+  "status": "exact",
+  "expected": "الرياض | Riyadh",
+  "got": "1234، شارع الاختبار | Test Street، حي الاختبار | Test District، الرياض | ‏Riyadh، 12345، ‏SA",
+  "case": "standard-credit-note-latin"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "seller.address.postal",
+  "status": "exact",
+  "expected": "12345",
+  "got": "1234، شارع الاختبار | Test Street، حي الاختبار | Test District، الرياض | ‏Riyadh، 12345، ‏SA",
+  "case": "standard-credit-note-latin"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "seller.address.country",
+  "status": "exact",
+  "expected": "SA",
+  "got": "1234، شارع الاختبار | Test Street، حي الاختبار | Test District، الرياض | ‏Riyadh، 12345، ‏SA",
+  "case": "standard-credit-note-latin"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "buyer.address.building",
+  "status": "exact",
+  "expected": "4321",
+  "got": "4321، شارع المشتري | ‎Buyer Street،‏ حي المشتري | Buyer District، جدة | ‏Jeddah، 54321، ‏SA",
+  "case": "standard-credit-note-latin"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "buyer.address.street",
+  "status": "exact",
+  "expected": "شارع المشتري | Buyer Street",
+  "got": "4321، شارع المشتري | ‎Buyer Street،‏ حي المشتري | Buyer District، جدة | ‏Jeddah، 54321، ‏SA",
+  "case": "standard-credit-note-latin"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "buyer.address.district",
+  "status": "exact",
+  "expected": "حي المشتري | Buyer District",
+  "got": "4321، شارع المشتري | ‎Buyer Street،‏ حي المشتري | Buyer District، جدة | ‏Jeddah، 54321، ‏SA",
+  "case": "standard-credit-note-latin"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "buyer.address.city",
+  "status": "exact",
+  "expected": "جدة | Jeddah",
+  "got": "4321، شارع المشتري | ‎Buyer Street،‏ حي المشتري | Buyer District، جدة | ‏Jeddah، 54321، ‏SA",
+  "case": "standard-credit-note-latin"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "buyer.address.postal",
+  "status": "exact",
+  "expected": "54321",
+  "got": "4321، شارع المشتري | ‎Buyer Street،‏ حي المشتري | Buyer District، جدة | ‏Jeddah، 54321، ‏SA",
+  "case": "standard-credit-note-latin"
+ },
+ {
+  "reader": "pdfkit",
+  "field": "buyer.address.country",
+  "status": "exact",
+  "expected": "SA",
+  "got": "4321، شارع المشتري | ‎Buyer Street،‏ حي المشتري | Buyer District، جدة | ‏Jeddah، 54321، ‏SA",
+  "case": "standard-credit-note-latin"
+ },
+ {
+  "field": "document.pages",
+  "reader": "pdfium",
+  "status": "exact",
+  "expected": "1 page",
+  "got": "1 pages",
   "case": "Standard_Invoice"
  },
  {
@@ -5378,9 +5842,9 @@
  {
   "reader": "pdfkit",
   "field": "line1.row",
-  "status": "exact",
+  "status": "mangled",
   "expected": "1  Pencil | قلم 2.000000 2.00 ⃁ 4.00 ⃁ 0.60 ⃁",
-  "got": "1 Pencil | قلم 2.000000 2.00 ⃁ 4.00 ⃁ 0.60 ⃁",
+  "got": "قلم | Pencil",
   "case": "Standard_Credit_Note"
  },
  {
@@ -5826,9 +6290,9 @@
  {
   "reader": "pdfkit",
   "field": "line1.row",
-  "status": "exact",
+  "status": "mangled",
   "expected": "1 Pen| قلم 12.000000 2.00 ⃁ 24.00 ⃁ 3.60 ⃁",
-  "got": "1 Pen| قلم 12.000000 2.00 ⃁ 24.00 ⃁ 3.60 ⃁",
+  "got": "قلم |Pen",
   "case": "Standard_Debit_Note"
  },
  {
@@ -6194,9 +6658,9 @@
  {
   "reader": "pdfkit",
   "field": "line1.row",
-  "status": "exact",
+  "status": "mangled",
   "expected": "1 Pencil | قلم 2.000000 2.00 ⃁ 4.60 ⃁",
-  "got": "1 Pencil | قلم 2.000000 2.00 ⃁ 4.60 ⃁",
+  "got": "قلم | Pencil",
   "case": "Simplified_Credit_Note"
  },
  {
@@ -6514,9 +6978,9 @@
  {
   "reader": "pdfkit",
   "field": "line1.row",
-  "status": "exact",
+  "status": "mangled",
   "expected": "1 Pencil | قلم 12.000000 2.00 ⃁ 27.60 ⃁",
-  "got": "1 Pencil | قلم 12.000000 2.00 ⃁ 27.60 ⃁",
+  "got": "قلم | Pencil",
   "case": "Simplified_Debit_Note"
  },
  {

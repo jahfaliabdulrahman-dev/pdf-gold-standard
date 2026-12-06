@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The nine-case corpus: every fixture must produce its declared verdict, and only that one.
+"""The fourteen-case corpus: every fixture must produce its declared verdict, and only that one.
 
 Two things are proved here that a verdict table alone would not prove:
 
@@ -63,11 +63,12 @@ EXPECTED = {
     "standard-unsigned.xml": ("REJECTED", RejectionCode.STANDARD_NOT_CLEARED.value),
     "xxe.xml": ("REJECTED", RejectionCode.XML_UNSAFE.value),
     "simplified-unsigned.xml": ("REJECTED", RejectionCode.SIMPLIFIED_NOT_SIGNED.value),
-    # F3a — the four notes, in both modes
+    # F3a — the five notes: both modes, plus the Latin-led credit note the PDFKit limit is measured on
     "standard-credit-note.xml": ("ACCEPTED", "standard"),
     "standard-debit-note.xml": ("ACCEPTED", "standard"),
     "simplified-credit-note.xml": ("ACCEPTED", "simplified"),
     "simplified-debit-note.xml": ("ACCEPTED", "simplified"),
+    "standard-credit-note-latin.xml": ("ACCEPTED", "standard"),
 }
 
 #: `stem -> (kind, title)` for the four note fixtures: the title is the requirement, so it is asserted
@@ -77,12 +78,13 @@ NOTES = {
     "standard-debit-note.xml": ("debit", "إشعار مدين للفاتورة الضريبية"),
     "simplified-credit-note.xml": ("credit", "إشعار دائن للفاتورة الضريبية المبسطة"),
     "simplified-debit-note.xml": ("debit", "إشعار مدين للفاتورة الضريبية المبسطة"),
+    "standard-credit-note-latin.xml": ("credit", "إشعار دائن للفاتورة الضريبية"),
 }
 
 
 def main() -> int:
     files = sorted(os.listdir(CORPUS))
-    check("the corpus holds the thirteen declared cases", len(files) == 13, f"found {len(files)}: {files}")
+    check("the corpus holds the fourteen declared cases", len(files) == 14, f"found {len(files)}: {files}")
 
     for name, want in EXPECTED.items():
         path = os.path.join(CORPUS, name)

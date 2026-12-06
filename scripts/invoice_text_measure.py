@@ -27,7 +27,7 @@ totals printed below it; a repeated value (`1,000.00 ⃁` twice in one standard 
 to one space — it never deletes whitespace. Deleting it was the old tool's defect: two words glued
 together passed, because the comparison could not see the gap that was missing.
 
-    python3 scripts/invoice_text_measure.py                 # the ten accepted cases
+    python3 scripts/invoice_text_measure.py                 # the eleven accepted cases
     python3 scripts/invoice_text_measure.py --samples DIR   # also the authority's six samples
                                                             # (two invoices and four 381/383 notes)
 """
@@ -51,10 +51,11 @@ from pdf_gold.invoice.render import build  # noqa: E402
 
 CASES = ["standard-clear", "simplified", "standard-doc-allowance", "standard-rounding", "standard-latin-id",
          "standard-no-crn",
-         # F3a — the four notes. Their pages carry three assertions an invoice's does not: the title
-         # (`BT-3`'s rule), the type row, and the two rows `BT-25`/`KSA-10` exist for.
+         # F3a — the five notes. Their pages carry three assertions an invoice's does not: the title
+         # (`BT-3`'s rule), the type row, and the two rows `BT-25`/`KSA-10` exist for. The last one is the
+         # Latin-led shape (reason and item name start in Latin), the shape PDFKit hands back swapped.
          "standard-credit-note", "standard-debit-note",
-         "simplified-credit-note", "simplified-debit-note"]
+         "simplified-credit-note", "simplified-debit-note", "standard-credit-note-latin"]
 
 #: The authority's own samples the `--samples` run adds: two invoices and the four notes. A note sample
 #: is measured for the same reason an invoice one is — the SDK's bytes are the shape a real issuer
@@ -465,7 +466,7 @@ def measure(pdf: str, inv, readers: dict) -> list[dict]:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--samples", help="the SDK's Data/Samples directory, to add the two official samples")
+    parser.add_argument("--samples", help="the SDK's Data/Samples directory, to add the six official samples")
     parser.add_argument("--json", action="store_true")
     args = parser.parse_args(argv)
 

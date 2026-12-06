@@ -441,17 +441,22 @@ check(f"a note of {NOTE_N + 1} lines -> TOO_LONG_V1, naming 7 and 8",
       and str(NOTE_N + 1) in note_exc.message, note_exc.message)
 check("the debit note shares the note template's capacity", _capacity("debit") == NOTE_N == 7)
 
-# ---- the fixture for the two checks above: a table that gives the note the invoice's number must fail
+# ---- the fixture: move the table and prove `parse_invoice` READS it -------------------------------
+# The first version of this fixture only compared `page_capacity` with itself, which proves the table
+# moved and nothing about the parser. The review asked for the production call: an 8-line note that is
+# `TOO_LONG_V1` above must be ACCEPTED once the note is given the invoice's 9 — same bytes, same parser.
 import pdf_gold.invoice.limits as _limits                                        # noqa: E402
 
 _keep_capacity = _limits.CAPACITY
 _limits.CAPACITY = dict(_keep_capacity) | {"credit": (MAX_LINES, 5), "debit": (MAX_LINES, 5)}
 try:
-    check("the note-capacity check drops when the note is given the invoice's number",
-          not (_capacity("credit") == 7 and _capacity("credit") < MAX_LINES),
-          f"credit={_capacity('credit')}")
+    _relaxed = code_of(note_over)
+    check("with the note given the invoice's number, the same 8-line note is ACCEPTED",
+          _relaxed == "ACCEPTED" and _capacity("credit") == MAX_LINES,
+          f"credit={_capacity('credit')} verdict={_relaxed}")
 finally:
     _limits.CAPACITY = _keep_capacity
+check("the table is back: the same 8-line note is TOO_LONG_V1 again", code_of(note_over) == "TOO_LONG_V1")
 
 print()
 if FAILS:

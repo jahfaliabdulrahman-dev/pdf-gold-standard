@@ -18,7 +18,7 @@ from dataclasses import dataclass
 
 import segno
 
-from conformance.adapters.cells import cell, esc, ltr, no_substance
+from conformance.adapters.cells import cell, esc, no_substance
 
 from .. import invoice as _pkg  # noqa: F401  (kept for the import-time licence gate)
 from conformance.adapters import fonts
@@ -75,7 +75,7 @@ def amount(el: Amount | None, *, currency: bool = True) -> str:
     return f"{body} {_SYMBOL}"
 
 
-def _plain(value: str | None, *, marks: bool = True) -> str:
+def _plain(value: str | None) -> str:
     """One XML value, isolated, as cell content.
 
     The isolation is the fix for the owner's round-1 finding: without it `Test Company | اختبار شركة` was
@@ -85,22 +85,19 @@ def _plain(value: str | None, *, marks: bool = True) -> str:
 
     `cell()`'s empty-cell rule still applies: a value with no character of substance becomes ONE
     non-breaking space, because Chrome drops a truly empty `<td>` and PDF/UA-1 7.2-43 follows.
+
+    NO DIRECTION MARKS. F3a once planted `U+200F` at each edge of a Latin-led value here, and it moved the
+    page: `<bdi dir="auto">` with an RLM at the edges re-orders the FIRST Latin run of the cell, so the
+    owner's own 388 invoices (`Laptop | حاسوب محمول`, `Printing equipment | آلة طباعة`, `Summary Invoice`)
+    rendered differently — an HTML change the 「zero change on 388」 constraint forbids, and a visual flip
+    on the note whose name is `Pencil | قلم`. Any mark that a reader needs belongs in the TEXT LAYER
+    (`fix_text_layer.py`), where it moves no ink; this template stays byte-identical to `b35a799`.
     """
     if value is None or no_substance(value):
         return "&#160;"
-    # An IDENTIFIER (no spaces, with digits) is laid out LTR as a whole: in an RTL box
-    # `فاتورة-2026-0001` came back as `فاتورة0001-2026-`, hyphens moved and number split.
-    # A name keeps dir="auto" so a pure-Arabic value is not forced into an LTR box.
-    #
-    # A LATIN-LED value is the one shape a reader hands back with its halves swapped: measured on the
-    # authority's own notes, `Pencil | قلم` and `Amendment of the supply value … | تم الاتفاق…` came back
-    # Arabic-first in BOTH readers, because the cell is read in the table's RTL direction and the leading
-    # Latin run lands last. One RLM at each edge makes the run a single RTL segment that a reader reverses
-    # exactly once, which restores the written order — the mechanism F2D used for the address tail. Only
-    # this shape is touched: Arabic-first, pure-Latin and numeric values keep the markup they had, so no
-    # invoice page changes (proved by `render_sha.py --same` against `b35a799`).
-    if marks and first_strong_is_latin(value):
-        return f'<bdi dir="auto">\u200f{esc(value)}\u200f</bdi>'
+    # An IDENTIFIER is laid out LTR by the CALLER that prints it (the invoice id and the billing
+    # reference pass `dir="ltr"` themselves); a value here keeps `dir="auto"` so a pure-Arabic name is not
+    # forced into an LTR box. This is `b35a799`'s body, character for character.
     return f'<bdi dir="auto">{esc(value)}</bdi>'
 
 
@@ -183,26 +180,23 @@ def _kv(rows: list[tuple[str, str]]) -> str:
 def _reference_cell(values: tuple[str, ...]) -> str:
     """`BT-25` is `1..n`: every reference is an LTR-isolated value, joined by the template's separator.
 
-    Each value is isolated with `cells.ltr` — the SAME spelling the invoice number uses, so an identifier
-    has one isolation in this package and not two. The invoice number is an identifier, and an identifier
-    shared between two references must not let one number's direction leak into the next. (Measured: the
-    helper's output copies exactly like the literal it replaced in both readers.)
+    `dir="ltr"` on each value — the SAME spelling the invoice number uses two rows above, so an identifier
+    has one isolation in this package and not two (F3a's first attempt used `cells.ltr`, whose extra
+    `unicode-bidi:isolate` is a style the page never needed; the review asked for the literal spelling).
+    An identifier shared between two references must not let one number's direction leak into the next.
     """
-    return REFERENCE_SEPARATOR.join(ltr(esc(value)) for value in values)
+    return REFERENCE_SEPARATOR.join(f'<bdi dir="ltr">{esc(value)}</bdi>' for value in values)
 
 
 def _reason_cell(values: tuple[str, ...]) -> str:
     """`KSA-10` is `0..*` and each instance is free text: isolated like every other printed value.
 
-    WITHOUT the leading/trailing RLM that `_plain` adds to a Latin-led value, on purpose. That pair of
-    marks repairs a Latin-led NAME or identifier exactly (measured: `Pencil | قلم` then copies in both
-    readers), but it does not survive the line break a long reason takes inside its own text object: the
-    reader merges the fragments in object order, which is not the written order either way (measured on
-    the authority's own debit note, 131 characters — the same mark made three reasons exact and left two
-    scrambled, with no measured predicate to tell them apart). So the reason carries no marks, and the
-    limit is declared by the shape that actually decides it: a Latin-led value (`copy_limits.WHEN`).
+    No marks planted, for the same reason `_plain` plants none: a mark that a reader needs belongs in the
+    text layer, and this cell is measured with and without them. The limit is declared by the shape that
+    actually decides the copy (`copy_limits.WHEN`: a Latin-led value), and — since F3a's review — a corpus
+    note carries a Latin-led reason so that shape is measured by the gate instead of a footnote.
     """
-    return REASON_SEPARATOR.join(_plain(value, marks=False) for value in values)
+    return REASON_SEPARATOR.join(_plain(value) for value in values)
 
 
 def render(inv: Invoice, display: SellerDisplay | None = None, *, css: str | None = None) -> str:
@@ -302,8 +296,12 @@ def render(inv: Invoice, display: SellerDisplay | None = None, *, css: str | Non
         # In the FLOW, not absolutely positioned: Chrome does not tag positioned text, and postprocess
         # refuses to hide untagged text as an artifact (measured: `standard-rounding` failed the build on
         # exactly that). In flow, the caption is ordinary tagged content.
-        qr = (f'<div class="qr"><img alt="رمز الاستجابة السريعة للفاتورة" '
-              f'src="{_qr_data_uri(inv.qr_base64)}" /><div class="cap">رمز الفاتورة</div></div>')
+        # The caption names the document it belongs to: a note's QR is the note's, and a reader hearing
+        # `رمز الفاتورة` on a credit note is told the wrong object. A 388 keeps its two strings verbatim.
+        qr_alt = "رمز الاستجابة السريعة للإشعار" if note else "رمز الاستجابة السريعة للفاتورة"
+        qr_cap = "رمز الإشعار" if note else "رمز الفاتورة"
+        qr = (f'<div class="qr"><img alt="{qr_alt}" '
+              f'src="{_qr_data_uri(inv.qr_base64)}" /><div class="cap">{qr_cap}</div></div>')
 
     footer = ""
     if display.footer:

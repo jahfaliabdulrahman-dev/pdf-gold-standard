@@ -80,7 +80,7 @@ DECLARED_LIMITS: list[dict[str, str]] = [
     # PDFKit HAS NO ADDRESS LIMIT ANY MORE. It read the tail in visual order (`SA ،12345 ،Riyadh`) until
     # F2D planted one RLM at each edge of the run (`fix_text_layer.direction_marks`, `tail_extents`); it now
     # copies all six elements exactly on every document of the F3a run — `docs/invoice/f3a/after.json`
-    # (the file carries 191 assertions per reader: 149 before the buyer's card was asserted, + 42 for it).
+    # (the file carries 440 assertions per reader: 17 documents, every printed value once).
     # An entry here would be a stale excuse, and the gate refuses one — against a LIVE PDFKit measurement of
     # the documents that run just built (`test_invoice_gates.py` measures the ten corpus documents on every
     # run; the runner's macOS carries PDFKit, and `requirements.txt` installs pyobjc-framework-Quartz on
@@ -108,11 +108,18 @@ DECLARED_LIMITS: list[dict[str, str]] = [
     # `KSA-10` is free text. PDFium reorders its halves on every note (8/8). PDFKit copies it exactly when
     # the value starts with Arabic — the four corpus notes, and any issuer who writes the reason in Arabic
     # first — and hands the halves back in the other order when it starts with a Latin run, which is how
-    # the authority wrote all four of its samples (`In case of goods or services refund | …`).
+    # the authority wrote all four of its samples (`In case of goods or services refund | …`) and how the
+    # corpus's `standard-credit-note-latin` is written. That case exists so this limit is re-measured by
+    # the gate on every run (`scope: corpus`) instead of resting on the samples alone.
     {"reader": "pdfium", "field": "note.reason", "got_class": "reordered",
      "when": "always", "scope": "corpus"},
     {"reader": "pdfkit", "field": "note.reason", "got_class": "reordered",
-     "when": "latin-led-reason", "scope": "samples"},
+     "when": "latin-led-reason", "scope": "corpus"},
+    # The line row is the same defect one level down: a Latin-led item name (`Pencil | قلم`) makes the whole
+    # row come back `mangled` in PDFKit, measured on the Latin-led corpus note. PDFium mirrors the row
+    # instead (`missing`, declared above), so the two readers get two classes for one table.
+    {"reader": "pdfkit", "field": "line1.row", "got_class": "mangled",
+     "when": "latin-led-line", "scope": "corpus"},
 ]
 
 #: The predicates a declaration's `when` may name.
@@ -129,6 +136,8 @@ WHEN = {
     # hand back with its halves swapped. Read from the MODEL, not from the assertion's text: a `labelled`
     # window begins with the Arabic label, so the window would never answer for the value inside it.
     "latin-led-reason": lambda inv, value: any(first_strong_is_latin(r) for r in inv.note_reasons),
+    # a line whose NAME starts with a Latin run — the row-level twin of the reason's predicate
+    "latin-led-line": lambda inv, value: any(first_strong_is_latin(line.name or "") for line in inv.lines),
 }
 
 

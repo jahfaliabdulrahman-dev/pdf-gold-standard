@@ -200,6 +200,12 @@ CREDIT_ID = "إشعار-دائن-2026-0001"
 DEBIT_ID = "إشعار-مدين-2026-0001"
 CREDIT_REASON = "إلغاء التوريد | Supply cancellation"
 DEBIT_REASON = "تعديل قيمة التوريد | Value amendment"
+#: F3a review, finding 3: the Latin-led shape is the one PDFKit hands back with its halves swapped, and
+#: it was only ever measured on the authority's own files — a footnote under `scope: samples`. A corpus
+#: case with a Latin-led reason AND a Latin-led line name puts that shape inside the gate's live set, so
+#: the declared limit is re-measured on every run instead of trusted.
+LATIN_REASON = "Amendment of the supply value | تعديل قيمة التوريد"
+LATIN_LINE = line(1, "Pencil | قلم", "1.00", "1000.00", "1000.00", "150.00", "1150.00")
 
 CASES: dict[str, str] = {
     # 1 — a standard invoice carrying the clearing structure (placeholder signature + QR)
@@ -261,6 +267,11 @@ CASES: dict[str, str] = {
     "simplified-debit-note.xml": invoice(
         type_code="383", mode="simplified", invoice_id=DEBIT_ID, body=ONE_LINE,
         references=(REFERENCE,), reasons=(DEBIT_REASON,),
+    ),
+    # the Latin-led shape, measured by the gate: a reason and a line name that both start with a Latin run
+    "standard-credit-note-latin.xml": invoice(
+        type_code="381", invoice_id=CREDIT_ID, body=LATIN_LINE,
+        references=(REFERENCE,), reasons=(LATIN_REASON,),
     ),
 }
 
