@@ -15,6 +15,7 @@ about an absent input.
 from __future__ import annotations
 
 import glob
+from decimal import Decimal
 import hashlib
 import json
 import os
@@ -95,7 +96,8 @@ def main() -> int:
 
     print()
     print(f"samples={len(rows)}  accepted={accepted}  rejected={len(rejected)}"
-          f"  (TYPE_UNSUPPORTED_V1={len(type_rejected)})")
+          f"  (TYPE_UNSUPPORTED_V1={len(type_rejected)}) "
+          f"refused codes {{{', '.join(str(code) for code in sorted(refused_codes))}}}")
     print(f"DEFECTS of an official sample by any other code: {len(other_rejected)}")
 
     out = os.environ.get("INVOICE_SAMPLES_JSON")
@@ -117,6 +119,22 @@ def main() -> int:
     if not check_codes:
         print(f"FAIL — the refused type codes are {sorted(refused_codes)}, not {sorted(EXPECTED_REJECTED)}")
         return 1
+    if "--tax-split" in sys.argv:
+        # The numbers that drove the BT-110/BT-111 split, printed rather than quoted: BT-110 is the document's
+        # VAT total, BT-111 its tax-currency twin, BT-112 the tax-inclusive amount and BT-115 the payable.
+        def money(amount):
+            return "—" if amount is None else f"{Decimal(amount.value):,.2f} {amount.currency}"
+
+        print("tax-split — every accepted sample: BT-110 · BT-111 · BT-112 · BT-115")
+        for row in rows:
+            if row["verdict"] != "ACCEPTED":
+                continue
+            with open(os.path.join(samples, row["sample"]), "rb") as fh:
+                totals = parse_invoice(fh.read()).totals
+            print(f"{row['sample'][:58]:<59} BT-110 {money(totals.vat_total):>16} · "
+                  f"BT-111 {money(totals.vat_total_tax_currency):>16} · "
+                  f"BT-112 {money(totals.tax_inclusive):>16} · BT-115 {money(totals.payable):>16}")
+        return 0
     print("PASS — 15 accepted, 4 refused by the declared scope, 0 unexplained")
     return 0
 

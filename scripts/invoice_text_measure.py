@@ -9,6 +9,13 @@ THE UNIT OF ASSERTION IS ONE PRINTED XML ELEMENT, not a string the template comp
     value     one element's printed text               `فاتورة-2026-0001`
     labelled  a label the template prints, and one element  `المستحق 1,150.00 ⃁`
     row       every cell of one line, in order         index, name, quantity, amounts…
+    block     a run of elements the card prints on one or more lines, in order
+              `1234، شارع…، حي…، الرياض | Riyadh، 12345، SA`
+
+`block` is the unit for the party card's address: six XML elements joined by `،` on ONE printed line that
+wraps onto two or three, so the assertion is not "each part appears" (six parts in the wrong order are a
+different address) and not "one line carries them" (the card's width forbids it) but "the six appear
+consecutively, in order, inside one window of at most `SPAN` consecutive lines".
 
 `row` is checked CELL BY CELL, in order, and the window must TILE: its tokens, in order, are exactly
 the cells' tokens and no others. The two readers do not agree on what a line is — PDFium joins every
@@ -37,6 +44,7 @@ import unicodedata
 PROJ = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 sys.path[:0] = [PROJ, os.path.join(PROJ, "scripts")]
 
+from pdf_gold.invoice.html import ADDRESS_LABEL  # noqa: E402
 from pdf_gold.invoice.parse import parse_invoice  # noqa: E402
 from pdf_gold.invoice.render import build  # noqa: E402
 
@@ -45,6 +53,15 @@ CASES = ["standard-clear", "simplified", "standard-doc-allowance", "standard-rou
 
 #: A field may span this many visual lines (a bilingual value is two, a wrapped address at most three).
 SPAN = 3
+
+#: The label the party card prints before its address — the block's identity. Imported from the template
+#: that prints it, never re-typed here: a rename must break one named check, not ninety silent cells. The
+#: page header prints the same four elements under the logo with no label at all, which is why a window can
+#: only be a card's block when this label is on it or on the line immediately before it.
+BLOCK_LABELS = (ADDRESS_LABEL,)
+#: What may follow the label inside its own cell in a bilingual build (`العنوان | Address`). One definition,
+#: here, next to the label it belongs to — not a literal inside the matcher.
+BILINGUAL_SUFFIX = {"address"}
 
 
 # ---------------------------------------------------------------- normalisation and classification
@@ -171,42 +188,112 @@ def locate(lines: list[str], expected: str, times: int = 1) -> tuple[str, str, i
     return verdicts.pop(), final[0][1], final[0][0]
 
 
-def find_in_line(lines: list[str], values: list[str]) -> tuple[str, str]:
-    """Elements that share one visible line — the card's address — judged BY ORDER inside that line.
+def find_in_block(lines: list[str], values: list[str], span: int = SPAN) -> tuple[str, str]:
+    """The elements of one BLOCK — a party card's address — in order, across the 1..span lines it wraps to.
 
-    The restored card prints the address as one line (`1234، شارع الاختبار، حي النموذج، …`), so a part is
-    not a window of its own and cannot be judged by presence alone: six parts that all appear but in the
-    wrong order are a different address. Each part is matched as a contiguous run of TOKENS (which is what
-    stops `SA` from being found inside `SAR`), and each must start after the previous one ended.
+    A block, not a line: the card prints its six address elements joined by `،`, and at the card's width
+    they wrap onto two or three lines (measured: three, on every corpus document, in both readers). So the
+    unit of assertion is the block, and the block is DEFINED as the shortest window of 1..span consecutive
+    lines that carries the elements CONSECUTIVELY, in order — each element starting exactly where the
+    previous one ended.
+
+    Consecutiveness is what stops a window from borrowing: the header prints the first four elements and
+    ends on the city, while the card's block opens on the building number, so a window covering both
+    cannot reach the postal code without walking back through the first element. Nothing outside the
+    matched token span is asserted, so a label the reader put on the same line is not an address error.
+
+    The commas are the template's decoration — U+060C is bidi class CS, so it lands on whichever side the
+    line's direction puts it — and they are stripped from both sides before comparing, so what is
+    compared is the words themselves.
     """
-    # the template joins the parts with `، `, which the tokenizer keeps attached to the word before it:
-    # `1234،` is not `1234`. The comma is the template's decoration (and bidi class CS), so it is stripped
-    # from both sides before comparing, and what is compared is the words themselves.
     def bare(tokens: list[str]) -> list[str]:
         return [token.strip("،,.|") for token in tokens if token.strip("،,.|")]
 
-    wanted = [bare(_tokens(value)) for value in values]
-    for line in lines:
-        have = bare(_tokens(line))
+    def hit(have: list[str], want: list[str], at: int) -> int:
+        return at if want and have[at:at + len(want)] == want else -1
+
+    def label_only(tokens: list[str]) -> bool:
+        """A prefix that may precede the block on its first line: a short tag, never a value.
+
+        Three tokens at most and not one digit: `العنوان` and `العنوان | Address` pass, `فاتورة ضريبية |
+        Tax Invoice` (five tokens) does not. This is what makes borrowing a NEIGHBOURING block impossible:
+        the window may start before the block only across a tag, never across another line's content.
+        """
+        return len(tokens) <= 3 and not any(ch.isdigit() for token in tokens for ch in token)
+
+    wanted = [bare(_tokens(value)) for value in values if _tokens(value)]
+    if not wanted:
+        return "missing", ""
+    windows = [(start, size, " ".join(lines[start:start + size]),
+                bare(_tokens(" ".join(lines[start:start + size]))))
+               for size in range(1, span + 1) for start in range(len(lines) - size + 1)]
+
+    def labelled(start: int, size: int) -> bool:
+        """The block is the one the CARD labels — that is the block's identity, and it is in the text.
+
+        `_party` prints the address as a labelled row (`<dt>العنوان</dt>`); the page header prints the same
+        building/street/district/city under the logo with no label at all (`html.render`). Requiring the
+        label on the window or on the line immediately before it is what makes four-from-the-header plus
+        two-from-the-card impossible: a seat built that window and `find_in_block` returned `exact`, because
+        the four elements really do precede the two. With the label, the same window returns `extra-text`.
+        """
+        # The label is the CELL (`<dt>العنوان</dt>`), so the line may end with it — or CONTINUE into the
+        # address when a reader merged the two cells. What it may not do is continue into a HEADING: the
+        # token after the label must be part of the address being asserted (or the bilingual `Address`).
+        # `العنوان الوطني 2322 …` fails that test; `العنوان 2322 …` and `العنوان: 2322 …` pass it.
+        # `ADDRESS_LABEL` and `BILINGUAL_SUFFIX` are consumed, never restated: a constant nobody reads looks
+        # like the owner of a rule while the rule lives somewhere else, and a re-typed label survives a rename.
+        suffix = {ADDRESS_LABEL} | BILINGUAL_SUFFIX
+        wanted_tokens = {token.lower() for value in wanted for token in bare(value)}
+
+        def cells(text: str) -> list[str]:
+            """The line as label-sized cells: split on spaces AND on a colon that has no space after it."""
+            return [part.strip("،,.|:") for chunk in _tokens(text) for part in chunk.split(":") if part.strip("،,.|:")]
+
+        for offset in range(max(0, start - 1), start + size):
+            tokens = cells(lines[offset])
+            for label in BLOCK_LABELS:
+                if label not in tokens:
+                    continue
+                rest = tokens[tokens.index(label) + 1:]
+                if not rest or rest[0].lower() in suffix:
+                    return True
+                if any(token.lower() in wanted_tokens for token in bare([rest[0]])):
+                    return True
+
+    for start, size, raw, have in windows:                  # (a) consecutive, in order — the assertion
+        if not labelled(start, size):
+            continue
+        for first in range(len(have)):
+            if first and not label_only(have[:first]):
+                break                                        # the block starts later: this window spans two
+            if hit(have, wanted[0], first) < 0:
+                continue
+            cursor = first + len(wanted[0])
+            for want in wanted[1:]:
+                if hit(have, want, cursor) < 0:
+                    break
+                cursor += len(want)
+            else:
+                return "exact", raw
+    for _start, _size, raw, have in windows:                # (b) in order, with something in between
         cursor = 0
         for want in wanted:
-            found = -1
-            for start in range(cursor, len(have) - len(want) + 1):
-                if have[start:start + len(want)] == want:
-                    found = start
-                    break
-            if found < 0:
+            at = next((i for i in range(cursor, len(have)) if hit(have, want, i) >= 0), -1)
+            if at < 0:
                 break
-            cursor = found + len(want)
+            cursor = at + len(want)
         else:
-            return "exact", line
-    for line in lines:                       # every part on one line, but not in this order
-        have = bare(_tokens(line))
-        if all(want and all(token in have for token in want) for want in wanted):
-            return "reordered", line
-    joined = " ".join(lines)
-    flat = bare(_tokens(joined))
-    if all(want and any(token in other for other in flat for token in want) for want in wanted):
+            return "extra-text", raw
+    # (c) and (d) compare TOKENS, not substrings. `token in other` was substring containment and it
+    # collapsed two different failures into `reordered`: a country printed `SAR` instead of `SA` passed as
+    # `SA` ⊂ `SAR`, and a postal `23333` found inside a total `123333` passed the same way — and `reordered`
+    # is exactly the class the address fields declare, so the gate would have blessed both.
+    for _start, _size, raw, have in windows:                # (c) all present, wrong order
+        if all(all(token in have for token in want) for want in wanted):
+            return "reordered", raw
+    page = bare(_tokens(" ".join(lines)))                    # (d) letters changed, or the block is scattered
+    if all(all(token in page for token in want) for want in wanted):
         return "mangled", ""
     return "missing", ""
 
@@ -214,24 +301,6 @@ def find_in_line(lines: list[str], values: list[str]) -> tuple[str, str]:
 def find(lines: list[str], expected: str, times: int = 1) -> tuple[str, str]:
     status, got, _start = locate(lines, expected, times)
     return status, got
-
-
-def find_sequence(lines: list[str], expected_values: list[str]) -> list[tuple[str, str]]:
-    """Values that must appear in this order on the page — the four address elements.
-
-    Each is located by itself, then the positions must climb. Two parts of one address printed in the
-    wrong order are a different address, so presence alone is not the assertion.
-    """
-    out: list[tuple[str, str]] = []
-    previous = -1
-    for value in expected_values:
-        status, got, start = locate(lines, value)
-        if status == "exact" and start < previous:
-            status = "reordered"
-        if status == "exact":
-            previous = start
-        out.append((status, got))
-    return out
 
 
 def scan_row(lines: list[str], cells: tuple[tuple[str, str], ...]) -> tuple[str, str]:
@@ -287,24 +356,34 @@ def scan_row(lines: list[str], cells: tuple[tuple[str, str], ...]) -> tuple[str,
 
 
 def sweep(lines: list[str], inv) -> list[dict]:
-    """Every assertion against one reader's lines."""
+    """Every assertion against one reader's lines.
+
+    The `sub` assertions are judged ONE PARTY CARD AT A TIME: the six elements of a card are one block (see
+    `find_in_block`), and the seller's block and the buyer's block are two different blocks — a single window
+    over both would never match, and a measurement that asked for one would report every address as broken
+    (measured: 42/42 `mangled` on both cards before this split).
+    """
     rows: list[dict] = []
     items = assertions(inv)
-    address = [item for item in items if item.kind == "sub"]
+    groups: dict[str, list] = {}
     for item in items:
-        if item is address[0] and len(address) > 1:
-            continue                      # the group is one line, judged once, then split into fields
+        if item.kind == "sub":
+            groups.setdefault(item.field.split(".")[0], []).append(item)     # `seller`, `buyer`
+    judged = {item.field for group in groups.values() for item in group}
+    for item in items:
+        if item.field in judged:
+            continue                      # judged as its card's block, below
         if item.kind == "row":
             status, got = scan_row(lines, item.cells)
-        elif item.kind == "sub":
-            status, got = find_in_line(lines, [item.expected])
         else:
             status, got = find(lines, item.expected, item.times)
         rows.append({"field": item.field, "status": status, "expected": item.expected, "got": got})
-    if len(address) > 1:
-        status, got = find_in_line(lines, [item.expected for item in address])
-        for item in address:
-            rows = [row for row in rows if row["field"] != item.field]
+    for group in groups.values():
+        if len(group) > 1:
+            status, got = find_in_block(lines, [item.expected for item in group])
+        else:
+            status, got = find_in_block(lines, [group[0].expected])
+        for item in group:
             rows.append({"field": item.field, "status": status, "expected": item.expected, "got": got})
     return rows
 

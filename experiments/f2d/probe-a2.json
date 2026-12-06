@@ -1,0 +1,2159 @@
+{
+ "probe1": {
+  "site": {
+   "y": 544.0,
+   "left": 466.03125,
+   "right": 564.9841614,
+   "size": 12.8000002,
+   "blocks": 5,
+   "painted": "SA ،12345 ،Riyadh",
+   "sibling_tails": 13
+  },
+  "variants": {
+   "baseline": {
+    "pixels": null,
+    "lines": {
+     "pdfium": "SA ،12345 ،Riyadh",
+     "pdfkit": "SA ،12345 ،Riyadh",
+     "poppler": "‫‪SA ،12345 ،Riyadh‬‬",
+     "mupdf": "SA ،12345 ،Riyadh",
+     "pdfminer": "SA ،54321 ،Jeddah SA ،12345 ،Riyadh",
+     "pdfjs": "SA ،12345 ،Riyadh"
+    },
+    "verapdf_rules": {
+     "3b": [],
+     "ua1": []
+    }
+   },
+   "rlm-right": {
+    "marks": [
+     [
+      565.0841614,
+      544.0,
+      12.8000002
+     ]
+    ],
+    "anchor": {
+     "source_font": "/F5",
+     "cid": 1,
+     "mark": "U+200F",
+     "count": 1,
+     "inside": true
+    },
+    "pixels_identical": true,
+    "lines": {
+     "pdfium": "SA ،12345 ،Riyadh",
+     "pdfkit": "‏SA ،12345 ،Riyadh",
+     "poppler": "‫‪SA ،12345 ،Riyadh‬‬",
+     "mupdf": "SA ،12345 ،Riyadh‏",
+     "pdfminer": "SA ،54321 ،Jeddah SA ،12345 ،Riyadh‏",
+     "pdfjs": "SA ،12345 ،Riyadh"
+    },
+    "mcid": {
+     "needle": "12345",
+     "in_tagged_text": true,
+     "stats": {
+      "notdef": 0,
+      "missing_unicode": 0,
+      "missing_in_word": 0,
+      "codes": 1001,
+      "pua": 0,
+      "replacement": 0,
+      "zero_value": 0,
+      "bom": 0,
+      "fonts": {
+       "/F4|IBMPlexSansArabic-Bold": {
+        "name": "/F4",
+        "family": "IBMPlexSansArabic-Bold",
+        "subtype": "/Type0",
+        "embedded": true,
+        "tounicode": true,
+        "two_byte": true,
+        "encoding": "",
+        "encoding_differences": false,
+        "codes": 372,
+        "notdef": 0,
+        "missing_unicode": 0,
+        "missing_in_word": 0,
+        "missing_codes": {},
+        "glyph_names": {},
+        "pua": 0,
+        "replacement": 0,
+        "zero_value": 0,
+        "bom": 0,
+        "unparsable": false,
+        "capped": 0,
+        "width_mismatch": false,
+        "problem": "",
+        "problems": [],
+        "status": "ok"
+       },
+       "/F5|IBMPlexSansArabic-Regular": {
+        "name": "/F5",
+        "family": "IBMPlexSansArabic-Regular",
+        "subtype": "/Type0",
+        "embedded": true,
+        "tounicode": true,
+        "two_byte": true,
+        "encoding": "",
+        "encoding_differences": false,
+        "codes": 621,
+        "notdef": 0,
+        "missing_unicode": 0,
+        "missing_in_word": 0,
+        "missing_codes": {},
+        "glyph_names": {},
+        "pua": 0,
+        "replacement": 0,
+        "zero_value": 0,
+        "bom": 0,
+        "unparsable": false,
+        "capped": 0,
+        "width_mismatch": false,
+        "problem": "",
+        "problems": [],
+        "status": "ok"
+       },
+       "/FA|IBMPlexSansArabic-Regular": {
+        "name": "/FA",
+        "family": "IBMPlexSansArabic-Regular",
+        "subtype": "/Type0",
+        "embedded": true,
+        "tounicode": true,
+        "two_byte": true,
+        "encoding": "",
+        "encoding_differences": false,
+        "codes": 1,
+        "notdef": 0,
+        "missing_unicode": 0,
+        "missing_in_word": 0,
+        "missing_codes": {},
+        "glyph_names": {},
+        "pua": 0,
+        "replacement": 0,
+        "zero_value": 0,
+        "bom": 0,
+        "unparsable": false,
+        "capped": 0,
+        "width_mismatch": false,
+        "problem": "",
+        "problems": [],
+        "status": "ok"
+       },
+       "/F7|saudi_riyalregular": {
+        "name": "/F7",
+        "family": "saudi_riyalregular",
+        "subtype": "/Type0",
+        "embedded": true,
+        "tounicode": true,
+        "two_byte": true,
+        "encoding": "",
+        "encoding_differences": false,
+        "codes": 7,
+        "notdef": 0,
+        "missing_unicode": 0,
+        "missing_in_word": 0,
+        "missing_codes": {},
+        "glyph_names": {},
+        "pua": 0,
+        "replacement": 0,
+        "zero_value": 0,
+        "bom": 0,
+        "unparsable": false,
+        "capped": 0,
+        "width_mismatch": false,
+        "problem": "",
+        "problems": [],
+        "status": "ok"
+       }
+      }
+     }
+    },
+    "verapdf_rules": {
+     "3b": [],
+     "ua1": []
+    },
+    "rules_same_as_base": true
+   },
+   "rlm-left": {
+    "marks": [
+     [
+      465.43125,
+      544.0,
+      12.8000002
+     ]
+    ],
+    "anchor": {
+     "source_font": "/F5",
+     "cid": 1,
+     "mark": "U+200F",
+     "count": 1,
+     "inside": true
+    },
+    "pixels_identical": true,
+    "lines": {
+     "pdfium": "SA ،12345 ،Riyadh",
+     "pdfkit": "INSTRUMENT: probe1-rlm-left.pdf/pdfkit: no line carries '12345' — the instrument found nothing, so nothing about this reader may be claimed",
+     "poppler": "‫‪ SA ،12345 ،Riyadh‬‏‬",
+     "mupdf": "SA‏ ،12345 ،Riyadh",
+     "pdfminer": "SA ،54321 ،Jeddah ‏SA ،12345 ،Riyadh",
+     "pdfjs": "SA ،12345 ،Riyadh"
+    },
+    "mcid": {
+     "needle": "12345",
+     "in_tagged_text": true,
+     "stats": {
+      "notdef": 0,
+      "missing_unicode": 0,
+      "missing_in_word": 0,
+      "codes": 1001,
+      "pua": 0,
+      "replacement": 0,
+      "zero_value": 0,
+      "bom": 0,
+      "fonts": {
+       "/F4|IBMPlexSansArabic-Bold": {
+        "name": "/F4",
+        "family": "IBMPlexSansArabic-Bold",
+        "subtype": "/Type0",
+        "embedded": true,
+        "tounicode": true,
+        "two_byte": true,
+        "encoding": "",
+        "encoding_differences": false,
+        "codes": 372,
+        "notdef": 0,
+        "missing_unicode": 0,
+        "missing_in_word": 0,
+        "missing_codes": {},
+        "glyph_names": {},
+        "pua": 0,
+        "replacement": 0,
+        "zero_value": 0,
+        "bom": 0,
+        "unparsable": false,
+        "capped": 0,
+        "width_mismatch": false,
+        "problem": "",
+        "problems": [],
+        "status": "ok"
+       },
+       "/F5|IBMPlexSansArabic-Regular": {
+        "name": "/F5",
+        "family": "IBMPlexSansArabic-Regular",
+        "subtype": "/Type0",
+        "embedded": true,
+        "tounicode": true,
+        "two_byte": true,
+        "encoding": "",
+        "encoding_differences": false,
+        "codes": 621,
+        "notdef": 0,
+        "missing_unicode": 0,
+        "missing_in_word": 0,
+        "missing_codes": {},
+        "glyph_names": {},
+        "pua": 0,
+        "replacement": 0,
+        "zero_value": 0,
+        "bom": 0,
+        "unparsable": false,
+        "capped": 0,
+        "width_mismatch": false,
+        "problem": "",
+        "problems": [],
+        "status": "ok"
+       },
+       "/FA|IBMPlexSansArabic-Regular": {
+        "name": "/FA",
+        "family": "IBMPlexSansArabic-Regular",
+        "subtype": "/Type0",
+        "embedded": true,
+        "tounicode": true,
+        "two_byte": true,
+        "encoding": "",
+        "encoding_differences": false,
+        "codes": 1,
+        "notdef": 0,
+        "missing_unicode": 0,
+        "missing_in_word": 0,
+        "missing_codes": {},
+        "glyph_names": {},
+        "pua": 0,
+        "replacement": 0,
+        "zero_value": 0,
+        "bom": 0,
+        "unparsable": false,
+        "capped": 0,
+        "width_mismatch": false,
+        "problem": "",
+        "problems": [],
+        "status": "ok"
+       },
+       "/F7|saudi_riyalregular": {
+        "name": "/F7",
+        "family": "saudi_riyalregular",
+        "subtype": "/Type0",
+        "embedded": true,
+        "tounicode": true,
+        "two_byte": true,
+        "encoding": "",
+        "encoding_differences": false,
+        "codes": 7,
+        "notdef": 0,
+        "missing_unicode": 0,
+        "missing_in_word": 0,
+        "missing_codes": {},
+        "glyph_names": {},
+        "pua": 0,
+        "replacement": 0,
+        "zero_value": 0,
+        "bom": 0,
+        "unparsable": false,
+        "capped": 0,
+        "width_mismatch": false,
+        "problem": "",
+        "problems": [],
+        "status": "ok"
+       }
+      }
+     }
+    },
+    "verapdf_rules": {
+     "3b": [],
+     "ua1": []
+    },
+    "rules_same_as_base": true
+   },
+   "rlm-both": {
+    "marks": [
+     [
+      565.0841614,
+      544.0,
+      12.8000002
+     ],
+     [
+      465.43125,
+      544.0,
+      12.8000002
+     ]
+    ],
+    "anchor": {
+     "source_font": "/F5",
+     "cid": 1,
+     "mark": "U+200F",
+     "count": 2,
+     "inside": true
+    },
+    "pixels_identical": true,
+    "lines": {
+     "pdfium": "SA ،12345 ،Riyadh",
+     "pdfkit": "‏Riyadh، 12345، ‏SA",
+     "poppler": "‫‪ SA ،12345 ،Riyadh‬‏‬",
+     "mupdf": "SA‏ ،12345 ،Riyadh‏",
+     "pdfminer": "SA ،54321 ،Jeddah ‏SA ،12345 ،Riyadh‏",
+     "pdfjs": "SA ،12345 ،Riyadh"
+    },
+    "mcid": {
+     "needle": "12345",
+     "in_tagged_text": true,
+     "stats": {
+      "notdef": 0,
+      "missing_unicode": 0,
+      "missing_in_word": 0,
+      "codes": 1002,
+      "pua": 0,
+      "replacement": 0,
+      "zero_value": 0,
+      "bom": 0,
+      "fonts": {
+       "/F4|IBMPlexSansArabic-Bold": {
+        "name": "/F4",
+        "family": "IBMPlexSansArabic-Bold",
+        "subtype": "/Type0",
+        "embedded": true,
+        "tounicode": true,
+        "two_byte": true,
+        "encoding": "",
+        "encoding_differences": false,
+        "codes": 372,
+        "notdef": 0,
+        "missing_unicode": 0,
+        "missing_in_word": 0,
+        "missing_codes": {},
+        "glyph_names": {},
+        "pua": 0,
+        "replacement": 0,
+        "zero_value": 0,
+        "bom": 0,
+        "unparsable": false,
+        "capped": 0,
+        "width_mismatch": false,
+        "problem": "",
+        "problems": [],
+        "status": "ok"
+       },
+       "/F5|IBMPlexSansArabic-Regular": {
+        "name": "/F5",
+        "family": "IBMPlexSansArabic-Regular",
+        "subtype": "/Type0",
+        "embedded": true,
+        "tounicode": true,
+        "two_byte": true,
+        "encoding": "",
+        "encoding_differences": false,
+        "codes": 621,
+        "notdef": 0,
+        "missing_unicode": 0,
+        "missing_in_word": 0,
+        "missing_codes": {},
+        "glyph_names": {},
+        "pua": 0,
+        "replacement": 0,
+        "zero_value": 0,
+        "bom": 0,
+        "unparsable": false,
+        "capped": 0,
+        "width_mismatch": false,
+        "problem": "",
+        "problems": [],
+        "status": "ok"
+       },
+       "/FA|IBMPlexSansArabic-Regular": {
+        "name": "/FA",
+        "family": "IBMPlexSansArabic-Regular",
+        "subtype": "/Type0",
+        "embedded": true,
+        "tounicode": true,
+        "two_byte": true,
+        "encoding": "",
+        "encoding_differences": false,
+        "codes": 2,
+        "notdef": 0,
+        "missing_unicode": 0,
+        "missing_in_word": 0,
+        "missing_codes": {},
+        "glyph_names": {},
+        "pua": 0,
+        "replacement": 0,
+        "zero_value": 0,
+        "bom": 0,
+        "unparsable": false,
+        "capped": 0,
+        "width_mismatch": false,
+        "problem": "",
+        "problems": [],
+        "status": "ok"
+       },
+       "/F7|saudi_riyalregular": {
+        "name": "/F7",
+        "family": "saudi_riyalregular",
+        "subtype": "/Type0",
+        "embedded": true,
+        "tounicode": true,
+        "two_byte": true,
+        "encoding": "",
+        "encoding_differences": false,
+        "codes": 7,
+        "notdef": 0,
+        "missing_unicode": 0,
+        "missing_in_word": 0,
+        "missing_codes": {},
+        "glyph_names": {},
+        "pua": 0,
+        "replacement": 0,
+        "zero_value": 0,
+        "bom": 0,
+        "unparsable": false,
+        "capped": 0,
+        "width_mismatch": false,
+        "problem": "",
+        "problems": [],
+        "status": "ok"
+       }
+      }
+     }
+    },
+    "verapdf_rules": {
+     "3b": [],
+     "ua1": []
+    },
+    "rules_same_as_base": true
+   }
+  }
+ },
+ "probe1_all": {
+  "expected": "the reverse of each file's own segments",
+  "documents": {
+   "standard-clear": {
+    "anchor": {
+     "source_font": "/F5",
+     "cid": 1,
+     "mark": "U+200F",
+     "count": 2,
+     "inside": true
+    },
+    "pixels_identical": true,
+    "needle": "12345",
+    "hits_before": 1,
+    "hits_after": 1,
+    "pdfkit_before": "SA ،12345 ،Riyadh",
+    "pdfkit_after": "Riyadh، 12345، SA",
+    "pdfium_after": "SA ،12345 ،Riyadh",
+    "expected": "Riyadh، 12345، SA",
+    "pdfkit_tail_exact": true,
+    "verapdf_rules": {
+     "3b": [],
+     "ua1": []
+    },
+    "mcid": {
+     "needle": "12345",
+     "in_tagged_text": true,
+     "stats": {
+      "notdef": 0,
+      "missing_unicode": 0,
+      "missing_in_word": 0,
+      "codes": 1002,
+      "pua": 0,
+      "replacement": 0,
+      "zero_value": 0,
+      "bom": 0,
+      "fonts": {
+       "/F4|IBMPlexSansArabic-Bold": {
+        "name": "/F4",
+        "family": "IBMPlexSansArabic-Bold",
+        "subtype": "/Type0",
+        "embedded": true,
+        "tounicode": true,
+        "two_byte": true,
+        "encoding": "",
+        "encoding_differences": false,
+        "codes": 372,
+        "notdef": 0,
+        "missing_unicode": 0,
+        "missing_in_word": 0,
+        "missing_codes": {},
+        "glyph_names": {},
+        "pua": 0,
+        "replacement": 0,
+        "zero_value": 0,
+        "bom": 0,
+        "unparsable": false,
+        "capped": 0,
+        "width_mismatch": false,
+        "problem": "",
+        "problems": [],
+        "status": "ok"
+       },
+       "/F5|IBMPlexSansArabic-Regular": {
+        "name": "/F5",
+        "family": "IBMPlexSansArabic-Regular",
+        "subtype": "/Type0",
+        "embedded": true,
+        "tounicode": true,
+        "two_byte": true,
+        "encoding": "",
+        "encoding_differences": false,
+        "codes": 621,
+        "notdef": 0,
+        "missing_unicode": 0,
+        "missing_in_word": 0,
+        "missing_codes": {},
+        "glyph_names": {},
+        "pua": 0,
+        "replacement": 0,
+        "zero_value": 0,
+        "bom": 0,
+        "unparsable": false,
+        "capped": 0,
+        "width_mismatch": false,
+        "problem": "",
+        "problems": [],
+        "status": "ok"
+       },
+       "/FA|IBMPlexSansArabic-Regular": {
+        "name": "/FA",
+        "family": "IBMPlexSansArabic-Regular",
+        "subtype": "/Type0",
+        "embedded": true,
+        "tounicode": true,
+        "two_byte": true,
+        "encoding": "",
+        "encoding_differences": false,
+        "codes": 2,
+        "notdef": 0,
+        "missing_unicode": 0,
+        "missing_in_word": 0,
+        "missing_codes": {},
+        "glyph_names": {},
+        "pua": 0,
+        "replacement": 0,
+        "zero_value": 0,
+        "bom": 0,
+        "unparsable": false,
+        "capped": 0,
+        "width_mismatch": false,
+        "problem": "",
+        "problems": [],
+        "status": "ok"
+       },
+       "/F7|saudi_riyalregular": {
+        "name": "/F7",
+        "family": "saudi_riyalregular",
+        "subtype": "/Type0",
+        "embedded": true,
+        "tounicode": true,
+        "two_byte": true,
+        "encoding": "",
+        "encoding_differences": false,
+        "codes": 7,
+        "notdef": 0,
+        "missing_unicode": 0,
+        "missing_in_word": 0,
+        "missing_codes": {},
+        "glyph_names": {},
+        "pua": 0,
+        "replacement": 0,
+        "zero_value": 0,
+        "bom": 0,
+        "unparsable": false,
+        "capped": 0,
+        "width_mismatch": false,
+        "problem": "",
+        "problems": [],
+        "status": "ok"
+       }
+      }
+     }
+    },
+    "rules_same_as_base": true
+   },
+   "simplified": {
+    "anchor": {
+     "source_font": "/F5",
+     "cid": 1,
+     "mark": "U+200F",
+     "count": 2,
+     "inside": true
+    },
+    "pixels_identical": true,
+    "needle": "12345",
+    "hits_before": 1,
+    "hits_after": 1,
+    "pdfkit_before": "SA ،12345 ،Riyadh",
+    "pdfkit_after": "Riyadh، 12345، SA",
+    "pdfium_after": "SA ،12345 ،Riyadh",
+    "expected": "Riyadh، 12345، SA",
+    "pdfkit_tail_exact": true,
+    "verapdf_rules": {
+     "3b": [],
+     "ua1": []
+    },
+    "mcid": {
+     "needle": "12345",
+     "in_tagged_text": true,
+     "stats": {
+      "notdef": 0,
+      "missing_unicode": 0,
+      "missing_in_word": 0,
+      "codes": 1003,
+      "pua": 0,
+      "replacement": 0,
+      "zero_value": 0,
+      "bom": 0,
+      "fonts": {
+       "/F4|IBMPlexSansArabic-Bold": {
+        "name": "/F4",
+        "family": "IBMPlexSansArabic-Bold",
+        "subtype": "/Type0",
+        "embedded": true,
+        "tounicode": true,
+        "two_byte": true,
+        "encoding": "",
+        "encoding_differences": false,
+        "codes": 384,
+        "notdef": 0,
+        "missing_unicode": 0,
+        "missing_in_word": 0,
+        "missing_codes": {},
+        "glyph_names": {},
+        "pua": 0,
+        "replacement": 0,
+        "zero_value": 0,
+        "bom": 0,
+        "unparsable": false,
+        "capped": 0,
+        "width_mismatch": false,
+        "problem": "",
+        "problems": [],
+        "status": "ok"
+       },
+       "/F5|IBMPlexSansArabic-Regular": {
+        "name": "/F5",
+        "family": "IBMPlexSansArabic-Regular",
+        "subtype": "/Type0",
+        "embedded": true,
+        "tounicode": true,
+        "two_byte": true,
+        "encoding": "",
+        "encoding_differences": false,
+        "codes": 611,
+        "notdef": 0,
+        "missing_unicode": 0,
+        "missing_in_word": 0,
+        "missing_codes": {},
+        "glyph_names": {},
+        "pua": 0,
+        "replacement": 0,
+        "zero_value": 0,
+        "bom": 0,
+        "unparsable": false,
+        "capped": 0,
+        "width_mismatch": false,
+        "problem": "",
+        "problems": [],
+        "status": "ok"
+       },
+       "/FA|IBMPlexSansArabic-Regular": {
+        "name": "/FA",
+        "family": "IBMPlexSansArabic-Regular",
+        "subtype": "/Type0",
+        "embedded": true,
+        "tounicode": true,
+        "two_byte": true,
+        "encoding": "",
+        "encoding_differences": false,
+        "codes": 2,
+        "notdef": 0,
+        "missing_unicode": 0,
+        "missing_in_word": 0,
+        "missing_codes": {},
+        "glyph_names": {},
+        "pua": 0,
+        "replacement": 0,
+        "zero_value": 0,
+        "bom": 0,
+        "unparsable": false,
+        "capped": 0,
+        "width_mismatch": false,
+        "problem": "",
+        "problems": [],
+        "status": "ok"
+       },
+       "/F7|saudi_riyalregular": {
+        "name": "/F7",
+        "family": "saudi_riyalregular",
+        "subtype": "/Type0",
+        "embedded": true,
+        "tounicode": true,
+        "two_byte": true,
+        "encoding": "",
+        "encoding_differences": false,
+        "codes": 6,
+        "notdef": 0,
+        "missing_unicode": 0,
+        "missing_in_word": 0,
+        "missing_codes": {},
+        "glyph_names": {},
+        "pua": 0,
+        "replacement": 0,
+        "zero_value": 0,
+        "bom": 0,
+        "unparsable": false,
+        "capped": 0,
+        "width_mismatch": false,
+        "problem": "",
+        "problems": [],
+        "status": "ok"
+       }
+      }
+     }
+    },
+    "rules_same_as_base": true
+   },
+   "standard-doc-allowance": {
+    "anchor": {
+     "source_font": "/F5",
+     "cid": 1,
+     "mark": "U+200F",
+     "count": 2,
+     "inside": true
+    },
+    "pixels_identical": true,
+    "needle": "12345",
+    "hits_before": 1,
+    "hits_after": 1,
+    "pdfkit_before": "SA ،12345 ،Riyadh",
+    "pdfkit_after": "Riyadh، 12345، SA",
+    "pdfium_after": "SA ،12345 ،Riyadh",
+    "expected": "Riyadh، 12345، SA",
+    "pdfkit_tail_exact": true,
+    "verapdf_rules": {
+     "3b": [],
+     "ua1": []
+    },
+    "mcid": {
+     "needle": "12345",
+     "in_tagged_text": true,
+     "stats": {
+      "notdef": 0,
+      "missing_unicode": 0,
+      "missing_in_word": 0,
+      "codes": 1015,
+      "pua": 0,
+      "replacement": 0,
+      "zero_value": 0,
+      "bom": 0,
+      "fonts": {
+       "/F4|IBMPlexSansArabic-Bold": {
+        "name": "/F4",
+        "family": "IBMPlexSansArabic-Bold",
+        "subtype": "/Type0",
+        "embedded": true,
+        "tounicode": true,
+        "two_byte": true,
+        "encoding": "",
+        "encoding_differences": false,
+        "codes": 372,
+        "notdef": 0,
+        "missing_unicode": 0,
+        "missing_in_word": 0,
+        "missing_codes": {},
+        "glyph_names": {},
+        "pua": 0,
+        "replacement": 0,
+        "zero_value": 0,
+        "bom": 0,
+        "unparsable": false,
+        "capped": 0,
+        "width_mismatch": false,
+        "problem": "",
+        "problems": [],
+        "status": "ok"
+       },
+       "/F5|IBMPlexSansArabic-Regular": {
+        "name": "/F5",
+        "family": "IBMPlexSansArabic-Regular",
+        "subtype": "/Type0",
+        "embedded": true,
+        "tounicode": true,
+        "two_byte": true,
+        "encoding": "",
+        "encoding_differences": false,
+        "codes": 633,
+        "notdef": 0,
+        "missing_unicode": 0,
+        "missing_in_word": 0,
+        "missing_codes": {},
+        "glyph_names": {},
+        "pua": 0,
+        "replacement": 0,
+        "zero_value": 0,
+        "bom": 0,
+        "unparsable": false,
+        "capped": 0,
+        "width_mismatch": false,
+        "problem": "",
+        "problems": [],
+        "status": "ok"
+       },
+       "/FA|IBMPlexSansArabic-Regular": {
+        "name": "/FA",
+        "family": "IBMPlexSansArabic-Regular",
+        "subtype": "/Type0",
+        "embedded": true,
+        "tounicode": true,
+        "two_byte": true,
+        "encoding": "",
+        "encoding_differences": false,
+        "codes": 2,
+        "notdef": 0,
+        "missing_unicode": 0,
+        "missing_in_word": 0,
+        "missing_codes": {},
+        "glyph_names": {},
+        "pua": 0,
+        "replacement": 0,
+        "zero_value": 0,
+        "bom": 0,
+        "unparsable": false,
+        "capped": 0,
+        "width_mismatch": false,
+        "problem": "",
+        "problems": [],
+        "status": "ok"
+       },
+       "/F7|saudi_riyalregular": {
+        "name": "/F7",
+        "family": "saudi_riyalregular",
+        "subtype": "/Type0",
+        "embedded": true,
+        "tounicode": true,
+        "two_byte": true,
+        "encoding": "",
+        "encoding_differences": false,
+        "codes": 8,
+        "notdef": 0,
+        "missing_unicode": 0,
+        "missing_in_word": 0,
+        "missing_codes": {},
+        "glyph_names": {},
+        "pua": 0,
+        "replacement": 0,
+        "zero_value": 0,
+        "bom": 0,
+        "unparsable": false,
+        "capped": 0,
+        "width_mismatch": false,
+        "problem": "",
+        "problems": [],
+        "status": "ok"
+       }
+      }
+     }
+    },
+    "rules_same_as_base": true
+   },
+   "standard-rounding": {
+    "anchor": {
+     "source_font": "/F5",
+     "cid": 1,
+     "mark": "U+200F",
+     "count": 2,
+     "inside": true
+    },
+    "pixels_identical": true,
+    "needle": "12345",
+    "hits_before": 1,
+    "hits_after": 1,
+    "pdfkit_before": "SA ،12345 ،Riyadh",
+    "pdfkit_after": "Riyadh، 12345، SA",
+    "pdfium_after": "SA ،12345 ،Riyadh",
+    "expected": "Riyadh، 12345، SA",
+    "pdfkit_tail_exact": true,
+    "verapdf_rules": {
+     "3b": [],
+     "ua1": []
+    },
+    "mcid": {
+     "needle": "12345",
+     "in_tagged_text": true,
+     "stats": {
+      "notdef": 0,
+      "missing_unicode": 0,
+      "missing_in_word": 0,
+      "codes": 1022,
+      "pua": 0,
+      "replacement": 0,
+      "zero_value": 0,
+      "bom": 0,
+      "fonts": {
+       "/F4|IBMPlexSansArabic-Bold": {
+        "name": "/F4",
+        "family": "IBMPlexSansArabic-Bold",
+        "subtype": "/Type0",
+        "embedded": true,
+        "tounicode": true,
+        "two_byte": true,
+        "encoding": "",
+        "encoding_differences": false,
+        "codes": 372,
+        "notdef": 0,
+        "missing_unicode": 0,
+        "missing_in_word": 0,
+        "missing_codes": {},
+        "glyph_names": {},
+        "pua": 0,
+        "replacement": 0,
+        "zero_value": 0,
+        "bom": 0,
+        "unparsable": false,
+        "capped": 0,
+        "width_mismatch": false,
+        "problem": "",
+        "problems": [],
+        "status": "ok"
+       },
+       "/F5|IBMPlexSansArabic-Regular": {
+        "name": "/F5",
+        "family": "IBMPlexSansArabic-Regular",
+        "subtype": "/Type0",
+        "embedded": true,
+        "tounicode": true,
+        "two_byte": true,
+        "encoding": "",
+        "encoding_differences": false,
+        "codes": 639,
+        "notdef": 0,
+        "missing_unicode": 0,
+        "missing_in_word": 0,
+        "missing_codes": {},
+        "glyph_names": {},
+        "pua": 0,
+        "replacement": 0,
+        "zero_value": 0,
+        "bom": 0,
+        "unparsable": false,
+        "capped": 0,
+        "width_mismatch": false,
+        "problem": "",
+        "problems": [],
+        "status": "ok"
+       },
+       "/FA|IBMPlexSansArabic-Regular": {
+        "name": "/FA",
+        "family": "IBMPlexSansArabic-Regular",
+        "subtype": "/Type0",
+        "embedded": true,
+        "tounicode": true,
+        "two_byte": true,
+        "encoding": "",
+        "encoding_differences": false,
+        "codes": 2,
+        "notdef": 0,
+        "missing_unicode": 0,
+        "missing_in_word": 0,
+        "missing_codes": {},
+        "glyph_names": {},
+        "pua": 0,
+        "replacement": 0,
+        "zero_value": 0,
+        "bom": 0,
+        "unparsable": false,
+        "capped": 0,
+        "width_mismatch": false,
+        "problem": "",
+        "problems": [],
+        "status": "ok"
+       },
+       "/F7|saudi_riyalregular": {
+        "name": "/F7",
+        "family": "saudi_riyalregular",
+        "subtype": "/Type0",
+        "embedded": true,
+        "tounicode": true,
+        "two_byte": true,
+        "encoding": "",
+        "encoding_differences": false,
+        "codes": 9,
+        "notdef": 0,
+        "missing_unicode": 0,
+        "missing_in_word": 0,
+        "missing_codes": {},
+        "glyph_names": {},
+        "pua": 0,
+        "replacement": 0,
+        "zero_value": 0,
+        "bom": 0,
+        "unparsable": false,
+        "capped": 0,
+        "width_mismatch": false,
+        "problem": "",
+        "problems": [],
+        "status": "ok"
+       }
+      }
+     }
+    },
+    "rules_same_as_base": true
+   },
+   "standard-latin-id": {
+    "anchor": {
+     "source_font": "/F5",
+     "cid": 1,
+     "mark": "U+200F",
+     "count": 2,
+     "inside": true
+    },
+    "pixels_identical": true,
+    "needle": "12345",
+    "hits_before": 1,
+    "hits_after": 1,
+    "pdfkit_before": "SA ،12345 ،Riyadh",
+    "pdfkit_after": "Riyadh، 12345، SA",
+    "pdfium_after": "SA ،12345 ،Riyadh",
+    "expected": "Riyadh، 12345، SA",
+    "pdfkit_tail_exact": true,
+    "verapdf_rules": {
+     "3b": [],
+     "ua1": []
+    },
+    "mcid": {
+     "needle": "12345",
+     "in_tagged_text": true,
+     "stats": {
+      "notdef": 0,
+      "missing_unicode": 0,
+      "missing_in_word": 0,
+      "codes": 998,
+      "pua": 0,
+      "replacement": 0,
+      "zero_value": 0,
+      "bom": 0,
+      "fonts": {
+       "/F4|IBMPlexSansArabic-Bold": {
+        "name": "/F4",
+        "family": "IBMPlexSansArabic-Bold",
+        "subtype": "/Type0",
+        "embedded": true,
+        "tounicode": true,
+        "two_byte": true,
+        "encoding": "",
+        "encoding_differences": false,
+        "codes": 372,
+        "notdef": 0,
+        "missing_unicode": 0,
+        "missing_in_word": 0,
+        "missing_codes": {},
+        "glyph_names": {},
+        "pua": 0,
+        "replacement": 0,
+        "zero_value": 0,
+        "bom": 0,
+        "unparsable": false,
+        "capped": 0,
+        "width_mismatch": false,
+        "problem": "",
+        "problems": [],
+        "status": "ok"
+       },
+       "/F5|IBMPlexSansArabic-Regular": {
+        "name": "/F5",
+        "family": "IBMPlexSansArabic-Regular",
+        "subtype": "/Type0",
+        "embedded": true,
+        "tounicode": true,
+        "two_byte": true,
+        "encoding": "",
+        "encoding_differences": false,
+        "codes": 617,
+        "notdef": 0,
+        "missing_unicode": 0,
+        "missing_in_word": 0,
+        "missing_codes": {},
+        "glyph_names": {},
+        "pua": 0,
+        "replacement": 0,
+        "zero_value": 0,
+        "bom": 0,
+        "unparsable": false,
+        "capped": 0,
+        "width_mismatch": false,
+        "problem": "",
+        "problems": [],
+        "status": "ok"
+       },
+       "/FA|IBMPlexSansArabic-Regular": {
+        "name": "/FA",
+        "family": "IBMPlexSansArabic-Regular",
+        "subtype": "/Type0",
+        "embedded": true,
+        "tounicode": true,
+        "two_byte": true,
+        "encoding": "",
+        "encoding_differences": false,
+        "codes": 2,
+        "notdef": 0,
+        "missing_unicode": 0,
+        "missing_in_word": 0,
+        "missing_codes": {},
+        "glyph_names": {},
+        "pua": 0,
+        "replacement": 0,
+        "zero_value": 0,
+        "bom": 0,
+        "unparsable": false,
+        "capped": 0,
+        "width_mismatch": false,
+        "problem": "",
+        "problems": [],
+        "status": "ok"
+       },
+       "/F7|saudi_riyalregular": {
+        "name": "/F7",
+        "family": "saudi_riyalregular",
+        "subtype": "/Type0",
+        "embedded": true,
+        "tounicode": true,
+        "two_byte": true,
+        "encoding": "",
+        "encoding_differences": false,
+        "codes": 7,
+        "notdef": 0,
+        "missing_unicode": 0,
+        "missing_in_word": 0,
+        "missing_codes": {},
+        "glyph_names": {},
+        "pua": 0,
+        "replacement": 0,
+        "zero_value": 0,
+        "bom": 0,
+        "unparsable": false,
+        "capped": 0,
+        "width_mismatch": false,
+        "problem": "",
+        "problems": [],
+        "status": "ok"
+       }
+      }
+     }
+    },
+    "rules_same_as_base": true
+   },
+   "standard-no-crn": {
+    "anchor": {
+     "source_font": "/F5",
+     "cid": 1,
+     "mark": "U+200F",
+     "count": 2,
+     "inside": true
+    },
+    "pixels_identical": true,
+    "needle": "12345",
+    "hits_before": 1,
+    "hits_after": 1,
+    "pdfkit_before": "SA ،12345 ،Riyadh",
+    "pdfkit_after": "Riyadh، 12345، SA",
+    "pdfium_after": "SA ،12345 ،Riyadh",
+    "expected": "Riyadh، 12345، SA",
+    "pdfkit_tail_exact": true,
+    "verapdf_rules": {
+     "3b": [],
+     "ua1": []
+    },
+    "mcid": {
+     "needle": "12345",
+     "in_tagged_text": true,
+     "stats": {
+      "notdef": 0,
+      "missing_unicode": 0,
+      "missing_in_word": 0,
+      "codes": 1016,
+      "pua": 0,
+      "replacement": 0,
+      "zero_value": 0,
+      "bom": 0,
+      "fonts": {
+       "/F4|IBMPlexSansArabic-Bold": {
+        "name": "/F4",
+        "family": "IBMPlexSansArabic-Bold",
+        "subtype": "/Type0",
+        "embedded": true,
+        "tounicode": true,
+        "two_byte": true,
+        "encoding": "",
+        "encoding_differences": false,
+        "codes": 379,
+        "notdef": 0,
+        "missing_unicode": 0,
+        "missing_in_word": 0,
+        "missing_codes": {},
+        "glyph_names": {},
+        "pua": 0,
+        "replacement": 0,
+        "zero_value": 0,
+        "bom": 0,
+        "unparsable": false,
+        "capped": 0,
+        "width_mismatch": false,
+        "problem": "",
+        "problems": [],
+        "status": "ok"
+       },
+       "/F5|IBMPlexSansArabic-Regular": {
+        "name": "/F5",
+        "family": "IBMPlexSansArabic-Regular",
+        "subtype": "/Type0",
+        "embedded": true,
+        "tounicode": true,
+        "two_byte": true,
+        "encoding": "",
+        "encoding_differences": false,
+        "codes": 628,
+        "notdef": 0,
+        "missing_unicode": 0,
+        "missing_in_word": 0,
+        "missing_codes": {},
+        "glyph_names": {},
+        "pua": 0,
+        "replacement": 0,
+        "zero_value": 0,
+        "bom": 0,
+        "unparsable": false,
+        "capped": 0,
+        "width_mismatch": false,
+        "problem": "",
+        "problems": [],
+        "status": "ok"
+       },
+       "/FA|IBMPlexSansArabic-Regular": {
+        "name": "/FA",
+        "family": "IBMPlexSansArabic-Regular",
+        "subtype": "/Type0",
+        "embedded": true,
+        "tounicode": true,
+        "two_byte": true,
+        "encoding": "",
+        "encoding_differences": false,
+        "codes": 2,
+        "notdef": 0,
+        "missing_unicode": 0,
+        "missing_in_word": 0,
+        "missing_codes": {},
+        "glyph_names": {},
+        "pua": 0,
+        "replacement": 0,
+        "zero_value": 0,
+        "bom": 0,
+        "unparsable": false,
+        "capped": 0,
+        "width_mismatch": false,
+        "problem": "",
+        "problems": [],
+        "status": "ok"
+       },
+       "/F7|saudi_riyalregular": {
+        "name": "/F7",
+        "family": "saudi_riyalregular",
+        "subtype": "/Type0",
+        "embedded": true,
+        "tounicode": true,
+        "two_byte": true,
+        "encoding": "",
+        "encoding_differences": false,
+        "codes": 7,
+        "notdef": 0,
+        "missing_unicode": 0,
+        "missing_in_word": 0,
+        "missing_codes": {},
+        "glyph_names": {},
+        "pua": 0,
+        "replacement": 0,
+        "zero_value": 0,
+        "bom": 0,
+        "unparsable": false,
+        "capped": 0,
+        "width_mismatch": false,
+        "problem": "",
+        "problems": [],
+        "status": "ok"
+       }
+      }
+     }
+    },
+    "rules_same_as_base": true
+   },
+   "Standard_Invoice": {
+    "anchor": {
+     "source_font": "/F5",
+     "cid": 1,
+     "mark": "U+200F",
+     "count": 2,
+     "inside": true
+    },
+    "pixels_identical": true,
+    "needle": "23333",
+    "hits_before": 1,
+    "hits_after": 1,
+    "pdfkit_before": "SA ،23333 ،Riyadh",
+    "pdfkit_after": "Riyadh، 23333، SA",
+    "pdfium_after": "SA ،23333 ،Riyadh",
+    "expected": "Riyadh، 23333، SA",
+    "pdfkit_tail_exact": true,
+    "verapdf_rules": {
+     "3b": [],
+     "ua1": []
+    },
+    "mcid": {
+     "needle": "23333",
+     "in_tagged_text": true,
+     "stats": {
+      "notdef": 0,
+      "missing_unicode": 0,
+      "missing_in_word": 0,
+      "codes": 1026,
+      "pua": 0,
+      "replacement": 0,
+      "zero_value": 0,
+      "bom": 0,
+      "fonts": {
+       "/F4|IBMPlexSansArabic-Bold": {
+        "name": "/F4",
+        "family": "IBMPlexSansArabic-Bold",
+        "subtype": "/Type0",
+        "embedded": true,
+        "tounicode": true,
+        "two_byte": true,
+        "encoding": "",
+        "encoding_differences": false,
+        "codes": 459,
+        "notdef": 0,
+        "missing_unicode": 0,
+        "missing_in_word": 0,
+        "missing_codes": {},
+        "glyph_names": {},
+        "pua": 0,
+        "replacement": 0,
+        "zero_value": 0,
+        "bom": 0,
+        "unparsable": false,
+        "capped": 0,
+        "width_mismatch": false,
+        "problem": "",
+        "problems": [],
+        "status": "ok"
+       },
+       "/F5|IBMPlexSansArabic-Regular": {
+        "name": "/F5",
+        "family": "IBMPlexSansArabic-Regular",
+        "subtype": "/Type0",
+        "embedded": true,
+        "tounicode": true,
+        "two_byte": true,
+        "encoding": "",
+        "encoding_differences": false,
+        "codes": 556,
+        "notdef": 0,
+        "missing_unicode": 0,
+        "missing_in_word": 0,
+        "missing_codes": {},
+        "glyph_names": {},
+        "pua": 0,
+        "replacement": 0,
+        "zero_value": 0,
+        "bom": 0,
+        "unparsable": false,
+        "capped": 0,
+        "width_mismatch": false,
+        "problem": "",
+        "problems": [],
+        "status": "ok"
+       },
+       "/FA|IBMPlexSansArabic-Regular": {
+        "name": "/FA",
+        "family": "IBMPlexSansArabic-Regular",
+        "subtype": "/Type0",
+        "embedded": true,
+        "tounicode": true,
+        "two_byte": true,
+        "encoding": "",
+        "encoding_differences": false,
+        "codes": 2,
+        "notdef": 0,
+        "missing_unicode": 0,
+        "missing_in_word": 0,
+        "missing_codes": {},
+        "glyph_names": {},
+        "pua": 0,
+        "replacement": 0,
+        "zero_value": 0,
+        "bom": 0,
+        "unparsable": false,
+        "capped": 0,
+        "width_mismatch": false,
+        "problem": "",
+        "problems": [],
+        "status": "ok"
+       },
+       "/F7|saudi_riyalregular": {
+        "name": "/F7",
+        "family": "saudi_riyalregular",
+        "subtype": "/Type0",
+        "embedded": true,
+        "tounicode": true,
+        "two_byte": true,
+        "encoding": "",
+        "encoding_differences": false,
+        "codes": 9,
+        "notdef": 0,
+        "missing_unicode": 0,
+        "missing_in_word": 0,
+        "missing_codes": {},
+        "glyph_names": {},
+        "pua": 0,
+        "replacement": 0,
+        "zero_value": 0,
+        "bom": 0,
+        "unparsable": false,
+        "capped": 0,
+        "width_mismatch": false,
+        "problem": "",
+        "problems": [],
+        "status": "ok"
+       }
+      }
+     }
+    },
+    "rules_same_as_base": true
+   }
+  },
+  "skipped": {
+   "Simplified_Invoice": "no Arabic-free tail run: Simplified_Invoice: no tail run found on any baseline"
+  },
+  "pdfkit_exact": 7,
+  "total": 7
+ },
+ "probe2": {
+  "bracket_glyphs": 4,
+  "variants": {
+   "baseline": {
+    "lines": {
+     "pdfium": {
+      "lines": [
+       "الرقم الموحد) 700( للبائع 7001234567",
+       "الرقم الموحد) 700( 7001234567"
+      ],
+      "verdicts": [
+       "mirrored",
+       "mirrored"
+      ],
+      "state": "mirrored"
+     },
+     "pdfkit": {
+      "lines": [
+       "الرقم الموحد (700) للبائع",
+       "الرقم الموحد (700)"
+      ],
+      "verdicts": [
+       "correct",
+       "correct"
+      ],
+      "state": "correct"
+     },
+     "poppler": {
+      "lines": [
+       "‫الرقم الموحد (‪ )700‬للبائع‬",
+       "‫الرقم الموحد (‪)700‬‬"
+      ],
+      "verdicts": [
+       "ambiguous",
+       "ambiguous"
+      ],
+      "state": "ambiguous"
+     },
+     "mupdf": {
+      "lines": [
+       " للبائع) 700( الرقم الموحد7001234567",
+       ") 700( الرقم الموحد7001234567"
+      ],
+      "verdicts": [
+       "mirrored",
+       "mirrored"
+      ],
+      "state": "mirrored"
+     },
+     "pdfminer": {
+      "lines": [
+       "7001234567 عئابلل ‎(700) ‎دحوملا مقرلا",
+       "1010020000 يراجتلا لجسلا 7001234567 ‎(700) ‎دحوملا مقرلا"
+      ],
+      "verdicts": [
+       "ambiguous",
+       "ambiguous"
+      ],
+      "state": "ambiguous"
+     },
+     "pdfjs": {
+      "lines": [
+       "للبائع (700) الرقم الموحد7001234567",
+       "(700) الرقم الموحد7001234567"
+      ],
+      "verdicts": [
+       "correct",
+       "correct"
+      ],
+      "state": "correct"
+     }
+    },
+    "verapdf_rules": {
+     "3b": [],
+     "ua1": []
+    }
+   },
+   "lrm-marks": {
+    "marks": 4,
+    "anchor": {
+     "source_font": "/F4",
+     "cid": 1,
+     "mark": "U+200E",
+     "count": 4,
+     "inside": true
+    },
+    "pixels_identical": true,
+    "lines": {
+     "pdfium": {
+      "lines": [
+       "الرقم الموحد) 700( للبائع 7001234567",
+       "الرقم الموحد) 700( 7001234567"
+      ],
+      "verdicts": [
+       "mirrored",
+       "mirrored"
+      ],
+      "state": "mirrored"
+     },
+     "pdfkit": {
+      "lines": [
+       "‎الرقم الموحد (700) للبائع‎7001234567",
+       "399999999900003 ‎)700( الرقم الموحد‎7001234567"
+      ],
+      "verdicts": [
+       "correct",
+       "mirrored"
+      ],
+      "state": "mirrored"
+     },
+     "poppler": {
+      "lines": [
+       "‫الرقم الموحد ‪ ‎)700(‎‬للبائع‬",
+       "‫الرقم الموحد ‪‎)700(‎‬‬"
+      ],
+      "verdicts": [
+       "mirrored",
+       "mirrored"
+      ],
+      "state": "mirrored"
+     },
+     "mupdf": {
+      "lines": [
+       "‎ للبائع) 700( الرقم الموحد‎",
+       ") 700( الرقم الموحد‎"
+      ],
+      "verdicts": [
+       "mirrored",
+       "mirrored"
+      ],
+      "state": "mirrored"
+     },
+     "pdfminer": {
+      "lines": [
+       "7001234567 عئابلل ‎(‎ 700‎) ‎دحوملا مقرلا",
+       "1010020000 يراجتلا لجسلا 7001234567 ‎(‎700‎) ‎دحوملا مقرلا"
+      ],
+      "verdicts": [
+       "ambiguous",
+       "ambiguous"
+      ],
+      "state": "ambiguous"
+     },
+     "pdfjs": {
+      "lines": [
+       "للبائع (700) الرقم الموحد7001234567",
+       "(700) الرقم الموحد7001234567"
+      ],
+      "verdicts": [
+       "correct",
+       "correct"
+      ],
+      "state": "correct"
+     }
+    },
+    "mcid": {
+     "needle": "700",
+     "in_tagged_text": true,
+     "stats": {
+      "notdef": 0,
+      "missing_unicode": 0,
+      "missing_in_word": 0,
+      "codes": 1018,
+      "pua": 0,
+      "replacement": 0,
+      "zero_value": 0,
+      "bom": 0,
+      "fonts": {
+       "/F4|IBMPlexSansArabic-Bold": {
+        "name": "/F4",
+        "family": "IBMPlexSansArabic-Bold",
+        "subtype": "/Type0",
+        "embedded": true,
+        "tounicode": true,
+        "two_byte": true,
+        "encoding": "",
+        "encoding_differences": false,
+        "codes": 379,
+        "notdef": 0,
+        "missing_unicode": 0,
+        "missing_in_word": 0,
+        "missing_codes": {},
+        "glyph_names": {},
+        "pua": 0,
+        "replacement": 0,
+        "zero_value": 0,
+        "bom": 0,
+        "unparsable": false,
+        "capped": 0,
+        "width_mismatch": false,
+        "problem": "",
+        "problems": [],
+        "status": "ok"
+       },
+       "/F5|IBMPlexSansArabic-Regular": {
+        "name": "/F5",
+        "family": "IBMPlexSansArabic-Regular",
+        "subtype": "/Type0",
+        "embedded": true,
+        "tounicode": true,
+        "two_byte": true,
+        "encoding": "",
+        "encoding_differences": false,
+        "codes": 628,
+        "notdef": 0,
+        "missing_unicode": 0,
+        "missing_in_word": 0,
+        "missing_codes": {},
+        "glyph_names": {},
+        "pua": 0,
+        "replacement": 0,
+        "zero_value": 0,
+        "bom": 0,
+        "unparsable": false,
+        "capped": 0,
+        "width_mismatch": false,
+        "problem": "",
+        "problems": [],
+        "status": "ok"
+       },
+       "/FA|IBMPlexSansArabic-Bold": {
+        "name": "/FA",
+        "family": "IBMPlexSansArabic-Bold",
+        "subtype": "/Type0",
+        "embedded": true,
+        "tounicode": true,
+        "two_byte": true,
+        "encoding": "",
+        "encoding_differences": false,
+        "codes": 4,
+        "notdef": 0,
+        "missing_unicode": 0,
+        "missing_in_word": 0,
+        "missing_codes": {},
+        "glyph_names": {},
+        "pua": 0,
+        "replacement": 0,
+        "zero_value": 0,
+        "bom": 0,
+        "unparsable": false,
+        "capped": 0,
+        "width_mismatch": false,
+        "problem": "",
+        "problems": [],
+        "status": "ok"
+       },
+       "/F7|saudi_riyalregular": {
+        "name": "/F7",
+        "family": "saudi_riyalregular",
+        "subtype": "/Type0",
+        "embedded": true,
+        "tounicode": true,
+        "two_byte": true,
+        "encoding": "",
+        "encoding_differences": false,
+        "codes": 7,
+        "notdef": 0,
+        "missing_unicode": 0,
+        "missing_in_word": 0,
+        "missing_codes": {},
+        "glyph_names": {},
+        "pua": 0,
+        "replacement": 0,
+        "zero_value": 0,
+        "bom": 0,
+        "unparsable": false,
+        "capped": 0,
+        "width_mismatch": false,
+        "problem": "",
+        "problems": [],
+        "status": "ok"
+       }
+      }
+     }
+    },
+    "verapdf_rules": {
+     "3b": [],
+     "ua1": []
+    },
+    "rules_same_as_base": true
+   },
+   "no-actualtext": {
+    "spans": {
+     "spans_changed": 4,
+     "declared": [
+      ")",
+      "(",
+      ")",
+      "("
+     ]
+    },
+    "pixels_identical": true,
+    "lines": {
+     "pdfium": {
+      "lines": [
+       "الرقم الموحد ‎)700(‎ للبائع 7001234567",
+       "7001234567 ‎(700)‎ الموحد الرقم"
+      ],
+      "verdicts": [
+       "mirrored",
+       "ambiguous"
+      ],
+      "state": "mirrored"
+     },
+     "pdfkit": {
+      "lines": [
+       "الرقم الموحد ‎(700)‎ للبائع",
+       "الرقم الموحد ‎(700)‎"
+      ],
+      "verdicts": [
+       "correct",
+       "correct"
+      ],
+      "state": "correct"
+     },
+     "poppler": {
+      "lines": [
+       "‫الرقم الموحد ‪ ‎(700)‎‬للبائع‬",
+       "‫الرقم الموحد ‪‎(700)‎‬‬"
+      ],
+      "verdicts": [
+       "correct",
+       "correct"
+      ],
+      "state": "correct"
+     },
+     "mupdf": {
+      "lines": [
+       " للبائع‎(700)‎ الرقم الموحد7001234567",
+       "‎(700)‎ الرقم الموحد7001234567"
+      ],
+      "verdicts": [
+       "correct",
+       "correct"
+      ],
+      "state": "correct"
+     },
+     "pdfminer": {
+      "lines": [
+       "7001234567 عئابلل ‎(700) ‎دحوملا مقرلا",
+       "1010020000 يراجتلا لجسلا 7001234567 ‎(700) ‎دحوملا مقرلا"
+      ],
+      "verdicts": [
+       "ambiguous",
+       "ambiguous"
+      ],
+      "state": "ambiguous"
+     },
+     "pdfjs": {
+      "lines": [
+       "للبائع (700) الرقم الموحد7001234567",
+       "(700) الرقم الموحد7001234567"
+      ],
+      "verdicts": [
+       "correct",
+       "correct"
+      ],
+      "state": "correct"
+     }
+    },
+    "mcid": {
+     "needle": "700",
+     "in_tagged_text": true,
+     "stats": {
+      "notdef": 0,
+      "missing_unicode": 0,
+      "missing_in_word": 0,
+      "codes": 1014,
+      "pua": 0,
+      "replacement": 0,
+      "zero_value": 0,
+      "bom": 0,
+      "fonts": {
+       "/F4|IBMPlexSansArabic-Bold": {
+        "name": "/F4",
+        "family": "IBMPlexSansArabic-Bold",
+        "subtype": "/Type0",
+        "embedded": true,
+        "tounicode": true,
+        "two_byte": true,
+        "encoding": "",
+        "encoding_differences": false,
+        "codes": 379,
+        "notdef": 0,
+        "missing_unicode": 0,
+        "missing_in_word": 0,
+        "missing_codes": {},
+        "glyph_names": {},
+        "pua": 0,
+        "replacement": 0,
+        "zero_value": 0,
+        "bom": 0,
+        "unparsable": false,
+        "capped": 0,
+        "width_mismatch": false,
+        "problem": "",
+        "problems": [],
+        "status": "ok"
+       },
+       "/F5|IBMPlexSansArabic-Regular": {
+        "name": "/F5",
+        "family": "IBMPlexSansArabic-Regular",
+        "subtype": "/Type0",
+        "embedded": true,
+        "tounicode": true,
+        "two_byte": true,
+        "encoding": "",
+        "encoding_differences": false,
+        "codes": 628,
+        "notdef": 0,
+        "missing_unicode": 0,
+        "missing_in_word": 0,
+        "missing_codes": {},
+        "glyph_names": {},
+        "pua": 0,
+        "replacement": 0,
+        "zero_value": 0,
+        "bom": 0,
+        "unparsable": false,
+        "capped": 0,
+        "width_mismatch": false,
+        "problem": "",
+        "problems": [],
+        "status": "ok"
+       },
+       "/F7|saudi_riyalregular": {
+        "name": "/F7",
+        "family": "saudi_riyalregular",
+        "subtype": "/Type0",
+        "embedded": true,
+        "tounicode": true,
+        "two_byte": true,
+        "encoding": "",
+        "encoding_differences": false,
+        "codes": 7,
+        "notdef": 0,
+        "missing_unicode": 0,
+        "missing_in_word": 0,
+        "missing_codes": {},
+        "glyph_names": {},
+        "pua": 0,
+        "replacement": 0,
+        "zero_value": 0,
+        "bom": 0,
+        "unparsable": false,
+        "capped": 0,
+        "width_mismatch": false,
+        "problem": "",
+        "problems": [],
+        "status": "ok"
+       }
+      }
+     }
+    },
+    "verapdf_rules": {
+     "3b": [],
+     "ua1": []
+    },
+    "rules_same_as_base": true
+   }
+  },
+  "blocks_error": []
+ },
+ "probe3": {
+  "site": {
+   "x": 484.478,
+   "y": 18.0,
+   "size": 18.66,
+   "space_glyphs_between": 1,
+   "space_x": [
+    483.58
+   ],
+   "gap_pt": 7.016,
+   "advances_pt": {
+    "س": 2.612,
+    "ى": 28.643
+   },
+   "advance_sum_pt": 31.255,
+   "advances_are_not_layout": true
+  },
+  "anchor": {
+   "source_font": "/F4",
+   "cid": 1,
+   "mark": "U+0020",
+   "count": 1,
+   "inside": true
+  },
+  "pixels_identical": true,
+  "char_array_around_glue": [
+   {
+    "index": 21,
+    "ch": "ي",
+    "box": [
+     442.65,
+     791.68,
+     447.67,
+     799.82
+    ]
+   },
+   {
+    "index": 22,
+    "ch": "ا",
+    "box": [
+     439.84,
+     794.67,
+     443.06,
+     805.18
+    ]
+   },
+   {
+    "index": 23,
+    "ch": " ",
+    "box": [
+     437.04,
+     794.67,
+     437.04,
+     794.67
+    ]
+   },
+   {
+    "index": 24,
+    "ch": "ب",
+    "box": [
+     431.26,
+     791.68,
+     435.27,
+     800.66
+    ]
+   },
+   {
+    "index": 25,
+    "ch": "أ",
+    "box": [
+     427.9,
+     794.67,
+     431.66,
+     807.94
+    ]
+   },
+   {
+    "index": 26,
+    "ch": "ق",
+    "box": [
+     420.59,
+     794.67,
+     427.25,
+     806.34
+    ]
+   },
+   {
+    "index": 27,
+    "ch": "ص",
+    "box": [
+     419.53,
+     790.4,
+     440.52,
+     801.25
+    ]
+   },
+   {
+    "index": 28,
+    "ch": "ى",
+    "box": [
+     400.01,
+     790.4,
+     421.0,
+     801.25
+    ]
+   },
+   {
+    "index": 29,
+    "ch": "س",
+    "box": [
+     393.43,
+     791.33,
+     408.08,
+     799.81
+    ]
+   },
+   {
+    "index": 30,
+    "ch": "ر",
+    "box": [
+     381.14,
+     791.33,
+     395.79,
+     799.81
+    ]
+   },
+   {
+    "index": 31,
+    "ch": "ع",
+    "box": [
+     373.58,
+     794.67,
+     381.63,
+     802.13
+    ]
+   },
+   {
+    "index": 32,
+    "ch": "ة",
+    "box": [
+     367.13,
+     794.67,
+     373.99,
+     805.17
+    ]
+   },
+   {
+    "index": 33,
+    "ch": " ",
+    "box": [
+     364.39,
+     794.67,
+     364.39,
+     794.67
+    ]
+   },
+   {
+    "index": 34,
+    "ch": "ا",
+    "box": [
+     360.75,
+     794.67,
+     362.43,
+     805.18
+    ]
+   },
+   {
+    "index": 35,
+    "ch": "ل",
+    "box": [
+     355.49,
+     794.67,
+     359.07,
+     805.18
+    ]
+   }
+  ],
+  "char_array_spaced": [],
+  "char_array_spaced_baseline": [],
+  "space_mark_healed": {
+   "pdfium": false,
+   "pdfkit": true,
+   "poppler": true,
+   "mupdf": true,
+   "pdfminer": false,
+   "pdfjs": true
+  },
+  "still_glued": {
+   "pdfium": true,
+   "pdfkit": false,
+   "poppler": false,
+   "mupdf": false,
+   "pdfminer": false,
+   "pdfjs": false
+  },
+  "verapdf_rules": {
+   "3b": [],
+   "ua1": []
+  }
+ }
+}

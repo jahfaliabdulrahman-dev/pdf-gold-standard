@@ -1,0 +1,239 @@
+
+===== RAW Chrome (before fix_text_layer): standard-no-crn.raw.pdf — needle '7001234567'
+--- block 0: '7001234567'
+    Tm 1 0 0 -1 435.875 261
+    Tj '7'
+    Td 7.6799927 0
+    Tj '0'
+    Td 7.6799927 0
+    Tj '0'
+    Td 7.6799927 0
+    Tj '1'
+    Td 7.6799927 0
+    Tj '2'
+    Td 7.6799927 0
+    Tj '3'
+    Td 7.6799927 0
+    Tj '4'
+    Td 7.6799927 0
+    Tj '5'
+    Td 7.6799927 0
+    Tj '6'
+    Td 7.6799927 0
+    Tj '7'
+--- block 1: '7001234567'
+    Tm 1 0 0 -1 495.45313 483
+    Tj '7'
+    Td 7.6799927 0
+    Tj '0'
+    Td 7.6799927 0
+    Tj '0'
+    Td 7.6799927 0
+    Tj '1'
+    Td 7.6799927 0
+    Tj '2'
+    Td 7.6799927 0
+    Tj '3'
+    Td 7.6799927 0
+    Tj '4'
+    Td 7.6799927 0
+    Tj '5'
+    Td 7.6799927 0
+    Tj '6'
+    Td 7.6799927 0
+    Tj '7'
+
+===== BUILT (after fix_text_layer): standard-no-crn.pdf — needle '7001234567'
+--- block 0: '7001234567'
+    Tm 1 0 0 -1 435.875 261
+    Tj '7'
+    Td 7.6799927 0
+    Tj '0'
+    Td 7.6799927 0
+    Tj '0'
+    Td 7.6799927 0
+    Tj '1'
+    Td 7.6799927 0
+    Tj '2'
+    Td 7.6799927 0
+    Tj '3'
+    Td 7.6799927 0
+    Tj '4'
+    Td 7.6799927 0
+    Tj '5'
+    Td 7.6799927 0
+    Tj '6'
+    Td 7.6799927 0
+    Tj '7'
+--- block 1: '7001234567'
+    Tm 1 0 0 -1 495.45313 483
+    Tj '7'
+    Td 7.6799927 0
+    Tj '0'
+    Td 7.6799927 0
+    Tj '0'
+    Td 7.6799927 0
+    Tj '1'
+    Td 7.6799927 0
+    Tj '2'
+    Td 7.6799927 0
+    Tj '3'
+    Td 7.6799927 0
+    Tj '4'
+    Td 7.6799927 0
+    Tj '5'
+    Td 7.6799927 0
+    Tj '6'
+    Td 7.6799927 0
+    Tj '7'
+
+===== RAW Chrome (before fix_text_layer): standard-no-crn.raw.pdf — needle '('
+--- block 0: 'ﻊﺋﺎﺒﻠﻟ ('
+    BMC /ReversedChars
+    BDC /Span pikepdf.Dictionary({
+  "/ActualText": "ع"
+})
+    Tm 1 0 0 -1 563.4375 261
+    Tj 'ﻊ'
+    BDC /Span pikepdf.Dictionary({
+  "/ActualText": "ئ"
+})
+    Td 8.0127869 0
+    Tj 'ﺋ'
+    BDC /Span pikepdf.Dictionary({
+  "/ActualText": "ا"
+})
+    Td 3.6863861 0
+    Tj 'ﺎ'
+    BDC /Span pikepdf.Dictionary({
+  "/ActualText": "ب"
+})
+    Td 3.7119904 0
+    Tj 'ﺒ'
+    BDC /Span pikepdf.Dictionary({
+  "/ActualText": "ل"
+})
+    Td 4.223999 0
+    Tj 'ﻠ'
+    BDC /Span pikepdf.Dictionary({
+  "/ActualText": "ل"
+})
+    Td 4.223999 0
+    Tj 'ﻟ'
+    Td 3.6735992 0
+    Tj ' '
+    BDC /Span pikepdf.Dictionary({
+  "/ActualText": ")"
+})
+    Td 3.0207977 0
+    Tj '('
+--- block 1: '('
+    BDC /Span pikepdf.Dictionary({
+  "/ActualText": ")"
+})
+    Tm 1 0 0 -1 609.34375 481
+    Tj '('
+
+===== BUILT (after fix_text_layer): standard-no-crn.pdf — needle '('
+--- block 0: 'عئابلل \u200e(700)\u200e دحوملا مقرلا'
+    BMC /ReversedChars
+    Tm 1 0 0 -1 563.4375 261
+    Tj 'ع'
+    Td 8.0127869 0
+    Tj 'ئ'
+    Td 3.6863861 0
+    Tj 'ا'
+    Td 3.7119904 0
+    Tj 'ب'
+    Td 4.223999 0
+    Tj 'ل'
+    Td 4.223999 0
+    Tj 'ل'
+    Td 3.6735992 0
+    Tj ' '
+    BDC /Span pikepdf.Dictionary({
+  "/ActualText": ")"
+})
+    Td 3.0207977 0
+    Tj '\u200e('
+    Tm 1 0 0 -1 598.32813 261
+    Tj '7'
+    Td 7.6799927 0
+    Tj '0'
+    Td 7.6799927 0
+    Tj '0'
+    BMC /ReversedChars
+    BDC /Span pikepdf.Dictionary({
+  "/ActualText": "("
+})
+    Tm 1 0 0 -1 621.375 261
+    Tj ')\u200e'
+    Td 4.3263855 0
+    Tj ' '
+    Td 3.0207977 0
+    Tj 'د'
+    Td 7.8079987 0
+    Tj 'ح'
+    Td 8.473587 0
+    Tj 'و'
+    Td 6.3743896 0
+    Tj 'م'
+    Td 7.7823944 0
+    Tj 'ل'
+    Td 3.6735992 0
+    Tj 'ا'
+    Td 3.071991 0
+    Tj ' '
+    Td 3.0207977 0
+    Tj 'م'
+    Td 9.1263885 0
+    Tj 'ق'
+    Td 6.1695862 0
+    Tj 'ر'
+    Td 4.4799957 0
+    Tj 'ل'
+    Td 3.6735992 0
+    Tj 'ا'
+--- block 1: '\u200e(700)\u200e دحوملا مقرلا'
+    BDC /Span pikepdf.Dictionary({
+  "/ActualText": ")"
+})
+    Tm 1 0 0 -1 609.34375 481
+    Tj '\u200e('
+    Tm 1 0 0 -1 613.10938 481
+    Tj '7'
+    Td 6.719986 0
+    Tj '0'
+    Td 6.719986 0
+    Tj '0'
+    BMC /ReversedChars
+    BDC /Span pikepdf.Dictionary({
+  "/ActualText": "("
+})
+    Tm 1 0 0 -1 633.28125 481
+    Tj ')\u200e'
+    Td 3.7519989 0
+    Tj ' '
+    Td 2.6431885 0
+    Tj 'د'
+    Td 5.9471893 0
+    Tj 'ح'
+    Tj 'و'
+    Td 12.1407928 0
+    Tj 'م'
+    Td 5.8687897 0
+    Tj 'ل'
+    Td 3.0127869 0
+    Tj 'ا'
+    Td 2.5087891 0
+    Tj ' '
+    Td 2.6431885 0
+    Tj 'م'
+    Td 7.235199 0
+    Tj 'ق'
+    Td 5.0511932 0
+    Tj 'ر'
+    Td 3.5727997 0
+    Tj 'ل'
+    Td 3.0127869 0
+    Tj 'ا'

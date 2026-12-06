@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>F2D — ذيل العنوان: ما تغيّر، وما قِيس، وما بقي</title>
+<style>
+  :root { --ink:#111; --muted:#666; --line:#d8d8d8; --bg:#fbfaf7; --ok:#0a6b2d; --bad:#a1111d; --warn:#8a5a00; }
+  body { margin:0 auto; max-width:1010px; padding:32px 22px 64px; background:var(--bg); color:var(--ink);
+         font-family:"IBM Plex Sans Arabic","Segoe UI",system-ui,sans-serif; line-height:1.75; font-size:16px; }
+  h1 { font-size:30px; margin:0 0 6px; }
+  h2 { font-size:21px; margin:38px 0 10px; padding-top:14px; border-top:1px solid var(--line); }
+  h3 { font-size:17px; margin:22px 0 6px; }
+  p, li { margin:8px 0; }
+  .lead { color:var(--muted); margin-bottom:26px; }
+  code, .mono { font-family:"IBM Plex Mono",ui-monospace,Menlo,monospace; direction:ltr; unicode-bidi:embed; font-size:14px; }
+  pre { background:#fff; border:1px solid var(--line); border-radius:8px; padding:12px 14px; overflow-x:auto;
+        direction:ltr; text-align:left; font-size:13.5px; line-height:1.6; }
+  table { width:100%; border-collapse:collapse; margin:12px 0 6px; background:#fff; font-size:14.5px; }
+  th, td { border:1px solid var(--line); padding:7px 9px; text-align:right; vertical-align:top; }
+  th { background:#f2efe9; font-weight:600; }
+  .num { font-family:"IBM Plex Mono",monospace; direction:ltr; unicode-bidi:embed; }
+  .ok { color:var(--ok); font-weight:700; }
+  .bad { color:var(--bad); font-weight:700; }
+  .warn { color:var(--warn); font-weight:700; }
+  .grid { display:grid; grid-template-columns:1fr 1fr; gap:14px; margin:14px 0; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:10px; padding:14px 16px; }
+  .card h3 { margin-top:0; }
+  .big { font-size:26px; font-weight:700; }
+  blockquote { margin:12px 0; padding:10px 16px; border-right:4px solid #c9c1b2; background:#fff; color:#333; }
+  ul { padding-right:22px; }
+</style>
+</head>
+<body>
+
+<h1>F2D — ذيل العنوان</h1>
+<p class="lead">
+  الفرع <span class="mono">feat/f2d-non-mixed-copy-fixes</span> · الأساس <span class="mono">main = 8c7ae10</span> ·
+  هذه الصفحة للفحص البشري: كل رقم فيها له منتِج في المستودع أو في الملفّ المشار إليه (والثوابت تُسمَّى ثوابت)، وما لم يُثبت مكتوب في آخرها.
+</p>
+
+<h2>١ · العيب — شكلان لعيب واحد</h2>
+<p>آخر أجزاء العنوان يكتبها كروم في طبقة النص <b>بترتيبها البصري</b>، والـPDF لا يحمل اتجاه فقرة؛ فمن لا
+  يطبّق خوارزمية الاتجاه على السطر ينسخه مقلوبًا. وشكلان مقيسان:</p>
+<pre>بطاقة البائع (ذيل كامل):    'SA ،12345 ،Riyadh'   →  '‏Riyadh، 12345، ‏SA'
+بطاقة المشتري (ذيل ملفوف):  'SA ،12222'           →  '‏12222، ‏SA'</pre>
+<p>الثاني هو ما كشفته المراجعة المستقلة: عمود المشتري أضيق، فسقطت المدينة إلى السطر السابق وبقي
+  <span class="mono">SA ،12222</span> وحده — جزءان لا ثلاثة، فكان خارج القاعدة. وPDFium في الحالتين لم
+  يتغيّر: يبقى بصريًّا، وهذا <b>حدّه المعلن</b> المربوط ببلاغ Chromium
+  <a href="https://issues.chromium.org/issues/593531962">593531962</a>.</p>
+
+<h2>٢ · الآلية — رسمية، لا اجتهاد</h2>
+<p>الـPDF يحمل رموزًا لا اتجاهًا؛ والقارئ هو من يقرّر. وUAX&nbsp;#9 §2.6 (Implicit Directional Marks):</p>
+<blockquote>«their effect on bidirectional ordering is exactly the same as a corresponding <b>strong directional
+  character</b>; the only difference is that they do not appear in the display» — وتُعرّف
+  <span class="mono">RLM = U+200F</span> صنفها <b>R</b>. و§3.3.1: قاعدة <b>P2</b> «find the first character
+  of type L, AL, or R»، و<b>P3</b> يرفعه إلى المستوى ١.</blockquote>
+<p>فزرع <span class="mono">RLM</span> عند طرفَي المقطع يجعل القارئ يقلب المخزون البصري <b>مرة واحدة</b> إلى
+  منطقي. <a href="https://www.unicode.org/reports/tr9/#Implicit_Directional_Marks">unicode.org/reports/tr9</a>
+  (النسخة المقروءة: Unicode 18.0.0، rev 52).</p>
+
+<h2>٣ · القاعدة — بلا اسم مدينة ولا إحداثي</h2>
+<div class="card">
+<p><span class="mono">fix_text_layer.tail_extents(rows, index)</span> — الجدول <span class="mono">[(y, glyphs, text)]</span>
+   نفسه الذي يقرأه <span class="mono">block_neighbours</span>، والفهرس يختار الصفّ: الخطّ وجيرانه واختبار RTL تخرج من بنية واحدة.</p>
+<ul>
+  <li><b>مقطع</b> = أطول تتابع على خط أساس واحد لا يحمل حرفًا عربيًّا قويًّا (<span class="mono">bidi ∈ {R, AL}</span>)؛
+      والعلامتان <span class="mono">RLM/ALM</span> مستثناتان من ذلك، وإلا قطعت القاعدة مقطعًا زرعته هي.</li>
+  <li>يُقطع أيضًا عند <b>فجوة حقيقية</b> <span class="mono">x_next − (x_prev + advance) &gt; 1em</span> — لأن
+      بطاقتَي البائع والمشتري على <b>خط أساس واحد</b>.</li>
+  <li><b>أجزاء</b> المقطع على <span class="mono">U+060C</span>؛ الشرط: <b>جزءان أو أكثر</b>، منها ≥ ٢ بحرف أو
+      رقم، وواحد على الأقل بحرف لاتيني <span class="mono">ASCII</span> (قائمة أرقام محضة خارج القاعدة).</li>
+  <li><b>وكل ذيل داخل كتلة RTL — شرط واحد لا تباين فيه:</b> الكتلة هي <b>السطر الحامل للذيل</b> مع الأسطر
+      المحاذية لحافته (<span class="mono">1.5pt</span>) والتي لا يتجاوز عرضها <span class="mono">4×</span>
+      عرضه ضمن <span class="mono">6</span> صفوف — فسطر لاتيني في فقرة لاتينية ليس نهاية عنوان عربي، بمقطعين
+      كان أو ثلاثة. (الجولات السابقة استثنت الثلاثة من الشرط لأن الكتلة كانت تُقرأ من الجيران وحدهم، فذيل
+      وحيد على خطّ أساسه كان يفقد علامته — سقط ذيله يومها (العدد ١٤ حينها **تاريخي بلا منتِج**؛ الكود القديم
+      ليس في الشجرة).)</li>
+  <li>علامتان <span class="mono">RLM</span> عند الطرفين، بـ<span class="mono">Tm</span> صريح <b>في نهاية</b>
+      كتلة الحرف؛ والـ<span class="mono">ET</span> تُثبَّت على الكتلة نفسها (وجود <span class="mono">BT</span>
+      بين الإظهار والـ<span class="mono">ET</span> يُسقط الموضع، لا يُخمَّن).</li>
+  <li><b>عدمية:</b> مقطع طرفه يحمل <span class="mono">RLM</span> يُترك — <b>مقيس:</b> القاعدة تجد
+      <span class="num">0</span> موضعًا على مخرَج الكاتب نفسه في الثمانية، فتمرير ثانٍ لا يضيف شيئًا.</li>
+</ul>
+</div>
+<table>
+  <tr><th>ما قِيس لتبرير العتبة (سطر y=544 في standard-clear، يحمل الكرتين)</th><th>الرقم</th></tr>
+  <tr><td>أقصى <b>فجوة موجبة</b> داخل ذيل</td><td class="num">+0.0147 pt (0.0011 em)</td></tr>
+  <tr><td>أقصى <b>تراكب</b> (باقٍ سالب) داخل ذيل</td><td class="num">−0.1792 pt</td></tr>
+  <tr><td>الفجوة الوحيدة <b>بين</b> الكرتين على السطر نفسه</td><td class="num">+257.1006 pt (20.09 em)</td></tr>
+  <tr><td>العتبة المُعلنة</td><td class="num">1 em</td></tr>
+  <tr><td>مواضع القاعدة: الثمانية / الطويلة</td><td class="num">15 (من النموذج: 2 لكل فاتورة، 1 لِـSimplified_Invoice) / 0</td></tr>
+</table>
+
+<h2>٤ · القياس</h2>
+<p><span class="mono">experiments/f2d/f2d_gap_stats.py --y 544</span> هو منتِج الأرقام الثلاثة أدناه؛ مخرجاته حرفيًا:
+<span class="mono">+0.0147 pt</span> · <span class="mono">−0.1792 pt</span> · <span class="mono">+257.1006 pt (+20.086 em)</span>.</p>
+<div class="grid">
+  <div class="card"><h3>PDFKit (Preview)</h3><p class="big ok">101/149 → 191/191</p>
+    <p>لا فشل واحد في المعاينة — ولا في عنوان المشتري (٤٢ صفًّا جديدًا، كلها <span class="mono">exact</span>).
+       (<span class="mono">docs/invoice/f2d/after.json</span>)</p></div>
+  <div class="card"><h3>PDFium (Chrome/Edge/Android)</h3><p class="big">63/149 → 63/191</p>
+    <p>المجموع كما هو؛ الـ٤٨ القديمة صارت <span class="mono">reordered</span> بدل <span class="mono">mangled</span>
+       والـ٤٢ الجديدة (عنوان المشتري) <span class="mono">reordered</span> أصلًا — ٩٠ في المجموع، تصنيف لا قراءة.
+       (<span class="mono">copy_limits.py</span>)</p></div>
+</div>
+<p><b>الشهادة:</b> <b>١٧ سطر إعلان + ٥ ثابتة = ٢٢</b> لفاتورة معرّفها عربي (و١٨ + ٥ = ٢٣ لِـ<span class="mono">schemeID=700</span>)، والأمر
+   <span class="mono">invoice_copy_table.py --declarations</span>: منها ستة
+   أسطر جديدة لعنوان المشتري في PDFium، وستة <b>حُذفت</b> لأن PDFKit شُفي — إعلانٌ لا يُبقى على قارئ يقرأ
+   صحيحًا. والبوابة ترفض إعلانًا متقادمًا بمقارنته بالقياس المودَع نفسه.</p>
+<p>والـ٤٨ القديمة كانت <b>عيب أداة قياس</b> بمقدار مختلف لكل قارئ: <b>٢٤/٤٨ في PDFium و٤٨/٤٨ في PDFKit</b>
+   (وحدة الحقل) — وفي PDFKit كان العيب الحقيقي <b>ترتيب الكتلة</b> (٠/٨ مستندات). <span class="mono">find_in_line</span>
+   كانت تطلب الأجزاء الستة في سطر واحد، والبطاقة تلتفّ على ٢–٣ أسطر. البديل <span class="mono">find_in_block</span>:
+   أقصر نافذة من ١..٣ أسطر تحمل الأجزاء الستة <b>متتالية بترتيبها</b>، ولا تبدأ قبل الكتلة إلا عبر وسم قصير
+   بلا أرقام (≤ ٣ توكنات). وتُقارن التوكنات <b>مساواةً</b> لا احتواءً: <span class="mono">SA</span> ليست
+   <span class="mono">SAR</span>، و<span class="mono">23333</span> ليست داخل <span class="mono">123333</span>.</p>
+
+<pre>PDFKit · Standard_Invoice · بطاقة المشتري (الذيل الملفوف)
+     'المروج | Al-Murooj، الرياض | ‎Riyadh،‏'
+     '‏12222، ‏SA'          ← كان 'SA ،12222'</pre>
+
+<h2>٥ · لماذا لم يتحرّك PDFium — بالعدّ لا بالرأي</h2>
+<p>العلامات تُزرع بالعدد المتوقَّع في نصّ PDFKit، ولا تظهر أبدًا في نصّ PDFium:</p>
+<table>
+  <tr><th>المستند</th><th>ذيلات</th><th>U+200F في PDFKit قبل → بعد</th><th>U+200F في PDFium قبل → بعد</th></tr>
+  <tr><td><span class="mono">standard-clear</span></td><td class="num">2</td><td class="num">2 → 6</td><td class="num">2 → 2</td></tr>
+  <tr><td><span class="mono">Standard_Invoice</span></td><td class="num">2</td><td class="num">3 → 7</td><td class="num">3 → 3</td></tr>
+  <tr><td><span class="mono">Simplified_Invoice</span></td><td class="num">1</td><td class="num">0 → 2</td><td class="num">0 → 0</td></tr>
+</table>
+<p>PDFium يقرّر اتجاه السطر بـ<span class="mono">nR2L &gt; nL2R</span> ويعدّ <b>المقاطع</b> لا المحارف
+  (<span class="mono">core/fxcrt/fx_bidi.cpp:79-91</span>)، والمقاطع الضعيفة (<span class="mono">EN/CS/NSM</span>)
+  لا تُعدّ في أي من العدّادين. عدّينا سطر الذيل نفسه في المستندات الثمانية:</p>
+<table>
+  <tr><th>القارئ</th><th>R</th><th>L</th><th>هل ينقلب السطر؟</th><th>U+200F في مخزونه</th></tr>
+  <tr><td>PDFium</td><td class="num">0</td><td class="num">2</td><td class="ok">لا</td><td class="num">0</td></tr>
+  <tr><td>PDFKit</td><td class="num">2</td><td class="num">2</td><td class="ok">لا (عدّ PDFium)</td><td class="num">2</td></tr>
+</table>
+<p>أي أن PDFium <b>لا يرى العلامتين أصلًا</b> — ولو رآهما لكان <span class="mono">2 &gt; 2</span> كاذبًا فلا قلب.
+  والأمر مُعاد إنتاجه: <span class="mono">experiments/f2d/f2d_bidi_count.py</span>.</p>
+
+<h2>٦ · البوابات — ما شُغّل، وما قال</h2>
+<table>
+  <tr><th>البوابة</th><th>المخرَج</th></tr>
+  <tr><td><span class="mono">scripts/test_invoice_gates.py</span> (F-G1..F-G6 وF-G9)</td><td class="ok">134/134 PASS — الرقم يطبعه الأمر، ويعلن INCOMPLETE لو توقّف فحص (سجل <span class="mono">gates-brand.out</span>)</td></tr>
+  <tr><td>كتلة العنوان: <b>١٣</b> فحصًا، منها <b>٨</b> طفرات (قائمتها المسمّاة في <span class="mono">BLOCK_MUTATIONS</span>: أربعة من الترويسة/الكتلة · ترويسة تبدأ بالوسم · ستة على أربعة أسطر · ذيل بالترتيب البصري · <span class="mono">123333</span> · <span class="mono">SAR</span> · رمز بريدي محذوف)</td><td class="ok">PASS</td></tr>
+  <tr><td>قاعدة الذيل: <b>٢٦</b> فحصًا و<b>٨</b> لقارئ التيار (أرقام · حرف عربي · فجوة · تمرير ثانٍ · مقطعين عربية/لاتينية · العلامات ليست سياقًا · الحافة لا الترتيب · ١٫٤/١٫٦pt · الصفّ العريض · صفّ ١٢ حقلًا · رفض الشكل الثالث)</td><td class="ok">PASS</td></tr>
+  <tr><td>F-G10 — SDK الهيئة على الـXML المستخرج</td><td class="ok">PASSED ×٢ — سطرا <span class="mono">GLOBAL VALIDATION RESULT = PASSED</span> في <span class="mono">fg10-b11.out</span> (تشغيل على هذه الشجرة)</td></tr>
+  <tr><td>veraPDF — الستة المدوّنة</td><td class="ok">3b = 0 · ua1 = 0 (ستة أسطر <span class="mono">passes 3b</span> في سجل الحزمة)</td></tr>
+  <tr><td>veraPDF — عيّنتا الهيئة (<span class="mono">Standard_Invoice</span> · <span class="mono">Simplified_Invoice</span>)</td><td class="ok">صفر قواعد فاشلة في 3b وua1 — أربعة أسطر <span class="mono">PASS</span> في <span class="mono">vp-samples-b11.out</span> (<span class="mono">verapdf --format text --flavour 3b|ua1</span> على الملفّين)</td></tr>
+  <tr><td>البكسل 150dpi — الثمانية</td><td class="ok">SAME ×٨</td></tr>
+  <tr><td>البكسل 150dpi — الأربعة الكبيرة</td><td class="ok">SAME: 12 · 17 · 17 · 11 صفحة</td></tr>
+  <tr><td><span class="mono">test_fix_text_layer_parity</span></td><td class="ok">PASS — الطبقة هي القديمة بايتًا ببايت</td></tr>
+  <tr><td><span class="mono">f2d_tail_sites.py</span> (العدد من النموذج)</td><td class="ok">15/15 · 0 في الطويلة</td></tr>
+  <tr><td><span class="mono">verify_pdf</span> + <span class="mono">verapdf_gate</span> + <span class="mono">gate_selftest</span> على الأربعة الكبيرة</td><td class="ok">نظيف · BASELINE HELD ×٤ (٣ نكهات ×٣ + نجد 3b/ua1) · SELFTEST 63/63 · 63/63 · 55/55 · 58/58</td></tr>
+  <tr><td><span class="mono">conformance run --engine chrome --ratchet</span></td><td class="warn">ليس HELD — سببان سابقان للتغيير (أدناه)</td></tr>
+</table>
+
+<h2>٧ · ما لم يُثبت</h2>
+<ol>
+  <li><b>حافظة Preview/Acrobat/Word/iOS لم تُجرَّب باليد.</b> الدليل نصّ القارئ نفسه (PDFKit = محرّك Preview)،
+      والعلامات تُرى فيه بالعدد المتوقَّع. يُغلق بنسخ فعليّ ولصق: <span class="mono">pbpaste | xxd | grep -i 'e2 80 8f'</span>.</li>
+  <li><b><span class="mono">conformance ratchet</span> لا يُثبت HELD على هذا الجهاز</b>، ولسببين لا علاقة لهما
+      بالتغيير: <span class="mono">pdfjs</span> بلا أرضيات في <span class="mono">conformance/ratchet.json</span>،
+      وpoppler المثبّت هنا <span class="mono">26.07.0</span> بينما الأرضيات لـ<span class="mono">26.11.0</span>
+      (والـCI يثبّت 26.11.0). القرّاء الأربعة الذين لهم أرضيات طُوبِقوا على ٦٦ حالة لكل منهم. نقل الأرضيات
+      قرار المالك — <b>لا يُنفَّذ <span class="mono">ratchet accept</span> من الوكيل</b>.</li>
+  <li><b>حدّ الأداة (هوية نصّية لا هندسية):</b> هوية الكتلة <b>وسم البطاقة</b> <span class="mono">html.ADDRESS_LABEL</span>
+      — تطبعه البطاقة، ولا تطبعه الترويسة، ويُطابَق كخليّة: قد ينتهي السطر به أو يمتدّ منه إلى العنوان، لكن
+      <b>عنوانَ قسم</b> بعده (<span class="mono">العنوان الوطني</span>) لا يمنح الهوية (مقيس). فالباقي الوحيد:
+      وسمٌ على سطر يليه الأربعة (التي تطبعها الترويسة بلا وسم) ثم الذيل ⇒ <span class="mono">exact</span>،
+      لأن الأجزاء الستة مطبوعة فعلًا. والقالب هنا يضع الترويسة أعلى الصفحة والبطاقة في عمودها، وقد قيس على
+      الصفحة المبنيّة أن بينهما أكثر من <span class="mono">SPAN</span> سطرًا — فلا يتجاوران. ما يُغلق البند:
+      قياس هندسي بحدود الكتلة من <span class="mono">PageBlocks</span>.</li>
+  <li><b>القرّاء الأربعة الآخرون</b> (poppler · MuPDF · pdf.js · pdfminer) لا تُقاس في
+      <span class="mono">after.json</span> — يُقاسون في <span class="mono">conformance</span> على ٦٦ حالة،
+      والعلامة صفرية العرض لا تُحرّك بكسلاتهم.</li>
+</ol>
+
+<p class="lead" style="margin-top:34px">
+  إعادة إنتاج كل ما سبق:
+  <span class="mono">scripts/invoice_text_measure.py --samples &lt;sdk&gt;/Data/Samples --json &gt; docs/invoice/f2d/after.json</span> ·
+  <span class="mono">experiments/f2d/f2d_tail_sites.py</span> ·
+  <span class="mono">experiments/f2d/f2d_bidi_count.py</span> ·
+  <span class="mono">scripts/invoice_copy_table.py --declared docs/invoice/f2d/after.json</span> ·
+  <span class="mono">scripts/test_invoice_gates.py</span>
+</p>
+
+</body>
+</html>

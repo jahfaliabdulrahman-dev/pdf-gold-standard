@@ -35,6 +35,17 @@ GOLDEN = {
 fails = []
 
 
+def report_inputs(paths):
+    """Say WHICH bytes were compared: a parity pass that does not name its inputs cannot be filed against a
+    build, and two runs of it are indistinguishable in the log."""
+    for path in paths:
+        if not os.path.exists(path):
+            print(f"input {os.path.basename(path)}: absent (skipped by name)")
+            continue
+        with open(path, "rb") as fh:
+            print(f"input {os.path.basename(path)}: {os.path.getsize(path)} B sha256:{hashlib.sha256(fh.read()).hexdigest()[:16]}")
+
+
 def check(name, ok, detail=""):
     print(("PASS " if ok else "FAIL ") + name + (f" - {detail}" if detail and not ok else ""))
     if not ok:
@@ -66,6 +77,7 @@ def layer_hash(path: str) -> str:
 
 
 with tempfile.TemporaryDirectory(prefix="ftl-parity-") as tmp:
+    report_inputs([os.path.join(REPO, name + ".pdf") for name in GOLDEN])
     for name, golden in GOLDEN.items():
         source = os.path.join(REPO, name + ".pdf")
         if not os.path.exists(source):

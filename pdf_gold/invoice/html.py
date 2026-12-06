@@ -119,6 +119,12 @@ def _identifier(p) -> tuple[str, str] | None:
     return label, p.party_id
 
 
+#: The label the card prints before the address. It is the block's IDENTITY for the copy measurement
+#: (`invoice_text_measure.find_in_block`), and it is defined HERE, beside the template that prints it, so a
+#: rename cannot pass unnoticed: the gate renders a document and asserts this constant is in the HTML.
+ADDRESS_LABEL = "العنوان"
+
+
 def _party(p: Party | None, label: str) -> str:
     if p is None:
         return ""
@@ -132,7 +138,7 @@ def _party(p: Party | None, label: str) -> str:
     parts = [_plain(x) for x in (p.building_number, p.street, p.district, p.city, p.postal_code,
                                  p.country_code) if x]
     if parts:
-        rows.append(("العنوان", "، ".join(parts)))
+        rows.append((ADDRESS_LABEL, "، ".join(parts)))
     items = "".join(f"<dt>{esc(key)}</dt><dd>{value}</dd>" for key, value in rows)
     return f'<section><div class="label">{esc(label)}</div><div class="who">{_plain(p.registration_name)}</div><dl>{items}</dl></section>'
 

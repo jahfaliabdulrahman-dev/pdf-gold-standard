@@ -10,6 +10,7 @@ F-G10 is local-only and is a separate script by design.
 from __future__ import annotations
 
 import hashlib
+import json
 import os
 import re
 import shutil
@@ -29,6 +30,29 @@ from pdf_gold.invoice import embed, html  # noqa: E402
 from pdf_gold.invoice.parse import parse_invoice  # noqa: E402
 from pdf_gold.invoice.render import build  # noqa: E402
 
+EXPECTED_CERT_CHECKS = [
+    'one filespec in /AF',
+    'one entry in the EmbeddedFiles name tree',
+    '/AF[0] is the object the name tree names',
+    '/AFRelationship is /Data',
+    '/Subtype is the Name application/xml',
+    '/F equals /UF',
+    'the embedded name is ASCII .xml',
+    '/Params /Size equals the payload length',
+    '/Params carries /ModDate',
+    '/Desc names what the file is',
+    'sha256(extracted) equals sha256(input)',
+    'no signature field',
+    'no /ByteRange',
+    'XMP carries no fx: namespace',
+    'XMP declares PDF/A-3B',
+    'XMP declares PDF/UA-1',
+    'the document is marked',
+    'a structure tree is present',
+    'no Type3 font',
+    'every font is embedded',
+]
+
 CORPUS = os.path.join(PROJ, "conformance", "corpus", "invoices")
 ACCEPTED = ["standard-clear.xml", "simplified.xml", "standard-doc-allowance.xml", "standard-rounding.xml",
             "standard-latin-id.xml", "standard-no-crn.xml"]
@@ -37,14 +61,190 @@ REJECTED = {"standard-unsigned.xml": "STANDARD_NOT_CLEARED",
             "xxe.xml": "XML_UNSAFE"}
 
 FAILS: list[str] = []
+PASSES: list[str] = []
+
+#: How many checks the suite is expected to run. A gate that silently stops running takes its PASS with it,
+#: and `len(PASSES)/len(PASSES)` would still read `N/N`; this number is the guard against that.
+EXPECTED_CHECKS = 135
+#: Per-family counts. The total alone cannot see a check that moved from one gate to another; these can.
+EXPECTED_BY_FAMILY = {"F-G0 selftest": 7, "F-G6 block": 13, "F-G6 tail rule": 26, "F-G6 stream": 8}
+#: The NAMES, sealed. Counts cannot see one check replaced by another of the same family, and
+#: 135 - 7 - 13 - 26 - 8 = 81 of the checks are guarded by the total alone. `--seal` writes this file; every ordinary run compares against it,
+#: so a rename, an addition and a swap all have to be said out loud in the diff.
+NAMES_SEAL = os.path.join(PROJ, "docs", "invoice", "gate-names.json")
+REL_SEAL = "docs/invoice/gate-names.json"
+
+
+def seal_from_git():
+    """The seal as COMMITTED, so deleting the working file is not a way to start over.
+
+    `--seal` used to write a fresh seal whenever the file was absent ("0 compared"): the guard was one `rm`
+    away from being switched off. The committed blobs are the record, so the comparison reads them.
+    """
+    try:
+        out = subprocess.run(["git", "show", f"HEAD:{REL_SEAL}"], capture_output=True, text=True, cwd=PROJ)
+    except OSError:
+        return None
+    if out.returncode != 0 or not out.stdout.strip():
+        return None
+    try:
+        data = json.loads(out.stdout)
+    except ValueError:
+        return None
+    if isinstance(data, dict) and "checks" in data and "test_sha256" in data:
+        return data
+    return None
+#: The block checks that must DROP the block — the mutation controls. They are named here because the
+#: published count used to be a subtraction (`13 - 5`), and a number nobody can print is a number nobody can
+#: check. A renamed fixture stops matching and the count says so.
+BLOCK_MUTATIONS = (
+    "F-G6 block fixture: four elements from the header plus two from the card are NOT exact",
+    "F-G6 block fixture: the same six elements without the card's label are NOT the block",
+    "F-G6 block fixture: a heading that starts with the label is NOT the card's label",
+    "F-G6 block fixture: the six spread over four lines are NOT exact",
+    "F-G6 block fixture: the tail in visual order (`SA` before `23333`) is REORDERED",
+    "F-G6 block fixture: `23333` inside a total `123333` is not a postal code",
+    "F-G6 block fixture: a country printed `SAR` is not read as `SA`",
+    "F-G6 block fixture: a dropped postal code is MISSING (the class is named, not just «not exact»)",
+)
 WORK = tempfile.mkdtemp(prefix="invoice-gates-")
+
+
+def pdfkit_dump(pdf: str, lines, limit: int = 45) -> str:
+    """The environment and the reader's literal lines — printed on FAILURE only.
+
+    A gate that fails without showing what the reader actually returned costs a whole CI round-trip: the two
+    PDFKit checks below failed on macos-15 and the log said `header at 13, label at 9` with no way to see the
+    lines themselves. This is diagnosis, not a change of logic: `check()` prints `detail` only when it fails.
+    """
+    import platform
+    try:
+        from Foundation import NSProcessInfo
+        version = str(NSProcessInfo.processInfo().operatingSystemVersionString())
+    except Exception as exc:                                   # noqa: BLE001
+        version = f"({exc})"
+    try:
+        # the SAME version string the conformance ratchet files floors under (`PDFKit 15.8.2`), so a CI log
+        # can be compared with `conformance/ratchet.json` without translation
+        from conformance.readers import pdfkit as _pdfkit_reader
+        kit = _pdfkit_reader.version().replace("PDFKit ", "")
+    except Exception as exc:                                   # noqa: BLE001
+        kit = f"? ({str(exc)[:60]})"
+    body = "\n".join(f"  {index:>3}| {line}" for index, line in enumerate(list(lines)[:limit]))
+    more = f"\n  … {len(list(lines)) - limit} more line(s)" if len(list(lines)) > limit else ""
+    return (f"\n  environment: {version} · PDFKit {kit} · {os.path.basename(pdf)}\n"
+            f"  pdfkit_lines ({len(list(lines))} line(s)):\n{body}{more}")
 
 
 def check(name: str, ok: bool, detail: str = "") -> bool:
     print(("PASS " if ok else "FAIL ") + name + (f" — {detail}" if detail and not ok else ""))
     if not ok:
         FAILS.append(name)
+    else:
+        PASSES.append(name)
     return ok
+
+
+# -----------------------------------------------------------------------------------------------------------
+# THE GUARDS, EXTRACTED SO THEY CAN BE ATTACKED
+#
+# Ten review rounds kept finding one defect class: a guard that cannot fail. A count compared with its own
+# producer, a table compared with a different table, a seal compared with itself. Fixing one instance per
+# round never ended, so the predicates live here — the checks below call them, and `gate_0` mutates their
+# INPUTS and requires the answer to change. A guard whose answer does not move is a green on the wrong data,
+# and now it prints as FAIL instead of waiting for a reviewer to notice.
+# -----------------------------------------------------------------------------------------------------------
+
+def readers_ok(rows: list[dict], expected=("pdfium", "pdfkit")) -> bool:
+    """Both readers measured the same `(case, field)` cells — not just "some rows were counted".
+
+    The old guard summed partitions of `rows` and compared the sum with `len(rows)`: true by construction.
+    """
+    if not rows:
+        return False
+    if {row["reader"] for row in rows} != set(expected):
+        return False
+    cells = {reader: frozenset((row["case"], row["field"]) for row in rows if row["reader"] == reader)
+             for reader in expected}
+    return len(set(cells.values())) == 1
+
+
+def cert_composition_ok(applied: list[str], fixed_lines: list[str], declared: int) -> bool:
+    """The certificate applies the FIXED lines first, then exactly `declared` measured ones.
+
+    `len(applied) == 5 + declared` was a SUM: dropping a fixed line and adding a declaration kept it at 22.
+    """
+    return applied[:len(fixed_lines)] == list(fixed_lines) and len(applied) - len(fixed_lines) == declared
+
+
+def seal_matches(sealed: dict, names: list[str], body: str) -> bool:
+    """The committed seal names this file's checks AND this file's body."""
+    return sorted(sealed.get("checks", [])) == sorted(names) and sealed.get("test_sha256") == body
+
+
+def gate_0():
+    """SELFTEST — the checks about the checks. Each guard must answer differently when its input changes."""
+    import types
+
+    from fix_text_layer import is_tail as _is_tail
+    from fix_text_layer import stream_glyphs as _stream
+    from fix_text_layer import tail_extents as _tail_extents
+
+    # The row carries its label: `in_block` is "a strong RTL letter in this line or its neighbours", so a
+    # rows of pure Latin would answer `[]` for the honest reason and make the selftest vacuous.
+    def _rows(text, marks):
+        body = ("\u200f" + text + "\u200f") if marks else text
+        glyphs, x = [], 100.0
+        for ch in "العنوان " + body:
+            glyphs.append((ch, x, 10.0, 6.0))
+            x += 6.0
+        return [(700.0, glyphs, "العنوان " + body)]
+
+    live = check("F-G0 selftest: tail_extents finds the tail when unmarked and nothing when marked",
+                 len(_tail_extents(_rows("SA ،12345 ،Riyadh", False), 0)) == 1
+                 and _tail_extents(_rows("SA ،12345 ،Riyadh", True), 0) == [],
+                 f"unmarked {_tail_extents(_rows('SA ،12345 ،Riyadh', False), 0)}, "
+                 f"marked {_tail_extents(_rows('SA ،12345 ،Riyadh', True), 0)}")
+    live &= check("F-G0 selftest: is_tail needs two parts and an RTL block",
+                  _is_tail(["SA", "12345"], True) and not _is_tail(["SA"], True)
+                  and not _is_tail(["SA", "12345"], False))
+    _two = [{"reader": r, "case": c, "field": f, "status": "exact"}
+            for r in ("pdfium", "pdfkit") for c in ("a", "b") for f in ("x",)]
+    _one = [row for row in _two if row["reader"] == "pdfium"]
+    _short = [row for row in _two if row["case"] == "a"]
+    live &= check("F-G0 selftest: readers_ok refuses a dropped reader (a truncated run is --expect's job)",
+                  readers_ok(_two) and not readers_ok(_one) and not readers_ok([])
+                  and readers_ok(_short))
+    _fixed = ["one page: N=9", "no copy is dropped", "the xml rides along"]
+    live &= check("F-G0 selftest: the certificate count catches a fixed line traded for a declaration",
+                  cert_composition_ok(_fixed + ["d1"], _fixed, 1)
+                  and cert_composition_ok(_fixed, _fixed, 0)
+                  and not cert_composition_ok(_fixed[:-1] + ["d0", "d1"], _fixed, 2))
+    _seal = {"checks": ["a", "b"], "test_sha256": "00"}
+    live &= check("F-G0 selftest: the seal comparison catches a swapped name and a changed body",
+                  seal_matches(_seal, ["b", "a"], "00")
+                  and not seal_matches(_seal, ["a", "c"], "00")
+                  and not seal_matches(_seal, ["a", "b"], "11"))
+    _font = types.SimpleNamespace(map={0x41: "A"}, width={}, dw=1000, base=lambda c: "A", neww={0x41: 600})
+    _fm = {"/F1": {"/Subtype": "/Type0"}}
+    def _read(stream):
+        try:
+            return len(_stream(stream, _fm, lambda f: _font))
+        except RuntimeError:
+            return "refused"
+    live &= check("F-G0 selftest: the stream reader reads a Chrome object and refuses one with no `Tm`",
+                  _read(b"BT /F1 12 Tf 1 0 0 -1 50 700 Tm <0041> Tj ET") == 1
+                  and _read(b"BT /F1 12 Tf <0041> Tj ET") == "refused")
+    # The registry: every guard that carries a product claim must appear above. A new guard without a mutant
+    # is the defect class itself, so it is printed by name instead of hoped for.
+    unguarded = sorted(set(GUARDS) - set(SELFTESTED))
+    check("F-G0 selftest: every guard has a mutant that moves it (no UNGUARDED)",
+          not unguarded, f"UNGUARDED — {unguarded}")
+    print(f"SELFTEST — {len(SELFTESTED)} guard(s) attacked, {len(unguarded)} unguarded")
+
+
+GUARDS = ["tail_extents", "is_tail", "readers_ok", "cert_composition_ok", "seal_matches", "stream_glyphs"]
+SELFTESTED = ["tail_extents", "is_tail", "readers_ok", "cert_composition_ok", "seal_matches", "stream_glyphs"]
 
 
 # ---------------------------------------------------------------- helpers
@@ -375,17 +575,24 @@ def gate_6() -> None:
     check("F-G6 fixture: a row whose VAT cell prints 0.00 is not satisfied by the totals row",
           status != "exact", f"scan_row said {status!r}")
 
-    # ---- (e) the address elements in the wrong order: the real values, shuffled
+    # ---- (e) the address elements in the wrong order: the real values, read from the model
     ordered_inv = gate_6.cases["standard-clear.xml"][0]     # type: ignore[attr-defined]
     from pdf_gold.invoice.expected import assertions as _assertions
 
-    from invoice_text_measure import find_sequence
+    from invoice_text_measure import find_in_block
 
     wanted = [item.expected for item in _assertions(ordered_inv) if item.field.startswith("seller.address.")]
-    reordered = list(reversed(wanted))
-    seen_status = [status for status, _got in find_sequence(reordered, wanted)]
-    check("F-G6 fixture: the address printed in the wrong order drops the gate",
-          "reordered" in seen_status, str(seen_status))
+    rendered = "، ".join(wanted)                             # the six elements, in the model's own order
+    check("F-G6 fixture: the address printed in the model's order is exact",
+          find_in_block(["العنوان " + rendered], wanted)[0] == "exact",
+          str(find_in_block(["العنوان " + rendered], wanted)))
+    shuffled = wanted[:4] + [wanted[5], wanted[4]]           # the tail in VISUAL order: country، postal
+    check("F-G6 fixture: the address with its tail read in visual order drops the gate",
+          find_in_block(["، ".join(shuffled)], wanted)[0] != "exact", str(find_in_block(["، ".join(shuffled)], wanted)))
+    # ... and the same line WITHOUT the card's label is not a card's block: the label is the identity, so a
+    # page that prints the six elements under another heading is not this assertion's business.
+    check("F-G6 block fixture: the same six elements without the card's label are NOT the block",
+          find_in_block([rendered], wanted)[0] == "extra-text", str(find_in_block([rendered], wanted)))
 
     # ---- (e2) a SECOND copy of a value that is printed twice must also be exact. The seller's name is
     # in the header and in the card; the authority's sample loses a space in the card's copy and the old
@@ -415,6 +622,373 @@ def gate_6() -> None:
     check("F-G6 fixture: a two-page document is reported too-long",
           bool(page_rows) and page_rows[0]["status"] == "too-long", str(page_rows[:1]))
 
+    # ---- (g) the address is a BLOCK: six elements, consecutive, in order, inside one window of 1..SPAN
+    # lines. The window is the assertion, so every way a window can lie must drop it. The fixtures are the
+    # reader's own lines: the card the owner's Preview prints (three lines), the header (one line, four
+    # elements), and mutations of the card.
+    six = ["2322", "الامير سلطان | Prince Sultan", "المربع | Al-Murabba", "الرياض | Riyadh", "23333", "SA"]
+    label = ["العنوان"]                                   # the card prints its address under this label
+    card = ["2322، الامير سلطان | Prince Sultan، المربع | Al-Murabba،",
+            "الرياض | Riyadh، 23333،",
+            "SA"]
+    check("F-G6 block: the card's own three lines carry the six elements, in order, in one window",
+          find_in_block(label + card, six)[0] == "exact", str(find_in_block(label + card, six)))
+    check("F-G6 block: the same six on ONE line are exact too (a wider card)",
+          find_in_block([label[0] + " " + " ".join(card)], six)[0] == "exact")
+    # (g1) the tail printed in VISUAL order — the defect this phase exists for: `SA ،23333` on the last
+    # line, exactly what Chrome writes and what Preview copied until F2D. The two elements are swapped and
+    # the class must be `reordered`, not "anything but exact": the gate has to NAME the defect.
+    visual = label + [card[0], "الرياض | Riyadh", "SA ،23333"]
+    check("F-G6 block fixture: the tail in visual order (`SA` before `23333`) is REORDERED",
+          find_in_block(visual, six)[0] == "reordered", str(find_in_block(visual, six)))
+    # (g2) one element missing
+    dropped = label + [card[0], "الرياض | Riyadh،", "SA"]
+    check("F-G6 block fixture: a dropped postal code is MISSING (the class is named, not just «not exact»)",
+          find_in_block(dropped, six)[0] == "missing", str(find_in_block(dropped, six)))
+    # (g3) the six spread over four lines — outside the window, even though every element is present. The
+    # class is `mangled` because the docstring of that class is "letters changed, OR the block is
+    # scattered": a block that no 1..3-line window carries is not the block the assertion is about.
+    spread = label + ["2322، الامير سلطان | Prince Sultan،", "المربع | Al-Murabba،",
+                      "الرياض | Riyadh، 23333،", "SA"]
+    check("F-G6 block fixture: the six spread over four lines are NOT exact",
+          find_in_block(spread, six)[0] == "mangled", str(find_in_block(spread, six)))
+    # (g4) borrowing, in the shape a seat actually broke: THE FOUR ADDRESS ELEMENTS THE PAGE HEADER PRINTS
+    # (building, street, district, city — `html.render` puts them under the logo, with no label) followed by
+    # the card's last two. Both halves are real; only the block identity is missing, and the label the card
+    # prints (`<dt>العنوان</dt>`) is what supplies it. The first version of this fixture used a title and a
+    # tax number — a header that carries no address at all — so it proved nothing.
+    header = ["، ".join(six[:4])]                          # what `html.render` prints under the logo
+    borrowed = find_in_block(header + ["، ".join(six[4:])], six)
+    check("F-G6 block fixture: four elements from the header plus two from the card are NOT exact",
+          borrowed[0] != "exact", str(borrowed))
+    # THE RESIDUAL, PINNED SO IT CANNOT GROW QUIETLY: put the card's own label on a line above and the same
+    # The label must be the CELL, not a word inside a longer line: `العنوان الوطني …` is a section heading,
+    # `العنوان | Address` and `العنوان:` are the same cell. Both directions pinned, because a label test that
+    # accepts a prefix hands ANY window the card's identity.
+    check("F-G6 block fixture: a heading that starts with the label is NOT the card's label",
+          find_in_block(["العنوان الوطني " + card[0]] + card[1:], six)[0] == "extra-text",
+          "the label matches a prefix")
+    check("F-G6 block fixture: the bilingual label cell (`العنوان | Address`) IS the label",
+          find_in_block(["العنوان | Address"] + card, six)[0] == "exact")
+    check("F-G6 block fixture: the label with a colon (`العنوان:`) IS the label",
+          find_in_block(["العنوان:"] + card, six)[0] == "exact")
+
+    # window IS exact, because all six elements really are printed, four in the header and two in the card.
+    # That is the honest limit of a text-level block check — it asserts a BLOCK, and a document whose card
+    # prints only its label and its tail is a broken card that this assertion cannot see. The template in
+    # this repository puts the header at the top of the page and the card in its column, so the two are
+    # never adjacent; the limit is declared in `docs/invoice/README.md`, not hidden here.
+    residual = find_in_block(label + header + ["، ".join(six[4:])], six)[0]
+    from fix_text_layer import is_tail  # noqa: PLC0415  (the writer lives in scripts/)
+    print(f"LIMIT — the block check's residual: label + header + tail is {residual!r} "
+          f"(declared in docs/invoice/README.md item 10; a geometry-based block would close it)")
+    # The block is the line AND its neighbours, so the rule has ONE condition for every length: a tail
+    # without an RTL block is not a tail, whether it has two segments or three. Both directions pinned.
+    check("F-G6 tail rule: a three-segment run in a LATIN paragraph is not a tail",
+          is_tail(["Riyadh", "12345", "SA"], False) is False, "the block condition became length-dependent")
+    check("F-G6 tail rule: the same three segments inside an RTL block ARE a tail",
+          is_tail(["Riyadh", "12345", "SA"], True) is True)
+    # (g5) a label the reader put on the same line, and the comma the template prints, must not be read as
+    # an address error — otherwise the check blames the page for its own decoration.
+    check("F-G6 block fixture: a leading `العنوان` label does not break the block",
+          find_in_block([card[0].replace("2322", "العنوان 2322")] + card[1:], six)[0] == "exact")
+    # (g6) the two classes that used to hide behind `reordered` when tokens were compared as substrings:
+    # a country printed `SAR`, and a postal that only exists inside a total. Both must be refused, and
+    # neither may come back as `reordered` — that is the class the address fields declare.
+    printed_sar = [card[0], "الرياض | Riyadh، 23333،", "SAR"]
+    check("F-G6 block fixture: a country printed `SAR` is not read as `SA`",
+          find_in_block(printed_sar, six)[0] != "reordered", str(find_in_block(printed_sar, six)))
+    totals_substring = [card[0], "الرياض | Riyadh،", "المجموع 123333 SAR"]
+    check("F-G6 block fixture: `23333` inside a total `123333` is not a postal code",
+          find_in_block(totals_substring, six)[0] != "reordered", str(find_in_block(totals_substring, six)))
+
+    # ---- (t) the TAIL RULE itself, on glyph lists: the five ways it must stay quiet, and the one it must
+    # fire on twice. These are the rule's own guards — before this block not one of them was tested, so
+    # deleting `has_latin`, `STRONG_RTL` or the gap threshold went unnoticed.
+    import fix_text_layer
+    from fix_text_layer import is_tail, tail_extents
+
+    def glyphs(text: str, start: float = 100.0, size: float = 12.8) -> list[tuple[str, float, float, float]]:
+        out, x = [], start
+        for ch in text:
+            wide = 0.0 if ch == "\u200f" else 6.0
+            out.append((ch, x, size, wide))
+            x += wide
+        return out
+
+    # The rule reads a PAGE TABLE now, so the fixtures are rows: `[(y, glyphs, text)]`. `spans` returns the
+    # TEXT of each site, because an index count is exactly the kind of assertion that passes by accident.
+    def one_row(*runs, y=0.0):
+        items = [glyph for run in runs for glyph in run]
+        return [(y, items, "".join(glyph[0] for glyph in items))]
+
+    def spans(rows):
+        items = rows[0][1]
+        return ["".join(glyph[0] for glyph in items[first:last + 1])
+                for first, last in tail_extents(rows, 0)]
+
+    label = glyphs("العنوان ", start=100.0)
+    tail = glyphs("SA ،12345 ،Riyadh", start=100.0 + 6.0 * len(label))
+    check("F-G6 tail rule: a three-segment tail inside an RTL row is one site",
+          spans(one_row(label, tail)) == ["SA ،12345 ،Riyadh"], str(spans(one_row(label, tail))))
+    check("F-G6 tail rule: the same three segments in a LATIN row are NOT a tail",
+          spans(one_row(tail)) == [], str(spans(one_row(tail))))
+    check("F-G6 tail rule: a bare list of digits is NOT a tail",
+          spans(one_row(label, glyphs("١٢٣ ،٤٥٦ ،٧٨٩", start=100.0 + 6.0 * len(label)))) == [])
+    # A strong RTL letter ENDS the run instead of joining it: the mark belongs on the LTR remainder, not on
+    # the Arabic word in front of it. The span is asserted as TEXT, so an off-by-one in the indices shows.
+    check("F-G6 tail rule: a strong RTL letter CUTS the run — the mark lands on the tail only",
+          spans(one_row(glyphs("الرياض ،12345 ،SA"))) == ["12345 ،SA"],
+          str(spans(one_row(glyphs("الرياض ،12345 ،SA")))))
+    two_cards = one_row(label,
+                        glyphs("SA ،12345 ،Riyadh", start=100.0 + 6.0 * len(label)),
+                        glyphs("SA ،54321 ،Jeddah", start=400.0))
+    check("F-G6 tail rule: two cards on one baseline are two sites, not one",
+          len(spans(two_cards)) == 2, str(spans(two_cards)))
+    marked = one_row(label,
+                     [("\u200f", 100.0 + 6.0 * len(label) - 6.0, 12.8, 0.0)],
+                     tail,
+                     [("\u200f", tail[-1][1] + 6.0, 12.8, 0.0)])
+    check("F-G6 tail rule: a tail that already carries its marks is left alone (the writer is idempotent)",
+          spans(marked) == [], str(spans(marked)))
+    wrapped = glyphs("SA ،12222", start=100.0 + 6.0 * len(label))
+    check("F-G6 tail rule: a two-segment tail inside an RTL row is a site (the buyer card wraps)",
+          spans(one_row(label, wrapped)) == ["SA ،12222"], str(spans(one_row(label, wrapped))))
+    check("F-G6 tail rule: the same two segments in a LATIN row are NOT a tail",
+          spans(one_row(wrapped)) == [])
+    # A mark the writer planted must not be its own evidence: RLM is class R and ALM is class AL, so a
+    # row made only of the marks the first pass wrote made `in_block` true on the second pass — the
+    # idempotency guard would then fail exactly on the lines it had just fixed.
+    check("F-G6 tail rule: the marks alone are NOT an RTL block (a second pass sees its own work)",
+          spans(one_row([("\u200f", 100.0, 12.8, 0.0)] + wrapped)) == []
+          and spans(one_row([("\u061c", 100.0, 12.8, 0.0)] + wrapped)) == [])
+
+    # ... and the block is found by its EDGE, not by row order: the two party cards interleave, so the
+    # buyer's own line can be four rows below its tail while the rows in between belong to the seller.
+    # `glyphs()` advances 6 pt per character, so the buyer's line starts where its RIGHT edge lands at 202.
+    buyer_text = "1111، صلاح الدين | Salah Al-Din"
+    rows = [(0.0, glyphs("SA ،12222", start=148.0), "SA ،12222"),
+            (0.0, glyphs("Prince Sultan | سلطان الأمير", start=400.0), "seller"),
+            (0.0, glyphs("العنوان", start=660.0), "label"),
+            (0.0, glyphs(buyer_text, start=202.0 - 6.0 * len(buyer_text)), "buyer")]
+    above, below = fix_text_layer.block_neighbours(rows, 0)
+    check("F-G6 tail rule: the block is the line FLUSH with the tail, not the row above it",
+          below == "buyer" and above == "", f"above={above!r} below={below!r}")
+    tail_only = rows[:1]
+    for offset, wanted in ((1.4, True), (1.6, False)):
+        moved = glyphs(buyer_text, start=202.0 + offset - 6.0 * len(buyer_text))
+        got = fix_text_layer.block_neighbours(tail_only + [(0.0, moved, "near")], 0)[1]
+        check(f"F-G6 tail rule: a line {offset} pt off the edge is {'a' if wanted else 'NOT a'} neighbour",
+              (got == "near") is wanted, f"got={got!r}")
+    # Both ends of the real measurement AND the constant itself: the buyer's wrapped line is 2.90x the tail
+    # and IS the block, the totals row is 9.14x and is NOT, and the threshold sits at 4.00 — 3.99 in, 4.01
+    # Both ends of the real measurement AND the constant itself: the buyer's wrapped line is 2.90x the
+    # tail's 60.57 pt and IS the block; the totals row is 9.14x and is NOT; the threshold sits at 4.00 —
+    # 3.99 in, 4.01 out. Pinning only points far from the threshold would let it drift unobserved.
+    def sized(count: int, width: float, right: float = 208.93):
+        step = width / count
+        return [("x", right - width + index * step, 12.8, step) for index in range(count)]
+
+    tail_row = (0.0, sized(9, 60.57), "tail")
+    for ratio, wanted in ((2.90, True), (3.99, True), (4.01, False), (9.14, False)):
+        row = (0.0, sized(48, 60.57 * ratio), "row")
+        got = fix_text_layer.block_neighbours([tail_row, row], 0)[1]
+        check(f"F-G6 tail rule: a row {ratio}x the tail's width is {'a' if wanted else 'NOT a'} neighbour",
+              (got == "row") is wanted, f"ratio {ratio} -> {got!r}")
+
+    # `reach` is a constant like the others: the buyer's own line is 4 rows below its tail on
+    # `Standard_Invoice`, so 4 must be found and 7 — past the window — must not. Without this, changing
+    # `reach` to 20 would break nothing.
+    def table_with_flush_at(distance: int):
+        # the tail is `SA 12222` ending at 208.93 — the right margin the buyer's row is flush with
+        text = "SA 12222"
+        tail_items = [(ch, 208.93 - 6.0 * len(text) + 6.0 * i, 12.8, 6.0) for i, ch in enumerate(text)]
+        table = [(0.0, tail_items, text)]
+        for step in range(1, distance):
+            table.append((float(step), [("x", 400.0 + 6.0 * i, 12.8, 6.0) for i in range(6)], "filler"))
+        # flush RIGHT: the buyer's row ends where the tail ends, which is what "flush" means in an RTL card
+        table.append((float(distance), [("العنوان", 208.93 - 42.0 + 6.0 * i, 12.8, 6.0) for i in range(7)],
+                      "buyer"))
+        return table
+
+    check("F-G6 tail rule: a flush row 4 rows away is the block (the cards interleave)",
+          fix_text_layer.block_neighbours(table_with_flush_at(4), 0)[1] == "buyer")
+    check("F-G6 tail rule: a flush row 7 rows away is past `reach` and is NOT the block",
+          fix_text_layer.block_neighbours(table_with_flush_at(7), 0)[1] == "")
+
+    # ---- (h) the label contract: the identity the measurement imports must be the one the template PRINTS.
+    # Without this, a rename in `html._party` would turn ninety address cells into `missing` while every
+    # fixture kept passing — the failure would look like a product defect, not a measurement one.
+    from invoice_text_measure import BLOCK_LABELS, SPAN, pdfkit_lines
+
+    clear_xml = built()["standard-clear.xml"]["xml"]
+    clear_pdf = built()["standard-clear.xml"]["pdf"]
+    clear_inv = parse_invoice(clear_xml)
+    check("F-G6 the label the measurement imports is the template's own constant",
+          BLOCK_LABELS == (html.ADDRESS_LABEL,), str(BLOCK_LABELS))
+    check("F-G6 the template prints that label before the address",
+          f">{html.ADDRESS_LABEL}<" in html.render(clear_inv), "the label moved in the template")
+    kit = pdfkit_lines(clear_pdf)
+    building = clear_inv.seller.building_number
+    header_at = next((i for i, line in enumerate(kit) if building in line and html.ADDRESS_LABEL not in line), -1)
+    label_at = next((i for i, line in enumerate(kit) if html.ADDRESS_LABEL in line), -1)
+    # ABSOLUTE distance, not `label after header`: PDFKit 15.8.2 emits the buyer's label (9) BEFORE the
+    # seller's summary line (13) while 27.2.1 emits it after (30 vs 1), so an order-dependent comparison
+    # failed on macos-15 for a page whose label was exactly where the template puts it. Measured on the two
+    # readers: |30 - 1| = 29 here, |9 - 13| = 4 on macOS 15 — both above SPAN = 3.
+    # The FIRST occurrence pair is the one this check has always compared; taking the minimum over ALL pairs
+    # would be wrong, because the seller's card legitimately prints its label at 30 and its own address line
+    # at 31 — a distance of 1 that is the layout working, not the label drifting into the address.
+    _span_ok = header_at >= 0 and label_at >= 0 and abs(label_at - header_at) > SPAN
+    if not _span_ok:
+        print(pdfkit_dump(clear_pdf, kit))
+    check("F-G6 on the built page the header is further than SPAN lines from the card's label",
+          _span_ok, f"header at {header_at}, label at {label_at}")
+
+    # ---- the writer's 12-field shape, and the two guards around it
+    # Every fixture above builds `(char, x, size, advance)`. That is the shape of the TESTS, not of the page:
+    # production rows carry twelve fields, and until this check the branch that runs on every real document
+    # had no test at all — swapping fields 9 and 10 would have passed the whole package.
+    from types import SimpleNamespace
+    state = SimpleNamespace(neww={c: 600 for c in range(0x10000)}, width={}, dw=1000)
+    # The row must carry a strong RTL letter, or BOTH shapes return `[]` and `[] == []` passes without
+    # testing anything — which is exactly what the first version of this check did.
+    rtl_prefix = "العنوان "
+    real, view, x = [], [], 100.0
+    total = len(rtl_prefix + "SA ،12222 ،Riyadh")
+    for index, ch in enumerate(rtl_prefix + "SA ،12222 ،Riyadh"):
+        # field 1 is the legacy ORDER key (`ox + px`, mixed units) and field 10 is the position in points;
+        # they are deliberately far apart here, or a regression to `item[1]` would pass unnoticed.
+        real.append((0.0, x * 10.0 + 3.0, ch, state, 0, index, total, 0, "/F1", 10.0, x, ord(ch)))
+        view.append((ch, x, 10.0, 6.0))
+        x += 6.0
+    got_real = ["".join(item[2] for item in real[a:b + 1])
+                for a, b in tail_extents([(0.0, real, "".join(i[2] for i in real))], 0)]
+    got_view = ["".join(item[0] for item in view[a:b + 1])
+                for a, b in tail_extents([(0.0, view, "".join(i[0] for i in view))], 0)]
+    check("F-G6 tail rule: the 12-field page row and its 4-field view give the SAME site",
+          got_real == got_view == ["SA ،12222 ،Riyadh"], f"12-field {got_real} · 4-field {got_view}")
+    check("F-G6 tail rule: `_view` reads 2, 10, 9 and the width table, and says so",
+          fix_text_layer._view(real[0]) == ("ا", 100.0, 10.0, 6.0), str(fix_text_layer._view(real[0])))
+    try:
+        fix_text_layer._view(("a", 1.0, 2.0, 3.0, 4.0))
+        refused = False
+    except ValueError as error:
+        refused = "fields" in str(error)
+    check("F-G6 tail rule: a glyph of any other length is refused BY NAME, not by an IndexError deeper in",
+          refused)
+
+    # ---- the reader the writer's own table comes from, exercised on a real page. No gate touched
+    # `page_rows` before: the rule's table was only ever built by hand-made rows, while production builds it
+    # from a PDF. This opens the built document and asks the writer's reader for the tail it must find.
+    import pikepdf as _pikepdf
+    from fix_text_layer import FontState as _FontState
+    from fix_text_layer import page_rows as _page_rows
+    with _pikepdf.open(built()["standard-clear.xml"]["pdf"]) as _pdf:
+        _states = {}
+        _rows = _page_rows(_pdf.pages[0], lambda F: _states.setdefault(F.objgen, _FontState(F)))
+    _texts = [row[2] for row in _rows]
+    check("F-G6 tail rule: the writer's own reader reads a BUILT page and sees the tail's row",
+          any("SA" in text and "12345" in text and "Riyadh" in text for text in _texts),
+          f"{len(_rows)} row(s), none carrying the tail")
+    # The document was built BY the writer, so its tail already carries the marks: the rule must find nothing
+    # left to mark. That is the idempotency claim measured on a real page instead of on a fixture row.
+    _found = ["".join(item[2] for item in _rows[index][1][a:b + 1])
+              for index in range(len(_rows)) for a, b in tail_extents(_rows, index)]
+    check("F-G6 tail rule: on the writer's own output the rule finds nothing left to mark",
+          _found == [], str(_found))
+    # ... and the positive control on the SAME production row: take the marks away and the rule must see the
+    # tail again. Without this, a rule that stopped seeing production rows entirely would also print `[]`.
+    # The row's TEXT must be rebuilt from the filtered glyphs: keeping the original string left the marks in
+    # field 3, and `block_neighbours` reads that field — so the fixture's neighbours would testify to marks
+    # that are not in their own glyphs.
+    _stripped = []
+    for y, items, _text in _rows:
+        kept = [glyph for glyph in items if glyph[2] not in ("\u200f", "\u200e", "\u061c")]
+        _stripped.append((y, kept, "".join(glyph[2] for glyph in kept)))
+    _again = ["".join(item[2] for item in _stripped[index][1][a:b + 1])
+              for index in range(len(_stripped)) for a, b in tail_extents(_stripped, index)]
+    # TWO tails share this baseline (the seller's card and the buyer's), separated by the 20-em gap the
+    # threshold was measured on — so the exact list is the assertion, not just "something was found".
+    check("F-G6 tail rule: strip the marks from that same row and the rule finds BOTH tails again",
+          _again == ["SA ،54321 ،Jeddah", "SA ،12345 ،Riyadh"], str(_again))
+
+    # ---- the reader that certifies the writer has its own fixtures. These six streams lived only in a
+    # reviewer's scratch file: a regression in `stream_glyphs` (a matrix it skips, a `BT` that inherits the
+    # previous origin) would have passed every check in this file while the writer's table quietly moved.
+    from fix_text_layer import stream_glyphs as _sg
+    from types import SimpleNamespace as _NS
+    _font = _NS(map={0x41: "A", 0x42: "B"}, width={}, dw=1000, base=lambda c: "A",
+                neww={0x41: 600, 0x42: 600})
+    _fm = {"/F1": {"/Subtype": "/Type0"}}
+    def _reads(stream):
+        return _sg(stream, _fm, lambda f: _font)
+    check("F-G6 stream: a Chrome text object is read at its own matrix origin",
+          [(g[2], round(g[10], 1)) for g in _reads(b"BT /F1 12 Tf 1 0 0 -1 50 700 Tm <0041> Tj ET")]
+          == [("A", 50.0)])
+    check("F-G6 stream: `1 0 0 -1.0` is the same matrix as `1 0 0 -1` and is read",
+          len(_reads(b"BT /F1 12 Tf 1 0 0 -1.0 50 700 Tm <0041> Tj ET")) == 1)
+    for _name, _stream in [
+        ("a show with no `Tm` of its own", b"BT /F1 12 Tf <0041> Tj ET"),
+        ("a show with no `Tf` before it", b"BT 1 0 0 -1 50 700 Tm <0041> Tj ET"),
+        ("a second `BT` that inherits no origin", b"BT /F1 12 Tf 1 0 0 -1 50 700 Tm <0041> Tj ET BT <0042> Tj ET"),
+        ("a rotated matrix", b"BT /F1 12 Tf 0 1 -1 0 300 400 Tm <0041> Tj ET"),
+        ("a second `Tm` after Chrome's", b"BT /F1 12 Tf 1 0 0 -1 50 700 Tm 0 1 -1 0 300 400 Tm <0041> Tj ET"),
+        ("a `cm` inside the text object", b"BT /F1 12 Tf 1 0 0 -1 50 700 Tm 1 0 0 1 5 5 cm <0041> Tj ET"),
+    ]:
+        try:
+            _reads(_stream); _got = "read"
+        except RuntimeError as _exc:
+            _got = str(_exc)
+        check(f"F-G6 stream: {_name} is refused by name", _got != "read", _got)
+
+    # ---- the certificate's prose, read from the DOCUMENT rather than rebuilt here. `.replace` cannot fail:
+    # if the placeholder is lost, the certificate prints `N={max_lines}` and every count stays green. An
+    # earlier version of this check regenerated the lines from the same constant, so it could not see that.
+    from pdf_gold.invoice import certificate, copy_limits
+    sample = built()["standard-clear.xml"]
+    c_report = certificate.inspect_pdf(sample["pdf"], sample["xml"], sample["facts"])
+    applied = c_report["limitations_applied"]
+    check("F-G6 the certificate's applied lines carry no leftover `{placeholder}`",
+          all("{" not in line and "}" not in line for line in applied),
+          str([line for line in applied if "{" in line]))
+    # FIRST line, not "some line": the sentence `N=<n>` lives in the opener, and `any()` also accepted any
+    # later line that merely carried `N=<n>` — the check proved the number existed somewhere, not that the
+    # certificate said it where it matters.
+    check("F-G6 the certificate's FIRST line carries the computed maximum as `N=<number>`",
+          applied[0].startswith("one page:") and f"N={certificate._max_lines()}" in applied[0],
+          applied[0] if applied else "(no lines)")
+    # COMPOSITION, not a sum: the five fixed lines must be applied verbatim and in place, and exactly 17 must
+    # follow. `len(applied) == 22` alone let a fixed line be traded for a declaration, and deriving 17 from
+    # `declaration_lines` let a declaration that stopped printing shrink both sides of the comparison.
+    _fixed = [line.replace("{max_lines}", str(certificate._max_lines()))
+              for line in certificate.FIXED_LIMITATION_LINES]
+    check("F-G6 the certificate applies the 5 fixed lines verbatim, then exactly 17 declarations",
+          cert_composition_ok(applied, _fixed, 17),
+          f"{len(applied)} line(s); fixed prefix ok={applied[:len(_fixed)] == _fixed}; "
+          f"declared={len(applied) - len(_fixed)}")
+    check("F-G6 the first declaration begins right after the five fixed lines",
+          applied[5].startswith("text copy · "), applied[5] if len(applied) > 5 else "(no 6th line)")
+    # The certificate's own twenty checks, by name and order: `all_checks_pass` is `all(c["ok"])` over this
+    # list, so deleting a check leaves the verdict true and the gate green. The list IS the coverage.
+    check("F-G6 the certificate runs all 20 of its checks, in order",
+          [c["check"] for c in c_report.get("checks", [])] == EXPECTED_CERT_CHECKS,
+          f"{len(c_report.get('checks', []))} check(s)")
+    check("F-G6 the certificate's own verdict is `all_checks_pass`", c_report.get("all_checks_pass") is True)
+
+    # ---- the bilingual cell is defined by `BILINGUAL_SUFFIX`, not by a literal next to it
+    from scripts import invoice_text_measure as measure
+    six = ["2322", "الامير سلطان | Prince Sultan", "المربع | Al-Murabba", "الرياض | Riyadh", "23333", "SA"]
+    body = "2322، الامير سلطان | Prince Sultan، المربع | Al-Murabba،"
+    tail = "الرياض | Riyadh، 23333،"
+    measure.BILINGUAL_SUFFIX.add("zzz")
+    try:
+        widened = measure.find_in_block(["العنوان | zzz", body, tail, "SA"], six)[0]
+    finally:
+        measure.BILINGUAL_SUFFIX.discard("zzz")
+    check("F-G6 the bilingual label cell is read from BILINGUAL_SUFFIX (widening it widens the match)",
+          widened == "exact", f"got {widened}")
+
     # ---- the declaration reaches every document that FAILS, and stays quiet where the value copies
     latin = parse_invoice(built()["standard-latin-id.xml"]["xml"])
     latin_ids = [line for line in copy_limits.declaration_lines(latin) if "· invoice.id ·" in line]
@@ -426,6 +1000,125 @@ def gate_6() -> None:
     mixed_ids = [line for line in copy_limits.declaration_lines(mixed) if "· invoice.id ·" in line]
     check("F-G6 the invoice-number limit IS printed for the mixed Arabic invoice number",
           any("· pdfium ·" in line for line in mixed_ids), "the certificate would hide a real limit")
+
+    # ---- (t2) the shape of the writer's output: text objects balanced, and every `Tj` sets its own font.
+    # This is why the `Tm` mark is safe — it emits `Tf … Tm … Tj` as ONE instruction and lands immediately
+    # before its block's `ET`, so nothing in the object can inherit the matrix it sets. A show that inherited
+    # a matrix from an earlier object would move the text it draws (Qwen's objection to `Tm`, and the reason
+    # the invariant is tested rather than argued). Read from the PARSED stream: `postprocess` re-serializes
+    # the page content, so a byte search for `Tm <` would miss every mark (measured — that mistake is here).
+    for name in ("standard-clear", "standard-rounding"):
+        with pikepdf.open(built()[name + ".xml"]["pdf"]) as pdf:
+            instrs = list(pikepdf.parse_content_stream(pdf.pages[0]))
+        ops = [str(ins.operator) for ins in instrs]
+        check(f"F-G6 {name}: the text objects are balanced (BT == ET)",
+              ops.count("BT") == ops.count("ET"), f"{ops.count('BT')} BT vs {ops.count('ET')} ET")
+        orphan = []
+        for index, op in enumerate(ops):
+            if op != "Tj":
+                continue
+            back = index - 1
+            while back >= 0 and ops[back] not in ("BT", "Tf"):
+                back -= 1
+            if back < 0 or ops[back] != "Tf":
+                orphan.append(index)
+        check(f"F-G6 {name}: every `Tj` has a `Tf` in its own text object", not orphan, str(orphan[:3]))
+        # ... and no text object leaves a matrix for a LATER show to inherit: every object that shows text
+        # ends with its last show, never with a dangling `Tm`. The mark is emitted as `Tf … Tm … Tj` and is
+        # therefore last in its object; `postprocess` then gives it an artifact run of its own.
+        dangling = [index for index, op in enumerate(ops)
+                    if op == "ET" and index >= 1 and ops[index - 1] == "Tm"]
+        check(f"F-G6 {name}: no text object ends on a `Tm` (nothing can inherit a stale matrix)",
+              not dangling, str(dangling[:3]))
+    # ---- (b4) an ADDRESS declaration for PDFKit is a stale excuse, and the gate refuses one — against a LIVE
+    # measurement of the six documents this run just built. It used to read the COMMITTED `after.json` and
+    # justify that with "a CI runner has no PDFKit": false for this repo (the build job is `macos-15`, and
+    # `requirements.txt` installs pyobjc-framework-Quartz on darwin), and a regression that hurt PDFKit alone
+    # changed nothing in the committed file, so nothing failed.
+    from invoice_text_measure import measure as _measure, pdfium_lines as _pdfium_lines
+
+    check("F-G6 PDFKit is available on this runner (the live measurement is the gate)", kit is not None,
+          "pdfkit_lines returned None: PyObjC/Quartz missing")
+    # The reader's VERSION is carried into the verdicts below: `conformance/ratchet.json` already files floors
+    # per `PDFKit <version>`, and the two shipped versions disagree — 15.8.2 inserts ghosts spaces inside
+    # Arabic words (`ال اختبار`, `المشت ري`, `ش ركة`) and prints the address label between the address's own
+    # lines, so `exact` is unreachable there for reasons that are Apple's, not the writer's. Printing it also
+    # puts the environment in the CI log without waiting for a failure.
+    from conformance.readers import pdfkit as _pdfkit_reader
+    _kit_version = _pdfkit_reader.version().replace("PDFKit ", "")
+    _kit_major = int(_kit_version.split(".")[0]) if _kit_version.split(".")[0].isdigit() else 0
+    print(f"  PDFKit version: {_kit_version} (the exact-cell verdict is required on 27+)")
+    kit_address = []
+    _kit_seen: dict[str, list[str]] = {}
+    if kit is not None:
+        for _name in ACCEPTED:
+            _doc = built()[_name]
+            _lines = pdfkit_lines(_doc["pdf"]) or []
+            _kit_seen[_name] = _lines
+            _rows_live = _measure(_doc["pdf"], parse_invoice(_doc["xml"]),
+                                  {"pdfium": _pdfium_lines(_doc["pdf"]), "pdfkit": _lines})
+            # BOUND to its document: the rows know their reader and their field, not which file they came
+            # from — and the failure path below needs the file to print its lines. `row["case"]` here was a
+            # KeyError that killed the suite before the summary (run 47614071788 on macos-15).
+            kit_address += [{**row, "_doc": _name} for row in _rows_live
+                            if row["reader"] == "pdfkit" and ".address." in row["field"]]
+    # ٤٨ for the seller (six elements on eight documents) + ٤٢ for the buyer (six on the seven whose buyer
+    # prints an address; the authority's `Simplified_Invoice` has no buyer card).
+    # 72 = six corpus documents x (6 seller + 6 buyer). The published 90 adds the two SDK samples
+    # (`invoice_samples.py`), which are not part of `built()` — so this check pins what it actually measured
+    # instead of quoting a number that comes from a different run.
+    check("F-G6 the LIVE measurement covers all 72 PDFKit address cells of the six corpus documents",
+          len(kit_address) == 72, str(len(kit_address)))
+    _bad = [row for row in kit_address if row["status"] != "exact"]
+    if _bad:
+        # Which document(s) failed drives the dump: an address cell is missing in the reader that produced
+        # these lines, so those lines are the evidence.
+        for _name in sorted({row["_doc"] for row in _bad})[:2]:
+            print(pdfkit_dump(built()[_name]["pdf"], _kit_seen.get(_name, [])))
+
+    # ---- the F2D claim on THIS runner, whatever the reader's version: both tails of every party card copy
+    # in LOGICAL order (city, postal, country) and carry the writer's two U+200F marks. This is what the
+    # branch was merged for, and it is the one thing that must hold on 15.8.2 as well — measured there at
+    # lines 11 and 43 of the literal log (`‏Jeddah، 54321، ‏SA`, `‏Riyadh، 12345، ‏SA`).
+    import re as _re
+    _CTRL = "\u200e\u200f\u2060\u061c"
+    def _bare(text: str) -> str:
+        return _re.sub(r"\s+", "", "".join(ch for ch in text if ch not in _CTRL))
+    _tails = []
+    for _name in ACCEPTED:
+        _inv = parse_invoice(built()[_name]["xml"])
+        for _party, _prefix in ((_inv.seller, "seller"), (_inv.buyer, "buyer")):
+            if _party is None or not (_party.city and _party.postal_code and _party.country_code):
+                continue
+            _tails.append((_name, _prefix,
+                           f"\u060c{_party.postal_code}\u060c{_party.country_code}"))
+    _tail_missed = []
+    for _name, _prefix, _suffix in _tails:
+        if not any(_bare(line).endswith(_suffix) and line.count("\u200f") >= 2
+                   for line in _kit_seen.get(_name, [])):
+            _tail_missed.append(f"{_name}:{_prefix}")
+    check("F-G6 both address tails copy in logical order with both RLM marks, on this reader",
+          len(_tails) == 12 and not _tail_missed,
+          f"{len(_tails)} tail(s), missing {_tail_missed}")
+
+    # An `exact` demand is honest only where the reader can carry the text: on 15.8.2 the spaces it inserts
+    # inside Arabic words make `exact` unreachable, and hiding that by relaxing the comparison would hide a
+    # real difference between the two systems. So the verdict is versioned — and it still cannot pass on
+    # 27+ with one bad cell, nor on 15.x with a tail out of order or a stale declaration.
+    _stale = [entry for entry in copy_limits.DECLARED_LIMITS
+              if entry["reader"] == "pdfkit" and ".address." in entry["field"]]
+    if _kit_major >= 27:
+        _verdict_ok, _why = not _bad, f"PDFKit {_kit_version}: {len(_bad)} cell(s) not exact — {_bad[:2]}"
+    else:
+        _verdict_ok = not _tail_missed and not _stale
+        _why = (f"PDFKit {_kit_version} is below 27: exact is not demanded ({len(_bad)} cell(s) differ) "
+                f"because this reader inserts spaces inside Arabic words — the tails still copy in order")
+    check("F-G6 every PDFKit address cell copies exactly where the reader can carry it",
+          _verdict_ok and len(kit_address) == 72, _why)
+    check("F-G6 no PDFKit address limit is declared while the measurement says exact",
+          not any(entry["reader"] == "pdfkit" and ".address." in entry["field"]
+                  for entry in copy_limits.DECLARED_LIMITS),
+          str([entry for entry in copy_limits.DECLARED_LIMITS if entry["reader"] == "pdfkit"][:2]))
 
 
 def _glued_amount_cell(lines: list[str]) -> str:
@@ -530,6 +1223,7 @@ def gate_9() -> None:
 
 def main() -> int:
     try:
+        gate_0()
         gate_1()
         gate_2()
         gate_3()
@@ -540,10 +1234,118 @@ def main() -> int:
     finally:
         shutil.rmtree(WORK, ignore_errors=True)
     print()
+    total = len(PASSES) + len(FAILS)
     if FAILS:
-        print(f"FAILED — {len(FAILS)} gate(s): {FAILS}")
+        print(f"FAILED — {len(FAILS)} of {total} gate(s): {FAILS}")
         return 1
-    print("OK — F-G1..F-G6 and F-G9, each with the fixture that must drop it")
+    names = PASSES + FAILS
+    if len(set(names)) != len(names):
+        repeated = sorted({name for name in names if names.count(name) > 1})
+        print(f"INCOMPLETE — a check ran twice under one name: {repeated}: two runs of the same assertion "
+              f"can hide a third that stopped")
+        return 1
+    if total != EXPECTED_CHECKS:
+        print(f"INCOMPLETE — {total} check(s) ran, {EXPECTED_CHECKS} are declared: a check that stopped "
+              f"running must not pass as a different number")
+        return 1
+    missing = [name for name in BLOCK_MUTATIONS if name not in names]
+    if missing:
+        print(f"INCOMPLETE — {len(missing)} named block mutation(s) did not run: {missing[:2]}: the published "
+              f"count of negative controls would be a subtraction again")
+        return 1
+    print(f"BLOCK MUTATIONS — {len(BLOCK_MUTATIONS)} of {len(names)} checks are block fixtures that must drop "
+          f"the block")
+    for family, wanted in EXPECTED_BY_FAMILY.items():
+        got = sum(1 for name in PASSES + FAILS if name.startswith(family))
+        if got != wanted:
+            print(f"INCOMPLETE — {family}: {got} check(s) running, {wanted} declared: a check left this "
+                  f"family (a total that stayed the same hides the move)")
+            return 1
+    # The seal comes LAST and is a TWO-STEP gate: the existing seal is READ and compared before anything is
+    # written, and the run must state WHY (`--because`). What it must NOT do is name a commit: `rev-parse
+    # HEAD` runs before the commit that carries this file exists, so the field is always the parent — a
+    # verifiable falsehood inside a committed file. Git itself is the record of which commit carries which
+    # body; the seal records only what a machine can check (the names and the body's hash).
+    body = hashlib.sha256(open(os.path.abspath(__file__), "rb").read()).hexdigest()
+    existing = None
+    old_shape = None
+    if os.path.exists(NAMES_SEAL):
+        with open(NAMES_SEAL, encoding="utf-8") as fh:
+            existing = json.load(fh)
+        if not (isinstance(existing, dict) and "checks" in existing and "test_sha256" in existing):
+            old_shape = type(existing).__name__
+            existing = None                     # a looser shape is replaced, never read as if it matched
+    if "--seal" in sys.argv:
+        _at = sys.argv.index("--because") if "--because" in sys.argv else -1
+        if _at >= 0 and _at + 1 >= len(sys.argv):
+            print('INCOMPLETE — --because was given without a value: the seal has to record WHY the names '
+                  'changed, so the reason cannot be left empty')
+            return 1
+        because = sys.argv[_at + 1] if _at >= 0 else ""
+        if not because:
+            print('INCOMPLETE — --seal needs --because "why the names changed": a seal rewritten without a '
+                  'reason blesses whatever the last edit did')
+            return 1
+        baseline = existing
+        if baseline is None and not old_shape:
+            baseline = seal_from_git()
+            if baseline is not None:
+                print(f"SEAL READ FROM HEAD — the working file is absent or unusable; comparing against "
+                      f"{REL_SEAL} as committed")
+        if old_shape:
+            print(f"SHAPE CHANGED — the previous seal was a {old_shape}, not {{checks, test_sha256}}: it is "
+                  f"replaced, and no names can be compared against it")
+            gone, born, body_note = [], [], "no previous body to compare"
+        elif baseline is None:
+            if "--bootstrap" not in sys.argv:
+                print(f"INCOMPLETE — there is no seal in the working tree and none in HEAD: a first seal has "
+                      f"nothing to compare against, so it needs --bootstrap to say so out loud.\n"
+                      f"The {len(names)} names it would bless:\n  " + "\n  ".join(sorted(names)))
+                return 1
+            gone, born, body_note = [], [], "bootstrap: nothing to compare"
+            print(f"BOOTSTRAP — {len(names)} names written, 0 compared, by explicit request")
+        else:
+            gone = sorted(set(baseline["checks"]) - set(names))
+            born = sorted(set(names) - set(baseline["checks"]))
+            if baseline["test_sha256"] != body:
+                # The fact is printed, not left for the reader to infer from `0 gone · 0 new`: editing a
+                # check's BODY changes nothing in the name list, and that used to look like a no-op.
+                body_note = f"BODY CHANGED {baseline['test_sha256'][:12]} → {body[:12]}"
+                print(body_note)
+            else:
+                body_note = f"body unchanged ({body[:12]})"
+        with open(NAMES_SEAL, "w", encoding="utf-8") as fh:
+            json.dump({"checks": sorted(names), "test_sha256": body, "because": because},
+                      fh, ensure_ascii=False, indent=1)
+            fh.write("\n")
+        print(f"SEALED — {len(names)} names · {len(gone)} gone · {len(born)} new · {body_note} · "
+              f"because: {because}")
+        return 0
+    if existing is None:
+        if seal_from_git() is not None:
+            print(f"INCOMPLETE — {REL_SEAL} is missing from the working tree although HEAD carries one: the "
+                  f"seal is a committed file, and its absence here is a missing guard, not an excuse")
+        else:
+            print(f"INCOMPLETE — no usable name seal at {NAMES_SEAL}: without it a check can be replaced by "
+                  f"another of the same family and every count still reads green. Run once with --seal "
+                  f"--because \"…\" (plus --bootstrap for a first seal) and commit the file.")
+        return 1
+    if not seal_matches(existing, names, body):
+        # the sentence below says WHICH half moved; `seal_matches` is the verdict the selftest attacks
+        name_gone = sorted(set(existing["checks"]) - set(names))
+        name_born = sorted(set(names) - set(existing["checks"]))
+        if not (name_gone or name_born):
+            print(f"INCOMPLETE — the sealed names match but this file's body does not: the seal was written "
+                  f"for a different version of test_invoice_gates.py "
+                  f"({existing['test_sha256'][:12]} vs {body[:12]}). Two checks can trade bodies without "
+                  f"trading names; re-seal with --seal --because \"…\".")
+            return 1
+        print(f"INCOMPLETE — the checks no longer match the sealed names: {len(name_gone)} gone "
+              f"{name_gone[:3]}, {len(name_born)} new {name_born[:3]}: a swap inside one family keeps every "
+              f"count and hides both. Re-seal with --seal --because \"…\" and say why in the commit.")
+        return 1
+    print(f"SEAL — {len(names)} names match {body[:12]} (because: {existing.get('because', '?')})")
+    print(f"{total}/{EXPECTED_CHECKS} PASS — F-G1..F-G6 and F-G9, each with the fixture that must drop it")
     return 0
 
 

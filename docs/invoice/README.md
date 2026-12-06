@@ -78,7 +78,8 @@ DEFECTS of an official sample by any other code: 0
 ## قياسات قادت التصميم (لا تُعاد من الذاكرة)
 
 - **`cac:TaxTotal/cbc:TaxAmount` يطابق عقدتين في الـ19 كلها.** الفصل بـ`TaxSubtotal`
-  (BR-KSA-EN16931-08/09): على عيّنة USD القراءة الساذجة تعطي **1068.75 SAR** بدل **285 USD** —
+  (BR-KSA-EN16931-08/09) — والمنتِج `python3 scripts/invoice_samples.py --tax-split` يطبع القيم الأربع BT-110/111/112/115
+  في سطر واحد لكل عيّنة مقبولة: على عيّنة USD القراءة الساذجة تعطي **1068.75 SAR** بدل **285 USD** —
   وهو **إجمالي الضريبة** بعملة الفاتورة، لا إجمالي الفاتورة (شامل الضريبة = 2185 USD).
 - **`XML_UNSAFE` لا يُكشف بفحص بايتات `<!DOCTYPE`:** مستند UTF-16/UTF-32 يحمل DTD يُحلَّل بلا أن يُرى،
   والفحص الفعلي هو `docinfo` **بعد** التحليل (مع `resolve_entities=False` و`load_dtd=False`).
@@ -93,9 +94,9 @@ DEFECTS of an official sample by any other code: 0
 ## التشغيل
 
 ```bash
-python3 scripts/invoice_corpus_build.py        # يولّد الثمانية
+python3 scripts/invoice_corpus_build.py        # يولّد التسعة (المدوّنة)
 python3 scripts/test_invoice_parse.py          # العقد والترتيب وقراءة الجدول
-python3 scripts/test_invoice_corpus.py         # الثمانية + UTF-16 + مستمع صامت + لا انحراف
+python3 scripts/test_invoice_corpus.py         # التسعة + UTF-16 + مستمع صامت + لا انحراف
 python3 scripts/test_invoice_field_table.py    # الجدول مقابل الدبّوس، والتوثيق مقابل توليد جديد
 python3 scripts/test_invoice_licence.py        # مسار المنتج بلا AGPL/GPL
 python3 scripts/invoice_samples.py             # الـ19 (جهاز المالك؛ NOT RUN في CI)
@@ -142,9 +143,10 @@ Nothing is shrunk or split to force them in.
 واحد**، وجدول البيانات **تسمية وقيمة في صف**، ولا يختلف شكل الصفحة إلا بإصلاح عيب مرئي قائم. وهذا
 الفرع لا يصلح عيبًا مرئيًّا، فلا يختلف في شيء:
 
-**الدليل، لا الوصف.** قِيست الصفحة نفسها بقالب `1555c0c` وبقالب هذا الفرع بالأداة نفسها، وثمانية
-مستندات: **٢٩٨ حكمًا، صفر اختلاف** (`docs/invoice/f2a/before.json` و`after.json` مُودَعان، والأمر
-أدناه يعيد الحكمين ويقارنهما).
+**الدليل، بحدوده.** القياسان المودَعان (`docs/invoice/f2a/before.json` و`after.json`) **متطابقان بايتًا**:
+٢٩٨ صفًّا، صفر اختلاف. وهذا يثبت أن القياس المودَع لم يتغيّر، **لا** أن قالبين مستقلين أُنتجا نفس الحكم —
+الملفّان blob واحد ولا يحملان بصمة بناء أو قالب، فالأمر أدناه يقارن الملف بنفسه ويجب أن يُقرأ كذلك حتى
+يُعاد توليد `before` من بناء `1555c0c` في مسار مستقل.
 
 ```bash
 python3 scripts/invoice_copy_table.py --compare docs/invoice/f2a/before.json docs/invoice/f2a/after.json
@@ -154,23 +156,63 @@ python3 scripts/invoice_copy_table.py --compare docs/invoice/f2a/before.json doc
 
 الوحدة عنصر XML واحد. `normalize` يُسقط محارف Cf و**يطوي** المسافات (تتابعها يصير مسافة واحدة) — لا
 يحذفها: حذفها كان عيب الأداة القديمة، إذ يمرّ «كلمتان ملتصقتان». و`row` يُفحص خانةً خانةً بالترتيب،
-لأن PDFium يضمّ خانات السطر الواحد في سطر، وPDFKit يسلّم كل خانة في سطرها. وأجزاء العنوان تُفحص
-**بالترتيب داخل السطر** الذي يجمعها (لا كل جزء نافذةً مستقلة): ستة أجزاء ظهرت كلها بترتيب مغيّر عنوانٌ
-آخر، لا العنوان نفسه.
+لأن PDFium يضمّ خانات السطر الواحد في سطر، وPDFKit يسلّم كل خانة في سطرها.
+
+وأجزاء العنوان تُفحص **كتلةً** لا سطرًا ولا جزءًا جزءًا: بطاقة الطرف تطبع الأجزاء الستة على سطر منطقي
+واحد **يلتفّ على ٢–٣ أسطر** عند عرض البطاقة، فالوحدة هي «أقصر نافذة من ١..٣ أسطر متتالية تحمل الأجزاء
+الستة **متتالية بترتيبها**» (`find_in_block`).
+
+وهوية الكتلة **الوسم**: البطاقة تطبع `العنوان` قبل الأجزاء، والترويسة تطبع الأربعة الأولى تحت الشعار
+بلا وسم. فالنافذة لا تُقبل إلا أن يكون الوسم عليها أو على السطر الذي قبلها — وبهذا تسقط «أربعة من
+الترويسة + اثنان من البطاقة» التي كانت تعود `exact` قبل هذا الشرط (طفرة `g4`). الحدّ الباقي، المعلن
+في البند ١٠ أدناه: لو طُبع الوسم على سطر يليه الأربعة ثم الذيل لعادت النافذة `exact`، لأن الأجزاء
+الستة مطبوعة فعلًا في تلك الحالة.
 
 ```bash
-# يبني الحالات الست وعيّنتا الهيئة ويقارن كل قيمة مطبوعة بما في الـXML
+# القياس: يبني الحالات الست وعيّنتا الهيئة ويقارن كل قيمة مطبوعة بما في الـXML
 CHROME_PATH=... python3 scripts/invoice_text_measure.py \
-    --samples <sdk>/Data/Samples --json > docs/invoice/f2a/after.json
-# ثم الجدول أدناه، مُولَّدًا من الملف نفسه ومن الإعلانات في الحزمة:
-python3 scripts/invoice_copy_table.py --declared docs/invoice/f2b/after.json
+    --samples <sdk>/Data/Samples --json > docs/invoice/f2d/after.json
+# الجدول أدناه، مُولَّدًا من الملف نفسه ومن الإعلانات في الحزمة:
+python3 scripts/invoice_copy_table.py --declared docs/invoice/f2d/after.json
+# الشهادة: عدد أسطر الإعلان لكل فاتورة — أربع فواتير: ١٧ · ١٧ · ١٨ · ١٧ (+٥ ثابتة ⇒ ٢٢ · ٢٢ · ٢٣ · ٢٢)
+python3 scripts/invoice_copy_table.py --declarations
+# البكسل: sha256 لكل صفحة عند 150 dpi — SAME يعني أن الطبقة لم تتحرك بكسلًا واحدًا
+python3 scripts/render_sha.py --same old.pdf new.pdf
+# علامات U+200F قبل/بعد لكل مستند وقارئ (٢→٦ · ٣→٧ · ٠→٢ في PDFKit، وثابتة في PDFium)
+python3 experiments/f2d/f2d_bidi_count.py --totals <old-build-dir> <new-build-dir>
+# مواقع قاعدة الذيل على المدوّنة — أمران، رقمان:
+python3 experiments/f2d/f2d_tail_sites.py                                  # البناء السابق للكاتب: ١٥ · ٠
+python3 experiments/f2d/f2d_tail_sites.py --pdf-dir <eight> --pdf-dir <big> # مخرَج الكاتب: ٠ / ١٢
+# أرقام عتبة 1em
+python3 experiments/f2d/f2d_gap_stats.py --y 544
+# الحزمة تطبع عددها بنفسها (١٣٤/١٣٤) وتعلن INCOMPLETE لو توقّف فحص عن الجريان
+CHROME_PATH=... python3 scripts/test_invoice_gates.py | tail -3
+# بوابات المستندات الكبيرة: bash gate_big.sh <big-dir> → ALL GATES PASSED · BASELINE HELD · SELFTEST
 ```
+> سجلات الجولة الأخيرة: `gates-brand.out` (الحزمة · ١٣٥ فحصًا، بأسمائها المختومة) · `chain10.out` (السلسلة
+> كاملة في سجل واحد: `gates OK` · بناء ٨ · `measure OK` · بناء الطويلة · ١٢ سطر `SAME` · `gate_big OK` ·
+> `chain exit=0`) · `gate_big3.log` (الطويلة) · `fg10-b11.out` (F-G10: سطرا `PASSED`) · `parity-b11.out` ·
+> `vp-samples-b11.out` (أُعيد على البناء النهائي). كلها في `~/.hermes/cache/scratch/f2d/` خارج المستودع، لأنها مخرجات بناء لا مصادر.
+> (`chain5.out` سبقه وتوقّف عند `2/6` بـ`chain exit=1`؛ **السجل لا يذكر السبب** — سجل تلك الخطوة كُتب فوقه،
+> فلا يُدَّعى سببٌ بلا شاهد. `chain_rest1.out` أكمل خطواته، و`chain10.out` أعلاه هو التشغيل الكامل.)
 
-**المجموع: PDFium 63/149 · PDFKit 101/149.** وكل فشل في الجدول أدناه مُعلَن بقرائه وصنفه وبالمستندات
+**المجموع: PDFium 63/191 · PDFKit 191/191** — ورقم PDFKit هذا على **`PDFKit 27.2.1` (macOS 27)**؛ وعلى **`PDFKit 15.8.2` (macOS 15)** تُنسخ ذيول العنوان الستة بالترتيب المنطقي وبعلامتَي `RLM` (مُثبت في سجل `run 47614071788`، السطران 11 و43)، لكن `exact` غير متاح هناك لأن أبل تُدخل مسافات داخل الكلمات العربية (`ال اختبار` · `المشت ري` · `ش ركة`) وتُخرج وسم `العنوان` بين سطري العنوان نفسه. البوابة تفحص الحي على كل نسخة، وتشترط `exact` على **27+** وحدها وتطبع النسخة والسبب. وكل فشل في الجدول أدناه مُعلَن بقرائه وصنفه وبالمستندات
 التي قِيس عليها.
 
 | العنصر | القارئ | مطابق | فشل | الصنف | أين قِيس |
 |---|---|---|---|---|---|
+| `buyer.address.building` | pdfium | 0/7 | 7 | `reordered`×7 | `reordered` (corpus) |
+| `buyer.address.building` | pdfkit | 7/7 | 0 | — | — |
+| `buyer.address.city` | pdfium | 0/7 | 7 | `reordered`×7 | `reordered` (corpus) |
+| `buyer.address.city` | pdfkit | 7/7 | 0 | — | — |
+| `buyer.address.country` | pdfium | 0/7 | 7 | `reordered`×7 | `reordered` (corpus) |
+| `buyer.address.country` | pdfkit | 7/7 | 0 | — | — |
+| `buyer.address.district` | pdfium | 0/7 | 7 | `reordered`×7 | `reordered` (corpus) |
+| `buyer.address.district` | pdfkit | 7/7 | 0 | — | — |
+| `buyer.address.postal` | pdfium | 0/7 | 7 | `reordered`×7 | `reordered` (corpus) |
+| `buyer.address.postal` | pdfkit | 7/7 | 0 | — | — |
+| `buyer.address.street` | pdfium | 0/7 | 7 | `reordered`×7 | `reordered` (corpus) |
+| `buyer.address.street` | pdfkit | 7/7 | 0 | — | — |
 | `buyer.identifier` | pdfium | 6/6 | 0 | — | — |
 | `buyer.identifier` | pdfkit | 6/6 | 0 | — | — |
 | `buyer.name` | pdfium | 0/7 | 7 | `reordered`×7 | `reordered` (corpus) |
@@ -191,18 +233,18 @@ python3 scripts/invoice_copy_table.py --declared docs/invoice/f2b/after.json
 | `line1.row` | pdfkit | 8/8 | 0 | — | — |
 | `line2.row` | pdfium | 1/1 | 0 | — | — |
 | `line2.row` | pdfkit | 1/1 | 0 | — | — |
-| `seller.address.building` | pdfium | 0/8 | 8 | `mangled`×7, `reordered`×1 | `mangled` (corpus), `reordered` (samples) |
-| `seller.address.building` | pdfkit | 0/8 | 8 | `mangled`×7, `reordered`×1 | `mangled` (corpus), `reordered` (samples) |
-| `seller.address.city` | pdfium | 0/8 | 8 | `mangled`×7, `reordered`×1 | `mangled` (corpus), `reordered` (samples) |
-| `seller.address.city` | pdfkit | 0/8 | 8 | `mangled`×7, `reordered`×1 | `mangled` (corpus), `reordered` (samples) |
-| `seller.address.country` | pdfium | 0/8 | 8 | `mangled`×7, `reordered`×1 | `mangled` (corpus), `reordered` (samples) |
-| `seller.address.country` | pdfkit | 0/8 | 8 | `mangled`×7, `reordered`×1 | `mangled` (corpus), `reordered` (samples) |
-| `seller.address.district` | pdfium | 0/8 | 8 | `mangled`×7, `reordered`×1 | `mangled` (corpus), `reordered` (samples) |
-| `seller.address.district` | pdfkit | 0/8 | 8 | `mangled`×7, `reordered`×1 | `mangled` (corpus), `reordered` (samples) |
-| `seller.address.postal` | pdfium | 0/8 | 8 | `mangled`×7, `reordered`×1 | `mangled` (corpus), `reordered` (samples) |
-| `seller.address.postal` | pdfkit | 0/8 | 8 | `mangled`×7, `reordered`×1 | `mangled` (corpus), `reordered` (samples) |
-| `seller.address.street` | pdfium | 0/8 | 8 | `mangled`×7, `reordered`×1 | `mangled` (corpus), `reordered` (samples) |
-| `seller.address.street` | pdfkit | 0/8 | 8 | `mangled`×7, `reordered`×1 | `mangled` (corpus), `reordered` (samples) |
+| `seller.address.building` | pdfium | 0/8 | 8 | `reordered`×8 | `reordered` (corpus) |
+| `seller.address.building` | pdfkit | 8/8 | 0 | — | — |
+| `seller.address.city` | pdfium | 0/8 | 8 | `reordered`×8 | `reordered` (corpus) |
+| `seller.address.city` | pdfkit | 8/8 | 0 | — | — |
+| `seller.address.country` | pdfium | 0/8 | 8 | `reordered`×8 | `reordered` (corpus) |
+| `seller.address.country` | pdfkit | 8/8 | 0 | — | — |
+| `seller.address.district` | pdfium | 0/8 | 8 | `reordered`×8 | `reordered` (corpus) |
+| `seller.address.district` | pdfkit | 8/8 | 0 | — | — |
+| `seller.address.postal` | pdfium | 0/8 | 8 | `reordered`×8 | `reordered` (corpus) |
+| `seller.address.postal` | pdfkit | 8/8 | 0 | — | — |
+| `seller.address.street` | pdfium | 0/8 | 8 | `reordered`×8 | `reordered` (corpus) |
+| `seller.address.street` | pdfkit | 8/8 | 0 | — | — |
 | `seller.identifier` | pdfium | 7/8 | 1 | `reordered`×1 | `reordered` (corpus) |
 | `seller.identifier` | pdfkit | 8/8 | 0 | — | — |
 | `seller.name` | pdfium | 0/8 | 8 | `reordered`×8 | `reordered` (corpus) |
@@ -236,9 +278,58 @@ check("F-G6 the invoice-number limit IS printed for the mixed Arabic invoice num
 check("F-G6 fixture: a limit whose `when` stops covering the failing document drops the gate", …)
 ```
 
-الشهادة تطبع الإعلانات في `limitations_applied`: **٢٢ سطرًا** لفاتورة معرّفها عربي و**٢٢** لمعرّفها
-لاتيني — الحدّ يُطبع حيث يفشل القياس لا حيث يشتهيه النصّ. (فاتورة `schemeID=700` تجمع ٢٣ لأن تسمية
-المعرّف نفسها تحمل قوسين ينقلبان.)
+الشهادة تطبع الإعلانات في `limitations_applied`: **١٧ سطر إعلان + ٥ ثابتة = ٢٢** لفاتورة معرّفها عربي،
+و**١٧ + ٥ = ٢٢** لمعرّفها لاتيني (والأمر: `python3 scripts/invoice_copy_table.py --declarations`) — الحدّ يُطبع حيث يفشل القياس لا حيث يشتهيه النصّ. (فاتورة `schemeID=700` تجمع ١٨ لأن تسمية
+المعرّف نفسها تحمل قوسين ينقلبان.) ومنها ستة أسطر جديدة لعنوان المشتري في PDFium، وستة أسطر **حُذفت**
+لأن PDFKit شُفي — إعلانًا لا يُبقى على قارئ يقرأ صحيحًا، والبوابة ترفض إعلانًا متقادمًا بمقارنته
+**بالقياس المودَع** نفسه (`docs/invoice/f2d/after.json`) لا بقارئ لا تستطيع تشغيله.
+
+### F2D — ذيل العنوان: RLM عند الطرفين، وقياس كتلة
+
+**العيب:** آخر ثلاثة أجزاء من العنوان (`المدينة، الرمز البريدي، الدولة`) يكتبها كروم في طبقة النص
+بالترتيب **البصري** `SA ،12345 ،Riyadh`. والـPDF لا يحمل اتجاه فقرة — فالـPDFKit يسلّمه كما هو
+فيُنسخ مقلوبًا، وPDFium كذلك (حدّه المعلن أعلاه). قبل F2D قِيس البُعد بوحدة **الجزء** (`per_part_exact`): **٢٤/٤٨ في PDFium** (٢٤ جزءًا لم يُوجد) و
+**٤٨/٤٨ في PDFKit** (كل الأجزاء وُجدت) — فعيب الأداة، وهو نافذة سطر واحد، لم يظهر في PDFKit أصلًا.
+وبوحدة **الصف**: **٠/٤٨ `exact` في القارئين** (٤٢ `mangled` + ٦ `reordered`) — وهذا هو العيب الذي أصلحه
+الفرع. بعده، وبوحدة **الكتلة**: **٠/٤٨ غير `exact` في PDFKit**، و**٤٨/٤٨ غير `exact` في PDFium**
+(`reordered` كلها)؛ وعيب PDFKit الحقيقي كان ترتيب الكتلة: **٠/٨** منها صحيحة قبلًا. ومعه ٤٢ خلية مشتري
+⇒ ٩٠ خلية عنوان.
+وفي بطاقة المشتري الضيّقة يلتفّ الذيل داخل نفسه فيبقى `SA ،12222` وحده على سطر — وهو ذيلٌ بمقطعين لا ثلاثة،
+وكان خارج القاعدة حتى قِيس.
+
+**الآلية (رسمية):** UAX #9 §2.6 (Implicit Directional Marks) — «their effect on bidirectional ordering is
+exactly the same as a corresponding strong directional character; the only difference is that they do
+not appear in the display»؛ و§3.3.1 قاعدة **P2** («find the first character of type L, AL, or R») تحدد
+اتجاه الفقرة، و**P3** يرفعه إلى 1. فزرع `RLM` (U+200F، صنفها R) عند طرفَي المقطع يقلب المخزون البصري
+**مرة واحدة** إلى منطقي. <https://www.unicode.org/reports/tr9/#Implicit_Directional_Marks>
+
+**القاعدة في `fix_text_layer.tail_extents`** — بنيوية، بلا أسماء ولا إحداثيات:
+مقطع لا يحمل حرفًا عربيًّا قويًّا (`bidi ∈ {R, AL}`)، يُقطع أيضًا عند فجوة أفقية حقيقية
+`x_next − (x_prev + advance) > 1em` (المقيس بأمر واحد: `experiments/f2d/f2d_gap_stats.py --y 544` —
+الباقي داخل الذيل لا يتجاوز **+0.0147pt** ولا يقلّ عن **−0.1792pt**، والباقي بين الكرتين
+**+257.1006pt = 20.086em**؛ فلا شيء بين 0.02 و257 نقطة)، ثم **جزءان أو أكثر** مفصولة بـ`U+060C` فيها جزءان بحرف أو رقم وواحد
+بحرف لاتيني ASCII على الأقل (قائمة أرقام محضة خارج القاعدة). و**كل ذيل يُشترط أن يكون داخل كتلة RTL** —
+بمقطعين كان أو ثلاثة، شرطٌ واحد لا تباين فيه — والكتلة هي **السطر الحامل للذيل نفسه** مع الأسطر المحاذية
+لحافته (`1.5pt`) والتي لا يتجاوز عرضها `4×` عرضه، ضمن `6` صفوف (المقيس: سطر المشتري يبعد ٤ صفوف). فسطر
+لاتيني في فقرة لاتينية ليس نهاية عنوان عربي.
+العلامة تُكتب بـ`Tm` صريح **في نهاية** كتلة الحرف — الشكل الوحيد الذي قِيس أخضر — والـ`ET` تُثبَّت على
+الكتلة نفسها (وجود `BT` بين الإظهار والـ`ET` يُسقط الموضع لا يُخمَّن). والقاعدة **عدمية**: مقطع طرفه
+يحمل `RLM`/`ALM` يُترك — مقيس: القاعدة تجد **٠** موضعًا على مخرَج الكاتب نفسه.
+
+**القياس:** `docs/invoice/f2d/after.json` (أمر التوليد أعلاه) — **PDFKit 101/149 → 149/149 ثم +٤٢ خلية مشتري ⇒ 191/191** (والوسيط بأمر: `--after docs/invoice/f2d/after.json --exclude buyer.address` ⇒ 149/149).
+المقام القديم ١٤٩ لا ١٩١: خلايا المشتري الـ٤٢ لم تكن مُقاسَة قبل هذه الجولة، فإضافتها إلى البسط والمقام معًا كانت ستُخفي أن شفاء البائع هو الجولة السابقة.
+**PDFium 63/149 → 63/191**: عدد `exact` لم يتغيّر. صفوف العنوان ٩٠ = ٤٨ للبائع (٤٢ كانت `mangled` و٦ `reordered`، وكلها صارت `reordered`)
+ (لأن وحدة القياس صارت كتلة: «الحروف حاضرة والترتيب مغيَّر» بدل «الحروف مفقودة») + ٤٢ خلية
+للمشتري أُضيفت وهي `reordered` كلها. تصنيف لا قراءة. والفشل كلُّه الآن في PDFium وحده، وكل صفّ مُعلن.
+
+**البوابات المقيسة على هذا الفرع:** `test_invoice_gates.py` **١٣٤/١٣٤ PASS** (الرقم يطبعه الأمر نفسه) — وفيه **٧ فحوص انتحال** (SELFTEST) و**١٣ فحصًا** لكتلة العنوان، منها **٨ طفرات مسمّاة** تطبعها الحزمة بسطر `BLOCK MUTATIONS — 8` (فلا هي ولا عدّها يدويّ)،
+ولقاعدة الذيل **٢٦ فحصًا** وحدات (أرقام · حرف عربي قوي · فجوة الكرتين · تمرير ثانٍ · مقطعين عربية/لاتينية · العلامات ليست
+سياقًا · الحافة لا الترتيب · ١٫٤/١٫٦pt · الصفّ العريض) — والأعداد يطبعها `grep -c '^PASS F-G6 block'`
+و`grep -c '^PASS F-G6 tail rule'` على سجل الحزمة ·
+F-G10 على SDK الهيئة `GLOBAL VALIDATION RESULT = PASSED` ×٢ (`fg10-b11.out` على هذه الشجرة بعد آخر تعديل) · veraPDF
+`3b` و`ua1` = ٠ قاعدة فاشلة على الثمانية · البكسل 150dpi متطابق على الثمانية وعلى المستندات الأربعة
+الكبيرة (guide ١٢ · report ١٧ · report-print ١٧ · najd ١١ صفحة) · `test_fix_text_layer_parity` PASS
+(الطبقة هي القديمة بايتًا ببايت على الأربعة).
 
 ### العرض المرئي لمعرّف الفاتورة
 
@@ -256,6 +347,9 @@ PDFium يبني سطر الصفحة من كائنات النص مرتّبة بإ
 
 - الترتيب البصري: <https://pdfium.googlesource.com/pdfium/+/refs/heads/chromium/8149/core/fpdftext/cpdf_textpage.cpp>
 - اتجاه السطر وقطعه: <https://pdfium.googlesource.com/pdfium/+/refs/heads/chromium/8149/core/fxcrt/fx_bidi.cpp>
+- **البلاغ الرسمي (مفتوح):** <https://issues.chromium.org/issues/593531962> — «Two or more LTR segments on
+  an RTL-majority line, OR `nR2L <= nL2R`»: حدُّ PDFium الذي بقي بعد F2D، بمثال كرومي وحده وشاهدَين
+  مضادّين (PDFKit وpoppler). ترويسة وحدة `copy_limits.py` تشير إليه، وكذلك `docs/invoice/README.md` و`ROADMAP.md`.
 
 ### عيبان في `fix_text_layer` — أُصلحا، ولكل واحد قياسه
 
@@ -284,15 +378,19 @@ PDFium يبني سطر الصفحة من كائنات النص مرتّبة بإ
 ## ما لم يُثبت
 
 1. **سعة 9 عند وصف من ثلاثة أسطر**: هي 5. الفرق مقيس ومعلن، ويُرفض في البناء بـ`TOO_LONG_V1` لا بصمت.
-2. **PDFKit لا يُقاس في CI** (PyObjC على macOS وحده). قياسه هنا محليّ ومنشور بأرقامه، لا في بوابة آلية؛
-   وإعلاناته `scope: corpus` لا يمكن أن تتقادم داخل البوابة لأنها لا تشغّله — يحرسها القياس المحلي.
-3. **صنفان ظهرا على عيّنتَي الهيئة وحدهما** (`invoice.id` → `reversed-groups`، وأجزاء العنوان →
-   `reordered` على `Simplified_Invoice`) — البوابة لا ترى تلك العيّنة، وهي معلنة بـ`scope: samples`،
-   والمسندة `always` فلا تُخفي مستندًا.
-4. **الإصلاحان المذكوران في `fix_text_layer`** صارا مُصلَحين ومقيسين في هذا الفرع (البند §العيبان). المقيس
-   على المستندات الثلاثة: البكسل فقط — 12/17/11 صفحة متطابقة عند 150dpi. والنسب الخمس مقيسة على الدليل
-   وحده، ومتطابقة مع `main` على المدخل نفسه (0.9577 · 0.9821 · 0.7849 · 0.9513 · 0.5749). **لم تُعَد**
-   بوابات المستندات الثلاثة الكاملة (verify_pdf · gate_selftest · veraPDF) في هذه الجلسة.
+2. **PDFKit يُقاس حيًّا في البوابة** على ستة مستندات مبنية في كل تشغيل (وظيفة البناء في CI على `macos-15` و`pyobjc-framework-Quartz` مثبَّت)؛ و`after.json` لقطة منشورة للجدول، لا دليل البوابة.
+   ولم يبقَ له إعلان واحد في `copy_limits` بعد F2D، فالشهادة لا تطبع له حدًّا — ويحرسه **القياس الحيّ في
+   البوابة** على المستندات المبنية في التشغيل نفسه، و`docs/invoice/f2d/after.json` هو الجدول المنشور له (قياس `PDFKit 27.2.1`)؛ وعلى `PDFKit < 27` يفحص القياس الحيّ **ترتيب الذيلين وعلامتَيهما**، ويُقارن `after.json` بـ`copy_limits` فلا يمرّ إعلان متقادم.
+3. **صنف واحد ظهر على عيّنتَي الهيئة وحدهما** (`invoice.id` → `reversed-groups`) — البوابة لا ترى تلك
+   العيّنة، وهو معلن بـ`scope: samples` ومسنده `always` فلا يُخفي مستندًا. وأجزاء العنوان كانت صنفًا
+   ثانيًا (`reordered` على العيّنتين) فصارت **في صنف المدوّنة نفسه** بعد أن وحّدت F2D التصنيف: ثمانية
+   مستندات، صنف واحد، إعلان واحد.
+4. **`fix_text_layer`**: الإصلاحات الأربعة (لام-ألف · المسافة · ذيل العنوان · الرمز النقدي) مقيسة في هذا
+   الفرع. على المستندات الأربعة: البكسل متطابق 150dpi صفحةً صفحة (12/17/17/11)، و`test_fix_text_layer_parity`
+   يقول إن الطبقة **هي نفسها بايتًا ببايت** — أي أن الكاتب على هذه المستندات لم يتغيّر سلوكه أصلًا لأن
+   القاعدة لا تجد فيها ذيلًا. **ومع ذلك** بواباتها تُشغَّل في هذه الجولة على المخرجات الجديدة وأرقامها
+   في `docs/invoice/f2d/review.html` §٦: `verify_pdf` نظيف على الأربعة، و`SELFTEST PASSED` بعدد الطفرات
+   لكل مواصفة (63/63 · 63/63 · 55/55 · 58/58)، و`VERAPDF BASELINE HELD` ×٤ (٣ نكهات لثلاثة + 3b/ua1 لنجد).
 5. **سعة الصفّ**: نافذة الصفّ تُبلَّط، لكن خانات الصفّ تُقرأ من خطوط متتالية؛ فصفٌّ فقد خانةً وجاء
    السطر التالي بالرموز الباقية وحدها قد يُمرَّر. لا يقع اليوم لأن سطر تسمية يفصل الصفّ عن المجاميع —
    **عيب بلا طفرة بعد**، مسجَّل لا مخفي.
@@ -300,3 +398,23 @@ PDFium يبني سطر الصفحة من كائنات النص مرتّبة بإ
    بالقياس نفسه لا بالرواية.
 7. **`@schemeID` للبائع** (BR-KSA-08) يُقرأ ولا يُلزم بقائمة القيم الست، ويُطبع كما ورد — حدّ معلن.
 8. **مخطّط UBL الكامل غير مُتحقَّق منه** بقرار المالك؛ يلتقطه SDK الهيئة (F-G10) لا هذا الفحص.
+9. **حافظة Preview/Acrobat/Word/iOS لم تُجرَّب باليد.** الدليل هو نصّ القارئ نفسه (`PDFKit = محرّك Preview`)،
+   والعلامات تُرى فيه بالعدد المتوقَّع: `standard-clear` من ٢ `U+200F` إلى ٦ (ذيلان × علامتان)،
+   و`Simplified_Invoice` من ٠ إلى ٢ — بينما PDFium لا يتغيّر (٢ و٠ كما هما). ما يُغلق البند: نسخٌ فعليّ من
+   Preview ولصقه (`pbpaste | xxd | grep -i 'e2 80 8f'`) — خطوة بشرية، لا تُدَّعى.
+10. **هوية الكتلة في القياس نصّية لا هندسية**: `find_in_block` يعرف الكتلة بوسمها — الثابت
+    `html.ADDRESS_LABEL` نفسه، الذي تطبعه البطاقة ولا تطبعه الترويسة — لا بحدود صندوقها. والوسم يُطابَق
+    كخليّة: السطر قد ينتهي به، أو يمتدّ منه إلى العنوان حين يدمج القارئ الخليتين، لكن ما بعد الوسم لا يكون
+    **عنوانَ قسم** (`العنوان الوطني`) — وإلا منح أي نافذة هوية البطاقة (مقيس: `العنوان الوطني` →
+    `extra-text`). فسطر يحمل الوسم ثم الأجزاء الأربعة ثم الذيل يعود `exact` حتى لو كانت الأربعة مطبوعة في
+    ترويسة أعلى الصفحة — والأخير لا يحدث في هذا القالب (بينهما أكثر من `SPAN` سطرًا، مقيس على الصفحة
+    المبنيّة). ما يُغلق البند: قياس هندسي (حدود الكتلة من `PageBlocks`) بدل النصّ.
+11. **القرّاء الأربعة الآخرون** (poppler · MuPDF · pdf.js · pdfminer) لا تُقاس طبقةُ نصّهم في
+    `after.json`: هو يقيس PDFium وPDFKit فقط. هؤلاء تُقاس حالتهم في `conformance` على ٦٦ حالة، والعلامة
+    الجديدة لم تُختبر عليهم في هذه الجولة (مقيس في أ٢ أن poppler لا يتراجع، وpdf.js/pdftotext خارج نطاق
+    البلاغ)، والحدّ معلن.
+12. **`conformance ratchet` لا يُثبت HELD على هذا الجهاز**، ولسببين سابقين للتغيير ولا علاقة لهما به:
+    `pdfjs` بلا أرضيات في `conformance/ratchet.json` أصلًا، وpoppler المثبّت هنا 26.07.0 بينما الأرضيات
+    لـ26.11.0 (والـCI يثبّت 26.11.0 من conda-forge: `POPPLER_VERSION` في `build-pdf.yml`). القرّاء
+    الأربعة الذين لهم أرضيات طُوبِقوا على ٦٦ حالة لكل منهم. **القرار للمالك**: `ratchet accept --from`
+    نقلُ أرضيات إلى إصدار آخر — لا يُنفَّذ منّي.
