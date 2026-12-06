@@ -190,6 +190,8 @@ python3 scripts/invoice_copy_table.py --declared docs/invoice/f3a/after.json
 python3 scripts/invoice_copy_table.py --declarations
 # البكسل: sha256 لكل صفحة عند 150 dpi — SAME يعني أن الطبقة لم تتحرك بكسلًا واحدًا
 python3 scripts/render_sha.py --same old.pdf new.pdf
+# ولمجموعة: شجرتان تُقارنان زوجًا بزوج (f3a: ١٦/١٦ SAME — الثماني والكبيرة وملفّاتها الخام)
+python3 scripts/render_sha.py --same-tree <old-build-dir> <new-build-dir> --dpi 150
 # علامات U+200F قبل/بعد لكل مستند وقارئ (٢→٦ · ٣→٧ · ٠→٢ في PDFKit، وثابتة في PDFium)
 python3 experiments/f2d/f2d_bidi_count.py --totals <old-build-dir> <new-build-dir>
 # مواقع قاعدة الذيل على المدوّنة — أمران، رقمان:
@@ -460,7 +462,9 @@ CHROME_PATH=... python3 scripts/invoice_n_measure.py --note standard-credit-note
    `after.json` بـ`copy_limits` فلا يمرّ إعلان متقادم.
 3. **أصناف ظهرت على عيّنات الهيئة وحدها** (`invoice.id` → `reversed-groups`، و`billing.reference` →
    `reversed-groups` على الإشعارات الأربع، و`note.reason` → `reordered` في PDFKit) — البوابة لا ترى تلك
-   العيّنات، وهي معلنة بـ`scope: samples` وبمسندها فلا تُخفي مستندًا. وأجزاء العنوان كانت صنفًا
+   العيّنات، وهي معلنة بـ`scope: samples` وبمسندها فلا تُخفي مستندًا. **وصفّ البند** (`line1.row`) على
+   الإشعارات الرسمية الأربعة يأتي `missing` كذلك، وهو داخل الإعلان نفسه (`bilingual-line`، `scope: corpus`)
+   لأن الشرط يشمله؛ فاتورتا العيّنتين تُنسخان بالضبط، ولذلك بقي الإعلان واحدًا لا اثنين. وأجزاء العنوان كانت صنفًا
    ثانيًا (`reordered` على العيّنتين) فصارت **في صنف المدوّنة نفسه** بعد أن وحّدت F2D التصنيف: ثمانية
    مستندات، صنف واحد، إعلان واحد.
 4. **`fix_text_layer`**: الإصلاحات الأربعة (لام-ألف · المسافة · ذيل العنوان · الرمز النقدي) مقيسة في هذا

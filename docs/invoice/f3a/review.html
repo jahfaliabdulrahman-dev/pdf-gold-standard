@@ -41,7 +41,7 @@
   <tr><td>بوابات F-G1…F-G9</td><td class="num ok">161/161 PASS · SEAL match</td><td>الأسماء مختومة في <code>gate-names.json</code>؛ وكل فحص جديد في هذا الفرع له طفرة تُسقطه — الاستثناءات المكتوبة في §٤</td></tr>
   <tr><td>veraPDF 3b · ua1</td><td class="num ok">16/16 · 16/16</td><td>عشر حالات مدوّنة + ستّ عيّنات رسمية (فاتورتان وأربعة إشعارات)، بلا قاعدة فاشلة</td></tr>
   <tr><td>SDK الهيئة على الـXML المستخرَج (F-G10)</td><td class="num ok">6/6 PASSED</td><td>فاتورتان وأربعة إشعارات: <code>GLOBAL VALIDATION RESULT = PASSED</code> ×٦</td></tr>
-  <tr><td>البكسل 150dpi مقابل <code>b35a799</code></td><td class="num ok">12/12 SAME</td><td>ثماني فواتير 388 والأربعة الكبيرة: صفحةً صفحة، لا بكسل تحرّك</td></tr>
+  <tr><td>البكسل 150dpi مقابل <code>b35a799</code></td><td class="num ok">16/16 SAME</td><td>شجرة مقابل شجرة بأمر واحد (<code>--same-tree</code>): ثماني فواتير 388، والأربعة الكبيرة، وملفّاتها الخام — صفحةً صفحة، لا بكسل تحرّك</td></tr>
   <tr><td>الترميز والـXMP المُسلَّمان (388)</td><td class="num ok">8/8 SAME</td><td>بعد تطبيع مسار الشجرة: <code>html.render</code> و<code>spec.make</code> ينتجان السلسلة نفسها حرفًا بحرف (ستّ حالات مدوّنة + عيّنتا الهيئة)</td></tr>
   <tr><td>طبقة النص (parity)</td><td class="num ok">PASSED</td><td>الكاتب يُمرَّر مرتين، والطبقة هي نفسها بايتًا ببايت</td></tr>
   <tr><td>القياس المنشور</td><td class="num ok">822 صفًّا · PDFium 145/411 · PDFKit 407/411</td><td><code>docs/invoice/f3a/after.json</code>؛ وكل فشل معلن بقرائه وصنفه</td></tr>
@@ -76,7 +76,7 @@
   <li><b>الصفّان الجديدان:</b> «رقم الفاتورة المرجعية» و«سبب إصدار الإشعار» — لا يظهران في أي فاتورة 388.</li>
   <li><b>الرقم المرجعي:</b> يُطبع معزولًا LTR كرقم الفاتورة نفسه، فلا يلتصق بالعربية.</li>
   <li><b>السبب:</b> نصّ حرّ كما ورد، بلا قصّ — الطويل يلتفّ داخل خانته.</li>
-  <li><b>لا تغيير في 388:</b> افتح فاتورة قديمة وقارنها بصريًّا؛ الترميز 8/8 والبكسل 12/12.</li>
+  <li><b>لا تغيير في 388:</b> افتح فاتورة قديمة وقارنها بصريًّا؛ الترميز والـXMP 8/8، والبكسل 16/16 بأمر <code>--same-tree</code>.</li>
   <li><b>الشهادة:</b> إشعار من ٧ أسطر يشهد على ورقته لا على ورقة الفاتورة («سقف N=7»).</li>
 </ul>
 
@@ -128,9 +128,8 @@ python3 scripts/invoice_copy_table.py --declared docs/invoice/f3a/after.json
 CHROME_PATH=... python3 scripts/invoice_verapdf.py --samples &lt;sdk&gt;/Data/Samples --out &lt;dir&gt;   # 16/16 · 16/16
 CHROME_PATH=... python3 scripts/invoice_sdk_gate.py --samples &lt;sdk&gt;/Data/Samples --sdk &lt;sdk&gt;    # 6/6 PASSED
 CHROME_PATH=... python3 scripts/invoice_n_measure.py --note standard-credit-note                 # 7 / 4
-# 12/12 SAME: one pair per document (render_sha --same takes exactly two files)
-for f in &lt;the 8 invoice names&gt; guide report report-print najd; do
-  python3 scripts/render_sha.py --same --dpi 150 &lt;base-b35a799&gt;/$f.pdf &lt;branch&gt;/$f.pdf; done
+# البكسل: شجرة مقابل شجرة، زوجًا بزوج — ١٦/١٦ SAME (الثماني والكبيرة وملفّاتها الخام)
+python3 scripts/render_sha.py --same-tree &lt;base-b35a799-pdfs&gt; &lt;branch-pdfs&gt; --dpi 150
 python3 scripts/test_fix_text_layer_parity.py
 </pre>
 

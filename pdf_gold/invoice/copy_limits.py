@@ -47,9 +47,13 @@ DECLARED_LIMITS: list[dict[str, str]] = [
     # The row's cells are now separated by real spaces (0041e93 repaired the space the span had renamed), so
     # the failure is no longer a reflow of glued tokens: the whole row comes back MIRRORED (the R segment count
     # wins on that line, `fx_bidi.cpp:102-106` reverses the segment list once), and a mirrored row cannot be
-    # tiled by a token window at all — the classifier names that `missing`. Measured on the same eight
-    # documents: `mangled` 6/6 before the space repair, `missing` 6/6 after it, and the two authority samples
-    # (a shorter row) copy exactly. Nothing about the page changed; the class is what changed.
+    # tiled by a token window at all — the classifier names that `missing`. Measured at F2d on the eight
+    # documents of that run: `mangled` 6/6 before the space repair, `missing` 6/6 after it, and the authority's
+    # two samples (a shorter row) copied exactly. F3a widened the run to sixteen: the ten corpus documents all
+    # come back `missing`, and so do the authority's FOUR NOTES — their rows are the same mirrored block, and
+    # this declaration names it for them too (`bilingual-line` is true of every row that carries two scripts
+    # across a `|`). The two authority INVOICES still copy exactly. `scope: corpus` stays because the gate only
+    # re-measures the corpus; the samples' rows are named in the README rather than claimed as checked here.
     {"reader": "pdfium", "field": "line1.row", "got_class": "missing", "when": "bilingual-line", "scope": "corpus"},
     # THE ADDRESS IS ONE BLOCK: six elements joined by `،` that wrap onto two or three lines in the card.
     # PDFium reverses the block (the R segment count wins on the tail's line, `fx_bidi.cpp:89-91`) while the
@@ -88,7 +92,9 @@ DECLARED_LIMITS: list[dict[str, str]] = [
     # so the label comes back as `)700(`. Only that label — a CRN or a licence label has no brackets.
     {"reader": "pdfium", "field": "seller.identifier", "got_class": "reordered",
      "when": "parenthesised-scheme", "scope": "corpus"},
-    # ---- seen ONLY on the two authority samples: the same field, a different defect on that page
+    # ---- seen on the authority's samples and not re-measurable by the gate: the same field, a different
+    # defect on that page (the samples print bigger line rows, so the mirror lands in groups rather than on
+    # the whole row). Six samples: the two invoices and the four notes.
     {"reader": "pdfium", "field": "invoice.id", "got_class": "reversed-groups",
      "when": "always", "scope": "samples"},
     # ---- F3a: the two rows a note adds ----------------------------------------------------------

@@ -135,18 +135,25 @@ DOCUMENT_TYPE_LABEL: dict[tuple[str, str], str] = {
 
 #: The heading over the key/value block, and the two labels the notes add. One map, because the
 #: assertion table has to know the same words the page prints.
-#: The three words that change with the KIND alone, one row per kind — and the three maps below are
-#: PROJECTIONS of this table, so no Arabic string is written twice and a fourth kind is one row, not three.
+#: TWO rows, not three: the words change with the SHAPE (invoice or note), and a fourth kind of note
+#: inherits the note row instead of duplicating it. The three maps below are projections of this table
+#: keyed by the kind, so no Arabic string is written twice and a new kind is one entry in `NOTE_KINDS`.
 #: (`DOCUMENT_TITLE` and `DOCUMENT_TYPE_LABEL` stay two-dimensional on purpose: the title and the type's
 #: VALUE change with the mode as well.)
 _KIND_WORDS: dict[str, tuple[str, str, str]] = {  # (section heading, id label, type label)
     "invoice": ("بيانات الفاتورة", "رقم الفاتورة", "نوع الفاتورة"),
-    "credit": ("بيانات الإشعار", "رقم الإشعار", "نوع الإشعار"),
-    "debit": ("بيانات الإشعار", "رقم الإشعار", "نوع الإشعار"),
+    "note": ("بيانات الإشعار", "رقم الإشعار", "نوع الإشعار"),
 }
-SECTION_LABEL = {kind: words[0] for kind, words in _KIND_WORDS.items()}
-ID_LABEL = {kind: words[1] for kind, words in _KIND_WORDS.items()}
-TYPE_LABEL = {kind: words[2] for kind, words in _KIND_WORDS.items()}
+
+
+def _kind_words(kind: str) -> tuple[str, str, str]:
+    """The three kind-only words, asked of `fields.NOTE_KINDS` — the one list of what a note is."""
+    return _KIND_WORDS["note" if kind in NOTE_KINDS else "invoice"]
+
+
+SECTION_LABEL = {kind: _kind_words(kind)[0] for kind in ("invoice", *NOTE_KINDS)}
+ID_LABEL = {kind: _kind_words(kind)[1] for kind in ("invoice", *NOTE_KINDS)}
+TYPE_LABEL = {kind: _kind_words(kind)[2] for kind in ("invoice", *NOTE_KINDS)}
 REFERENCE_LABEL = "رقم الفاتورة المرجعية"
 REASON_LABEL = "سبب إصدار الإشعار"
 
