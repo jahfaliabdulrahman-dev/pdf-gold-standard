@@ -21,6 +21,9 @@ PROJ = os.path.abspath(os.path.join(HERE, ".."))
 sys.path.insert(0, PROJ)
 
 from pdf_gold.invoice import fields as F                                    # noqa: E402
+from pdf_gold.invoice.format import (                                       # noqa: E402
+    DOCUMENT_TITLE, PREPAYMENT_TITLE, SELF_BILLED_PREPAYMENT_TITLE, SELF_BILLED_TITLE,
+)
 
 OUT = os.path.join(PROJ, "docs", "invoice", "fields.md")
 
@@ -197,18 +200,27 @@ def render() -> str:
         "- **`KSA-10` سبب الإصدار** (صفّ 48): نفس نمط الحالات، و`BR-KSA-17` يوجب وجود سبب واحد على الأقل",
         "  في `cac:PaymentMeans/cbc:InstructionNote`. تعدّده `0..*`، فالقارئ يحفظها كلها.",
         "",
-        "الرمز `386` (دفعة مقدمة) و`389` (فاتورة ذاتية) خارج هذه المرحلة بالاسم ويُرفضان بـ`TYPE_UNSUPPORTED_V1`،",
+        "الرمز `386` (فاتورة الدفعة المقدمة) مدعوم في الوضعين (`BR-KSA-05`: `388/383/381/386`)، والرمز `389`",
+        "خارج مجموعة الزكاة ويُرفض بـ`TYPE_UNSUPPORTED_V1`؛ والفوترة الذاتية ليست رمزًا: هي `388` + الخانة",
+        "السابعة `B=1` في `KSA-2`، وتُوسم في العنوان (Data Dictionary صفّ 10).",
         "وجذر `<CreditNote>` يُرفض بـ`XML_NOT_UBL` لأن عيّنات الهيئة نفسها جذرها `<Invoice>`.",
         "",
         "### عنوان كل مستند (`BT-3`)",
         "",
-        "الخلية `V`/`W` للصفّ 9 تمنع طباعة **الرمز** وتطلب طباعة **النوع** في العنوان. النصوص الأربعة",
-        "للعناوين في `format.DOCUMENT_TITLE` (مصدر واحد يقرؤه القالب والـXMP وجدول التوقّعات والبوابة):",
+        "الخلية `V`/`W` للصفّ 9 تمنع طباعة **الرمز** وتطلب طباعة **النوع** في العنوان. النصوص في",
+        "`format.document_title` (مصدر واحد يقرؤه القالب والـXMP وجدول التوقّعات والبوابة):",
         "",
         "| النوع | قياسي | مبسّط |",
         "|---|---|---|",
-        "| إشعار دائن `381` | إشعار دائن للفاتورة الضريبية | إشعار دائن للفاتورة الضريبية المبسطة |",
-        "| إشعار مدين `383` | إشعار مدين للفاتورة الضريبية | إشعار مدين للفاتورة الضريبية المبسطة |",
+        f"| فاتورة `388` | {DOCUMENT_TITLE[('invoice', 'standard')]} | {DOCUMENT_TITLE[('invoice', 'simplified')]} |",
+        f"| فاتورة الدفعة المقدمة `386` | {PREPAYMENT_TITLE['standard']} | {PREPAYMENT_TITLE['simplified']} |",
+        f"| إشعار دائن `381` | {DOCUMENT_TITLE[('credit', 'standard')]} | {DOCUMENT_TITLE[('credit', 'simplified')]} |",
+        f"| إشعار مدين `383` | {DOCUMENT_TITLE[('debit', 'standard')]} | {DOCUMENT_TITLE[('debit', 'simplified')]} |",
+        f"| فوترة ذاتية (`388` + `B=1`) | {SELF_BILLED_TITLE} | — (`BR-KSA-31` يمنعها) |",
+        f"| ذاتية + دفعة مقدمة (`386` + `B=1`) | {SELF_BILLED_PREPAYMENT_TITLE} | — |",
+        "",
+        "عنوان `386` + `B=1` **تركيبي (مرجّح)**: لا عيّنة هيئة مطبوعة، لكن SDK الهيئة يقبل التركيب (`PASSED`).",
+        "وصف الـXMP الإنجليزي يقرأ النوع نفسه (`prepayment tax invoice` / `self-billed tax invoice`).",
         "",
         "## قاعدتان لا تظهران في عمود واحد",
         "",

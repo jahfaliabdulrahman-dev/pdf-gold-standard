@@ -17,7 +17,7 @@ from __future__ import annotations
 import os
 import types
 
-from .format import xmp_title
+from .format import document_description, xmp_title
 from .model import Invoice
 
 PDFUA = True
@@ -41,14 +41,10 @@ def make(inv: Invoice, *, producer: str = "pdf_gold.invoice", page_numbers: bool
     spec = types.ModuleType("pdf_gold_invoice_spec")
     mode = inv.mode
     # The title comes from `format.xmp_title`, the one construction the page title also feeds: for a 388
-    # it concatenates to exactly the string `main` wrote, and the rendering gate compares this module's
-    # output, so an invoice's XMP cannot move because the notes arrived.
-    title = xmp_title(inv.kind, mode, inv.invoice_id)
-    if inv.kind == "invoice":
-        description = f"ZATCA {mode} tax invoice rendered from the UBL 2.1 XML supplied by the issuer"
-    else:
-        note = "credit note" if inv.kind == "credit" else "debit note"
-        description = f"ZATCA {mode} {note} rendered from the UBL 2.1 XML supplied by the issuer"
+    # with `B=0` it is the exact string `main` wrote, and for a 386/self-billed document it names the
+    # type. The description is the same single-source construction, so XMP cannot disagree with the page.
+    title = xmp_title(inv)
+    description = document_description(inv)
     constants = {
         "PDFUA": PDFUA,
         # ONLY a document that really prints a page number declares the band; see the module docstring.

@@ -28,6 +28,7 @@ import pdf_gold.invoice.parse as P                                     # noqa: E
 
 from pdf_gold.invoice import InvoiceRejected, parse_invoice            # noqa: E402
 from pdf_gold.invoice.errors import RejectionCode                      # noqa: E402
+from pdf_gold.invoice.format import document_title, is_self_billed, xmp_title  # noqa: E402
 from invoice_corpus_build import invoice, line, totals                 # noqa: E402
 
 FAILS: list[str] = []
@@ -96,11 +97,58 @@ check(
      and inv.note_reasons == ("إلغاء التوريد | Supply cancellation",))(parse_invoice(note().encode())),
     "note_reasons or billing_references came back empty",
 )
-for outside in ("386", "999"):
+for outside in ("389", "999"):
     exc = rejection(BASE.replace(b'>388<', f'>{outside}<'.encode()))
     check(f"a {outside} document -> TYPE_UNSUPPORTED_V1 and the message names what is supported",
           exc.code is RejectionCode.TYPE_UNSUPPORTED_V1 and "381" in exc.message and "383" in exc.message,
           f"{exc.code} {exc.message[:60]}")
+check("the 389 refusal names BR-KSA-05, not a later phase: self-billing is 388 + KSA-2 position 7",
+      "BR-KSA-05" in rejection(BASE.replace(b'>388<', b'>389<')).message
+      and "position 7" in rejection(BASE.replace(b'>388<', b'>389<')).message)
+
+# ---- F3c: 386 is inside the KSA subset; the title carries the type; self-billing is the flag ---------
+SERVICE = line(1, "خدمة | Service", "1.00", "1000.00", "1000.00", "150.00", "1150.00")
+for mode, title in (("standard", "فاتورة الدفعة المقدمة"),
+                    ("simplified", "فاتورة الدفعة المقدمة المبسطة")):
+    parsed = parse_invoice(invoice(type_code="386", mode=mode, body=SERVICE).encode())
+    check(f"a 386 {mode} prepayment invoice is ACCEPTED, invoice profile, title {title!r}",
+          parsed.kind == "invoice" and parsed.type_code == "386"
+          and parsed.profile == f"invoice-{mode}" and document_title(parsed) == title,
+          f"got {parsed.kind}/{parsed.type_code}/{parsed.profile}/{document_title(parsed)!r}")
+    check(f"a 386 {mode} XMP title is the literal {title!r} + mode + id, not the 388 string",
+          xmp_title(parsed) == f"{title} {mode} {parsed.invoice_id}",
+          repr(xmp_title(parsed)))
+
+self_billed = parse_invoice(invoice(transaction_code="0100001", body=SERVICE).encode())
+check("a 388 with KSA-2 position 7 = 1 is self-billed and its title says so (DD row 10)",
+      is_self_billed(self_billed.kind, self_billed.mode, self_billed.transaction_code)
+      and document_title(self_billed) == "فاتورة ذاتية ضريبية",
+      f"{self_billed.transaction_code} {document_title(self_billed)!r}")
+check("a self-billed 388's XMP title is the same literal string, not the 388 one",
+      xmp_title(self_billed) == f"فاتورة ذاتية ضريبية standard {self_billed.invoice_id}",
+      repr(xmp_title(self_billed)))
+_composed = parse_invoice(invoice(type_code="386", transaction_code="0100001", body=SERVICE).encode())
+check("a 386 with KSA-2 position 7 = 1 gets the composed self-billed prepayment title",
+      document_title(_composed) == "فاتورة ذاتية ضريبية للدفعة المقدمة")
+check("the composed 386 self-billed XMP title is the literal composition, not either half",
+      xmp_title(_composed) == f"فاتورة ذاتية ضريبية للدفعة المقدمة standard {_composed.invoice_id}",
+      repr(xmp_title(_composed)))
+plain = parse_invoice(BASE)
+check("a plain 388 keeps the exact title and XMP title main wrote (B=0)",
+      document_title(plain) == "فاتورة ضريبية"
+      and xmp_title(plain) == f"فاتورة ضريبية standard {plain.invoice_id}",
+      f"{document_title(plain)!r} / {xmp_title(plain)!r}")
+plain_simplified = parse_invoice(invoice(mode="simplified", body=SERVICE).encode())
+check("a plain simplified 388 keeps the page title مبسطة and main's XMP title WITHOUT it",
+      document_title(plain_simplified) == "فاتورة ضريبية مبسطة"
+      and xmp_title(plain_simplified) == f"فاتورة ضريبية simplified {plain_simplified.invoice_id}",
+      f"{document_title(plain_simplified)!r} / {xmp_title(plain_simplified)!r}")
+check("a simplified invoice with KSA-2 position 7 = 1 is NOT marked self-billed (BR-KSA-31)",
+      not is_self_billed("invoice", "simplified", "0200001")
+      and document_title(parse_invoice(invoice(mode="simplified", transaction_code="0200001", body=SERVICE).encode()))
+      == "فاتورة ضريبية مبسطة")
+check("KSA-2 position 6 (S) is the SUMMARY flag: a 388 with 0100010 is NOT self-billed",
+      not is_self_billed("invoice", "standard", "0100010"))
 
 # ---- the two required note fields, by absence AND by emptiness, with the literal XPath ---------
 BT25 = "cac:BillingReference/cac:InvoiceDocumentReference/cbc:ID"

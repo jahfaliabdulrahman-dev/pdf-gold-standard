@@ -16,7 +16,10 @@ from dataclasses import dataclass, field
 from typing import Literal
 
 Mode = Literal["standard", "simplified"]
-#: What the document IS, selected by `BT-3`: 388 invoice, 381 credit note, 383 debit note.
+#: What the document IS, selected by `BT-3`: 388 invoice, 381 credit note, 383 debit note, 386
+#: prepayment invoice. A 386 carries `kind="invoice"` on purpose: it is the same layout and the same
+#: Data Dictionary obligations; its different TYPE lives in `format.document_title`/`document_type`,
+#: keyed on `type_code`, not in a seventh profile the workbook has no column for.
 Kind = Literal["invoice", "credit", "debit"]
 
 

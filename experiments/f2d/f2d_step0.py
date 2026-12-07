@@ -20,6 +20,7 @@ Out:  ~/Desktop/chromium-pdfium-repro/
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import subprocess
@@ -136,7 +137,7 @@ def main() -> int:
     print(f"repro           : {repro} ({os.path.getsize(repro)} bytes)")
     print(f"standard-clear  : {clear} ({os.path.getsize(clear)} bytes)")
     print(f"markup sha256   : {facts['markup_sha256']}")
-    print(f"xml    sha256   : {facts['xml_sha256']}")
+    print(f"xml    sha256   : {hashlib.sha256(data).hexdigest()}")
 
     # ---- the five lines, as each reader copies them
     repro_text = pdfium_text(repro)
@@ -166,7 +167,7 @@ def main() -> int:
         "repro_bytes": os.path.getsize(repro),
         "standard_clear_bytes": os.path.getsize(clear),
         "markup_sha256": facts["markup_sha256"],
-        "xml_sha256": facts["xml_sha256"],
+        "xml_sha256": hashlib.sha256(data).hexdigest(),
         "pdfium_page": repro_text,
         "pdfkit_page": repro_pdfkit,
         "lines": [{"line": r["line"], "pdfium_exact": r["pdfium_exact"], "pdfkit_exact": r["pdfkit_exact"]}

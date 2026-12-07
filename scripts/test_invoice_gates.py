@@ -66,7 +66,9 @@ ACCEPTED = ["standard-clear.xml", "simplified.xml", "standard-doc-allowance.xml"
             # `invoice_text_measure.EXPECTED_PAGES`; `gate_11` holds them to it.
             "standard-multipage.xml", "simplified-multipage.xml",
             "standard-credit-note-multipage.xml", "standard-wrapped-multipage.xml",
-            "standard-multipage-60.xml"]
+            "standard-multipage-60.xml",
+            # F3c — 386 in both subtypes and self-billing as 388 + KSA-2 position 7 = 1.
+            "standard-prepayment.xml", "simplified-prepayment.xml", "standard-self-billed.xml"]
 #: The multi-page subset, by stem: the documents that must carry a repeated table header and a page
 #: number, and whose last page alone owns the QR and the totals.
 #: Derived from the DECLARED page counts, not from a filename substring: a fixture named "*multipage*"
@@ -82,7 +84,11 @@ PASSES: list[str] = []
 
 #: How many checks the suite is expected to run. A gate that silently stops running takes its PASS with it,
 #: and `len(PASSES)/len(PASSES)` would still read `N/N`; this number is the guard against that.
-EXPECTED_CHECKS = 254
+#: F3c: 254 + 6 (F-G1 veraPDF × two flavours × three new cases) + 3 (F-G6 declared page count × three)
+#: + 3 (F-G1 XMP title: two new cases + the simplified 388 parity) + 1 (F-G1 title differentiation)
+#: + 2 (the two title mutations) + 1 (the certificate reads identity from the XML) + 1 (simplified 386
+#: XMP parity) = 271. Every increment is a named check in this file.
+EXPECTED_CHECKS = 271
 #: Per-family counts. The total alone cannot see a check that moved from one gate to another; these can.
 EXPECTED_BY_FAMILY = {"F-G0 selftest": 7, "F-G6 block": 13, "F-G6 tail rule": 26, "F-G6 stream": 8}
 #: The NAMES, sealed. Counts cannot see one check replaced by another of the same family, and
@@ -349,8 +355,9 @@ def gate_1() -> None:
 
     # The metadata's title is the PAGE's title: `format.xmp_title` is the one construction, and these two
     # checks are what stops `spec.make` from growing a second one (a bound would silently leave an edited
-    # title on the page and the old wording in the XMP).
-    from pdf_gold.invoice.format import DOCUMENT_TITLE, xmp_title
+    # title on the page and the old wording in the XMP). F3c adds the two type documents, because their
+    # XMP title is exactly where a `388`-only construction would regress.
+    from pdf_gold.invoice.format import DOCUMENT_TITLE, document_title, xmp_title
 
     def _dc_title(pdf_path: str) -> str:
         import pikepdf
@@ -359,9 +366,10 @@ def gate_1() -> None:
             with pdf.open_metadata() as meta:
                 return str(meta.get("dc:title", ""))
 
-    for name in ("standard-clear.xml", "standard-credit-note.xml"):
+    for name in ("standard-clear.xml", "simplified.xml", "standard-credit-note.xml",
+                 "standard-prepayment.xml", "simplified-prepayment.xml", "standard-self-billed.xml"):
         inv = parse_invoice(built()[name]["xml"])
-        expected = xmp_title(inv.kind, inv.mode, inv.invoice_id)
+        expected = xmp_title(inv)
         check(f"F-G1 XMP title is the declared title for {name}", _dc_title(built()[name]["pdf"]) == expected,
               repr(_dc_title(built()[name]["pdf"])))
     # And for a note the declared title must START WITH the map the page prints — the claim `format.py`
@@ -374,6 +382,17 @@ def gate_1() -> None:
     check("F-G1 a note's dc:title begins with the map's title, not a second wording",
           _dc_title(_note_xmp["pdf"]).startswith(DOCUMENT_TITLE[(_note_inv.kind, _note_inv.mode)]),
           repr(_dc_title(_note_xmp["pdf"])))
+
+    # F3c — the new types must not fall back to the 388 title. The exact loop above would catch a wrong
+    # string, but a construction that returned the generic title for BOTH type documents would have to
+    # have it in its expectation too; this check names the differentiation itself: three types, three
+    # strings, none of them the 388 title.
+    _titles = {name: document_title(parse_invoice(built()[name]["xml"]))
+               for name in ("standard-prepayment.xml", "simplified-prepayment.xml",
+                            "standard-self-billed.xml")}
+    _generic = {DOCUMENT_TITLE[("invoice", "standard")], DOCUMENT_TITLE[("invoice", "simplified")]}
+    check("F-G1 the 386/self-billed titles are distinct from the 388 titles and from each other",
+          len(set(_titles.values())) == 3 and not (set(_titles.values()) & _generic), str(_titles))
 
     # the fixture: move the title in the MAP and prove the two production readers follow it — `spec.make`
     # must build a different XMP title, and the file already built must now disagree with it. A mutation
@@ -626,7 +645,7 @@ def gate_6() -> None:
     A guard that has never failed is a guard nobody has tested.
     """
     from pdf_gold.invoice import copy_limits
-    from invoice_text_measure import measure, normalize, pdfium_lines, scan_row
+    from invoice_text_measure import measure, normalize, pdfium_lines, scan_row, sweep
 
     import pypdfium2 as pdfium
 
@@ -1283,12 +1302,12 @@ def gate_6() -> None:
             # EVERY PDFKit row, not just the address cells: a limit that only the address cells can see is
             # how `note.reason` and `line1.row` stayed out of the live verdict (F3a review, finding 3).
             kit_rows += [{**row, "_doc": _name} for row in _rows_live if row["reader"] == "pdfkit"]
-    # 192 = SIXTEEN corpus documents x (6 seller + 6 buyer). The published count adds the SDK samples
+    # 228 = NINETEEN corpus documents x (6 seller + 6 buyer). The published count adds the SDK samples
     # (`invoice_samples.py`), which are not part of `built()` — so this check pins what it actually measured
     # instead of quoting a number that comes from a different run. The `Simplified_Invoice` sample prints no
-    # buyer card, and it is not one of the sixteen.
-    check("F-G6 the LIVE measurement covers all 192 PDFKit address cells of the sixteen corpus documents",
-          len(kit_address) == 192, str(len(kit_address)))
+    # buyer card, and it is not one of the nineteen.
+    check("F-G6 the LIVE measurement covers all 228 PDFKit address cells of the nineteen corpus documents",
+          len(kit_address) == 228, str(len(kit_address)))
     _bad = [row for row in kit_address if row["status"] != "exact"]
     if _bad:
         # Which document(s) failed drives the dump: an address cell is missing in the reader that produced
@@ -1317,10 +1336,10 @@ def gate_6() -> None:
         if not any(_bare(line).endswith(_suffix) and line.count("\u200f") >= 2
                    for line in _kit_seen.get(_name, [])):
             _tail_missed.append(f"{_name}:{_prefix}")
-    # 32 = sixteen corpus documents (the `ACCEPTED` set — the SDK samples are NOT in `built()`) x two party
+    # 38 = nineteen corpus documents (the `ACCEPTED` set — the SDK samples are NOT in `built()`) x two party
     # cards. A truncated run fails on the count, not on the verdict.
     check("F-G6 both address tails copy in logical order with both RLM marks, on this reader",
-          len(_tails) == 32 and not _tail_missed,
+          len(_tails) == 38 and not _tail_missed,
           f"{len(_tails)} tail(s), missing {_tail_missed}")
 
     # An `exact` demand is honest only where the reader can carry the text: on 15.8.2 the spaces it inserts
@@ -1336,7 +1355,7 @@ def gate_6() -> None:
         _why = (f"PDFKit {_kit_version} is below 27: exact is not demanded ({len(_bad)} cell(s) differ) "
                 f"because this reader inserts spaces inside Arabic words — the tails still copy in order")
     check("F-G6 every PDFKit address cell copies exactly where the reader can carry it",
-          _verdict_ok and len(kit_address) == 192, _why)
+          _verdict_ok and len(kit_address) == 228, _why)
     check("F-G6 no PDFKit address limit is declared while the measurement says exact",
           not any(entry["reader"] == "pdfkit" and ".address." in entry["field"]
                   for entry in copy_limits.DECLARED_LIMITS),
@@ -1456,6 +1475,60 @@ def gate_6() -> None:
               "the mutation changed nothing")
     finally:
         html._reason_cell = _original_reason
+
+    # ---- (h) F3c: the type identity is a PAGE claim, so each new title rule gets a build that removes it.
+    # The mutation patches the TEMPLATE's title function only (`html.document_title`), leaving the model's
+    # expectation intact — patching `format.is_self_billed` would move BOTH sides and prove nothing.
+    from pdf_gold.invoice import format as _fmt
+
+    _original_title = html.document_title
+    _self_name = "standard-self-billed.xml"
+    _self_inv = gate_6.cases[_self_name][0]                  # type: ignore[attr-defined]
+    html.document_title = lambda inv: _fmt.DOCUMENT_TITLE[(inv.kind, inv.mode)]
+    try:
+        _broken = os.path.join(WORK, "self-billed-generic-title.pdf")
+        build(built()[_self_name]["xml"], _broken)
+    finally:
+        html.document_title = _original_title
+    _self_rows = sweep(pdfium_lines(_broken), _self_inv)
+    check("F-G6 fixture: a self-billed title that lost its mark drops the title check",
+          any(row["field"] == "doc.title" and row["status"] != "exact" for row in _self_rows),
+          str([row for row in _self_rows if row["field"] == "doc.title"]))
+
+    _pre_name = "standard-prepayment.xml"
+    _pre_inv = gate_6.cases[_pre_name][0]                    # type: ignore[attr-defined]
+    html.document_title = lambda inv: "فاتورة ضريبية" if inv.type_code == "386" else _original_title(inv)
+    try:
+        _broken = os.path.join(WORK, "prepayment-generic-title.pdf")
+        build(built()[_pre_name]["xml"], _broken)
+    finally:
+        html.document_title = _original_title
+    _pre_rows = sweep(pdfium_lines(_broken), _pre_inv)
+    check("F-G6 fixture: a 386 title that falls back to the 388 string drops the title check",
+          any(row["field"] == "doc.title" and row["status"] != "exact" for row in _pre_rows),
+          str([row for row in _pre_rows if row["field"] == "doc.title"]))
+
+    # The certificate's identity block must come from the bytes it certifies, not from the builder's
+    # facts. `_lying` carries a wrong value for every identity key (and type/flag keys that must not
+    # exist in the contract); a certificate that repeated any of them fails here.
+    from pdf_gold.invoice import certificate as _certificate
+
+    _lying = {
+        "invoice_id": "LIE-000", "mode": "simplified", "kind": "credit", "type_code": "381",
+        "document_type": "credit", "self_billed": False, "lines": 99,
+        "xml_sha256": "0" * 64, "attachment": "lie.xml", "engine": "lie",
+    }
+    _cert = _certificate.inspect_pdf(built()[_self_name]["pdf"], built()[_self_name]["xml"], _lying)
+    check("F-G6 fixture: the certificate reads identity from the XML, not the builder's facts",
+          _cert["invoice"]["id"] == _self_inv.invoice_id
+          and _cert["invoice"]["mode"] == _self_inv.mode
+          and _cert["invoice"]["kind"] == "invoice"
+          and _cert["invoice"]["type_code"] == "388"
+          and _cert["invoice"]["document_type"] == "invoice"
+          and _cert["invoice"]["self_billed"] is True
+          and _cert["invoice"]["lines"] == len(_self_inv.lines)
+          and _cert["invoice"]["xml_sha256"] == hashlib.sha256(built()[_self_name]["xml"]).hexdigest(),
+          str(_cert["invoice"]))
 
 
 def _glued_amount_cell(lines: list[str]) -> str:

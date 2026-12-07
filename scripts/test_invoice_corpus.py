@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The nineteen-case corpus: every fixture must produce its declared verdict, and only that one.
+"""The twenty-two-case corpus: every fixture must produce its declared verdict, and only that one.
 
 Two things are proved here that a verdict table alone would not prove:
 
@@ -28,7 +28,11 @@ sys.path.insert(0, PROJ)
 from pdf_gold.invoice import InvoiceRejected, parse_invoice            # noqa: E402
 from pdf_gold.invoice import fields as F                               # noqa: E402
 from pdf_gold.invoice.errors import RejectionCode                      # noqa: E402
-from pdf_gold.invoice.format import DOCUMENT_TITLE                     # noqa: E402
+from pdf_gold.invoice.format import (                                  # noqa: E402
+    DOCUMENT_TYPE_LABEL,
+    document_title,
+    is_self_billed,
+)
 
 CORPUS = os.path.join(PROJ, "conformance", "corpus", "invoices")
 
@@ -75,6 +79,10 @@ EXPECTED = {
     "standard-credit-note-multipage.xml": ("ACCEPTED", "standard"),
     "standard-wrapped-multipage.xml": ("ACCEPTED", "standard"),
     "standard-multipage-60.xml": ("ACCEPTED", "standard"),
+    # F3c — 386 in both subtypes, and self-billing as 388 + KSA-2 position 7 = 1 (never 389).
+    "standard-prepayment.xml": ("ACCEPTED", "standard"),
+    "simplified-prepayment.xml": ("ACCEPTED", "simplified"),
+    "standard-self-billed.xml": ("ACCEPTED", "standard"),
 }
 
 #: `stem -> (kind, title)` for the four note fixtures: the title is the requirement, so it is asserted
@@ -90,7 +98,7 @@ NOTES = {
 
 def main() -> int:
     files = sorted(os.listdir(CORPUS))
-    check("the corpus holds the nineteen declared cases", len(files) == 19, f"found {len(files)}: {files}")
+    check("the corpus holds the twenty-two declared cases", len(files) == 22, f"found {len(files)}: {files}")
 
     for name, want in EXPECTED.items():
         path = os.path.join(CORPUS, name)
@@ -237,7 +245,7 @@ def main() -> int:
             note = parse_invoice(f.read())
         check(f"{name}: kind={want_kind}, both note fields present, and the title is {title!r}",
               note.kind == want_kind and bool(note.billing_references) and bool(note.note_reasons)
-              and DOCUMENT_TITLE[(note.kind, note.mode)] == title,
+              and document_title(note) == title,
               f"kind={note.kind} refs={note.billing_references} reasons={note.note_reasons}")
         check(f"{name}: its profile is one of the four note profiles", note.profile in F.NOTES,
               note.profile)
@@ -249,6 +257,26 @@ def main() -> int:
           plain.kind == "invoice" and plain.billing_references == () and plain.note_reasons == ()
           and plain.profile in F.INVOICES,
           f"{plain.kind} {plain.billing_references} {plain.note_reasons} {plain.profile}")
+
+    # ---- F3c: the accepted type additions, and what the "نوع الفاتورة" row actually prints -----------
+    # `386` is the prepayment invoice in both subtypes; self-billing is 388 + KSA-2 position 7 (`B`) = 1.
+    # The TITLE carries the type (DD row 9); the template's optional type row prints the MODE only, and
+    # that is declared here instead of being left for a reader to infer from the page.
+    f3c = {
+        "standard-prepayment.xml": ("386", "فاتورة الدفعة المقدمة", False, "قياسية"),
+        "simplified-prepayment.xml": ("386", "فاتورة الدفعة المقدمة المبسطة", False, "مبسطة"),
+        "standard-self-billed.xml": ("388", "فاتورة ذاتية ضريبية", True, "قياسية"),
+    }
+    for name, (type_code, title, self_billed, mode_word) in f3c.items():
+        with open(os.path.join(CORPUS, name), "rb") as f:
+            inv = parse_invoice(f.read())
+        flag = is_self_billed(inv.kind, inv.mode, inv.transaction_code)
+        check(f"{name}: BT-3={type_code}, title={title!r}, self_billed={self_billed}",
+              inv.type_code == type_code and document_title(inv) == title and flag is self_billed,
+              f"type={inv.type_code} title={document_title(inv)!r} self={flag}")
+        check(f"{name}: the نوع الفاتورة row prints the mode {mode_word!r}, not the type",
+              DOCUMENT_TYPE_LABEL[(inv.kind, inv.mode)] == mode_word,
+              DOCUMENT_TYPE_LABEL[(inv.kind, inv.mode)])
 
     print()
     if FAILS:

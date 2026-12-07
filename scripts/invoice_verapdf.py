@@ -1,6 +1,6 @@
 """veraPDF 3b and ua1 on the corpus documents and, with `--samples`, on the authority's own samples.
 
-    python3 scripts/invoice_verapdf.py                     # the sixteen corpus documents
+    python3 scripts/invoice_verapdf.py                     # the nineteen corpus documents
     python3 scripts/invoice_verapdf.py --samples <sdk>/Data/Samples
 
 The gate already runs this on the corpus (`F-G1`), but the SDK samples are NOT in `ACCEPTED` — they live
@@ -25,7 +25,7 @@ from pdf_gold.invoice.render import build  # noqa: E402
 
 CORPUS = os.path.join(PROJ, "conformance", "corpus", "invoices")
 
-#: The sixteen accepted cases the corpus holds, in the order the README lists them.
+#: The nineteen accepted cases the corpus holds, in the order the README lists them.
 CORPUS_CASES = (
     "standard-clear", "simplified", "standard-doc-allowance", "standard-rounding",
     "standard-latin-id", "standard-no-crn",
@@ -34,6 +34,8 @@ CORPUS_CASES = (
     # F3b — the multi-page corpus, every one of them through both flavours.
     "standard-multipage", "simplified-multipage", "standard-credit-note-multipage",
     "standard-wrapped-multipage", "standard-multipage-60",
+    # F3c — 386 (both subtypes) and the self-billed 388.
+    "standard-prepayment", "simplified-prepayment", "standard-self-billed",
 )
 
 #: The authority's six samples F3a covers: the two invoices and the four notes.

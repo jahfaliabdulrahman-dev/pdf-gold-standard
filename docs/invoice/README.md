@@ -12,7 +12,7 @@
 | `pdf_gold/invoice/errors.py` | `RejectionCode` و`InvoiceRejected` (كل XPath مخالف في نداء واحد) |
 | `docs/invoice/fields.md` | الجدول البشري — **مولَّد** من `fields.py` |
 | `docs/invoice/dd_pin.json` | خلايا المصدر المثبَّتة (50 صفًّا) — تُفحص في كل بيئة |
-| `conformance/corpus/invoices/` | ١٩ حالة authored (١٦ مقبولة + ٣ مرفوضة)، مولَّدة بـ`scripts/invoice_corpus_build.py` |
+| `conformance/corpus/invoices/` | ٢٢ حالة authored (١٩ مقبولة + ٣ مرفوضة)، مولَّدة بـ`scripts/invoice_corpus_build.py` |
 
 `render_invoice` — العقد العام في §١ من التكليف — **غير موجود عمدًا**: يُضاف مع نصف الرسم في ب.
 تصدير دالة بلا تنفيذ وعدٌ لا يوفّيه صاحب الحزمة.
@@ -26,7 +26,7 @@
 |---|---|
 | `XML_UNSAFE` | إعلان DTD أو مجموعة كيانات، **أيًّا كان ترميز المستند** |
 | `XML_NOT_UBL` | غير سليم نحويًا · جذره ليس `Invoice-2` · `@name` ليس `NNPNESB` |
-| `TYPE_UNSUPPORTED_V1` | `InvoiceTypeCode` ليس `388` ولا `381` ولا `383` (٣٨٦ و٣٨٩ وغيرهما خارج النطاق بالاسم — F3a) |
+| `TYPE_UNSUPPORTED_V1` | `InvoiceTypeCode` ليس `388` ولا `386` ولا `381` ولا `383` — و`389` خارج مجموعة الزكاة (`BR-KSA-05`) ويبقى مرفوضًا بالاسم؛ الفوترة الذاتية `388` + `KSA-2` الخانة 7 `B=1` |
 | `STANDARD_NOT_CLEARED` | فاتورة قياسية (`01`) بلا `ext:UBLExtensions//ds:Signature` **أو** بلا مرجع QR |
 | `SIMPLIFIED_NOT_SIGNED` | فاتورة مبسطة (`02`) بلا الختم أو بلا QR — كود مستقل، وإلا تجاوز التغيير `01`→`02` فحص التخليص |
 | `XML_NOT_UBL` (الشكل) | قيمة نطبعها ليست بالشكل المعجمي لنوعها في UBL — الرسالة تحمل XPath الحقل |
@@ -60,7 +60,7 @@ DEFECTS of an official sample: 0
 وأول تشغيل في F1 رفض الخمسة عشر كلها — لأن بادئة `cac:InvoiceLine/` كانت تُطبَّق مرتين — فسقط الشرط
 كما صُمم ليُسقطه. والإشعارات دخلت النطاق في F3a (`381`/`383`)، ورفضُها قبلها كان بالاسم (`TYPE_UNSUPPORTED_V1`).
 
-## المدوّنة (١٩ حالة)
+## المدوّنة (٢٢ حالة)
 
 | # | الملف | المتوقّع | ما يُثبته |
 |---|---|---|---|
@@ -94,6 +94,21 @@ DEFECTS of an official sample: 0
 | ١٧ | `standard-wrapped-multipage.xml` | مقبولة · 6 بنود · صفحتان | وصف ملتفّ (٣ أسطر) يتجاوز الصفحة رغم قلّة البنود — وترويسة مكررة على صفحة الصفوف |
 | ١٨ | `standard-multipage-60.xml` | مقبولة · 60 بندًا · 3 صفحات | الصفحة الوسطى (2/3): ترقيم وترويسة بلا كتلة إجماليات |
 
+وحالات F3c الثلاث (توسيع النطاق: `386` والفوترة الذاتية):
+
+| # | الملف | المتوقّع | ما يُثبته |
+|---|---|---|---|
+| ١٩ | `standard-prepayment.xml` | مقبولة · `386` · standard | فاتورة الدفعة المقدمة — `BR-KSA-05` يقبل `386`، والعنوان `فاتورة الدفعة المقدمة` |
+| ٢٠ | `simplified-prepayment.xml` | مقبولة · `386` · simplified | النوع الفرعي الثاني (`Prepayment Simplified Tax Invoice`) وعنوانه `فاتورة الدفعة المقدمة المبسطة` |
+| ٢١ | `standard-self-billed.xml` | مقبولة · `388` · `name=0100001` | الفوترة الذاتية ليست رمزًا: علم `B` في الخانة السابعة، والعنوان `فاتورة ذاتية ضريبية` (DD صف 10) |
+
+**حدود F3c المقاسة:** `389` (Self-billed invoice في قائمة UN) ليس في مجموعة الهيئة: SDK الهيئة R3.4.8
+يرفضه بـ`BR-KSA-05` (`GLOBAL VALIDATION RESULT = FAILED`)، وقائمة Schematron تقرأ `388 383 381 386`.
+و`386` مقبول في الوضعين، ويمرّ `3b/ua1` في الوضعين و`F-G10` في القياسي وحده — انظر الحدّ أدناه؛
+فلا profile سابع ولا جدول حقول ثانٍ.
+المبسّطة + `B=1` ممنوعة بـ`BR-KSA-31`، فلا وسم ذاتية لها (والـ`W` في DD صف 10 لا يطلبه) — والتركيب غير
+القانوني يكشفه SDK الهيئة لا نحن.
+
 كل الحالات تحمل البائع الوهمي `شركة اختبار`، ورقمًا ضريبيًا بصيغة BR-KSA-40 غير حقيقي،
 و`TEST — NOT A TAX INVOICE`. والاختبار يقرأ خاصية كل ملف باسمه: رقم الحالة ٥ لاتيني، والحالة ٤
 `schemeID=700` — لا يكفي أن يحمل الملف اسمًا.
@@ -117,9 +132,9 @@ DEFECTS of an official sample: 0
 ## التشغيل
 
 ```bash
-python3 scripts/invoice_corpus_build.py        # يولّد التسع عشرة (المدوّنة)
+python3 scripts/invoice_corpus_build.py        # يولّد الاثنتين والعشرين (المدوّنة)
 python3 scripts/test_invoice_parse.py          # العقد والترتيب وقراءة الجدول
-python3 scripts/test_invoice_corpus.py         # التسع عشرة + UTF-16 + مستمع صامت + لا انحراف
+python3 scripts/test_invoice_corpus.py         # الاثنتان والعشرون + UTF-16 + مستمع صامت + لا انحراف
 python3 scripts/test_invoice_field_table.py    # الجدول مقابل الدبّوس، والتوثيق مقابل توليد جديد
 python3 scripts/test_invoice_licence.py        # مسار المنتج بلا AGPL/GPL
 python3 scripts/invoice_samples.py             # الـ19 ⇒ 19/19 (جهاز المالك؛ NOT RUN في CI)
@@ -135,7 +150,7 @@ case، مُعاد استعمالها لا منسوخة.
 
 | البوابة | ما تُثبته | التجهيزة التي تُسقطها |
 |---|---|---|
-| F-G1 | veraPDF 3b وua1 بلا قاعدة فاشلة، على الحالات المقبولة الست عشرة + عنوان الـXMP = عنوان الصفحة | حذف `/AFRelationship` ⇒ 3b يفشل |
+| F-G1 | veraPDF 3b وua1 بلا قاعدة فاشلة، على الحالات المقبولة التسع عشرة + عنوان الـXMP = عنوان الصفحة | حذف `/AFRelationship` ⇒ 3b يفشل |
 | F-G2 | filespec واحد، `/AF[0]` هو كائن شجرة الأسماء، `/Data`، Subtype Name، `/F==/UF`، `/Size==len` | Subtype نصًّا · `/UF` محذوفًا · اسمًا بمسافة |
 | F-G3 | `sha256(المستخرَج) == sha256(المدخل)` بايتًا ببايت | pretty-print · BOM · CRLF |
 | F-G4 | الرفض قبل أي نداء لكروم | تعطيل فحص التخليص ⇒ يصل إلى كروم |
@@ -199,21 +214,22 @@ python3 scripts/invoice_copy_table.py --compare docs/invoice/f2a/before.json doc
 الستة مطبوعة فعلًا في تلك الحالة.
 
 ```bash
-# القياس: يبني الحالات الست عشرة وعيّنات الهيئة الست ويقارن كل قيمة مطبوعة بما في الـXML
+# القياس: يبني الحالات التسع عشرة وعيّنات الهيئة الست ويقارن كل قيمة مطبوعة بما في الـXML
 CHROME_PATH=... python3 scripts/invoice_text_measure.py \
-    --samples <sdk>/Data/Samples --json > docs/invoice/f3b/after.json
+    --samples <sdk>/Data/Samples --json > docs/invoice/f3c/after.json
 # اللقطة لا تحمل نسختها: بعد كتابة الملف يطبع الأمر سطرًا على stderr —
 #   # PDFKit 27.2.1 · PDFium 159.0.8149.0@sourcebuild-toolchained
 # فالسطر أعلاه هو مصدر النسخة، والملف يبقى قائمة صفوف يقرؤها invoice_copy_table.py بلا وسوم.
 # الجدول أدناه، مُولّدًا من الملف نفسه ومن الإعلانات في الحزمة:
-python3 scripts/invoice_copy_table.py --declared docs/invoice/f3b/after.json
+python3 scripts/invoice_copy_table.py --declared docs/invoice/f3c/after.json
 # الشهادة: عدد أسطر الإعلان لكل فاتورة — أربع فواتير: ١٧ · ١٧ · ١٨ · ١٧ (+٦ ثابتة ⇒ ٢٣ · ٢٣ · ٢٤ · ٢٣)
 python3 scripts/invoice_copy_table.py --declarations
 # البكسل: sha256 لكل صفحة عند 150 dpi — SAME يعني أن الطبقة لم تتحرك بكسلًا واحدًا
 python3 scripts/render_sha.py --same old.pdf new.pdf
-# ولمجموعة: شجرتان تُقارنان زوجًا بزوج (٣٠/٣٠ SAME — ٢٥ مستندًا + ٥ إشعارات F3a، بلا .raw)
+# ولمجموعة: شجرتان تُقارنان زوجًا بزوج (٢٩/٣٠ SAME + ١ MOVED معلن: عنوان عيّنة الفوترة الذاتية وحده، DD صف 10؛ بلا .raw)
 python3 scripts/invoice_build_tree.py <tree> <out>          # لكل شجرة: 25 مستندًا + 5 إشعارات في final/
-python3 scripts/render_sha.py --same-tree <old>/final <new>/final --dpi 150
+python3 scripts/render_sha.py --same-tree <old>/final <new>/final --dpi 150 \
+  --expect-moved "official-Self-billing invoice.pdf"
 # علامات U+200F قبل/بعد لكل مستند وقارئ (٢→٦ · ٣→٧ · ٠→٢ في PDFKit، وثابتة في PDFium)
 python3 experiments/f2d/f2d_bidi_count.py --totals <old-build-dir> <new-build-dir>
 # مواقع قاعدة الذيل على المدوّنة — أمران، رقمان:
@@ -221,7 +237,7 @@ python3 experiments/f2d/f2d_tail_sites.py                                  # ا�
 python3 experiments/f2d/f2d_tail_sites.py --pdf-dir <eight> --pdf-dir <big> # مخرَج الكاتب: ٠ / ١٢
 # أرقام عتبة 1em
 python3 experiments/f2d/f2d_gap_stats.py --y 544
-# الحزمة تطبع عددها بنفسها (٢٥٤/٢٥٤) وتعلن INCOMPLETE لو توقّف فحص عن الجريان
+# الحزمة تطبع عددها بنفسها (٢٧١/٢٧١) وتعلن INCOMPLETE لو توقّف فحص عن الجريان
 CHROME_PATH=... python3 scripts/test_invoice_gates.py | tail -3
 # بوابات المستندات الكبيرة: bash gate_big.sh <big-dir> → ALL GATES PASSED · BASELINE HELD · SELFTEST
 ```
@@ -232,45 +248,47 @@ CHROME_PATH=... python3 scripts/test_invoice_gates.py | tail -3
 > (`chain5.out` سبقه وتوقّف عند `2/6` بـ`chain exit=1`؛ **السجل لا يذكر السبب** — سجل تلك الخطوة كُتب فوقه،
 > فلا يُدَّعى سببٌ بلا شاهد. `chain_rest1.out` أكمل خطواته، و`chain10.out` أعلاه هو التشغيل الكامل.)
 
-**المجموع على ١٫٣٣٦ صفًّا (٦٦٨ خلية لكل قارئ) في ٢٢ مستندًا (١٦ مدوّنة + ٦ عيّنات): PDFium 201/668 · PDFKit 658/668** — ورقم PDFKit هذا على **`PDFKit 27.2.1` (macOS 27)**؛ وعلى **`PDFKit 15.8.2` (macOS 15)** تُنسخ ذيول العنوان الستة بالترتيب المنطقي وبعلامتَي `RLM` (مُثبت في سجل `run 47614071788`، السطران 11 و43)، لكن `exact` غير متاح هناك لأن أبل تُدخل مسافات داخل الكلمات العربية (`ال اختبار` · `المشت ري` · `ش ركة`) وتُخرج وسم `العنوان` بين سطري العنوان نفسه. البوابة تفحص الحي على كل نسخة، وتشترط `exact` على **27+** وحدها وتطبع النسخة والسبب. وكل فشل في الجدول أدناه مُعلَن بقرائه وصنفه وبالمستندات
+**المجموع على ١٫٥٢٢ صفًّا (٧٦١ خلية لكل قارئ) في ٢٥ مستندًا (١٩ مدوّنة + ٦ عيّنات): PDFium 243/761 · PDFKit 751/761** — ورقم PDFKit هذا على **`PDFKit 27.2.1` (macOS 27)**؛ وعلى **`PDFKit 15.8.2` (macOS 15)** تُنسخ ذيول العنوان الستة بالترتيب المنطقي وبعلامتَي `RLM` (مُثبت في سجل `run 47614071788`، السطران 11 و43)، لكن `exact` غير متاح هناك لأن أبل تُدخل مسافات داخل الكلمات العربية (`ال اختبار` · `المشت ري` · `ش ركة`) وتُخرج وسم `العنوان` بين سطري العنوان نفسه. البوابة تفحص الحي على كل نسخة، وتشترط `exact` على **27+** وحدها وتطبع النسخة والسبب. وكل فشل في الجدول أدناه مُعلَن بقرائه وصنفه وبالمستندات
 التي قِيس عليها.
 
 | العنصر | القارئ | مطابق | فشل | الصنف | أين قِيس |
 |---|---|---|---|---|---|
 | `billing.reference` | pdfium | 0/10 | 10 | `reordered`×6, `reversed-groups`×4 | `reordered` (corpus), `reversed-groups` (samples) |
 | `billing.reference` | pdfkit | 10/10 | 0 | — | — |
-| `buyer.address.building` | pdfium | 0/19 | 19 | `reordered`×19 | `reordered` (corpus) |
-| `buyer.address.building` | pdfkit | 19/19 | 0 | — | — |
-| `buyer.address.city` | pdfium | 0/19 | 19 | `reordered`×19 | `reordered` (corpus) |
-| `buyer.address.city` | pdfkit | 19/19 | 0 | — | — |
-| `buyer.address.country` | pdfium | 0/19 | 19 | `reordered`×19 | `reordered` (corpus) |
-| `buyer.address.country` | pdfkit | 19/19 | 0 | — | — |
-| `buyer.address.district` | pdfium | 0/19 | 19 | `reordered`×19 | `reordered` (corpus) |
-| `buyer.address.district` | pdfkit | 19/19 | 0 | — | — |
-| `buyer.address.postal` | pdfium | 0/19 | 19 | `reordered`×19 | `reordered` (corpus) |
-| `buyer.address.postal` | pdfkit | 19/19 | 0 | — | — |
-| `buyer.address.street` | pdfium | 0/19 | 19 | `reordered`×19 | `reordered` (corpus) |
-| `buyer.address.street` | pdfkit | 19/19 | 0 | — | — |
-| `buyer.identifier` | pdfium | 16/16 | 0 | — | — |
-| `buyer.identifier` | pdfkit | 16/16 | 0 | — | — |
-| `buyer.name` | pdfium | 0/19 | 19 | `reordered`×19 | `reordered` (corpus) |
-| `buyer.name` | pdfkit | 19/19 | 0 | — | — |
-| `buyer.vat` | pdfium | 19/19 | 0 | — | — |
-| `buyer.vat` | pdfkit | 19/19 | 0 | — | — |
-| `currency` | pdfium | 0/22 | 22 | `reversed-words`×22 | `reversed-words` (corpus) |
-| `currency` | pdfkit | 22/22 | 0 | — | — |
-| `doc.title` | pdfium | 22/22 | 0 | — | — |
-| `doc.title` | pdfkit | 22/22 | 0 | — | — |
-| `document.pages` | pdfium | 22/22 | 0 | — | — |
-| `document.pages` | pdfkit | 22/22 | 0 | — | — |
-| `invoice.id` | pdfium | 0/22 | 22 | `mangled`×16, `reversed-groups`×6 | `mangled` (corpus), `reversed-groups` (samples) |
-| `invoice.id` | pdfkit | 22/22 | 0 | — | — |
-| `issue.date` | pdfium | 22/22 | 0 | — | — |
-| `issue.date` | pdfkit | 22/22 | 0 | — | — |
-| `issue.time` | pdfium | 22/22 | 0 | — | — |
-| `issue.time` | pdfkit | 22/22 | 0 | — | — |
-| `line1.row` | pdfium | 2/22 | 20 | `mangled`×1, `missing`×19 | `mangled` (corpus), `missing` (corpus) |
-| `line1.row` | pdfkit | 17/22 | 5 | `mangled`×5 | `mangled` (corpus) |
+| `buyer.address.building` | pdfium | 0/22 | 22 | `reordered`×22 | `reordered` (corpus) |
+| `buyer.address.building` | pdfkit | 22/22 | 0 | — | — |
+| `buyer.address.city` | pdfium | 0/22 | 22 | `reordered`×22 | `reordered` (corpus) |
+| `buyer.address.city` | pdfkit | 22/22 | 0 | — | — |
+| `buyer.address.country` | pdfium | 0/22 | 22 | `reordered`×22 | `reordered` (corpus) |
+| `buyer.address.country` | pdfkit | 22/22 | 0 | — | — |
+| `buyer.address.district` | pdfium | 0/22 | 22 | `reordered`×22 | `reordered` (corpus) |
+| `buyer.address.district` | pdfkit | 22/22 | 0 | — | — |
+| `buyer.address.postal` | pdfium | 0/22 | 22 | `reordered`×22 | `reordered` (corpus) |
+| `buyer.address.postal` | pdfkit | 22/22 | 0 | — | — |
+| `buyer.address.street` | pdfium | 0/22 | 22 | `reordered`×22 | `reordered` (corpus) |
+| `buyer.address.street` | pdfkit | 22/22 | 0 | — | — |
+| `buyer.identifier` | pdfium | 19/19 | 0 | — | — |
+| `buyer.identifier` | pdfkit | 19/19 | 0 | — | — |
+| `buyer.name` | pdfium | 0/22 | 22 | `reordered`×22 | `reordered` (corpus) |
+| `buyer.name` | pdfkit | 22/22 | 0 | — | — |
+| `buyer.vat` | pdfium | 22/22 | 0 | — | — |
+| `buyer.vat` | pdfkit | 22/22 | 0 | — | — |
+| `currency` | pdfium | 0/25 | 25 | `reversed-words`×25 | `reversed-words` (corpus) |
+| `currency` | pdfkit | 25/25 | 0 | — | — |
+| `doc.title` | pdfium | 25/25 | 0 | — | — |
+| `doc.title` | pdfkit | 25/25 | 0 | — | — |
+| `document.pages` | pdfium | 25/25 | 0 | — | — |
+| `document.pages` | pdfkit | 25/25 | 0 | — | — |
+| `invoice.id` | pdfium | 0/25 | 25 | `mangled`×19, `reversed-groups`×6 | `mangled` (corpus), `reversed-groups` (samples) |
+| `invoice.id` | pdfkit | 25/25 | 0 | — | — |
+| `invoice.type` | pdfium | 15/15 | 0 | — | — |
+| `invoice.type` | pdfkit | 15/15 | 0 | — | — |
+| `issue.date` | pdfium | 25/25 | 0 | — | — |
+| `issue.date` | pdfkit | 25/25 | 0 | — | — |
+| `issue.time` | pdfium | 25/25 | 0 | — | — |
+| `issue.time` | pdfkit | 25/25 | 0 | — | — |
+| `line1.row` | pdfium | 2/25 | 23 | `mangled`×1, `missing`×22 | `mangled` (corpus), `missing` (corpus) |
+| `line1.row` | pdfkit | 20/25 | 5 | `mangled`×5 | `mangled` (corpus) |
 | `line10.row` | pdfium | 0/4 | 4 | `missing`×4 | `mangled` (corpus), `missing` (corpus) |
 | `line10.row` | pdfkit | 4/4 | 0 | — | — |
 | `line11.row` | pdfium | 0/3 | 3 | `missing`×3 | `mangled` (corpus), `missing` (corpus) |
@@ -379,7 +397,7 @@ CHROME_PATH=... python3 scripts/test_invoice_gates.py | tail -3
 | `line58.row` | pdfkit | 1/1 | 0 | — | — |
 | `line59.row` | pdfium | 0/1 | 1 | `missing`×1 | `mangled` (corpus), `missing` (corpus) |
 | `line59.row` | pdfkit | 1/1 | 0 | — | — |
-| `line6.row` | pdfium | 0/5 | 5 | `mangled`×1, `missing`×4 | `mangled` (corpus), `missing` (corpus) |
+| `line6.row` | pdfium | 0/5 | 5 | `missing`×5 | `mangled` (corpus), `missing` (corpus) |
 | `line6.row` | pdfkit | 5/5 | 0 | — | — |
 | `line60.row` | pdfium | 0/1 | 1 | `missing`×1 | `mangled` (corpus), `missing` (corpus) |
 | `line60.row` | pdfkit | 1/1 | 0 | — | — |
@@ -393,27 +411,26 @@ CHROME_PATH=... python3 scripts/test_invoice_gates.py | tail -3
 | `note.reason` | pdfkit | 5/10 | 5 | `reordered`×5 | `reordered` (corpus) |
 | `note.type` | pdfium | 10/10 | 0 | — | — |
 | `note.type` | pdfkit | 10/10 | 0 | — | — |
-| `seller.address.building` | pdfium | 0/22 | 22 | `reordered`×22 | `reordered` (corpus) |
-| `seller.address.building` | pdfkit | 22/22 | 0 | — | — |
-| `seller.address.city` | pdfium | 0/22 | 22 | `reordered`×22 | `reordered` (corpus) |
-| `seller.address.city` | pdfkit | 22/22 | 0 | — | — |
-| `seller.address.country` | pdfium | 0/22 | 22 | `reordered`×22 | `reordered` (corpus) |
-| `seller.address.country` | pdfkit | 22/22 | 0 | — | — |
-| `seller.address.district` | pdfium | 0/22 | 22 | `reordered`×22 | `reordered` (corpus) |
-| `seller.address.district` | pdfkit | 22/22 | 0 | — | — |
-| `seller.address.postal` | pdfium | 0/22 | 22 | `reordered`×22 | `reordered` (corpus) |
-| `seller.address.postal` | pdfkit | 22/22 | 0 | — | — |
-| `seller.address.street` | pdfium | 0/22 | 22 | `reordered`×22 | `reordered` (corpus) |
-| `seller.address.street` | pdfkit | 22/22 | 0 | — | — |
-| `seller.identifier` | pdfium | 21/22 | 1 | `reordered`×1 | `reordered` (corpus) |
-| `seller.identifier` | pdfkit | 22/22 | 0 | — | — |
-| `seller.name` | pdfium | 0/22 | 22 | `reordered`×22 | `reordered` (corpus) |
-| `seller.name` | pdfkit | 22/22 | 0 | — | — |
-| `seller.vat` | pdfium | 22/22 | 0 | — | — |
-| `seller.vat` | pdfkit | 22/22 | 0 | — | — |
-| `totals.payable` | pdfium | 22/22 | 0 | — | — |
-| `totals.payable` | pdfkit | 22/22 | 0 | — | — |
-
+| `seller.address.building` | pdfium | 0/25 | 25 | `reordered`×25 | `reordered` (corpus) |
+| `seller.address.building` | pdfkit | 25/25 | 0 | — | — |
+| `seller.address.city` | pdfium | 0/25 | 25 | `reordered`×25 | `reordered` (corpus) |
+| `seller.address.city` | pdfkit | 25/25 | 0 | — | — |
+| `seller.address.country` | pdfium | 0/25 | 25 | `reordered`×25 | `reordered` (corpus) |
+| `seller.address.country` | pdfkit | 25/25 | 0 | — | — |
+| `seller.address.district` | pdfium | 0/25 | 25 | `reordered`×25 | `reordered` (corpus) |
+| `seller.address.district` | pdfkit | 25/25 | 0 | — | — |
+| `seller.address.postal` | pdfium | 0/25 | 25 | `reordered`×25 | `reordered` (corpus) |
+| `seller.address.postal` | pdfkit | 25/25 | 0 | — | — |
+| `seller.address.street` | pdfium | 0/25 | 25 | `reordered`×25 | `reordered` (corpus) |
+| `seller.address.street` | pdfkit | 25/25 | 0 | — | — |
+| `seller.identifier` | pdfium | 24/25 | 1 | `reordered`×1 | `reordered` (corpus) |
+| `seller.identifier` | pdfkit | 25/25 | 0 | — | — |
+| `seller.name` | pdfium | 0/25 | 25 | `reordered`×25 | `reordered` (corpus) |
+| `seller.name` | pdfkit | 25/25 | 0 | — | — |
+| `seller.vat` | pdfium | 25/25 | 0 | — | — |
+| `seller.vat` | pdfkit | 25/25 | 0 | — | — |
+| `totals.payable` | pdfium | 25/25 | 0 | — | — |
+| `totals.payable` | pdfkit | 25/25 | 0 | — | — |
 ### حدود معلنة — حقلًا بحقل
 
 `pdf_gold/invoice/copy_limits.py` هو عقد النسخ: كل (حقل، قارئ، صنف) مقيس، ومعه **نطاقه**:
@@ -443,7 +460,7 @@ check("F-G6 fixture: a limit whose `when` stops covering the failing document dr
 و**١٧ + ٦ = ٢٣** لمعرّفها لاتيني (والأمر: `python3 scripts/invoice_copy_table.py --declarations`) — الحدّ يُطبع حيث يفشل القياس لا حيث يشتهيه النصّ. (فاتورة `schemeID=700` تجمع ١٨ لأن تسمية
 المعرّف نفسها تحمل قوسين ينقلبان.) ومنها ستة أسطر جديدة لعنوان المشتري في PDFium، وستة أسطر **حُذفت**
 لأن PDFKit شُفي — إعلانًا لا يُبقى على قارئ يقرأ صحيحًا، والبوابة ترفض إعلانًا متقادمًا بمقارنته
-**بالقياس المودَع** نفسه (`docs/invoice/f3b/after.json`) لا بقارئ لا تستطيع تشغيله.
+**بالقياس المودَع** نفسه (`docs/invoice/f3c/after.json`) لا بقارئ لا تستطيع تشغيله.
 
 ### F2D — ذيل العنوان: RLM عند الطرفين، وقياس كتلة
 
@@ -483,16 +500,18 @@ not appear in the display»؛ و§3.3.1 قاعدة **P2** («find the first char
  (لأن وحدة القياس صارت كتلة: «الحروف حاضرة والترتيب مغيَّر» بدل «الحروف مفقودة») + ٤٢ خلية
 للمشتري أُضيفت وهي `reordered` كلها. تصنيف لا قراءة. والفشل كلُّه الآن في PDFium وحده، وكل صفّ مُعلن.
 
-**البوابات المقيسة على هذا الفرع:** `test_invoice_gates.py` **٢٥٤/٢٥٤ PASS** (الرقم يطبعه الأمر نفسه) — وفيه **٧ فحوص انتحال** (SELFTEST) و**١٣ فحصًا** لكتلة العنوان، منها **٨ طفرات مسمّاة** تطبعها الحزمة بسطر `BLOCK MUTATIONS — 8` (فلا هي ولا عدّها يدويّ)،
+**البوابات المقيسة على هذا الفرع:** `test_invoice_gates.py` **٢٧١/٢٧١ PASS** (الرقم يطبعه الأمر نفسه) — وفيه **٧ فحوص انتحال** (SELFTEST) و**١٣ فحصًا** لكتلة العنوان، منها **٨ طفرات مسمّاة** تطبعها الحزمة بسطر `BLOCK MUTATIONS — 8` (فلا هي ولا عدّها يدويّ)،
 ولقاعدة الذيل **٢٦ فحصًا** وحدات (أرقام · حرف عربي قوي · فجوة الكرتين · تمرير ثانٍ · مقطعين عربية/لاتينية · العلامات ليست
 سياقًا · الحافة لا الترتيب · ١٫٤/١٫٦pt · الصفّ العريض) — والأعداد يطبعها `grep -c '^PASS F-G6 block'`
 و`grep -c '^PASS F-G6 tail rule'` على سجل الحزمة ·
 F-G10 على SDK الهيئة `GLOBAL VALIDATION RESULT = PASSED` ×٦ (`Standard_Invoice` · `Simplified_Invoice` ·
 `Standard_Credit_Note` · `Standard_Debit_Note` · `Simplified_Credit_Note` · `Simplified_Debit_Note`؛ الأمر
-في §f3a) · veraPDF `3b` و`ua1` = ٠ قاعدة فاشلة على **٢٢ مستندًا** (١٦ مدوّنة + ٦ عيّنات،
-`python3 scripts/invoice_verapdf.py --samples …`) · البكسل 150dpi **٣٠/٣٠ SAME** (خمس عشرة فاتورة 388 رسمية
+في §f3a) · veraPDF `3b` و`ua1` = ٠ قاعدة فاشلة على **٢٥ مستندًا** (١٩ مدوّنة + ٦ عيّنات،
+`python3 scripts/invoice_verapdf.py --samples …`) · البكسل 150dpi **٢٩/٣٠ SAME + ١ MOVED معلن**
+(عيّنة الهيئة `Self-billing invoice` وحدها: عنوان «فاتورة ذاتية ضريبية» يفرضه DD صف 10؛ ١٥ فاتورة 388 رسمية
 + ستّ حالات مدوّنة + المستندات الأربعة الكبيرة — guide ١٢ · report ١٧ · report-print ١٧ · najd ١١ صفحة)
-بأمرين: `python3 scripts/invoice_build_tree.py <tree> <out>` ثم `render_sha.py --same-tree …/final …/final` · `test_fix_text_layer_parity`
+بأمرين: `python3 scripts/invoice_build_tree.py <tree> <out>` ثم
+`render_sha.py --same-tree …/final …/final --expect-moved "official-Self-billing invoice.pdf"` · `test_fix_text_layer_parity`
 PASS (الطبقة هي القديمة بايتًا ببايت على الأربعة).
 
 ### العرض المرئي لمعرّف الفاتورة
@@ -552,14 +571,14 @@ PDFium يبني سطر الصفحة من كائنات النص مرتّبة بإ
 | `BT-25` (صف 15) | رقم الفاتورة المرجعية | مثلها | مثلها | مثلها |
 | `KSA-10` (صف 48) | سبب إصدار الإشعار | مثلها | مثلها | مثلها |
 
-النصوص الأربعة للعناوين في `format.DOCUMENT_TITLE` وحدها: القالب وجدول التوقّعات والبوابة **وعنوان
-الإشعار في الـXMP** (`format.xmp_title`) تقرؤها من هناك، فتعديل عنوان يمشي على كل ما يجب أن يتّفق.
-**والفاتورة استثناء مكتوب**: عنوان الـXMP لـ388 يبقى السلسلة التي كتبها `main` (`فاتورة ضريبية` + الوضع
-+ الرقم، بلا «مبسطة») لأن قيد F3a أن ميتاداتا 388 لا تتحرك — وقد قيست بايتًا ببايت (8/8)؛ ومطابقتها بعنوان
-الصفحة خطوة تالية متعمّدة لا أثر جانبي لوصول الإشعارات. والبوابة تفحص الأمرين: تطابق `dc:title` مع
-المُعلَن، وابتداء عنوان الإشعار بخريطة الصفحة. **صياغتها اصطلاح منتج** مبنيّ على حكم الصفّ 9
-(«النوع لا الرمز في العنوان») وعلى المادة ٥٤ من لائحة ضريبة القيمة المضافة (الإشارة الواضحة إلى الفاتورة السابقة)؛
-ولا يُدّعى أنها نقلٌ حرفي لصيغة رسمية — البند ١٢ في «ما لم يُثبت».
+النصوص كلها في `format.document_title` وحدها — خرائطها الأساس `DOCUMENT_TITLE` (الستّ) و`PREPAYMENT_TITLE`
+(`386`) وعلم الذاتية: القالب وجدول التوقّعات والبوابة **وعنوان المستند في الـXMP** (`format.xmp_title`)
+تقرؤها من هناك، فتعديل عنوان يمشي على كل ما يجب أن يتّفق.
+**و388 العادية (`B=0`) استثناء مكتوب**: عنوانها وعنوان الـXMP يبقيان السلسلة التي كتبها `main`
+(`فاتورة ضريبية` + الوضع + الرقم، بلا «مبسطة») لأن قيد F3a أن ميتاداتا 388 لا تتحرك — وقد قيست بايتًا
+ببايت (8/8) وبالفحص `document_title`/`xmp_title` في `test_invoice_parse`. **F3c** يضيف نوعين:
+`386` يقرأ `PREPAYMENT_TITLE`، وعلم `B=1` يوسم القياسية `فاتورة ذاتية ضريبية`؛ والتركيب `386+B=1`
+`فاتورة ذاتية ضريبية للدفعة المقدمة` (مرجّح: لا عيّنة مطبوعة، وSDK الهيئة يقبل التركيب `PASSED`).
 
 **الإلزام** يُشتقّ من أعمدة الحالة الست في الـData Dictionary (`O,P,Q,R,S,T`)، لا من شرط في `parse.py`:
 `BT-25` و`KSA-10` حالتُهما `NA` في `O`/`R` و`M` في `P/Q/S/T`، فالجدول يطلبهما من الإشعار ولا يطلبهما
@@ -582,21 +601,92 @@ PDFium يبني سطر الصفحة من كائنات النص مرتّبة بإ
 الثانية — **أُزيلت من القالب كلّه**: زرع `\u200f` داخل `<bdi dir="auto">` حرّك HTML وبكسل فواتير `388`
 الرسمية (أسماء بنود لاتينية-البداية مثل `Laptop | حاسوب محمول`) وقلب `Pencil | قلم` بصريًّا في الإشعار،
 فصار `html._plain` جسم `b35a799` نفسه: `<bdi dir="auto">{esc(v)}</bdi>`، وأي علامة يحتاجها قارئ مكانها
-طبقة النصّ في `fix_text_layer.py` — والبكسل **30/30 SAME** (٢٥ مستندًا + ٥ إشعارات؛ أمرُه: `invoice_build_tree.py` ثم
-`render_sha.py --same-tree`). **والحدّان الباقيان مُعلنان ومُقاسان، لا مرويّان:**
+طبقة النصّ في `fix_text_layer.py` — والبكسل **٢٩/٣٠ SAME + ١ MOVED معلن** (عنوان عيّنة الفوترة الذاتية وحده؛
+٢٥ مستندًا + ٥ إشعارات؛ أمرُه: `invoice_build_tree.py` ثم `render_sha.py --same-tree … --expect-moved …`). **والحدّان الباقيان مُعلنان ومُقاسان، لا مرويّان:**
 `line*.row`/PDFKit (`mangled`، `latin-led-line`) و`note.reason`/PDFKit (`reordered`، `latin-led-reason`)،
 كلاهما **`scope: corpus`** لأن `standard-credit-note-latin` — إشعارٌ مؤلَّف بسبب واسم بند يبدآن لاتينيًا —
-يُبنى ويُقاس في كل تشغيل، فلا حدّ معلَّق على عيّنة لا يراها البوابة. والقياس المنشور: PDFKit **658/668**
-على ٢٢ مستندًا، والعشر غير المطابقة هي بالضبط الحالتان × خمسة إشعارات. ولم يُتّخذ «الطول» شرطًا قط،
+يُبنى ويُقاس في كل تشغيل، فلا حدّ معلَّق على عيّنة لا يراها البوابة. والقياس المنشور: PDFKit **751/761**
+على ٢٥ مستندًا، والعشر غير المطابقة هي بالضبط الحالتان × خمسة إشعارات. ولم يُتّخذ «الطول» شرطًا قط،
 وأُخذ الشكل: أول محرف قويّ.
+
+### F3c — `386` والفوترة الذاتية: ما يقبله SDK، وما يبقى مرفوضًا
+
+**الحقيقة قبل الرأي (مقيسة على SDK الهيئة R3.4.8):**
+
+| السؤال | الأمر | الناتج |
+|---|---|---|
+| هل يقبل SDK الرمز `389`؟ | `-invoice` على `Standard_Invoice.xml` بعد `388→389` ثم `-validate` | **لا**: `BR-KSA-05` ثم `GLOBAL VALIDATION RESULT = FAILED`؛ وقائمة Schematron تقرأ `388 383 381 386` |
+| هل يقبل `386`؟ | نفسه بعد `388→386` | **نعم**: `GLOBAL VALIDATION RESULT = PASSED`؛ والوضع المبسّط منصوص في §11.2.1 (لا PASSED مسبر — انظر الحدّ أدناه) |
+| كيف تُمثَّل الفوترة الذاتية؟ | عيّنة الهيئة `Self-billing invoice.xml` | `388` + `name="0100001"` — أي `KSA-2` الخانة السابعة `B=1` (وليست `S=1`: تلك للملخّص) |
+
+**إعادة إنتاج F-G10 على الحالتين (حرفيًا؛ `--payload` يقيس المحمول من `/AF`، لا ملفًا جانبيًا):**
+
+```bash
+SDK=~/.cache/zatca-sdk/238-R3.4.8/zatca-einvoicing-sdk-Java-238-R3.4.8
+# (1) 386: نسخة من عيّنة الهيئة في /tmp — لا ملف مستودع
+.venv/bin/python - <<'PY'
+from pdf_gold.invoice.render import build
+src = f"{__import__('os').path.expanduser('~')}/.cache/zatca-sdk/238-R3.4.8/zatca-einvoicing-sdk-Java-238-R3.4.8/Data/Samples/Standard/Invoice/Standard_Invoice.xml"
+data = open(src, "rb").read().replace(b">388</cbc:InvoiceTypeCode>", b">386</cbc:InvoiceTypeCode>", 1)
+build(data, "/tmp/std386.pdf")
+PY
+python3 scripts/invoice_sdk_gate.py --payload /tmp/std386.pdf --sdk "$SDK"
+# ⇒ F-G10 payload: PASS — GLOBAL VALIDATION RESULT = PASSED
+
+# (2) عيّنة الفوترة الذاتية كما هي
+.venv/bin/python - <<'PY'
+from pdf_gold.invoice.render import build
+src = f"{__import__('os').path.expanduser('~')}/.cache/zatca-sdk/238-R3.4.8/zatca-einvoicing-sdk-Java-238-R3.4.8/Data/Samples/Standard/Invoice/Self-billing invoice.xml"
+build(open(src, "rb").read(), "/tmp/self-billing.pdf")
+PY
+python3 scripts/invoice_sdk_gate.py --payload /tmp/self-billing.pdf --sdk "$SDK"
+# ⇒ F-G10 payload: PASS — GLOBAL VALIDATION RESULT = PASSED
+
+# (3) 389: الرفض نفسه، على XML مباشرة
+sed 's/>388</>389</' "$SDK/Data/Samples/Standard/Invoice/Standard_Invoice.xml" > /tmp/std389.xml
+JAVA_HOME=$(/usr/libexec/java_home -v 11) FATOORA_HOME="$SDK" \
+  SDK_CONFIG="$SDK/Configuration/config.local.json" \
+  "$JAVA_HOME/bin/java" -jar "$SDK/Apps/zatca-einvoicing-sdk-238-R3.4.8.jar" -invoice /tmp/std389.xml -validate
+# ⇒ CODE : BR-KSA-05 … GLOBAL VALIDATION RESULT = FAILED
+```
+
+> حدّ مُعلن: `386` **المبسّط** مدعوم بنصّ §11.2.1 (صفّ `Prepayment Simplified Tax Invoice`) وبني ومرّ
+> `3b/ua1`؛ أما تمريره على SDK فمحجوب في المسبر لأن **تغيير النوع في نسخة العيّنة يكسر التوقيع/الهاش**
+> (`hashedXml`/`signatureValue`)، وهو عيب المسبر لا رفض BR-KSA-05. لا ندّعي PASSED لـ386 المبسّط.
+
+**ما تغيّر:** `parse.KIND_BY_TYPE_CODE` يضيف `386` (قالب الفاتورة وحقولها بلا تغيير)، والعنوان/الـXMP يقرآن
+`format.document_title` و`xmp_title` الجديدتين. **لا profile سابع، ولا جدول حقول ثانٍ، ولا مسّ لقالب أو CSS.**
+العناوين: `386` → `فاتورة الدفعة المقدمة` / `فاتورة الدفعة المقدمة المبسطة`؛ والذاتية (قياسية فقط) →
+`فاتورة ذاتية ضريبية` (نصّ PDF الهيئة)؛ والتركيب `386+B=1` → `فاتورة ذاتية ضريبية للدفعة المقدمة` (**مرجّح**).
+وصف الـXMP الإنجليزي يقرأ النوع نفسه (`prepayment tax invoice` / `self-billed tax invoice`)، والشهادة تطبع
+`document_type` و`self_billed` **مشتقّين من `_invoice_model`** لا من `facts`. **وصفّ `نوع الفاتورة`** في جدول
+البيانات يطبع **الوضع** (`قياسية`/`مبسطة`) لـ`386` والذاتية، لا النوع — النوع في العنوان (DD صف 9)؛
+و`test_invoice_corpus` يثبت ذلك للحالات الثلاث صراحةً.
+
+**البوابات:** `test_invoice_gates.py` **271/271 PASS** — من ٢٥٤ إلى ٢٧١:
+خمسة عشر لـF3c الأصلية (+٦ veraPDF للحالات الثلاث × نكهتين، +٣ عدّ صفحات، +٣ عناوين XMP، +١ تمايز
+العناوين، +٢ طفرتا العنوان)، واثنان لجولة المراجعة (+١ الشهادة تقرأ الهوية من XML، +١ XMP المبسّط)؛
+وسطر واحد أُعيدت تسميته (عدّ خلايا العنوان ١٩٢→٢٢٨). وصفّ `نوع الفاتورة` يُقاس على الصفحة عبر
+`expected`/`sweep` (لا عبر عدّاد البوابة). الختم `be3d13db5fd8` (المراجعة الثانية)، وقبله `fc03d78701a0`
+(المراجعة الأولى)، ثم `577ec2b499db` (F3c)، وأساس F3c `dfd1ae934ec1`.
+
+**البكسل — تغيير واحد معلن:** DD صف 10 يفرض وسم العنوان، فصفحة عيّنة الهيئة `Self-billing invoice` وحدها
+تتحرك: `29/30 SAME + 1 MOVED`، والأمر يعلنها صراحةً:
+`render_sha.py --same-tree … --expect-moved "official-Self-billing invoice.pdf"` — وأي حركة أخرى (أو إعلان
+لم يتحرك) تُفشل الأمر. هذا بديل صادق عن «30/30»: الرقم كان سيبقى فقط بإخفاء عيب DD.
+
+**القياس المنشور:** `python3 scripts/invoice_text_measure.py --samples <sdk>/Data/Samples --json >
+docs/invoice/f3c/after.json` (25 مستندًا: 19 مدوّنة + 6 عيّنات)، والأعداد في القسم أعلاه تُقرأ من الملف
+بالأمر `invoice_copy_table.py --counts docs/invoice/f3c/after.json` و`--declared docs/invoice/f3c/after.json`، لا تُنسخ يدويًا.
+
 
 ## ما لم يُثبت
 
 1. **`PDFKit 15.8.2` (الـCI على `macos-15`) على مستند متعدد الصفحات** لم يُقَس محليًا: كل أرقام F3b
    أعلاه على `PDFKit 27.2.1`. يغلقه تشغيل الـCI الفعلي على الـPR؛ وصفحات البوابة F-G11 مكتوبة بـ`squash`
    (إسقاط كل المسافات) حتى لا يُسقطها عيب المسافات الداخلية في ذلك القارئ.
-2. **PDFKit يُقاس حيًّا في البوابة** على الحالات الست عشرة المقبولة المبنية في كل تشغيل (وظيفة البناء في CI
-   على `macos-15` و`pyobjc-framework-Quartz` مثبَّت)؛ و`docs/invoice/f3b/after.json` لقطة منشورة للجدول،
+2. **PDFKit يُقاس حيًّا في البوابة** على الحالات التسع عشرة المقبولة المبنية في كل تشغيل (وظيفة البناء في CI
+   على `macos-15` و`pyobjc-framework-Quartz` مثبَّت)؛ و`docs/invoice/f3c/after.json` لقطة منشورة للجدول،
    لا دليل البوابة. **وحدّان** لـPDFKit معلنان، وكلاهما `scope: corpus` لأن الحالة المؤلَّفة تُبنى في كل
    تشغيل: `note.reason` (`reordered`، `latin-led-reason`) و`line*.row` (`mangled`، `latin-led-line`).
    وعلى `PDFKit < 27` يفحص القياس الحيّ **ترتيب الذيلين وعلامتَيهما**، والصفوف التي لا يستطيعها ذلك القارئ
@@ -651,3 +741,16 @@ PDFium يبني سطر الصفحة من كائنات النص مرتّبة بإ
     لـ26.11.0 (والـCI يثبّت 26.11.0 من conda-forge: `POPPLER_VERSION` في `build-pdf.yml`). القرّاء
     الأربعة الذين لهم أرضيات طُوبِقوا على ٦٦ حالة لكل منهم. **القرار للمالك**: `ratchet accept --from`
     نقلُ أرضيات إلى إصدار آخر — لا يُنفَّذ منّي.
+16. **عنوان `386` المطبوع**: لا عيّنة PDF رسمية لـ`386` تُقتبس عنوانها؛ الصياغة
+    `فاتورة الدفعة المقدمة` / `... المبسطة` مبنية على مصطلح الإرشادات التفصيلية العربية ونوع
+    `Prepayment Invoice` في §11.2.1 — **قرار المالك D2 (خيار A)**. يُغلق بعيّنة PDF رسمية لـ`386`.
+17. **عنوان `386` + `B=1`** (`فاتورة ذاتية ضريبية للدفعة المقدمة`): **مرجّح** — تركيب من عبارتين
+    معتمدتين، وSDK الهيئة يقبل التركيب (`PASSED`) لكن لا عيّنة مطبوعة تحمله. يُغلق بعيّنة رسمية أو بقرار
+    مالك مخالف (D3 خيار A اعتُمد).
+18. **المبسّطة + `B=1`** ممنوعة بـ`BR-KSA-31`، ولا وسم ذاتية لها (DD صف 10 خانة `W` = `Not Required`).
+    **لا نرفضها محليًا**: التحقق الكامل عمل SDK الهيئة (F-G10)، وإضافة رفض محلي خارجة عن نطاق F3c. يُغلق
+    بفحص F-G10 على مستند حقيقي، أو بقرار مالك بإضافة رفض.
+19. **البكسل**: بعد وسم الفوترة الذاتية صار القياس **`29/30 SAME + 1 MOVED معلن** — العيّنة الرسمية
+    `official-Self-billing invoice.pdf` وحدها، لأن DD صف 10 يفرض العنوان «فاتورة ذاتية ضريبية» وعيّنة
+    الهيئة نفسها تحمله. الأمر: `render_sha.py --same-tree … --expect-moved "official-Self-billing invoice.pdf"`.
+    يُغلق بإعادة القياس إن تغيّرت مجموعة الـ30 أو عاد الوسم.

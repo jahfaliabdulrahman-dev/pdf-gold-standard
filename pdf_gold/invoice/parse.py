@@ -59,10 +59,13 @@ NS = {
 
 UBL_INVOICE_ROOT = "{urn:oasis:names:specification:ubl:schema:xsd:Invoice-2}Invoice"
 
-#: `BT-3` -> what the document IS. Three codes, one layout each. The KSA subset is fixed (UN/CEFACT 1001,
-#: D.16B): 388 tax invoice, 381 credit note, 383 debit note. `386` (prepayment) and `389` (self-billing)
-#: belong to later phases BY NAME, so they stay refused with the same code they always had.
-KIND_BY_TYPE_CODE: dict[str, Kind] = {"388": "invoice", "381": "credit", "383": "debit"}
+#: `BT-3` -> what the document IS. The KSA subset is fixed by BR-KSA-05 (UN/CEFACT 1001, D.16B):
+#: 388 tax invoice, 381 credit note, 383 debit note, and 386 prepayment invoice (Implementation Standard
+#: v1.2 §11.2.1; §9.5: «An invoice representing the prepayment must use the invoice type code as '386'»).
+#: `389` (self-billed invoice in the UN list) is NOT in the KSA subset: the authority represents
+#: self-billing as 388 with KSA-2 position 7 (`B`) = 1 — the official `Self-billing invoice.xml` sample
+#: carries `name="0100001"`. A 386 is an INVOICE for this package: same layout, same field obligations.
+KIND_BY_TYPE_CODE: dict[str, Kind] = {"388": "invoice", "386": "invoice", "381": "credit", "383": "debit"}
 
 #: KSA-2 = NNPNESB: NN is the subtype (01 tax / 02 simplified), then five four-valued flags.
 TRANSACTION_CODE = re.compile(r"^0[12][01]{5}$")
@@ -138,9 +141,10 @@ def parse_invoice(invoice_xml: bytes) -> Invoice:
     if kind is None:
         raise InvoiceRejected(
             RejectionCode.TYPE_UNSUPPORTED_V1,
-            f"InvoiceTypeCode {type_text!r} is outside this build: 388 (tax invoice), 381 (credit note)"
-            " and 383 (debit note) render here. 386 (prepayment) and 389 (self-billing) are later"
-            " phases by name.",
+            f"InvoiceTypeCode {type_text!r} is outside this build: 388 (tax invoice), 386 (prepayment"
+            " invoice), 381 (credit note) and 383 (debit note) render here. 389 is not in the KSA"
+            " subset (BR-KSA-05: 388/383/381/386); a self-billed invoice is 388 with KSA-2 position 7"
+            " = 1, and a summary invoice is 388 with position 6 = 1.",
             (_field("type_code").xpath,),
         )
 
