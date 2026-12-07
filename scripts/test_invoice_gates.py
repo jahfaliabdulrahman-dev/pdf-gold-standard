@@ -79,11 +79,11 @@ PASSES: list[str] = []
 
 #: How many checks the suite is expected to run. A gate that silently stops running takes its PASS with it,
 #: and `len(PASSES)/len(PASSES)` would still read `N/N`; this number is the guard against that.
-EXPECTED_CHECKS = 242
+EXPECTED_CHECKS = 243
 #: Per-family counts. The total alone cannot see a check that moved from one gate to another; these can.
 EXPECTED_BY_FAMILY = {"F-G0 selftest": 7, "F-G6 block": 13, "F-G6 tail rule": 26, "F-G6 stream": 8}
 #: The NAMES, sealed. Counts cannot see one check replaced by another of the same family, and
-#: 242 - 7 - 13 - 26 - 8 = 188 of the checks are guarded by the total alone. `--seal` writes this file; every ordinary run compares against it,
+#: 243 - 7 - 13 - 26 - 8 = 189 of the checks are guarded by the total alone. `--seal` writes this file; every ordinary run compares against it,
 #: so a rename, an addition and a swap all have to be said out loud in the diff.
 NAMES_SEAL = os.path.join(PROJ, "docs", "invoice", "gate-names.json")
 REL_SEAL = "docs/invoice/gate-names.json"
@@ -529,6 +529,13 @@ def gate_5() -> None:
     check("F-G5 the QR on the page decodes to the XML's own reference string",
           bool(decoded) and decoded[0] == inv.qr_base64, f"{decoded[:1]} vs {str(inv.qr_base64)[:32]!r}")
 
+    # The five codes must be DIFFERENT, or the per-document comparison below cannot fail: the corpus
+    # used one literal for every fixture until this check existed (`qr_ref_for` names each document).
+    _codes = {name: parse_invoice(built()[name]["xml"]).qr_base64 for name in MULTIPAGE}
+    check("F-G5 the multi-page fixtures carry FIVE different QR strings",
+          len({code for code in _codes.values() if code}) == len(MULTIPAGE),
+          str({name: (code or "")[:12] for name, code in _codes.items()}))
+
     for name in MULTIPAGE:
         own = parse_invoice(built()[name]["xml"])
         doc = pdfium.PdfDocument(built()[name]["pdf"])
@@ -566,7 +573,9 @@ def gate_5() -> None:
         markup = original_render(inv, display, **kwargs)
         if inv.qr_base64:
             image = html._qr_data_uri(inv.qr_base64)
-            markup = markup.replace("<body>", f'<body><img class="qr" style="height:8mm;width:8mm" '
+            # 20 mm: the per-document payloads are longer than the old shared literal, so the code is
+            # denser and 8 mm was below zxing's decode size at 150 dpi (measured — the fixture failed).
+            markup = markup.replace("<body>", f'<body><img class="qr" style="height:20mm;width:20mm" '
                                                f'src="{image}" />', 1)
         return markup
 

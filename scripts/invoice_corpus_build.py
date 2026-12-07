@@ -22,6 +22,7 @@ tested on the value that actually carries a sign.
 """
 from __future__ import annotations
 
+import base64
 import os
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -151,6 +152,21 @@ def payment_means(reasons: tuple[str, ...]) -> str:
     return f"\n  <cac:PaymentMeans><cbc:PaymentMeansCode>10</cbc:PaymentMeansCode>{notes}</cac:PaymentMeans>"
 
 
+def qr_ref_for(stem: str) -> str:
+    """A QR payload that names THIS document.
+
+    The corpus used one literal for every fixture, so `gate_5` could compare a multi-page document's
+    decoded barcode with another document's string and still pass — all sixteen shared the constant.
+    Each multi-page fixture now carries its own, so mixing two documents' codes is a visible failure.
+    """
+    return (
+        "<cac:AdditionalDocumentReference><cbc:ID>QR</cbc:ID><cac:Attachment>"
+        '<cbc:EmbeddedDocumentBinaryObject mimeCode="text/plain">'
+        + base64.b64encode(f"TEST — NOT A TAX INVOICE · {stem}".encode("utf-8")).decode("ascii")
+        + "</cbc:EmbeddedDocumentBinaryObject></cac:Attachment></cac:AdditionalDocumentReference>"
+    )
+
+
 def invoice(
     *,
     mode: str = "standard",
@@ -158,6 +174,7 @@ def invoice(
     type_code: str = "388",
     signature: bool = True,
     qr: bool = True,
+    qr_ref: str = QR_REF,
     seller: str = SELLER,
     buyer: str = BUYER,
     body: str = "",
@@ -180,7 +197,7 @@ def invoice(
         + "<cbc:TaxCurrencyCode>SAR</cbc:TaxCurrencyCode>"
         + f"<cbc:Note>{NOTE}</cbc:Note>"
         + billing_reference(references)
-        + (QR_REF if qr else "")
+        + (qr_ref if qr else "")
         + seller
         + buyer
         + payment_means(reasons)
@@ -310,20 +327,20 @@ CASES: dict[str, str] = {
     # a 60-row document — the only one that exercises a MIDDLE page (2 of 3) and a two-digit row index.
     # Their page counts are declared in `scripts/invoice_text_measure.EXPECTED_PAGES`.
     "standard-multipage.xml": invoice(
-        invoice_id="فاتورة-2026-0012", body=many_rows(12), totals_text=totals_for(12),
+        invoice_id="فاتورة-2026-0012", body=many_rows(12), totals_text=totals_for(12), qr_ref=qr_ref_for("standard-multipage"),
     ),
     "simplified-multipage.xml": invoice(
-        mode="simplified", invoice_id="فاتورة-2026-0013", body=many_rows(12), totals_text=totals_for(12),
+        mode="simplified", invoice_id="فاتورة-2026-0013", body=many_rows(12), totals_text=totals_for(12), qr_ref=qr_ref_for("simplified-multipage"),
     ),
     "standard-credit-note-multipage.xml": invoice(
-        type_code="381", invoice_id="إشعار-دائن-2026-0010", body=many_rows(10), totals_text=totals_for(10),
+        type_code="381", invoice_id="إشعار-دائن-2026-0010", body=many_rows(10), totals_text=totals_for(10), qr_ref=qr_ref_for("standard-credit-note-multipage"),
         references=(REFERENCE,), reasons=(CREDIT_REASON,),
     ),
     "standard-wrapped-multipage.xml": invoice(
-        invoice_id="فاتورة-2026-0014", body=many_rows(6, name=LONG_NAME), totals_text=totals_for(6),
+        invoice_id="فاتورة-2026-0014", body=many_rows(6, name=LONG_NAME), totals_text=totals_for(6), qr_ref=qr_ref_for("standard-wrapped-multipage"),
     ),
     "standard-multipage-60.xml": invoice(
-        invoice_id="فاتورة-2026-0060", body=many_rows(60), totals_text=totals_for(60),
+        invoice_id="فاتورة-2026-0060", body=many_rows(60), totals_text=totals_for(60), qr_ref=qr_ref_for("standard-multipage-60"),
     ),
 }
 

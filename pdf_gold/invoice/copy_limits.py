@@ -39,7 +39,7 @@ from .format import first_strong_is_latin, halves, is_mixed_identifier
 #: must see again, `samples` entries were seen only on the authority's six samples — the gate does not see
 #: those, so it must not claim to have checked them (that caveat is printed in the README, not hidden).
 DECLARED_LIMITS: list[dict[str, str]] = [
-    # ---- PDFium, observed on the eleven corpus documents (the gate's own set)
+    # ---- PDFium, observed on the sixteen corpus documents (the gate's own set)
     {"reader": "pdfium", "field": "seller.name", "got_class": "reordered", "when": "always", "scope": "corpus"},
     {"reader": "pdfium", "field": "buyer.name", "got_class": "reordered", "when": "always", "scope": "corpus"},
     {"reader": "pdfium", "field": "currency", "got_class": "reversed-words", "when": "always", "scope": "corpus"},
@@ -100,7 +100,7 @@ DECLARED_LIMITS: list[dict[str, str]] = [
     # (the file carries 440 assertions per reader: 17 documents, every printed value once).
     # An entry here would be a stale excuse, and the gate refuses one — against a LIVE PDFKit measurement of
     # the documents that run just built (`test_invoice_gates.py` measures the ten corpus documents on every
-    # run — the ELEVEN corpus documents, notes included; the runner's macOS carries PDFKit, and
+    # run — the SIXTEEN corpus documents, notes included; the runner's macOS carries PDFKit, and
     # `requirements.txt` installs pyobjc-framework-Quartz on darwin), with the committed `after.json` kept as
     # the published table. That table is a `PDFKit 27.2.1`
     # reading: on 15.8.2 the reader itself inserts spaces inside Arabic words and prints the address label

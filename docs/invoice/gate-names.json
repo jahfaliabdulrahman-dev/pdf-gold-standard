@@ -115,6 +115,7 @@
   "F-G5 standard-wrapped-multipage.xml: no earlier page carries a decodable barcode",
   "F-G5 standard-wrapped-multipage.xml: the QR is on the LAST page and decodes to the XML's string",
   "F-G5 the QR on the page decodes to the XML's own reference string",
+  "F-G5 the multi-page fixtures carry FIVE different QR strings",
   "F-G6 PDFKit is available on this runner (the live measurement is the gate)",
   "F-G6 a multi-page certificate states its measured pages, and they are the file's",
   "F-G6 block fixture: `23333` inside a total `123333` is not a postal code",
@@ -243,6 +244,6 @@
   "F-G9 two builds embed identical XML",
   "F-G9 two builds give an identical text layer"
  ],
- "test_sha256": "76cd5a044be432aa6509d3619ee0ca1aa63153c6b6c0d929f12cb321efccea0f",
- "because": "F3b review round two: the header is a cell set, the QR is compared with its own document, a multi-class declaration says 'one of', and a refused attach proves no file was written"
+ "test_sha256": "293d8a7d2e14101831f5581804f90323e11e1af67b680215e4596a7f4e94696c",
+ "because": "F3b review round three: every multi-page fixture carries its OWN QR payload, so the per-document comparison can fail"
 }
