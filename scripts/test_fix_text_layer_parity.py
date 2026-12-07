@@ -29,7 +29,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.abspath(os.path.join(HERE, ".."))
 
 GOLDEN = {
-    "guide-v2-ar": "5a53de1012cf7aa68f95729ee7aa39148da1f3fb4ce58db5408b6f3408ce246f",
+    "guide-v2-ar": "58e4e509d0a850efe66294a34c021508fe118d5a27c7af1874947bb588bbde9f",
     "report": "32eaffb34bd422bdf6cfe6c2609a1fd6f1189c40cd9c7d0367a68fda802680ed",
     "najd": "45d40668155d263b6fa4713ae6d28754c7a38d3b0dd52efcd562092b960f76a3",
     "report-print": "faf403ea68c0107df5b71c919aea9f18b245bf2c82efa22ce776c33be8104f47",

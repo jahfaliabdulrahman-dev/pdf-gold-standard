@@ -1412,11 +1412,11 @@ def printed_page_numbers(page) -> list[int]:
         return []
     xs = sorted({round(x) for _, x, _ in nums})
     gaps = [(xs[k + 1] - xs[k], k) for k in range(len(xs) - 1)]
-    if not gaps:
-        return []
-    cut = xs[max(gaps)[1]] + max(gaps)[0] / 2       # split the two columns at the widest x gap
-    left = sorted((y, v) for y, x, v in nums if x < cut)
-    return [v for _, v in left]
+    if gaps and max(gaps)[0] > 50:
+        cut = xs[max(gaps)[1]] + max(gaps)[0] / 2   # two-column TOC: split at widest x gap
+        left = sorted((y, v) for y, x, v in nums if x < cut)
+        return [v for _, v in left]
+    return [v for _, _, v in sorted(nums, key=lambda t: t[0])]
 
 
 if __name__ == "__main__":
