@@ -79,11 +79,11 @@ PASSES: list[str] = []
 
 #: How many checks the suite is expected to run. A gate that silently stops running takes its PASS with it,
 #: and `len(PASSES)/len(PASSES)` would still read `N/N`; this number is the guard against that.
-EXPECTED_CHECKS = 237
+EXPECTED_CHECKS = 242
 #: Per-family counts. The total alone cannot see a check that moved from one gate to another; these can.
 EXPECTED_BY_FAMILY = {"F-G0 selftest": 7, "F-G6 block": 13, "F-G6 tail rule": 26, "F-G6 stream": 8}
 #: The NAMES, sealed. Counts cannot see one check replaced by another of the same family, and
-#: 169 - 7 - 13 - 26 - 8 = 115 of the checks are guarded by the total alone. `--seal` writes this file; every ordinary run compares against it,
+#: 242 - 7 - 13 - 26 - 8 = 188 of the checks are guarded by the total alone. `--seal` writes this file; every ordinary run compares against it,
 #: so a rename, an addition and a swap all have to be said out loud in the diff.
 NAMES_SEAL = os.path.join(PROJ, "docs", "invoice", "gate-names.json")
 REL_SEAL = "docs/invoice/gate-names.json"
@@ -427,13 +427,16 @@ def gate_2() -> None:
         pdf.save(broken)
     check("F-G2 fixture: /UF deleted ⇒ check fails", not _filespec(broken)["f_eq_uf"])
 
-    raised = False
+    raised = ""
+    copy = os.path.join(WORK, "copy.pdf")
     try:
-        embed.attach(os.path.join(WORK, "copy.pdf"), b"x", "with space.xml", kind="invoice",
+        embed.attach(copy, b"x", "with space.xml", kind="invoice",
                      mode="standard", when=__import__("datetime").datetime.now())
-    except ValueError:
-        raised = True
-    check("F-G2 fixture: a name with a space is refused by the writer", raised)
+    except ValueError as exc:
+        raised = str(exc)
+    check("F-G2 fixture: a name with a space is refused by the writer, and the reason is the name",
+          "ASCII" in raised and "with space.xml" in raised, raised or "no error was raised")
+    check("F-G2 fixture: the refused attach wrote no file", not os.path.exists(copy))
 
 
 # ---------------------------------------------------------------- F-G3
@@ -527,12 +530,16 @@ def gate_5() -> None:
           bool(decoded) and decoded[0] == inv.qr_base64, f"{decoded[:1]} vs {str(inv.qr_base64)[:32]!r}")
 
     for name in MULTIPAGE:
+        own = parse_invoice(built()[name]["xml"])
         doc = pdfium.PdfDocument(built()[name]["pdf"])
         pages = len(doc)
         last = _barcode_texts(built()[name]["pdf"], pages - 1)
         earlier = [text for index in range(pages - 1) for text in _barcode_texts(built()[name]["pdf"], index)]
+        # `own`, not the invoice parsed above: every corpus fixture carries the same QR literal, so
+        # comparing a document's code with ANOTHER document's string proves nothing. The check must
+        # read this document's XML and compare with this document's model.
         check(f"F-G5 {name}: the QR is on the LAST page and decodes to the XML's string",
-              bool(last) and last[0] == inv.qr_base64, f"{last[:1]}")
+              bool(last) and last[0] == own.qr_base64, f"{last[:1]}")
         check(f"F-G5 {name}: no earlier page carries a decodable barcode",
               not earlier, str(earlier[:2]))
 
@@ -1161,6 +1168,31 @@ def gate_6() -> None:
     check("F-G6 the invoice-number limit IS printed for the mixed Arabic invoice number",
           any("· pdfium ·" in line for line in mixed_ids), "the certificate would hide a real limit")
 
+    # ---- a PATTERN group that carries two measured classes must not print them as one value. PDFium's
+    # line rows fail as `missing` when the row is one line and `mangled` when it wraps; the certificate
+    # says `one of`, and the count it prints is the rows of THAT document, not a corpus-wide union.
+    # Measured on a document whose rows ARE bilingual — `standard-clear` is Arabic-only, so its
+    # certificate rightly prints no line-row limit at all.
+    _rows_doc = parse_invoice(built()["standard-multipage-60.xml"]["xml"])
+    _row_lines = [line for line in copy_limits.declaration_lines(_rows_doc)
+                  if "· pdfium · line*.row ·" in line]
+    check("F-G6 the line-row limit is declared as `got one of`, because its rows fail two ways",
+          len(_row_lines) == 1 and "got one of mangled|missing" in _row_lines[0], str(_row_lines))
+    _bilingual = sum(1 for line in _rows_doc.lines if line.name and len(copy_limits.halves(line.name)) == 2)
+    check("F-G6 the line-row limit counts THIS document's rows, not the corpus's",
+          bool(_row_lines) and f"· {_bilingual} row(s) ·" in _row_lines[0],
+          f"{_row_lines[:1]} vs {_bilingual} bilingual row(s)")
+
+    # ---- an assertion that names a row the model does not have is a BROKEN CALL, not a document
+    # defect: it must raise and name the field, never report `undeclared` (which would blame the file).
+    _broken = ""
+    try:
+        g6_verdict(mixed, "pdfium", "line99.row", "missing", "x", copy_limits.DECLARED_LIMITS)
+    except ValueError as exc:
+        _broken = str(exc)
+    check("F-G6 fixture: an assertion naming a missing row RAISES instead of declaring it undeclared",
+          "line99.row" in _broken, _broken or "no error was raised")
+
     # ---- (t2) the shape of the writer's output: text objects balanced, and every `Tj` sets its own font.
     # This is why the `Tm` mark is safe — it emits `Tf … Tm … Tj` as ONE instruction and lands immediately
     # before its block's `ET`, so nothing in the object can inherit the matrix it sets. A show that inherited
@@ -1663,9 +1695,15 @@ def gate_11() -> None:
         check(f"F-G11 {name}: every line row is complete on exactly ONE page (no split)",
               not split, str(dict(list(split.items())[:4])))
         pages_with_rows = sorted({page for pages in complete.values() for page in pages})
-        headerless = [page + 1 for page in pages_with_rows if _squash("الوحدة") not in _squash(kit[page])]
+        # The header is a CELL SET, not one token: `_squash("الوحدة")` alone passed a page whose
+        # item description happens to contain the word, and a header that lost الوصف/الكمية but kept
+        # سعر الوحدة. Derive the cells from the mode the same way the template does.
+        head = ["#", "الوصف", "الكمية", "سعر الوحدة"]
+        head += ["قبل الضريبة", "الضريبة"] if inv.mode == "standard" else ["شامل ضريبة القيمة المضافة"]
+        headerless = [page + 1 for page in pages_with_rows
+                      if not all(_squash(cell) in _squash(kit[page]) for cell in head)]
         check(f"F-G11 {name}: the items-table header repeats on every page that carries a row",
-              not headerless, str(headerless))
+              not headerless, f"{headerless}: missing of {head}")
         # the settle block: the totals and the QR share the LAST page
         values = [inv.totals.tax_exclusive, inv.totals.vat_total, inv.totals.tax_inclusive,
                   inv.totals.payable, inv.totals.prepaid, inv.totals.rounding]
@@ -1711,11 +1749,34 @@ def gate_11() -> None:
     if kit is not None:
         complete60 = {row.field: row_complete_pages(kit, row) for row in rows60}
         pages60 = sorted({page for pages in complete60.values() for page in pages})
-        headerless60 = [page + 1 for page in pages60 if _squash("الوحدة") not in _squash(kit[page])]
+        head60 = ["#", "الوصف", "الكمية", "سعر الوحدة", "قبل الضريبة", "الضريبة"]
+        headerless60 = [page + 1 for page in pages60
+                        if not all(_squash(cell) in _squash(kit[page]) for cell in head60)]
     else:
         headerless60 = []
     check("F-G11 fixture: flattening the thead drops the repeated-header check",
           kit is not None and bool(headerless60), str(headerless60[:5]))
+
+    # ---- the guard against a numbering rule that MOVES the paper. A mutation, not a comment: the
+    # second print adds a block, so the count it returns differs from the first — `build` must refuse
+    # instead of numbering a document that changed shape between the two prints.
+    def numbered_and_pushed(inv, display=None, **kwargs):
+        markup = original_render(inv, display, **kwargs)
+        if kwargs.get("page_numbers"):
+            markup = markup.replace("</body>", '<div style="height:300mm"></div></body>')
+        return markup
+
+    html.render = numbered_and_pushed
+    try:
+        refused = ""
+        try:
+            build(built()["standard-multipage.xml"]["xml"], os.path.join(WORK, "moved-number.pdf"))
+        except RuntimeError as exc:
+            refused = str(exc)
+    finally:
+        html.render = original_render
+    check("F-G11 fixture: a numbering rule that changes the page count is REFUSED",
+          "changed the pagination" in refused, refused or "the build did not refuse")
 
     # ---- the row-split mutation. MEASURED: Chrome keeps a one-line row whole even with the guard removed
     # (it moves the row instead of cutting it), so neither corpus fixture produces a split unguarded. The

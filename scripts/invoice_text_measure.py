@@ -27,7 +27,7 @@ totals printed below it; a repeated value (`1,000.00 ⃁` twice in one standard 
 to one space — it never deletes whitespace. Deleting it was the old tool's defect: two words glued
 together passed, because the comparison could not see the gap that was missing.
 
-    python3 scripts/invoice_text_measure.py                 # the eleven accepted cases
+    python3 scripts/invoice_text_measure.py                 # the sixteen accepted cases
     python3 scripts/invoice_text_measure.py --samples DIR   # also the authority's six samples
                                                             # (two invoices and four 381/383 notes)
 """

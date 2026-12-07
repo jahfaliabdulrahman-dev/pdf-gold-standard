@@ -117,9 +117,9 @@ DEFECTS of an official sample: 0
 ## التشغيل
 
 ```bash
-python3 scripts/invoice_corpus_build.py        # يولّد الثلاثة عشر (المدوّنة)
+python3 scripts/invoice_corpus_build.py        # يولّد التسع عشرة (المدوّنة)
 python3 scripts/test_invoice_parse.py          # العقد والترتيب وقراءة الجدول
-python3 scripts/test_invoice_corpus.py         # الثلاثة عشر + UTF-16 + مستمع صامت + لا انحراف
+python3 scripts/test_invoice_corpus.py         # التسع عشرة + UTF-16 + مستمع صامت + لا انحراف
 python3 scripts/test_invoice_field_table.py    # الجدول مقابل الدبّوس، والتوثيق مقابل توليد جديد
 python3 scripts/test_invoice_licence.py        # مسار المنتج بلا AGPL/GPL
 python3 scripts/invoice_samples.py             # الـ19 ⇒ 19/19 (جهاز المالك؛ NOT RUN في CI)

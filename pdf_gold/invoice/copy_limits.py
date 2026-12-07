@@ -32,7 +32,7 @@ from .format import first_strong_is_latin, halves, is_mixed_identifier
 
 #: Filled from `scripts/invoice_text_measure.py`, one entry per (reader, field, class) that really fails.
 #:
-#: The numbers are the 17-document run the README carries (11 corpus + 6 authority samples). `when` says
+#: The numbers are the 22-document run the README carries (16 corpus + 6 authority samples). `when` says
 #: which documents the limit is about, so a certificate never prints a limit for a value it was not
 #: measured on: `always` is used only for fields that failed on EVERY document that printed them.
 #: `scope` says where the class was OBSERVED: `corpus` entries are the ones the gate can re-measure and
@@ -179,6 +179,10 @@ def predicate_value(inv, field: str, fallback: str) -> str:
 
     For a line row it is that ROW's own name — read from the model by the index in the field name, so
     the verdict is about the row that failed. For every other field it is the assertion's value.
+
+    A line field whose index is not in the model is a BROKEN ASSERTION, not an empty value: returning
+    "" would make the predicate false and report the row as `undeclared` — blaming the document for a
+    name the caller typed. It raises instead, so the failure names the field.
     """
     match = _LINE_FIELD.match(field)
     if match is None:
@@ -187,11 +191,20 @@ def predicate_value(inv, field: str, fallback: str) -> str:
     for line in inv.lines:
         if str(line.index) == wanted:
             return line.name or ""
-    return ""
+    raise ValueError(f"no line {wanted} in this document, but an assertion names `{field}`")
 
 
 def declaration_lines(inv) -> list[str]:
-    """`text copy · {reader} · {field} · expected {value!r} · got_class {class}` for the values it is about."""
+    """The certificate's copy lines, one per (reader, field, predicate) group this document prints.
+
+    Two shapes, and the difference is deliberate:
+
+      * `text copy · {reader} · {field} · expected {value!r} · got_class {class}` — one measured class.
+      * `… · got one of {class}|{class}` — the declarations for this (reader, field, predicate) group
+        carry more than one measured class. A row whose name has two scripts comes back `missing`
+        (one line) or `mangled` (a wrapped row); a Latin invoice number and a mixed one fail two ways.
+        The line says `one of` and never dresses a set as a single value; the gate re-measures each.
+    """
     from .expected import assertions
 
     expected: dict[str, str] = {}
@@ -213,14 +226,24 @@ def declaration_lines(inv) -> list[str]:
             covered = sum(1 for line in inv.lines if line.name and predicate(inv, line.name))
             if not covered:
                 continue                 # no row of this document has the shape the limit is about
-            lines.append(f"text copy · {reader} · {field} · {covered} row(s) · "
-                         f"got_class {'|'.join(sorted(classes))}")
+            if len(classes) == 1:
+                limit = f"got_class {next(iter(classes))}"
+            else:
+                # the rows differ: a one-line row and a wrapped row are different failures
+                limit = f"got one of {'|'.join(sorted(classes))}"
+            lines.append(f"text copy · {reader} · {field} · {covered} row(s) · {limit}")
             continue
         value = expected.get(field)
         if value is None:
             continue                     # the field is not in this document: there is nothing to copy
         if not predicate(inv, value):
             continue                     # the document prints a value this limit was never measured on
-        lines.append(f"text copy · {reader} · {field} · expected {value!r} · "
-                     f"got_class {'|'.join(sorted(classes))}")
+        if len(classes) == 1:
+            limit = f"got_class {next(iter(classes))}"
+        else:
+            # Two documents failed this field two ways (a Latin invoice number comes back `mangled`, a
+            # mixed one `reversed-groups`). The declaration is a SET of measured outcomes; printing one
+            # member as `got_class` would attribute to THIS document a class it may not have.
+            limit = f"got one of {'|'.join(sorted(classes))}"
+        lines.append(f"text copy · {reader} · {field} · expected {value!r} · {limit}")
     return lines

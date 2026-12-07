@@ -45,6 +45,7 @@
   "F-G1 standard-wrapped-multipage.xml passes 3b with no failing rule",
   "F-G1 standard-wrapped-multipage.xml passes ua1 with no failing rule",
   "F-G11 fixture: a multi-page build without the numbering rule drops the page-number check",
+  "F-G11 fixture: a numbering rule that changes the page count is REFUSED",
   "F-G11 fixture: dropping the break-inside guard SPLITS the boundary row and the check sees it",
   "F-G11 fixture: flattening the thead drops the repeated-header check",
   "F-G11 fixture: forcing the numbering rule onto a one-page build is REFUSED by the band rule",
@@ -88,7 +89,8 @@
   "F-G2 /Subtype is a Name",
   "F-G2 fixture: /Subtype as a String ⇒ check fails",
   "F-G2 fixture: /UF deleted ⇒ check fails",
-  "F-G2 fixture: a name with a space is refused by the writer",
+  "F-G2 fixture: a name with a space is refused by the writer, and the reason is the name",
+  "F-G2 fixture: the refused attach wrote no file",
   "F-G2 one filespec",
   "F-G2 one name-tree entry naming the SAME object",
   "F-G3 fixture: BOM ⇒ sha256 differs",
@@ -144,6 +146,7 @@
   "F-G6 fixture: a row whose VAT cell prints 0.00 is not satisfied by the totals row",
   "F-G6 fixture: a two-page document is reported too-long",
   "F-G6 fixture: a value drawn reversed in the template drops the gate",
+  "F-G6 fixture: an assertion naming a missing row RAISES instead of declaring it undeclared",
   "F-G6 fixture: an unfilled placeholder in the certificate's opener is visible to the check",
   "F-G6 fixture: every failure DECLARED by its class passes the sweep",
   "F-G6 fixture: one perfect copy is enough when the design prints it once",
@@ -234,10 +237,12 @@
   "F-G6 the invoice-number limit IS printed for a Latin invoice number in PDFium, which copies it wrong",
   "F-G6 the invoice-number limit IS printed for the mixed Arabic invoice number",
   "F-G6 the label the measurement imports is the template's own constant",
+  "F-G6 the line-row limit counts THIS document's rows, not the corpus's",
+  "F-G6 the line-row limit is declared as `got one of`, because its rows fail two ways",
   "F-G6 the template prints that label before the address",
   "F-G9 two builds embed identical XML",
   "F-G9 two builds give an identical text layer"
  ],
- "test_sha256": "dbda75e3c08e25b3ba859433c1d440c80462d764c1d3ddf5d3cd95897c24f83f",
- "because": "F3b: five multi-page corpus documents, F-G11 pagination gate, the retired line cap and the page-count certificate"
+ "test_sha256": "76cd5a044be432aa6509d3619ee0ca1aa63153c6b6c0d929f12cb321efccea0f",
+ "because": "F3b review round two: the header is a cell set, the QR is compared with its own document, a multi-class declaration says 'one of', and a refused attach proves no file was written"
 }

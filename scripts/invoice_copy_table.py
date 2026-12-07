@@ -2,7 +2,7 @@
 
     python3 scripts/invoice_copy_table.py --before old.json --after new.json
 
-Each run is `scripts/invoice_text_measure.py --json` over the same eight documents with the same tool;
+Each run is `scripts/invoice_text_measure.py --json` over the same set of documents with the same tool;
 only the template differs between them. The table is the difference, so a number in the README and a
 number in the report cannot disagree: they are the same arithmetic.
 """

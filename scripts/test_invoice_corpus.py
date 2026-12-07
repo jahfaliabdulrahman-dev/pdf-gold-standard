@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The fourteen-case corpus: every fixture must produce its declared verdict, and only that one.
+"""The nineteen-case corpus: every fixture must produce its declared verdict, and only that one.
 
 Two things are proved here that a verdict table alone would not prove:
 
