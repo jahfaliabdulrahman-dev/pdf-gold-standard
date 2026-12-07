@@ -1080,7 +1080,8 @@ def gate(doc) -> list[str]:
                 foreign.append(f"p{i+1}:<unnamed {f[1]}>")
             elif not name.startswith(NS.HOUSE_FONT_PREFIX) and not any(name.startswith(a) for a in allowed_extra):
                 foreign.append(f"p{i+1}:{name}")
-    check("fonts", not foreign, ", ".join(sorted(set(foreign))[:6]) or f"only {NS.HOUSE_FONT_PREFIX}* (+ {'/'.join(sorted(NS.BASMALA_FACES))} on the basmala page)")
+    house_label = ", ".join(NS.HOUSE_FONT_PREFIX) if isinstance(NS.HOUSE_FONT_PREFIX, tuple) else NS.HOUSE_FONT_PREFIX
+    check("fonts", not foreign, ", ".join(sorted(set(foreign))[:6]) or f"only {house_label}* (+ {'/'.join(sorted(NS.BASMALA_FACES))} on the basmala page)")
 
     # 8. title metadata carries the guide version, and the cover prints the same one
     # (the PDFium texts were read once at 5b — same call, not a second extraction)
