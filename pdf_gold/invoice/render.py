@@ -22,7 +22,7 @@ from conformance.adapters import fonts
 
 from . import embed, html, spec
 from .errors import InvoiceRejected, RejectionCode
-from .limits import MAX_LINES, MAX_LINES_WRAPPED_DESCRIPTION
+from .limits import page_capacity, wrapped_capacity
 from .model import Invoice
 from .parse import parse_invoice
 
@@ -51,22 +51,26 @@ def _print(markup: str, work: str) -> tuple[str, str]:
     return raw, version
 
 
-def _refuse_if_two_pages(out_pdf: str, lines: int) -> None:
+def _refuse_if_two_pages(out_pdf: str, lines: int, kind: str) -> None:
     """The paper, not the arithmetic, decides whether the document fits.
 
     `MAX_LINES` is measured with one-line descriptions. A nine-line invoice whose description wraps to
     three lines prints a second page while the count still says it fits, and a silent second page is the
     failure `TOO_LONG_V1` exists to prevent. So the finished PDF is counted, and twice is refused by name.
+
+    A note is a different paper: it carries two more key/value rows, so its two capacities are its own
+    measured numbers (`limits.CAPACITY`), not the invoice's borrowed ones.
     """
     import pikepdf
 
     with pikepdf.open(out_pdf) as pdf:
         pages = len(pdf.pages)
     if pages > 1:
+        nominal, wrapped = page_capacity(kind), wrapped_capacity(kind)
         raise InvoiceRejected(
             RejectionCode.TOO_LONG_V1,
-            f"{lines} lines printed {pages} pages: the template holds {MAX_LINES} one-line descriptions and "
-            f"{MAX_LINES_WRAPPED_DESCRIPTION} three-line ones. Nothing is shrunk or split to force them in.",
+            f"{lines} lines printed {pages} pages: the {kind} template holds {nominal} one-line"
+            f" descriptions and {wrapped} three-line ones. Nothing is shrunk or split to force them in.",
             ("cac:InvoiceLine",),
         )
 
@@ -95,14 +99,17 @@ def build(invoice_xml: bytes, out_pdf: str, *, seller_display: html.SellerDispla
                           rendered_sha=markup_sha, chrome_version=version,
                           doc_spec=spec.make(inv))
 
-        _refuse_if_two_pages(out_pdf, len(inv.lines))
+        _refuse_if_two_pages(out_pdf, len(inv.lines), inv.kind)
 
         when = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=3)))
-        attached = embed.attach(out_pdf, invoice_xml, embed.invoice_filename(inv), mode=inv.mode, when=when)
+        attached = embed.attach(out_pdf, invoice_xml, embed.invoice_filename(inv), kind=inv.kind,
+                                mode=inv.mode, when=when)
 
         return {
             "invoice_id": inv.invoice_id,
             "mode": inv.mode,
+            "kind": inv.kind,
+            "type_code": inv.type_code,
             "lines": len(inv.lines),
             "engine": version,
             "markup_sha256": markup_sha,

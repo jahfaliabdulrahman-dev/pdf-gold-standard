@@ -13,6 +13,7 @@ from __future__ import annotations
 import os
 import types
 
+from .format import xmp_title
 from .model import Invoice
 
 PDFUA = True
@@ -27,12 +28,21 @@ FEATURES = os.path.join(PROJ, "templates", "invoice", "features.toml")
 def make(inv: Invoice, *, producer: str = "pdf_gold.invoice") -> types.ModuleType:
     """A module object, not a dict: `postprocess` checks `isinstance(..., ModuleType)` by design."""
     spec = types.ModuleType("pdf_gold_invoice_spec")
-    kind = "standard" if inv.mode == "standard" else "simplified"
+    mode = inv.mode
+    # The title comes from `format.xmp_title`, the one construction the page title also feeds: for a 388
+    # it concatenates to exactly the string `main` wrote, and the rendering gate compares this module's
+    # output, so an invoice's XMP cannot move because the notes arrived.
+    title = xmp_title(inv.kind, mode, inv.invoice_id)
+    if inv.kind == "invoice":
+        description = f"ZATCA {mode} tax invoice rendered from the UBL 2.1 XML supplied by the issuer"
+    else:
+        note = "credit note" if inv.kind == "credit" else "debit note"
+        description = f"ZATCA {mode} {note} rendered from the UBL 2.1 XML supplied by the issuer"
     constants = {
         "PDFUA": PDFUA,
         "FURNITURE_BANDS": FURNITURE_BANDS,
-        "XMP_TITLE": f"فاتورة ضريبية {kind} {inv.invoice_id}",
-        "XMP_DESCRIPTION": f"ZATCA {kind} tax invoice rendered from the UBL 2.1 XML supplied by the issuer",
+        "XMP_TITLE": title,
+        "XMP_DESCRIPTION": description,
         "XMP_CREATOR": producer,
         # The file DECLARES the two claims it is certified against; a file that does not identify itself is
         # failed by veraPDF clause 5-1 before any content rule is reached.

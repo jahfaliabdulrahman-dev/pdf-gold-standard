@@ -27,8 +27,9 @@ totals printed below it; a repeated value (`1,000.00 ⃁` twice in one standard 
 to one space — it never deletes whitespace. Deleting it was the old tool's defect: two words glued
 together passed, because the comparison could not see the gap that was missing.
 
-    python3 scripts/invoice_text_measure.py                 # the six accepted cases
-    python3 scripts/invoice_text_measure.py --samples DIR   # also the authority's two samples
+    python3 scripts/invoice_text_measure.py                 # the eleven accepted cases
+    python3 scripts/invoice_text_measure.py --samples DIR   # also the authority's six samples
+                                                            # (two invoices and four 381/383 notes)
 """
 from __future__ import annotations
 
@@ -49,7 +50,19 @@ from pdf_gold.invoice.parse import parse_invoice  # noqa: E402
 from pdf_gold.invoice.render import build  # noqa: E402
 
 CASES = ["standard-clear", "simplified", "standard-doc-allowance", "standard-rounding", "standard-latin-id",
-         "standard-no-crn"]
+         "standard-no-crn",
+         # F3a — the five notes. Their pages carry three assertions an invoice's does not: the title
+         # (`BT-3`'s rule), the type row, and the two rows `BT-25`/`KSA-10` exist for. The last one is the
+         # Latin-led shape (reason and item name start in Latin), the shape PDFKit hands back swapped.
+         "standard-credit-note", "standard-debit-note",
+         "simplified-credit-note", "simplified-debit-note", "standard-credit-note-latin"]
+
+#: The authority's own samples the `--samples` run adds: two invoices and the four notes. A note sample
+#: is measured for the same reason an invoice one is — the SDK's bytes are the shape a real issuer
+#: sends, and a reason written by the authority is longer than any fixture's.
+SAMPLE_STEMS = ("Standard_Invoice", "Simplified_Invoice",
+                "Standard_Credit_Note", "Standard_Debit_Note",
+                "Simplified_Credit_Note", "Simplified_Debit_Note")
 
 #: A field may span this many visual lines (a bilingual value is two, a wrapped address at most three).
 SPAN = 3
@@ -115,6 +128,29 @@ from pdf_gold.invoice.expected import assertions  # noqa: E402
 
 
 # ---------------------------------------------------------------- readers
+def _quartz_version() -> str:
+    """The PDFKit version the reader reports, in the same shape `conformance/ratchet.json` floors under."""
+    try:
+        from conformance.readers import pdfkit as _pdfkit_reader
+        return _pdfkit_reader.version().replace("PDFKit ", "")
+    except Exception as exc:                                   # noqa: BLE001
+        return f"(unknown: {exc})"
+
+
+def _pdfium_version() -> str:
+    """The PDFium build string pypdfium2 links, so a differing reader is visible in the log."""
+    try:
+        import pypdfium2 as _pdfium
+        for name in ("PV_PDFIUM_VERSION", "PDFIUM_INFO", "V_PYPDFIUM2"):
+            value = getattr(_pdfium, name, None)
+            if value:
+                return str(value)
+        from importlib.metadata import version as _dist_version
+        return f"pypdfium2 {_dist_version('pypdfium2')}"
+    except Exception as exc:                                   # noqa: BLE001
+        return f"(unknown: {exc})"
+
+
 def pdfium_lines(pdf: str) -> list[str]:
     import pypdfium2 as pdfium
 
@@ -430,14 +466,14 @@ def measure(pdf: str, inv, readers: dict) -> list[dict]:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--samples", help="the SDK's Data/Samples directory, to add the two official samples")
+    parser.add_argument("--samples", help="the SDK's Data/Samples directory, to add the six official samples")
     parser.add_argument("--json", action="store_true")
     args = parser.parse_args(argv)
 
     work = tempfile.mkdtemp(prefix="invoice-measure-")
     sources = [(name, os.path.join(PROJ, "conformance", "corpus", "invoices", name + ".xml")) for name in CASES]
     if args.samples:
-        for stem in ("Standard_Invoice", "Simplified_Invoice"):
+        for stem in SAMPLE_STEMS:
             for root, _dirs, files in os.walk(args.samples):
                 if stem + ".xml" in files:
                     sources.append((stem, os.path.join(root, stem + ".xml")))
@@ -459,6 +495,11 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.json:
         print(json.dumps(all_rows, ensure_ascii=False, indent=1))
+        # THE SNAPSHOT DOES NOT CARRY ITS OWN PROVENANCE. `after.json` is a list of rows, and the README
+        # quotes a PDFKit version with it; a list cannot say which reader produced it, so the command says
+        # it on stderr — a reader who pipes the JSON into a file still sees the line in their terminal, and
+        # `invoice_copy_table.py` keeps reading a plain list.
+        print(f"# PDFKit {_quartz_version()} · PDFium {_pdfium_version()}", file=sys.stderr)
     else:
         for row in all_rows:
             if row["status"] != "exact":
@@ -471,6 +512,7 @@ def main(argv: list[str] | None = None) -> int:
             total = sum(counts.values())
             exact = counts.get("exact", 0)
             print(f"{reader}: {exact}/{total} exact  {counts}")
+        print(f"# PDFKit {_quartz_version()} · PDFium {_pdfium_version()}")
     return 0
 
 

@@ -1,17 +1,24 @@
 """Re-measure N — the number of lines the A4 template holds on one page.
 
-    python3 scripts/invoice_n_measure.py
+    python3 scripts/invoice_n_measure.py                                   # the invoice template
+    python3 scripts/invoice_n_measure.py --note standard-credit-note       # the note template
 
-Renders the corpus's simplified invoice body with 1..14 lines, each in two shapes (a one-line description
-and a three-line one), and reports the page count of the RAW Chrome output — before postprocess, because the
-question is about the paper, not about the metadata. TWO maxima are printed, because the template
-has two: `MAX_LINES` (9, one-line descriptions) and the wrapped-description capacity (5).
+Renders a corpus document with 1..14 lines, each in two shapes (a one-line description and a three-line
+one), and reports the page count of the RAW Chrome output — before postprocess, because the question is
+about the paper, not about the metadata. TWO maxima are printed per template, because each has two:
+the nominal capacity (one-line descriptions) and the wrapped-description capacity.
 
-The script asserts nothing: it prints the table the comment in `pdf_gold/invoice/limits.py` cites, so a
-future change to the template can be re-measured instead of re-guessed.
+`--note` measures the NOTE template, which prints two more key/value rows than an invoice (`BT-25` and
+`KSA-10`) and therefore holds fewer lines. The two numbers are recorded in the `CAPACITY` table in
+`pdf_gold/invoice/limits.py` — `MAX_LINES`/`MAX_LINES_WRAPPED_DESCRIPTION` for the invoice and
+`MAX_LINES_NOTE`/`MAX_LINES_NOTE_WRAPPED_DESCRIPTION` for the notes — one row per kind.
+
+The script asserts nothing: it prints the table the comment in `limits.py` cites, so a future change to
+the template can be re-measured instead of re-guessed.
 """
 from __future__ import annotations
 
+import argparse
 import os
 import re
 import subprocess
@@ -27,33 +34,36 @@ from conformance.adapters import chrome as chrome_adapter  # noqa: E402
 from pdf_gold.invoice import html  # noqa: E402
 from pdf_gold.invoice.parse import parse_invoice  # noqa: E402
 
-CORPUS = os.path.join(PROJ, "conformance", "corpus", "invoices", "simplified.xml")
+CORPUS = os.path.join(PROJ, "conformance", "corpus", "invoices")
 THREE_LINE_DESCRIPTION = (
     "خدمة استشارية متخصصة في أنظمة الطاقة المتجددة والربط الكهربائي وإدارة الأحمال "
     "وتحليل الاستهلاك وتقارير الكفاءة السنوية للمنشآت الصناعية والتجارية"
 )
 
 
-def _pages(count: int, description: str | None) -> int:
+def _pages(count: int, description: str | None, corpus: str) -> int:
     """Pages for a document carrying `count` lines.
 
-    The product refuses more than `MAX_LINES` (`TOO_LONG_V1`) — that is the limit being measured, so the
-    measurer has to lift it for the duration of its own run, or it could only ever confirm the number it
-    is supposed to find. The lift is undone in `finally`: a module constant changed for a measurement and
-    left changed is the same hazard as a global written by a test.
+    The product refuses more than the measured capacity (`TOO_LONG_V1`) — that is the limit being
+    measured, so the measurer has to lift it for the duration of its own run, or it could only ever
+    confirm the number it is supposed to find. The lift replaces the CAPACITY TABLE for the same reason
+    the table exists: `page_capacity` and `wrapped_capacity` both read it, so one substitution lifts both
+    numbers for every kind, and the refusal and the measurer cannot ask different questions. The lift is
+    undone in `finally`.
     """
-    import pdf_gold.invoice.parse as parse_module
+    import pdf_gold.invoice.limits as limits_module
 
-    previous, parse_module.MAX_LINES = parse_module.MAX_LINES, max(parse_module.MAX_LINES, count)
+    previous = limits_module.CAPACITY
+    limits_module.CAPACITY = {kind: (10**6, 10**6) for kind in previous}
     try:
-        return _pages_with(count, description)
+        return _pages_with(count, description, corpus)
     finally:
-        parse_module.MAX_LINES = previous
+        limits_module.CAPACITY = previous
 
 
-def _pages_with(count: int, description: str | None) -> int:
+def _pages_with(count: int, description: str | None, corpus: str) -> int:
     """The render itself, with the cap already lifted."""
-    base = open(CORPUS, encoding="utf-8").read()
+    base = open(corpus, encoding="utf-8").read()
     start = base.index("<cac:InvoiceLine>")
     end = base.index("</cac:InvoiceLine>") + len("</cac:InvoiceLine>")
     line = base[start:end]
@@ -84,29 +94,42 @@ def _pages_with(count: int, description: str | None) -> int:
         return len(pdf.pages)
 
 
-def main() -> int:
+def main(argv: list[str] | None = None) -> int:
     """Scan upward until each shape stops fitting, and report BOTH maxima.
 
     The old loop started at 6 because N was 9; a template change that lowers N below 6 would have made
     it print `N = 0` and say nothing about where the break is. Starting at 1 costs a few extra renders
     and always names the boundary it measured.
     """
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--note", metavar="STEM",
+                        help="measure this corpus note (e.g. standard-credit-note) instead of the invoice")
+    parser.add_argument("--last", type=int, default=14, help="highest line count to try")
+    args = parser.parse_args(argv)
+
+    stem = args.note or "simplified"
+    corpus = os.path.join(CORPUS, stem + ".xml")
+    if not os.path.isfile(corpus):
+        raise SystemExit(f"no such corpus document: {corpus}")
+    with open(corpus, "rb") as fh:
+        kind = parse_invoice(fh.read()).kind
+
     rows, one_max, three_max = [], 0, 0
-    for count in range(1, 15):
-        one, three = _pages(count, None), _pages(count, THREE_LINE_DESCRIPTION)
+    for count in range(1, args.last + 1):
+        one, three = _pages(count, None, corpus), _pages(count, THREE_LINE_DESCRIPTION, corpus)
         if one == 1:
             one_max = count
         if three == 1:
             three_max = count
         rows.append((count, one, three))
     for count, one, three in rows:
-        print(f"lines={count:2d}  one-line-desc={one} page(s)  three-line-desc={three} page(s)")
-    # Two maxima, not one: `MAX_LINES` is the nominal limit (one-line descriptions) and the second
-    # number is the capacity when a description wraps. `render.build` counts the finished PDF's pages,
-    # so neither number can be exceeded silently.
-    print(f"\none-line descriptions: {one_max} lines per page"
-          f"\nthree-line descriptions: {three_max} lines per page"
-          f"\nthe template's MAX_LINES = 9, and the page gate refuses what overflows")
+        print(f"{stem}: lines={count:2d}  one-line-desc={one} page(s)  three-line-desc={three} page(s)")
+    # Two maxima per template, not one: the nominal capacity (one-line descriptions) and the capacity
+    # when a description wraps. `render.build` counts the finished PDF's pages, so neither can be
+    # exceeded silently.
+    print(f"\n{stem} ({kind}): one-line descriptions: {one_max} lines per page"
+          f"\n{stem} ({kind}): three-line descriptions: {three_max} lines per page"
+          f"\nrecord these in pdf_gold/invoice/limits.py — the page gate refuses what overflows")
     return 0
 
 

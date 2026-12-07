@@ -24,18 +24,18 @@ on every build.
 """
 from __future__ import annotations
 
-from .format import halves, is_mixed_identifier
+from .format import first_strong_is_latin, halves, is_mixed_identifier
 
 #: Filled from `scripts/invoice_text_measure.py`, one entry per (reader, field, class) that really fails.
 #:
-#: The numbers are the 8-document run the README carries (6 corpus + 2 authority samples). `when` says
+#: The numbers are the 17-document run the README carries (11 corpus + 6 authority samples). `when` says
 #: which documents the limit is about, so a certificate never prints a limit for a value it was not
 #: measured on: `always` is used only for fields that failed on EVERY document that printed them.
 #: `scope` says where the class was OBSERVED: `corpus` entries are the ones the gate can re-measure and
-#: must see again, `samples` entries were seen only on the authority's two samples — the gate does not see
+#: must see again, `samples` entries were seen only on the authority's six samples — the gate does not see
 #: those, so it must not claim to have checked them (that caveat is printed in the README, not hidden).
 DECLARED_LIMITS: list[dict[str, str]] = [
-    # ---- PDFium, observed on the six corpus documents (the gate's own set)
+    # ---- PDFium, observed on the eleven corpus documents (the gate's own set)
     {"reader": "pdfium", "field": "seller.name", "got_class": "reordered", "when": "always", "scope": "corpus"},
     {"reader": "pdfium", "field": "buyer.name", "got_class": "reordered", "when": "always", "scope": "corpus"},
     {"reader": "pdfium", "field": "currency", "got_class": "reversed-words", "when": "always", "scope": "corpus"},
@@ -47,9 +47,13 @@ DECLARED_LIMITS: list[dict[str, str]] = [
     # The row's cells are now separated by real spaces (0041e93 repaired the space the span had renamed), so
     # the failure is no longer a reflow of glued tokens: the whole row comes back MIRRORED (the R segment count
     # wins on that line, `fx_bidi.cpp:102-106` reverses the segment list once), and a mirrored row cannot be
-    # tiled by a token window at all — the classifier names that `missing`. Measured on the same eight
-    # documents: `mangled` 6/6 before the space repair, `missing` 6/6 after it, and the two authority samples
-    # (a shorter row) copy exactly. Nothing about the page changed; the class is what changed.
+    # tiled by a token window at all — the classifier names that `missing`. Measured at F2d on the eight
+    # documents of that run: `mangled` 6/6 before the space repair, `missing` 6/6 after it, and the authority's
+    # two samples (a shorter row) copied exactly. F3a widened the run to sixteen: the ten corpus documents all
+    # come back `missing`, and so do the authority's FOUR NOTES — their rows are the same mirrored block, and
+    # this declaration names it for them too (`bilingual-line` is true of every row that carries two scripts
+    # across a `|`). The two authority INVOICES still copy exactly. `scope: corpus` stays because the gate only
+    # re-measures the corpus; the samples' rows are named in the README rather than claimed as checked here.
     {"reader": "pdfium", "field": "line1.row", "got_class": "missing", "when": "bilingual-line", "scope": "corpus"},
     # THE ADDRESS IS ONE BLOCK: six elements joined by `،` that wrap onto two or three lines in the card.
     # PDFium reverses the block (the R segment count wins on the tail's line, `fx_bidi.cpp:89-91`) while the
@@ -75,12 +79,13 @@ DECLARED_LIMITS: list[dict[str, str]] = [
     {"reader": "pdfium", "field": "buyer.address.country", "got_class": "reordered", "when": "always", "scope": "corpus"},
     # PDFKit HAS NO ADDRESS LIMIT ANY MORE. It read the tail in visual order (`SA ،12345 ،Riyadh`) until
     # F2D planted one RLM at each edge of the run (`fix_text_layer.direction_marks`, `tail_extents`); it now
-    # copies all six elements exactly on all eight documents — `docs/invoice/f2d/after.json`, 191/191
-    # (the file carries 191 assertions per reader: 149 before the buyer's card was asserted, + 42 for it).
+    # copies all six elements exactly on every document of the F3a run — `docs/invoice/f3a/after.json`
+    # (the file carries 440 assertions per reader: 17 documents, every printed value once).
     # An entry here would be a stale excuse, and the gate refuses one — against a LIVE PDFKit measurement of
-    # the documents that run just built (`test_invoice_gates.py` measures the six corpus documents on every
-    # run; the runner's macOS carries PDFKit, and `requirements.txt` installs pyobjc-framework-Quartz on
-    # darwin), with the committed `after.json` kept as the published table. That table is a `PDFKit 27.2.1`
+    # the documents that run just built (`test_invoice_gates.py` measures the ten corpus documents on every
+    # run — the ELEVEN corpus documents, notes included; the runner's macOS carries PDFKit, and
+    # `requirements.txt` installs pyobjc-framework-Quartz on darwin), with the committed `after.json` kept as
+    # the published table. That table is a `PDFKit 27.2.1`
     # reading: on 15.8.2 the reader itself inserts spaces inside Arabic words and prints the address label
     # between the address's own lines, so the gate demands the tails' logical order there instead of `exact`
     # (`test_invoice_gates.py`, the versioned verdict, and `run 47614071788` for the literal evidence).
@@ -88,9 +93,34 @@ DECLARED_LIMITS: list[dict[str, str]] = [
     # so the label comes back as `)700(`. Only that label — a CRN or a licence label has no brackets.
     {"reader": "pdfium", "field": "seller.identifier", "got_class": "reordered",
      "when": "parenthesised-scheme", "scope": "corpus"},
-    # ---- seen ONLY on the two authority samples: the same field, a different defect on that page
+    # ---- seen on the authority's samples and not re-measurable by the gate: the same field, a different
+    # defect on that page (the samples print bigger line rows, so the mirror lands in groups rather than on
+    # the whole row). Six samples: the two invoices and the four notes.
     {"reader": "pdfium", "field": "invoice.id", "got_class": "reversed-groups",
      "when": "always", "scope": "samples"},
+    # ---- F3a: the two rows a note adds ----------------------------------------------------------
+    # `BT-25` is printed as an LTR-isolated identifier, so it inherits the invoice number's classes —
+    # PDFium hands it back reordered on the five corpus notes and reversed by group on the four official
+    # ones, while PDFKit copies it exactly on all nine (measured: 9/9 `exact`).
+    {"reader": "pdfium", "field": "billing.reference", "got_class": "reordered",
+     "when": "always", "scope": "corpus"},
+    {"reader": "pdfium", "field": "billing.reference", "got_class": "reversed-groups",
+     "when": "always", "scope": "samples"},
+    # `KSA-10` is free text. PDFium reorders its halves on every note (9/9). PDFKit copies it exactly when
+    # the value starts with Arabic — the four corpus notes, and any issuer who writes the reason in Arabic
+    # first — and hands the halves back in the other order when it starts with a Latin run, which is how
+    # the authority wrote all four of its samples (`In case of goods or services refund | …`) and how the
+    # corpus's `standard-credit-note-latin` is written. That case exists so this limit is re-measured by
+    # the gate on every run (`scope: corpus`) instead of resting on the samples alone.
+    {"reader": "pdfium", "field": "note.reason", "got_class": "reordered",
+     "when": "always", "scope": "corpus"},
+    {"reader": "pdfkit", "field": "note.reason", "got_class": "reordered",
+     "when": "latin-led-reason", "scope": "corpus"},
+    # The line row is the same defect one level down: a Latin-led item name (`Pencil | قلم`) makes the whole
+    # row come back `mangled` in PDFKit, measured on the Latin-led corpus note. PDFium mirrors the row
+    # instead (`missing`, declared above), so the two readers get two classes for one table.
+    {"reader": "pdfkit", "field": "line1.row", "got_class": "mangled",
+     "when": "latin-led-line", "scope": "corpus"},
 ]
 
 #: The predicates a declaration's `when` may name.
@@ -103,6 +133,12 @@ WHEN = {
     "bilingual-line": lambda inv, value: any(len(halves(line.name or "")) == 2 for line in inv.lines),
     # a scheme label the table prints with brackets around the code, e.g. `الرقم الموحد (700)`
     "parenthesised-scheme": lambda inv, value: "(" in value,
+    # the document's own reason starts with a Latin run and carries Arabic later — the shape both readers
+    # hand back with its halves swapped. Read from the MODEL, not from the assertion's text: a `labelled`
+    # window begins with the Arabic label, so the window would never answer for the value inside it.
+    "latin-led-reason": lambda inv, value: any(first_strong_is_latin(r) for r in inv.note_reasons),
+    # a line whose NAME starts with a Latin run — the row-level twin of the reason's predicate
+    "latin-led-line": lambda inv, value: any(first_strong_is_latin(line.name or "") for line in inv.lines),
 }
 
 

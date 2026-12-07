@@ -42,6 +42,7 @@ AR = {
     "seller_city": "مدينة البائع",
     "seller_postal": "الرمز البريدي للبائع",
     "seller_country": "دولة البائع",
+    "buyer_id": "هوية المشتري",
     "buyer_name": "اسم المشتري",
     "buyer_vat": "الرقم الضريبي للمشتري",
     "buyer_street": "شارع المشتري",
@@ -83,9 +84,10 @@ HOW = {
 COND = "يُطبع إن وُجد"
 
 
-def mode_cell(field: F.Field, mode: str) -> str:
-    required = mode in field.required
-    printed = mode in field.printed
+def mode_cell(field: F.Field, document_profile: str) -> str:
+    """One cell for one PROFILE — the six columns of the workbook, six columns here."""
+    required = document_profile in field.required
+    printed = document_profile in field.printed
     if required and printed:
         return "إلزامي + مطبوع"
     if required:
@@ -95,9 +97,18 @@ def mode_cell(field: F.Field, mode: str) -> str:
     return "—"
 
 
+#: The six profiles, in the workbook's own column order (O, P, Q, R, S, T). A collapsed column would
+#: hide the one fact this table exists to show — that the notes differ from the invoice in exactly the
+#: two rows the parser now reads instead of special-casing.
+PROFILE_COLUMNS = ("invoice-standard", "debit-standard", "credit-standard",
+                   "invoice-simplified", "debit-simplified", "credit-simplified")
+PROFILE_HEADERS = ("388 قياسية (O)", "383 قياسي (P)", "381 قياسي (Q)",
+                   "388 مبسطة (R)", "383 مبسط (S)", "381 مبسط (T)")
+
+
 def render() -> str:
     lines = [
-        "# حقول الفاتورة — F1",
+        "# حقول الفاتورة والإشعارات — F1 / F3a",
         "",
         "> **هذا الملف مولَّد.** مصدره `pdf_gold/invoice/fields.py`، و`scripts/test_invoice_field_table.py`",
         "> يعيد توليده ويقارنه، فالسطر الذي في الكود ولا في الوثيقة يُسقط الاختبار.",
@@ -114,17 +125,21 @@ def render() -> str:
         "",
         "## كيف قُرئ الجدول",
         "",
-        "الحقل **إلزامي** في وضع إذا كان عمود الظهور (`V` للقياسية و`W` للمبسطة) يقول `Required`",
-        "**و** عمود الحالة في XML لنوع المستند (`O` للقياسية 388 و`R` للمبسطة 388) يقول `M`.",
-        "عمود واحد لا يكفي: `BT-25` عموده «Required» وحالته `NA` في الفاتورة، فطلبُه يرفض كل فاتورة.",
+        "الحقل **إلزامي** في «ورقة تعريف» إذا كان عمود الظهور (`V` للقياسي و`W` للمبسّط) يقول `Required`",
+        "**و** عمود الحالة في XML لتلك الورقة يقول `M`. والأوراق ستّ، وأعمدتها في المصدر:",
+        "`O` للفاتورة 388، و`P` لإشعار المدين 383 القياسي، و`Q` لإشعار الدائن 381 القياسي،",
+        "و`R` للفاتورة المبسطة 388، و`S` لإشعار المدين المبسط، و`T` لإشعار الدائن المبسط.",
+        "عمود واحد لا يكفي: `BT-25` عموده «Required» وحالته `NA` في الفاتورة و`M` في الإشعارات،",
+        "فطلبُه من الفاتورة يرفض كل فاتورة، وإسقاطُه من الإشعار يقبل إشعارًا بلا مرجع.",
         "",
         "قيمة الظهور لها **سبع** صور مقيسة، لا صورتان؛ والتصنيف تعداد مغلق في `fields.py`،",
         "والقيمة الخارجة عنه توقف البناء بدل أن تُخمَّن.",
         "",
         "## الجدول",
         "",
-        "| # | الحقل | BT / KSA | XPath (نسبةً إلى `/ubl:Invoice`) | نوع القيمة | قياسية | مبسطة | صفّ DD |",
-        "|---|---|---|---|---|---|---|---|",
+        "| # | الحقل | BT / KSA | XPath (نسبةً إلى `/ubl:Invoice`) | نوع القيمة | "
+        + " | ".join(PROFILE_HEADERS) + " | صفّ DD |",
+        "|---|---|---|---|---|" + "---|" * len(PROFILE_COLUMNS) + "---|",
     ]
     for i, f in enumerate(F.FIELDS, 1):
         label = AR.get(f.key, f.key)
@@ -132,8 +147,8 @@ def render() -> str:
         lines.append(
             f"| {i} | {label} | `{terms}` | `{f.xpath}` | "
             f"{('`' + F.LEXICAL_TYPE[f.key] + '`') if f.key in F.LEXICAL_TYPE else '—'} | "
-            f"{mode_cell(f, 'standard')} | "
-            f"{mode_cell(f, 'simplified')} | {f.dd_row} |"
+            + " | ".join(mode_cell(f, p) for p in PROFILE_COLUMNS)
+            + f" | {f.dd_row} |"
         )
 
     lines += [
@@ -172,6 +187,29 @@ def render() -> str:
 
     lines += [
         "",
+        "## الإشعارات (381/383)",
+        "",
+        "الإشعارات ليست قالبًا ثانيًا: هي الأوراق **الأربع** الأخرى من الستّ، ونصوصها هي عين نصوص الفاتورة",
+        "إلا في موضعين، كلاهما مقروء من الـData Dictionary لا مكتوب بيد:",
+        "",
+        "- **`BT-25` رقم الفاتورة المرجعية** (صفّ 15): `NA` في `O`/`R` و`M` في `P/Q/S/T`، و`BR-KSA-56`",
+        "  يجعل وجوده إلزاميًا في 381/383. تعدّده `1..n`، فالقارئ يحفظ كل مرجع ويجعل الأول في `billing_reference`.",
+        "- **`KSA-10` سبب الإصدار** (صفّ 48): نفس نمط الحالات، و`BR-KSA-17` يوجب وجود سبب واحد على الأقل",
+        "  في `cac:PaymentMeans/cbc:InstructionNote`. تعدّده `0..*`، فالقارئ يحفظها كلها.",
+        "",
+        "الرمز `386` (دفعة مقدمة) و`389` (فاتورة ذاتية) خارج هذه المرحلة بالاسم ويُرفضان بـ`TYPE_UNSUPPORTED_V1`،",
+        "وجذر `<CreditNote>` يُرفض بـ`XML_NOT_UBL` لأن عيّنات الهيئة نفسها جذرها `<Invoice>`.",
+        "",
+        "### عنوان كل مستند (`BT-3`)",
+        "",
+        "الخلية `V`/`W` للصفّ 9 تمنع طباعة **الرمز** وتطلب طباعة **النوع** في العنوان. النصوص الأربعة",
+        "للعناوين في `format.DOCUMENT_TITLE` (مصدر واحد يقرؤه القالب والـXMP وجدول التوقّعات والبوابة):",
+        "",
+        "| النوع | قياسي | مبسّط |",
+        "|---|---|---|",
+        "| إشعار دائن `381` | إشعار دائن للفاتورة الضريبية | إشعار دائن للفاتورة الضريبية المبسطة |",
+        "| إشعار مدين `383` | إشعار مدين للفاتورة الضريبية | إشعار مدين للفاتورة الضريبية المبسطة |",
+        "",
         "## قاعدتان لا تظهران في عمود واحد",
         "",
         "- **BR-KSA-63:** عنوان مشترٍ سعودي إلزامي **كمجموعة** (شارع، مبنى، بريد، مدينة، حي، دولة).",
@@ -194,6 +232,10 @@ def render() -> str:
         "2. معنى «الختم» في الشهادة: **وجود البنية** فقط. صحّته التشفيرية عمل SDK الهيئة (F-G10).",
         "3. `BR-KSA-60` يوجب الختم في المبسطة، و`STANDARD_NOT_CLEARED` في هذا التكليف للقياسية وحدها.",
         "   لا عيّنة رسمية تمارس الثغرة، وهي مسجّلة للمالك.",
+        "4. أن الإشعار يقبل «سببًا واحدًا» فقط في التصميم: الجدول يسمح `0..*`، والمطبوع يحمل كل ما في",
+        "   الـXML مفصولًا بـ`؛` — لكن لا عيّنة رسمية تحمل أكثر من سبب واحد، فصيغة التعدّد **مرجّحة**.",
+        "5. أن فاتورة 388 لا تحمل `BT-25` مشروعًا: العمود `O` يقول `NA`، فوجودُه في فاتورة يُقرأ ولا",
+        "   يُطلب — لكن لا يمنعه مانع، لأنه ليس مخالفة في الجدول.",
         "",
     ]
     return "\n".join(lines)

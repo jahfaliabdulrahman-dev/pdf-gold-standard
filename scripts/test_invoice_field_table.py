@@ -184,19 +184,35 @@ def main() -> int:
     errata_unreferenced = [row for row, *_rest, keys in F.ERRATA if not keys]
     print(f"  (errata rows kept for readability, not used by a field: {errata_unreferenced})")
 
+    # ---- SIX profiles, not two: the pin carries O, P, Q, R, S, T and each one is derived -------
+    check("the pin carries all six status columns for every field",
+          all(set(F.STATUS_COLUMN.values()) <= set(pin["rows"][f.key]) for f in F.FIELDS),
+          str([f.key for f in F.FIELDS if not set(F.STATUS_COLUMN.values()) <= set(pin["rows"][f.key])][:4]))
+    check("the table declares a status column for each of its six profiles",
+          tuple(F.STATUS_COLUMN) == F.PROFILES, f"{tuple(F.STATUS_COLUMN)} vs {F.PROFILES}")
+
+    def want_sets(f, row, required_only: bool) -> set[str]:
+        """The profile set the workbook's two axes produce for this field — one definition, used twice."""
+        want = set()
+        for document_profile in F.PROFILES:
+            visibility = F.classify_visibility(
+                row[F.VISIBILITY_COLUMN[document_profile]], f"{document_profile}:{f.key}")
+            status = row[F.STATUS_COLUMN[document_profile]].strip()
+            if status == "NA":
+                continue                     # the row does not exist on that document at all
+            if required_only:
+                if visibility == "required" and status == "M":
+                    want.add(document_profile)
+            elif visibility in {"required", "conditional"}:
+                want.add(document_profile)
+        return want
+
     # `printed` is derived from the same two columns, with declared deviations
     printed_bad = []
     for f in F.FIELDS:
         if f.key in PRINTED_DEVIATIONS:
             continue
-        row = pin["rows"][f.key]
-        want = set()
-        if (F.classify_visibility(row["V"], f"V:{f.key}") in {"required", "conditional"}
-                and row["O"].strip() != "NA"):
-            want.add("standard")
-        if (F.classify_visibility(row["W"], f"W:{f.key}") in {"required", "conditional"}
-                and row["R"].strip() != "NA"):
-            want.add("simplified")
+        want = want_sets(f, pin["rows"][f.key], required_only=False)
         if want != set(f.printed):
             printed_bad.append((f.key, sorted(want), sorted(f.printed)))
     check("every `printed` flag follows from the visibility columns, deviations excepted",
@@ -206,19 +222,29 @@ def main() -> int:
     for f in F.FIELDS:
         if f.key in OVERRIDES:
             continue
-        row = pin["rows"][f.key]
-        want = set()
-        if F.classify_visibility(row["V"], f"V:{f.key}") == "required" and row["O"].strip() == "M":
-            want.add("standard")
-        if F.classify_visibility(row["W"], f"W:{f.key}") == "required" and row["R"].strip() == "M":
-            want.add("simplified")
+        want = want_sets(f, pin["rows"][f.key], required_only=True)
         if want != set(f.required):
             derived_bad.append((f.key, sorted(want), sorted(f.required)))
     check(
-        "every `required` flag is reproduced by (visibility AND status) from the PIN",
+        "every `required` flag is reproduced by (visibility AND status) from the PIN, in all six profiles",
         not derived_bad,
         str(derived_bad[:6]),
     )
+
+    # The claim the parser relies on: a note's obligation is an invoice's PLUS exactly BT-25 and KSA-10.
+    # Measured on the workbook (P==O and Q==O, S==R and T==R for the other 48 rows); asserted here from
+    # the TABLE, so a row that starts to differ by accident is caught by name rather than by a reader.
+    notes_difference = set()
+    for f in F.FIELDS:
+        invoice_standard = "invoice-standard" in f.required
+        note_standard = "credit-standard" in f.required or "debit-standard" in f.required
+        if invoice_standard != note_standard:
+            notes_difference.add(f.key)
+    check("the notes' required set differs from the invoice's in exactly BT-25 and KSA-10",
+          notes_difference == {"billing_reference", "note_reason"}, str(sorted(notes_difference)))
+    check("both note rows are required for a note and for no invoice mode",
+          {f.key for f in F.FIELDS if f.required == F.NOTES} == {"billing_reference", "note_reason"},
+          str(sorted(f.key for f in F.FIELDS if f.required == F.NOTES)))
 
     # the workbook half: only where the authority's file is on this machine
     source = _find_workbook()
@@ -237,6 +263,8 @@ def main() -> int:
         print("NOT RUN — openpyxl is absent, so the pin was not compared cell-by-cell to the workbook.")
         return _verdict()
 
+    from openpyxl.utils import column_index_from_string
+
     ws = openpyxl.load_workbook(source, data_only=True, read_only=True)["Data dictionary"]
     rows = {i: r for i, r in enumerate(ws.iter_rows(values_only=True), start=1)}
 
@@ -248,8 +276,13 @@ def main() -> int:
     drift = []
     for f in F.FIELDS:
         pinned = pin["rows"][f.key]
-        for col, key in ((8, "h"), (15, "O"), (18, "R"), (22, "V"), (23, "W"), (6, "term")):
-            if cell(f.dd_row, col).strip() != pinned[key].strip():
+        # The pin is keyed by PROFILE; the workbook by column letter. `STATUS_COLUMN` is the only map
+        # between them, so the comparison cannot drift onto the wrong column.
+        status = [(letter, letter) for letter in F.STATUS_COLUMN.values()]   # the pin is keyed by letter
+        columns = [(8, "h")] + status + [(22, "V"), (23, "W"), (6, "term")]
+        for col, key in columns:
+            index = column_index_from_string(col) if isinstance(col, str) else col
+            if cell(f.dd_row, index).strip() != pinned[key].strip():
                 drift.append((f.key, key))
     check("the pin equals the workbook cell by cell", not drift, str(drift[:6]))
 

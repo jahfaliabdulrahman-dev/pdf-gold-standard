@@ -16,6 +16,8 @@ from dataclasses import dataclass, field
 from typing import Literal
 
 Mode = Literal["standard", "simplified"]
+#: What the document IS, selected by `BT-3`: 388 invoice, 381 credit note, 383 debit note.
+Kind = Literal["invoice", "credit", "debit"]
 
 
 @dataclass(frozen=True)
@@ -99,6 +101,7 @@ class Invoice:
     issue_date: str
     issue_time: str | None
     type_code: str
+    kind: Kind                      # BT-3: 388 invoice / 381 credit / 383 debit
     transaction_code: str           # KSA-2, e.g. "0100000"
     mode: Mode
     currency: str
@@ -118,3 +121,17 @@ class Invoice:
     supply_end_date: str | None
     billing_reference: str | None
     note_reasons: tuple[str, ...] = field(default_factory=tuple)
+    #: BR-KSA-56 makes BT-25 `1..n`: every reference, in document order. `billing_reference` above is the
+    #: FIRST one, kept because the callers that read a single reference must not change shape.
+    billing_references: tuple[str, ...] = field(default_factory=tuple)
+
+    @property
+    def profile(self) -> str:
+        """The `(kind, mode)` profile the field table is keyed by.
+
+        Delegates: `fields.profile` is the one place that knows the six profiles and refuses a seventh,
+        so a model that spelled `f"{kind}-{mode}"` itself could name a profile the table has never heard of.
+        """
+        from .fields import profile as _profile
+
+        return _profile(self.kind, self.mode)

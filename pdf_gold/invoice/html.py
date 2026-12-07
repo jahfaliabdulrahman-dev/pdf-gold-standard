@@ -18,12 +18,26 @@ from dataclasses import dataclass
 
 import segno
 
-from conformance.adapters.cells import cell, esc, ltr, no_substance
+from conformance.adapters.cells import cell, esc, no_substance
 
 from .. import invoice as _pkg  # noqa: F401  (kept for the import-time licence gate)
 from conformance.adapters import fonts
 
-from .format import RIYAL, money, scheme_label
+from .format import (
+    DOCUMENT_TITLE,
+    DOCUMENT_TYPE_LABEL,
+    ID_LABEL,
+    REASON_LABEL,
+    REASON_SEPARATOR,
+    REFERENCE_LABEL,
+    REFERENCE_SEPARATOR,
+    RIYAL,
+    SECTION_LABEL,
+    TYPE_LABEL,
+    is_note,
+    money,
+    scheme_label,
+)
 from .model import Amount, Invoice, Party
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -70,12 +84,19 @@ def _plain(value: str | None) -> str:
 
     `cell()`'s empty-cell rule still applies: a value with no character of substance becomes ONE
     non-breaking space, because Chrome drops a truly empty `<td>` and PDF/UA-1 7.2-43 follows.
+
+    NO DIRECTION MARKS. F3a once planted `U+200F` at each edge of a Latin-led value here, and it moved the
+    page: `<bdi dir="auto">` with an RLM at the edges re-orders the FIRST Latin run of the cell, so the
+    owner's own 388 invoices (`Laptop | حاسوب محمول`, `Printing equipment | آلة طباعة`, `Summary Invoice`)
+    rendered differently — an HTML change the 「zero change on 388」 constraint forbids, and a visual flip
+    on the note whose name is `Pencil | قلم`. Any mark that a reader needs belongs in the TEXT LAYER
+    (`fix_text_layer.py`), where it moves no ink; this template stays byte-identical to `b35a799`.
     """
     if value is None or no_substance(value):
         return "&#160;"
-    # An IDENTIFIER (no spaces, with digits) is laid out LTR as a whole: in an RTL box
-    # `فاتورة-2026-0001` came back as `فاتورة0001-2026-`, hyphens moved and number split.
-    # A name keeps dir="auto" so a pure-Arabic value is not forced into an LTR box.
+    # An IDENTIFIER is laid out LTR by the CALLER that prints it (the invoice id and the billing
+    # reference pass `dir="ltr"` themselves); a value here keeps `dir="auto"` so a pure-Arabic name is not
+    # forced into an LTR box. This is `b35a799`'s body, character for character.
     return f'<bdi dir="auto">{esc(value)}</bdi>'
 
 
@@ -155,10 +176,35 @@ def _kv(rows: list[tuple[str, str]]) -> str:
     return f'<table class="kv">{body}</table>'
 
 
+def _reference_cell(values: tuple[str, ...]) -> str:
+    """`BT-25` is `1..n`: every reference is an LTR-isolated value, joined by the template's separator.
+
+    `dir="ltr"` on each value — the SAME spelling the invoice number uses two rows above, so an identifier
+    has one isolation in this package and not two (F3a's first attempt used `cells.ltr`, whose extra
+    `unicode-bidi:isolate` is a style the page never needed; the review asked for the literal spelling).
+    An identifier shared between two references must not let one number's direction leak into the next.
+    """
+    return REFERENCE_SEPARATOR.join(f'<bdi dir="ltr">{esc(value)}</bdi>' for value in values)
+
+
+def _reason_cell(values: tuple[str, ...]) -> str:
+    """`KSA-10` is `0..*` and each instance is free text: isolated like every other printed value.
+
+    No marks planted, for the same reason `_plain` plants none: a mark that a reader needs belongs in the
+    text layer, and this cell is measured with and without them. The limit is declared by the shape that
+    actually decides the copy (`copy_limits.WHEN`: a Latin-led value), and — since F3a's review — a corpus
+    note carries a Latin-led reason so that shape is measured by the gate instead of a footnote.
+    """
+    return REASON_SEPARATOR.join(_plain(value) for value in values)
+
+
 def render(inv: Invoice, display: SellerDisplay | None = None, *, css: str | None = None) -> str:
     display = display or SellerDisplay()
     css = css if css is not None else open(TEMPLATE, encoding="utf-8").read()
-    kind = "فاتورة ضريبية" if inv.mode == "standard" else "فاتورة ضريبية مبسطة"
+    # `BT-3`: the TYPE is printed in the title, never the code. One map, in `format`, read by the
+    # template, the XMP and the assertion table — for a 388 invoice it yields the same string as before.
+    kind = DOCUMENT_TITLE[(inv.kind, inv.mode)]
+    note = is_note(inv.kind)
 
     faces = "\n".join(fonts.font_face_css(k) for k in ("plex", "plex-bold", "riyal"))
     accent = f":root {{ --accent: {display.accent}; }}" if display.accent else ""
@@ -177,12 +223,18 @@ def render(inv: Invoice, display: SellerDisplay | None = None, *, css: str | Non
 </header>"""
 
     rows = [
-        ("رقم الفاتورة", f'<bdi dir="ltr">{esc(inv.invoice_id)}</bdi>'),
+        (ID_LABEL[inv.kind], f'<bdi dir="ltr">{esc(inv.invoice_id)}</bdi>'),
         ("تاريخ الإصدار", _plain(inv.issue_date)),
         ("وقت الإصدار", _plain(inv.issue_time)),
-        ("نوع الفاتورة", esc("قياسية" if inv.mode == "standard" else "مبسطة")),
+        (TYPE_LABEL[inv.kind], esc(DOCUMENT_TYPE_LABEL[(inv.kind, inv.mode)])),
         ("الرقم الضريبي للبائع", _plain(inv.seller.vat_number)),
     ]
+    if note:
+        # The two rows that exist only on a note. Their ORDER is the order the assignment lists them in,
+        # and both are required for 381/383 by `fields` (BT-25: BR-KSA-56, KSA-10: BR-KSA-17) — a note
+        # that reached this line has at least one of each, so neither cell is a placeholder.
+        rows.append((REFERENCE_LABEL, _reference_cell(inv.billing_references)))
+        rows.append((REASON_LABEL, _reason_cell(inv.note_reasons)))
     # The label comes from @schemeID and the value from cbc:ID. The summary table used to print the CODE as
     # the value (`السجل التجاري CRN`) — the same defect the party card had, measured in the text layer.
     for party, suffix in ((inv.seller, "للبائع"), (inv.buyer, "للمشتري")):
@@ -243,8 +295,12 @@ def render(inv: Invoice, display: SellerDisplay | None = None, *, css: str | Non
         # In the FLOW, not absolutely positioned: Chrome does not tag positioned text, and postprocess
         # refuses to hide untagged text as an artifact (measured: `standard-rounding` failed the build on
         # exactly that). In flow, the caption is ordinary tagged content.
-        qr = (f'<div class="qr"><img alt="رمز الاستجابة السريعة للفاتورة" '
-              f'src="{_qr_data_uri(inv.qr_base64)}" /><div class="cap">رمز الفاتورة</div></div>')
+        # The caption names the document it belongs to: a note's QR is the note's, and a reader hearing
+        # `رمز الفاتورة` on a credit note is told the wrong object. A 388 keeps its two strings verbatim.
+        qr_alt = "رمز الاستجابة السريعة للإشعار" if note else "رمز الاستجابة السريعة للفاتورة"
+        qr_cap = "رمز الإشعار" if note else "رمز الفاتورة"
+        qr = (f'<div class="qr"><img alt="{qr_alt}" '
+              f'src="{_qr_data_uri(inv.qr_base64)}" /><div class="cap">{qr_cap}</div></div>')
 
     footer = ""
     if display.footer:
@@ -257,7 +313,7 @@ def render(inv: Invoice, display: SellerDisplay | None = None, *, css: str | Non
 {accent}</style></head>
 <body>
 {head}
-<h2>بيانات الفاتورة</h2>
+<h2>{esc(SECTION_LABEL[inv.kind])}</h2>
 {identifiers}
 <h2>الأطراف</h2>
 <div class="parties">{_party(inv.seller, 'البائع')}{_party(inv.buyer, 'المشتري')}</div>

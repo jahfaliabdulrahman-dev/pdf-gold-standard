@@ -6,15 +6,20 @@ diff the two without trusting me.
 
 Two independent axes, and both are needed:
 
-  * `required` — modes where the field's ABSENCE is a rejection (`FIELD_MISSING`). Derived by
-    intersecting two Data Dictionary columns: the human-readable visibility (`V` for a standard tax
-    invoice, `W` for a simplified one) AND the per-document-type XML status (`O` for a 388 tax
-    invoice, `R` for a 388 simplified). One column is not enough: `BT-25` is `V = Required` but
-    `O = NA` for an invoice (it belongs to credit/debit notes) — the single-column reading would have
-    demanded a billing reference on every invoice and refused all nineteen official samples.
+  * `required` — PROFILES where the field's ABSENCE is a rejection (`FIELD_MISSING`). Derived by
+    intersecting two Data Dictionary columns: the human-readable visibility (`V` for a standard
+    document, `W` for a simplified one) AND the per-document-type XML status (`O`/`P`/`Q`/`R`/`S`/`T`,
+    one column per profile). One column is not enough: `BT-25` is `V = Required` but `O = NA` for an
+    invoice (it belongs to credit/debit notes) — the single-column reading would have demanded a
+    billing reference on every invoice and refused all nineteen official samples.
 
-  * `printed` — modes where the field appears on the paper. Same `V`/`W` column, but a conditional
+  * `printed` — PROFILES where the field appears on the paper. Same `V`/`W` column, but a conditional
     value (`Required, if populated`) means "print it when it is there", never "refuse without it".
+
+A PROFILE is one `(kind, mode)` pair — `invoice`/`credit`/`debit` × `standard`/`simplified` — and the
+six exist because the workbook has six status columns, not because the template has six layouts. The
+notes differ from the invoice in exactly two rows (`BT-25` and `KSA-10`), and that difference is READ
+from column `P/Q/S/T` rather than written as a condition in the parser.
 
 THE VISIBILITY COLUMN HAS SEVEN DISTINCT VALUES, measured — `Required`, `Required with a statement
 saying “inclusive of VAT”`, `Required, if populated`, `Required, if advanced payment (BT-113) or
@@ -35,8 +40,60 @@ from enum import Enum
 
 STANDARD = "standard"
 SIMPLIFIED = "simplified"
-BOTH = frozenset({STANDARD, SIMPLIFIED})
+
+#: The document's KIND: what it IS, as opposed to how it is laid out. `BT-3` selects it.
+INVOICE = "invoice"
+CREDIT = "credit"
+DEBIT = "debit"
+#: The workbook's own column order (O, P, Q, R, S, T): invoice, debit note, credit note. `PROFILES`
+#: inherits it, so a printed table reads in the order a reviewer finds in the source.
+KINDS = (INVOICE, DEBIT, CREDIT)
+MODES = (STANDARD, SIMPLIFIED)
+
+#: A PROFILE is one `(kind, mode)` pair — the unit the Data Dictionary's status columns describe.
+#: Six of them, and every one is a column in the workbook (see `STATUS_COLUMN`).
+#:
+#: F1 carried two (`standard`, `simplified`) because `BT-3` was pinned at 388. That was not a different
+#: rule, it was the same rule with four columns unread: a note's obligation differs from an invoice's in
+#: EXACTLY the two fields `O`/`R` mark `NA` and `P,Q,S,T` mark `M` (`BT-25`, `KSA-10`). Reading the six
+#: columns keeps ONE derivation for all six profiles instead of a special case beside the table.
+PROFILES = tuple(f"{kind}-{mode}" for mode in MODES for kind in KINDS)
+
+#: The workbook column that governs each profile. The pin is keyed by these letters, so this map is the
+#: only place the two names meet — a fifth profile, or a column renamed, fails here instead of in silence.
+STATUS_COLUMN = {
+    f"{INVOICE}-{STANDARD}": "O",
+    f"{DEBIT}-{STANDARD}": "P",
+    f"{CREDIT}-{STANDARD}": "Q",
+    f"{INVOICE}-{SIMPLIFIED}": "R",
+    f"{DEBIT}-{SIMPLIFIED}": "S",
+    f"{CREDIT}-{SIMPLIFIED}": "T",
+}
+
+#: `V` is the visibility column for a standard document and `W` for a simplified one, in every kind.
+VISIBILITY_COLUMN = {f"{kind}-{STANDARD}": "V" for kind in KINDS} | {
+    f"{kind}-{SIMPLIFIED}": "W" for kind in KINDS
+}
+
+
+def profile(kind: str, mode: str) -> str:
+    """The profile a document belongs to. One function, so a typo cannot invent a seventh."""
+    value = f"{kind}-{mode}"
+    if value not in PROFILES:
+        raise ValueError(f"{kind!r}/{mode!r} is not one of the six document profiles")
+    return value
+
+
+#: The kinds that carry a billing reference and a reason. ONE tuple: the presentation (`format.is_note`),
+#: the profile sets below and the tests read it, instead of three copies of ("credit", "debit").
+NOTE_KINDS = (CREDIT, DEBIT)
+
+ALL = frozenset(PROFILES)
 NONE: frozenset[str] = frozenset()
+INVOICES = frozenset(p for p in PROFILES if p.startswith(f"{INVOICE}-"))
+NOTES = frozenset(p for p in PROFILES if p.split("-")[0] in NOTE_KINDS)
+STANDARD_PROFILES = frozenset(p for p in PROFILES if p.endswith(f"-{STANDARD}"))
+SIMPLIFIED_PROFILES = frozenset(p for p in PROFILES if p.endswith(f"-{SIMPLIFIED}"))
 
 #: Provenance of the table. `PROBABLY_LATEST` is a claim about a page, so it carries its check date.
 SOURCE_NAME = "ZATCA Electronic Invoice Data Dictionary, 19 May 2023"
@@ -46,7 +103,7 @@ SOURCE_URL = (
 )
 SOURCE_SHA256 = "61148ff46d174e5b1f04471418c2c209192de668198b7ae1de781f7032e9f038"
 SOURCE_ROWS = 150
-SOURCE_CHECKED_ON = "2026-12-03"
+SOURCE_CHECKED_ON = "2026-12-06"
 SOURCE_PROBABLY_LATEST = True
 SPEC_PAGE = "https://zatca.gov.sa/en/E-Invoicing/SystemsDevelopers/Pages/E-Invoice-specifications.aspx"
 
@@ -196,23 +253,23 @@ def _f(**kw) -> Field:
 FIELDS: tuple[Field, ...] = (
     # ---- identity -----------------------------------------------------------------------------
     _f(key="invoice_id", terms=("BT-1",), dd_row=5, dd_h_verbatim="cbc:ID", xpath="cbc:ID",
-       required=BOTH, printed=BOTH),
+       required=ALL, printed=ALL),
     _f(key="issue_date", terms=("BT-2",), dd_row=7, dd_h_verbatim="cbc:IssueDate", xpath="cbc:IssueDate",
-       required=BOTH, printed=BOTH),
+       required=ALL, printed=ALL),
     _f(key="issue_time", terms=("KSA-25",), dd_row=8, dd_h_verbatim="cbc:IssueTime", xpath="cbc:IssueTime",
-       required=BOTH, printed=BOTH,
+       required=ALL, printed=ALL,
        note="BR-KSA-70 makes it mandatory in the XML; the visibility column does not put it on the paper,"
             " but the template prints it (assignment §أ-1 lists وقت الإصدار), so it is both required and"
             " printed. One statement, three places agree: here, the generated table, and the test's override."),
     _f(key="type_code", terms=("BT-3",), dd_row=9, dd_h_verbatim="cbc:InvoiceTypeCode",
-       xpath="cbc:InvoiceTypeCode", required=BOTH, printed=NONE,
+       xpath="cbc:InvoiceTypeCode", required=ALL, printed=NONE,
        note="The Data Dictionary forbids printing the code: the TYPE is printed in the title (V and W)."),
     _f(key="transaction_code", terms=("KSA-2",), dd_row=10, dd_h_verbatim="cbc:InvoiceTypeCode / @name",
-       xpath="cbc:InvoiceTypeCode/@name", required=BOTH, printed=NONE),
+       xpath="cbc:InvoiceTypeCode/@name", required=ALL, printed=NONE),
     _f(key="currency", terms=("BT-5",), dd_row=12, dd_h_verbatim="cbc:DocumentCurrencyCode",
-       xpath="cbc:DocumentCurrencyCode", required=BOTH, printed=NONE),
+       xpath="cbc:DocumentCurrencyCode", required=ALL, printed=NONE),
     _f(key="tax_currency", terms=("BT-6",), dd_row=13, dd_h_verbatim="cbc:TaxCurrencyCode",
-       xpath="cbc:TaxCurrencyCode", required=BOTH, printed=BOTH),
+       xpath="cbc:TaxCurrencyCode", required=ALL, printed=ALL),
     _f(key="uuid", terms=("KSA-1",), dd_row=6, dd_h_verbatim="cbc:UUID", xpath="cbc:UUID",
        required=NONE, printed=NONE,
        note="Its visibility cell is 'Not Required' in both modes; kept because F-G10 reads it."),
@@ -221,100 +278,106 @@ FIELDS: tuple[Field, ...] = (
     _f(key="seller_id", terms=("BT-29", "BT-29-1"), dd_row=21,
        dd_h_verbatim="cac:AccountingSupplierParty / cac:Party / cac:PartyIdentification / cbc:ID\n\n"
                      "where attribute schemeID is according to the description",
-       xpath=f"{_SELLER}/cac:PartyIdentification/cbc:ID", required=frozenset({STANDARD}),
-       printed=frozenset({STANDARD}),
+       xpath=f"{_SELLER}/cac:PartyIdentification/cbc:ID", required=STANDARD_PROFILES,
+       printed=STANDARD_PROFILES,
        note="BR-KSA-08: one of CRN/MOM/MLS/700/SAG/OTH. Absence is a rejection for a standard invoice only;"
             " a simplified invoice need not name the seller's registration."),
     _f(key="seller_name", terms=("BT-27",), dd_row=32,
        dd_h_verbatim="cac:AccountingSupplierParty / cac:Party / cac:PartyLegalEntity / cbc:RegistrationName",
-       xpath=f"{_SELLER}/cac:PartyLegalEntity/cbc:RegistrationName", required=BOTH, printed=BOTH),
+       xpath=f"{_SELLER}/cac:PartyLegalEntity/cbc:RegistrationName", required=ALL, printed=ALL),
     _f(key="seller_vat", terms=("BT-31",), dd_row=31,
        dd_h_verbatim="cac:AccountingSupplierParty / cac:Party / cac:PartyTaxScheme / cbc:CompanyID\n\n"
                      "where  cac:AccountingSupplierParty / cac:Party / cac:PartyTaxScheme / cac:TaxScheme = VAT",
        xpath=f"{_SELLER}/cac:PartyTaxScheme[cac:TaxScheme/cbc:ID='VAT']/cbc:CompanyID",
-       required=BOTH, printed=BOTH),
+       required=ALL, printed=ALL),
     _f(key="seller_street", terms=("BT-35",), dd_row=22,
        dd_h_verbatim="cac:AccountingSupplierParty / cac:Party / cac:PostalAddress / cbc:StreetName",
-       xpath=f"{_SELLER}/cac:PostalAddress/cbc:StreetName", required=BOTH, printed=BOTH),
+       xpath=f"{_SELLER}/cac:PostalAddress/cbc:StreetName", required=ALL, printed=ALL),
     _f(key="seller_building", terms=("KSA-17",), dd_row=24,
        dd_h_verbatim="cac:AccountingSupplierParty / cac:Party / cac:PostalAddress / cbc:BuildingNumber",
-       xpath=f"{_SELLER}/cac:PostalAddress/cbc:BuildingNumber", required=BOTH, printed=BOTH),
+       xpath=f"{_SELLER}/cac:PostalAddress/cbc:BuildingNumber", required=ALL, printed=ALL),
     _f(key="seller_district", terms=("KSA-3",), dd_row=29,
        dd_h_verbatim="cac:AccountingSupplierParty / cac:Party / cac:PostalAddress / cbc:CitySubdivisionName",
-       xpath=f"{_SELLER}/cac:PostalAddress/cbc:CitySubdivisionName", required=BOTH, printed=BOTH),
+       xpath=f"{_SELLER}/cac:PostalAddress/cbc:CitySubdivisionName", required=ALL, printed=ALL),
     _f(key="seller_city", terms=("BT-37",), dd_row=26,
        dd_h_verbatim="cac:AccountingSupplierParty / cac:Party / cac:PostalAddress / cbc:CityName",
-       xpath=f"{_SELLER}/cac:PostalAddress/cbc:CityName", required=BOTH, printed=BOTH),
+       xpath=f"{_SELLER}/cac:PostalAddress/cbc:CityName", required=ALL, printed=ALL),
     _f(key="seller_postal", terms=("BT-38",), dd_row=27,
        dd_h_verbatim="cac:AccountingSupplierParty / cac:Party / cac:PostalAddress / cbc:PostalZone",
-       xpath=f"{_SELLER}/cac:PostalAddress/cbc:PostalZone", required=BOTH, printed=BOTH),
+       xpath=f"{_SELLER}/cac:PostalAddress/cbc:PostalZone", required=ALL, printed=ALL),
     _f(key="seller_country", terms=("BT-40",), dd_row=30,
        dd_h_verbatim="cac:AccountingSupplierParty / cac:Party / cac:PostalAddress / cac:Country / cbc:IdentificationCode",
-       xpath=f"{_SELLER}/cac:PostalAddress/cac:Country/cbc:IdentificationCode", required=BOTH, printed=BOTH),
+       xpath=f"{_SELLER}/cac:PostalAddress/cac:Country/cbc:IdentificationCode", required=ALL, printed=ALL),
 
     # ---- buyer (absent on a simplified invoice by design) ---------------------------------------
     _f(key="buyer_id", terms=("BT-46", "BT-46-1"), dd_row=33,
        dd_h_verbatim="cac:AccountingCustomerParty / cac:Party / cac:PartyIdentification / cbc:ID\n\n"
                      "where attribute \"schemeID\" is according to the description",
-       xpath=f"{_BUYER}/cac:PartyIdentification/cbc:ID", required=NONE, printed=BOTH,
+       xpath=f"{_BUYER}/cac:PartyIdentification/cbc:ID", required=NONE, printed=ALL,
        note="Conditional (BR-KSA-14): required only when the buyer is not VAT registered. Read for the"
             " model; the paper does not carry it in either mode."),
     _f(key="buyer_name", terms=("BT-44",), dd_row=44,
        dd_h_verbatim="cac:AccountingCustomerParty / cac:Party /  cac:PartyLegalEntity / cbc:RegistrationName",
-       xpath=f"{_BUYER}/cac:PartyLegalEntity/cbc:RegistrationName", required=frozenset({STANDARD}),
-       printed=BOTH),
+       xpath=f"{_BUYER}/cac:PartyLegalEntity/cbc:RegistrationName", required=STANDARD_PROFILES,
+       printed=ALL),
     _f(key="buyer_vat", terms=("BT-48",), dd_row=43,
        dd_h_verbatim="cac:AccountingCustomerParty / cac:Party / cac:PartyTaxScheme / cbc:CompanyID\n\n"
                      "where  cac:AccountingCustomerParty / cac:Party / cac:PartyTaxScheme / cac:TaxScheme = VAT",
        xpath=f"{_BUYER}/cac:PartyTaxScheme[cac:TaxScheme/cbc:ID='VAT']/cbc:CompanyID",
-       required=NONE, printed=frozenset({STANDARD}),
+       required=NONE, printed=STANDARD_PROFILES,
        note="Conditional in the table (BR-KSA-44: 15 digits when present) and NA for an export invoice."),
     _f(key="buyer_street", terms=("BT-50",), dd_row=34,
        dd_h_verbatim="cac:AccountingCustomerParty / cac:Party / cac:PostalAddress / cbc:StreetName",
-       xpath=f"{_BUYER}/cac:PostalAddress/cbc:StreetName", required=frozenset({STANDARD}), printed=frozenset({STANDARD})),
+       xpath=f"{_BUYER}/cac:PostalAddress/cbc:StreetName", required=STANDARD_PROFILES, printed=STANDARD_PROFILES),
     _f(key="buyer_building", terms=("KSA-18",), dd_row=36,
        dd_h_verbatim="cac:AccountingCustomerParty / cac:Party / cac:PostalAddress / cbc:BuildingNumber",
-       xpath=f"{_BUYER}/cac:PostalAddress/cbc:BuildingNumber", required=NONE, printed=frozenset({STANDARD})),
+       xpath=f"{_BUYER}/cac:PostalAddress/cbc:BuildingNumber", required=NONE, printed=STANDARD_PROFILES),
     _f(key="buyer_district", terms=("KSA-4",), dd_row=41,
        dd_h_verbatim="cac:AccountingCustomerParty / cac:Party / cac:PostalAddress / cbc:CitySubdivisionName",
-       xpath=f"{_BUYER}/cac:PostalAddress/cbc:CitySubdivisionName", required=NONE, printed=frozenset({STANDARD})),
+       xpath=f"{_BUYER}/cac:PostalAddress/cbc:CitySubdivisionName", required=NONE, printed=STANDARD_PROFILES),
     _f(key="buyer_city", terms=("BT-52",), dd_row=38,
        dd_h_verbatim="cac:AccountingCustomerParty / cac:Party / cac:PostalAddress / cbc:CityName",
-       xpath=f"{_BUYER}/cac:PostalAddress/cbc:CityName", required=frozenset({STANDARD}), printed=frozenset({STANDARD})),
+       xpath=f"{_BUYER}/cac:PostalAddress/cbc:CityName", required=STANDARD_PROFILES, printed=STANDARD_PROFILES),
     _f(key="buyer_postal", terms=("BT-53",), dd_row=39,
        dd_h_verbatim="cac:AccountingCustomerParty / cac:Party / cac:PostalAddress / cbc:PostalZone",
-       xpath=f"{_BUYER}/cac:PostalAddress/cbc:PostalZone", required=NONE, printed=frozenset({STANDARD}),
+       xpath=f"{_BUYER}/cac:PostalAddress/cbc:PostalZone", required=NONE, printed=STANDARD_PROFILES,
        note="Conditional: BR-KSA-63 makes it mandatory when the buyer's country is SA. That rule is"
             " enforced in parse.py as a conditional group, not in this static set."),
     _f(key="buyer_country", terms=("BT-55",), dd_row=42,
        dd_h_verbatim="cac:AccountingCustomerParty / cac:Party / cac:PostalAddress  / cac:Country / cbc:IdentificationCode",
        xpath=f"{_BUYER}/cac:PostalAddress/cac:Country/cbc:IdentificationCode",
-       required=frozenset({STANDARD}), printed=frozenset({STANDARD})),
+       required=STANDARD_PROFILES, printed=STANDARD_PROFILES),
 
     # ---- document-level --------------------------------------------------------------------------
+    # The two rows that separate a note from an invoice. Their `O`/`R` cells say `NA` and their
+    # `P/Q/S/T` cells say `M`: the difference is READ from the workbook, not coded as a condition.
     _f(key="billing_reference", terms=("BT-25",), dd_row=15,
        dd_h_verbatim="cac:BillingReference / cac:InvoiceDocumentReference / cbc:ID",
-       xpath="cac:BillingReference/cac:InvoiceDocumentReference/cbc:ID", required=NONE, printed=NONE,
-       note="V = Required but O = NA for an invoice: this row belongs to credit and debit notes."),
+       xpath="cac:BillingReference/cac:InvoiceDocumentReference/cbc:ID", required=NOTES, printed=NOTES,
+       note="V = W = Required, O = R = NA and P/Q/S/T = M. BR-KSA-56 makes it mandatory for 381/383;"
+            " cardinality 1..n (row 15 column I), so `parse` reads every reference and keeps the first"
+            " in `billing_reference` for the callers that expect one."),
     _f(key="note_reason", terms=("KSA-10",), dd_row=48,
        dd_h_verbatim="cac:PaymentMeans / cbc:InstructionNote",
-       xpath="cac:PaymentMeans/cbc:InstructionNote", required=NONE, printed=NONE, note="NA for a 388 invoice."),
+       xpath="cac:PaymentMeans/cbc:InstructionNote", required=NOTES, printed=NOTES,
+       note="BR-KSA-17: a 381/383 must carry the reason it was issued. The row's cardinality is 0..*,"
+            " but the rule makes at least one instance mandatory — hence `required`, not `printed`."),
     _f(key="supply_date", terms=("KSA-5",), dd_row=45, dd_h_verbatim="cac:Delivery / cbc:ActualDeliveryDate",
-       xpath="cac:Delivery/cbc:ActualDeliveryDate", required=NONE, printed=BOTH,
+       xpath="cac:Delivery/cbc:ActualDeliveryDate", required=NONE, printed=ALL,
        note="Conditional: BR-KSA-15 requires it for a standard invoice whose transaction code starts 01."),
     _f(key="supply_end_date", terms=("KSA-24",), dd_row=46,
        dd_h_verbatim="cac:Delivery / cbc:LatestDeliveryDate", xpath="cac:Delivery/cbc:LatestDeliveryDate",
-       required=NONE, printed=BOTH),
+       required=NONE, printed=ALL),
     _f(key="qr", terms=("KSA-14",), dd_row=19,
        dd_h_verbatim="cac:AdditionalDocumentReference / cac:Attachment / cbc:EmbeddedDocumentBinaryObject"
                      "\n \n where\n cac:AdditionalDocumentReference / cbc:ID = QR\n"
                      " cac:AdditionalDocumentReference / cac:Attachment / cbc:EmbeddedDocumentBinaryObject /@mimeCode = text/plain",
        xpath="cac:AdditionalDocumentReference[cbc:ID='QR']/cac:Attachment/cbc:EmbeddedDocumentBinaryObject",
-       required=BOTH, printed=BOTH,
+       required=ALL, printed=ALL,
        note="The cell is a path plus a WHERE clause; the predicate is the XPath's. The mimeCode is checked in parse.py."),
     _f(key="exemption_reason", terms=("BT-120",), dd_row=100,
        dd_h_verbatim="cac:TaxTotal / cac:TaxSubtotal /cac:TaxCategory / cbc:TaxExemptionReason",
-       xpath="cac:TaxTotal/cac:TaxSubtotal/cac:TaxCategory/cbc:TaxExemptionReason", required=NONE, printed=frozenset({STANDARD})),
+       xpath="cac:TaxTotal/cac:TaxSubtotal/cac:TaxCategory/cbc:TaxExemptionReason", required=NONE, printed=STANDARD_PROFILES),
 
     # ---- totals -----------------------------------------------------------------------------------
     _f(key="line_extension_total", terms=("BT-106",), dd_row=73,
@@ -323,66 +386,66 @@ FIELDS: tuple[Field, ...] = (
        note="'Not Required' on the paper in both modes — the sum of the line net amounts."),
     _f(key="tax_exclusive", terms=("BT-109",), dd_row=79,
        dd_h_verbatim="cac:LegalMonetaryTotal / cbc:TaxExclusiveAmount", xpath=f"{_LMT}/cbc:TaxExclusiveAmount",
-       required=BOTH, printed=BOTH, currency_attr="currencyID"),
+       required=ALL, printed=ALL, currency_attr="currencyID"),
     _f(key="tax_inclusive", terms=("BT-112",), dd_row=85,
        dd_h_verbatim="cac:LegalMonetaryTotal / cbc:TaxInclusiveAmount", xpath=f"{_LMT}/cbc:TaxInclusiveAmount",
-       required=BOTH, printed=BOTH, currency_attr="currencyID"),
+       required=ALL, printed=ALL, currency_attr="currencyID"),
     _f(key="vat_total", terms=("BT-110",), dd_row=81, dd_h_verbatim="cac:TaxTotal / cbc:TaxAmount",
-       xpath="cac:TaxTotal[cac:TaxSubtotal]/cbc:TaxAmount", required=frozenset({STANDARD}),
-       printed=frozenset({STANDARD}), currency_attr="currencyID",
+       xpath="cac:TaxTotal[cac:TaxSubtotal]/cbc:TaxAmount", required=STANDARD_PROFILES,
+       printed=STANDARD_PROFILES, currency_attr="currencyID",
        note="The cell matches TWO nodes in all nineteen samples. BR-KSA-EN16931-08/09 separates them:"
             " the total WITH TaxSubtotal is BT-110. Measured: on the USD invoice a naive first-match reads"
             " 1068.75 (SAR) where the invoice's own total is 285 (USD)."),
     _f(key="vat_total_tax_currency", terms=("BT-111",), dd_row=83, dd_h_verbatim="cac:TaxTotal / cbc:TaxAmount",
-       xpath="cac:TaxTotal[not(cac:TaxSubtotal)]/cbc:TaxAmount", required=NONE, printed=BOTH,
+       xpath="cac:TaxTotal[not(cac:TaxSubtotal)]/cbc:TaxAmount", required=NONE, printed=ALL,
        currency_attr="currencyID",
        note="Same cell as BT-110; separated by the absence of TaxSubtotal (BR-KSA-EN16931-09)."),
     _f(key="allowance_total", terms=("BT-107",), dd_row=75,
        dd_h_verbatim="cac:LegalMonetaryTotal / cbc:AllowanceTotalAmount",
-       xpath=f"{_LMT}/cbc:AllowanceTotalAmount", required=NONE, printed=BOTH, currency_attr="currencyID"),
+       xpath=f"{_LMT}/cbc:AllowanceTotalAmount", required=NONE, printed=ALL, currency_attr="currencyID"),
     _f(key="charge_total", terms=("BT-108",), dd_row=77,
        dd_h_verbatim="cac:LegalMonetaryTotal / cbc:ChargeTotalAmount", xpath=f"{_LMT}/cbc:ChargeTotalAmount",
-       required=NONE, printed=BOTH, currency_attr="currencyID"),
+       required=NONE, printed=ALL, currency_attr="currencyID"),
     _f(key="prepaid", terms=("BT-113",), dd_row=87, dd_h_verbatim="cac:LegalMonetaryTotal / cbc:PrepaidAmount",
-       xpath=f"{_LMT}/cbc:PrepaidAmount", required=NONE, printed=BOTH, currency_attr="currencyID"),
+       xpath=f"{_LMT}/cbc:PrepaidAmount", required=NONE, printed=ALL, currency_attr="currencyID"),
     _f(key="rounding", terms=("BT-114",), dd_row=89,
        dd_h_verbatim="cac:LegalMonetaryTotal/cbc:PayableRoundingAmount",
-       xpath=f"{_LMT}/cbc:PayableRoundingAmount", required=NONE, printed=BOTH, currency_attr="currencyID",
+       xpath=f"{_LMT}/cbc:PayableRoundingAmount", required=NONE, printed=ALL, currency_attr="currencyID",
        note="The only negative value in the nineteen samples: '-0.01'."),
     _f(key="payable", terms=("BT-115",), dd_row=91, dd_h_verbatim="cac:LegalMonetaryTotal / cbc:PayableAmount",
-       xpath=f"{_LMT}/cbc:PayableAmount", required=BOTH, printed=BOTH, currency_attr="currencyID",
+       xpath=f"{_LMT}/cbc:PayableAmount", required=ALL, printed=ALL, currency_attr="currencyID",
        note="OWNER DECISION (3 Dec): printed in both modes although the table makes it conditional."
             " Safe because cardinality is 1..1 and O = M: it exists in every valid invoice."),
 
     # ---- lines (checked per line, not per document) -------------------------------------------------
     _f(key="line_name", terms=("BT-153",), dd_row=136,
        dd_h_verbatim="cac:InvoiceLine / cac:Item / cbc:Name",
-       xpath=f"{_LINE}/cac:Item/cbc:Name", required=BOTH, printed=BOTH, line_level=True),
+       xpath=f"{_LINE}/cac:Item/cbc:Name", required=ALL, printed=ALL, line_level=True),
     _f(key="line_quantity", terms=("BT-129",), dd_row=108,
        dd_h_verbatim="cac:InvoiceLine / cbc:InvoicedQuantity", xpath=f"{_LINE}/cbc:InvoicedQuantity",
-       required=BOTH, printed=BOTH, line_level=True),
+       required=ALL, printed=ALL, line_level=True),
     _f(key="line_unit_price", terms=("BT-146",), dd_row=140,
        dd_h_verbatim="cac:InvoiceLine / cac:Price / cbc:PriceAmount", xpath=f"{_LINE}/cac:Price/cbc:PriceAmount",
-       required=BOTH, printed=BOTH, currency_attr="currencyID", line_level=True),
+       required=ALL, printed=ALL, currency_attr="currencyID", line_level=True),
     _f(key="line_extension", terms=("BT-131",), dd_row=110,
        dd_h_verbatim="cac:InvoiceLine  / cbc:LineExtensionAmount", xpath=f"{_LINE}/cbc:LineExtensionAmount",
-       required=frozenset({STANDARD}), printed=frozenset({STANDARD}), currency_attr="currencyID",
+       required=STANDARD_PROFILES, printed=STANDARD_PROFILES, currency_attr="currencyID",
        line_level=True),
     _f(key="line_vat_amount", terms=("KSA-11",), dd_row=128,
        dd_h_verbatim="cac:InvoiceLine / cac:TaxTotal / cbc:TaxAmount", xpath=f"{_LINE}/cac:TaxTotal/cbc:TaxAmount",
-       required=frozenset({STANDARD}), printed=frozenset({STANDARD}), currency_attr="currencyID",
+       required=STANDARD_PROFILES, printed=STANDARD_PROFILES, currency_attr="currencyID",
        line_level=True),
     _f(key="line_amount_incl_vat", terms=("KSA-12",), dd_row=130,
        dd_h_verbatim="cac:InvoiceLine / cac:TaxTotal / cbc:RoundingAmount",
-       xpath=f"{_LINE}/cac:TaxTotal/cbc:RoundingAmount", required=BOTH, printed=BOTH, currency_attr="currencyID",
+       xpath=f"{_LINE}/cac:TaxTotal/cbc:RoundingAmount", required=ALL, printed=ALL, currency_attr="currencyID",
        line_level=True,
        note="The row whose visibility cell reads 'Required with a statement saying “inclusive of VAT”'."
             " Its currency attribute row reads bare 'Required', so a literal-'Required' classifier keeps"
             " the attribute and drops the element."),
     _f(key="line_vat_percent", terms=("BT-152",), dd_row=143,
        dd_h_verbatim="cac:InvoiceLine / cac:Item / cac:ClassifiedTaxCategory / cbc:Percent",
-       xpath=f"{_LINE}/cac:Item/cac:ClassifiedTaxCategory/cbc:Percent", required=frozenset({STANDARD}),
-       printed=frozenset({STANDARD}), line_level=True),
+       xpath=f"{_LINE}/cac:Item/cac:ClassifiedTaxCategory/cbc:Percent", required=STANDARD_PROFILES,
+       printed=STANDARD_PROFILES, line_level=True),
     _f(key="line_vat_category", terms=("BT-151",), dd_row=142,
        dd_h_verbatim="cac:InvoiceLine / cac:Item / cac:ClassifiedTaxCategory / cbc:ID",
        xpath=f"{_LINE}/cac:Item/cac:ClassifiedTaxCategory/cbc:ID", required=NONE, printed=NONE,
@@ -396,14 +459,14 @@ LINE_FIELDS = tuple(f for f in FIELDS if f.line_level)
 HEADER_FIELDS = tuple(f for f in FIELDS if not f.line_level)
 
 
-def required_terms(mode: str) -> tuple[Field, ...]:
-    """Fields whose absence is `FIELD_MISSING` in that mode."""
-    return tuple(f for f in FIELDS if mode in f.required)
+def required_terms(value: str) -> tuple[Field, ...]:
+    """Fields whose absence is `FIELD_MISSING` in that PROFILE (`invoice-standard`, `credit-simplified`, …)."""
+    return tuple(f for f in FIELDS if value in f.required)
 
 
-def printed_fields(mode: str) -> tuple[Field, ...]:
-    """Fields the paper carries in that mode (some of them conditionally)."""
-    return tuple(f for f in FIELDS if mode in f.printed)
+def printed_fields(value: str) -> tuple[Field, ...]:
+    """Fields the paper carries in that PROFILE (some of them conditionally)."""
+    return tuple(f for f in FIELDS if value in f.printed)
 
 
 #: BR-KSA-63: when the buyer's country is SA, these become mandatory together. Kept as a named group

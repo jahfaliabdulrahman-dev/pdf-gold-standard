@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The nine-case corpus: every fixture must produce its declared verdict, and only that one.
+"""The fourteen-case corpus: every fixture must produce its declared verdict, and only that one.
 
 Two things are proved here that a verdict table alone would not prove:
 
@@ -26,7 +26,9 @@ PROJ = os.path.abspath(os.path.join(HERE, ".."))
 sys.path.insert(0, PROJ)
 
 from pdf_gold.invoice import InvoiceRejected, parse_invoice            # noqa: E402
+from pdf_gold.invoice import fields as F                               # noqa: E402
 from pdf_gold.invoice.errors import RejectionCode                      # noqa: E402
+from pdf_gold.invoice.format import DOCUMENT_TITLE                     # noqa: E402
 
 CORPUS = os.path.join(PROJ, "conformance", "corpus", "invoices")
 
@@ -47,6 +49,10 @@ def verdict(data: bytes) -> tuple[str, str]:
         return ("REJECTED", exc.code.value)
 
 
+def kind_of(data: bytes) -> str:
+    return parse_invoice(data).kind
+
+
 EXPECTED = {
     "standard-clear.xml": ("ACCEPTED", "standard"),
     "simplified.xml": ("ACCEPTED", "simplified"),
@@ -57,12 +63,28 @@ EXPECTED = {
     "standard-unsigned.xml": ("REJECTED", RejectionCode.STANDARD_NOT_CLEARED.value),
     "xxe.xml": ("REJECTED", RejectionCode.XML_UNSAFE.value),
     "simplified-unsigned.xml": ("REJECTED", RejectionCode.SIMPLIFIED_NOT_SIGNED.value),
+    # F3a — the five notes: both modes, plus the Latin-led credit note the PDFKit limit is measured on
+    "standard-credit-note.xml": ("ACCEPTED", "standard"),
+    "standard-debit-note.xml": ("ACCEPTED", "standard"),
+    "simplified-credit-note.xml": ("ACCEPTED", "simplified"),
+    "simplified-debit-note.xml": ("ACCEPTED", "simplified"),
+    "standard-credit-note-latin.xml": ("ACCEPTED", "standard"),
+}
+
+#: `stem -> (kind, title)` for the four note fixtures: the title is the requirement, so it is asserted
+#: against the page's own text in the gates and against the format map here.
+NOTES = {
+    "standard-credit-note.xml": ("credit", "إشعار دائن للفاتورة الضريبية"),
+    "standard-debit-note.xml": ("debit", "إشعار مدين للفاتورة الضريبية"),
+    "simplified-credit-note.xml": ("credit", "إشعار دائن للفاتورة الضريبية المبسطة"),
+    "simplified-debit-note.xml": ("debit", "إشعار مدين للفاتورة الضريبية المبسطة"),
+    "standard-credit-note-latin.xml": ("credit", "إشعار دائن للفاتورة الضريبية"),
 }
 
 
 def main() -> int:
     files = sorted(os.listdir(CORPUS))
-    check("the corpus holds the nine declared cases", len(files) == 9, f"found {len(files)}: {files}")
+    check("the corpus holds the fourteen declared cases", len(files) == 14, f"found {len(files)}: {files}")
 
     for name, want in EXPECTED.items():
         path = os.path.join(CORPUS, name)
@@ -202,6 +224,25 @@ def main() -> int:
           f"got {no_crn.seller.scheme_id!r}")
     check("case 4's party id is the 700 number", no_crn.seller.party_id == "7001234567",
           f"got {no_crn.seller.party_id!r}")
+
+    # ---- F3a: each note really is the kind its name claims, and carries both note fields ------
+    for name, (want_kind, title) in NOTES.items():
+        with open(os.path.join(CORPUS, name), "rb") as f:
+            note = parse_invoice(f.read())
+        check(f"{name}: kind={want_kind}, both note fields present, and the title is {title!r}",
+              note.kind == want_kind and bool(note.billing_references) and bool(note.note_reasons)
+              and DOCUMENT_TITLE[(note.kind, note.mode)] == title,
+              f"kind={note.kind} refs={note.billing_references} reasons={note.note_reasons}")
+        check(f"{name}: its profile is one of the four note profiles", note.profile in F.NOTES,
+              note.profile)
+        check(f"{name}: `billing_reference` is the first reference",
+              note.billing_reference == note.billing_references[0], note.billing_reference)
+    with open(os.path.join(CORPUS, "standard-clear.xml"), "rb") as f:
+        plain = parse_invoice(f.read())
+    check("the 388 fixtures carry neither note field and sit in an invoice profile",
+          plain.kind == "invoice" and plain.billing_references == () and plain.note_reasons == ()
+          and plain.profile in F.INVOICES,
+          f"{plain.kind} {plain.billing_references} {plain.note_reasons} {plain.profile}")
 
     print()
     if FAILS:
