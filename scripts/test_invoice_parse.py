@@ -393,17 +393,50 @@ check(
     code_of(simplified_bad_vat.encode()) == "ACCEPTED",
 )
 
-# ---- one page, measured: N lines fit, N+1 is refused by name -------------------------------
-from pdf_gold.invoice.limits import MAX_LINES                               # noqa: E402
-
+# ---- NO LINE-COUNT CAP (F3b): the one-page limit is retired, the CODE stays in the contract ----------
+# The old numbers (9 for an invoice, 7 for a note) were paper measurements. F3b lifted the refusal: a
+# document longer than the paper continues on another page, and the parser — which never draws — must
+# accept it. What remains is the code itself: `RejectionCode` is a closed set a caller switches on.
 one_line = BASE[BASE.index(b"<cac:InvoiceLine>"):BASE.index(b"</cac:InvoiceLine>") + len(b"</cac:InvoiceLine>")]
-fits = BASE.replace(one_line, b"\n    ".join([one_line] * MAX_LINES))
-check(f"{MAX_LINES} lines fit one page and are accepted", code_of(fits) == "ACCEPTED")
-over = BASE.replace(one_line, b"\n    ".join([one_line] * (MAX_LINES + 1)))
-exc = rejection(over)
-check(f"{MAX_LINES + 1} lines -> TOO_LONG_V1, naming the count and the limit",
-      exc.code is RejectionCode.TOO_LONG_V1 and str(MAX_LINES) in exc.message and str(MAX_LINES + 1) in exc.message,
-      exc.message)
+many = BASE.replace(one_line, b"\n    ".join([one_line] * 60))
+inv_many = parse_invoice(many)
+check("60 lines parse: the one-page cap is retired", len(inv_many.lines) == 60, str(len(inv_many.lines)))
+
+import os as _os                                                            # noqa: E402
+
+_note_path = _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "..", "conformance", "corpus",
+                           "invoices", "standard-credit-note.xml")
+NOTE_BASE = open(_note_path, "rb").read()
+_note_lines = NOTE_BASE[NOTE_BASE.index(b"<cac:InvoiceLine>"):NOTE_BASE.index(b"</cac:InvoiceLine>")
+                        + len(b"</cac:InvoiceLine>")]
+note_over = NOTE_BASE.replace(_note_lines, b"\n    ".join([_note_lines] * 8))
+check("a note of 8 lines parses: its old 7-row cap is retired too",
+      len(parse_invoice(note_over).lines) == 8)
+
+check("TOO_LONG_V1 is still IN the enum — a closed contract is not narrowed by a retirement",
+      RejectionCode.TOO_LONG_V1.value == "TOO_LONG_V1")
+# A retirement is only real if NO PATH RAISES IT. Walk the ASTs of the package (a comment or a docstring
+# that NAMES the code is documentation, not a raise): the enum member may be referenced only in
+# `errors.py`, where it is declared.
+import ast as _ast                                                          # noqa: E402
+import pathlib as _pathlib                                                  # noqa: E402
+
+_pkg = _pathlib.Path(_os.path.dirname(_os.path.abspath(__file__))).parent / "pdf_gold" / "invoice"
+
+
+def _mentions(path) -> bool:
+    tree = _ast.parse(path.read_text(encoding="utf-8"))
+    for node in _ast.walk(tree):
+        if isinstance(node, _ast.Attribute) and node.attr == "TOO_LONG_V1":
+            return True
+        if isinstance(node, _ast.Name) and node.id == "TOO_LONG_V1":
+            return True
+    return False
+
+
+_raising = sorted(p.name for p in _pkg.glob("*.py") if _mentions(p))
+check("no package module except errors.py references TOO_LONG_V1: nothing can raise a retired code",
+      _raising == ["errors.py"], str(_raising))
 
 # ---- a blank instance of a REQUIRED field is BR-KSA-F-03 in every profile, 388 included ----------
 # Uniform on purpose: `_has_empty` is not a note-only rule. Before F3a a duplicated element whose second
@@ -416,47 +449,6 @@ blank_exc = rejection(blank_twin)
 check("a 388 with a blank second currency element is FIELD_MISSING, naming the field",
       blank_exc.code is RejectionCode.FIELD_MISSING
       and any("DocumentCurrencyCode" in p for p in blank_exc.xpaths), blank_exc.message[:160])
-
-# ---- the NOTE template has its own measured capacity, and its own refusal ------------------------
-# The number in `limits.py` is a measurement of a different paper; a guard that only ever tested the
-# invoice's would let `page_capacity` return 9 for a note and stay green.
-import os as _os                                                            # noqa: E402
-
-from pdf_gold.invoice.limits import page_capacity as _capacity              # noqa: E402
-
-_note_path = _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "..", "conformance", "corpus",
-                           "invoices", "standard-credit-note.xml")
-NOTE_BASE = open(_note_path, "rb").read()
-_note_lines = NOTE_BASE[NOTE_BASE.index(b"<cac:InvoiceLine>"):NOTE_BASE.index(b"</cac:InvoiceLine>")
-                        + len(b"</cac:InvoiceLine>")]
-NOTE_N = _capacity("credit")
-check("the note capacity is the measured 7, not the invoice's 9",
-      NOTE_N == 7 and NOTE_N < MAX_LINES, f"note={NOTE_N} invoice={MAX_LINES}")
-note_fits = NOTE_BASE.replace(_note_lines, b"\n    ".join([_note_lines] * NOTE_N))
-check(f"a note of {NOTE_N} lines is accepted", code_of(note_fits) == "ACCEPTED")
-note_over = NOTE_BASE.replace(_note_lines, b"\n    ".join([_note_lines] * (NOTE_N + 1)))
-note_exc = rejection(note_over)
-check(f"a note of {NOTE_N + 1} lines -> TOO_LONG_V1, naming 7 and 8",
-      note_exc.code is RejectionCode.TOO_LONG_V1 and str(NOTE_N) in note_exc.message
-      and str(NOTE_N + 1) in note_exc.message, note_exc.message)
-check("the debit note shares the note template's capacity", _capacity("debit") == NOTE_N == 7)
-
-# ---- the fixture: move the table and prove `parse_invoice` READS it -------------------------------
-# The first version of this fixture only compared `page_capacity` with itself, which proves the table
-# moved and nothing about the parser. The review asked for the production call: an 8-line note that is
-# `TOO_LONG_V1` above must be ACCEPTED once the note is given the invoice's 9 — same bytes, same parser.
-import pdf_gold.invoice.limits as _limits                                        # noqa: E402
-
-_keep_capacity = _limits.CAPACITY
-_limits.CAPACITY = dict(_keep_capacity) | {"credit": (MAX_LINES, 5), "debit": (MAX_LINES, 5)}
-try:
-    _relaxed = code_of(note_over)
-    check("with the note given the invoice's number, the same 8-line note is ACCEPTED",
-          _relaxed == "ACCEPTED" and _capacity("credit") == MAX_LINES,
-          f"credit={_capacity('credit')} verdict={_relaxed}")
-finally:
-    _limits.CAPACITY = _keep_capacity
-check("the table is back: the same 8-line note is TOO_LONG_V1 again", code_of(note_over) == "TOO_LONG_V1")
 
 print()
 if FAILS:

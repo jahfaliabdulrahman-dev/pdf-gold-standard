@@ -4,6 +4,16 @@ The stages are the conformance adapter's stages, reused rather than copied: Chro
 `fix_text_layer` for the invisible joiners, `postprocess.apply` for PDF/UA + PDF/A + XMP with an INVOICE
 spec (never the guide's), then our own filespec writer. The one thing that differs from a conformance case
 is the payload: a case is a document, an invoice carries the issuer's XML inside it.
+
+MULTI-PAGE (F3b). The invoice is printed ONCE when it fits one page, so a single-page document is the
+byte-identical build it always was. Only when the finished raw PDF is longer than one page is a second
+print made, with the page-number rule (`html.PAGE_NUMBER_CSS`) that the page box adds in its bottom
+margin. That rule draws no flow content, so it cannot move a row; what the build verifies is the page
+COUNT, not page-by-page identity (a same-count row move is uncaught here — F-G11 measures pages on the
+stored fixtures) — the second print's count is compared with the first's, and a difference raises
+`RuntimeError` (a build bug, not a document rejection: it is not an `InvoiceRejected` code and the CLI
+does not catch it). The band the number sits in is declared to the post-processor ONLY for such a
+document (`spec.make(..., page_numbers=True)`), so a single-page file keeps the strict empty-band rule.
 """
 from __future__ import annotations
 
@@ -21,8 +31,6 @@ from conformance.adapters import chrome as chrome_adapter
 from conformance.adapters import fonts
 
 from . import embed, html, spec
-from .errors import InvoiceRejected, RejectionCode
-from .limits import page_capacity, wrapped_capacity
 from .model import Invoice
 from .parse import parse_invoice
 
@@ -34,15 +42,15 @@ class RenderResult:
     warnings: list[str] = field(default_factory=list)
 
 
-def _print(markup: str, work: str) -> tuple[str, str]:
+def _print(markup: str, work: str, name: str = "invoice") -> tuple[str, str]:
     """Chrome for Testing at the pin prints the page. Returns (raw pdf path, engine version)."""
     chrome, version = chrome_adapter.chrome_bin()
-    src = os.path.join(work, "invoice.html")
-    raw = os.path.join(work, "raw.pdf")
+    src = os.path.join(work, name + ".html")
+    raw = os.path.join(work, name + ".pdf")
     with open(src, "w", encoding="utf-8") as fh:
         fh.write(markup)
     result = subprocess.run(
-        [chrome, *chrome_adapter.launch_args(), f"--user-data-dir={os.path.join(work, 'profile')}",
+        [chrome, *chrome_adapter.launch_args(), f"--user-data-dir={os.path.join(work, 'profile-' + name)}",
          f"--print-to-pdf={raw}", "file://" + src],
         capture_output=True, text=True, timeout=240,
     )
@@ -51,55 +59,56 @@ def _print(markup: str, work: str) -> tuple[str, str]:
     return raw, version
 
 
-def _refuse_if_two_pages(out_pdf: str, lines: int, kind: str) -> None:
-    """The paper, not the arithmetic, decides whether the document fits.
-
-    `MAX_LINES` is measured with one-line descriptions. A nine-line invoice whose description wraps to
-    three lines prints a second page while the count still says it fits, and a silent second page is the
-    failure `TOO_LONG_V1` exists to prevent. So the finished PDF is counted, and twice is refused by name.
-
-    A note is a different paper: it carries two more key/value rows, so its two capacities are its own
-    measured numbers (`limits.CAPACITY`), not the invoice's borrowed ones.
-    """
-    import pikepdf
-
-    with pikepdf.open(out_pdf) as pdf:
-        pages = len(pdf.pages)
-    if pages > 1:
-        nominal, wrapped = page_capacity(kind), wrapped_capacity(kind)
-        raise InvoiceRejected(
-            RejectionCode.TOO_LONG_V1,
-            f"{lines} lines printed {pages} pages: the {kind} template holds {nominal} one-line"
-            f" descriptions and {wrapped} three-line ones. Nothing is shrunk or split to force them in.",
-            ("cac:InvoiceLine",),
-        )
+def _page_count(pdf_path: str) -> int:
+    """The paper's own count, read from the file Chrome just wrote — never from the model."""
+    with pikepdf.open(pdf_path) as pdf:
+        return len(pdf.pages)
 
 
 def build(invoice_xml: bytes, out_pdf: str, *, seller_display: html.SellerDisplay | None = None) -> dict:
     """Build to a path, returning the facts the certificate and the demo need."""
     inv: Invoice = parse_invoice(invoice_xml)
     markup = html.render(inv, seller_display)
-    markup_sha = hashlib.sha256(markup.encode("utf-8")).hexdigest()
 
     work = tempfile.mkdtemp(prefix="pdf-gold-invoice-")
     try:
         raw, version = _print(markup, work)
+        pages = _page_count(raw)
+        if pages > 1:
+            # THE NUMBER IS DRAWN BY THE PAGE BOX, NOT BY THE FLOW. A margin box adds nothing to the
+            # content height, so the second print must have the same PAGE COUNT as the first. That is
+            # what is checked — the count, not per-page row identity: a numbered-only CSS change that
+            # moves one row between pages while keeping the count is NOT caught here (gate_11 measures
+            # the stored fixtures page by page; production markup differs only by the @page rule).
+            numbered = html.render(inv, seller_display, page_numbers=True)
+            numbered_raw, _version = _print(numbered, work, name="invoice-numbered")
+            moved = _page_count(numbered_raw)
+            if moved != pages:
+                raise RuntimeError(
+                    f"the page-number rule changed the PAGE COUNT: {pages} page(s) without it, {moved} "
+                    "with it. The number is a margin box and must not move the flow."
+                )
+            markup, raw = numbered, numbered_raw
+
+        # The hash is of the markup that was ACTUALLY printed — the numbered one when there is one.
+        markup_sha = hashlib.sha256(markup.encode("utf-8")).hexdigest()
+
         fixed = os.path.join(work, "fixed.pdf")
         import fix_text_layer                                    # scripts/ is on sys.path via the CLI
         fix_text_layer.process(raw, fixed, strict_widths=True)
 
         stamped = os.path.join(work, "stamped.pdf")
         with pikepdf.open(fixed) as pdf:
-            pdf.docinfo["/SourceFile"] = "invoice.html"
+            # the name of the file that was ACTUALLY printed: the numbered pass writes
+            # `invoice-numbered.html`, and the hash beside it is that markup's.
+            pdf.docinfo["/SourceFile"] = "invoice-numbered.html" if pages > 1 else "invoice.html"
             pdf.docinfo["/SourceSHA256"] = markup_sha
             pdf.save(stamped)
 
         import postprocess
         postprocess.apply(stamped, out_pdf, profile="web", features_path=spec.FEATURES,
                           rendered_sha=markup_sha, chrome_version=version,
-                          doc_spec=spec.make(inv))
-
-        _refuse_if_two_pages(out_pdf, len(inv.lines), inv.kind)
+                          doc_spec=spec.make(inv, page_numbers=pages > 1))
 
         when = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=3)))
         attached = embed.attach(out_pdf, invoice_xml, embed.invoice_filename(inv), kind=inv.kind,

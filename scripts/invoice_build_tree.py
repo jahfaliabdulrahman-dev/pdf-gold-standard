@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Build the 25 documents the 「zero change」 constraint names, from ONE tree, into <out>/final.
+"""Build the 25 zero-change documents AND the five F3a notes, from ONE tree, into <out>/final.
 
-    python3 scripts/invoice_build_tree.py <tree> <out-dir>            # 25 documents
+    python3 scripts/invoice_build_tree.py <tree> <out-dir>            # 25 + 5 notes = 30 PDFs
     python3 scripts/render_sha.py --same-tree <old>/final <new>/final # the pixel verdict
 
 The set: the authority's 15 official `388` invoices (12 standard + 3 simplified), the corpus's six `388`
@@ -38,6 +38,12 @@ OFFICIAL_388 = (
 #: The corpus's six `388` cases — the ones the gates build on every run.
 CORPUS_388 = ("standard-clear", "simplified", "standard-doc-allowance", "standard-rounding",
               "standard-latin-id", "standard-no-crn")
+#: F3a's five notes, built as a SECOND set beside the 25: they are the documents whose fonts, party
+#: cards and reason rows must stay pixel-identical while F3b adds pagination. Keeping them in their own
+#: group is what lets the report say `25/25` for the owner's zero-change set and `5/5` for the notes
+#: without one number standing for the other.
+NOTE_CASES = ("standard-credit-note", "standard-debit-note", "simplified-credit-note",
+              "simplified-debit-note", "standard-credit-note-latin")
 #: label, filename, PDF_SPEC, source HTML — each tree's own entry point for the four large documents.
 BIG = (("guide", "guide.pdf", "nav_spec", "guide-v2.html"),
        ("report", "report.pdf", "report_spec", "report-v1.html"),
@@ -72,6 +78,11 @@ def main(argv: list[str]) -> int:
             data = fh.read()
         build(data, os.path.join(final, name + ".pdf"))
 
+    for stem in NOTE_CASES:
+        with open(os.path.join(tree, "conformance", "corpus", "invoices", stem + ".xml"), "rb") as fh:
+            data = fh.read()
+        build(data, os.path.join(final, "note-" + stem + ".pdf"))
+
     for label, filename, spec, source in BIG:
         work = os.path.join(out, "big-" + label)
         os.makedirs(work, exist_ok=True)
@@ -83,7 +94,9 @@ def main(argv: list[str]) -> int:
             return 1
         shutil.copyfile(out_pdf, os.path.join(final, filename))
 
-    print(f"{tree}\n  built {len(sources) + len(BIG)} documents into {final}")
+    total = len(sources) + len(NOTE_CASES) + len(BIG)
+    print(f"{tree}\n  built {total} PDFs into {final}: {len(sources)} invoices + {len(BIG)} big documents "
+          f"+ {len(NOTE_CASES)} notes (note-*.pdf, the F3a set)")
     return 0
 
 

@@ -35,7 +35,6 @@ import re
 from lxml import etree
 
 from .errors import InvoiceRejected, RejectionCode
-from .limits import page_capacity
 from .fields import (
     BR_KSA_63_GROUP,
     FIELDS,
@@ -186,19 +185,10 @@ def parse_invoice(invoice_xml: bytes) -> Invoice:
             tuple(xpath for xpath, _value, _type in bad),
         )
 
-    # One A4 page, measured: a longer document is refused by name rather than squeezed or split.
-    # Multi-page is F2's work and is named there, not approximated here. The note template carries two
-    # more key/value rows, so its measured capacity is its own number — one number for two shapes would
-    # be a claim about the paper that the paper does not make.
-    capacity = page_capacity(kind)
-    count = len(root.findall("cac:InvoiceLine", namespaces=NS))
-    if count > capacity:
-        raise InvoiceRejected(
-            RejectionCode.TOO_LONG_V1,
-            f"{count} lines do not fit one page: the {kind} template holds {capacity}. Nothing is shrunk"
-            " to force them in, and splitting across pages is not built yet (F2).",
-            ("cac:InvoiceLine",),
-        )
+    # NO LINE-COUNT REFUSAL. F3b lifted the one-page cap: the paper no longer decides what the model may
+    # carry. `TOO_LONG_V1` stays in the enum because the code set is a closed contract — a caller still
+    # switches on it — but no path raises it. A ceiling of any number would be an unmeasured limit; the
+    # runaway guards are the renderer's own timeout and the process's memory, both already in the path.
 
     return _build(root, kind, mode, transaction_code, has_signature)
 

@@ -2,7 +2,7 @@
 
     python3 scripts/invoice_copy_table.py --before old.json --after new.json
 
-Each run is `scripts/invoice_text_measure.py --json` over the same eight documents with the same tool;
+Each run is `scripts/invoice_text_measure.py --json` over the same set of documents with the same tool;
 only the template differs between them. The table is the difference, so a number in the README and a
 number in the report cannot disagree: they are the same arithmetic.
 """
@@ -135,11 +135,21 @@ def declared_table(run: str) -> str:
         observed.setdefault((entry["field"], entry["reader"]), {}).setdefault(
             entry["got_class"], entry.get("scope", "corpus"))
 
+    def declared_for(field: str, reader: str) -> dict[str, str]:
+        """The classes declared for THIS measured field — a `line*.row` pattern covers `line7.row`."""
+        if (field, reader) in observed:
+            return observed[(field, reader)]
+        out: dict[str, str] = {}
+        for entry in copy_limits.DECLARED_LIMITS:
+            if entry["reader"] == reader and copy_limits.field_matches(entry["field"], field):
+                out.setdefault(entry["got_class"], entry.get("scope", "corpus"))
+        return out
+
     out = ["| العنصر | القارئ | مطابق | فشل | الصنف | أين قِيس |", "|---|---|---|---|---|---|"]
     for field, reader in sorted(counts):
         slot = counts[(field, reader)]
         bad = {status: count for status, count in slot.items() if status != "exact"}
-        classes = observed.get((field, reader), {})
+        classes = declared_for(field, reader)
         if bad:
             named = ", ".join(f"`{status}`×{count}" for status, count in sorted(bad.items()))
             known = ", ".join(sorted({f"`{cls}` ({scope})" for cls, scope in classes.items()}))

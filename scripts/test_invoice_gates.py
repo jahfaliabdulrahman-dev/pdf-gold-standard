@@ -2,7 +2,7 @@
 
 A gate that cannot fail is a green on the wrong data — the lesson of round 1. So every gate here is run
 twice: once on the honest build (must pass) and once on a deliberately broken copy (must fail), and the
-script reports the pair. F-G1..F-G3, F-G5, F-G6, F-G9 run wherever Chrome for Testing and veraPDF exist;
+script reports the pair. F-G1..F-G3, F-G5, F-G6, F-G9, F-G11 run wherever Chrome for Testing and veraPDF exist;
 F-G10 is local-only and is a separate script by design.
 
     python3 scripts/test_invoice_gates.py
@@ -30,6 +30,7 @@ from pdf_gold.invoice import embed, html, spec  # noqa: E402
 from pdf_gold.invoice.format import is_note  # noqa: E402
 from pdf_gold.invoice.parse import parse_invoice  # noqa: E402
 from pdf_gold.invoice.render import build  # noqa: E402
+from invoice_text_measure import EXPECTED_PAGES  # noqa: E402  (the DECLARED page counts)
 
 EXPECTED_CERT_CHECKS = [
     'one filespec in /AF',
@@ -60,7 +61,18 @@ ACCEPTED = ["standard-clear.xml", "simplified.xml", "standard-doc-allowance.xml"
             # F3a — the five notes: 381/383 in both modes, each carrying BT-25 and KSA-10, plus one
             # Latin-led credit note whose reason and item name start in Latin (the shape PDFKit swaps)
             "standard-credit-note.xml", "standard-debit-note.xml",
-            "simplified-credit-note.xml", "simplified-debit-note.xml", "standard-credit-note-latin.xml"]
+            "simplified-credit-note.xml", "simplified-debit-note.xml", "standard-credit-note-latin.xml",
+            # F3b — the five multi-page documents. Their page counts are DECLARED in
+            # `invoice_text_measure.EXPECTED_PAGES`; `gate_11` holds them to it.
+            "standard-multipage.xml", "simplified-multipage.xml",
+            "standard-credit-note-multipage.xml", "standard-wrapped-multipage.xml",
+            "standard-multipage-60.xml"]
+#: The multi-page subset, by stem: the documents that must carry a repeated table header and a page
+#: number, and whose last page alone owns the QR and the totals.
+#: Derived from the DECLARED page counts, not from a filename substring: a fixture named "*multipage*"
+#: that declared one page would have been treated as multi-page by the gate and single-page by the
+#: measurer. One source — `EXPECTED_PAGES` — for "how many pages this document has".
+MULTIPAGE = [name for name in ACCEPTED if EXPECTED_PAGES.get(name.removesuffix(".xml"), 1) > 1]
 REJECTED = {"standard-unsigned.xml": "STANDARD_NOT_CLEARED",
             "simplified-unsigned.xml": "SIMPLIFIED_NOT_SIGNED",
             "xxe.xml": "XML_UNSAFE"}
@@ -70,11 +82,11 @@ PASSES: list[str] = []
 
 #: How many checks the suite is expected to run. A gate that silently stops running takes its PASS with it,
 #: and `len(PASSES)/len(PASSES)` would still read `N/N`; this number is the guard against that.
-EXPECTED_CHECKS = 169
+EXPECTED_CHECKS = 254
 #: Per-family counts. The total alone cannot see a check that moved from one gate to another; these can.
 EXPECTED_BY_FAMILY = {"F-G0 selftest": 7, "F-G6 block": 13, "F-G6 tail rule": 26, "F-G6 stream": 8}
 #: The NAMES, sealed. Counts cannot see one check replaced by another of the same family, and
-#: 169 - 7 - 13 - 26 - 8 = 115 of the checks are guarded by the total alone. `--seal` writes this file; every ordinary run compares against it,
+#: 254 - 7 - 13 - 26 - 8 = 200 of the checks are guarded by the total alone. `--seal` writes this file; every ordinary run compares against it,
 #: so a rename, an addition and a swap all have to be said out loud in the diff.
 NAMES_SEAL = os.path.join(PROJ, "docs", "invoice", "gate-names.json")
 REL_SEAL = "docs/invoice/gate-names.json"
@@ -185,6 +197,22 @@ def cert_composition_ok(applied: list[str], fixed_lines: list[str], declared: in
 def seal_matches(sealed: dict, names: list[str], body: str) -> bool:
     """The committed seal names this file's checks AND this file's body."""
     return sorted(sealed.get("checks", [])) == sorted(names) and sealed.get("test_sha256") == body
+
+
+def expected_pages(name: str) -> int:
+    """The DECLARED page count for a corpus case, by stem (`standard-multipage.xml` → 2)."""
+    return EXPECTED_PAGES.get(name.removesuffix(".xml"), 1)
+
+
+def pages_ok(name: str, pages: int, table: dict | None = None) -> bool:
+    """The page count the file carries against the count DECLARED for it.
+
+    `table` is a parameter so the gate's fixture runs the SAME predicate with an emptied declaration:
+    a check that cannot be made to fail is theatre, and comparing a number with itself is the most
+    common way it becomes one.
+    """
+    declared = EXPECTED_PAGES if table is None else table
+    return pages == declared.get(name.removesuffix(".xml"), 1)
 
 
 def gate_0():
@@ -298,6 +326,15 @@ def one_pdf() -> str:
 
 # ---------------------------------------------------------------- F-G1
 def gate_1() -> None:
+    # ---- ONE inventory. `ACCEPTED` is what the gates BUILD; the directory is what the corpus HOLDS.
+    # A fixture added to the directory and to EXPECTED but forgotten here used to be accepted by the
+    # suite and never built by any gate — the unmeasured-document hole the corpus exists to close.
+    _on_disk = {name for name in os.listdir(CORPUS) if name.endswith(".xml")}
+    _declared = set(ACCEPTED) | set(REJECTED)
+    check("F-G1 every XML in the corpus directory is declared by the gates",
+          _on_disk == _declared,
+          f"on disk only: {sorted(_on_disk - _declared)}; declared only: {sorted(_declared - _on_disk)}")
+
     for name, item in built().items():
         for flavour in ("3b", "ua1"):
             ok, rules = verapdf(item["pdf"], flavour)
@@ -402,13 +439,16 @@ def gate_2() -> None:
         pdf.save(broken)
     check("F-G2 fixture: /UF deleted ⇒ check fails", not _filespec(broken)["f_eq_uf"])
 
-    raised = False
+    raised = ""
+    copy = os.path.join(WORK, "copy.pdf")
     try:
-        embed.attach(os.path.join(WORK, "copy.pdf"), b"x", "with space.xml", kind="invoice",
+        embed.attach(copy, b"x", "with space.xml", kind="invoice",
                      mode="standard", when=__import__("datetime").datetime.now())
-    except ValueError:
-        raised = True
-    check("F-G2 fixture: a name with a space is refused by the writer", raised)
+    except ValueError as exc:
+        raised = str(exc)
+    check("F-G2 fixture: a name with a space is refused by the writer, and the reason is the name",
+          "ASCII" in raised and "with space.xml" in raised, raised or "no error was raised")
+    check("F-G2 fixture: the refused attach wrote no file", not os.path.exists(copy))
 
 
 # ---------------------------------------------------------------- F-G3
@@ -478,18 +518,49 @@ def gate_4() -> None:
 
 
 # ---------------------------------------------------------------- F-G5
-def gate_5() -> None:
+def _barcode_texts(pdf: str, page_index: int) -> list[str]:
+    """Every barcode zxing decodes on ONE page, at 150 dpi — the only authority on what a scanner sees."""
     import zxingcpp
-    from PIL import Image
 
+    doc = pdfium.PdfDocument(pdf)
+    image = doc[page_index].render(scale=int(150 / 72 * 100) / 100).to_pil()
+    return [result.text for result in zxingcpp.read_barcodes(image)]
+
+
+def gate_5() -> None:
+    """The QR is the XML's own string, it is on the LAST page, and it is on no earlier page.
+
+    F3b moved the QR to the last page of a multi-page invoice (it sits with the totals). A gate that
+    read page 0 would have certified a single-page document and never opened the page that owns the
+    code — so the checks below read `doc[-1]` by name, and the absence check is the other half: a
+    barcode repeated on an intermediate page is a second, unmeasured QR.
+    """
     item = built()["standard-clear.xml"]
-    doc = pdfium.PdfDocument(item["pdf"])
-    image = doc[0].render(scale=int(150 / 72 * 100) / 100).to_pil()
-    results = zxingcpp.read_barcodes(image)
-    decoded = results[0].text if results else ""
     inv = parse_invoice(item["xml"])
+    decoded = _barcode_texts(item["pdf"], 0)
     check("F-G5 the QR on the page decodes to the XML's own reference string",
-          decoded == inv.qr_base64, f"{decoded[:32]!r} vs {str(inv.qr_base64)[:32]!r}")
+          bool(decoded) and decoded[0] == inv.qr_base64, f"{decoded[:1]} vs {str(inv.qr_base64)[:32]!r}")
+
+    # The five codes must be DIFFERENT, or the per-document comparison below cannot fail: the corpus
+    # used one literal for every fixture until this check existed (`qr_ref_for` names each document).
+    _codes = {name: parse_invoice(built()[name]["xml"]).qr_base64 for name in MULTIPAGE}
+    check("F-G5 the multi-page fixtures carry FIVE different QR strings",
+          len({code for code in _codes.values() if code}) == len(MULTIPAGE),
+          str({name: (code or "")[:12] for name, code in _codes.items()}))
+
+    for name in MULTIPAGE:
+        own = parse_invoice(built()[name]["xml"])
+        doc = pdfium.PdfDocument(built()[name]["pdf"])
+        pages = len(doc)
+        last = _barcode_texts(built()[name]["pdf"], pages - 1)
+        earlier = [text for index in range(pages - 1) for text in _barcode_texts(built()[name]["pdf"], index)]
+        # `own`, not the invoice parsed above: every corpus fixture carries the same QR literal, so
+        # comparing a document's code with ANOTHER document's string proves nothing. The check must
+        # read this document's XML and compare with this document's model.
+        check(f"F-G5 {name}: the QR is on the LAST page and decodes to the XML's string",
+              bool(last) and last[0] == own.qr_base64, f"{last[:1]}")
+        check(f"F-G5 {name}: no earlier page carries a decodable barcode",
+              not earlier, str(earlier[:2]))
 
     # fixture: a QR drawn from the template's own data instead of the XML must drop the gate
     original = html._qr_data_uri
@@ -499,11 +570,37 @@ def gate_5() -> None:
         build(item["xml"], out)
     finally:
         html._qr_data_uri = original
-    doc = pdfium.PdfDocument(out)
-    image = doc[0].render(scale=int(150 / 72 * 100) / 100).to_pil()
-    got = zxingcpp.read_barcodes(image)
+    got = _barcode_texts(out, 0)
     check("F-G5 fixture: a QR generated from anything but the XML decodes differently",
-          (got[0].text if got else "") != inv.qr_base64)
+          (got[0] if got else "") != inv.qr_base64)
+
+    # fixture: the SAME code copied onto page 1 of a multi-page invoice must drop the absence check.
+    # The mutation is a real page: `html.render` is wrapped so the QR image is injected after `<body>`,
+    # and the file goes through the production build like any other.
+    sample = "standard-wrapped-multipage.xml"
+    sample_inv = parse_invoice(built()[sample]["xml"])
+    original_render = html.render
+
+    def with_early_qr(inv, display=None, **kwargs):
+        markup = original_render(inv, display, **kwargs)
+        if inv.qr_base64:
+            image = html._qr_data_uri(inv.qr_base64)
+            # 20 mm: the per-document payloads are longer than the old shared literal, so the code is
+            # denser and 8 mm was below zxing's decode size at 150 dpi (measured — the fixture failed).
+            markup = markup.replace("<body>", f'<body><img class="qr" style="height:20mm;width:20mm" '
+                                               f'src="{image}" />', 1)
+        return markup
+
+    html.render = with_early_qr
+    try:
+        early = os.path.join(WORK, "qr-on-page-one.pdf")
+        build(built()[sample]["xml"], early)
+    finally:
+        html.render = original_render
+    doc = pdfium.PdfDocument(early)
+    leaked = [text for index in range(len(doc) - 1) for text in _barcode_texts(early, index)]
+    check("F-G5 fixture: a QR copied onto an earlier page of a multi-page invoice is DETECTED",
+          bool(leaked) and sample_inv.qr_base64 in leaked, str(leaked[:1]))
 
 
 # ---------------------------------------------------------------- F-G6
@@ -546,10 +643,15 @@ def gate_6() -> None:
           str(problems[:6]))
     check("F-G6 no stale declaration", not any("stale" in p for p in problems))
 
-    # ---- the page count is an assertion too, and it is read from the file
+    # ---- the page count is an assertion too, and it is read from the file against a DECLARED number
+    check("F-G6 the accepted set carries the five multi-page documents", len(MULTIPAGE) == 5, str(MULTIPAGE))
     for name in ACCEPTED:
         pages = len(pdfium.PdfDocument(built()[name]["pdf"]))
-        check(f"F-G6 {name} is one page", pages == 1, f"{pages} pages")
+        check(f"F-G6 {name} prints its declared page count", pages_ok(name, pages),
+              f"{pages} page(s), declared {expected_pages(name)}")
+    # fixture: the same predicate with the declaration emptied must DROP on a multi-page document
+    check("F-G6 fixture: a multi-page document declared as one page drops the page check",
+          not pages_ok("standard-multipage.xml", 2, {}), "the predicate ignores its table")
 
     # ---- (a) a value drawn REVERSED in the template must drop the gate
     original = html._plain
@@ -992,62 +1094,55 @@ def gate_6() -> None:
         check(f"F-G6 stream: {_name} is refused by name", _got != "read", _got)
 
     # ---- the certificate's prose, read from the DOCUMENT rather than rebuilt here. `.replace` cannot fail:
-    # if the placeholder is lost, the certificate prints `N={max_lines}` and every count stays green. An
+    # if the placeholder is lost, the certificate prints a literal brace and every count stays green. An
     # earlier version of this check regenerated the lines from the same constant, so it could not see that.
     from pdf_gold.invoice import certificate, copy_limits
-    from pdf_gold.invoice.limits import page_capacity
     sample = built()["standard-clear.xml"]
     c_report = certificate.inspect_pdf(sample["pdf"], sample["xml"], sample["facts"])
     applied = c_report["limitations_applied"]
     check("F-G6 the certificate's applied lines carry no leftover `{placeholder}`",
           all("{" not in line and "}" not in line for line in applied),
           str([line for line in applied if "{" in line]))
-    # FIRST line, not "some line": the sentence `N=<n>` lives in the opener, and `any()` also accepted any
-    # later line that merely carried `N=<n>` — the check proved the number existed somewhere, not that the
-    # certificate said it where it matters.
-    _kind = parse_invoice(sample["xml"]).kind
-    check("F-G6 the certificate's FIRST line carries the computed maximum as `N=<number>`",
-          applied[0].startswith("one page:") and f"N={certificate._max_lines(_kind)}" in applied[0],
+    # FIRST line, not "some line": the page count lives in the opener, and `any()` also accepted any later
+    # line that carried a number — the check must prove the certificate says it where it matters.
+    _pages = len(pdfium.PdfDocument(sample["pdf"]))
+    check("F-G6 the certificate's FIRST line carries the FILE's page count as `pages: <n>`",
+          applied[0].startswith(f"pages: {_pages} measured from the file")
+          and c_report["pages"] == _pages,
           applied[0] if applied else "(no lines)")
-    # COMPOSITION, not a sum: the five fixed lines must be applied verbatim and in place, and exactly 17 must
+    # COMPOSITION, not a sum: the fixed lines must be applied verbatim and in place, and exactly 17 must
     # follow. `len(applied) == 22` alone let a fixed line be traded for a declaration, and deriving 17 from
     # `declaration_lines` let a declaration that stopped printing shrink both sides of the comparison.
-    _fixed = [line.replace("{max_lines}", str(certificate._max_lines(_kind)))
-              for line in certificate.FIXED_LIMITATION_LINES]
-    check("F-G6 the certificate applies the 5 fixed lines verbatim, then exactly 17 declarations",
+    _fixed = [line.replace("{pages}", str(_pages)) for line in certificate.FIXED_LIMITATION_LINES]
+    check("F-G6 the certificate applies the 6 fixed lines verbatim, then exactly 17 declarations",
           cert_composition_ok(applied, _fixed, 17),
           f"{len(applied)} line(s); fixed prefix ok={applied[:len(_fixed)] == _fixed}; "
           f"declared={len(applied) - len(_fixed)}")
-    check("F-G6 the first declaration begins right after the five fixed lines",
-          applied[5].startswith("text copy · "), applied[5] if len(applied) > 5 else "(no 6th line)")
+    check("F-G6 the first declaration begins right after the fixed lines",
+          len(applied) > len(_fixed) and applied[len(_fixed)].startswith("text copy · "),
+          applied[len(_fixed)] if len(applied) > len(_fixed) else "(no declaration)")
 
-    # A note's certificate must quote the NOTE's paper. Before this check `_max_lines()` returned 9 for every
-    # kind, so a note's own certificate said `N=9` while `limits.page_capacity("credit")` is 7 — one document
-    # claiming a capacity the document does not have.
-    _note = next(name for name in ACCEPTED if is_note(parse_invoice(built()[name]["xml"]).kind))
-    _n_item = built()[_note]
-    _n_report = certificate.inspect_pdf(_n_item["pdf"], _n_item["xml"], _n_item["facts"])
-    check("F-G6 a note's certificate quotes the note's capacity (N=7), not the invoice's",
-          f"N={page_capacity('credit')}" in _n_report["limitations_applied"][0]
-          and page_capacity("credit") != page_capacity("invoice"),
-          _n_report["limitations_applied"][0])
+    # A MULTI-PAGE document's certificate must state ITS page count, read from ITS file — the sentence a
+    # note used to get wrong when `_max_lines()` returned the invoice's number for every kind.
+    _multi = built()["standard-multipage.xml"]
+    _m_pages = len(pdfium.PdfDocument(_multi["pdf"]))
+    _m_report = certificate.inspect_pdf(_multi["pdf"], _multi["xml"], _multi["facts"])
+    check("F-G6 a multi-page certificate states its measured pages, and they are the file's",
+          _m_pages == 2 and _m_report["pages"] == _m_pages
+          and _m_report["limitations_applied"][0].startswith(f"pages: {_m_pages} measured from the file"),
+          f"{_m_report['pages']} in the report, {_m_pages} in the file")
 
-    # the fixture: give the note the invoice's capacity and prove the CERTIFICATE follows — the same
-    # production call, re-run, must now print `N=9` for the same file, and the check above must drop. The
-    # first version compared the old report with `N=9`, which proved nothing about `inspect_pdf`.
-    from pdf_gold.invoice import limits as _limits
-    _keep_capacity = _limits.CAPACITY
-    _limits.CAPACITY = dict(_keep_capacity) | {"credit": _keep_capacity["invoice"],
-                                               "debit": _keep_capacity["invoice"]}
+    # the fixture: put an UNKNOWN placeholder in the opener and prove the same production call prints it
+    # literally, so both checks above — no leftover brace, and the opener's number — must drop.
+    _keep_lines = certificate.FIXED_LIMITATION_LINES
+    certificate.FIXED_LIMITATION_LINES = ("pages: {max_lines} measured from the file",) + _keep_lines[1:]
     try:
-        _moved_report = certificate.inspect_pdf(_n_item["pdf"], _n_item["xml"], _n_item["facts"])
-        _still_holds = (f"N={page_capacity('credit')}" in _moved_report["limitations_applied"][0]
-                        and page_capacity("credit") != page_capacity("invoice"))
-        check("F-G6 fixture: re-running `inspect_pdf` with the table moved prints N=9 and drops the check",
-              "N=9" in _moved_report["limitations_applied"][0] and not _still_holds,
-              _moved_report["limitations_applied"][0])
+        _literal = certificate.inspect_pdf(_multi["pdf"], _multi["xml"], _multi["facts"])[
+            "limitations_applied"][0]
     finally:
-        _limits.CAPACITY = _keep_capacity
+        certificate.FIXED_LIMITATION_LINES = _keep_lines
+    check("F-G6 fixture: an unfilled placeholder in the certificate's opener is visible to the check",
+          "{" in _literal and not _literal.startswith(f"pages: {_m_pages} measured from the file"), _literal)
     # The certificate's own twenty checks, by name and order: `all_checks_pass` is `all(c["ok"])` over this
     # list, so deleting a check leaves the verdict true and the gate green. The list IS the coverage.
     check("F-G6 the certificate runs all 20 of its checks, in order",
@@ -1068,6 +1163,21 @@ def gate_6() -> None:
     check("F-G6 the bilingual label cell is read from BILINGUAL_SUFFIX (widening it widens the match)",
           widened == "exact", f"got {widened}")
 
+    # ---- (b3) the line-row declaration is judged on the ROW ITSELF, not on "the document has one
+    # bilingual row somewhere": a clean Arabic row on page 2 must not inherit a page-1 row's excuse.
+    import types as _types
+
+    stub = _types.SimpleNamespace(lines=[
+        _types.SimpleNamespace(index=1, name="خدمة استشارية | Consulting service"),
+        _types.SimpleNamespace(index=2, name="خدمة داخلية"),
+    ])
+    covered_row = g6_verdict(stub, "pdfium", "line1.row", "missing", "1 خدمة استشارية", copy_limits.DECLARED_LIMITS)
+    refused_row = g6_verdict(stub, "pdfium", "line2.row", "missing", "2 خدمة داخلية", copy_limits.DECLARED_LIMITS)
+    check("F-G6 fixture: a bilingual line row is COVERED by the line pattern",
+          covered_row == "covered", covered_row)
+    check("F-G6 fixture: a clean Arabic line row is NOT excused by another row's declaration",
+          refused_row in ("hidden", "undeclared"), refused_row)
+
     # ---- the declaration reaches every document that FAILS, and stays quiet where the value copies
     latin = parse_invoice(built()["standard-latin-id.xml"]["xml"])
     latin_ids = [line for line in copy_limits.declaration_lines(latin) if "· invoice.id ·" in line]
@@ -1079,6 +1189,31 @@ def gate_6() -> None:
     mixed_ids = [line for line in copy_limits.declaration_lines(mixed) if "· invoice.id ·" in line]
     check("F-G6 the invoice-number limit IS printed for the mixed Arabic invoice number",
           any("· pdfium ·" in line for line in mixed_ids), "the certificate would hide a real limit")
+
+    # ---- a PATTERN group that carries two measured classes must not print them as one value. PDFium's
+    # line rows fail as `missing` when the row is one line and `mangled` when it wraps; the certificate
+    # declares the class SET, and the count it prints is the rows of THAT document, not a corpus-wide union.
+    # Measured on a document whose rows ARE bilingual — `standard-clear` is Arabic-only, so its
+    # certificate rightly prints no line-row limit at all.
+    _rows_doc = parse_invoice(built()["standard-multipage-60.xml"]["xml"])
+    _row_lines = [line for line in copy_limits.declaration_lines(_rows_doc)
+                  if "· pdfium · line*.row ·" in line]
+    check("F-G6 the line-row limit declares the measured CLASS SET, not a per-row verdict",
+          len(_row_lines) == 1 and "declared classes mangled|missing" in _row_lines[0], str(_row_lines))
+    _bilingual = sum(1 for line in _rows_doc.lines if line.name and len(copy_limits.halves(line.name)) == 2)
+    check("F-G6 the line-row limit counts THIS document's rows, not the corpus's",
+          bool(_row_lines) and f"· {_bilingual} row(s) ·" in _row_lines[0],
+          f"{_row_lines[:1]} vs {_bilingual} bilingual row(s)")
+
+    # ---- an assertion that names a row the model does not have is a BROKEN CALL, not a document
+    # defect: it must raise and name the field, never report `undeclared` (which would blame the file).
+    _broken = ""
+    try:
+        g6_verdict(mixed, "pdfium", "line99.row", "missing", "x", copy_limits.DECLARED_LIMITS)
+    except ValueError as exc:
+        _broken = str(exc)
+    check("F-G6 fixture: an assertion naming a missing row RAISES instead of declaring it undeclared",
+          "line99.row" in _broken, _broken or "no error was raised")
 
     # ---- (t2) the shape of the writer's output: text objects balanced, and every `Tj` sets its own font.
     # This is why the `Tm` mark is safe — it emits `Tf … Tm … Tj` as ONE instruction and lands immediately
@@ -1138,7 +1273,8 @@ def gate_6() -> None:
             _kit_seen[_name] = _lines
             _kit_models[_name] = parse_invoice(_doc["xml"])
             _rows_live = _measure(_doc["pdf"], _kit_models[_name],
-                                  {"pdfium": _pdfium_lines(_doc["pdf"]), "pdfkit": _lines})
+                                  {"pdfium": _pdfium_lines(_doc["pdf"]), "pdfkit": _lines},
+                                  expected_pages=expected_pages(_name))
             # BOUND to its document: the rows know their reader and their field, not which file they came
             # from — and the failure path below needs the file to print its lines. `row["case"]` here was a
             # KeyError that killed the suite before the summary (run 47614071788 on macos-15).
@@ -1147,12 +1283,12 @@ def gate_6() -> None:
             # EVERY PDFKit row, not just the address cells: a limit that only the address cells can see is
             # how `note.reason` and `line1.row` stayed out of the live verdict (F3a review, finding 3).
             kit_rows += [{**row, "_doc": _name} for row in _rows_live if row["reader"] == "pdfkit"]
-    # 132 = eleven corpus documents x (6 seller + 6 buyer). The published count adds the SDK samples
+    # 192 = SIXTEEN corpus documents x (6 seller + 6 buyer). The published count adds the SDK samples
     # (`invoice_samples.py`), which are not part of `built()` — so this check pins what it actually measured
     # instead of quoting a number that comes from a different run. The `Simplified_Invoice` sample prints no
-    # buyer card, and it is not one of the ten.
-    check("F-G6 the LIVE measurement covers all 132 PDFKit address cells of the eleven corpus documents",
-          len(kit_address) == 132, str(len(kit_address)))
+    # buyer card, and it is not one of the sixteen.
+    check("F-G6 the LIVE measurement covers all 192 PDFKit address cells of the sixteen corpus documents",
+          len(kit_address) == 192, str(len(kit_address)))
     _bad = [row for row in kit_address if row["status"] != "exact"]
     if _bad:
         # Which document(s) failed drives the dump: an address cell is missing in the reader that produced
@@ -1181,10 +1317,10 @@ def gate_6() -> None:
         if not any(_bare(line).endswith(_suffix) and line.count("\u200f") >= 2
                    for line in _kit_seen.get(_name, [])):
             _tail_missed.append(f"{_name}:{_prefix}")
-    # 22 = eleven corpus documents (the `ACCEPTED` set — the SDK samples are NOT in `built()`) x two party
+    # 32 = sixteen corpus documents (the `ACCEPTED` set — the SDK samples are NOT in `built()`) x two party
     # cards. A truncated run fails on the count, not on the verdict.
     check("F-G6 both address tails copy in logical order with both RLM marks, on this reader",
-          len(_tails) == 22 and not _tail_missed,
+          len(_tails) == 32 and not _tail_missed,
           f"{len(_tails)} tail(s), missing {_tail_missed}")
 
     # An `exact` demand is honest only where the reader can carry the text: on 15.8.2 the spaces it inserts
@@ -1200,7 +1336,7 @@ def gate_6() -> None:
         _why = (f"PDFKit {_kit_version} is below 27: exact is not demanded ({len(_bad)} cell(s) differ) "
                 f"because this reader inserts spaces inside Arabic words — the tails still copy in order")
     check("F-G6 every PDFKit address cell copies exactly where the reader can carry it",
-          _verdict_ok and len(kit_address) == 132, _why)
+          _verdict_ok and len(kit_address) == 192, _why)
     check("F-G6 no PDFKit address limit is declared while the measurement says exact",
           not any(entry["reader"] == "pdfkit" and ".address." in entry["field"]
                   for entry in copy_limits.DECLARED_LIMITS),
@@ -1261,7 +1397,7 @@ def gate_6() -> None:
     # plus the mutations below, which is the only part the sweep cannot do.
     note_pages = {name: (parse_invoice(built()[name]["xml"]), pdfium_lines(built()[name]["pdf"]))
                   for name in ACCEPTED if is_note(parse_invoice(built()[name]["xml"]).kind)}
-    check("F-G6 note: the accepted set carries five note pages (three credit, two debit)", len(note_pages) == 5,
+    check("F-G6 note: the accepted set carries six note pages (four credit, two debit)", len(note_pages) == 6,
           str(sorted(note_pages)))
 
     def _note_problems(inv, lines) -> list[str]:
@@ -1363,12 +1499,15 @@ def g6_verdict(inv, reader: str, field: str, status: str, value: str, entries) -
 
     hidden = False
     for entry in entries:
-        if entry["reader"] != reader or entry["field"] != field or entry["got_class"] != status:
+        if entry["reader"] != reader or entry["got_class"] != status:
+            continue
+        if not copy_limits.field_matches(entry["field"], field):
             continue
         predicate = copy_limits.WHEN.get(entry.get("when", "always"))
         if predicate is None:
             raise ValueError(f"a declared limit names an unknown predicate: {entry.get('when')!r}")
-        if predicate(inv, value):
+        # THE PREDICATE JUDGES THE VALUE OF THIS FIELD — for a line row, that row's OWN name (F3b).
+        if predicate(inv, copy_limits.predicate_value(inv, field, value)):
             return "covered"
         hidden = True
     return "hidden" if hidden else "undeclared"
@@ -1428,10 +1567,16 @@ def f_g6_kit_stale(seen, entries, complete: bool) -> list[str]:
     """
     if not complete:
         return []
+    from pdf_gold.invoice.copy_limits import field_matches
+
+    def covered(entry) -> bool:
+        return any(reader == "pdfkit" and field_matches(entry["field"], field) and klass == entry["got_class"]
+                   for reader, field, klass in seen)
+
     return [f"{entry['field']} → {entry['got_class']} is declared for pdfkit but no measured row shows it"
             for entry in entries
             if entry["reader"] == "pdfkit" and entry.get("scope", "corpus") == "corpus"
-            and ("pdfkit", entry["field"], entry["got_class"]) not in seen]
+            and not covered(entry)]
 
 
 def f_g6_sweep(cases, entries=None):
@@ -1468,9 +1613,315 @@ def f_g6_sweep(cases, entries=None):
     for entry in entries:
         if entry.get("scope", "corpus") != "corpus" or entry["reader"] != "pdfium":
             continue
-        if ("pdfium", entry["field"], entry["got_class"]) not in seen:
+        if not any(copy_limits.field_matches(entry["field"], field) and klass == entry["got_class"]
+                   for reader, field, klass in seen if reader == "pdfium"):
             problems.append(f"stale: {entry['field']} is declared for pdfium but no case shows it")
     return problems, seen
+
+
+# ---------------------------------------------------------------- F-G11
+def _pdfium_page_texts(pdf: str) -> list[str]:
+    """The measurer's own page reader — ONE implementation for the gate and the copy sweep."""
+    from invoice_text_measure import pdfium_page_texts
+
+    return pdfium_page_texts(pdf)
+
+
+def _pdfkit_page_texts(pdf: str) -> list[str] | None:
+    """PDFKit, page by page — one implementation, in the measurer."""
+    from invoice_text_measure import pdfkit_page_texts
+
+    return pdfkit_page_texts(pdf)
+
+
+def _chars_in_band(pdf: str, page_index: int, hi: float) -> tuple[str, float]:
+    """`(text whose glyph TOP is at or below `hi` points, lowest bottom of every other glyph)`.
+
+    The page-number band is what `postprocess` uses to call a run furniture; a band widened "to be
+    safe" would let real body text be tagged `/Pagination` and hidden from a screen reader. Reading
+    the glyph boxes is the only check that sees the difference.
+    """
+    doc = pdfium.PdfDocument(pdf)
+    textpage = doc[page_index].get_textpage()
+    inside: list[str] = []
+    lowest_other = float("inf")
+    for index in range(textpage.count_chars()):
+        _left, bottom, _right, top = textpage.get_charbox(index)
+        if top <= hi:
+            inside.append(textpage.get_text_range(index, 1))
+        else:
+            lowest_other = min(lowest_other, bottom)
+    return "".join(inside), lowest_other
+
+
+def _squash(text: str) -> str:
+    """Format controls dropped, ALL whitespace removed — the version-tolerant comparison.
+
+    PDFKit 15.8.2 (the CI runner) inserts spaces INSIDE Arabic words; a check written on tokens would
+    fail there for a reader reason, not a pagination one. Squashing keeps the letters and their order,
+    which is what "is this cell on this page" needs.
+    """
+    from invoice_text_measure import normalize
+
+    return "".join(normalize(text).split())
+
+
+def page_number_ok(text: str, index: int, total: int) -> bool:
+    """`صفحة k/n` somewhere on THIS page — not "the first line", and not another page's k.
+
+    EITHER EXTRACTION ORDER: PDFium hands the margin box back as `k/nصفحة` on some builds (measured on
+    a 7-page invoice), so the two orders of the same glyphs are the same claim. The digits still have
+    to be THIS page's; no other page's k can satisfy it.
+    """
+    flat = _squash(text)
+    return any(_squash(form) in flat
+               for form in (f"صفحة {index}/{total}", f"{index}/{total}صفحة"))
+
+
+def row_complete_pages(kit_pages: list[str], row) -> set[int]:
+    """Pages whose text carries EVERY cell of one row, with the row's own (unique) name.
+
+    SQUASHED text, not tokens or exact strings: a reader may hand a bilingual cell back with its halves
+    swapped (`… | 1 Consulting service` for `… | Consulting service 1`) and the CI reader inserts spaces
+    inside Arabic words. Those are the COPY question (F-G6); this gate is about WHERE the row is. A row's
+    unique number is both its index cell and part of its name, so a split row leaves the index on one
+    page and the name's tail on another, and no page carries the whole set. The corpus gives every row a
+    unique name for exactly this reason.
+    """
+    pages = []
+    cells = [_squash(text) for _name, text in row.cells if text]
+    for index, text in enumerate(kit_pages):
+        page = _squash(text)
+        if all(cell in page for cell in cells):
+            pages.append(index)
+    return set(pages)
+
+
+def gate_11() -> None:
+    """F3b — the pagination contract of a multi-page invoice, page by page, with the mutations.
+
+    What is asserted, per document: the page count is the DECLARED one; `صفحة k/n` is on every page and
+    no page carries another page's k; the items-table header repeats on every page that carries a row;
+    every line row is complete on exactly ONE page (no split); and the totals + the QR share the last
+    page. And for a one-page document: no page number at all.
+    """
+    from pdf_gold.invoice.expected import assertions as _assertions
+    from pdf_gold.invoice.format import printed_amount
+    from invoice_text_measure import normalize
+
+    check("F-G11 the multi-page set is five documents, every one with a declared count above one",
+          len(MULTIPAGE) == 5 and all(expected_pages(name) > 1 for name in MULTIPAGE),
+          str({name: expected_pages(name) for name in MULTIPAGE}))
+
+    for name in MULTIPAGE:
+        item = built()[name]
+        inv = parse_invoice(item["xml"])
+        text_pages = _pdfium_page_texts(item["pdf"])
+        total = len(text_pages)
+        check(f"F-G11 {name}: {total} page(s), the declared count",
+              total == expected_pages(name) and total > 1, f"{total} vs {expected_pages(name)}")
+        numbers = [page_number_ok(text, index, total) for index, text in enumerate(text_pages, 1)]
+        check(f"F-G11 {name}: `صفحة k/{total}` is on EVERY page, each with its own k",
+              all(numbers), str(numbers))
+        foreign = [index for index, text in enumerate(text_pages, 1)
+                   if any(other != index and page_number_ok(text, other, total)
+                          for other in range(1, total + 1))]
+        check(f"F-G11 {name}: no page carries another page's number", not foreign, str(foreign))
+        # THE BAND IS A DECLARATION, NOT A CONVENTION. `spec.PAGE_NUMBER_BAND` is what lets postprocess
+        # tag the number as furniture; an unread band can be widened until body text qualifies. Assert,
+        # per page, that the glyphs inside the band ARE this page's number and nothing else is in it.
+        from pdf_gold.invoice import spec as _spec
+        # ONE band, and it must be read: a second declared band would be invisible to this check, so the
+        # declaration itself is gated. The comparison is ORDER-FREE (sorted characters): PDFium returns a
+        # reversed-margin-box number as "2/7صفحة" on some builds, and the glyphs — not their order — are
+        # what the band claims.
+        check(f"F-G11 {name}: exactly one furniture band is declared",
+              len(_spec.PAGE_NUMBER_BAND) == 1, str(_spec.PAGE_NUMBER_BAND))
+        _lo, _hi = _spec.PAGE_NUMBER_BAND[0] if _spec.PAGE_NUMBER_BAND else (0.0, 0.0)
+        band_bad = []
+        for page_index in range(total):
+            band_text, other_bottom = _chars_in_band(item["pdf"], page_index, _hi)
+            if sorted(_squash(band_text)) != sorted(_squash(f"صفحة {page_index + 1}/{total}")) or other_bottom < _hi:
+                band_bad.append((page_index + 1, band_text[:24], round(other_bottom, 1)))
+        check(f"F-G11 {name}: the number is the ONLY glyph set inside the declared band {(_lo, _hi)}",
+              not band_bad, str(band_bad[:3]))
+
+        kit = _pdfkit_page_texts(item["pdf"])
+        if kit is None:
+            check(f"F-G11 {name}: PDFKit is available for the row and header checks", False,
+                  "pdfkit_lines returned None: PyObjC/Quartz missing")
+            continue
+        rows = [assertion for assertion in _assertions(inv) if assertion.kind == "row"]
+        complete = {row.field: row_complete_pages(kit, row) for row in rows}
+        split = {field: sorted(pages) for field, pages in complete.items() if len(pages) != 1}
+        check(f"F-G11 {name}: every line row is complete on exactly ONE page (no split)",
+              not split, str(dict(list(split.items())[:4])))
+        pages_with_rows = sorted({page for pages in complete.values() for page in pages})
+        # The header is a CELL SET, not one token: `_squash("الوحدة")` alone passed a page whose
+        # item description happens to contain the word, and a header that lost الوصف/الكمية but kept
+        # سعر الوحدة. Derive the cells from the mode the same way the template does.
+        head = ["#", "الوصف", "الكمية", "سعر الوحدة"]
+        head += ["قبل الضريبة", "الضريبة"] if inv.mode == "standard" else ["شامل ضريبة القيمة المضافة"]
+        headerless = [page + 1 for page in pages_with_rows
+                      if not all(_squash(cell) in _squash(kit[page]) for cell in head)]
+        check(f"F-G11 {name}: the items-table header repeats on every page that carries a row",
+              not headerless, f"{headerless}: missing of {head}")
+        # the settle block: the totals and the QR share the LAST page
+        values = [inv.totals.tax_exclusive, inv.totals.vat_total, inv.totals.tax_inclusive,
+                  inv.totals.payable, inv.totals.prepaid, inv.totals.rounding]
+        values += [allowance.amount for allowance in inv.document_allowances]
+        wanted = {_squash(printed_amount(value)) for value in values if value is not None}
+        missing = sorted(text for text in wanted if text not in _squash(kit[-1]))
+        qr_on_last = bool(_barcode_texts(item["pdf"], total - 1))
+        check(f"F-G11 {name}: the totals and the QR share the LAST page",
+              not missing and qr_on_last, f"missing totals {missing}, qr={qr_on_last}")
+
+    # ---- the mutations: each rule above must DROP when its mechanism is broken --------------------
+    original_render = html.render
+
+    def no_numbers(inv, display=None, **kwargs):
+        kwargs["page_numbers"] = False
+        return original_render(inv, display, **kwargs)
+
+    html.render = no_numbers
+    try:
+        out = os.path.join(WORK, "no-page-numbers.pdf")
+        build(built()["standard-multipage.xml"]["xml"], out)
+    finally:
+        html.render = original_render
+    texts = _pdfium_page_texts(out)
+    numbered = [page_number_ok(text, index, len(texts)) for index, text in enumerate(texts, 1)]
+    check("F-G11 fixture: a multi-page build without the numbering rule drops the page-number check",
+          len(texts) > 1 and not any(numbered), f"{len(texts)} page(s), numbering {numbered}")
+
+    def flat_thead(inv, display=None, **kwargs):
+        markup = original_render(inv, display, **kwargs)
+        return markup.replace("</style>", "thead { display: table-row-group; }</style>")
+
+    html.render = flat_thead
+    try:
+        out = os.path.join(WORK, "flat-thead.pdf")
+        build(built()["standard-multipage-60.xml"]["xml"], out)
+    finally:
+        html.render = original_render
+    kit = _pdfkit_page_texts(out)
+    # the check that must drop: after page 1, a page that carries rows must carry the header.
+    inv60 = parse_invoice(built()["standard-multipage-60.xml"]["xml"])
+    rows60 = [assertion for assertion in _assertions(inv60) if assertion.kind == "row"]
+    if kit is not None:
+        complete60 = {row.field: row_complete_pages(kit, row) for row in rows60}
+        pages60 = sorted({page for pages in complete60.values() for page in pages})
+        head60 = ["#", "الوصف", "الكمية", "سعر الوحدة", "قبل الضريبة", "الضريبة"]
+        headerless60 = [page + 1 for page in pages60
+                        if not all(_squash(cell) in _squash(kit[page]) for cell in head60)]
+    else:
+        headerless60 = []
+    check("F-G11 fixture: flattening the thead drops the repeated-header check",
+          kit is not None and bool(headerless60), str(headerless60[:5]))
+
+    # ---- the guard against a numbering rule that MOVES the paper. A mutation, not a comment: the
+    # second print adds a block, so the count it returns differs from the first — `build` must refuse
+    # instead of numbering a document that changed shape between the two prints.
+    def numbered_and_pushed(inv, display=None, **kwargs):
+        markup = original_render(inv, display, **kwargs)
+        if kwargs.get("page_numbers"):
+            markup = markup.replace("</body>", '<div style="height:300mm"></div></body>')
+        return markup
+
+    html.render = numbered_and_pushed
+    try:
+        refused = ""
+        try:
+            build(built()["standard-multipage.xml"]["xml"], os.path.join(WORK, "moved-number.pdf"))
+        except RuntimeError as exc:
+            refused = str(exc)
+    finally:
+        html.render = original_render
+    check("F-G11 fixture: a numbering rule that changes the page count is REFUSED",
+          "changed the PAGE COUNT" in refused, refused or "the build did not refuse")
+
+    # ---- the row-split mutation. MEASURED: Chrome keeps a one-line row whole even with the guard removed
+    # (it moves the row instead of cutting it), so neither corpus fixture produces a split unguarded. The
+    # shape that DOES split is a boundary row six lines tall: 14 rows whose 13th is long. With the
+    # product's `break-inside: avoid` the row moves whole; with it dropped, row 13 is cut between pages.
+    base_text = read("standard-clear.xml").decode("utf-8")
+    mark_start = base_text.index("<cac:InvoiceLine>")
+    mark_end = base_text.index("</cac:InvoiceLine>") + len("</cac:InvoiceLine>")
+    template = base_text[mark_start:mark_end]
+    long_name = ("خدمة استشارية متخصصة في أنظمة الطاقة المتجددة والربط الكهربائي وإدارة الأحمال "
+                 "وتحليل الاستهلاك وتقارير الكفاءة السنوية للمنشآت الصناعية والتجارية ومراجعة "
+                 "الالتزام والتدقيق الداخلي وإعداد السياسات والتقارير الربعية والسنوية "
+                 "| Specialised consulting service")
+    short_head, _, short_tail = "خدمة استشارية | Consulting service".partition(" | ")
+    long_head, _, long_tail = long_name.partition(" | ")
+    fourteen = []
+    for index in range(1, 15):
+        row = re.sub(r"<cbc:ID>[^<]*</cbc:ID>", f"<cbc:ID>{index}</cbc:ID>", template, count=1)
+        # the number lives INSIDE the Arabic half: after the pipe it comes back reordered by PDFKit and
+        # the row would look broken for a copy reason, hiding what this fixture is about (the page break).
+        if index == 13:
+            name = f"{long_head} {index} | {long_tail}"
+        else:
+            name = f"{short_head} {index} | {short_tail}"
+        row = re.sub(r"<cbc:Name>[^<]*</cbc:Name>", f"<cbc:Name>{name}</cbc:Name>", row, count=1)
+        fourteen.append(row)
+    split_xml = base_text.replace(base_text[mark_start:mark_end], "\n    ".join(fourteen)).encode("utf-8")
+    split_inv = parse_invoice(split_xml)
+    split_rows = [assertion for assertion in _assertions(split_inv) if assertion.kind == "row"]
+
+    def split_fields(kit_pages):
+        complete = {row.field: row_complete_pages(kit_pages, row) for row in split_rows}
+        return {field: sorted(pages) for field, pages in complete.items() if len(pages) != 1}
+
+    guarded_pdf = os.path.join(WORK, "guarded-boundary.pdf")
+    build(split_xml, guarded_pdf)
+    guarded_kit = _pdfkit_page_texts(guarded_pdf)
+    guarded_split = split_fields(guarded_kit) if guarded_kit is not None else {"pdfkit": "not run"}
+    check("F-G11 fixture: the PRODUCT's guard keeps the six-line boundary row on one page",
+          guarded_kit is not None and not guarded_split, str(guarded_split))
+
+    def no_guards(inv, display=None, **kwargs):
+        markup = original_render(inv, display, **kwargs)
+        return markup.replace("</style>", "table.lines tr { break-inside: auto !important; "
+                                          "page-break-inside: auto !important; }</style>")
+
+    html.render = no_guards
+    try:
+        out = os.path.join(WORK, "no-guards.pdf")
+        build(split_xml, out)
+    finally:
+        html.render = original_render
+    kit = _pdfkit_page_texts(out)
+    split_ng = split_fields(kit) if kit is not None else {"pdfkit": "not run"}
+    check("F-G11 fixture: dropping the break-inside guard SPLITS the boundary row and the check sees it",
+          kit is not None and "line13.row" in split_ng, str(dict(list(split_ng.items())[:4])))
+
+    # ---- one-page documents carry no number ------------------------------------------------------
+    singles = [name for name in ACCEPTED if name not in MULTIPAGE]
+    leaks = {name: [index + 1 for index, text in enumerate(_pdfium_page_texts(built()[name]["pdf"]))
+                    if "صفحة" in _squash(text) and "/" in _squash(text)]
+             for name in singles}
+    leaks = {name: pages for name, pages in leaks.items() if pages}
+    check("F-G11 no one-page document carries a page number", not leaks, str(leaks))
+
+    def with_numbers(inv, display=None, **kwargs):
+        kwargs["page_numbers"] = True
+        return original_render(inv, display, **kwargs)
+
+    html.render = with_numbers
+    try:
+        out = os.path.join(WORK, "numbered-one-page.pdf")
+        build(built()["standard-clear.xml"]["xml"], out)
+        numbered_single = True
+    except ValueError as exc:
+        # `postprocess` refuses an untagged number on a page that declared NO furniture band. That is
+        # the stronger outcome and the fixture asserts it: the product cannot ship a one-page document
+        # with a number even when the rule is forced on.
+        numbered_single = "furniture band" not in str(exc)
+    finally:
+        html.render = original_render
+    check("F-G11 fixture: forcing the numbering rule onto a one-page build is REFUSED by the band rule",
+          numbered_single is False, "a one-page document accepted a page number")
 
 
 # ---------------------------------------------------------------- F-G9
@@ -1498,6 +1949,7 @@ def main() -> int:
         gate_4()
         gate_5()
         gate_6()
+        gate_11()
         gate_9()
     finally:
         shutil.rmtree(WORK, ignore_errors=True)
@@ -1613,7 +2065,7 @@ def main() -> int:
               f"count and hides both. Re-seal with --seal --because \"…\" and say why in the commit.")
         return 1
     print(f"SEAL — {len(names)} names match {body[:12]} (because: {existing.get('because', '?')})")
-    print(f"{total}/{EXPECTED_CHECKS} PASS — F-G1..F-G6 and F-G9, each with the fixture that must drop it")
+    print(f"{total}/{EXPECTED_CHECKS} PASS — F-G1..F-G6, F-G9 and F-G11, each with the fixture that must drop it")
     return 0
 
 

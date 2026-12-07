@@ -39,7 +39,7 @@ def _render(args) -> int:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="python -m pdf_gold", description="ZATCA invoice -> one-page PDF")
+    parser = argparse.ArgumentParser(prog="python -m pdf_gold", description="ZATCA invoice -> PDF (numbered when longer than one page)")
     sub = parser.add_subparsers(dest="noun", required=True)
     invoice = sub.add_parser("invoice", help="the invoice product")
     verbs = invoice.add_subparsers(dest="verb", required=True)

@@ -16,10 +16,19 @@ import pikepdf
 
 NS = {"x": "adobe:ns:meta/", "rdf": "http://www.w3.org/1999/02/22-rdf-syntax-ns#"}
 
-#: The lines every certificate carries whatever the invoice says. `{max_lines}` is filled at call time.
+#: The lines every certificate carries whatever the invoice says. `{pages}` is filled at call time from
+#: the FINISHED file — the count is a measurement, never a fact handed in by the builder.
 #: The MEASURED declarations are appended after these, so `len(limitations_applied)` = this + declared.
 FIXED_LIMITATION_LINES = (
-    "one page: the line count is capped at N={max_lines}; a longer invoice is refused, not shrunk",
+    "pages: {pages} measured from the file — the items table repeats its header on every page that "
+    "carries a row, and the totals+QR block ends the invoice body",
+    # MEASURED, not conditional: `break-inside: avoid` cannot hold a row taller than the content area.
+    # A single line with a ~4,200-character description builds three pages and splits between p2 and p3;
+    # the old sentence claimed otherwise and was false. No numeric cap by decision, so the sentence says
+    # what the guard gives (whole when it fits) and names the case it cannot cover.
+    "line rows and the totals+QR block are kept whole on a page when they fit; a line row — or a "
+    "totals+QR block — taller than the page's content area continues across pages (no numeric cap, "
+    "by decision)",
     "no numerals other than latn with ASCII separators (owner, 19 November)",
     "the stamp is checked STRUCTURALLY, not cryptographically — that is the authority SDK's test",
     "the full UBL schema is not validated; each printed value is checked lexically instead",
@@ -31,16 +40,6 @@ PDFUA = "{http://www.aiim.org/pdfa/ns/ua/}"
 
 
 from .copy_limits import declaration_lines
-from .limits import page_capacity
-
-
-def _max_lines(kind: str) -> int:
-    """The capacity of THIS document's paper. A note holds seven rows, not nine, and its certificate says so.
-
-    `limits.page_capacity` is the one table; asking it with the kind is the only way a certificate can
-    speak about the pages that were actually printed (a note's first limitation line used to claim N=9).
-    """
-    return page_capacity(kind)
 
 
 def _invoice_model(invoice_xml: bytes):
@@ -76,6 +75,9 @@ def _fonts(pdf) -> list:
 def inspect_pdf(path: str, invoice_xml: bytes, facts: dict) -> dict:
     warnings: list[str] = []
     with pikepdf.open(path) as pdf:
+        # The page count the certificate prints is read HERE, from the file it is certifying. A count
+        # handed in by the builder would describe the document the builder meant to produce.
+        pages = len(pdf.pages)
         af = pdf.Root.get("/AF")
         names = pdf.Root.get("/Names") or {}
         tree = names.get("/EmbeddedFiles") or {}
@@ -127,8 +129,8 @@ def inspect_pdf(path: str, invoice_xml: bytes, facts: dict) -> dict:
                  for f in fonts)),
         ]
 
-    # Parsed once: the page capacity AND the declared copy limits are facts about the same model, and two
-    # parses in one certificate are two chances to describe a document that was never built.
+    # Parsed once: the declared copy limits are facts about the same model, and two parses in one
+    # certificate are two chances to describe a document that was never built.
     model = _invoice_model(invoice_xml)
 
     certificate = {
@@ -143,6 +145,8 @@ def inspect_pdf(path: str, invoice_xml: bytes, facts: dict) -> dict:
             "lines": facts["lines"],
             "xml_sha256": facts["xml_sha256"],
         },
+        # measured from the certified file, above.
+        "pages": pages,
         "attachment": facts["attachment"],
         "engine": facts["engine"],
         "checks": [{"id": i + 1, "check": name, "ok": bool(ok)} for i, (name, ok) in enumerate(checks)],
@@ -150,7 +154,7 @@ def inspect_pdf(path: str, invoice_xml: bytes, facts: dict) -> dict:
         # `FIXED_LIMITATION_LINES` is a module constant so the count is a fact the scripts can print
         # (`invoice_copy_table.py --declarations`) — «17» alone made a reader count 22 and think one lied.
         "limitations_applied": [
-            *(line.replace("{max_lines}", str(_max_lines(model.kind))) for line in FIXED_LIMITATION_LINES),
+            *(line.replace("{pages}", str(pages)) for line in FIXED_LIMITATION_LINES),
             # One line per field that does NOT copy exactly, with its reader and the class of the difference.
             # The list is measured (`scripts/invoice_text_measure.py`) and enforced by the F-G6 gate: an
             # undeclared failure fails the gate, and so does a declaration that has healed.

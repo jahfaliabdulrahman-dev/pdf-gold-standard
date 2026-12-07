@@ -27,7 +27,7 @@ totals printed below it; a repeated value (`1,000.00 ⃁` twice in one standard 
 to one space — it never deletes whitespace. Deleting it was the old tool's defect: two words glued
 together passed, because the comparison could not see the gap that was missing.
 
-    python3 scripts/invoice_text_measure.py                 # the eleven accepted cases
+    python3 scripts/invoice_text_measure.py                 # the sixteen accepted cases
     python3 scripts/invoice_text_measure.py --samples DIR   # also the authority's six samples
                                                             # (two invoices and four 381/383 notes)
 """
@@ -52,10 +52,27 @@ from pdf_gold.invoice.render import build  # noqa: E402
 CASES = ["standard-clear", "simplified", "standard-doc-allowance", "standard-rounding", "standard-latin-id",
          "standard-no-crn",
          # F3a — the five notes. Their pages carry three assertions an invoice's does not: the title
-         # (`BT-3`'s rule), the type row, and the two rows `BT-25`/`KSA-10` exist for. The last one is the
-         # Latin-led shape (reason and item name start in Latin), the shape PDFKit hands back swapped.
+         # (`BT-3`'s rule), the type row, and the two rows `BT-25`/`KSA-10` exist for. The last one is
+         # the Latin-led shape (reason and item name start in Latin), the shape PDFKit hands back swapped.
          "standard-credit-note", "standard-debit-note",
-         "simplified-credit-note", "simplified-debit-note", "standard-credit-note-latin"]
+         "simplified-credit-note", "simplified-debit-note", "standard-credit-note-latin",
+         # F3b — the multi-page corpus. Their EXPECTED page counts are DECLARED in `EXPECTED_PAGES`
+         # below (measured once on Chrome 157 with the shipped template, then pinned): a template change
+         # that repaginates must fail the gate and be re-declared, not silently re-measured.
+         "standard-multipage", "simplified-multipage",
+         "standard-credit-note-multipage", "standard-wrapped-multipage", "standard-multipage-60"]
+
+#: `stem -> pages` for the documents whose count is NOT one. DECLARED, not derived from the build: the
+#: gate must fail when the paper repaginates, and a number read from the file it judges cannot do that.
+#: A case absent from this table is expected to be one page — including every authority sample, so an
+#: accidental second page there is `too-long`, exactly as it was before F3b.
+EXPECTED_PAGES = {
+    "standard-multipage": 2,
+    "simplified-multipage": 2,
+    "standard-credit-note-multipage": 2,
+    "standard-wrapped-multipage": 2,
+    "standard-multipage-60": 3,
+}
 
 #: The authority's own samples the `--samples` run adds: two invoices and the four notes. A note sample
 #: is measured for the same reason an invoice one is — the SDK's bytes are the shape a real issuer
@@ -151,13 +168,43 @@ def _pdfium_version() -> str:
         return f"(unknown: {exc})"
 
 
-def pdfium_lines(pdf: str) -> list[str]:
+#: The line that stands between two pages in `flatten()`. It is not text a reader can return, and a
+#: token window that contains it cannot equal a printed value — so a window can never be built out of
+#: two pages. Without it, page 1's last line and page 2's first line joined and a split field could be
+#: reassembled and called `exact`.
+PAGE_BREAK = "\x00PAGE\x00"
+
+
+def flatten(pages: list[str]) -> list[str]:
+    """Page texts -> one line list that CANNOT produce a window across a page break."""
+    lines: list[str] = []
+    for index, page in enumerate(pages):
+        if index:
+            lines.append(PAGE_BREAK)
+        lines.extend(page.splitlines())
+    return lines
+
+
+def pdfium_page_texts(pdf: str) -> list[str]:
+    """Every page, in order — the ONE PDFium page reader the measurer and the gates share."""
     import pypdfium2 as pdfium
 
-    return pdfium.PdfDocument(pdf)[0].get_textpage().get_text_range().splitlines()
+    document = pdfium.PdfDocument(pdf)
+    return [document[index].get_textpage().get_text_range() for index in range(len(document))]
 
 
-def pdfkit_lines(pdf: str) -> list[str] | None:
+def pdfium_pages(pdf: str) -> list[list[str]]:
+    """Every page as its own line list — what `measure()` needs to sweep page by page."""
+    return [text.splitlines() for text in pdfium_page_texts(pdf)]
+
+
+def pdfium_lines(pdf: str) -> list[str]:
+    """Every page, in order — one line list for the whole document, with page breaks marked."""
+    return flatten(pdfium_page_texts(pdf))
+
+
+def pdfkit_page_texts(pdf: str) -> list[str] | None:
+    """PDFKit, page by page — `document.string()` merges the pages and a page-level claim needs pages."""
     try:
         import Quartz
         from Foundation import NSURL
@@ -166,7 +213,18 @@ def pdfkit_lines(pdf: str) -> list[str] | None:
     document = Quartz.PDFDocument.alloc().initWithURL_(NSURL.fileURLWithPath_(pdf))
     if document is None:
         return None
-    return [str(x) for x in document.string().splitlines()]
+    method = getattr(document, "pageAtIndex_", None) or getattr(document, "pageAt_", None)
+    return [str(method(index).string()) for index in range(document.pageCount())]
+
+
+def pdfkit_pages(pdf: str) -> list[list[str]] | None:
+    pages = pdfkit_page_texts(pdf)
+    return None if pages is None else [text.splitlines() for text in pages]
+
+
+def pdfkit_lines(pdf: str) -> list[str] | None:
+    pages = pdfkit_page_texts(pdf)
+    return None if pages is None else flatten(pages)
 
 
 # ---------------------------------------------------------------- locating, without judging
@@ -440,25 +498,50 @@ def sheet(results: list[dict]) -> dict[str, dict[str, int]]:
     return out
 
 
-def measure(pdf: str, inv, readers: dict) -> list[dict]:
+def measure(pdf: str, inv, readers: dict, expected_pages: int = 1) -> list[dict]:
     """Every assertion against every reader, plus the page count — which is an assertion too.
 
     The count is read from the file that was measured, not passed in: a caller who mistypes it would
     otherwise certify a two-page invoice as one page. A field that spilled onto page 2 is not
     "measured on page 1 and passed".
+
+    `expected_pages` defaults to ONE — the single-page documents and the six authority samples keep the
+    original rule, so a second page appearing where the design says one is `too-long`, not a silently
+    accepted wider table. A multi-page corpus case passes its DECLARED count (`EXPECTED_PAGES`).
     """
     import pypdfium2 as pdfium
 
     pages = len(pdfium.PdfDocument(pdf))
+    if pages == expected_pages:
+        verdict = "exact"
+    elif pages > expected_pages:
+        verdict = "too-long"
+    else:
+        verdict = "short"
     rows = []
     for reader, lines in readers.items():
         if lines is None:
             # the reader never opened the file: it contributes NO rows, so `sheet()` cannot show it as a
             # score. A `document.pages` row for a reader that read nothing was a 1/1 perfect score.
             continue
-        rows.append({"field": "document.pages", "reader": reader,
-                     "status": "exact" if pages == 1 else "too-long",
-                     "expected": "1 page", "got": f"{pages} pages"})
+        rows.append({"field": "document.pages", "reader": reader, "status": verdict,
+                     "expected": f"{expected_pages} page(s)", "got": f"{pages} page(s)"})
+        if lines and isinstance(lines[0], list):
+            # PAGE-AWARE: each page is a separate world. Exact on any one page wins; otherwise the first
+            # non-exact status stands. A window can no longer straddle a page boundary.
+            per_field: dict[str, dict] = {}
+            order: list[str] = []
+            for page in lines:
+                for row in sweep(page, inv):
+                    field = row["field"]
+                    if field not in per_field:
+                        order.append(field)
+                        per_field[field] = row
+                    elif row["status"] == "exact":
+                        per_field[field] = row
+            for field in order:
+                rows.append({"reader": reader, **per_field[field]})
+            continue
         for row in sweep(lines, inv):
             rows.append({"reader": reader, **row})
     return rows
@@ -488,7 +571,8 @@ def main(argv: list[str] | None = None) -> int:
         with contextlib.redirect_stdout(sys.stderr):
             build(data, pdf)
         inv = parse_invoice(data)
-        rows = measure(pdf, inv, {"pdfium": pdfium_lines(pdf), "pdfkit": pdfkit_lines(pdf)})
+        rows = measure(pdf, inv, {"pdfium": pdfium_pages(pdf), "pdfkit": pdfkit_pages(pdf)},
+                       expected_pages=EXPECTED_PAGES.get(name, 1))
         for row in rows:
             row["case"] = name
         all_rows.extend(rows)
