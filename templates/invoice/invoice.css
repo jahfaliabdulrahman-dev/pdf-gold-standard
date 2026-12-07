@@ -1,4 +1,5 @@
-/* The invoice page. One A4 sheet, RTL, IBM Plex Sans Arabic at its real weights.
+/* The invoice page. A4, RTL, IBM Plex Sans Arabic at its real weights — one sheet, or the first of a
+ * numbered continuation when the items outgrow a page.
  *
  * Rules that are decisions, not taste:
  *  · `width: auto` on the line table, and a declared @page + line-height (html.py's ENGINE_BEHAVIOURS):

@@ -53,7 +53,7 @@ DECLARED_LIMITS: list[dict[str, str]] = [
     # wins on that line, `fx_bidi.cpp:102-106` reverses the segment list once), and a mirrored row cannot be
     # tiled by a token window at all — the classifier names that `missing`. Measured at F2d on the eight
     # documents of that run: `mangled` 6/6 before the space repair, `missing` 6/6 after it, and the authority's
-    # two samples (a shorter row) copied exactly. F3a widened the run to sixteen: the ten corpus documents all
+    # two samples (a shorter row) copied exactly. F3a widened the run to sixteen: the corpus documents all
     # come back `missing`, and so do the authority's FOUR NOTES — their rows are the same mirrored block, and
     # this declaration names it for them too (`bilingual-line` is true of every row that carries two scripts
     # across a `|`). The two authority INVOICES still copy exactly. `scope: corpus` stays because the gate only
@@ -96,10 +96,10 @@ DECLARED_LIMITS: list[dict[str, str]] = [
     {"reader": "pdfium", "field": "buyer.address.country", "got_class": "reordered", "when": "always", "scope": "corpus"},
     # PDFKit HAS NO ADDRESS LIMIT ANY MORE. It read the tail in visual order (`SA ،12345 ،Riyadh`) until
     # F2D planted one RLM at each edge of the run (`fix_text_layer.direction_marks`, `tail_extents`); it now
-    # copies all six elements exactly on every document of the F3a run — `docs/invoice/f3a/after.json`
-    # (the file carries 440 assertions per reader: 17 documents, every printed value once).
+    # copies all six elements exactly on every document of the F3b run — `docs/invoice/f3b/after.json`
+    # (the file carries 668 assertions per reader: 22 documents, every printed value once).
     # An entry here would be a stale excuse, and the gate refuses one — against a LIVE PDFKit measurement of
-    # the documents that run just built (`test_invoice_gates.py` measures the ten corpus documents on every
+    # the documents that run just built (`test_invoice_gates.py` measures the sixteen corpus documents on every
     # run — the SIXTEEN corpus documents, notes included; the runner's macOS carries PDFKit, and
     # `requirements.txt` installs pyobjc-framework-Quartz on darwin), with the committed `after.json` kept as
     # the published table. That table is a `PDFKit 27.2.1`
@@ -200,10 +200,11 @@ def declaration_lines(inv) -> list[str]:
     Two shapes, and the difference is deliberate:
 
       * `text copy · {reader} · {field} · expected {value!r} · got_class {class}` — one measured class.
-      * `… · got one of {class}|{class}` — the declarations for this (reader, field, predicate) group
-        carry more than one measured class. A row whose name has two scripts comes back `missing`
+      * `… · declared classes {class}|{class}` — the declarations for this (reader, field, predicate)
+        group carry more than one measured class. A row whose name has two scripts comes back `missing`
         (one line) or `mangled` (a wrapped row); a Latin invoice number and a mixed one fail two ways.
-        The line says `one of` and never dresses a set as a single value; the gate re-measures each.
+        The certificate states the SET it was measured with and does not claim which member this
+        document exhibited — only the F-G6 gate, re-measuring, can say that.
     """
     from .expected import assertions
 
@@ -229,8 +230,10 @@ def declaration_lines(inv) -> list[str]:
             if len(classes) == 1:
                 limit = f"got_class {next(iter(classes))}"
             else:
-                # the rows differ: a one-line row and a wrapped row are different failures
-                limit = f"got one of {'|'.join(sorted(classes))}"
+                # the rows differ: a one-line row and a wrapped row are different failures. The
+                # certificate cannot know WHICH rows failed how without re-measuring, so it declares
+                # the set it was measured with — `got one of` claimed a per-row measurement it lacks.
+                limit = f"declared classes {'|'.join(sorted(classes))}"
             lines.append(f"text copy · {reader} · {field} · {covered} row(s) · {limit}")
             continue
         value = expected.get(field)
@@ -244,6 +247,6 @@ def declaration_lines(inv) -> list[str]:
             # Two documents failed this field two ways (a Latin invoice number comes back `mangled`, a
             # mixed one `reversed-groups`). The declaration is a SET of measured outcomes; printing one
             # member as `got_class` would attribute to THIS document a class it may not have.
-            limit = f"got one of {'|'.join(sorted(classes))}"
+            limit = f"declared classes {'|'.join(sorted(classes))}"
         lines.append(f"text copy · {reader} · {field} · expected {value!r} · {limit}")
     return lines

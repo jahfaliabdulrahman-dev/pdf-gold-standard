@@ -20,8 +20,14 @@ NS = {"x": "adobe:ns:meta/", "rdf": "http://www.w3.org/1999/02/22-rdf-syntax-ns#
 #: the FINISHED file — the count is a measurement, never a fact handed in by the builder.
 #: The MEASURED declarations are appended after these, so `len(limitations_applied)` = this + declared.
 FIXED_LIMITATION_LINES = (
-    "pages: {pages} measured from the file — the items table repeats its header on every page; "
-    "no line row and no totals+QR block is split across a page boundary",
+    "pages: {pages} measured from the file — the items table repeats its header on every page that "
+    "carries a row, and the totals+QR block stays on the last page",
+    # MEASURED, not conditional: `break-inside: avoid` cannot hold a row taller than the content area.
+    # A single line with a ~4,200-character description builds three pages and splits between p2 and p3;
+    # the old sentence claimed otherwise and was false. No numeric cap by decision, so the sentence says
+    # what the guard gives (whole when it fits) and names the case it cannot cover.
+    "line rows and the totals+QR block are kept whole on a page when they fit; a line row taller than "
+    "the page's content area continues across pages (no numeric cap, by decision)",
     "no numerals other than latn with ASCII separators (owner, 19 November)",
     "the stamp is checked STRUCTURALLY, not cryptographically — that is the authority SDK's test",
     "the full UBL schema is not validated; each printed value is checked lexically instead",
@@ -122,8 +128,8 @@ def inspect_pdf(path: str, invoice_xml: bytes, facts: dict) -> dict:
                  for f in fonts)),
         ]
 
-    # Parsed once: the page capacity AND the declared copy limits are facts about the same model, and two
-    # parses in one certificate are two chances to describe a document that was never built.
+    # Parsed once: the declared copy limits are facts about the same model, and two parses in one
+    # certificate are two chances to describe a document that was never built.
     model = _invoice_model(invoice_xml)
 
     certificate = {

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Build the 25 documents the 「zero change」 constraint names, from ONE tree, into <out>/final.
+"""Build the 25 zero-change documents AND the five F3a notes, from ONE tree, into <out>/final.
 
-    python3 scripts/invoice_build_tree.py <tree> <out-dir>            # 25 documents
+    python3 scripts/invoice_build_tree.py <tree> <out-dir>            # 25 + 5 notes = 30 PDFs
     python3 scripts/render_sha.py --same-tree <old>/final <new>/final # the pixel verdict
 
 The set: the authority's 15 official `388` invoices (12 standard + 3 simplified), the corpus's six `388`
@@ -94,7 +94,7 @@ def main(argv: list[str]) -> int:
             return 1
         shutil.copyfile(out_pdf, os.path.join(final, filename))
 
-    print(f"{tree}\n  built {len(sources) + len(BIG)} documents into {final}")
+    print(f"{tree}\n  built {len(sources) + len(NOTE_CASES) + len(BIG)} documents into {final}")
     print(f"  plus {len(NOTE_CASES)} notes (note-*.pdf) — the F3a set, kept separate on purpose")
     return 0
 

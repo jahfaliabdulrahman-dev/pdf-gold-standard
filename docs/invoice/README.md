@@ -88,10 +88,10 @@ DEFECTS of an official sample: 0
 
 | # | الملف | المتوقّع | ما يُثبته |
 |---|---|---|---|
-| ١٤ | `standard-multipage.xml` | مقبولة · 12 بندًا · صفحتان | تجاوز السقف القديم (9)، وترويسة البنود تتكرر |
-| ١٥ | `simplified-multipage.xml` | مقبولة · simplified · صفحتان | الوضع المبسّط متعدد الصفحات |
+| ١٤ | `standard-multipage.xml` | مقبولة · 12 بندًا · صفحتان | تجاوز السقف القديم (9)؛ صفحة 2 تحمل الإجماليات+QR بلا صفوف |
+| ١٥ | `simplified-multipage.xml` | مقبولة · simplified · صفحتان | الوضع المبسّط متعدد الصفحات (صفحة 2 إجماليات) |
 | ١٦ | `standard-credit-note-multipage.xml` | مقبولة · `381` · 10 بنود · صفحتان | إشعار تجاوز سقفه القديم (7) |
-| ١٧ | `standard-wrapped-multipage.xml` | مقبولة · 6 بنود · صفحتان | وصف ملتفّ (٣ أسطر) يتجاوز الصفحة رغم قلّة البنود |
+| ١٧ | `standard-wrapped-multipage.xml` | مقبولة · 6 بنود · صفحتان | وصف ملتفّ (٣ أسطر) يتجاوز الصفحة رغم قلّة البنود — وترويسة مكررة على صفحة الصفوف |
 | ١٨ | `standard-multipage-60.xml` | مقبولة · 60 بندًا · 3 صفحات | الصفحة الوسطى (2/3): ترقيم وترويسة بلا كتلة إجماليات |
 
 كل الحالات تحمل البائع الوهمي `شركة اختبار`، ورقمًا ضريبيًا بصيغة BR-KSA-40 غير حقيقي،
@@ -207,12 +207,12 @@ CHROME_PATH=... python3 scripts/invoice_text_measure.py \
 # فالسطر أعلاه هو مصدر النسخة، والملف يبقى قائمة صفوف يقرؤها invoice_copy_table.py بلا وسوم.
 # الجدول أدناه، مُولّدًا من الملف نفسه ومن الإعلانات في الحزمة:
 python3 scripts/invoice_copy_table.py --declared docs/invoice/f3b/after.json
-# الشهادة: عدد أسطر الإعلان لكل فاتورة — أربع فواتير: ١٧ · ١٧ · ١٨ · ١٧ (+٥ ثابتة ⇒ ٢٢ · ٢٢ · ٢٣ · ٢٢)
+# الشهادة: عدد أسطر الإعلان لكل فاتورة — أربع فواتير: ١٧ · ١٧ · ١٨ · ١٧ (+٦ ثابتة ⇒ ٢٣ · ٢٣ · ٢٤ · ٢٣)
 python3 scripts/invoice_copy_table.py --declarations
 # البكسل: sha256 لكل صفحة عند 150 dpi — SAME يعني أن الطبقة لم تتحرك بكسلًا واحدًا
 python3 scripts/render_sha.py --same old.pdf new.pdf
-# ولمجموعة: شجرتان تُقارنان زوجًا بزوج (f3a: ٢٥/٢٥ SAME — 15 فاتورة 388 رسمية + 6 مدوّنة + 4 كبيرة، بلا .raw)
-python3 scripts/invoice_build_tree.py <tree> <out>          # لكل شجرة: 25 مستندًا في final/
+# ولمجموعة: شجرتان تُقارنان زوجًا بزوج (٣٠/٣٠ SAME — ٢٥ مستندًا + ٥ إشعارات F3a، بلا .raw)
+python3 scripts/invoice_build_tree.py <tree> <out>          # لكل شجرة: 25 مستندًا + 5 إشعارات في final/
 python3 scripts/render_sha.py --same-tree <old>/final <new>/final --dpi 150
 # علامات U+200F قبل/بعد لكل مستند وقارئ (٢→٦ · ٣→٧ · ٠→٢ في PDFKit، وثابتة في PDFium)
 python3 experiments/f2d/f2d_bidi_count.py --totals <old-build-dir> <new-build-dir>
@@ -439,11 +439,11 @@ check("F-G6 the invoice-number limit IS printed for the mixed Arabic invoice num
 check("F-G6 fixture: a limit whose `when` stops covering the failing document drops the gate", …)
 ```
 
-الشهادة تطبع الإعلانات في `limitations_applied`: **١٧ سطر إعلان + ٥ ثابتة = ٢٢** لفاتورة معرّفها عربي،
-و**١٧ + ٥ = ٢٢** لمعرّفها لاتيني (والأمر: `python3 scripts/invoice_copy_table.py --declarations`) — الحدّ يُطبع حيث يفشل القياس لا حيث يشتهيه النصّ. (فاتورة `schemeID=700` تجمع ١٨ لأن تسمية
+الشهادة تطبع الإعلانات في `limitations_applied`: **١٧ سطر إعلان + ٦ ثابتة = ٢٣** لفاتورة معرّفها عربي،
+و**١٧ + ٦ = ٢٣** لمعرّفها لاتيني (والأمر: `python3 scripts/invoice_copy_table.py --declarations`) — الحدّ يُطبع حيث يفشل القياس لا حيث يشتهيه النصّ. (فاتورة `schemeID=700` تجمع ١٨ لأن تسمية
 المعرّف نفسها تحمل قوسين ينقلبان.) ومنها ستة أسطر جديدة لعنوان المشتري في PDFium، وستة أسطر **حُذفت**
 لأن PDFKit شُفي — إعلانًا لا يُبقى على قارئ يقرأ صحيحًا، والبوابة ترفض إعلانًا متقادمًا بمقارنته
-**بالقياس المودَع** نفسه (`docs/invoice/f3a/after.json`) لا بقارئ لا تستطيع تشغيله.
+**بالقياس المودَع** نفسه (`docs/invoice/f3b/after.json`) لا بقارئ لا تستطيع تشغيله.
 
 ### F2D — ذيل العنوان: RLM عند الطرفين، وقياس كتلة
 
@@ -490,7 +490,7 @@ not appear in the display»؛ و§3.3.1 قاعدة **P2** («find the first char
 F-G10 على SDK الهيئة `GLOBAL VALIDATION RESULT = PASSED` ×٦ (`Standard_Invoice` · `Simplified_Invoice` ·
 `Standard_Credit_Note` · `Standard_Debit_Note` · `Simplified_Credit_Note` · `Simplified_Debit_Note`؛ الأمر
 في §f3a) · veraPDF `3b` و`ua1` = ٠ قاعدة فاشلة على **٢٢ مستندًا** (١٦ مدوّنة + ٦ عيّنات،
-`python3 scripts/invoice_verapdf.py --samples …`) · البكسل 150dpi **٢٥/٢٥ SAME** (خمس عشرة فاتورة 388 رسمية
+`python3 scripts/invoice_verapdf.py --samples …`) · البكسل 150dpi **٣٠/٣٠ SAME** (خمس عشرة فاتورة 388 رسمية
 + ستّ حالات مدوّنة + المستندات الأربعة الكبيرة — guide ١٢ · report ١٧ · report-print ١٧ · najd ١١ صفحة)
 بأمرين: `python3 scripts/invoice_build_tree.py <tree> <out>` ثم `render_sha.py --same-tree …/final …/final` · `test_fix_text_layer_parity`
 PASS (الطبقة هي القديمة بايتًا ببايت على الأربعة).
@@ -582,7 +582,7 @@ PDFium يبني سطر الصفحة من كائنات النص مرتّبة بإ
 الثانية — **أُزيلت من القالب كلّه**: زرع `\u200f` داخل `<bdi dir="auto">` حرّك HTML وبكسل فواتير `388`
 الرسمية (أسماء بنود لاتينية-البداية مثل `Laptop | حاسوب محمول`) وقلب `Pencil | قلم` بصريًّا في الإشعار،
 فصار `html._plain` جسم `b35a799` نفسه: `<bdi dir="auto">{esc(v)}</bdi>`، وأي علامة يحتاجها قارئ مكانها
-طبقة النصّ في `fix_text_layer.py` — والبكسل **25/25 SAME** (أمرُه: `invoice_build_tree.py` ثم
+طبقة النصّ في `fix_text_layer.py` — والبكسل **30/30 SAME** (٢٥ مستندًا + ٥ إشعارات؛ أمرُه: `invoice_build_tree.py` ثم
 `render_sha.py --same-tree`). **والحدّان الباقيان مُعلنان ومُقاسان، لا مرويّان:**
 `line*.row`/PDFKit (`mangled`، `latin-led-line`) و`note.reason`/PDFKit (`reordered`، `latin-led-reason`)،
 كلاهما **`scope: corpus`** لأن `standard-credit-note-latin` — إشعارٌ مؤلَّف بسبب واسم بند يبدآن لاتينيًا —
@@ -596,7 +596,7 @@ PDFium يبني سطر الصفحة من كائنات النص مرتّبة بإ
    أعلاه على `PDFKit 27.2.1`. يغلقه تشغيل الـCI الفعلي على الـPR؛ وصفحات البوابة F-G11 مكتوبة بـ`squash`
    (إسقاط كل المسافات) حتى لا يُسقطها عيب المسافات الداخلية في ذلك القارئ.
 2. **PDFKit يُقاس حيًّا في البوابة** على الحالات الست عشرة المقبولة المبنية في كل تشغيل (وظيفة البناء في CI
-   على `macos-15` و`pyobjc-framework-Quartz` مثبَّت)؛ و`docs/invoice/f3a/after.json` لقطة منشورة للجدول،
+   على `macos-15` و`pyobjc-framework-Quartz` مثبَّت)؛ و`docs/invoice/f3b/after.json` لقطة منشورة للجدول،
    لا دليل البوابة. **وحدّان** لـPDFKit معلنان، وكلاهما `scope: corpus` لأن الحالة المؤلَّفة تُبنى في كل
    تشغيل: `note.reason` (`reordered`، `latin-led-reason`) و`line*.row` (`mangled`، `latin-led-line`).
    وعلى `PDFKit < 27` يفحص القياس الحيّ **ترتيب الذيلين وعلامتَيهما**، والصفوف التي لا يستطيعها ذلك القارئ

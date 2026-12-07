@@ -1,6 +1,6 @@
 """veraPDF 3b and ua1 on the corpus documents and, with `--samples`, on the authority's own samples.
 
-    python3 scripts/invoice_verapdf.py                     # the ten corpus documents
+    python3 scripts/invoice_verapdf.py                     # the sixteen corpus documents
     python3 scripts/invoice_verapdf.py --samples <sdk>/Data/Samples
 
 The gate already runs this on the corpus (`F-G1`), but the SDK samples are NOT in `ACCEPTED` — they live

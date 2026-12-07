@@ -1,4 +1,4 @@
-"""Invoice model -> one A4 HTML page. Every printed value is read from the model, never recomputed.
+"""Invoice model -> A4 HTML, one page or a numbered continuation. Every value comes from the model.
 
 Money is a STRING with commas added and nothing else: `"1000.005"` prints `1,000.005`, `"00.00"` prints
 `00.00`, and `"2000"` prints `2,000`. There is no float and no Decimal anywhere on this path — the printing

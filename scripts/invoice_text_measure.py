@@ -168,23 +168,43 @@ def _pdfium_version() -> str:
         return f"(unknown: {exc})"
 
 
-def pdfium_lines(pdf: str) -> list[str]:
-    """Every page, in order — one line list for the whole document.
+#: The line that stands between two pages in `flatten()`. It is not text a reader can return, and a
+#: token window that contains it cannot equal a printed value — so a window can never be built out of
+#: two pages. Without it, page 1's last line and page 2's first line joined and a split field could be
+#: reassembled and called `exact`.
+PAGE_BREAK = "\x00PAGE\x00"
 
-    A multi-page document carries its header and party cards on page 1 and its totals on the last page;
-    reading page 0 alone measured a fragment and called it the document. For a one-page file the result
-    is exactly what it was (one page of split lines).
-    """
-    import pypdfium2 as pdfium
 
-    document = pdfium.PdfDocument(pdf)
+def flatten(pages: list[str]) -> list[str]:
+    """Page texts -> one line list that CANNOT produce a window across a page break."""
     lines: list[str] = []
-    for index in range(len(document)):
-        lines.extend(document[index].get_textpage().get_text_range().splitlines())
+    for index, page in enumerate(pages):
+        if index:
+            lines.append(PAGE_BREAK)
+        lines.extend(page.splitlines())
     return lines
 
 
-def pdfkit_lines(pdf: str) -> list[str] | None:
+def pdfium_page_texts(pdf: str) -> list[str]:
+    """Every page, in order — the ONE PDFium page reader the measurer and the gates share."""
+    import pypdfium2 as pdfium
+
+    document = pdfium.PdfDocument(pdf)
+    return [document[index].get_textpage().get_text_range() for index in range(len(document))]
+
+
+def pdfium_pages(pdf: str) -> list[list[str]]:
+    """Every page as its own line list — what `measure()` needs to sweep page by page."""
+    return [text.splitlines() for text in pdfium_page_texts(pdf)]
+
+
+def pdfium_lines(pdf: str) -> list[str]:
+    """Every page, in order — one line list for the whole document, with page breaks marked."""
+    return flatten(pdfium_page_texts(pdf))
+
+
+def pdfkit_page_texts(pdf: str) -> list[str] | None:
+    """PDFKit, page by page — `document.string()` merges the pages and a page-level claim needs pages."""
     try:
         import Quartz
         from Foundation import NSURL
@@ -193,7 +213,18 @@ def pdfkit_lines(pdf: str) -> list[str] | None:
     document = Quartz.PDFDocument.alloc().initWithURL_(NSURL.fileURLWithPath_(pdf))
     if document is None:
         return None
-    return [str(x) for x in document.string().splitlines()]
+    method = getattr(document, "pageAtIndex_", None) or getattr(document, "pageAt_", None)
+    return [str(method(index).string()) for index in range(document.pageCount())]
+
+
+def pdfkit_pages(pdf: str) -> list[list[str]] | None:
+    pages = pdfkit_page_texts(pdf)
+    return None if pages is None else [text.splitlines() for text in pages]
+
+
+def pdfkit_lines(pdf: str) -> list[str] | None:
+    pages = pdfkit_page_texts(pdf)
+    return None if pages is None else flatten(pages)
 
 
 # ---------------------------------------------------------------- locating, without judging
@@ -495,6 +526,22 @@ def measure(pdf: str, inv, readers: dict, expected_pages: int = 1) -> list[dict]
             continue
         rows.append({"field": "document.pages", "reader": reader, "status": verdict,
                      "expected": f"{expected_pages} page(s)", "got": f"{pages} page(s)"})
+        if lines and isinstance(lines[0], list):
+            # PAGE-AWARE: each page is a separate world. Exact on any one page wins; otherwise the first
+            # non-exact status stands. A window can no longer straddle a page boundary.
+            per_field: dict[str, dict] = {}
+            order: list[str] = []
+            for page in lines:
+                for row in sweep(page, inv):
+                    field = row["field"]
+                    if field not in per_field:
+                        order.append(field)
+                        per_field[field] = row
+                    elif row["status"] == "exact":
+                        per_field[field] = row
+            for field in order:
+                rows.append({"reader": reader, **per_field[field]})
+            continue
         for row in sweep(lines, inv):
             rows.append({"reader": reader, **row})
     return rows
@@ -524,7 +571,7 @@ def main(argv: list[str] | None = None) -> int:
         with contextlib.redirect_stdout(sys.stderr):
             build(data, pdf)
         inv = parse_invoice(data)
-        rows = measure(pdf, inv, {"pdfium": pdfium_lines(pdf), "pdfkit": pdfkit_lines(pdf)},
+        rows = measure(pdf, inv, {"pdfium": pdfium_pages(pdf), "pdfkit": pdfkit_pages(pdf)},
                        expected_pages=EXPECTED_PAGES.get(name, 1))
         for row in rows:
             row["case"] = name

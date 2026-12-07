@@ -9,9 +9,10 @@ MULTI-PAGE (F3b). The invoice is printed ONCE when it fits one page, so a single
 byte-identical build it always was. Only when the finished raw PDF is longer than one page is a second
 print made, with the page-number rule (`html.PAGE_NUMBER_CSS`) that the page box adds in its bottom
 margin. That rule draws no flow content, so the pagination it numbers is the pagination the first print
-measured — and the second count is compared with the first, refusing by name if a rule ever moved the
-paper. The band the number sits in is declared to the post-processor ONLY for such a document
-(`spec.make(..., page_numbers=True)`), so a single-page file keeps the strict empty-band rule.
+measured — the second print's PAGE COUNT is compared with the first's, and a difference raises
+`RuntimeError` (a build bug, not a document rejection: it is not an `InvoiceRejected` code and the CLI
+does not catch it). The band the number sits in is declared to the post-processor ONLY for such a
+document (`spec.make(..., page_numbers=True)`), so a single-page file keeps the strict empty-band rule.
 """
 from __future__ import annotations
 
@@ -74,15 +75,16 @@ def build(invoice_xml: bytes, out_pdf: str, *, seller_display: html.SellerDispla
         pages = _page_count(raw)
         if pages > 1:
             # THE NUMBER IS DRAWN BY THE PAGE BOX, NOT BY THE FLOW. A margin box adds nothing to the
-            # content height, so the second print must paginate exactly like the first; a different count
-            # means a rule moved the paper, and a document that silently changed shape between the two
-            # prints is refused rather than numbered wrongly.
+            # content height, so the second print must have the same PAGE COUNT as the first. That is
+            # what is checked — the count, not per-page row identity: a numbered-only CSS change that
+            # moves one row between pages while keeping the count is NOT caught here (gate_11 measures
+            # the stored fixtures page by page; production markup differs only by the @page rule).
             numbered = html.render(inv, seller_display, page_numbers=True)
             numbered_raw, _version = _print(numbered, work, name="invoice-numbered")
             moved = _page_count(numbered_raw)
             if moved != pages:
                 raise RuntimeError(
-                    f"the page-number rule changed the pagination: {pages} page(s) without it, {moved} "
+                    f"the page-number rule changed the PAGE COUNT: {pages} page(s) without it, {moved} "
                     "with it. The number is a margin box and must not move the flow."
                 )
             markup, raw = numbered, numbered_raw
@@ -96,7 +98,9 @@ def build(invoice_xml: bytes, out_pdf: str, *, seller_display: html.SellerDispla
 
         stamped = os.path.join(work, "stamped.pdf")
         with pikepdf.open(fixed) as pdf:
-            pdf.docinfo["/SourceFile"] = "invoice.html"
+            # the name of the file that was ACTUALLY printed: the numbered pass writes
+            # `invoice-numbered.html`, and the hash beside it is that markup's.
+            pdf.docinfo["/SourceFile"] = "invoice-numbered.html" if pages > 1 else "invoice.html"
             pdf.docinfo["/SourceSHA256"] = markup_sha
             pdf.save(stamped)
 
@@ -115,9 +119,6 @@ def build(invoice_xml: bytes, out_pdf: str, *, seller_display: html.SellerDispla
             "kind": inv.kind,
             "type_code": inv.type_code,
             "lines": len(inv.lines),
-            # the count of the FINISHED file, re-read after the attachment: the certificate prints it and
-            # the gate compares it with its own read of the same file.
-            "pages": _page_count(out_pdf),
             "engine": version,
             "markup_sha256": markup_sha,
             "attachment": attached,

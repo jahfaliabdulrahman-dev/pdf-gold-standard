@@ -2,7 +2,7 @@
 
 A gate that cannot fail is a green on the wrong data — the lesson of round 1. So every gate here is run
 twice: once on the honest build (must pass) and once on a deliberately broken copy (must fail), and the
-script reports the pair. F-G1..F-G3, F-G5, F-G6, F-G9 run wherever Chrome for Testing and veraPDF exist;
+script reports the pair. F-G1..F-G3, F-G5, F-G6, F-G9, F-G11 run wherever Chrome for Testing and veraPDF exist;
 F-G10 is local-only and is a separate script by design.
 
     python3 scripts/test_invoice_gates.py
@@ -69,7 +69,10 @@ ACCEPTED = ["standard-clear.xml", "simplified.xml", "standard-doc-allowance.xml"
             "standard-multipage-60.xml"]
 #: The multi-page subset, by stem: the documents that must carry a repeated table header and a page
 #: number, and whose last page alone owns the QR and the totals.
-MULTIPAGE = [name for name in ACCEPTED if "multipage" in name]
+#: Derived from the DECLARED page counts, not from a filename substring: a fixture named "*multipage*"
+#: that declared one page would have been treated as multi-page by the gate and single-page by the
+#: measurer. One source — `EXPECTED_PAGES` — for "how many pages this document has".
+MULTIPAGE = [name for name in ACCEPTED if EXPECTED_PAGES.get(name.removesuffix(".xml"), 1) > 1]
 REJECTED = {"standard-unsigned.xml": "STANDARD_NOT_CLEARED",
             "simplified-unsigned.xml": "SIMPLIFIED_NOT_SIGNED",
             "xxe.xml": "XML_UNSAFE"}
@@ -79,11 +82,11 @@ PASSES: list[str] = []
 
 #: How many checks the suite is expected to run. A gate that silently stops running takes its PASS with it,
 #: and `len(PASSES)/len(PASSES)` would still read `N/N`; this number is the guard against that.
-EXPECTED_CHECKS = 243
+EXPECTED_CHECKS = 249
 #: Per-family counts. The total alone cannot see a check that moved from one gate to another; these can.
 EXPECTED_BY_FAMILY = {"F-G0 selftest": 7, "F-G6 block": 13, "F-G6 tail rule": 26, "F-G6 stream": 8}
 #: The NAMES, sealed. Counts cannot see one check replaced by another of the same family, and
-#: 243 - 7 - 13 - 26 - 8 = 189 of the checks are guarded by the total alone. `--seal` writes this file; every ordinary run compares against it,
+#: 249 - 7 - 13 - 26 - 8 = 195 of the checks are guarded by the total alone. `--seal` writes this file; every ordinary run compares against it,
 #: so a rename, an addition and a swap all have to be said out loud in the diff.
 NAMES_SEAL = os.path.join(PROJ, "docs", "invoice", "gate-names.json")
 REL_SEAL = "docs/invoice/gate-names.json"
@@ -323,6 +326,15 @@ def one_pdf() -> str:
 
 # ---------------------------------------------------------------- F-G1
 def gate_1() -> None:
+    # ---- ONE inventory. `ACCEPTED` is what the gates BUILD; the directory is what the corpus HOLDS.
+    # A fixture added to the directory and to EXPECTED but forgotten here used to be accepted by the
+    # suite and never built by any gate — the unmeasured-document hole the corpus exists to close.
+    _on_disk = {name for name in os.listdir(CORPUS) if name.endswith(".xml")}
+    _declared = set(ACCEPTED) | set(REJECTED)
+    check("F-G1 every XML in the corpus directory is declared by the gates",
+          _on_disk == _declared,
+          f"on disk only: {sorted(_on_disk - _declared)}; declared only: {sorted(_declared - _on_disk)}")
+
     for name, item in built().items():
         for flavour in ("3b", "ua1"):
             ok, rules = verapdf(item["pdf"], flavour)
@@ -1102,12 +1114,13 @@ def gate_6() -> None:
     # follow. `len(applied) == 22` alone let a fixed line be traded for a declaration, and deriving 17 from
     # `declaration_lines` let a declaration that stopped printing shrink both sides of the comparison.
     _fixed = [line.replace("{pages}", str(_pages)) for line in certificate.FIXED_LIMITATION_LINES]
-    check("F-G6 the certificate applies the 5 fixed lines verbatim, then exactly 17 declarations",
+    check("F-G6 the certificate applies the 6 fixed lines verbatim, then exactly 17 declarations",
           cert_composition_ok(applied, _fixed, 17),
           f"{len(applied)} line(s); fixed prefix ok={applied[:len(_fixed)] == _fixed}; "
           f"declared={len(applied) - len(_fixed)}")
-    check("F-G6 the first declaration begins right after the five fixed lines",
-          applied[5].startswith("text copy · "), applied[5] if len(applied) > 5 else "(no 6th line)")
+    check("F-G6 the first declaration begins right after the fixed lines",
+          len(applied) > len(_fixed) and applied[len(_fixed)].startswith("text copy · "),
+          applied[len(_fixed)] if len(applied) > len(_fixed) else "(no declaration)")
 
     # A MULTI-PAGE document's certificate must state ITS page count, read from ITS file — the sentence a
     # note used to get wrong when `_max_lines()` returned the invoice's number for every kind.
@@ -1185,8 +1198,8 @@ def gate_6() -> None:
     _rows_doc = parse_invoice(built()["standard-multipage-60.xml"]["xml"])
     _row_lines = [line for line in copy_limits.declaration_lines(_rows_doc)
                   if "· pdfium · line*.row ·" in line]
-    check("F-G6 the line-row limit is declared as `got one of`, because its rows fail two ways",
-          len(_row_lines) == 1 and "got one of mangled|missing" in _row_lines[0], str(_row_lines))
+    check("F-G6 the line-row limit declares the measured CLASS SET, not a per-row verdict",
+          len(_row_lines) == 1 and "declared classes mangled|missing" in _row_lines[0], str(_row_lines))
     _bilingual = sum(1 for line in _rows_doc.lines if line.name and len(copy_limits.halves(line.name)) == 2)
     check("F-G6 the line-row limit counts THIS document's rows, not the corpus's",
           bool(_row_lines) and f"· {_bilingual} row(s) ·" in _row_lines[0],
@@ -1608,22 +1621,37 @@ def f_g6_sweep(cases, entries=None):
 
 # ---------------------------------------------------------------- F-G11
 def _pdfium_page_texts(pdf: str) -> list[str]:
-    doc = pdfium.PdfDocument(pdf)
-    return [doc[index].get_textpage().get_text_range() for index in range(len(doc))]
+    """The measurer's own page reader — ONE implementation for the gate and the copy sweep."""
+    from invoice_text_measure import pdfium_page_texts
+
+    return pdfium_page_texts(pdf)
 
 
 def _pdfkit_page_texts(pdf: str) -> list[str] | None:
-    """PDFKit, page by page — `document.string()` merges the pages and a page-level claim needs pages."""
-    try:
-        import Quartz
-        from Foundation import NSURL
-    except Exception:                                          # noqa: BLE001
-        return None
-    document = Quartz.PDFDocument.alloc().initWithURL_(NSURL.fileURLWithPath_(pdf))
-    if document is None:
-        return None
-    method = getattr(document, "pageAtIndex_", None) or getattr(document, "pageAt_", None)
-    return [str(method(index).string()) for index in range(document.pageCount())]
+    """PDFKit, page by page — one implementation, in the measurer."""
+    from invoice_text_measure import pdfkit_page_texts
+
+    return pdfkit_page_texts(pdf)
+
+
+def _chars_in_band(pdf: str, page_index: int, hi: float) -> tuple[str, float]:
+    """`(text whose glyph TOP is at or below `hi` points, lowest bottom of every other glyph)`.
+
+    The page-number band is what `postprocess` uses to call a run furniture; a band widened "to be
+    safe" would let real body text be tagged `/Pagination` and hidden from a screen reader. Reading
+    the glyph boxes is the only check that sees the difference.
+    """
+    doc = pdfium.PdfDocument(pdf)
+    textpage = doc[page_index].get_textpage()
+    inside: list[str] = []
+    lowest_other = float("inf")
+    for index in range(textpage.count_chars()):
+        _left, bottom, _right, top = textpage.get_charbox(index)
+        if top <= hi:
+            inside.append(textpage.get_text_range(index, 1))
+        else:
+            lowest_other = min(lowest_other, bottom)
+    return "".join(inside), lowest_other
 
 
 def _squash(text: str) -> str:
@@ -1692,6 +1720,18 @@ def gate_11() -> None:
                    if any(other != index and page_number_ok(text, other, total)
                           for other in range(1, total + 1))]
         check(f"F-G11 {name}: no page carries another page's number", not foreign, str(foreign))
+        # THE BAND IS A DECLARATION, NOT A CONVENTION. `spec.PAGE_NUMBER_BAND` is what lets postprocess
+        # tag the number as furniture; an unread band can be widened until body text qualifies. Assert,
+        # per page, that the glyphs inside the band ARE this page's number and nothing else is in it.
+        from pdf_gold.invoice import spec as _spec
+        _lo, _hi = _spec.PAGE_NUMBER_BAND[0] if _spec.PAGE_NUMBER_BAND else (0.0, 0.0)
+        band_bad = []
+        for page_index in range(total):
+            band_text, other_bottom = _chars_in_band(item["pdf"], page_index, _hi)
+            if _squash(band_text) != _squash(f"صفحة {page_index + 1}/{total}") or other_bottom < _hi:
+                band_bad.append((page_index + 1, band_text[:24], round(other_bottom, 1)))
+        check(f"F-G11 {name}: the number is the ONLY glyph set inside the declared band {(_lo, _hi)}",
+              not band_bad, str(band_bad[:3]))
 
         kit = _pdfkit_page_texts(item["pdf"])
         if kit is None:
@@ -1785,7 +1825,7 @@ def gate_11() -> None:
     finally:
         html.render = original_render
     check("F-G11 fixture: a numbering rule that changes the page count is REFUSED",
-          "changed the pagination" in refused, refused or "the build did not refuse")
+          "changed the PAGE COUNT" in refused, refused or "the build did not refuse")
 
     # ---- the row-split mutation. MEASURED: Chrome keeps a one-line row whole even with the guard removed
     # (it moves the row instead of cutting it), so neither corpus fixture produces a split unguarded. The
@@ -2012,7 +2052,7 @@ def main() -> int:
               f"count and hides both. Re-seal with --seal --because \"…\" and say why in the commit.")
         return 1
     print(f"SEAL — {len(names)} names match {body[:12]} (because: {existing.get('because', '?')})")
-    print(f"{total}/{EXPECTED_CHECKS} PASS — F-G1..F-G6 and F-G9, each with the fixture that must drop it")
+    print(f"{total}/{EXPECTED_CHECKS} PASS — F-G1..F-G6, F-G9 and F-G11, each with the fixture that must drop it")
     return 0
 
 
