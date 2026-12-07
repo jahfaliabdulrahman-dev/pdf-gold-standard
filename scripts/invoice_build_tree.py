@@ -94,8 +94,9 @@ def main(argv: list[str]) -> int:
             return 1
         shutil.copyfile(out_pdf, os.path.join(final, filename))
 
-    print(f"{tree}\n  built {len(sources) + len(NOTE_CASES) + len(BIG)} documents into {final}")
-    print(f"  plus {len(NOTE_CASES)} notes (note-*.pdf) — the F3a set, kept separate on purpose")
+    total = len(sources) + len(NOTE_CASES) + len(BIG)
+    print(f"{tree}\n  built {total} PDFs into {final}: {len(sources)} invoices + {len(BIG)} big documents "
+          f"+ {len(NOTE_CASES)} notes (note-*.pdf, the F3a set)")
     return 0
 
 

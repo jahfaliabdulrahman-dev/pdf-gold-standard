@@ -21,13 +21,14 @@ NS = {"x": "adobe:ns:meta/", "rdf": "http://www.w3.org/1999/02/22-rdf-syntax-ns#
 #: The MEASURED declarations are appended after these, so `len(limitations_applied)` = this + declared.
 FIXED_LIMITATION_LINES = (
     "pages: {pages} measured from the file — the items table repeats its header on every page that "
-    "carries a row, and the totals+QR block stays on the last page",
+    "carries a row, and the totals+QR block finishes the document",
     # MEASURED, not conditional: `break-inside: avoid` cannot hold a row taller than the content area.
     # A single line with a ~4,200-character description builds three pages and splits between p2 and p3;
     # the old sentence claimed otherwise and was false. No numeric cap by decision, so the sentence says
     # what the guard gives (whole when it fits) and names the case it cannot cover.
-    "line rows and the totals+QR block are kept whole on a page when they fit; a line row taller than "
-    "the page's content area continues across pages (no numeric cap, by decision)",
+    "line rows and the totals+QR block are kept whole on a page when they fit; a line row — or a "
+    "totals+QR block — taller than the page's content area continues across pages (no numeric cap, "
+    "by decision)",
     "no numerals other than latn with ASCII separators (owner, 19 November)",
     "the stamp is checked STRUCTURALLY, not cryptographically — that is the authority SDK's test",
     "the full UBL schema is not validated; each printed value is checked lexically instead",

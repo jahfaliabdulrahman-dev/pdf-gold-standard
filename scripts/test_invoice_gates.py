@@ -82,11 +82,11 @@ PASSES: list[str] = []
 
 #: How many checks the suite is expected to run. A gate that silently stops running takes its PASS with it,
 #: and `len(PASSES)/len(PASSES)` would still read `N/N`; this number is the guard against that.
-EXPECTED_CHECKS = 249
+EXPECTED_CHECKS = 254
 #: Per-family counts. The total alone cannot see a check that moved from one gate to another; these can.
 EXPECTED_BY_FAMILY = {"F-G0 selftest": 7, "F-G6 block": 13, "F-G6 tail rule": 26, "F-G6 stream": 8}
 #: The NAMES, sealed. Counts cannot see one check replaced by another of the same family, and
-#: 249 - 7 - 13 - 26 - 8 = 195 of the checks are guarded by the total alone. `--seal` writes this file; every ordinary run compares against it,
+#: 254 - 7 - 13 - 26 - 8 = 200 of the checks are guarded by the total alone. `--seal` writes this file; every ordinary run compares against it,
 #: so a rename, an addition and a swap all have to be said out loud in the diff.
 NAMES_SEAL = os.path.join(PROJ, "docs", "invoice", "gate-names.json")
 REL_SEAL = "docs/invoice/gate-names.json"
@@ -1110,7 +1110,7 @@ def gate_6() -> None:
           applied[0].startswith(f"pages: {_pages} measured from the file")
           and c_report["pages"] == _pages,
           applied[0] if applied else "(no lines)")
-    # COMPOSITION, not a sum: the five fixed lines must be applied verbatim and in place, and exactly 17 must
+    # COMPOSITION, not a sum: the fixed lines must be applied verbatim and in place, and exactly 17 must
     # follow. `len(applied) == 22` alone let a fixed line be traded for a declaration, and deriving 17 from
     # `declaration_lines` let a declaration that stopped printing shrink both sides of the comparison.
     _fixed = [line.replace("{pages}", str(_pages)) for line in certificate.FIXED_LIMITATION_LINES]
@@ -1192,7 +1192,7 @@ def gate_6() -> None:
 
     # ---- a PATTERN group that carries two measured classes must not print them as one value. PDFium's
     # line rows fail as `missing` when the row is one line and `mangled` when it wraps; the certificate
-    # says `one of`, and the count it prints is the rows of THAT document, not a corpus-wide union.
+    # declares the class SET, and the count it prints is the rows of THAT document, not a corpus-wide union.
     # Measured on a document whose rows ARE bilingual — `standard-clear` is Arabic-only, so its
     # certificate rightly prints no line-row limit at all.
     _rows_doc = parse_invoice(built()["standard-multipage-60.xml"]["xml"])
@@ -1724,11 +1724,17 @@ def gate_11() -> None:
         # tag the number as furniture; an unread band can be widened until body text qualifies. Assert,
         # per page, that the glyphs inside the band ARE this page's number and nothing else is in it.
         from pdf_gold.invoice import spec as _spec
+        # ONE band, and it must be read: a second declared band would be invisible to this check, so the
+        # declaration itself is gated. The comparison is ORDER-FREE (sorted characters): PDFium returns a
+        # reversed-margin-box number as "2/7صفحة" on some builds, and the glyphs — not their order — are
+        # what the band claims.
+        check(f"F-G11 {name}: exactly one furniture band is declared",
+              len(_spec.PAGE_NUMBER_BAND) == 1, str(_spec.PAGE_NUMBER_BAND))
         _lo, _hi = _spec.PAGE_NUMBER_BAND[0] if _spec.PAGE_NUMBER_BAND else (0.0, 0.0)
         band_bad = []
         for page_index in range(total):
             band_text, other_bottom = _chars_in_band(item["pdf"], page_index, _hi)
-            if _squash(band_text) != _squash(f"صفحة {page_index + 1}/{total}") or other_bottom < _hi:
+            if sorted(_squash(band_text)) != sorted(_squash(f"صفحة {page_index + 1}/{total}")) or other_bottom < _hi:
                 band_bad.append((page_index + 1, band_text[:24], round(other_bottom, 1)))
         check(f"F-G11 {name}: the number is the ONLY glyph set inside the declared band {(_lo, _hi)}",
               not band_bad, str(band_bad[:3]))

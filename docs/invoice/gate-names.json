@@ -55,6 +55,7 @@
   "F-G11 simplified-multipage.xml: 2 page(s), the declared count",
   "F-G11 simplified-multipage.xml: `صفحة k/2` is on EVERY page, each with its own k",
   "F-G11 simplified-multipage.xml: every line row is complete on exactly ONE page (no split)",
+  "F-G11 simplified-multipage.xml: exactly one furniture band is declared",
   "F-G11 simplified-multipage.xml: no page carries another page's number",
   "F-G11 simplified-multipage.xml: the items-table header repeats on every page that carries a row",
   "F-G11 simplified-multipage.xml: the number is the ONLY glyph set inside the declared band (0, 30)",
@@ -62,6 +63,7 @@
   "F-G11 standard-credit-note-multipage.xml: 2 page(s), the declared count",
   "F-G11 standard-credit-note-multipage.xml: `صفحة k/2` is on EVERY page, each with its own k",
   "F-G11 standard-credit-note-multipage.xml: every line row is complete on exactly ONE page (no split)",
+  "F-G11 standard-credit-note-multipage.xml: exactly one furniture band is declared",
   "F-G11 standard-credit-note-multipage.xml: no page carries another page's number",
   "F-G11 standard-credit-note-multipage.xml: the items-table header repeats on every page that carries a row",
   "F-G11 standard-credit-note-multipage.xml: the number is the ONLY glyph set inside the declared band (0, 30)",
@@ -69,6 +71,7 @@
   "F-G11 standard-multipage-60.xml: 3 page(s), the declared count",
   "F-G11 standard-multipage-60.xml: `صفحة k/3` is on EVERY page, each with its own k",
   "F-G11 standard-multipage-60.xml: every line row is complete on exactly ONE page (no split)",
+  "F-G11 standard-multipage-60.xml: exactly one furniture band is declared",
   "F-G11 standard-multipage-60.xml: no page carries another page's number",
   "F-G11 standard-multipage-60.xml: the items-table header repeats on every page that carries a row",
   "F-G11 standard-multipage-60.xml: the number is the ONLY glyph set inside the declared band (0, 30)",
@@ -76,6 +79,7 @@
   "F-G11 standard-multipage.xml: 2 page(s), the declared count",
   "F-G11 standard-multipage.xml: `صفحة k/2` is on EVERY page, each with its own k",
   "F-G11 standard-multipage.xml: every line row is complete on exactly ONE page (no split)",
+  "F-G11 standard-multipage.xml: exactly one furniture band is declared",
   "F-G11 standard-multipage.xml: no page carries another page's number",
   "F-G11 standard-multipage.xml: the items-table header repeats on every page that carries a row",
   "F-G11 standard-multipage.xml: the number is the ONLY glyph set inside the declared band (0, 30)",
@@ -83,6 +87,7 @@
   "F-G11 standard-wrapped-multipage.xml: 2 page(s), the declared count",
   "F-G11 standard-wrapped-multipage.xml: `صفحة k/2` is on EVERY page, each with its own k",
   "F-G11 standard-wrapped-multipage.xml: every line row is complete on exactly ONE page (no split)",
+  "F-G11 standard-wrapped-multipage.xml: exactly one furniture band is declared",
   "F-G11 standard-wrapped-multipage.xml: no page carries another page's number",
   "F-G11 standard-wrapped-multipage.xml: the items-table header repeats on every page that carries a row",
   "F-G11 standard-wrapped-multipage.xml: the number is the ONLY glyph set inside the declared band (0, 30)",
@@ -250,6 +255,6 @@
   "F-G9 two builds embed identical XML",
   "F-G9 two builds give an identical text layer"
  ],
- "test_sha256": "48261fa2d7ccf78f0bc7540497d62562ff26990287193a855f7c2c64a9845cd7",
- "because": "F3b review round four: the certificate states the row-height limit, the band is gated, one inventory, one reader pair, and the page-aware sweep"
+ "test_sha256": "7152e216709fb3204e66d0df4d024bcea01d9642bf79a7362dd1c76a78cb64ab",
+ "because": "F3b round five: the totals+QR block has the same height limit as a row, the band is one and order-free"
 }

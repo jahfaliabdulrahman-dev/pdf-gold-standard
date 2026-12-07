@@ -8,8 +8,9 @@ is the payload: a case is a document, an invoice carries the issuer's XML inside
 MULTI-PAGE (F3b). The invoice is printed ONCE when it fits one page, so a single-page document is the
 byte-identical build it always was. Only when the finished raw PDF is longer than one page is a second
 print made, with the page-number rule (`html.PAGE_NUMBER_CSS`) that the page box adds in its bottom
-margin. That rule draws no flow content, so the pagination it numbers is the pagination the first print
-measured — the second print's PAGE COUNT is compared with the first's, and a difference raises
+margin. That rule draws no flow content, so it cannot move a row; what the build verifies is the page
+COUNT, not page-by-page identity (a same-count row move is uncaught here — F-G11 measures pages on the
+stored fixtures) — the second print's count is compared with the first's, and a difference raises
 `RuntimeError` (a build bug, not a document rejection: it is not an `InvoiceRejected` code and the CLI
 does not catch it). The band the number sits in is declared to the post-processor ONLY for such a
 document (`spec.make(..., page_numbers=True)`), so a single-page file keeps the strict empty-band rule.
