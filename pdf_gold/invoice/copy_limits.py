@@ -100,7 +100,7 @@ DECLARED_LIMITS: list[dict[str, str]] = [
     # (the file carries 668 assertions per reader: 22 documents, every printed value once).
     # An entry here would be a stale excuse, and the gate refuses one — against a LIVE PDFKit measurement of
     # the documents that run just built (`test_invoice_gates.py` measures the sixteen corpus documents on every
-    # run — the SIXTEEN corpus documents, notes included; the runner's macOS carries PDFKit, and
+    # run, notes included; the runner's macOS carries PDFKit, and
     # `requirements.txt` installs pyobjc-framework-Quartz on darwin), with the committed `after.json` kept as
     # the published table. That table is a `PDFKit 27.2.1`
     # reading: on 15.8.2 the reader itself inserts spaces inside Arabic words and prints the address label
