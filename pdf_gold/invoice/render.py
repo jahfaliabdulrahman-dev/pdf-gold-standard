@@ -115,17 +115,12 @@ def build(invoice_xml: bytes, out_pdf: str, *, seller_display: html.SellerDispla
                                 mode=inv.mode, when=when)
 
         return {
-            "invoice_id": inv.invoice_id,
-            "mode": inv.mode,
-            "kind": inv.kind,
-            "type_code": inv.type_code,
-            # The build's account of the type and the flag (the certificate re-derives both from the
-            # bytes it certifies). `lines` is the printed-row count the callers report.
+            # The builder's trace: only what a caller consumes. Identity belongs to the XML — the
+            # certificate re-derives it, so a lying trace cannot reach the certificate.
             "lines": len(inv.lines),
             "engine": version,
             "markup_sha256": markup_sha,
             "attachment": attached,
-            "xml_sha256": hashlib.sha256(invoice_xml).hexdigest(),
         }
     finally:
         shutil.rmtree(work, ignore_errors=True)

@@ -1521,10 +1521,13 @@ def gate_6() -> None:
     _cert = _certificate.inspect_pdf(built()[_self_name]["pdf"], built()[_self_name]["xml"], _lying)
     check("F-G6 fixture: the certificate reads identity from the XML, not the builder's facts",
           _cert["invoice"]["id"] == _self_inv.invoice_id
+          and _cert["invoice"]["mode"] == _self_inv.mode
           and _cert["invoice"]["kind"] == "invoice"
           and _cert["invoice"]["type_code"] == "388"
           and _cert["invoice"]["document_type"] == "invoice"
-          and _cert["invoice"]["self_billed"] is True,
+          and _cert["invoice"]["self_billed"] is True
+          and _cert["invoice"]["lines"] == len(_self_inv.lines)
+          and _cert["invoice"]["xml_sha256"] == hashlib.sha256(built()[_self_name]["xml"]).hexdigest(),
           str(_cert["invoice"]))
 
 

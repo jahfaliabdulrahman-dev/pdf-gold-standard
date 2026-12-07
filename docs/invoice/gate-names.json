@@ -272,6 +272,6 @@
   "F-G9 two builds embed identical XML",
   "F-G9 two builds give an identical text layer"
  ],
- "test_sha256": "fc03d78701a0adfa22d710188f7b5bffd7d491f370f6ad37c75acd9207a59a57",
- "because": "F3c review: the certificate reads identity from the XML (not facts); the simplified 386 XMP title is pinned; the type row is measured on the page"
+ "test_sha256": "be3d13db5fd835e0e644ee36538daa2780588fe23312a0cacc0c414dde97ce6a",
+ "because": "F3c review 2: the certificate control asserts all eight identity keys; NOT RUN is exit 2 in both SDK modes"
 }

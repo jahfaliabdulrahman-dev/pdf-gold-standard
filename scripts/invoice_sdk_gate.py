@@ -73,7 +73,10 @@ def run_sdk(jar: str, sdk_home: str, xml_path: str, work: str) -> str:
 def validate_pdf(jar: str, sdk_home: str, pdf: str, label: str, work: str) -> tuple[bool | None, str]:
     """Validate the XML embedded in ONE produced PDF — the same body both modes use.
 
-    Returns `(None, reason)` when the file carries no `/AF` payload: that is a NOT RUN, never a pass.
+    Returns `(None, reason)` when the file carries no `/AF` payload or cannot be read: NOT RUN in both
+    modes, and the process exit is 2 (`--payload` returns directly; the six-case run counts it and
+    returns 2 after the loop). A PDF that was built without its payload is an environment/build
+    failure — never a pass and never a validation failure.
     """
     try:
         with pikepdf.open(pdf) as doc:
@@ -106,7 +109,8 @@ def validate_pdf(jar: str, sdk_home: str, pdf: str, label: str, work: str) -> tu
           f" — built {os.path.basename(pdf)} sha256:{digest}")
     if not ok:
         print("\n".join(out.strip().splitlines()[-8:]))
-    return ok, out
+        return False, ""
+    return True, ""
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -139,6 +143,7 @@ def main(argv: list[str] | None = None) -> int:
             shutil.rmtree(work, ignore_errors=True)
 
     failures = 0
+    not_run = 0
     work = tempfile.mkdtemp(prefix="invoice-sdk-")
     try:
         for stem in CASES:
@@ -148,7 +153,8 @@ def main(argv: list[str] | None = None) -> int:
                 found = [os.path.join(root, stem + ".xml")
                          for root, _dirs, files in os.walk(args.samples) if stem + ".xml" in files]
                 if not found:
-                    print(f"F-G10 {stem}: NOT RUN — the sample is not on this machine")
+                    print(f"F-G10 {stem}: NOT RUN — the sample is not on this machine; this is not a pass")
+                    not_run += 1
                     continue
                 pdf = os.path.join(work, stem + ".pdf")
                 with open(found[0], "rb") as fh:
@@ -157,12 +163,16 @@ def main(argv: list[str] | None = None) -> int:
             ok, reason = validate_pdf(jar, args.sdk, pdf, stem, work)
             if ok is None:
                 print(f"F-G10 {stem}: NOT RUN — {reason}; this is not a pass")
-                failures += 1
+                not_run += 1
             elif not ok:
                 failures += 1
     finally:
         shutil.rmtree(work, ignore_errors=True)
-    return 1 if failures else 0
+    if failures:
+        return 1
+    if not_run:
+        return 2
+    return 0
 
 
 if __name__ == "__main__":

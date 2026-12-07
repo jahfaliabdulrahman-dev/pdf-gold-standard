@@ -667,7 +667,8 @@ JAVA_HOME=$(/usr/libexec/java_home -v 11) FATOORA_HOME="$SDK" \
 خمسة عشر لـF3c الأصلية (+٦ veraPDF للحالات الثلاث × نكهتين، +٣ عدّ صفحات، +٣ عناوين XMP، +١ تمايز
 العناوين، +٢ طفرتا العنوان)، واثنان لجولة المراجعة (+١ الشهادة تقرأ الهوية من XML، +١ XMP المبسّط)؛
 وسطر واحد أُعيدت تسميته (عدّ خلايا العنوان ١٩٢→٢٢٨). وصفّ `نوع الفاتورة` يُقاس على الصفحة عبر
-`expected`/`sweep` (لا عبر عدّاد البوابة). الختم `fc03d78701a0` (`--seal --because`)، والختم القديم `dfd1ae934ec1`.
+`expected`/`sweep` (لا عبر عدّاد البوابة). الختم `be3d13db5fd8` (المراجعة الثانية)، وقبله `fc03d78701a0`
+(المراجعة الأولى)، ثم `577ec2b499db` (F3c)، وأساس F3c `dfd1ae934ec1`.
 
 **البكسل — تغيير واحد معلن:** DD صف 10 يفرض وسم العنوان، فصفحة عيّنة الهيئة `Self-billing invoice` وحدها
 تتحرك: `29/30 SAME + 1 MOVED`، والأمر يعلنها صراحةً:
@@ -676,7 +677,7 @@ JAVA_HOME=$(/usr/libexec/java_home -v 11) FATOORA_HOME="$SDK" \
 
 **القياس المنشور:** `python3 scripts/invoice_text_measure.py --samples <sdk>/Data/Samples --json >
 docs/invoice/f3c/after.json` (25 مستندًا: 19 مدوّنة + 6 عيّنات)، والأعداد في القسم أعلاه تُقرأ من الملف
-بالأمر `invoice_copy_table.py --counts/--declared`، لا تُنسخ يدويًا.
+بالأمر `invoice_copy_table.py --counts docs/invoice/f3c/after.json` و`--declared docs/invoice/f3c/after.json`، لا تُنسخ يدويًا.
 
 
 ## ما لم يُثبت

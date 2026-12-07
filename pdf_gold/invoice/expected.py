@@ -103,11 +103,10 @@ def assertions(inv) -> list[Assertion]:
     # document, not only for the ones that arrived last.
     out.append(Assertion("doc.title", document_title(inv)))
 
+    type_row = f"{TYPE_LABEL[inv.kind]} {DOCUMENT_TYPE_LABEL[(inv.kind, inv.mode)]}"
     if is_note(inv.kind):
         # The two rows a note carries and an invoice does not: the type and the two `BT-25`/`KSA-10` cells.
-        out.append(Assertion("note.type",
-                             f"{TYPE_LABEL[inv.kind]} {DOCUMENT_TYPE_LABEL[(inv.kind, inv.mode)]}",
-                             "labelled"))
+        out.append(Assertion("note.type", type_row, "labelled"))
         if inv.billing_references:
             out.append(Assertion("billing.reference",
                                  f"{REFERENCE_LABEL} {REFERENCE_SEPARATOR.join(inv.billing_references)}",
@@ -119,9 +118,7 @@ def assertions(inv) -> list[Assertion]:
     else:
         # The invoice's type row is printed too (the `386`/self-billed cases made that a claim, not a
         # decoration): assert it on the page for every invoice, not only the two new types.
-        out.append(Assertion("invoice.type",
-                             f"{TYPE_LABEL[inv.kind]} {DOCUMENT_TYPE_LABEL[(inv.kind, inv.mode)]}",
-                             "labelled"))
+        out.append(Assertion("invoice.type", type_row, "labelled"))
 
     for line in inv.lines:
         # the cells exactly as the template prints them: the model's strings, comma-grouped, each
