@@ -31,7 +31,6 @@ from conformance.adapters import chrome as chrome_adapter
 from conformance.adapters import fonts
 
 from . import embed, html, spec
-from .format import document_type, is_self_billed
 from .model import Invoice
 from .parse import parse_invoice
 
@@ -120,11 +119,8 @@ def build(invoice_xml: bytes, out_pdf: str, *, seller_display: html.SellerDispla
             "mode": inv.mode,
             "kind": inv.kind,
             "type_code": inv.type_code,
-            # The presentation type and the authority's self-billing flag: `kind` is the layout family
-            # (a 386 is an invoice), these two name what the document actually is. Both are derived from
-            # the model the build used; the certificate re-derives them from the bytes it certifies.
-            "document_type": document_type(inv),
-            "self_billed": is_self_billed(inv.kind, inv.mode, inv.transaction_code),
+            # The build's account of the type and the flag (the certificate re-derives both from the
+            # bytes it certifies). `lines` is the printed-row count the callers report.
             "lines": len(inv.lines),
             "engine": version,
             "markup_sha256": markup_sha,

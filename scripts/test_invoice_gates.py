@@ -86,8 +86,9 @@ PASSES: list[str] = []
 #: and `len(PASSES)/len(PASSES)` would still read `N/N`; this number is the guard against that.
 #: F3c: 254 + 6 (F-G1 veraPDF × two flavours × three new cases) + 3 (F-G6 declared page count × three)
 #: + 3 (F-G1 XMP title: two new cases + the simplified 388 parity) + 1 (F-G1 title differentiation)
-#: + 2 (the two title mutations) = 269. Every increment is a named check in this file.
-EXPECTED_CHECKS = 269
+#: + 2 (the two title mutations) + 1 (the certificate reads identity from the XML) + 1 (simplified 386
+#: XMP parity) = 271. Every increment is a named check in this file.
+EXPECTED_CHECKS = 271
 #: Per-family counts. The total alone cannot see a check that moved from one gate to another; these can.
 EXPECTED_BY_FAMILY = {"F-G0 selftest": 7, "F-G6 block": 13, "F-G6 tail rule": 26, "F-G6 stream": 8}
 #: The NAMES, sealed. Counts cannot see one check replaced by another of the same family, and
@@ -366,7 +367,7 @@ def gate_1() -> None:
                 return str(meta.get("dc:title", ""))
 
     for name in ("standard-clear.xml", "simplified.xml", "standard-credit-note.xml",
-                 "standard-prepayment.xml", "standard-self-billed.xml"):
+                 "standard-prepayment.xml", "simplified-prepayment.xml", "standard-self-billed.xml"):
         inv = parse_invoice(built()[name]["xml"])
         expected = xmp_title(inv)
         check(f"F-G1 XMP title is the declared title for {name}", _dc_title(built()[name]["pdf"]) == expected,
@@ -1506,6 +1507,25 @@ def gate_6() -> None:
     check("F-G6 fixture: a 386 title that falls back to the 388 string drops the title check",
           any(row["field"] == "doc.title" and row["status"] != "exact" for row in _pre_rows),
           str([row for row in _pre_rows if row["field"] == "doc.title"]))
+
+    # The certificate's identity block must come from the bytes it certifies, not from the builder's
+    # facts. `_lying` carries a wrong value for every identity key (and type/flag keys that must not
+    # exist in the contract); a certificate that repeated any of them fails here.
+    from pdf_gold.invoice import certificate as _certificate
+
+    _lying = {
+        "invoice_id": "LIE-000", "mode": "simplified", "kind": "credit", "type_code": "381",
+        "document_type": "credit", "self_billed": False, "lines": 99,
+        "xml_sha256": "0" * 64, "attachment": "lie.xml", "engine": "lie",
+    }
+    _cert = _certificate.inspect_pdf(built()[_self_name]["pdf"], built()[_self_name]["xml"], _lying)
+    check("F-G6 fixture: the certificate reads identity from the XML, not the builder's facts",
+          _cert["invoice"]["id"] == _self_inv.invoice_id
+          and _cert["invoice"]["kind"] == "invoice"
+          and _cert["invoice"]["type_code"] == "388"
+          and _cert["invoice"]["document_type"] == "invoice"
+          and _cert["invoice"]["self_billed"] is True,
+          str(_cert["invoice"]))
 
 
 def _glued_amount_cell(lines: list[str]) -> str:

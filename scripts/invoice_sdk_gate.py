@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import argparse
 import glob
+import hashlib
 import os
 import shutil
 import subprocess
@@ -33,7 +34,6 @@ sys.path[:0] = [PROJ, os.path.join(PROJ, "scripts")]
 import pikepdf  # noqa: E402
 
 from pdf_gold.invoice.render import build  # noqa: E402
-from pdf_gold.invoice.parse import parse_invoice  # noqa: E402
 
 PASS_LINE = "GLOBAL VALIDATION RESULT = PASSED"
 CASES = (
@@ -70,6 +70,45 @@ def run_sdk(jar: str, sdk_home: str, xml_path: str, work: str) -> str:
     return (result.stdout or "") + (result.stderr or "")
 
 
+def validate_pdf(jar: str, sdk_home: str, pdf: str, label: str, work: str) -> tuple[bool | None, str]:
+    """Validate the XML embedded in ONE produced PDF — the same body both modes use.
+
+    Returns `(None, reason)` when the file carries no `/AF` payload: that is a NOT RUN, never a pass.
+    """
+    try:
+        with pikepdf.open(pdf) as doc:
+            af = doc.Root.get("/AF")
+            if af is None or len(af) != 1:
+                return None, "no /AF entry"
+            fs = af[0]
+            stream = (fs.get("/EF") or {}).get("/F")
+            if stream is None:
+                return None, "no /EF/F stream"
+            payload = stream.read_bytes()
+            name = str(fs.get("/F", "")) or "payload.xml"
+    except Exception as exc:  # pikepdf's error classes are not ours to enumerate
+        return None, f"{type(exc).__name__}: {exc}"
+
+    # one file in its own directory: the SDK resolves a relative `-invoice` against the folder
+    room = os.path.join(work, "room-" + label)
+    os.makedirs(room, exist_ok=True)
+    xml_path = os.path.join(room, name if name.endswith(".xml") else label + ".xml")
+    with open(xml_path, "wb") as fh:
+        fh.write(payload)
+
+    out = run_sdk(jar, sdk_home, xml_path, work)
+    ok = PASS_LINE in out
+    # The log names its INPUT: a PASSED line that does not say which bytes were validated cannot
+    # prove anything about the build it is filed under.
+    with open(pdf, "rb") as fh:
+        digest = hashlib.sha256(fh.read()).hexdigest()[:16]
+    print(f"F-G10 {label}: {'PASS' if ok else 'FAIL'} — {PASS_LINE if ok else 'the line is absent'}"
+          f" — built {os.path.basename(pdf)} sha256:{digest}")
+    if not ok:
+        print("\n".join(out.strip().splitlines()[-8:]))
+    return ok, out
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--samples", help="the SDK's Data/Samples directory (the six-case run)")
@@ -89,26 +128,12 @@ def main(argv: list[str] | None = None) -> int:
         return 2
 
     if args.payload:
-        pdf = args.payload
         work = tempfile.mkdtemp(prefix="invoice-sdk-payload-")
         try:
-            with pikepdf.open(pdf) as doc:
-                payload = doc.Root["/AF"][0]["/EF"]["/F"].read_bytes()
-                name = str(doc.Root["/AF"][0]["/F"])
-            room = os.path.join(work, "room-payload")
-            os.makedirs(room, exist_ok=True)
-            xml_path = os.path.join(room, name if name.endswith(".xml") else "payload.xml")
-            with open(xml_path, "wb") as fh:
-                fh.write(payload)
-            out = run_sdk(jar, args.sdk, xml_path, work)
-            ok = PASS_LINE in out
-            import hashlib as _h
-            with open(pdf, "rb") as fh:
-                _digest = _h.sha256(fh.read()).hexdigest()[:16]
-            print(f"F-G10 payload: {'PASS' if ok else 'FAIL'} — "
-                  f"{PASS_LINE if ok else 'the line is absent'} — {os.path.basename(pdf)} sha256:{_digest}")
-            if not ok:
-                print("\n".join(out.strip().splitlines()[-8:]))
+            ok, reason = validate_pdf(jar, args.sdk, args.payload, "payload", work)
+            if ok is None:
+                print(f"F-G10 payload: NOT RUN — {reason}; this is not a pass")
+                return 2
             return 0 if ok else 1
         finally:
             shutil.rmtree(work, ignore_errors=True)
@@ -129,28 +154,12 @@ def main(argv: list[str] | None = None) -> int:
                 with open(found[0], "rb") as fh:
                     build(fh.read(), pdf)
 
-            with pikepdf.open(pdf) as doc:
-                payload = doc.Root["/AF"][0]["/EF"]["/F"].read_bytes()
-            name = str(doc.Root["/AF"][0]["/F"]) if os.path.exists(pdf) else stem
-            # one file in its own directory: the SDK resolves a relative `-invoice` against the folder
-            room = os.path.join(work, "room-" + stem)
-            os.makedirs(room, exist_ok=True)
-            xml_path = os.path.join(room, name if name.endswith(".xml") else stem + ".xml")
-            with open(xml_path, "wb") as fh:
-                fh.write(payload)
-
-            out = run_sdk(jar, args.sdk, xml_path, work)
-            ok = PASS_LINE in out
-            # The log names its INPUT: a PASSED line that does not say which bytes were validated cannot
-            # prove anything about the build it is filed under.
-            import hashlib as _h
-            with open(pdf, "rb") as fh:
-                _digest = _h.sha256(fh.read()).hexdigest()[:16]
-            print(f"F-G10 {stem}: {'PASS' if ok else 'FAIL'} — {PASS_LINE if ok else 'the line is absent'}"
-                  f" — built {os.path.basename(pdf)} sha256:{_digest}")
-            if not ok:
+            ok, reason = validate_pdf(jar, args.sdk, pdf, stem, work)
+            if ok is None:
+                print(f"F-G10 {stem}: NOT RUN — {reason}; this is not a pass")
                 failures += 1
-                print("\n".join(out.strip().splitlines()[-8:]))
+            elif not ok:
+                failures += 1
     finally:
         shutil.rmtree(work, ignore_errors=True)
     return 1 if failures else 0

@@ -7,6 +7,7 @@
   "F-G0 selftest: the certificate count catches a fixed line traded for a declaration",
   "F-G0 selftest: the seal comparison catches a swapped name and a changed body",
   "F-G0 selftest: the stream reader reads a Chrome object and refuses one with no `Tm`",
+  "F-G1 XMP title is the declared title for simplified-prepayment.xml",
   "F-G1 XMP title is the declared title for simplified.xml",
   "F-G1 XMP title is the declared title for standard-clear.xml",
   "F-G1 XMP title is the declared title for standard-credit-note.xml",
@@ -176,6 +177,7 @@
   "F-G6 fixture: one perfect copy is enough when the design prints it once",
   "F-G6 fixture: the address printed in the model's order is exact",
   "F-G6 fixture: the address with its tail read in visual order drops the gate",
+  "F-G6 fixture: the certificate reads identity from the XML, not the builder's facts",
   "F-G6 fixture: the reversed page produced failures at all",
   "F-G6 fixture: two words glued in the template drop the gate",
   "F-G6 no PDFKit address limit is declared while the measurement says exact",
@@ -270,6 +272,6 @@
   "F-G9 two builds embed identical XML",
   "F-G9 two builds give an identical text layer"
  ],
- "test_sha256": "577ec2b499dbab7398f669aaaa2fcb5dfb2ff478fdabf5537087efe35885cdb6",
- "because": "F3c: 386 prepayment + self-billed title (3 corpus cases; 15 new named checks: 6 veraPDF, 3 page counts, 3 XMP titles, 1 title differentiation, 2 title mutations)"
+ "test_sha256": "fc03d78701a0adfa22d710188f7b5bffd7d491f370f6ad37c75acd9207a59a57",
+ "because": "F3c review: the certificate reads identity from the XML (not facts); the simplified 386 XMP title is pinned; the type row is measured on the page"
 }

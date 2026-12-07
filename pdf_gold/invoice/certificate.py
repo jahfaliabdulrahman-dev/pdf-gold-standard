@@ -40,8 +40,7 @@ PDFUA = "{http://www.aiim.org/pdfa/ns/ua/}"
 
 
 from .copy_limits import declaration_lines
-from .format import document_type as _document_type
-from .format import is_self_billed as _is_self_billed
+from .format import document_type, is_self_billed
 
 
 def _invoice_model(invoice_xml: bytes):
@@ -137,18 +136,21 @@ def inspect_pdf(path: str, invoice_xml: bytes, facts: dict) -> dict:
 
     certificate = {
         "invoice": {
-            "id": facts["invoice_id"],
-            "mode": facts["mode"],
-            # The kind and the raw code are different facts: `kind` is the template's layout family (a
-            # 386 is an invoice), the code is what the issuer wrote, and `document_type`/`self_billed`
-            # are derived HERE from the bytes being certified — `_invoice_model` re-parses them, so a
-            # certificate cannot repeat a fact handed in by the builder it is supposed to check.
-            "kind": facts["kind"],
-            "type_code": facts["type_code"],
-            "document_type": _document_type(model),
-            "self_billed": _is_self_billed(model.kind, model.mode, model.transaction_code),
-            "lines": facts["lines"],
-            "xml_sha256": facts["xml_sha256"],
+            # The WHOLE identity block comes from the bytes being certified (parsed once, above).
+            # `facts` is the builder's account; a certificate that repeated it could describe a
+            # document that was never built. Only the build's own traces (`attachment`, `engine`)
+            # stay from `facts` — they are not claims about the XML.
+            "id": model.invoice_id,
+            "mode": model.mode,
+            # `kind` is the template's layout family (a 386 is an invoice); `document_type` names the
+            # presentation type; `self_billed` is the TITLE MARK, legal on a standard invoice only
+            # (D4: a simplified invoice can carry KSA-2 position 7 = 1 without being marked).
+            "kind": model.kind,
+            "type_code": model.type_code,
+            "document_type": document_type(model),
+            "self_billed": is_self_billed(model.kind, model.mode, model.transaction_code),
+            "lines": len(model.lines),
+            "xml_sha256": hashlib.sha256(invoice_xml).hexdigest(),
         },
         # measured from the certified file, above.
         "pages": pages,

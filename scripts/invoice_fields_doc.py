@@ -21,6 +21,9 @@ PROJ = os.path.abspath(os.path.join(HERE, ".."))
 sys.path.insert(0, PROJ)
 
 from pdf_gold.invoice import fields as F                                    # noqa: E402
+from pdf_gold.invoice.format import (                                       # noqa: E402
+    DOCUMENT_TITLE, PREPAYMENT_TITLE, SELF_BILLED_PREPAYMENT_TITLE, SELF_BILLED_TITLE,
+)
 
 OUT = os.path.join(PROJ, "docs", "invoice", "fields.md")
 
@@ -209,12 +212,12 @@ def render() -> str:
         "",
         "| النوع | قياسي | مبسّط |",
         "|---|---|---|",
-        "| فاتورة `388` | فاتورة ضريبية | فاتورة ضريبية مبسطة |",
-        "| فاتورة الدفعة المقدمة `386` | فاتورة الدفعة المقدمة | فاتورة الدفعة المقدمة المبسطة |",
-        "| إشعار دائن `381` | إشعار دائن للفاتورة الضريبية | إشعار دائن للفاتورة الضريبية المبسطة |",
-        "| إشعار مدين `383` | إشعار مدين للفاتورة الضريبية | إشعار مدين للفاتورة الضريبية المبسطة |",
-        "| فوترة ذاتية (`388` + `B=1`) | فاتورة ذاتية ضريبية | — (`BR-KSA-31` يمنعها) |",
-        "| ذاتية + دفعة مقدمة (`386` + `B=1`) | فاتورة ذاتية ضريبية للدفعة المقدمة | — |",
+        f"| فاتورة `388` | {DOCUMENT_TITLE[('invoice', 'standard')]} | {DOCUMENT_TITLE[('invoice', 'simplified')]} |",
+        f"| فاتورة الدفعة المقدمة `386` | {PREPAYMENT_TITLE['standard']} | {PREPAYMENT_TITLE['simplified']} |",
+        f"| إشعار دائن `381` | {DOCUMENT_TITLE[('credit', 'standard')]} | {DOCUMENT_TITLE[('credit', 'simplified')]} |",
+        f"| إشعار مدين `383` | {DOCUMENT_TITLE[('debit', 'standard')]} | {DOCUMENT_TITLE[('debit', 'simplified')]} |",
+        f"| فوترة ذاتية (`388` + `B=1`) | {SELF_BILLED_TITLE} | — (`BR-KSA-31` يمنعها) |",
+        f"| ذاتية + دفعة مقدمة (`386` + `B=1`) | {SELF_BILLED_PREPAYMENT_TITLE} | — |",
         "",
         "عنوان `386` + `B=1` **تركيبي (مرجّح)**: لا عيّنة هيئة مطبوعة، لكن SDK الهيئة يقبل التركيب (`PASSED`).",
         "وصف الـXMP الإنجليزي يقرأ النوع نفسه (`prepayment tax invoice` / `self-billed tax invoice`).",

@@ -116,6 +116,12 @@ def assertions(inv) -> list[Assertion]:
             out.append(Assertion("note.reason",
                                  f"{REASON_LABEL} {REASON_SEPARATOR.join(inv.note_reasons)}",
                                  "labelled"))
+    else:
+        # The invoice's type row is printed too (the `386`/self-billed cases made that a claim, not a
+        # decoration): assert it on the page for every invoice, not only the two new types.
+        out.append(Assertion("invoice.type",
+                             f"{TYPE_LABEL[inv.kind]} {DOCUMENT_TYPE_LABEL[(inv.kind, inv.mode)]}",
+                             "labelled"))
 
     for line in inv.lines:
         # the cells exactly as the template prints them: the model's strings, comma-grouped, each

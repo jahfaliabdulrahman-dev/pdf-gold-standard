@@ -1,8 +1,12 @@
 #!/usr/bin/env python3
-"""Build the 25 zero-change documents AND the five F3a notes, from ONE tree, into <out>/final.
+"""Build the 30-document set (21 invoices + 4 large documents + 5 F3a notes) from ONE tree, into <out>/final.
 
-    python3 scripts/invoice_build_tree.py <tree> <out-dir>            # 25 + 5 notes = 30 PDFs
+    python3 scripts/invoice_build_tree.py <tree> <out-dir>            # 21 + 4 + 5 = 30 PDFs
     python3 scripts/render_sha.py --same-tree <old>/final <new>/final # the pixel verdict
+
+Every document is byte-identical to `main` except ONE declared move: the authority's `Self-billing
+invoice` sample, whose title carries the DD row 10 mark. So the honest verdict is `29/30 SAME + 1 MOVED`,
+and the comparison command must declare it (`--expect-moved "official-Self-billing invoice.pdf"`).
 
 The set: the authority's 15 official `388` invoices (12 standard + 3 simplified), the corpus's six `388`
 cases, and the four large documents (guide, report, report-print, najd). Each invoice goes through THAT

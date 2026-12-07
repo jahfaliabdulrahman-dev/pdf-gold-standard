@@ -96,8 +96,8 @@ DECLARED_LIMITS: list[dict[str, str]] = [
     {"reader": "pdfium", "field": "buyer.address.country", "got_class": "reordered", "when": "always", "scope": "corpus"},
     # PDFKit HAS NO ADDRESS LIMIT ANY MORE. It read the tail in visual order (`SA ،12345 ،Riyadh`) until
     # F2D planted one RLM at each edge of the run (`fix_text_layer.direction_marks`, `tail_extents`); it now
-    # copies all six elements exactly on every document of the F3b run — `docs/invoice/f3b/after.json`
-    # (the file carries 668 assertions per reader: 22 documents, every printed value once).
+    # copies all six elements exactly on every document of the F3c run — `docs/invoice/f3c/after.json`
+    # (the file carries 746 assertions per reader: 25 documents, every printed value once).
     # An entry here would be a stale excuse, and the gate refuses one — against a LIVE PDFKit measurement of
     # the documents that run just built (`test_invoice_gates.py` measures the nineteen corpus documents on every
     # run, notes included; the runner's macOS carries PDFKit, and

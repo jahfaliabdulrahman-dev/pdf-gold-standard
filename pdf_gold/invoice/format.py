@@ -99,14 +99,14 @@ def scheme_label(code: str | None) -> str:
 
 #: The document's TITLE, one per `(kind, mode)`. This is `BT-3`'s rule: the Data Dictionary forbids
 #: printing the CODE and requires the TYPE in the title (row 9, cell V/W: «The invoice type -not the
-#: code- will be printed in the title»). It is also the one place the four note titles exist — the
-#: template, the XMP, the assertion table and the gate all read THIS map, so a title edited here moves
-#: everything that must agree and nothing that must not.
+#: code- will be printed in the title»). It is also the one place the four note titles exist —
+#: `document_title` is the ONE selector the template, XMP, assertion table and gate call; production
+#: never indexes this map directly, so a title edited here moves every reader that must agree.
 #:
 #: The SIX keys are the `(kind, mode)` pairs the Data Dictionary has status columns for. `386` is NOT a
 #: seventh key: it is an invoice (same layout, same field obligations) with a different BT-3, and its
 #: title lives in `PREPAYMENT_TITLE` below. `document_title` is the ONE function that selects among
-#: them; no caller indexes this map directly any more.
+#: them; no production caller indexes this map directly.
 DOCUMENT_TITLE: dict[tuple[str, str], str] = {
     ("invoice", "standard"): "فاتورة ضريبية",
     ("invoice", "simplified"): "فاتورة ضريبية مبسطة",
@@ -130,8 +130,16 @@ PREPAYMENT_TITLE: dict[str, str] = {
 #: `Data/Samples/PDF-A3/Self-billing invoice.pdf` — «فاتورة ذاتية ضريبية» — verbatim.
 SELF_BILLED_TITLE = "فاتورة ذاتية ضريبية"
 #: The composition for a self-billed `386`. The SDK accepts it (0100001 + 386 ⇒ PASSED), but there is
-#: no authority PDF to quote; it is built from the two strings above and recorded as inferred (مرجّح).
-SELF_BILLED_PREPAYMENT_TITLE = "فاتورة ذاتية ضريبية للدفعة المقدمة"
+#: no authority PDF to quote; it is derived from the two strings above and recorded as inferred (مرجّح).
+SELF_BILLED_PREPAYMENT_TITLE = f"{SELF_BILLED_TITLE} للدفعة المقدمة"
+#: The string `main` wrote into a `388`'s metadata, without the mode's word (`مبسطة` is absent even in
+#: simplified mode). A named constant, so the compatibility branch does not spell a second literal.
+XMP_INVOICE_TITLE_388 = "فاتورة ضريبية"
+
+
+def is_prepayment(kind: str, type_code: str) -> bool:
+    """`386` — a prepayment invoice is the invoice layout with a different `BT-3`, not a seventh profile."""
+    return kind == "invoice" and type_code == "386"
 
 
 def is_self_billed(kind: str, mode: str, transaction_code: str) -> bool:
@@ -162,7 +170,7 @@ def document_title(inv: "Invoice") -> str:
     metadata do not move; the new strings exist only for the types F3c adds.
     """
     self_billed = is_self_billed(inv.kind, inv.mode, inv.transaction_code)
-    if inv.kind == "invoice" and inv.type_code == "386":
+    if is_prepayment(inv.kind, inv.type_code):
         return SELF_BILLED_PREPAYMENT_TITLE if self_billed else PREPAYMENT_TITLE[inv.mode]
     if self_billed:
         return SELF_BILLED_TITLE
@@ -170,7 +178,7 @@ def document_title(inv: "Invoice") -> str:
 
 
 def document_tag(inv: "Invoice") -> str:
-    """The English noun the XMP description names — the SAME shape the title prints, one closed map.
+    """The English noun the XMP description names — the SAME set of branches the title prints, one place.
 
     A kind outside the three the model carries is a build failure here, not a guess: `inv.kind` is a
     `Literal` the parser produces. The embedded file's `/Desc` keeps its own `(kind, mode)` contract:
@@ -181,14 +189,14 @@ def document_tag(inv: "Invoice") -> str:
     if inv.kind == "debit":
         return "debit note"
     self_billed = is_self_billed(inv.kind, inv.mode, inv.transaction_code)
-    if inv.type_code == "386":
+    if is_prepayment(inv.kind, inv.type_code):
         return "self-billed prepayment tax invoice" if self_billed else "prepayment tax invoice"
     return "self-billed tax invoice" if self_billed else "tax invoice"
 
 
 def document_type(inv: "Invoice") -> str:
     """The presentation type, for the certificate: `prepayment` is a 386; every other kind is itself."""
-    return "prepayment" if inv.kind == "invoice" and inv.type_code == "386" else inv.kind
+    return "prepayment" if is_prepayment(inv.kind, inv.type_code) else inv.kind
 
 
 def document_description(inv: "Invoice") -> str:
@@ -210,7 +218,7 @@ def xmp_title(inv: "Invoice") -> str:
     """
     if inv.kind == "invoice" and inv.type_code == "388" and not is_self_billed(
             inv.kind, inv.mode, inv.transaction_code):
-        return f"فاتورة ضريبية {inv.mode} {inv.invoice_id}"
+        return f"{XMP_INVOICE_TITLE_388} {inv.mode} {inv.invoice_id}"
     return f"{document_title(inv)} {inv.mode} {inv.invoice_id}"
 
 

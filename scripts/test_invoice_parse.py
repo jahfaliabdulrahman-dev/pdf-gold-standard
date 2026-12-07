@@ -115,15 +115,24 @@ for mode, title in (("standard", "فاتورة الدفعة المقدمة"),
           parsed.kind == "invoice" and parsed.type_code == "386"
           and parsed.profile == f"invoice-{mode}" and document_title(parsed) == title,
           f"got {parsed.kind}/{parsed.type_code}/{parsed.profile}/{document_title(parsed)!r}")
+    check(f"a 386 {mode} XMP title is the literal {title!r} + mode + id, not the 388 string",
+          xmp_title(parsed) == f"{title} {mode} {parsed.invoice_id}",
+          repr(xmp_title(parsed)))
 
 self_billed = parse_invoice(invoice(transaction_code="0100001", body=SERVICE).encode())
 check("a 388 with KSA-2 position 7 = 1 is self-billed and its title says so (DD row 10)",
       is_self_billed(self_billed.kind, self_billed.mode, self_billed.transaction_code)
       and document_title(self_billed) == "فاتورة ذاتية ضريبية",
       f"{self_billed.transaction_code} {document_title(self_billed)!r}")
+check("a self-billed 388's XMP title is the same literal string, not the 388 one",
+      xmp_title(self_billed) == f"فاتورة ذاتية ضريبية standard {self_billed.invoice_id}",
+      repr(xmp_title(self_billed)))
+_composed = parse_invoice(invoice(type_code="386", transaction_code="0100001", body=SERVICE).encode())
 check("a 386 with KSA-2 position 7 = 1 gets the composed self-billed prepayment title",
-      document_title(parse_invoice(invoice(type_code="386", transaction_code="0100001", body=SERVICE).encode()))
-      == "فاتورة ذاتية ضريبية للدفعة المقدمة")
+      document_title(_composed) == "فاتورة ذاتية ضريبية للدفعة المقدمة")
+check("the composed 386 self-billed XMP title is the literal composition, not either half",
+      xmp_title(_composed) == f"فاتورة ذاتية ضريبية للدفعة المقدمة standard {_composed.invoice_id}",
+      repr(xmp_title(_composed)))
 plain = parse_invoice(BASE)
 check("a plain 388 keeps the exact title and XMP title main wrote (B=0)",
       document_title(plain) == "فاتورة ضريبية"
