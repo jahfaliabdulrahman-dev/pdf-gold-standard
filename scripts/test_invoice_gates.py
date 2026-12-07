@@ -70,11 +70,11 @@ PASSES: list[str] = []
 
 #: How many checks the suite is expected to run. A gate that silently stops running takes its PASS with it,
 #: and `len(PASSES)/len(PASSES)` would still read `N/N`; this number is the guard against that.
-EXPECTED_CHECKS = 167
+EXPECTED_CHECKS = 169
 #: Per-family counts. The total alone cannot see a check that moved from one gate to another; these can.
 EXPECTED_BY_FAMILY = {"F-G0 selftest": 7, "F-G6 block": 13, "F-G6 tail rule": 26, "F-G6 stream": 8}
 #: The NAMES, sealed. Counts cannot see one check replaced by another of the same family, and
-#: 167 - 7 - 13 - 26 - 8 = 113 of the checks are guarded by the total alone. `--seal` writes this file; every ordinary run compares against it,
+#: 169 - 7 - 13 - 26 - 8 = 115 of the checks are guarded by the total alone. `--seal` writes this file; every ordinary run compares against it,
 #: so a rename, an addition and a swap all have to be said out loud in the diff.
 NAMES_SEAL = os.path.join(PROJ, "docs", "invoice", "gate-names.json")
 REL_SEAL = "docs/invoice/gate-names.json"
@@ -1207,58 +1207,52 @@ def gate_6() -> None:
           str([entry for entry in copy_limits.DECLARED_LIMITS if entry["reader"] == "pdfkit"][:2]))
 
     # ---- every PDFKit row, not only the address cells -------------------------------------------------
-    # The verdict is the same judgement the copy table makes (`g6_verdict`): a row is either `exact` or in
-    # the class its declaration names for THIS document. On 27+ the exact demand covers every field; below
-    # 27 Apple's reader inserts spaces INSIDE Arabic words, which makes `exact` unreachable for a value that
-    # carries Arabic and a space — those rows are excluded by name and the reason is printed, while every
-    # other field (identifiers, numbers, dates, pure Latin) is still held to the same rule.
-    import re as _re2
-    _AR = _re2.compile(r"[\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF]")
-
-    def _ghost_spaces(value: str, field: str) -> str:
-        """Why this row cannot be `exact` on a pre-27 reader — or \"\" when it can.
-
-        Two mechanisms, both measured on macos-15: the reader inserts spaces INSIDE Arabic words (so any
-        value that carries Arabic and a space is unreachable), and the party card's address is one block
-        that wraps, so each element's window moves with the block — `seller.address.building` came back
-        `missing` while its own value `1234` has no Arabic at all. Everything else (identifiers, dates,
-        numbers, totals, a Latin name) is still held to `exact` on that reader.
-        """
-        if _kit_major >= 27:
-            return ""
-        if field.startswith(("seller.address.", "buyer.address.")):
-            return "wrapped address block"
-        if _AR.search(value or "") and " " in (value or ""):
-            return "spaces inside Arabic words"
-        return ""
-
-    _kit_judged, _kit_bad, _kit_stale, _kit_excused = [], [], [], []
-    for _row in kit_rows:
-        _verdict = g6_verdict(_kit_models[_row["_doc"]], "pdfkit", _row["field"], _row["status"],
-                              _row["expected"], copy_limits.DECLARED_LIMITS)
-        _ghost = _ghost_spaces(_row["expected"], _row["field"])
-        _kit_judged.append((_row["_doc"], _row["field"], _row["status"], _verdict, _ghost))
-        if _row["status"] != "exact":
-            if _verdict == "covered":
-                continue
-            if _ghost and _verdict in ("undeclared", "hidden"):
-                _kit_excused.append(f"{_row['_doc']}:{_row['field']} ({_ghost})")
-            else:
-                _kit_bad.append(f"{_row['_doc']}:{_row['field']}={_row['status']} ({_verdict})")
-        elif _verdict == "covered":
-            _kit_stale.append(f"{_row['_doc']}:{_row['field']}")
-
-    for _doc, _field, _status, _verdict, _ghost in _kit_judged:
-        if _status != "exact" and _verdict != "covered" and not _ghost:
-            print(f"    PDFKit {_kit_version} · {_doc} · {_field} → {_status} ({_verdict})")
+    # The judgement is one function (`f_g6_kit_rows`), so the fixture at the end of this block runs the
+    # SAME code on a mutated row list instead of restating its result — a second copy of these lines is how
+    # a gate starts accepting what its own sweep refuses.
+    _kit_bad, _kit_excused, _kit_seen = f_g6_kit_rows(kit_rows, _kit_models,
+                                                      copy_limits.DECLARED_LIMITS, _kit_major)
+    for _doc, _field, _status, _verdict in _kit_bad:
+        print(f"    PDFKit {_kit_version} · {_doc} · {_field} → {_status} ({_verdict})")
     _reasons = {item.rsplit("(", 1)[-1].rstrip(")") for item in _kit_excused}
     # The NAME must not carry the counts: they differ per reader (0 excused on 27, hundreds on 15.8.2) and a
     # seal is a set of names, so a count inside one turns the same code into INCOMPLETE on the other macOS.
     print(f"  PDFKit {_kit_version}: {len(kit_rows)} row(s) judged, {len(_kit_excused)} excused "
-          f"({', '.join(sorted(_reasons)) or '—'}), {len(_kit_stale)} stale declaration(s)")
-    check("F-G6 every PDFKit row is exact or declared, on this reader", not _kit_bad, str(_kit_bad[:4]))
-    check("F-G6 no PDFKit declaration is stale (a limit that still matches an exact row)",
+          f"({', '.join(sorted(_reasons)) or '—'}), {len(_kit_seen)} declaration(s) covered")
+    check("F-G6 every PDFKit row is exact or declared, on this reader", not _kit_bad,
+          str([f"{doc}:{field}={status} ({verdict})" for doc, field, status, verdict in _kit_bad[:4]]))
+
+    # A declaration that no measured row shows is an excuse for a defect that is no longer there — the same
+    # dishonesty as a hidden failure, one round later. Only on 27+ is absence evidence: below 27 the reader
+    # hides rows (the excused ones), so a missing triple proves nothing and the check says so by passing.
+    _kit_stale = f_g6_kit_stale(_kit_seen, copy_limits.DECLARED_LIMITS, complete=_kit_major >= 27)
+    check("F-G6 no PDFKit corpus declaration is stale (a limit no measured row shows)",
           not _kit_stale, str(_kit_stale[:4]))
+
+    # ---- the two fixtures: the check above must DROP when either hand of the judgement is broken ------
+    # 1. a row that is not exact and that no declaration names — injected into the SAME list, judged by the
+    #    SAME function. It passes if the probe's failure count is exactly one more than the live count.
+    _probe_doc = sorted(_kit_models)[0]
+    _injected = list(kit_rows) + [{"_doc": _probe_doc, "field": "invoice.id", "status": "mangled",
+                                   "expected": "INV-2026-001", "reader": "pdfkit"}]
+    _probe_bad, _probe_excused, _ = f_g6_kit_rows(_injected, _kit_models,
+                                                  copy_limits.DECLARED_LIMITS, _kit_major)
+    check("F-G6 fixture: a non-exact PDFKit row that no declaration names drops the row check",
+          len(_probe_bad) == len(_kit_bad) + 1 and len(_probe_excused) == len(_kit_excused),
+          f"{len(_probe_bad)} vs {len(_kit_bad)}")
+
+    # 2. a declaration written for this reader with `scope: corpus` that no measured row shows. The `seen`
+    #    set is built from the declarations themselves, so the fixture answers the same on 15.8.2 and 27+.
+    _seen_probe = {("pdfkit", entry["field"], entry["got_class"]) for entry in copy_limits.DECLARED_LIMITS
+                   if entry["reader"] == "pdfkit" and entry.get("scope", "corpus") == "corpus"}
+    _fake = {"reader": "pdfkit", "field": "seller.vat", "got_class": "mangled", "when": "always",
+             "scope": "corpus"}
+    _stale_probe = f_g6_kit_stale(_seen_probe, list(copy_limits.DECLARED_LIMITS) + [_fake], complete=True)
+    check("F-G6 fixture: a PDFKit corpus declaration no measured row shows is stale",
+          len(_stale_probe) == 1
+          and not f_g6_kit_stale(_seen_probe, copy_limits.DECLARED_LIMITS, complete=True)
+          and not f_g6_kit_stale(_seen_probe, list(copy_limits.DECLARED_LIMITS) + [_fake], complete=False),
+          str(_stale_probe))
 
     # ---- (g) F3a: a NOTE page carries the title, the type and the two rows `BT-25`/`KSA-10` exist for.
     # The judgement is the sweep's own: every row `sweep` measures for a note must come back `exact` or in
@@ -1378,6 +1372,66 @@ def g6_verdict(inv, reader: str, field: str, status: str, value: str, entries) -
             return "covered"
         hidden = True
     return "hidden" if hidden else "undeclared"
+
+
+#: Arabic script, the half of a value a pre-27 PDFKit cannot copy verbatim.
+_ARABIC = re.compile(r"[\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF]")
+
+
+def kit_ghost_reason(value: str, field: str, reader_major: int) -> str:
+    """Why this row cannot be `exact` on a pre-27 reader — or "" when it can.
+
+    Two mechanisms, both measured on macos-15: the reader inserts spaces INSIDE Arabic words (so any value
+    that carries Arabic and a space is unreachable), and the party card's address is one block that wraps,
+    so each element's window moves with the block — `seller.address.building` came back `missing` while its
+    own value `1234` carries no Arabic at all. Everything else (identifiers, dates, numbers, totals, a Latin
+    name) is still held to `exact` on that reader.
+    """
+    if reader_major >= 27:
+        return ""
+    if field.startswith(("seller.address.", "buyer.address.")):
+        return "wrapped address block"
+    if _ARABIC.search(value or "") and " " in (value or ""):
+        return "spaces inside Arabic words"
+    return ""
+
+
+def f_g6_kit_rows(rows, models, entries, reader_major: int):
+    """Judge every PDFKit row against `entries` — `(bad, excused, seen)`.
+
+    `bad` holds the rows that are neither `exact` nor covered, `excused` the reason a pre-27 reader cannot
+    carry a row at all, and `seen` the (reader, field, class) triples a declaration actually covered — the
+    only thing that can tell a live limit from a stale one. Pure: the fixtures call it on a mutated list.
+    """
+    bad, excused, seen = [], [], set()
+    for row in rows:
+        verdict = g6_verdict(models[row["_doc"]], "pdfkit", row["field"], row["status"],
+                             row["expected"], entries)
+        ghost = kit_ghost_reason(row["expected"], row["field"], reader_major)
+        if row["status"] == "exact":
+            continue
+        if verdict == "covered":
+            seen.add(("pdfkit", row["field"], row["status"]))
+        elif ghost and verdict in ("undeclared", "hidden"):
+            excused.append(f"{row['_doc']}:{row['field']} ({ghost})")
+        else:
+            bad.append((row["_doc"], row["field"], row["status"], verdict))
+    return bad, excused, seen
+
+
+def f_g6_kit_stale(seen, entries, complete: bool) -> list[str]:
+    """PDFKit declarations scoped to the corpus that no measured row shows.
+
+    `complete` is the honesty switch the two readers force: on 27+ every corpus row is judged, so a
+    declaration no row shows is stale and the gate fails. Below 27 the reader hides rows (the excused
+    ones), so absence proves nothing and an empty list is the honest answer, not a passing guess.
+    """
+    if not complete:
+        return []
+    return [f"{entry['field']} → {entry['got_class']} is declared for pdfkit but no measured row shows it"
+            for entry in entries
+            if entry["reader"] == "pdfkit" and entry.get("scope", "corpus") == "corpus"
+            and ("pdfkit", entry["field"], entry["got_class"]) not in seen]
 
 
 def f_g6_sweep(cases, entries=None):

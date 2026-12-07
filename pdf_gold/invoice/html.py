@@ -25,7 +25,6 @@ from conformance.adapters import fonts
 
 from .format import (
     DOCUMENT_TITLE,
-    first_strong_is_latin,
     DOCUMENT_TYPE_LABEL,
     ID_LABEL,
     REASON_LABEL,

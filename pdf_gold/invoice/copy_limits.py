@@ -28,14 +28,14 @@ from .format import first_strong_is_latin, halves, is_mixed_identifier
 
 #: Filled from `scripts/invoice_text_measure.py`, one entry per (reader, field, class) that really fails.
 #:
-#: The numbers are the 16-document run the README carries (10 corpus + 6 authority samples). `when` says
+#: The numbers are the 17-document run the README carries (11 corpus + 6 authority samples). `when` says
 #: which documents the limit is about, so a certificate never prints a limit for a value it was not
 #: measured on: `always` is used only for fields that failed on EVERY document that printed them.
 #: `scope` says where the class was OBSERVED: `corpus` entries are the ones the gate can re-measure and
 #: must see again, `samples` entries were seen only on the authority's six samples — the gate does not see
 #: those, so it must not claim to have checked them (that caveat is printed in the README, not hidden).
 DECLARED_LIMITS: list[dict[str, str]] = [
-    # ---- PDFium, observed on the ten corpus documents (the gate's own set)
+    # ---- PDFium, observed on the eleven corpus documents (the gate's own set)
     {"reader": "pdfium", "field": "seller.name", "got_class": "reordered", "when": "always", "scope": "corpus"},
     {"reader": "pdfium", "field": "buyer.name", "got_class": "reordered", "when": "always", "scope": "corpus"},
     {"reader": "pdfium", "field": "currency", "got_class": "reversed-words", "when": "always", "scope": "corpus"},
@@ -83,8 +83,9 @@ DECLARED_LIMITS: list[dict[str, str]] = [
     # (the file carries 440 assertions per reader: 17 documents, every printed value once).
     # An entry here would be a stale excuse, and the gate refuses one — against a LIVE PDFKit measurement of
     # the documents that run just built (`test_invoice_gates.py` measures the ten corpus documents on every
-    # run; the runner's macOS carries PDFKit, and `requirements.txt` installs pyobjc-framework-Quartz on
-    # darwin), with the committed `after.json` kept as the published table. That table is a `PDFKit 27.2.1`
+    # run — the ELEVEN corpus documents, notes included; the runner's macOS carries PDFKit, and
+    # `requirements.txt` installs pyobjc-framework-Quartz on darwin), with the committed `after.json` kept as
+    # the published table. That table is a `PDFKit 27.2.1`
     # reading: on 15.8.2 the reader itself inserts spaces inside Arabic words and prints the address label
     # between the address's own lines, so the gate demands the tails' logical order there instead of `exact`
     # (`test_invoice_gates.py`, the versioned verdict, and `run 47614071788` for the literal evidence).
@@ -99,13 +100,13 @@ DECLARED_LIMITS: list[dict[str, str]] = [
      "when": "always", "scope": "samples"},
     # ---- F3a: the two rows a note adds ----------------------------------------------------------
     # `BT-25` is printed as an LTR-isolated identifier, so it inherits the invoice number's classes —
-    # PDFium hands it back reordered on the four corpus notes and reversed by group on the four official
-    # ones, while PDFKit copies it exactly on all eight (measured: 8/8 `exact`).
+    # PDFium hands it back reordered on the five corpus notes and reversed by group on the four official
+    # ones, while PDFKit copies it exactly on all nine (measured: 9/9 `exact`).
     {"reader": "pdfium", "field": "billing.reference", "got_class": "reordered",
      "when": "always", "scope": "corpus"},
     {"reader": "pdfium", "field": "billing.reference", "got_class": "reversed-groups",
      "when": "always", "scope": "samples"},
-    # `KSA-10` is free text. PDFium reorders its halves on every note (8/8). PDFKit copies it exactly when
+    # `KSA-10` is free text. PDFium reorders its halves on every note (9/9). PDFKit copies it exactly when
     # the value starts with Arabic — the four corpus notes, and any issuer who writes the reason in Arabic
     # first — and hands the halves back in the other order when it starts with a Latin run, which is how
     # the authority wrote all four of its samples (`In case of goods or services refund | …`) and how the

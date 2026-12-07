@@ -75,9 +75,11 @@
   "F-G6 every PDFKit address cell copies exactly where the reader can carry it",
   "F-G6 every PDFKit row is exact or declared, on this reader",
   "F-G6 every printed field copies exactly, or its failure is declared",
+  "F-G6 fixture: a PDFKit corpus declaration no measured row shows is stale",
   "F-G6 fixture: a corrupted SECOND copy of a two-copy value is not certified",
   "F-G6 fixture: a declared class that no case shows is STALE",
   "F-G6 fixture: a limit whose `when` stops covering the failing document drops the gate",
+  "F-G6 fixture: a non-exact PDFKit row that no declaration names drops the row check",
   "F-G6 fixture: a row whose VAT cell prints 0.00 is not satisfied by the totals row",
   "F-G6 fixture: a two-page document is reported too-long",
   "F-G6 fixture: a value drawn reversed in the template drops the gate",
@@ -89,7 +91,7 @@
   "F-G6 fixture: the reversed page produced failures at all",
   "F-G6 fixture: two words glued in the template drop the gate",
   "F-G6 no PDFKit address limit is declared while the measurement says exact",
-  "F-G6 no PDFKit declaration is stale (a limit that still matches an exact row)",
+  "F-G6 no PDFKit corpus declaration is stale (a limit no measured row shows)",
   "F-G6 no invoice-number limit is printed for PDFKit, where the value copies exactly",
   "F-G6 no stale declaration",
   "F-G6 note fixture: a page whose reference row carries a different value drops the page check",
@@ -168,6 +170,6 @@
   "F-G9 two builds embed identical XML",
   "F-G9 two builds give an identical text layer"
  ],
- "test_sha256": "c77d9b38f525c6562bfe884f12669f760727c169887039bab783a3109d1ffdf5",
- "because": "F3a review round two: the template plants no direction marks, a Latin-led note joins the corpus so the PDFKit limit is measured rather than footnoted, the two fixtures re-call spec.make / inspect_pdf, and every PDFKit row is judged live — on a pre-27 reader the rows its ghost spaces and its wrapped address block make unreachable are excused by name, with the count printed instead of sealed"
+ "test_sha256": "c1c2cb43b4668fff0c374ff368f8d8a2c05ab18dee85d7766c32620bdbfb8baa",
+ "because": "F3a review round three: the PDFKit staleness guard was dead (g6_verdict never matches an exact row, so nothing was ever 'covered' by one) and now reads the triples the covered non-exact rows produce, with two fixtures that re-call the same functions on a mutated row list and a mutated declaration list; the round-one contradictions leave the docs — no RLM story, both PDFKit limits named at scope: corpus, and the counts follow the run"
 }

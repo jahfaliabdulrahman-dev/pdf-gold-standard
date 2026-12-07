@@ -193,8 +193,9 @@ python3 scripts/invoice_copy_table.py --declared docs/invoice/f3a/after.json
 python3 scripts/invoice_copy_table.py --declarations
 # البكسل: sha256 لكل صفحة عند 150 dpi — SAME يعني أن الطبقة لم تتحرك بكسلًا واحدًا
 python3 scripts/render_sha.py --same old.pdf new.pdf
-# ولمجموعة: شجرتان تُقارنان زوجًا بزوج (f3a: ١٦/١٦ SAME — الثماني والكبيرة وملفّاتها الخام)
-python3 scripts/render_sha.py --same-tree <old-build-dir> <new-build-dir> --dpi 150
+# ولمجموعة: شجرتان تُقارنان زوجًا بزوج (f3a: ٢٥/٢٥ SAME — 15 فاتورة 388 رسمية + 6 مدوّنة + 4 كبيرة، بلا .raw)
+python3 scripts/invoice_build_tree.py <tree> <out>          # لكل شجرة: 25 مستندًا في final/
+python3 scripts/render_sha.py --same-tree <old>/final <new>/final --dpi 150
 # علامات U+200F قبل/بعد لكل مستند وقارئ (٢→٦ · ٣→٧ · ٠→٢ في PDFKit، وثابتة في PDFium)
 python3 experiments/f2d/f2d_bidi_count.py --totals <old-build-dir> <new-build-dir>
 # مواقع قاعدة الذيل على المدوّنة — أمران، رقمان:
@@ -202,7 +203,7 @@ python3 experiments/f2d/f2d_tail_sites.py                                  # ا�
 python3 experiments/f2d/f2d_tail_sites.py --pdf-dir <eight> --pdf-dir <big> # مخرَج الكاتب: ٠ / ١٢
 # أرقام عتبة 1em
 python3 experiments/f2d/f2d_gap_stats.py --y 544
-# الحزمة تطبع عددها بنفسها (١٦١/١٦١) وتعلن INCOMPLETE لو توقّف فحص عن الجريان
+# الحزمة تطبع عددها بنفسها (١٦٩/١٦٩) وتعلن INCOMPLETE لو توقّف فحص عن الجريان
 CHROME_PATH=... python3 scripts/test_invoice_gates.py | tail -3
 # بوابات المستندات الكبيرة: bash gate_big.sh <big-dir> → ALL GATES PASSED · BASELINE HELD · SELFTEST
 ```
@@ -308,7 +309,7 @@ check("F-G6 fixture: a limit whose `when` stops covering the failing document dr
 و**١٧ + ٥ = ٢٢** لمعرّفها لاتيني (والأمر: `python3 scripts/invoice_copy_table.py --declarations`) — الحدّ يُطبع حيث يفشل القياس لا حيث يشتهيه النصّ. (فاتورة `schemeID=700` تجمع ١٨ لأن تسمية
 المعرّف نفسها تحمل قوسين ينقلبان.) ومنها ستة أسطر جديدة لعنوان المشتري في PDFium، وستة أسطر **حُذفت**
 لأن PDFKit شُفي — إعلانًا لا يُبقى على قارئ يقرأ صحيحًا، والبوابة ترفض إعلانًا متقادمًا بمقارنته
-**بالقياس المودَع** نفسه (`docs/invoice/f2d/after.json`) لا بقارئ لا تستطيع تشغيله.
+**بالقياس المودَع** نفسه (`docs/invoice/f3a/after.json`) لا بقارئ لا تستطيع تشغيله.
 
 ### F2D — ذيل العنوان: RLM عند الطرفين، وقياس كتلة
 
@@ -348,13 +349,13 @@ not appear in the display»؛ و§3.3.1 قاعدة **P2** («find the first char
  (لأن وحدة القياس صارت كتلة: «الحروف حاضرة والترتيب مغيَّر» بدل «الحروف مفقودة») + ٤٢ خلية
 للمشتري أُضيفت وهي `reordered` كلها. تصنيف لا قراءة. والفشل كلُّه الآن في PDFium وحده، وكل صفّ مُعلن.
 
-**البوابات المقيسة على هذا الفرع:** `test_invoice_gates.py` **١٦١/١٦١ PASS** (الرقم يطبعه الأمر نفسه) — وفيه **٧ فحوص انتحال** (SELFTEST) و**١٣ فحصًا** لكتلة العنوان، منها **٨ طفرات مسمّاة** تطبعها الحزمة بسطر `BLOCK MUTATIONS — 8` (فلا هي ولا عدّها يدويّ)،
+**البوابات المقيسة على هذا الفرع:** `test_invoice_gates.py` **١٦٩/١٦٩ PASS** (الرقم يطبعه الأمر نفسه) — وفيه **٧ فحوص انتحال** (SELFTEST) و**١٣ فحصًا** لكتلة العنوان، منها **٨ طفرات مسمّاة** تطبعها الحزمة بسطر `BLOCK MUTATIONS — 8` (فلا هي ولا عدّها يدويّ)،
 ولقاعدة الذيل **٢٦ فحصًا** وحدات (أرقام · حرف عربي قوي · فجوة الكرتين · تمرير ثانٍ · مقطعين عربية/لاتينية · العلامات ليست
 سياقًا · الحافة لا الترتيب · ١٫٤/١٫٦pt · الصفّ العريض) — والأعداد يطبعها `grep -c '^PASS F-G6 block'`
 و`grep -c '^PASS F-G6 tail rule'` على سجل الحزمة ·
 F-G10 على SDK الهيئة `GLOBAL VALIDATION RESULT = PASSED` ×٦ (`Standard_Invoice` · `Simplified_Invoice` ·
 `Standard_Credit_Note` · `Standard_Debit_Note` · `Simplified_Credit_Note` · `Simplified_Debit_Note`؛ الأمر
-في §f3a) · veraPDF `3b` و`ua1` = ٠ قاعدة فاشلة على **١٦ مستندًا** (١٠ مدوّنة + ٦ عيّنات،
+في §f3a) · veraPDF `3b` و`ua1` = ٠ قاعدة فاشلة على **١٧ مستندًا** (١١ مدوّنة + ٦ عيّنات،
 `python3 scripts/invoice_verapdf.py --samples …`) · البكسل 150dpi **٢٥/٢٥ SAME** (خمس عشرة فاتورة 388 رسمية
 + ستّ حالات مدوّنة + المستندات الأربعة الكبيرة — guide ١٢ · report ١٧ · report-print ١٧ · najd ١١ صفحة)
 بأمرين: `python3 scripts/invoice_build_tree.py <tree> <out>` ثم `render_sha.py --same-tree …/final …/final` · `test_fix_text_layer_parity`
@@ -443,29 +444,35 @@ CHROME_PATH=... python3 scripts/invoice_n_measure.py --note standard-credit-note
 
 | الحقل | القارئ | الحالة | لماذا |
 |---|---|---|---|
-| `billing.reference` | PDFium | `reordered` (المدوّنة) · `reversed-groups` (العيّنات) | المرجع يُطبع معزولًا LTR كرقم الفاتورة، فيرث أصنافه نفسها؛ PDFKit ينسخه **8/8** |
-| `note.reason` | PDFium | `reordered` (8/8) | نصّ حرّ ثنائي اللغة: المحرّك يقلب نصفيه |
-| `note.reason` | PDFKit | `reordered` — بشرط `latin-led-reason` | ينسخه بالضبط حين يبدأ السبب بعربي (الأربعة المؤلَّفة)، ويقلب نصفيه حين يبدأ بمقطع لاتيني (عيّنات الهيئة الأربع) |
+| `billing.reference` | PDFium | `reordered` (المدوّنة) · `reversed-groups` (العيّنات) | المرجع يُطبع معزولًا LTR كرقم الفاتورة، فيرث أصنافه نفسها؛ PDFKit ينسخه **9/9** |
+| `note.reason` | PDFium | `reordered` (9/9) | نصّ حرّ ثنائي اللغة: المحرّك يقلب نصفيه |
+| `note.reason` | PDFKit | `reordered` — بشرط `latin-led-reason` | ينسخه بالضبط حين يبدأ السبب بعربي (الأربعة المؤلَّفة)، ويقلب نصفيه حين يبدأ بمقطع لاتيني (عيّنات الهيئة الأربع و`standard-credit-note-latin`) |
+| `line1.row` | PDFKit | `mangled` — بشرط `latin-led-line` | اسم بند يبدأ بمقطع لاتيني (`Pencil | قلم`) يُعاد مشوّهًا؛ مقيس حيًّا على `standard-credit-note-latin` بـ`scope: corpus` |
 
-**لماذا لا تُضاف علامة `RLM` إلى السبب** (قِيست ثلاث صور: `dir="ltr"`، و`RLM` عند الطرفين دائمًا، و`RLM`
-حين يبدأ المقطع لاتينيًا): الصورة الثالثة **تُصلح اسم البند** بدقّة (`Pencil | قلم` صار يُنسخ سليمًا في
-القارئين، فسقط حدّ `line1.row` في PDFKit) وتُصلح سببين من أربعة — لكن السبب الطويل (١٣١ محرفًا) ينكسر داخل
-كائن النصّ نفسه، فيُلغي العلامتين. فبقي الاسم بعلامتيه، وبقي السبب بلا علامة، وحُدّ السبب بالصنف الذي يحسمه
-فعلًا: قيمة تبدأ بمقطع لاتيني. **القياس**: أقصر سبب مُقيس (٣٥ محرفًا، عربيُّ البداية، في
-`standard-credit-note`) يُنسخ بالضبط، والسبب اللاتيني-البداية في `standard-credit-note-latin` ينكسر —
-وهو مُعلَن ومُقاس في كل تشغيل، فلم يُتّخذ «الطول» شرطًا قط، وأُخذ الشكل: أول محرف قويّ.
+**لماذا لا علامة اتجاه في القالب.** جُرِّبت ثلاث صور لعلامة `RLM` داخل السبب، ثم — بعد مراجعة الجولة
+الثانية — **أُزيلت من القالب كلّه**: زرع `\u200f` داخل `<bdi dir="auto">` حرّك HTML وبكسل فواتير `388`
+الرسمية (أسماء بنود لاتينية-البداية مثل `Laptop | حاسوب محمول`) وقلب `Pencil | قلم` بصريًّا في الإشعار،
+فصار `html._plain` جسم `b35a799` نفسه: `<bdi dir="auto">{esc(v)}</bdi>`، وأي علامة يحتاجها قارئ مكانها
+طبقة النصّ في `fix_text_layer.py` — والبكسل **25/25 SAME** (أمرُه: `invoice_build_tree.py` ثم
+`render_sha.py --same-tree`). **والحدّان الباقيان مُعلنان ومُقاسان، لا مرويّان:**
+`line1.row`/PDFKit (`mangled`، `latin-led-line`) و`note.reason`/PDFKit (`reordered`، `latin-led-reason`)،
+كلاهما **`scope: corpus`** لأن `standard-credit-note-latin` — إشعارٌ مؤلَّف بسبب واسم بند يبدآن لاتينيًا —
+يُبنى ويُقاس في كل تشغيل، فلا حدّ معلَّق على عيّنة لا يراها البوابة. والقياس المنشور: PDFKit **430/440**
+على 17 مستندًا، والعشرة غير المطابقة هي بالضبط الحالتان × خمسة إشعارات. ولم يُتّخذ «الطول» شرطًا قط،
+وأُخذ الشكل: أول محرف قويّ.
 
 ## ما لم يُثبت
 
 1. **سعة 9 عند وصف من ثلاثة أسطر**: هي 5. الفرق مقيس ومعلن، ويُرفض في البناء بـ`TOO_LONG_V1` لا بصمت.
 2. **PDFKit يُقاس حيًّا في البوابة** على الحالات الإحدى عشرة المقبولة المبنية في كل تشغيل (وظيفة البناء في CI
    على `macos-15` و`pyobjc-framework-Quartz` مثبَّت)؛ و`docs/invoice/f3a/after.json` لقطة منشورة للجدول،
-   لا دليل البوابة. **وحدٌّ واحد** لـPDFKit باقٍ معلنًا: `note.reason` على عيّنات الهيئة الأربع
-   (`scope: samples`، الشرط `latin-led-reason`) — والبوابة لا تبني تلك العيّنات، فتقول الشهادة ذلك بنطاقه
-   بدل أن تدّعي فحصًا لم يقع. وعلى `PDFKit < 27` يفحص القياس الحيّ **ترتيب الذيلين وعلامتَيهما**، ويُقارن
-   `after.json` بـ`copy_limits` فلا يمرّ إعلان متقادم.
+   لا دليل البوابة. **وحدّان** لـPDFKit معلنان، وكلاهما `scope: corpus` لأن الحالة المؤلَّفة تُبنى في كل
+   تشغيل: `note.reason` (`reordered`، `latin-led-reason`) و`line1.row` (`mangled`، `latin-led-line`).
+   وعلى `PDFKit < 27` يفحص القياس الحيّ **ترتيب الذيلين وعلامتَيهما**، والصفوف التي لا يستطيعها ذلك القارئ
+   (مسافات داخل العربية، وكتلة عنوان ملتفّة) تُعفى **باسم سببها** ويُطبع عددها، ويُرفض الإعلان المتقادم
+   بمقارنته بالقائمة نفسها.
 3. **أصناف ظهرت على عيّنات الهيئة وحدها** (`invoice.id` → `reversed-groups`، و`billing.reference` →
-   `reversed-groups` على الإشعارات الأربع، و`note.reason` → `reordered` في PDFKit) — البوابة لا ترى تلك
+   `reversed-groups` على الإشعارات الأربع) — البوابة لا ترى تلك
    العيّنات، وهي معلنة بـ`scope: samples` وبمسندها فلا تُخفي مستندًا. **وصفّ البند** (`line1.row`) على
    الإشعارات الرسمية الأربعة يأتي `missing` كذلك، وهو داخل الإعلان نفسه (`bilingual-line`، `scope: corpus`)
    لأن الشرط يشمله؛ فاتورتا العيّنتين تُنسخان بالضبط، ولذلك بقي الإعلان واحدًا لا اثنين. وأجزاء العنوان كانت صنفًا

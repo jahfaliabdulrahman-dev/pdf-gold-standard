@@ -38,7 +38,7 @@
   <tr><td>عيّنات الهيئة (SDK)</td><td class="num ok">19/19 ACCEPTED · 0 مرفوضة · 0 عيوب</td><td>الخمس عشرة فاتورة والأربعة إشعارات تُحلَّل بلا رفض؛ والتوزيع <code>{388:15, 381:2, 383:2}</code> نفسه مُتحقَّق، لا العدد فقط</td></tr>
   <tr><td>المدوّنة</td><td class="num ok">14 حالة · 11 مقبولة · 3 مرفوضة كما هو معلن</td><td>خمس حالات إشعار، بمرجع وسبب في كلٍّ منها — إحداها لاتينية-البداية ليُقاس حدّ PDFKit حيًّا</td></tr>
   <tr><td>جدول الحقول مقابل الـData Dictionary</td><td class="num ok">PASS · ستّ أوراق</td><td>الإلزام مشتقّ من الأعمدة <code>O,P,Q,R,S,T</code>؛ والفرق بين الإشعار والفاتورة صفّان: <code>BT-25</code> و<code>KSA-10</code></td></tr>
-  <tr><td>بوابات F-G1…F-G9</td><td class="num ok">167/167 PASS · SEAL match</td><td>الأسماء مختومة في <code>gate-names.json</code>؛ وكل فحص جديد في هذا الفرع له طفرة تُسقطه — الاستثناءات المكتوبة في §٤</td></tr>
+  <tr><td>بوابات F-G1…F-G9</td><td class="num ok">169/169 PASS · SEAL match</td><td>الأسماء مختومة في <code>gate-names.json</code>؛ وكل فحص جديد في هذا الفرع له طفرة تُسقطه — الاستثناءات المكتوبة في §٤</td></tr>
   <tr><td>veraPDF 3b · ua1</td><td class="num ok">17/17 · 17/17</td><td>إحدى عشرة حالة مدوّنة + ستّ عيّنات رسمية (فاتورتان وأربعة إشعارات)، بلا قاعدة فاشلة</td></tr>
   <tr><td>SDK الهيئة على الـXML المستخرَج (F-G10)</td><td class="num ok">6/6 PASSED</td><td>فاتورتان وأربعة إشعارات: <code>GLOBAL VALIDATION RESULT = PASSED</code> ×٦</td></tr>
   <tr><td>البكسل 150dpi مقابل <code>b35a799</code></td><td class="num ok">25/25 SAME</td><td>شجرتان بأمرين (<code>invoice_build_tree.py</code> ثم <code>render_sha.py --same-tree</code>): خمس عشرة فاتورة 388 رسمية، وستّ حالات مدوّنة، والأربعة الكبيرة — بلا <code>.raw</code>، صفحةً صفحة</td></tr>
@@ -85,18 +85,25 @@
 وبالشرط الذي يحسمه، والشهادة تطبعه للمستند الذي يخصّه وحده:</p>
 <table>
   <tr><th>الحقل</th><th>القارئ</th><th>الحالة</th><th>الشرط</th><th>لماذا</th></tr>
-  <tr><td><code>billing.reference</code></td><td>PDFium</td><td><code>reordered</code> (المدوّنة) · <code>reversed-groups</code> (العيّنات)</td><td>دائمًا</td><td>مرجع معزول LTR يرث أصناف رقم الفاتورة نفسه. <b>PDFKit ينسخه 8/8 بالضبط</b></td></tr>
+  <tr><td><code>billing.reference</code></td><td>PDFium</td><td><code>reordered</code> (المدوّنة) · <code>reversed-groups</code> (العيّنات)</td><td>دائمًا</td><td>مرجع معزول LTR يرث أصناف رقم الفاتورة نفسه. <b>PDFKit ينسخه 9/9 بالضبط</b></td></tr>
   <tr><td><code>note.reason</code></td><td>PDFium</td><td><code>reordered</code></td><td>دائمًا</td><td>نصّ ثنائي اللغة: المحرّك يقلب نصفيه</td></tr>
   <tr><td><code>note.reason</code></td><td>PDFKit</td><td><code>reordered</code></td><td><code>latin-led-reason</code></td><td>ينسخه بالضبط حين يبدأ السبب بعربي؛ ويقلب نصفيه حين يبدأ بمقطع لاتيني (وهكذا كتبت الهيئة عيّناتها الأربع)</td></tr>
+  <tr><td><code>line1.row</code></td><td>PDFKit</td><td><code>mangled</code></td><td><code>latin-led-line</code></td><td>اسم البند يبدأ بمقطع لاتيني فيُعاد الصفّ مشوّهًا (<code>Pencil | قلم</code>) — مقيس حيًّا على <code>standard-credit-note-latin</code> في <code>scope: corpus</code></td></tr>
 </table>
 <div class="note">
-  <b>لماذا لا «إصلاح» للسبب:</b> جُرِّبت ثلاث صور — <code>dir="ltr"</code>، و<code>RLM</code> عند الطرفين
-  دائمًا، و<code>RLM</code> حين يبدأ المقطع لاتينيًا. الثالثة أصلحت اسم البند بدقّة (فسقط حدّ
-  <code>line1.row</code> في PDFKit) وأصلحت سببين من أربعة، لكن السبب الطويل ينكسر داخل كائن النصّ نفسه
-  فتُلغى العلامتان. فبقي الاسم بعلامتيه، وبقي السبب بلا علامة، وحُدّ بالصنف الذي يحسمه فعلًا.<br>
+  <b>لا علامة اتجاه واحدة في القالب:</b> زرع <code>\u200f</code> داخل
+  <code>&lt;bdi dir="auto"&gt;</code> حرّك HTML وبكسل فواتير 388 الرسمية وقلب
+  <code>Pencil | قلم</code> بصريًّا في الإشعار — فأُزيل تمامًا: <code>html._plain</code>
+  عاد إلى جسم <code>b35a799</code> حرفًا بحرف، وأي علامة يحتاجها قارئ مكانها طبقة النصّ في
+  <code>fix_text_layer.py</code>، والبكسل <b>25/25 SAME</b> بأمرَي البناء والمقارنة.<br>
+  <b>وبقيت الحدود لا تُخفى:</b> <code>line1.row</code> في PDFKit يُعاد <code>mangled</code> حين
+  يبدأ اسم البند بمقطع لاتيني، و<code>note.reason</code> يُقلب نصفيه حين يبدأ السبب لاتينيًا —
+  والحالتان معلنتان بـ<code>scope: corpus</code> ومقيسان حيًّا في كل تشغيل على
+  <code>standard-credit-note-latin</code>، فلم تبقَ حاشية على العيّنات.<br>
   <b>وحدود الطفرات، بلا تعميم:</b> ٨ طفرات مسمّاة في كتلة العنوان، و٣ في كتلة الإشعار (عنوان · مرجع · سبب)،
   وشاهد السعة في <code>test_invoice_parse</code> (إشعار من ٨ أسطر ⇒ <code>TOO_LONG_V1</code>)، واثنتان
-  في بوابة الميتاداتا والشهادة (خريطة عنوان مُحرَّكة · إشعار مُعطى سعة ٩). <b>وبلا طفرة، معلنًا:</b> نكهة
+  في بوابة الميتاداتا والشهادة (خريطة عنوان مُحرَّكة · إشعار مُعطى سعة ٩)، واثنتان في فحص PDFKit الحيّ
+  (صفّ غير معلن يُحقن في القائمة نفسها · إعلان <code>scope: corpus</code> لا يراه صفّ). <b>وبلا طفرة، معلنًا:</b> نكهة
   <code>ua1</code> (طفرة <code>AFRelationship</code> تُسقط <code>3b</code> وحده)، وعداد
   <code>EXPECTED_CHECKS</code> (يُسقط نفسه)، وفحوص الرفض في <code>test_invoice_parse</code> — المستند
   المخالف هو طفرتها.
@@ -110,8 +117,8 @@
     <code>&lt;Invoice&gt;</code>؛ هل تقبله بوابة التخليص في الإنتاج؟ مجهول.</li>
   <li><b>تعدّد <code>KSA-10</code></b> (<code>0..*</code>): مطبوع ومقيس في النموذج، لكن لا عيّنة تحمل أكثر من
     سبب واحد — فصيغة التعدّد مرجّحة.</li>
-  <li><b>حدّ الطول:</b> أقصر سبب مُقيس (٣٥ محرفًا) يمرّ، وسبب بطول ٧٢ يبدأ لاتينيًا ينكسر؛ وبينهما لا شاهد —
-    فلم يُتّخذ «الطول» شرطًا قط.</li>
+  <li><b>حدّ الطول:</b> لا شاهد على حدّ طول — السبب اللاتيني-البداية ينكسر <b>بالشكل</b> لا
+    بالطول (<code>latin-led-reason</code>)، وأقصر سبب مُقيس يمرّ؛ فلم يُتّخذ «الطول» شرطًا قط.</li>
   <li><b>«الأحدث» في الـData Dictionary</b>: صفحة الهيئة (آخر تحديث 12 يناير 2026) لا تزال تربط نسخة
     2023-05-19 — مرجّح لا مُثبت.</li>
 </ul>
@@ -120,16 +127,17 @@
 <pre style="direction:ltr; text-align:left; background:#f4f6f8; padding:12px; border-radius:4px; overflow-x:auto; font-size:.85rem">
 python3 scripts/invoice_samples.py                  # 19/19 · {388:15, 381:2, 383:2} · 0 defects
 python3 scripts/test_invoice_parse.py               # 54 checks
-python3 scripts/test_invoice_corpus.py              # 13 fixtures
+python3 scripts/test_invoice_corpus.py              # 14 fixtures
 python3 scripts/test_invoice_field_table.py         # six profiles vs the workbook
-CHROME_PATH=... python3 scripts/test_invoice_gates.py            # 167/167 + SEAL
+CHROME_PATH=... python3 scripts/test_invoice_gates.py            # 169/169 + SEAL
 CHROME_PATH=... python3 scripts/invoice_text_measure.py --samples &lt;sdk&gt;/Data/Samples --json > docs/invoice/f3a/after.json
 python3 scripts/invoice_copy_table.py --declared docs/invoice/f3a/after.json
 CHROME_PATH=... python3 scripts/invoice_verapdf.py --samples &lt;sdk&gt;/Data/Samples --out &lt;dir&gt;   # 17/17 · 17/17
 CHROME_PATH=... python3 scripts/invoice_sdk_gate.py --samples &lt;sdk&gt;/Data/Samples --sdk &lt;sdk&gt;    # 6/6 PASSED
 CHROME_PATH=... python3 scripts/invoice_n_measure.py --note standard-credit-note                 # 7 / 4
-# البكسل: شجرة مقابل شجرة، زوجًا بزوج — ١٦/١٦ SAME (الثماني والكبيرة وملفّاتها الخام)
-python3 scripts/render_sha.py --same-tree &lt;base-b35a799-pdfs&gt; &lt;branch-pdfs&gt; --dpi 150
+# البكسل: ٢٥/٢٥ SAME — بناء الشجرتين ثم مقارنتهما (15 فاتورة 388 رسمية + 6 مدوّنة + 4 كبيرة، بلا .raw)
+python3 scripts/invoice_build_tree.py &lt;tree&gt; &lt;out&gt;      # لكل شجرة، 25 مستندًا
+python3 scripts/render_sha.py --same-tree &lt;base&gt;/final &lt;branch&gt;/final --dpi 150
 python3 scripts/test_fix_text_layer_parity.py
 </pre>
 
