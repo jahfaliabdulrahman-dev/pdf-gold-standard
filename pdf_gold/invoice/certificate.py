@@ -40,6 +40,8 @@ PDFUA = "{http://www.aiim.org/pdfa/ns/ua/}"
 
 
 from .copy_limits import declaration_lines
+from .format import document_type as _document_type
+from .format import is_self_billed as _is_self_billed
 
 
 def _invoice_model(invoice_xml: bytes):
@@ -137,11 +139,14 @@ def inspect_pdf(path: str, invoice_xml: bytes, facts: dict) -> dict:
         "invoice": {
             "id": facts["invoice_id"],
             "mode": facts["mode"],
-            # The kind and the raw code are different facts: `kind` is what the template printed, the
-            # code is what the issuer wrote. A certificate that reported only one could not be checked
-            # against the XML it carries.
+            # The kind and the raw code are different facts: `kind` is the template's layout family (a
+            # 386 is an invoice), the code is what the issuer wrote, and `document_type`/`self_billed`
+            # are derived HERE from the bytes being certified — `_invoice_model` re-parses them, so a
+            # certificate cannot repeat a fact handed in by the builder it is supposed to check.
             "kind": facts["kind"],
             "type_code": facts["type_code"],
+            "document_type": _document_type(model),
+            "self_billed": _is_self_billed(model.kind, model.mode, model.transaction_code),
             "lines": facts["lines"],
             "xml_sha256": facts["xml_sha256"],
         },

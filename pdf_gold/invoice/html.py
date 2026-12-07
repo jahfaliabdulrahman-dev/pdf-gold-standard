@@ -24,7 +24,6 @@ from .. import invoice as _pkg  # noqa: F401  (kept for the import-time licence 
 from conformance.adapters import fonts
 
 from .format import (
-    DOCUMENT_TITLE,
     DOCUMENT_TYPE_LABEL,
     ID_LABEL,
     REASON_LABEL,
@@ -34,6 +33,7 @@ from .format import (
     RIYAL,
     SECTION_LABEL,
     TYPE_LABEL,
+    document_title,
     is_note,
     money,
     scheme_label,
@@ -220,9 +220,10 @@ def render(inv: Invoice, display: SellerDisplay | None = None, *, css: str | Non
     """
     display = display or SellerDisplay()
     css = css if css is not None else open(TEMPLATE, encoding="utf-8").read()
-    # `BT-3`: the TYPE is printed in the title, never the code. One map, in `format`, read by the
-    # template, the XMP and the assertion table — for a 388 invoice it yields the same string as before.
-    kind = DOCUMENT_TITLE[(inv.kind, inv.mode)]
+    # `BT-3`: the TYPE is printed in the title, never the code. ONE function, in `format`, read by the
+    # template, the XMP and the assertion table — a 386 adds the prepayment title, the self-billing flag
+    # marks a standard invoice, and a 388 with `B=0` yields the same string as before.
+    title = document_title(inv)
     note = is_note(inv.kind)
 
     faces = "\n".join(fonts.font_face_css(k) for k in ("plex", "plex-bold", "riyal"))
@@ -237,7 +238,7 @@ def render(inv: Invoice, display: SellerDisplay | None = None, *, css: str | Non
     <div class="name">{_plain(inv.seller.registration_name)}</div>
     <div class="addr">{'، '.join(_plain(x) for x in (inv.seller.building_number, inv.seller.street, inv.seller.district, inv.seller.city) if x)}</div>
   </div>
-  <div class="doctitle"><h1 class="kind">{esc(kind)}</h1>
+  <div class="doctitle"><h1 class="kind">{esc(title)}</h1>
     <div class="meta">{esc(inv.currency)} · {esc(inv.issue_date)}</div></div>
 </header>"""
 
@@ -330,7 +331,7 @@ def render(inv: Invoice, display: SellerDisplay | None = None, *, css: str | Non
     style_extra = f"\n{PAGE_NUMBER_CSS}" if page_numbers else ""
 
     return f"""<!DOCTYPE html>
-<html lang="ar" dir="rtl"><head><meta charset="utf-8" /><title>{esc(kind)} {esc(inv.invoice_id)}</title>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8" /><title>{esc(title)} {esc(inv.invoice_id)}</title>
 <style>{faces}
 {css}
 {accent}{style_extra}</style></head>

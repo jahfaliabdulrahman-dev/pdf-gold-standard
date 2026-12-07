@@ -10,8 +10,13 @@ from __future__ import annotations
 
 import re
 import unicodedata
+from typing import TYPE_CHECKING
 
 from .fields import NOTE_KINDS
+
+if TYPE_CHECKING:                       # the model imports `fields`, never this module; a runtime import
+    from .model import Invoice          # here would close the cycle the lazy `profile` property avoids
+
 
 #: U+20C1, the new riyal sign the authority's design uses.
 RIYAL = "\u20c1"
@@ -97,6 +102,11 @@ def scheme_label(code: str | None) -> str:
 #: code- will be printed in the title»). It is also the one place the four note titles exist — the
 #: template, the XMP, the assertion table and the gate all read THIS map, so a title edited here moves
 #: everything that must agree and nothing that must not.
+#:
+#: The SIX keys are the `(kind, mode)` pairs the Data Dictionary has status columns for. `386` is NOT a
+#: seventh key: it is an invoice (same layout, same field obligations) with a different BT-3, and its
+#: title lives in `PREPAYMENT_TITLE` below. `document_title` is the ONE function that selects among
+#: them; no caller indexes this map directly any more.
 DOCUMENT_TITLE: dict[tuple[str, str], str] = {
     ("invoice", "standard"): "فاتورة ضريبية",
     ("invoice", "simplified"): "فاتورة ضريبية مبسطة",
@@ -106,21 +116,103 @@ DOCUMENT_TITLE: dict[tuple[str, str], str] = {
     ("debit", "simplified"): "إشعار مدين للفاتورة الضريبية المبسطة",
 }
 
-def xmp_title(kind: str, mode: str, invoice_id: str) -> str:
-    """The title the METADATA carries — ONE construction, two shapes, and the reason for each.
+#: `386` — the prepayment invoice (Implementation Standard v1.2 §11.2.1: `386 Prepayment Invoice`, with
+#: subtypes `01` and `02`; §9.5: «An invoice representing the prepayment must use the invoice type code
+#: as '386'»). The Arabic wording is the authority's own term (الإرشادات التفصيلية: «فاتورة الدفعة
+#: المقدمة»), not a translation of my own; there is no published 386 PDF whose title could be quoted.
+PREPAYMENT_TITLE: dict[str, str] = {
+    "standard": "فاتورة الدفعة المقدمة",
+    "simplified": "فاتورة الدفعة المقدمة المبسطة",
+}
 
-    A NOTE carries the title the page prints (`DOCUMENT_TITLE`), then the mode and the number: editing a
-    title moves the page and the metadata together instead of leaving the metadata on the old wording.
+#: Data Dictionary row 10, cell V: «For Self-billed invoices, it should be marked as "Self-billed Tax
+#: Invoice" on human readable form in the title». The Arabic string is ZATCA's own PDF for
+#: `Data/Samples/PDF-A3/Self-billing invoice.pdf` — «فاتورة ذاتية ضريبية» — verbatim.
+SELF_BILLED_TITLE = "فاتورة ذاتية ضريبية"
+#: The composition for a self-billed `386`. The SDK accepts it (0100001 + 386 ⇒ PASSED), but there is
+#: no authority PDF to quote; it is built from the two strings above and recorded as inferred (مرجّح).
+SELF_BILLED_PREPAYMENT_TITLE = "فاتورة ذاتية ضريبية للدفعة المقدمة"
 
-    An INVOICE keeps the exact string `main` wrote (`فاتورة ضريبية` + the mode + the number, without the
-    word `مبسطة`). F3a's constraint is that a 388's metadata does not move, and it was compared byte for
-    byte against `b35a799`; aligning the two shapes is a deliberate follow-up, not a side effect of
-    adding notes. The difference is a fact about this branch, so it is written here and in the README
-    rather than left for a reader to discover.
+
+def is_self_billed(kind: str, mode: str, transaction_code: str) -> bool:
+    """KSA-2 position 7 (`B`) — the authority's self-billing flag, and only where it is legal.
+
+    `BR-KSA-06` (NNPNESB) names position 7 `Self billed invoice`; position 6 (`S`) is the SUMMARY flag, so
+    `388 + KSA-2(S=1)` is a summary invoice, never a self-billed one.
+
+    Restricted to `invoice` in `standard` mode:
+      · §5.3 — self-billing is B2B only, and `BR-KSA-31` refuses it on a simplified invoice (02);
+      · Data Dictionary row 10 puts the title instruction in the STANDARD visibility column (V) and
+        leaves the simplified one (W) as bare `Not Required`;
+      · §5.3 calls it a property of the invoice, not of a credit/debit note.
+
+    A 7-digit code is what `parse.TRANSACTION_CODE` accepts; the length guard keeps this function total
+    for any caller that has not gone through the parser.
     """
-    if is_note(kind):
-        return f"{DOCUMENT_TITLE[(kind, mode)]} {mode} {invoice_id}"
-    return f"فاتورة ضريبية {mode} {invoice_id}"
+    return (kind == "invoice" and mode == "standard"
+            and len(transaction_code) == 7 and transaction_code[6] == "1")
+
+
+def document_title(inv: "Invoice") -> str:
+    """The title the PAGE prints — one construction for the page, the XMP and the assertion table.
+
+    `BT-3` selects the type, not the code (DD row 9): `388` keeps `DOCUMENT_TITLE`, `386` reads
+    `PREPAYMENT_TITLE`, and the self-billing flag marks the title of a standard invoice. A `388` with
+    `B=0` returns exactly the string `main` wrote (`فاتورة ضريبية` + the mode's word), so its page and
+    metadata do not move; the new strings exist only for the types F3c adds.
+    """
+    self_billed = is_self_billed(inv.kind, inv.mode, inv.transaction_code)
+    if inv.kind == "invoice" and inv.type_code == "386":
+        return SELF_BILLED_PREPAYMENT_TITLE if self_billed else PREPAYMENT_TITLE[inv.mode]
+    if self_billed:
+        return SELF_BILLED_TITLE
+    return DOCUMENT_TITLE[(inv.kind, inv.mode)]
+
+
+def document_tag(inv: "Invoice") -> str:
+    """The English noun the XMP description names — the SAME shape the title prints, one closed map.
+
+    A kind outside the three the model carries is a build failure here, not a guess: `inv.kind` is a
+    `Literal` the parser produces. The embedded file's `/Desc` keeps its own `(kind, mode)` contract:
+    a 386 is still an e-invoice there, and the payload carries the BT-3 itself.
+    """
+    if inv.kind == "credit":
+        return "credit note"
+    if inv.kind == "debit":
+        return "debit note"
+    self_billed = is_self_billed(inv.kind, inv.mode, inv.transaction_code)
+    if inv.type_code == "386":
+        return "self-billed prepayment tax invoice" if self_billed else "prepayment tax invoice"
+    return "self-billed tax invoice" if self_billed else "tax invoice"
+
+
+def document_type(inv: "Invoice") -> str:
+    """The presentation type, for the certificate: `prepayment` is a 386; every other kind is itself."""
+    return "prepayment" if inv.kind == "invoice" and inv.type_code == "386" else inv.kind
+
+
+def document_description(inv: "Invoice") -> str:
+    """The XMP description. For a `388` it is byte-identical to `main`'s sentence."""
+    return (f"ZATCA {inv.mode} {document_tag(inv)} rendered from the UBL 2.1 XML supplied by the issuer")
+
+
+def xmp_title(inv: "Invoice") -> str:
+    """The title the METADATA carries — ONE construction, with ONE byte-for-byte exception.
+
+    It takes the MODEL, not `(kind, mode, id)`: a caller that passed only the triple would silently
+    lose the BT-3 and the self-billing flag, and the metadata would disagree with the page.
+
+    A `388` with `B=0` keeps EXACTLY the string `main` wrote — `فاتورة ضريبية {mode} {id}`, without the
+    word `مبسطة` even in simplified mode. That asymmetry between the page title (`فاتورة ضريبية مبسطة`)
+    and the XMP title is a documented F3a constraint (a 388's metadata does not move), not a second
+    construction: `test_invoice_parse` asserts both the page title and this exact XMP string. A 386 and
+    a self-billed 388 carry the new title, because their metadata must name their type.
+    """
+    if inv.kind == "invoice" and inv.type_code == "388" and not is_self_billed(
+            inv.kind, inv.mode, inv.transaction_code):
+        return f"فاتورة ضريبية {inv.mode} {inv.invoice_id}"
+    return f"{document_title(inv)} {inv.mode} {inv.invoice_id}"
+
 
 
 #: The VALUE of the "type" row: `نوع الفاتورة` for an invoice, `نوع الإشعار` for a note.

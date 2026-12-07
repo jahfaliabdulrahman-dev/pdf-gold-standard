@@ -14,13 +14,13 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from .format import (
-    DOCUMENT_TITLE,
     DOCUMENT_TYPE_LABEL,
     REASON_LABEL,
     REASON_SEPARATOR,
     REFERENCE_LABEL,
     REFERENCE_SEPARATOR,
     TYPE_LABEL,
+    document_title,
     is_note,
     printed_amount,
     scheme_label,
@@ -98,9 +98,10 @@ def assertions(inv) -> list[Assertion]:
             out.append(Assertion("buyer.vat", f"الرقم الضريبي {inv.buyer.vat_number}", "labelled"))
     out.append(Assertion("currency", f"العملة {inv.currency}", "labelled"))
 
-    # `BT-3`'s rule is the same for the six profiles — the type appears as the document's TITLE — so the
-    # title is asserted for every document, not only for the ones that arrived last.
-    out.append(Assertion("doc.title", DOCUMENT_TITLE[(inv.kind, inv.mode)]))
+    # `BT-3`'s rule is the same for every document — the type appears as the TITLE, and the 386/self-
+    # billed cases add their own strings through the same function — so the title is asserted for every
+    # document, not only for the ones that arrived last.
+    out.append(Assertion("doc.title", document_title(inv)))
 
     if is_note(inv.kind):
         # The two rows a note carries and an invoice does not: the type and the two `BT-25`/`KSA-10` cells.

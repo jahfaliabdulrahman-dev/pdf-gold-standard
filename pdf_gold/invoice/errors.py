@@ -16,7 +16,9 @@ class RejectionCode(str, Enum):
     XML_UNSAFE = "XML_UNSAFE"
     #: Not well-formed, root is not {Invoice-2}Invoice, or the ZATCA transaction code is malformed.
     XML_NOT_UBL = "XML_NOT_UBL"
-    #: InvoiceTypeCode is not one of 388/381/383 (386, 389 and anything else are out of scope BY NAME).
+    #: InvoiceTypeCode is not one of 388/381/383/386. The KSA subset is BR-KSA-05's four; 389 is a UN
+    #: code the authority does not use (self-billing is 388 + KSA-2 position 7 = 1), so it stays refused
+    #: BY NAME with this code.
     TYPE_UNSUPPORTED_V1 = "TYPE_UNSUPPORTED_V1"
     #: A standard invoice (`@name` starting `01`) without the clearing structure: signature or QR.
     STANDARD_NOT_CLEARED = "STANDARD_NOT_CLEARED"
