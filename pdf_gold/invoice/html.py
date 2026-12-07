@@ -44,6 +44,18 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 PROJ = os.path.abspath(os.path.join(HERE, "..", ".."))
 TEMPLATE = os.path.join(PROJ, "templates", "invoice", "invoice.css")
 
+#: MULTI-PAGE ONLY (F3b). A CSS page-box margin box: the number is drawn in the bottom margin and adds
+#: NOTHING to the flow, which is why the two-pass build can number the pagination it just measured.
+#: The label is followed by a NO-BREAK SPACE and the two counters are separated by a tight `/`:
+#: measured — spaces around the slash make an RTL page box display `1 / 2` as `2 / 1`, while
+#: `صفحة\u00a01/2` extracts as `صفحة 1/2` on PDFium and PDFKit and reads correctly in the render.
+#: The rule is appended only when the document really is longer than one page (`render.build`).
+PAGE_NUMBER_CSS = (
+    "/* multi-page only: the number is a page-box margin box, not flow content */\n"
+    '@page { @bottom-center { content: "صفحة\\00a0" counter(page) "/" counter(pages); '
+    'font-family: "IBM Plex Sans Arabic", sans-serif; font-size: 8pt; color: #5b6b78; } }'
+)
+
 #: The glyph is a symbol, not a letter: it must never take the bidi direction of the surrounding text.
 _SYMBOL = f'<span class="riyal">{RIYAL}</span>'
 
@@ -198,7 +210,14 @@ def _reason_cell(values: tuple[str, ...]) -> str:
     return REASON_SEPARATOR.join(_plain(value) for value in values)
 
 
-def render(inv: Invoice, display: SellerDisplay | None = None, *, css: str | None = None) -> str:
+def render(inv: Invoice, display: SellerDisplay | None = None, *, css: str | None = None,
+           page_numbers: bool = False) -> str:
+    """The page markup. `page_numbers` is False for every one-page document, byte for byte.
+
+    The flag exists because the number is only legitimate on a document that HAS a second page: a
+    single-page invoice keeps the exact markup `main` produced, and `render.build` sets the flag only
+    after the first print measured more than one page.
+    """
     display = display or SellerDisplay()
     css = css if css is not None else open(TEMPLATE, encoding="utf-8").read()
     # `BT-3`: the TYPE is printed in the title, never the code. One map, in `format`, read by the
@@ -306,11 +325,15 @@ def render(inv: Invoice, display: SellerDisplay | None = None, *, css: str | Non
     if display.footer:
         footer = f"<footer>{esc(display.footer)}</footer>"
 
+    # The numbering rule is appended INSIDE the style element and only when asked for: a single-page
+    # document's markup stays character-for-character what it was before F3b.
+    style_extra = f"\n{PAGE_NUMBER_CSS}" if page_numbers else ""
+
     return f"""<!DOCTYPE html>
 <html lang="ar" dir="rtl"><head><meta charset="utf-8" /><title>{esc(kind)} {esc(inv.invoice_id)}</title>
 <style>{faces}
 {css}
-{accent}</style></head>
+{accent}{style_extra}</style></head>
 <body>
 {head}
 <h2>{esc(SECTION_LABEL[inv.kind])}</h2>

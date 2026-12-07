@@ -71,6 +71,16 @@ p.statement { margin: 2mm 0 0; color: var(--muted); font-size: 8.4pt; }
 
 footer { color: var(--muted); font-size: 7.6pt; margin-top: 4mm;
          border-top: .6pt solid var(--line); padding-top: 1.6mm; }
+/* F3b — the pagination guards. They are the only thing that stops a line row from being cut in half
+ * when the table crosses a page: measured on a 14-row build, row 13 continued onto page 2 without
+ * them and moved whole with them. They change NO pixel of a one-page document (same 150 dpi raster,
+ * measured), because a guard only acts at a page boundary that does not exist there. */
+table.lines tr { break-inside: avoid; page-break-inside: avoid; }
+.settle { break-inside: avoid; page-break-inside: avoid; }
+.totals table { break-inside: avoid; }
+.qr { break-inside: avoid; }
+header, .parties { break-inside: avoid; }
+h2 { break-after: avoid; }
 /* the riyal face has ONE weight; asking for a bold of it makes Chrome synthesise a Type3 glyph */
 .riyal { font-family: "Saudi Riyal", sans-serif; font-weight: 400; font-synthesis-weight: none; }
 .ltr { unicode-bidi: isolate; }

@@ -38,6 +38,12 @@ OFFICIAL_388 = (
 #: The corpus's six `388` cases — the ones the gates build on every run.
 CORPUS_388 = ("standard-clear", "simplified", "standard-doc-allowance", "standard-rounding",
               "standard-latin-id", "standard-no-crn")
+#: F3a's five notes, built as a SECOND set beside the 25: they are the documents whose fonts, party
+#: cards and reason rows must stay pixel-identical while F3b adds pagination. Keeping them in their own
+#: group is what lets the report say `25/25` for the owner's zero-change set and `5/5` for the notes
+#: without one number standing for the other.
+NOTE_CASES = ("standard-credit-note", "standard-debit-note", "simplified-credit-note",
+              "simplified-debit-note", "standard-credit-note-latin")
 #: label, filename, PDF_SPEC, source HTML — each tree's own entry point for the four large documents.
 BIG = (("guide", "guide.pdf", "nav_spec", "guide-v2.html"),
        ("report", "report.pdf", "report_spec", "report-v1.html"),
@@ -72,6 +78,11 @@ def main(argv: list[str]) -> int:
             data = fh.read()
         build(data, os.path.join(final, name + ".pdf"))
 
+    for stem in NOTE_CASES:
+        with open(os.path.join(tree, "conformance", "corpus", "invoices", stem + ".xml"), "rb") as fh:
+            data = fh.read()
+        build(data, os.path.join(final, "note-" + stem + ".pdf"))
+
     for label, filename, spec, source in BIG:
         work = os.path.join(out, "big-" + label)
         os.makedirs(work, exist_ok=True)
@@ -84,6 +95,7 @@ def main(argv: list[str]) -> int:
         shutil.copyfile(out_pdf, os.path.join(final, filename))
 
     print(f"{tree}\n  built {len(sources) + len(BIG)} documents into {final}")
+    print(f"  plus {len(NOTE_CASES)} notes (note-*.pdf) — the F3a set, kept separate on purpose")
     return 0
 
 

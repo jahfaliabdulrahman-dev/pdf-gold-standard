@@ -26,7 +26,9 @@ class RejectionCode(str, Enum):
     SIMPLIFIED_NOT_SIGNED = "SIMPLIFIED_NOT_SIGNED"
     #: A field the template prints for this mode is absent. The message carries every XPath.
     FIELD_MISSING = "FIELD_MISSING"
-    #: The lines do not fit one A4 page. N is measured in stage B; this code is not raised in stage A.
+    #: RETIRED in F3b, never raised: the one-page cap is gone and a long invoice continues onto another
+    #: page. The code stays because `RejectionCode` is a closed contract a caller switches on; removing
+    #: it would break every consumer of the set.
     TOO_LONG_V1 = "TOO_LONG_V1"
 
 

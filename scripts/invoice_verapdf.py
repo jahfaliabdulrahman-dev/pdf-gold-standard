@@ -25,12 +25,15 @@ from pdf_gold.invoice.render import build  # noqa: E402
 
 CORPUS = os.path.join(PROJ, "conformance", "corpus", "invoices")
 
-#: The eleven accepted cases the corpus holds, in the order the README lists them.
+#: The sixteen accepted cases the corpus holds, in the order the README lists them.
 CORPUS_CASES = (
     "standard-clear", "simplified", "standard-doc-allowance", "standard-rounding",
     "standard-latin-id", "standard-no-crn",
     "standard-credit-note", "standard-debit-note", "simplified-credit-note", "simplified-debit-note",
     "standard-credit-note-latin",
+    # F3b — the multi-page corpus, every one of them through both flavours.
+    "standard-multipage", "simplified-multipage", "standard-credit-note-multipage",
+    "standard-wrapped-multipage", "standard-multipage-60",
 )
 
 #: The authority's six samples F3a covers: the two invoices and the four notes.

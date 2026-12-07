@@ -12,7 +12,7 @@
 | `pdf_gold/invoice/errors.py` | `RejectionCode` و`InvoiceRejected` (كل XPath مخالف في نداء واحد) |
 | `docs/invoice/fields.md` | الجدول البشري — **مولَّد** من `fields.py` |
 | `docs/invoice/dd_pin.json` | خلايا المصدر المثبَّتة (50 صفًّا) — تُفحص في كل بيئة |
-| `conformance/corpus/invoices/` | ١٤ حالة authored، مولَّدة بـ`scripts/invoice_corpus_build.py` |
+| `conformance/corpus/invoices/` | ١٩ حالة authored (١٦ مقبولة + ٣ مرفوضة)، مولَّدة بـ`scripts/invoice_corpus_build.py` |
 
 `render_invoice` — العقد العام في §١ من التكليف — **غير موجود عمدًا**: يُضاف مع نصف الرسم في ب.
 تصدير دالة بلا تنفيذ وعدٌ لا يوفّيه صاحب الحزمة.
@@ -31,7 +31,7 @@
 | `SIMPLIFIED_NOT_SIGNED` | فاتورة مبسطة (`02`) بلا الختم أو بلا QR — كود مستقل، وإلا تجاوز التغيير `01`→`02` فحص التخليص |
 | `XML_NOT_UBL` (الشكل) | قيمة نطبعها ليست بالشكل المعجمي لنوعها في UBL — الرسالة تحمل XPath الحقل |
 | `FIELD_MISSING` | حقل مطلوب غائب **أو نسخة فارغة منه** — في كل profile لا في الإشعارات وحدها (BR-KSA-F-03). الرسالة تحمل كل الـXPaths |
-| `TOO_LONG_V1` | **غير منفّذ في أ**؛ الحدّ `N` يُقاس في ب |
+| `TOO_LONG_V1` | **متقاعد في F3b — لا يُرفع**: رُفع سقف الصفحة الواحدة؛ الكود باقٍ في المجموعة عقدًا فقط |
 
 **الترتيب جزء من العقد:** أمان ← هوية ← نطاق ← شرط قانوني ← اكتمال.
 والعنصران اللذان **يعرّفان** المستند (`InvoiceTypeCode` و`@name`) يُفحَص وجودهما وشكلهما
@@ -60,7 +60,7 @@ DEFECTS of an official sample: 0
 وأول تشغيل في F1 رفض الخمسة عشر كلها — لأن بادئة `cac:InvoiceLine/` كانت تُطبَّق مرتين — فسقط الشرط
 كما صُمم ليُسقطه. والإشعارات دخلت النطاق في F3a (`381`/`383`)، ورفضُها قبلها كان بالاسم (`TYPE_UNSUPPORTED_V1`).
 
-## المدوّنة (١٤ حالة)
+## المدوّنة (١٩ حالة)
 
 | # | الملف | المتوقّع | ما يُثبته |
 |---|---|---|---|
@@ -74,7 +74,7 @@ DEFECTS of an official sample: 0
 | ٧ | `xxe.xml` | `XML_UNSAFE` | DTD وكيان خارجي، **بلا أي اتصال** بمستمع محلي حقيقي |
 | ٨ | `simplified-unsigned.xml` | `SIMPLIFIED_NOT_SIGNED` | المبسطة بلا ختم تُرفض بكودها |
 
-وحالات F3a الأربع (إشعارات، بمرجع `BT-25` وسبب `KSA-10` في كلٍّ منها):
+وحالات F3a الخمس (إشعارات، بمرجع `BT-25` وسبب `KSA-10` في كلٍّ منها):
 
 | # | الملف | المتوقّع | ما يُثبته |
 |---|---|---|---|
@@ -82,8 +82,19 @@ DEFECTS of an official sample: 0
 | ١٠ | `standard-debit-note.xml` | مقبولة · `383` · standard | إشعار مدين قياسي |
 | ١١ | `simplified-credit-note.xml` | مقبولة · `381` · simplified | إشعار دائن مبسّط |
 | ١٢ | `simplified-debit-note.xml` | مقبولة · `383` · simplified | إشعار مدين مبسّط |
+| ١٣ | `standard-credit-note-latin.xml` | مقبولة · `381` · standard | سبب واسم بند يبدآن لاتينيًا — الشكل الذي يقلبه PDFKit |
 
-كل الثلاثة عشر تحمل البائع الوهمي `شركة اختبار`، ورقمًا ضريبيًا بصيغة BR-KSA-40 غير حقيقي،
+وحالات F3b الخمس (متعددة الصفحات؛ صفحاتها المعلنة في `invoice_text_measure.EXPECTED_PAGES`):
+
+| # | الملف | المتوقّع | ما يُثبته |
+|---|---|---|---|
+| ١٤ | `standard-multipage.xml` | مقبولة · 12 بندًا · صفحتان | تجاوز السقف القديم (9)، وترويسة البنود تتكرر |
+| ١٥ | `simplified-multipage.xml` | مقبولة · simplified · صفحتان | الوضع المبسّط متعدد الصفحات |
+| ١٦ | `standard-credit-note-multipage.xml` | مقبولة · `381` · 10 بنود · صفحتان | إشعار تجاوز سقفه القديم (7) |
+| ١٧ | `standard-wrapped-multipage.xml` | مقبولة · 6 بنود · صفحتان | وصف ملتفّ (٣ أسطر) يتجاوز الصفحة رغم قلّة البنود |
+| ١٨ | `standard-multipage-60.xml` | مقبولة · 60 بندًا · 3 صفحات | الصفحة الوسطى (2/3): ترقيم وترويسة بلا كتلة إجماليات |
+
+كل الحالات تحمل البائع الوهمي `شركة اختبار`، ورقمًا ضريبيًا بصيغة BR-KSA-40 غير حقيقي،
 و`TEST — NOT A TAX INVOICE`. والاختبار يقرأ خاصية كل ملف باسمه: رقم الحالة ٥ لاتيني، والحالة ٤
 `schemeID=700` — لا يكفي أن يحمل الملف اسمًا.
 
@@ -124,30 +135,37 @@ case، مُعاد استعمالها لا منسوخة.
 
 | البوابة | ما تُثبته | التجهيزة التي تُسقطها |
 |---|---|---|
-| F-G1 | veraPDF 3b وua1 بلا قاعدة فاشلة، على الحالات المقبولة الإحدى عشرة + عنوان الـXMP = عنوان الصفحة | حذف `/AFRelationship` ⇒ 3b يفشل |
+| F-G1 | veraPDF 3b وua1 بلا قاعدة فاشلة، على الحالات المقبولة الست عشرة + عنوان الـXMP = عنوان الصفحة | حذف `/AFRelationship` ⇒ 3b يفشل |
 | F-G2 | filespec واحد، `/AF[0]` هو كائن شجرة الأسماء، `/Data`، Subtype Name، `/F==/UF`، `/Size==len` | Subtype نصًّا · `/UF` محذوفًا · اسمًا بمسافة |
 | F-G3 | `sha256(المستخرَج) == sha256(المدخل)` بايتًا ببايت | pretty-print · BOM · CRLF |
 | F-G4 | الرفض قبل أي نداء لكروم | تعطيل فحص التخليص ⇒ يصل إلى كروم |
-| F-G5 | QR الصفحة (150dpi) == سلسلة الـXML | QR من غير الـXML |
-| F-G6 | كل قيمة مطبوعة تُستخرج من طبقة النص، والمبالغ بالضبط | تعديل مبلغ في القالب وحده |
+| F-G5 | QR **الصفحة الأخيرة** (150dpi) == سلسلة الـXML، ولا باركود في أي صفحة سابقة | QR من غير الـXML · QR منسوخ على ص1 |
+| F-G6 | كل قيمة مطبوعة تُستخرج من طبقة النص، والمبالغ بالضبط، وعدد الصفحات مطابق للمُعلَن | تعديل مبلغ في القالب وحده · وثيقة متعددة الصفحات تُعلَن صفحةً واحدة |
 | F-G9 | بناءان ⇒ طبقة نص متطابقة وXML متطابق | — |
+| F-G11 | ترقيم `صفحة k/n` صفحةً بصفحة · ترويسة البنود تتكرر على كل صفحة تحمل بندًا · كل بند كامل في صفحة واحدة · الإجماليات والـQR في الأخيرة · ولا رقم في مستند أحادي | إسقاط حراسة `break-inside` (ينقسم الصف) · `thead` مسطَّح (لا تكرار) · بناء بلا قاعدة الترقيم · ترقيم مستند أحادي (يرفضه شريط الأثاث) |
 | F-G10 | SDK الهيئة على الـXML المستخرج ⇒ `GLOBAL VALIDATION RESULT = PASSED` | محلية فقط؛ لا تُودَع |
 
-**الحدّ N = 9** بندًا. الأمر: `scripts/invoice_n_measure.py`. المقيس اليوم:
+**لا سقف لعدد البنود (F3b).** كان القالب يقيس سعة الصفحة (`MAX_LINES = 9` للفاتورة و`7` للإشعار) ويرفض
+`TOO_LONG_V1`؛ رُفع القيد: الفاتورة الأطول **تُكمل على صفحة تالية**، وترويسة جدول البنود تتكرر على كل صفحة
+تحمل بندًا، ورقم `صفحة k/n` يُطبع في هامش أسفل **كل صفحة** — للمستندات متعددة الصفحات وحدها، فالأحادي
+يُطبع مرة واحدة بترميزه السابق بلا تغيير بايتي.
 
-| شكل وصف البند | أقصى عدد سطور في صفحة | التالي |
+- الترقيم **margin box** (`@page @bottom-center`) لا يدخل التدفّق: لذلك يُعدّ البناء صفحات الطبعة الأولى،
+  وإن كانت أكثر من واحدة يعيد الطبعة بالقاعدة، **ويقارن العددين** ويرفض إن اختلفا.
+- `TOO_LONG_V1` بقي في `RejectionCode` **عقدًا** (مجموعة مغلقة يبدّل عليها المستهلك) لكنه **متقاعد لا
+  يُرفع**: `test_invoice_parse.py` يمشي أشجار AST لكل وحدات الحزمة ويثبت أن لا وحدة غير `errors.py` تذكره.
+- **لا سقف أمان رقمي**: أي رقم سقف بلا قياس؛ الحارسان القائمان هما مهلة كروم (240ث) وذاكرة العملية.
+
+| الحالة (المدوّنة) | البنود | الصفحات المعلنة |
 |---|---|---|
-| سطر واحد | **9** | 10 ⇒ صفحتان |
-| ثلاثة أسطر | **5** | 6 ⇒ صفحتان |
+| `standard-multipage` | 12 | 2 |
+| `simplified-multipage` | 12 | 2 |
+| `standard-credit-note-multipage` | 10 | 2 |
+| `standard-wrapped-multipage` | 6 بوصف ملتف (3 أسطر) | 2 |
+| `standard-multipage-60` | 60 | 3 |
 
-**الفرق بين الرقمين ليس هامشًا، بل حدّ ثانٍ معلن.** `MAX_LINES = 9` هو العدد الاسمي، و`render.build`
-يعدّ صفحات الملف الذي أنتجه للتوّ ويرفض `TOO_LONG_V1` إن جاءتا اثنتين — فعدّ الورق يعلو على عدّ
-النموذج، ولا تُطبع صفحة ثانية بصمت:
-
-```
-TOO_LONG_V1: 6 lines printed 2 pages: the template holds 9 one-line descriptions and 5 three-line ones.
-Nothing is shrunk or split to force them in.
-```
+الصفحات **مُعلنة** في `scripts/invoice_text_measure.EXPECTED_PAGES` لا مقاسة من الملف: تغييرٌ في ترقيم
+القالب يجب أن يُسقط البوابة ويُعاد إعلانه، لا أن يُقرأ من المخرج الذي يحكم عليه.
 
 ### الشكل: عاد إلى `main` بالضبط
 
@@ -181,14 +199,14 @@ python3 scripts/invoice_copy_table.py --compare docs/invoice/f2a/before.json doc
 الستة مطبوعة فعلًا في تلك الحالة.
 
 ```bash
-# القياس: يبني الحالات الإحدى عشرة وعيّنات الهيئة الست ويقارن كل قيمة مطبوعة بما في الـXML
+# القياس: يبني الحالات الست عشرة وعيّنات الهيئة الست ويقارن كل قيمة مطبوعة بما في الـXML
 CHROME_PATH=... python3 scripts/invoice_text_measure.py \
-    --samples <sdk>/Data/Samples --json > docs/invoice/f3a/after.json
+    --samples <sdk>/Data/Samples --json > docs/invoice/f3b/after.json
 # اللقطة لا تحمل نسختها: بعد كتابة الملف يطبع الأمر سطرًا على stderr —
 #   # PDFKit 27.2.1 · PDFium 159.0.8149.0@sourcebuild-toolchained
 # فالسطر أعلاه هو مصدر النسخة، والملف يبقى قائمة صفوف يقرؤها invoice_copy_table.py بلا وسوم.
 # الجدول أدناه، مُولّدًا من الملف نفسه ومن الإعلانات في الحزمة:
-python3 scripts/invoice_copy_table.py --declared docs/invoice/f3a/after.json
+python3 scripts/invoice_copy_table.py --declared docs/invoice/f3b/after.json
 # الشهادة: عدد أسطر الإعلان لكل فاتورة — أربع فواتير: ١٧ · ١٧ · ١٨ · ١٧ (+٥ ثابتة ⇒ ٢٢ · ٢٢ · ٢٣ · ٢٢)
 python3 scripts/invoice_copy_table.py --declarations
 # البكسل: sha256 لكل صفحة عند 150 dpi — SAME يعني أن الطبقة لم تتحرك بكسلًا واحدًا
@@ -203,7 +221,7 @@ python3 experiments/f2d/f2d_tail_sites.py                                  # ا�
 python3 experiments/f2d/f2d_tail_sites.py --pdf-dir <eight> --pdf-dir <big> # مخرَج الكاتب: ٠ / ١٢
 # أرقام عتبة 1em
 python3 experiments/f2d/f2d_gap_stats.py --y 544
-# الحزمة تطبع عددها بنفسها (١٦٩/١٦٩) وتعلن INCOMPLETE لو توقّف فحص عن الجريان
+# الحزمة تطبع عددها بنفسها (٢٣٧/٢٣٧) وتعلن INCOMPLETE لو توقّف فحص عن الجريان
 CHROME_PATH=... python3 scripts/test_invoice_gates.py | tail -3
 # بوابات المستندات الكبيرة: bash gate_big.sh <big-dir> → ALL GATES PASSED · BASELINE HELD · SELFTEST
 ```
@@ -214,71 +232,187 @@ CHROME_PATH=... python3 scripts/test_invoice_gates.py | tail -3
 > (`chain5.out` سبقه وتوقّف عند `2/6` بـ`chain exit=1`؛ **السجل لا يذكر السبب** — سجل تلك الخطوة كُتب فوقه،
 > فلا يُدَّعى سببٌ بلا شاهد. `chain_rest1.out` أكمل خطواته، و`chain10.out` أعلاه هو التشغيل الكامل.)
 
-**المجموع على ٨٨٠ صفًّا في ١٧ مستندًا (١١ مدوّنة + ٦ عيّنات): PDFium 155/440 · PDFKit 430/440** — ورقم PDFKit هذا على **`PDFKit 27.2.1` (macOS 27)**؛ وعلى **`PDFKit 15.8.2` (macOS 15)** تُنسخ ذيول العنوان الستة بالترتيب المنطقي وبعلامتَي `RLM` (مُثبت في سجل `run 47614071788`، السطران 11 و43)، لكن `exact` غير متاح هناك لأن أبل تُدخل مسافات داخل الكلمات العربية (`ال اختبار` · `المشت ري` · `ش ركة`) وتُخرج وسم `العنوان` بين سطري العنوان نفسه. البوابة تفحص الحي على كل نسخة، وتشترط `exact` على **27+** وحدها وتطبع النسخة والسبب. وكل فشل في الجدول أدناه مُعلَن بقرائه وصنفه وبالمستندات
+**المجموع على ١٫٣٣٦ صفًّا (٦٦٨ خلية لكل قارئ) في ٢٢ مستندًا (١٦ مدوّنة + ٦ عيّنات): PDFium 201/668 · PDFKit 658/668** — ورقم PDFKit هذا على **`PDFKit 27.2.1` (macOS 27)**؛ وعلى **`PDFKit 15.8.2` (macOS 15)** تُنسخ ذيول العنوان الستة بالترتيب المنطقي وبعلامتَي `RLM` (مُثبت في سجل `run 47614071788`، السطران 11 و43)، لكن `exact` غير متاح هناك لأن أبل تُدخل مسافات داخل الكلمات العربية (`ال اختبار` · `المشت ري` · `ش ركة`) وتُخرج وسم `العنوان` بين سطري العنوان نفسه. البوابة تفحص الحي على كل نسخة، وتشترط `exact` على **27+** وحدها وتطبع النسخة والسبب. وكل فشل في الجدول أدناه مُعلَن بقرائه وصنفه وبالمستندات
 التي قِيس عليها.
 
 | العنصر | القارئ | مطابق | فشل | الصنف | أين قِيس |
 |---|---|---|---|---|---|
-| `billing.reference` | pdfium | 0/9 | 9 | `reordered`×5, `reversed-groups`×4 | `reordered` (corpus), `reversed-groups` (samples) |
-| `billing.reference` | pdfkit | 9/9 | 0 | — | — |
-| `buyer.address.building` | pdfium | 0/14 | 14 | `reordered`×14 | `reordered` (corpus) |
-| `buyer.address.building` | pdfkit | 14/14 | 0 | — | — |
-| `buyer.address.city` | pdfium | 0/14 | 14 | `reordered`×14 | `reordered` (corpus) |
-| `buyer.address.city` | pdfkit | 14/14 | 0 | — | — |
-| `buyer.address.country` | pdfium | 0/14 | 14 | `reordered`×14 | `reordered` (corpus) |
-| `buyer.address.country` | pdfkit | 14/14 | 0 | — | — |
-| `buyer.address.district` | pdfium | 0/14 | 14 | `reordered`×14 | `reordered` (corpus) |
-| `buyer.address.district` | pdfkit | 14/14 | 0 | — | — |
-| `buyer.address.postal` | pdfium | 0/14 | 14 | `reordered`×14 | `reordered` (corpus) |
-| `buyer.address.postal` | pdfkit | 14/14 | 0 | — | — |
-| `buyer.address.street` | pdfium | 0/14 | 14 | `reordered`×14 | `reordered` (corpus) |
-| `buyer.address.street` | pdfkit | 14/14 | 0 | — | — |
-| `buyer.identifier` | pdfium | 11/11 | 0 | — | — |
-| `buyer.identifier` | pdfkit | 11/11 | 0 | — | — |
-| `buyer.name` | pdfium | 0/14 | 14 | `reordered`×14 | `reordered` (corpus) |
-| `buyer.name` | pdfkit | 14/14 | 0 | — | — |
-| `buyer.vat` | pdfium | 14/14 | 0 | — | — |
-| `buyer.vat` | pdfkit | 14/14 | 0 | — | — |
-| `currency` | pdfium | 0/17 | 17 | `reversed-words`×17 | `reversed-words` (corpus) |
-| `currency` | pdfkit | 17/17 | 0 | — | — |
-| `doc.title` | pdfium | 17/17 | 0 | — | — |
-| `doc.title` | pdfkit | 17/17 | 0 | — | — |
-| `document.pages` | pdfium | 17/17 | 0 | — | — |
-| `document.pages` | pdfkit | 17/17 | 0 | — | — |
-| `invoice.id` | pdfium | 0/17 | 17 | `mangled`×11, `reversed-groups`×6 | `mangled` (corpus), `reversed-groups` (samples) |
-| `invoice.id` | pdfkit | 17/17 | 0 | — | — |
-| `issue.date` | pdfium | 17/17 | 0 | — | — |
-| `issue.date` | pdfkit | 17/17 | 0 | — | — |
-| `issue.time` | pdfium | 17/17 | 0 | — | — |
-| `issue.time` | pdfkit | 17/17 | 0 | — | — |
-| `line1.row` | pdfium | 2/17 | 15 | `missing`×15 | `missing` (corpus) |
-| `line1.row` | pdfkit | 12/17 | 5 | `mangled`×5 | `mangled` (corpus) |
-| `line2.row` | pdfium | 1/1 | 0 | — | — |
-| `line2.row` | pdfkit | 1/1 | 0 | — | — |
-| `note.reason` | pdfium | 0/9 | 9 | `reordered`×9 | `reordered` (corpus) |
-| `note.reason` | pdfkit | 4/9 | 5 | `reordered`×5 | `reordered` (corpus) |
-| `note.type` | pdfium | 9/9 | 0 | — | — |
-| `note.type` | pdfkit | 9/9 | 0 | — | — |
-| `seller.address.building` | pdfium | 0/17 | 17 | `reordered`×17 | `reordered` (corpus) |
-| `seller.address.building` | pdfkit | 17/17 | 0 | — | — |
-| `seller.address.city` | pdfium | 0/17 | 17 | `reordered`×17 | `reordered` (corpus) |
-| `seller.address.city` | pdfkit | 17/17 | 0 | — | — |
-| `seller.address.country` | pdfium | 0/17 | 17 | `reordered`×17 | `reordered` (corpus) |
-| `seller.address.country` | pdfkit | 17/17 | 0 | — | — |
-| `seller.address.district` | pdfium | 0/17 | 17 | `reordered`×17 | `reordered` (corpus) |
-| `seller.address.district` | pdfkit | 17/17 | 0 | — | — |
-| `seller.address.postal` | pdfium | 0/17 | 17 | `reordered`×17 | `reordered` (corpus) |
-| `seller.address.postal` | pdfkit | 17/17 | 0 | — | — |
-| `seller.address.street` | pdfium | 0/17 | 17 | `reordered`×17 | `reordered` (corpus) |
-| `seller.address.street` | pdfkit | 17/17 | 0 | — | — |
-| `seller.identifier` | pdfium | 16/17 | 1 | `reordered`×1 | `reordered` (corpus) |
-| `seller.identifier` | pdfkit | 17/17 | 0 | — | — |
-| `seller.name` | pdfium | 0/17 | 17 | `reordered`×17 | `reordered` (corpus) |
-| `seller.name` | pdfkit | 17/17 | 0 | — | — |
-| `seller.vat` | pdfium | 17/17 | 0 | — | — |
-| `seller.vat` | pdfkit | 17/17 | 0 | — | — |
-| `totals.payable` | pdfium | 17/17 | 0 | — | — |
-| `totals.payable` | pdfkit | 17/17 | 0 | — | — |
+| `billing.reference` | pdfium | 0/10 | 10 | `reordered`×6, `reversed-groups`×4 | `reordered` (corpus), `reversed-groups` (samples) |
+| `billing.reference` | pdfkit | 10/10 | 0 | — | — |
+| `buyer.address.building` | pdfium | 0/19 | 19 | `reordered`×19 | `reordered` (corpus) |
+| `buyer.address.building` | pdfkit | 19/19 | 0 | — | — |
+| `buyer.address.city` | pdfium | 0/19 | 19 | `reordered`×19 | `reordered` (corpus) |
+| `buyer.address.city` | pdfkit | 19/19 | 0 | — | — |
+| `buyer.address.country` | pdfium | 0/19 | 19 | `reordered`×19 | `reordered` (corpus) |
+| `buyer.address.country` | pdfkit | 19/19 | 0 | — | — |
+| `buyer.address.district` | pdfium | 0/19 | 19 | `reordered`×19 | `reordered` (corpus) |
+| `buyer.address.district` | pdfkit | 19/19 | 0 | — | — |
+| `buyer.address.postal` | pdfium | 0/19 | 19 | `reordered`×19 | `reordered` (corpus) |
+| `buyer.address.postal` | pdfkit | 19/19 | 0 | — | — |
+| `buyer.address.street` | pdfium | 0/19 | 19 | `reordered`×19 | `reordered` (corpus) |
+| `buyer.address.street` | pdfkit | 19/19 | 0 | — | — |
+| `buyer.identifier` | pdfium | 16/16 | 0 | — | — |
+| `buyer.identifier` | pdfkit | 16/16 | 0 | — | — |
+| `buyer.name` | pdfium | 0/19 | 19 | `reordered`×19 | `reordered` (corpus) |
+| `buyer.name` | pdfkit | 19/19 | 0 | — | — |
+| `buyer.vat` | pdfium | 19/19 | 0 | — | — |
+| `buyer.vat` | pdfkit | 19/19 | 0 | — | — |
+| `currency` | pdfium | 0/22 | 22 | `reversed-words`×22 | `reversed-words` (corpus) |
+| `currency` | pdfkit | 22/22 | 0 | — | — |
+| `doc.title` | pdfium | 22/22 | 0 | — | — |
+| `doc.title` | pdfkit | 22/22 | 0 | — | — |
+| `document.pages` | pdfium | 22/22 | 0 | — | — |
+| `document.pages` | pdfkit | 22/22 | 0 | — | — |
+| `invoice.id` | pdfium | 0/22 | 22 | `mangled`×16, `reversed-groups`×6 | `mangled` (corpus), `reversed-groups` (samples) |
+| `invoice.id` | pdfkit | 22/22 | 0 | — | — |
+| `issue.date` | pdfium | 22/22 | 0 | — | — |
+| `issue.date` | pdfkit | 22/22 | 0 | — | — |
+| `issue.time` | pdfium | 22/22 | 0 | — | — |
+| `issue.time` | pdfkit | 22/22 | 0 | — | — |
+| `line1.row` | pdfium | 2/22 | 20 | `mangled`×1, `missing`×19 | `mangled` (corpus), `missing` (corpus) |
+| `line1.row` | pdfkit | 17/22 | 5 | `mangled`×5 | `mangled` (corpus) |
+| `line10.row` | pdfium | 0/4 | 4 | `missing`×4 | `mangled` (corpus), `missing` (corpus) |
+| `line10.row` | pdfkit | 4/4 | 0 | — | — |
+| `line11.row` | pdfium | 0/3 | 3 | `missing`×3 | `mangled` (corpus), `missing` (corpus) |
+| `line11.row` | pdfkit | 3/3 | 0 | — | — |
+| `line12.row` | pdfium | 0/3 | 3 | `missing`×3 | `mangled` (corpus), `missing` (corpus) |
+| `line12.row` | pdfkit | 3/3 | 0 | — | — |
+| `line13.row` | pdfium | 0/1 | 1 | `missing`×1 | `mangled` (corpus), `missing` (corpus) |
+| `line13.row` | pdfkit | 1/1 | 0 | — | — |
+| `line14.row` | pdfium | 0/1 | 1 | `missing`×1 | `mangled` (corpus), `missing` (corpus) |
+| `line14.row` | pdfkit | 1/1 | 0 | — | — |
+| `line15.row` | pdfium | 0/1 | 1 | `missing`×1 | `mangled` (corpus), `missing` (corpus) |
+| `line15.row` | pdfkit | 1/1 | 0 | — | — |
+| `line16.row` | pdfium | 0/1 | 1 | `missing`×1 | `mangled` (corpus), `missing` (corpus) |
+| `line16.row` | pdfkit | 1/1 | 0 | — | — |
+| `line17.row` | pdfium | 0/1 | 1 | `missing`×1 | `mangled` (corpus), `missing` (corpus) |
+| `line17.row` | pdfkit | 1/1 | 0 | — | — |
+| `line18.row` | pdfium | 0/1 | 1 | `missing`×1 | `mangled` (corpus), `missing` (corpus) |
+| `line18.row` | pdfkit | 1/1 | 0 | — | — |
+| `line19.row` | pdfium | 0/1 | 1 | `missing`×1 | `mangled` (corpus), `missing` (corpus) |
+| `line19.row` | pdfkit | 1/1 | 0 | — | — |
+| `line2.row` | pdfium | 1/6 | 5 | `mangled`×1, `missing`×4 | `mangled` (corpus), `missing` (corpus) |
+| `line2.row` | pdfkit | 6/6 | 0 | — | — |
+| `line20.row` | pdfium | 0/1 | 1 | `missing`×1 | `mangled` (corpus), `missing` (corpus) |
+| `line20.row` | pdfkit | 1/1 | 0 | — | — |
+| `line21.row` | pdfium | 0/1 | 1 | `missing`×1 | `mangled` (corpus), `missing` (corpus) |
+| `line21.row` | pdfkit | 1/1 | 0 | — | — |
+| `line22.row` | pdfium | 0/1 | 1 | `missing`×1 | `mangled` (corpus), `missing` (corpus) |
+| `line22.row` | pdfkit | 1/1 | 0 | — | — |
+| `line23.row` | pdfium | 0/1 | 1 | `missing`×1 | `mangled` (corpus), `missing` (corpus) |
+| `line23.row` | pdfkit | 1/1 | 0 | — | — |
+| `line24.row` | pdfium | 0/1 | 1 | `missing`×1 | `mangled` (corpus), `missing` (corpus) |
+| `line24.row` | pdfkit | 1/1 | 0 | — | — |
+| `line25.row` | pdfium | 0/1 | 1 | `missing`×1 | `mangled` (corpus), `missing` (corpus) |
+| `line25.row` | pdfkit | 1/1 | 0 | — | — |
+| `line26.row` | pdfium | 0/1 | 1 | `missing`×1 | `mangled` (corpus), `missing` (corpus) |
+| `line26.row` | pdfkit | 1/1 | 0 | — | — |
+| `line27.row` | pdfium | 0/1 | 1 | `missing`×1 | `mangled` (corpus), `missing` (corpus) |
+| `line27.row` | pdfkit | 1/1 | 0 | — | — |
+| `line28.row` | pdfium | 0/1 | 1 | `missing`×1 | `mangled` (corpus), `missing` (corpus) |
+| `line28.row` | pdfkit | 1/1 | 0 | — | — |
+| `line29.row` | pdfium | 0/1 | 1 | `missing`×1 | `mangled` (corpus), `missing` (corpus) |
+| `line29.row` | pdfkit | 1/1 | 0 | — | — |
+| `line3.row` | pdfium | 0/5 | 5 | `mangled`×1, `missing`×4 | `mangled` (corpus), `missing` (corpus) |
+| `line3.row` | pdfkit | 5/5 | 0 | — | — |
+| `line30.row` | pdfium | 0/1 | 1 | `missing`×1 | `mangled` (corpus), `missing` (corpus) |
+| `line30.row` | pdfkit | 1/1 | 0 | — | — |
+| `line31.row` | pdfium | 0/1 | 1 | `missing`×1 | `mangled` (corpus), `missing` (corpus) |
+| `line31.row` | pdfkit | 1/1 | 0 | — | — |
+| `line32.row` | pdfium | 0/1 | 1 | `missing`×1 | `mangled` (corpus), `missing` (corpus) |
+| `line32.row` | pdfkit | 1/1 | 0 | — | — |
+| `line33.row` | pdfium | 0/1 | 1 | `missing`×1 | `mangled` (corpus), `missing` (corpus) |
+| `line33.row` | pdfkit | 1/1 | 0 | — | — |
+| `line34.row` | pdfium | 0/1 | 1 | `missing`×1 | `mangled` (corpus), `missing` (corpus) |
+| `line34.row` | pdfkit | 1/1 | 0 | — | — |
+| `line35.row` | pdfium | 0/1 | 1 | `missing`×1 | `mangled` (corpus), `missing` (corpus) |
+| `line35.row` | pdfkit | 1/1 | 0 | — | — |
+| `line36.row` | pdfium | 0/1 | 1 | `missing`×1 | `mangled` (corpus), `missing` (corpus) |
+| `line36.row` | pdfkit | 1/1 | 0 | — | — |
+| `line37.row` | pdfium | 0/1 | 1 | `missing`×1 | `mangled` (corpus), `missing` (corpus) |
+| `line37.row` | pdfkit | 1/1 | 0 | — | — |
+| `line38.row` | pdfium | 0/1 | 1 | `missing`×1 | `mangled` (corpus), `missing` (corpus) |
+| `line38.row` | pdfkit | 1/1 | 0 | — | — |
+| `line39.row` | pdfium | 0/1 | 1 | `missing`×1 | `mangled` (corpus), `missing` (corpus) |
+| `line39.row` | pdfkit | 1/1 | 0 | — | — |
+| `line4.row` | pdfium | 0/5 | 5 | `mangled`×1, `missing`×4 | `mangled` (corpus), `missing` (corpus) |
+| `line4.row` | pdfkit | 5/5 | 0 | — | — |
+| `line40.row` | pdfium | 0/1 | 1 | `missing`×1 | `mangled` (corpus), `missing` (corpus) |
+| `line40.row` | pdfkit | 1/1 | 0 | — | — |
+| `line41.row` | pdfium | 0/1 | 1 | `missing`×1 | `mangled` (corpus), `missing` (corpus) |
+| `line41.row` | pdfkit | 1/1 | 0 | — | — |
+| `line42.row` | pdfium | 0/1 | 1 | `missing`×1 | `mangled` (corpus), `missing` (corpus) |
+| `line42.row` | pdfkit | 1/1 | 0 | — | — |
+| `line43.row` | pdfium | 0/1 | 1 | `missing`×1 | `mangled` (corpus), `missing` (corpus) |
+| `line43.row` | pdfkit | 1/1 | 0 | — | — |
+| `line44.row` | pdfium | 0/1 | 1 | `missing`×1 | `mangled` (corpus), `missing` (corpus) |
+| `line44.row` | pdfkit | 1/1 | 0 | — | — |
+| `line45.row` | pdfium | 0/1 | 1 | `missing`×1 | `mangled` (corpus), `missing` (corpus) |
+| `line45.row` | pdfkit | 1/1 | 0 | — | — |
+| `line46.row` | pdfium | 0/1 | 1 | `missing`×1 | `mangled` (corpus), `missing` (corpus) |
+| `line46.row` | pdfkit | 1/1 | 0 | — | — |
+| `line47.row` | pdfium | 0/1 | 1 | `missing`×1 | `mangled` (corpus), `missing` (corpus) |
+| `line47.row` | pdfkit | 1/1 | 0 | — | — |
+| `line48.row` | pdfium | 0/1 | 1 | `missing`×1 | `mangled` (corpus), `missing` (corpus) |
+| `line48.row` | pdfkit | 1/1 | 0 | — | — |
+| `line49.row` | pdfium | 0/1 | 1 | `missing`×1 | `mangled` (corpus), `missing` (corpus) |
+| `line49.row` | pdfkit | 1/1 | 0 | — | — |
+| `line5.row` | pdfium | 0/5 | 5 | `mangled`×1, `missing`×4 | `mangled` (corpus), `missing` (corpus) |
+| `line5.row` | pdfkit | 5/5 | 0 | — | — |
+| `line50.row` | pdfium | 0/1 | 1 | `missing`×1 | `mangled` (corpus), `missing` (corpus) |
+| `line50.row` | pdfkit | 1/1 | 0 | — | — |
+| `line51.row` | pdfium | 0/1 | 1 | `missing`×1 | `mangled` (corpus), `missing` (corpus) |
+| `line51.row` | pdfkit | 1/1 | 0 | — | — |
+| `line52.row` | pdfium | 0/1 | 1 | `missing`×1 | `mangled` (corpus), `missing` (corpus) |
+| `line52.row` | pdfkit | 1/1 | 0 | — | — |
+| `line53.row` | pdfium | 0/1 | 1 | `missing`×1 | `mangled` (corpus), `missing` (corpus) |
+| `line53.row` | pdfkit | 1/1 | 0 | — | — |
+| `line54.row` | pdfium | 0/1 | 1 | `missing`×1 | `mangled` (corpus), `missing` (corpus) |
+| `line54.row` | pdfkit | 1/1 | 0 | — | — |
+| `line55.row` | pdfium | 0/1 | 1 | `missing`×1 | `mangled` (corpus), `missing` (corpus) |
+| `line55.row` | pdfkit | 1/1 | 0 | — | — |
+| `line56.row` | pdfium | 0/1 | 1 | `missing`×1 | `mangled` (corpus), `missing` (corpus) |
+| `line56.row` | pdfkit | 1/1 | 0 | — | — |
+| `line57.row` | pdfium | 0/1 | 1 | `missing`×1 | `mangled` (corpus), `missing` (corpus) |
+| `line57.row` | pdfkit | 1/1 | 0 | — | — |
+| `line58.row` | pdfium | 0/1 | 1 | `missing`×1 | `mangled` (corpus), `missing` (corpus) |
+| `line58.row` | pdfkit | 1/1 | 0 | — | — |
+| `line59.row` | pdfium | 0/1 | 1 | `missing`×1 | `mangled` (corpus), `missing` (corpus) |
+| `line59.row` | pdfkit | 1/1 | 0 | — | — |
+| `line6.row` | pdfium | 0/5 | 5 | `mangled`×1, `missing`×4 | `mangled` (corpus), `missing` (corpus) |
+| `line6.row` | pdfkit | 5/5 | 0 | — | — |
+| `line60.row` | pdfium | 0/1 | 1 | `missing`×1 | `mangled` (corpus), `missing` (corpus) |
+| `line60.row` | pdfkit | 1/1 | 0 | — | — |
+| `line7.row` | pdfium | 0/4 | 4 | `missing`×4 | `mangled` (corpus), `missing` (corpus) |
+| `line7.row` | pdfkit | 4/4 | 0 | — | — |
+| `line8.row` | pdfium | 0/4 | 4 | `missing`×4 | `mangled` (corpus), `missing` (corpus) |
+| `line8.row` | pdfkit | 4/4 | 0 | — | — |
+| `line9.row` | pdfium | 0/4 | 4 | `missing`×4 | `mangled` (corpus), `missing` (corpus) |
+| `line9.row` | pdfkit | 4/4 | 0 | — | — |
+| `note.reason` | pdfium | 0/10 | 10 | `reordered`×10 | `reordered` (corpus) |
+| `note.reason` | pdfkit | 5/10 | 5 | `reordered`×5 | `reordered` (corpus) |
+| `note.type` | pdfium | 10/10 | 0 | — | — |
+| `note.type` | pdfkit | 10/10 | 0 | — | — |
+| `seller.address.building` | pdfium | 0/22 | 22 | `reordered`×22 | `reordered` (corpus) |
+| `seller.address.building` | pdfkit | 22/22 | 0 | — | — |
+| `seller.address.city` | pdfium | 0/22 | 22 | `reordered`×22 | `reordered` (corpus) |
+| `seller.address.city` | pdfkit | 22/22 | 0 | — | — |
+| `seller.address.country` | pdfium | 0/22 | 22 | `reordered`×22 | `reordered` (corpus) |
+| `seller.address.country` | pdfkit | 22/22 | 0 | — | — |
+| `seller.address.district` | pdfium | 0/22 | 22 | `reordered`×22 | `reordered` (corpus) |
+| `seller.address.district` | pdfkit | 22/22 | 0 | — | — |
+| `seller.address.postal` | pdfium | 0/22 | 22 | `reordered`×22 | `reordered` (corpus) |
+| `seller.address.postal` | pdfkit | 22/22 | 0 | — | — |
+| `seller.address.street` | pdfium | 0/22 | 22 | `reordered`×22 | `reordered` (corpus) |
+| `seller.address.street` | pdfkit | 22/22 | 0 | — | — |
+| `seller.identifier` | pdfium | 21/22 | 1 | `reordered`×1 | `reordered` (corpus) |
+| `seller.identifier` | pdfkit | 22/22 | 0 | — | — |
+| `seller.name` | pdfium | 0/22 | 22 | `reordered`×22 | `reordered` (corpus) |
+| `seller.name` | pdfkit | 22/22 | 0 | — | — |
+| `seller.vat` | pdfium | 22/22 | 0 | — | — |
+| `seller.vat` | pdfkit | 22/22 | 0 | — | — |
+| `totals.payable` | pdfium | 22/22 | 0 | — | — |
+| `totals.payable` | pdfkit | 22/22 | 0 | — | — |
 
 ### حدود معلنة — حقلًا بحقل
 
@@ -349,13 +483,13 @@ not appear in the display»؛ و§3.3.1 قاعدة **P2** («find the first char
  (لأن وحدة القياس صارت كتلة: «الحروف حاضرة والترتيب مغيَّر» بدل «الحروف مفقودة») + ٤٢ خلية
 للمشتري أُضيفت وهي `reordered` كلها. تصنيف لا قراءة. والفشل كلُّه الآن في PDFium وحده، وكل صفّ مُعلن.
 
-**البوابات المقيسة على هذا الفرع:** `test_invoice_gates.py` **١٦٩/١٦٩ PASS** (الرقم يطبعه الأمر نفسه) — وفيه **٧ فحوص انتحال** (SELFTEST) و**١٣ فحصًا** لكتلة العنوان، منها **٨ طفرات مسمّاة** تطبعها الحزمة بسطر `BLOCK MUTATIONS — 8` (فلا هي ولا عدّها يدويّ)،
+**البوابات المقيسة على هذا الفرع:** `test_invoice_gates.py` **٢٣٧/٢٣٧ PASS** (الرقم يطبعه الأمر نفسه) — وفيه **٧ فحوص انتحال** (SELFTEST) و**١٣ فحصًا** لكتلة العنوان، منها **٨ طفرات مسمّاة** تطبعها الحزمة بسطر `BLOCK MUTATIONS — 8` (فلا هي ولا عدّها يدويّ)،
 ولقاعدة الذيل **٢٦ فحصًا** وحدات (أرقام · حرف عربي قوي · فجوة الكرتين · تمرير ثانٍ · مقطعين عربية/لاتينية · العلامات ليست
 سياقًا · الحافة لا الترتيب · ١٫٤/١٫٦pt · الصفّ العريض) — والأعداد يطبعها `grep -c '^PASS F-G6 block'`
 و`grep -c '^PASS F-G6 tail rule'` على سجل الحزمة ·
 F-G10 على SDK الهيئة `GLOBAL VALIDATION RESULT = PASSED` ×٦ (`Standard_Invoice` · `Simplified_Invoice` ·
 `Standard_Credit_Note` · `Standard_Debit_Note` · `Simplified_Credit_Note` · `Simplified_Debit_Note`؛ الأمر
-في §f3a) · veraPDF `3b` و`ua1` = ٠ قاعدة فاشلة على **١٧ مستندًا** (١١ مدوّنة + ٦ عيّنات،
+في §f3a) · veraPDF `3b` و`ua1` = ٠ قاعدة فاشلة على **٢٢ مستندًا** (١٦ مدوّنة + ٦ عيّنات،
 `python3 scripts/invoice_verapdf.py --samples …`) · البكسل 150dpi **٢٥/٢٥ SAME** (خمس عشرة فاتورة 388 رسمية
 + ستّ حالات مدوّنة + المستندات الأربعة الكبيرة — guide ١٢ · report ١٧ · report-print ١٧ · najd ١١ صفحة)
 بأمرين: `python3 scripts/invoice_build_tree.py <tree> <out>` ثم `render_sha.py --same-tree …/final …/final` · `test_fix_text_layer_parity`
@@ -398,7 +532,7 @@ PDFium يبني سطر الصفحة من كائنات النص مرتّبة بإ
 (`totals.payable` في الثمانية + ثلاثة صفوف في العيّنتين: `Simplified_Invoice` line1 وline2، و`Standard_Invoice` line1) إلى الفشل. القاعدة الآن: إشارة العملة والمسافة التي
 تفصلها جزء من المبلغ. القياس والتفاصيل: `docs/invoice/f2b/fix-review.html`.
 
-**سبب صنف `line1.row`**: بعد ترميم المسافات صار الصفّ يعود **مقلوبًا** (عدد مقاطع R يغلب فيُقلب كامل قائمة
+**سبب صنف `line*.row`**: بعد ترميم المسافات صار الصفّ يعود **مقلوبًا** (عدد مقاطع R يغلب فيُقلب كامل قائمة
 المقاطع، `fx_bidi.cpp:102-106`)، والصفّ المقلوب لا تُبلَّطه نافذة رموز — فيسمّيه المصنّف `missing` بدل
 `mangled`. المستندان المرجعيان (صفّ أقصر) يُنسخان مطابقين. الشكل لم يتغيّر؛ الصنف هو ما تغيّر.
 
@@ -431,14 +565,9 @@ PDFium يبني سطر الصفحة من كائنات النص مرتّبة بإ
 `BT-25` و`KSA-10` حالتُهما `NA` في `O`/`R` و`M` في `P/Q/S/T`، فالجدول يطلبهما من الإشعار ولا يطلبهما
 من الفاتورة. والاختبار يقارن الستّ كلها بالدبّوس، ويُثبت أن الفرق بين الإشعار والفاتورة هذان الصفّان وحدهما.
 
-**سعة الصفحة**: قالب الإشعار يحمل صفَّين أكثر، فسعته مقيسة وحدها لا مستعارة:
-
-```bash
-CHROME_PATH=... python3 scripts/invoice_n_measure.py --note standard-credit-note
-# ⇒ one-line descriptions: 7 lines per page · three-line descriptions: 4
-```
-`MAX_LINES_NOTE = 7` و`MAX_LINES_NOTE_WRAPPED_DESCRIPTION = 4` في `limits.py`، و`MAX_LINES = 9` للفاتورة
-كما هو. `render.build` يعدّ صفحات المخرج نفسه ويرفض `TOO_LONG_V1`، فالرقم المقيس هو الحاكم.
+**صفحات الإشعار**: لا سعة مقيسة له بعد F3b — الإشعار الطويل (`> 7` بنود) يُرقَّم ويُكمَل مثل الفاتورة،
+و`standard-credit-note-multipage` (10 بنود، صفحتان) هو الحالة التي تُثبته في المدوّنة والبوابة F-G11.
+`render.build` لم يعد يرفض عدد بنود، فالرقم المقيس لم يبق له حاكم.
 
 **حدّان جديدان، مقيسان لا مخمّنان** (`copy_limits.DECLARED_LIMITS`، والصنف باسمه):
 
@@ -447,7 +576,7 @@ CHROME_PATH=... python3 scripts/invoice_n_measure.py --note standard-credit-note
 | `billing.reference` | PDFium | `reordered` (المدوّنة) · `reversed-groups` (العيّنات) | المرجع يُطبع معزولًا LTR كرقم الفاتورة، فيرث أصنافه نفسها؛ PDFKit ينسخه **9/9** |
 | `note.reason` | PDFium | `reordered` (9/9) | نصّ حرّ ثنائي اللغة: المحرّك يقلب نصفيه |
 | `note.reason` | PDFKit | `reordered` — بشرط `latin-led-reason` | ينسخه بالضبط حين يبدأ السبب بعربي (الأربعة المؤلَّفة)، ويقلب نصفيه حين يبدأ بمقطع لاتيني (عيّنات الهيئة الأربع و`standard-credit-note-latin`) |
-| `line1.row` | PDFKit | `mangled` — بشرط `latin-led-line` | اسم بند يبدأ بمقطع لاتيني (`Pencil | قلم`) يُعاد مشوّهًا؛ مقيس حيًّا على `standard-credit-note-latin` بـ`scope: corpus` |
+| `line*.row` | PDFKit | `mangled` — بشرط `latin-led-line` | اسم بند يبدأ بمقطع لاتيني (`Pencil | قلم`) يُعاد مشوّهًا؛ مقيس حيًّا على `standard-credit-note-latin` بـ`scope: corpus` |
 
 **لماذا لا علامة اتجاه في القالب.** جُرِّبت ثلاث صور لعلامة `RLM` داخل السبب، ثم — بعد مراجعة الجولة
 الثانية — **أُزيلت من القالب كلّه**: زرع `\u200f` داخل `<bdi dir="auto">` حرّك HTML وبكسل فواتير `388`
@@ -455,25 +584,27 @@ CHROME_PATH=... python3 scripts/invoice_n_measure.py --note standard-credit-note
 فصار `html._plain` جسم `b35a799` نفسه: `<bdi dir="auto">{esc(v)}</bdi>`، وأي علامة يحتاجها قارئ مكانها
 طبقة النصّ في `fix_text_layer.py` — والبكسل **25/25 SAME** (أمرُه: `invoice_build_tree.py` ثم
 `render_sha.py --same-tree`). **والحدّان الباقيان مُعلنان ومُقاسان، لا مرويّان:**
-`line1.row`/PDFKit (`mangled`، `latin-led-line`) و`note.reason`/PDFKit (`reordered`، `latin-led-reason`)،
+`line*.row`/PDFKit (`mangled`، `latin-led-line`) و`note.reason`/PDFKit (`reordered`، `latin-led-reason`)،
 كلاهما **`scope: corpus`** لأن `standard-credit-note-latin` — إشعارٌ مؤلَّف بسبب واسم بند يبدآن لاتينيًا —
-يُبنى ويُقاس في كل تشغيل، فلا حدّ معلَّق على عيّنة لا يراها البوابة. والقياس المنشور: PDFKit **430/440**
-على 17 مستندًا، والعشرة غير المطابقة هي بالضبط الحالتان × خمسة إشعارات. ولم يُتّخذ «الطول» شرطًا قط،
+يُبنى ويُقاس في كل تشغيل، فلا حدّ معلَّق على عيّنة لا يراها البوابة. والقياس المنشور: PDFKit **658/668**
+على ٢٢ مستندًا، والعشر غير المطابقة هي بالضبط الحالتان × خمسة إشعارات. ولم يُتّخذ «الطول» شرطًا قط،
 وأُخذ الشكل: أول محرف قويّ.
 
 ## ما لم يُثبت
 
-1. **سعة 9 عند وصف من ثلاثة أسطر**: هي 5. الفرق مقيس ومعلن، ويُرفض في البناء بـ`TOO_LONG_V1` لا بصمت.
-2. **PDFKit يُقاس حيًّا في البوابة** على الحالات الإحدى عشرة المقبولة المبنية في كل تشغيل (وظيفة البناء في CI
+1. **`PDFKit 15.8.2` (الـCI على `macos-15`) على مستند متعدد الصفحات** لم يُقَس محليًا: كل أرقام F3b
+   أعلاه على `PDFKit 27.2.1`. يغلقه تشغيل الـCI الفعلي على الـPR؛ وصفحات البوابة F-G11 مكتوبة بـ`squash`
+   (إسقاط كل المسافات) حتى لا يُسقطها عيب المسافات الداخلية في ذلك القارئ.
+2. **PDFKit يُقاس حيًّا في البوابة** على الحالات الست عشرة المقبولة المبنية في كل تشغيل (وظيفة البناء في CI
    على `macos-15` و`pyobjc-framework-Quartz` مثبَّت)؛ و`docs/invoice/f3a/after.json` لقطة منشورة للجدول،
    لا دليل البوابة. **وحدّان** لـPDFKit معلنان، وكلاهما `scope: corpus` لأن الحالة المؤلَّفة تُبنى في كل
-   تشغيل: `note.reason` (`reordered`، `latin-led-reason`) و`line1.row` (`mangled`، `latin-led-line`).
+   تشغيل: `note.reason` (`reordered`، `latin-led-reason`) و`line*.row` (`mangled`، `latin-led-line`).
    وعلى `PDFKit < 27` يفحص القياس الحيّ **ترتيب الذيلين وعلامتَيهما**، والصفوف التي لا يستطيعها ذلك القارئ
    (مسافات داخل العربية، وكتلة عنوان ملتفّة) تُعفى **باسم سببها** ويُطبع عددها، ويُرفض الإعلان المتقادم
    بمقارنته بالقائمة نفسها.
 3. **أصناف ظهرت على عيّنات الهيئة وحدها** (`invoice.id` → `reversed-groups`، و`billing.reference` →
    `reversed-groups` على الإشعارات الأربع) — البوابة لا ترى تلك
-   العيّنات، وهي معلنة بـ`scope: samples` وبمسندها فلا تُخفي مستندًا. **وصفّ البند** (`line1.row`) على
+   العيّنات، وهي معلنة بـ`scope: samples` وبمسندها فلا تُخفي مستندًا. **وصفّ البند** (`line*.row`) على
    الإشعارات الرسمية الأربعة يأتي `missing` كذلك، وهو داخل الإعلان نفسه (`bilingual-line`، `scope: corpus`)
    لأن الشرط يشمله؛ فاتورتا العيّنتين تُنسخان بالضبط، ولذلك بقي الإعلان واحدًا لا اثنين. وأجزاء العنوان كانت صنفًا
    ثانيًا (`reordered` على العيّنتين) فصارت **في صنف المدوّنة نفسه** بعد أن وحّدت F2D التصنيف: ثمانية

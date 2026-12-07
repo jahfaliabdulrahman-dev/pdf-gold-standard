@@ -5,7 +5,7 @@
 ## دورة الفاتورة الضريبية ZATCA (F1 · F2a/F2b · F2c · F2d · F3)
 
 ### ١ · F1 وF2a/F2b (#57) — دُمج على `main`
-- **المسار:** XML الزكاة (UBL 2.1) ← نموذج سلاسل نصية (`pdf_gold/invoice/parse.py`) ← قالب HTML (`MAX_LINES = 9` لبند السطر الواحد، و`5` لبند الثلاثة أسطر) ← Chrome for Testing `157.0.8103.78` ← `scripts/fix_text_layer.py` ← PDF/A-3b وPDF/UA-1 + تضمين XML الأصلي في `/AF[0]`.
+- **المسار:** XML الزكاة (UBL 2.1) ← نموذج سلاسل نصية (`pdf_gold/invoice/parse.py`) ← قالب HTML (بلا سقف بنود: الفاتورة الطويلة تُرقَّم وتتكرر ترويسة جدول بنودها — F3b) ← Chrome for Testing `157.0.8103.78` ← `scripts/fix_text_layer.py` ← PDF/A-3b وPDF/UA-1 + تضمين XML الأصلي في `/AF[0]`.
 - **الإصلاحات المدموجة في `fix_text_layer.py`:** إصلاح عنقود لام-ألف (تمرير `pen_offsets` لوضع النسخ المخفية عند القلم لا أصل السطر، `scripts/test_fix_text_layer_ligature.py`)، وإصلاح فقد المسافة (`3558d7b` + `0041e93` عبر `is_space_glyph`)، مع حفظ إشارة العملة والمسافة التي تسبقها كوحدة واحدة.
 - **البوابات:** F-G1..F-G6 وF-G9 (`scripts/test_invoice_gates.py`)، وF-G10 محليًا (SDK الهيئة ⇒ `GLOBAL VALIDATION RESULT = PASSED`)، و`veraPDF` (`3b = 0`, `ua1 = 0`).
 - **القياس المودَع (`docs/invoice/f2b/after.json`):** PDFium **63/149** · PDFKit **101/149** (48 فشلًا في العنوان وحده، و48 في PDFium).

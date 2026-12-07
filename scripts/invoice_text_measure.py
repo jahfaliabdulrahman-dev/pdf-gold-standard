@@ -52,10 +52,27 @@ from pdf_gold.invoice.render import build  # noqa: E402
 CASES = ["standard-clear", "simplified", "standard-doc-allowance", "standard-rounding", "standard-latin-id",
          "standard-no-crn",
          # F3a — the five notes. Their pages carry three assertions an invoice's does not: the title
-         # (`BT-3`'s rule), the type row, and the two rows `BT-25`/`KSA-10` exist for. The last one is the
-         # Latin-led shape (reason and item name start in Latin), the shape PDFKit hands back swapped.
+         # (`BT-3`'s rule), the type row, and the two rows `BT-25`/`KSA-10` exist for. The last one is
+         # the Latin-led shape (reason and item name start in Latin), the shape PDFKit hands back swapped.
          "standard-credit-note", "standard-debit-note",
-         "simplified-credit-note", "simplified-debit-note", "standard-credit-note-latin"]
+         "simplified-credit-note", "simplified-debit-note", "standard-credit-note-latin",
+         # F3b — the multi-page corpus. Their EXPECTED page counts are DECLARED in `EXPECTED_PAGES`
+         # below (measured once on Chrome 157 with the shipped template, then pinned): a template change
+         # that repaginates must fail the gate and be re-declared, not silently re-measured.
+         "standard-multipage", "simplified-multipage",
+         "standard-credit-note-multipage", "standard-wrapped-multipage", "standard-multipage-60"]
+
+#: `stem -> pages` for the documents whose count is NOT one. DECLARED, not derived from the build: the
+#: gate must fail when the paper repaginates, and a number read from the file it judges cannot do that.
+#: A case absent from this table is expected to be one page — including every authority sample, so an
+#: accidental second page there is `too-long`, exactly as it was before F3b.
+EXPECTED_PAGES = {
+    "standard-multipage": 2,
+    "simplified-multipage": 2,
+    "standard-credit-note-multipage": 2,
+    "standard-wrapped-multipage": 2,
+    "standard-multipage-60": 3,
+}
 
 #: The authority's own samples the `--samples` run adds: two invoices and the four notes. A note sample
 #: is measured for the same reason an invoice one is — the SDK's bytes are the shape a real issuer
@@ -152,9 +169,19 @@ def _pdfium_version() -> str:
 
 
 def pdfium_lines(pdf: str) -> list[str]:
+    """Every page, in order — one line list for the whole document.
+
+    A multi-page document carries its header and party cards on page 1 and its totals on the last page;
+    reading page 0 alone measured a fragment and called it the document. For a one-page file the result
+    is exactly what it was (one page of split lines).
+    """
     import pypdfium2 as pdfium
 
-    return pdfium.PdfDocument(pdf)[0].get_textpage().get_text_range().splitlines()
+    document = pdfium.PdfDocument(pdf)
+    lines: list[str] = []
+    for index in range(len(document)):
+        lines.extend(document[index].get_textpage().get_text_range().splitlines())
+    return lines
 
 
 def pdfkit_lines(pdf: str) -> list[str] | None:
@@ -440,25 +467,34 @@ def sheet(results: list[dict]) -> dict[str, dict[str, int]]:
     return out
 
 
-def measure(pdf: str, inv, readers: dict) -> list[dict]:
+def measure(pdf: str, inv, readers: dict, expected_pages: int = 1) -> list[dict]:
     """Every assertion against every reader, plus the page count — which is an assertion too.
 
     The count is read from the file that was measured, not passed in: a caller who mistypes it would
     otherwise certify a two-page invoice as one page. A field that spilled onto page 2 is not
     "measured on page 1 and passed".
+
+    `expected_pages` defaults to ONE — the single-page documents and the six authority samples keep the
+    original rule, so a second page appearing where the design says one is `too-long`, not a silently
+    accepted wider table. A multi-page corpus case passes its DECLARED count (`EXPECTED_PAGES`).
     """
     import pypdfium2 as pdfium
 
     pages = len(pdfium.PdfDocument(pdf))
+    if pages == expected_pages:
+        verdict = "exact"
+    elif pages > expected_pages:
+        verdict = "too-long"
+    else:
+        verdict = "short"
     rows = []
     for reader, lines in readers.items():
         if lines is None:
             # the reader never opened the file: it contributes NO rows, so `sheet()` cannot show it as a
             # score. A `document.pages` row for a reader that read nothing was a 1/1 perfect score.
             continue
-        rows.append({"field": "document.pages", "reader": reader,
-                     "status": "exact" if pages == 1 else "too-long",
-                     "expected": "1 page", "got": f"{pages} pages"})
+        rows.append({"field": "document.pages", "reader": reader, "status": verdict,
+                     "expected": f"{expected_pages} page(s)", "got": f"{pages} page(s)"})
         for row in sweep(lines, inv):
             rows.append({"reader": reader, **row})
     return rows
@@ -488,7 +524,8 @@ def main(argv: list[str] | None = None) -> int:
         with contextlib.redirect_stdout(sys.stderr):
             build(data, pdf)
         inv = parse_invoice(data)
-        rows = measure(pdf, inv, {"pdfium": pdfium_lines(pdf), "pdfkit": pdfkit_lines(pdf)})
+        rows = measure(pdf, inv, {"pdfium": pdfium_lines(pdf), "pdfkit": pdfkit_lines(pdf)},
+                       expected_pages=EXPECTED_PAGES.get(name, 1))
         for row in rows:
             row["case"] = name
         all_rows.extend(rows)

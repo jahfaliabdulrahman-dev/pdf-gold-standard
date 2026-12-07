@@ -69,6 +69,12 @@ EXPECTED = {
     "simplified-credit-note.xml": ("ACCEPTED", "simplified"),
     "simplified-debit-note.xml": ("ACCEPTED", "simplified"),
     "standard-credit-note-latin.xml": ("ACCEPTED", "standard"),
+    # F3b — the multi-page corpus: every one of them parsed, built and measured by the gates.
+    "standard-multipage.xml": ("ACCEPTED", "standard"),
+    "simplified-multipage.xml": ("ACCEPTED", "simplified"),
+    "standard-credit-note-multipage.xml": ("ACCEPTED", "standard"),
+    "standard-wrapped-multipage.xml": ("ACCEPTED", "standard"),
+    "standard-multipage-60.xml": ("ACCEPTED", "standard"),
 }
 
 #: `stem -> (kind, title)` for the four note fixtures: the title is the requirement, so it is asserted
@@ -84,7 +90,7 @@ NOTES = {
 
 def main() -> int:
     files = sorted(os.listdir(CORPUS))
-    check("the corpus holds the fourteen declared cases", len(files) == 14, f"found {len(files)}: {files}")
+    check("the corpus holds the nineteen declared cases", len(files) == 19, f"found {len(files)}: {files}")
 
     for name, want in EXPECTED.items():
         path = os.path.join(CORPUS, name)

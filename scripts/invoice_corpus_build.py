@@ -162,6 +162,7 @@ def invoice(
     buyer: str = BUYER,
     body: str = "",
     extra_totals: str = "",
+    totals_text: str | None = None,
     references: tuple[str, ...] = (),
     reasons: tuple[str, ...] = (),
 ) -> str:
@@ -184,12 +185,42 @@ def invoice(
         + buyer
         + payment_means(reasons)
         + body
-        + totals("1000.00", "150.00", "1150.00", "1150.00", extra_totals)
+        + (totals_text if totals_text is not None else totals("1000.00", "150.00", "1150.00", "1150.00",
+                                                               extra_totals))
         + "</Invoice>\n"
     )
 
 
 ONE_LINE = line(1, "خدمة استشارية | Consulting service", "1.00", "1000.00", "1000.00", "150.00", "1150.00")
+
+
+def many_rows(count: int, name: str = "خدمة استشارية | Consulting service") -> str:
+    """`count` rows, each with its OWN number, placed INSIDE THE ARABIC HALF.
+
+    Two requirements meet here. The row must be identifiable per page (a unique description), or a
+    split row could be satisfied from a neighbour's identical cells. And the number must not travel
+    after the pipe: measured — `… | Consulting service 2` comes back `… | 2 Consulting service`, a
+    `mangled` row in PDFKit, while `… 2 | Consulting service` copies exactly on both readers. The
+    fixture must not smuggle in a copy defect while it is measuring pagination.
+    """
+    head, separator, tail = name.partition(" | ")
+    return "".join(line(index, f"{head} {index}{separator}{tail}", "1.00", "1000.00", "1000.00",
+                        "150.00", "1150.00")
+                   for index in range(1, count + 1))
+
+
+def totals_for(count: int) -> str:
+    """The totals CONSISTENT with `count` rows of 1000.00 at 15%: the SDK gate validates the arithmetic,
+    so a fixture whose totals do not add up would be refused by the authority's own validator for a
+    reason that has nothing to do with pagination."""
+    net, vat, gross = 1000 * count, 150 * count, 1150 * count
+    return totals(f"{net}.00", f"{vat}.00", f"{gross}.00", f"{gross}.00")
+
+
+#: The description the wrapped case exists for: long enough to wrap onto three lines in the items table.
+LONG_NAME = ("خدمة استشارية متخصصة في أنظمة الطاقة المتجددة والربط الكهربائي وإدارة الأحمال "
+             "وتحليل الاستهلاك وتقارير الكفاءة السنوية للمنشآت الصناعية والتجارية "
+             "| Specialised consulting service")
 
 #: The two note fixtures' own identity: an IRN of the same shape as the invoice's (mixed identifier), a
 #: different number, and the reference the note corrects. Deliberately NOT the same string as
@@ -272,6 +303,27 @@ CASES: dict[str, str] = {
     "standard-credit-note-latin.xml": invoice(
         type_code="381", invoice_id=CREDIT_ID, body=LATIN_LINE,
         references=(REFERENCE,), reasons=(LATIN_REASON,),
+    ),
+    # ---- F3b: the multi-page corpus. FIVE fixtures, because each answers a question the others cannot:
+    # a standard invoice past the old 9-row cap, a simplified one, a NOTE past its 7-row cap, a document
+    # whose ROW COUNT is under the old nominal cap but whose wrapped descriptions overflow the page, and
+    # a 60-row document — the only one that exercises a MIDDLE page (2 of 3) and a two-digit row index.
+    # Their page counts are declared in `scripts/invoice_text_measure.EXPECTED_PAGES`.
+    "standard-multipage.xml": invoice(
+        invoice_id="فاتورة-2026-0012", body=many_rows(12), totals_text=totals_for(12),
+    ),
+    "simplified-multipage.xml": invoice(
+        mode="simplified", invoice_id="فاتورة-2026-0013", body=many_rows(12), totals_text=totals_for(12),
+    ),
+    "standard-credit-note-multipage.xml": invoice(
+        type_code="381", invoice_id="إشعار-دائن-2026-0010", body=many_rows(10), totals_text=totals_for(10),
+        references=(REFERENCE,), reasons=(CREDIT_REASON,),
+    ),
+    "standard-wrapped-multipage.xml": invoice(
+        invoice_id="فاتورة-2026-0014", body=many_rows(6, name=LONG_NAME), totals_text=totals_for(6),
+    ),
+    "standard-multipage-60.xml": invoice(
+        invoice_id="فاتورة-2026-0060", body=many_rows(60), totals_text=totals_for(60),
     ),
 }
 

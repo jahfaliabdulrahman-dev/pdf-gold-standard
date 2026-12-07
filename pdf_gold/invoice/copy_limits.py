@@ -10,7 +10,8 @@ hidden one. `reader` is one of `pdfium` (Chrome, Edge, Android — and what CI c
 (Preview on macOS and iOS).
 
 **Why these and not a template change.** The page's SHAPE is the owner's: one visible line per value, the
-facts as label/value rows, `MAX_LINES = 9`. A bilingual value on one line is a line with two strong
+facts as label/value rows. (F3b retired the one-page cap; a long invoice now continues on another page,
+and `line*.row` declares every row of it.) A bilingual value on one line is a line with two strong
 directions, and PDFium decides one direction per line by COUNTING segments (`core/fxcrt/fx_bidi.cpp`,
 `nR2L > nL2R`, then the whole segment list is reversed at `:104`) — so the outcome depends on the line,
 not on the value's markup. The measurement below is what that costs: every field that still copies wrong
@@ -23,6 +24,9 @@ The issue is a REPORT, not a fix: these limits stand until PDFium changes, and t
 on every build.
 """
 from __future__ import annotations
+
+import re
+from fnmatch import fnmatchcase
 
 from .format import first_strong_is_latin, halves, is_mixed_identifier
 
@@ -54,7 +58,20 @@ DECLARED_LIMITS: list[dict[str, str]] = [
     # this declaration names it for them too (`bilingual-line` is true of every row that carries two scripts
     # across a `|`). The two authority INVOICES still copy exactly. `scope: corpus` stays because the gate only
     # re-measures the corpus; the samples' rows are named in the README rather than claimed as checked here.
-    {"reader": "pdfium", "field": "line1.row", "got_class": "missing", "when": "bilingual-line", "scope": "corpus"},
+    #
+    # F3b — A PATTERN, NOT ONE ROW, AND THE PREDICATE IS THE ROW'S OWN. A multi-page invoice carries
+    # `line1.row … lineN.row`; declaring only `line1.row` left every later row undeclared. `line*.row`
+    # matches each of them, and `predicate_value` hands the predicate THAT row's own name — a bilingual
+    # row on page 1 must not excuse a clean Arabic row on page 2 whose letters the reader mangled for a
+    # different reason. A row the predicate does not cover is an undeclared failure, by design.
+    #
+    # TWO CLASSES, because the reader's row failure has two measured shapes and both are declared by
+    # their own case: a one-line bilingual row comes back MIRRORED (`missing`: the twelve/ten/sixty-row
+    # fixtures), and a bilingual row whose description WRAPS onto three lines comes back `mangled`
+    # (`standard-wrapped-multipage`). PDFKit copies both exactly — no PDFKit row limit for these shapes.
+    # A class no corpus document shows would be refused as stale, so `reordered` is NOT declared here.
+    {"reader": "pdfium", "field": "line*.row", "got_class": "missing", "when": "bilingual-line", "scope": "corpus"},
+    {"reader": "pdfium", "field": "line*.row", "got_class": "mangled", "when": "bilingual-line", "scope": "corpus"},
     # THE ADDRESS IS ONE BLOCK: six elements joined by `،` that wrap onto two or three lines in the card.
     # PDFium reverses the block (the R segment count wins on the tail's line, `fx_bidi.cpp:89-91`) while the
     # hyphenated Latin halves inside it keep their own order, so all six elements come back in the wrong
@@ -118,19 +135,22 @@ DECLARED_LIMITS: list[dict[str, str]] = [
      "when": "latin-led-reason", "scope": "corpus"},
     # The line row is the same defect one level down: a Latin-led item name (`Pencil | قلم`) makes the whole
     # row come back `mangled` in PDFKit, measured on the Latin-led corpus note. PDFium mirrors the row
-    # instead (`missing`, declared above), so the two readers get two classes for one table.
-    {"reader": "pdfkit", "field": "line1.row", "got_class": "mangled",
+    # instead (`missing`, declared above), so the two readers get two classes for one table. The pattern
+    # covers every row of a multi-page document; the predicate reads the row's OWN name (F3b).
+    {"reader": "pdfkit", "field": "line*.row", "got_class": "mangled",
      "when": "latin-led-line", "scope": "corpus"},
 ]
 
-#: The predicates a declaration's `when` may name.
+#: The predicates a declaration's `when` may name. The two LINE predicates judge the VALUE THEY ARE
+#: GIVEN — for a line row that is the row's own name (`predicate_value` below), never "any line in the
+#: document": one bilingual row must not excuse a different row that fails for another reason.
 WHEN = {
     "always": lambda inv, value: True,
     "mixed-arabic-identifier": lambda inv, value: is_mixed_identifier(value),
     # the number mixes scripts (or carries Arabic and digits) and the line therefore has two directions
     "bilingual-or-mixed": lambda inv, value: len(halves(value)) == 2 or is_mixed_identifier(value),
-    # a line item whose description is bilingual: the one row-level limit, and only on those documents
-    "bilingual-line": lambda inv, value: any(len(halves(line.name or "")) == 2 for line in inv.lines),
+    # a line item whose description is bilingual: the one row-level limit, judged on that row's name
+    "bilingual-line": lambda inv, value: len(halves(value)) == 2,
     # a scheme label the table prints with brackets around the code, e.g. `الرقم الموحد (700)`
     "parenthesised-scheme": lambda inv, value: "(" in value,
     # the document's own reason starts with a Latin run and carries Arabic later — the shape both readers
@@ -138,8 +158,36 @@ WHEN = {
     # window begins with the Arabic label, so the window would never answer for the value inside it.
     "latin-led-reason": lambda inv, value: any(first_strong_is_latin(r) for r in inv.note_reasons),
     # a line whose NAME starts with a Latin run — the row-level twin of the reason's predicate
-    "latin-led-line": lambda inv, value: any(first_strong_is_latin(line.name or "") for line in inv.lines),
+    "latin-led-line": lambda inv, value: first_strong_is_latin(value),
 }
+
+#: `line7.row` — the field a row assertion carries, with the row's own index in the middle.
+_LINE_FIELD = re.compile(r"^line([^.]+)\.row$")
+
+
+def field_matches(pattern: str, field: str) -> bool:
+    """`line*.row` matches `line7.row` and `line1.row`; every other pattern matches itself.
+
+    ONE matcher, used by the gate, the certificate and `invoice_copy_table.py`: a second spelling of
+    "what this declaration covers" is how a gate starts accepting what its own sweep refuses.
+    """
+    return pattern == field or ("*" in pattern or "?" in pattern) and fnmatchcase(field, pattern)
+
+
+def predicate_value(inv, field: str, fallback: str) -> str:
+    """The value a `when` predicate must judge for THIS field.
+
+    For a line row it is that ROW's own name — read from the model by the index in the field name, so
+    the verdict is about the row that failed. For every other field it is the assertion's value.
+    """
+    match = _LINE_FIELD.match(field)
+    if match is None:
+        return fallback
+    wanted = match.group(1)
+    for line in inv.lines:
+        if str(line.index) == wanted:
+            return line.name or ""
+    return ""
 
 
 def declaration_lines(inv) -> list[str]:
@@ -155,12 +203,22 @@ def declaration_lines(inv) -> list[str]:
         grouped.setdefault((item["reader"], item["field"], item["when"]), set()).add(item["got_class"])
     lines = []
     for (reader, field, when), classes in sorted(grouped.items()):
+        predicate = WHEN.get(when)
+        if predicate is None:
+            raise ValueError(f"a declared limit names an unknown predicate: {when}")
+        if "*" in field or "?" in field:
+            # A PATTERN declares each ROW whose own value satisfies the predicate — never "the document
+            # has one such row somewhere". The count is printed so a multi-page invoice's certificate
+            # says how many rows the limit actually covers.
+            covered = sum(1 for line in inv.lines if line.name and predicate(inv, line.name))
+            if not covered:
+                continue                 # no row of this document has the shape the limit is about
+            lines.append(f"text copy · {reader} · {field} · {covered} row(s) · "
+                         f"got_class {'|'.join(sorted(classes))}")
+            continue
         value = expected.get(field)
         if value is None:
             continue                     # the field is not in this document: there is nothing to copy
-        predicate = WHEN.get(when)
-        if predicate is None:
-            raise ValueError(f"a declared limit names an unknown predicate: {when!r}")
         if not predicate(inv, value):
             continue                     # the document prints a value this limit was never measured on
         lines.append(f"text copy · {reader} · {field} · expected {value!r} · "
