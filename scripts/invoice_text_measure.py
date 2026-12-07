@@ -27,7 +27,7 @@ totals printed below it; a repeated value (`1,000.00 ⃁` twice in one standard 
 to one space — it never deletes whitespace. Deleting it was the old tool's defect: two words glued
 together passed, because the comparison could not see the gap that was missing.
 
-    python3 scripts/invoice_text_measure.py                 # the sixteen accepted cases
+    python3 scripts/invoice_text_measure.py                 # the nineteen accepted cases
     python3 scripts/invoice_text_measure.py --samples DIR   # also the authority's six samples
                                                             # (two invoices and four 381/383 notes)
 """
@@ -60,7 +60,10 @@ CASES = ["standard-clear", "simplified", "standard-doc-allowance", "standard-rou
          # below (measured once on Chrome 157 with the shipped template, then pinned): a template change
          # that repaginates must fail the gate and be re-declared, not silently re-measured.
          "standard-multipage", "simplified-multipage",
-         "standard-credit-note-multipage", "standard-wrapped-multipage", "standard-multipage-60"]
+         "standard-credit-note-multipage", "standard-wrapped-multipage", "standard-multipage-60",
+         # F3c — 386 in both subtypes and self-billing as 388 + KSA-2 position 7 = 1. The title is the
+         # measured difference: these are the documents a regression to the generic 388 title would fail.
+         "standard-prepayment", "simplified-prepayment", "standard-self-billed"]
 
 #: `stem -> pages` for the documents whose count is NOT one. DECLARED, not derived from the build: the
 #: gate must fail when the paper repaginates, and a number read from the file it judges cannot do that.

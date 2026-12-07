@@ -10,6 +10,12 @@ rc file; `SDK_CONFIG` and `FATOORA_HOME` are set for this one command, and Java 
 `JAVA_HOME` for this process only.
 
     python3 scripts/invoice_sdk_gate.py --samples <sdk>/Data/Samples --sdk <sdk-root>
+    python3 scripts/invoice_sdk_gate.py --payload built.pdf --sdk <sdk-root>   # one built file, one verdict
+
+`--payload` validates the XML embedded in ONE produced PDF — the reproduction command for a type the
+six `CASES` do not carry (a `386` built from a mutated sample, the self-billing sample, …). It reads
+`/AF[0]`, writes the bytes to its own directory and runs the same validator; it is not a shortcut around
+`--samples`, it is the same measurement with the input named explicitly.
 """
 from __future__ import annotations
 
@@ -66,15 +72,46 @@ def run_sdk(jar: str, sdk_home: str, xml_path: str, work: str) -> str:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--samples", required=True, help="the SDK's Data/Samples directory")
+    parser.add_argument("--samples", help="the SDK's Data/Samples directory (the six-case run)")
     parser.add_argument("--sdk", required=True, help="the unpacked SDK root (holds the jar and Apps/)")
     parser.add_argument("--pdf", action="append", default=[], help="use this PDF instead of building one")
+    parser.add_argument("--payload", metavar="PDF",
+                        help="validate the XML embedded in ONE built PDF, once (no --samples needed)")
     args = parser.parse_args(argv)
+    if args.payload and (args.samples or args.pdf):
+        parser.error("--payload is the one-file mode; it does not combine with --samples/--pdf")
+    if not args.payload and not args.samples:
+        parser.error("--samples is required unless --payload is given")
 
     jar = (glob.glob(os.path.join(args.sdk, "**", "*.jar"), recursive=True) or [None])[0]
     if not jar:
         print("F-G10 NOT RUN — no SDK jar found; this is not a pass")
         return 2
+
+    if args.payload:
+        pdf = args.payload
+        work = tempfile.mkdtemp(prefix="invoice-sdk-payload-")
+        try:
+            with pikepdf.open(pdf) as doc:
+                payload = doc.Root["/AF"][0]["/EF"]["/F"].read_bytes()
+                name = str(doc.Root["/AF"][0]["/F"])
+            room = os.path.join(work, "room-payload")
+            os.makedirs(room, exist_ok=True)
+            xml_path = os.path.join(room, name if name.endswith(".xml") else "payload.xml")
+            with open(xml_path, "wb") as fh:
+                fh.write(payload)
+            out = run_sdk(jar, args.sdk, xml_path, work)
+            ok = PASS_LINE in out
+            import hashlib as _h
+            with open(pdf, "rb") as fh:
+                _digest = _h.sha256(fh.read()).hexdigest()[:16]
+            print(f"F-G10 payload: {'PASS' if ok else 'FAIL'} — "
+                  f"{PASS_LINE if ok else 'the line is absent'} — {os.path.basename(pdf)} sha256:{_digest}")
+            if not ok:
+                print("\n".join(out.strip().splitlines()[-8:]))
+            return 0 if ok else 1
+        finally:
+            shutil.rmtree(work, ignore_errors=True)
 
     failures = 0
     work = tempfile.mkdtemp(prefix="invoice-sdk-")

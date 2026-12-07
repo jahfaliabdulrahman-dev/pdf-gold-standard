@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Write the invoice corpus: thirteen fixtures we authored, none of them taken from the SDK.
+"""Write the invoice corpus: the authored fixtures, none of them taken from the SDK.
 
-WHY A BUILDER AND NOT THIRTEEN HAND-WRITTEN FILES: the fixtures differ by one or two elements, and a
+WHY A BUILDER AND NOT HAND-WRITTEN FILES: the fixtures differ by one or two elements, and a
 difference that lives in a keyword argument is reviewable, while the same difference spread over
-thirteen copies is where a fixture quietly stops testing what its name says. The emitted files are
+many copies is where a fixture quietly stops testing what its name says. The emitted files are
 committed, and `scripts/test_invoice_corpus.py` regenerates them and diffs — so the builder and the
 corpus cannot become two truths.
 
@@ -156,7 +156,7 @@ def qr_ref_for(stem: str) -> str:
     """A QR payload that names THIS document.
 
     The corpus used one literal for every fixture, so `gate_5` could compare a multi-page document's
-    decoded barcode with another document's string and still pass — all sixteen shared the constant.
+    decoded barcode with another document's string and still pass — all of them shared the constant.
     Each multi-page fixture now carries its own, so mixing two documents' codes is a visible failure.
     """
     return (
@@ -172,6 +172,7 @@ def invoice(
     mode: str = "standard",
     invoice_id: str = "فاتورة-2026-0001",
     type_code: str = "388",
+    transaction_code: str | None = None,
     signature: bool = True,
     qr: bool = True,
     qr_ref: str = QR_REF,
@@ -183,7 +184,11 @@ def invoice(
     references: tuple[str, ...] = (),
     reasons: tuple[str, ...] = (),
 ) -> str:
-    code = "0100000" if mode == "standard" else "0200000"
+    # `transaction_code` is explicit only where the KSA-2 flags are the point of the fixture (the
+    # self-billed case, position 7 = 1); every other fixture takes the mode's zero-flags code, exactly
+    # as before, so the existing files stay byte-identical.
+    code = transaction_code if transaction_code is not None else (
+        "0100000" if mode == "standard" else "0200000")
     return (
         HEAD
         + (SIGNATURE if signature else "")
@@ -341,6 +346,24 @@ CASES: dict[str, str] = {
     ),
     "standard-multipage-60.xml": invoice(
         invoice_id="فاتورة-2026-0060", body=many_rows(60), totals_text=totals_for(60), qr_ref=qr_ref_for("standard-multipage-60"),
+    ),
+    # ---- F3c: the two accepted BT-3 additions from the authority's subset.
+    # A `386` is the prepayment invoice (Implementation Standard §9.5); its two modes are the two
+    # subtypes the same standard names. It carries the invoice layout and obligations unchanged — the
+    # fixtures exist to prove the TYPE reaches the title and the metadata, not a different body.
+    "standard-prepayment.xml": invoice(
+        type_code="386", invoice_id="فاتورة-2026-0021", body=ONE_LINE,
+        qr_ref=qr_ref_for("standard-prepayment"),
+    ),
+    "simplified-prepayment.xml": invoice(
+        type_code="386", mode="simplified", invoice_id="فاتورة-2026-0022", body=ONE_LINE,
+        qr_ref=qr_ref_for("simplified-prepayment"),
+    ),
+    # Self-billing is NOT a BT-3: the authority carries it in KSA-2 position 7 (`B`) on a 388, and DD
+    # row 10 requires the human-readable title to say so. This fixture makes that title a page fact.
+    "standard-self-billed.xml": invoice(
+        invoice_id="فاتورة-2026-0023", transaction_code="0100001", body=ONE_LINE,
+        qr_ref=qr_ref_for("standard-self-billed"),
     ),
 }
 
