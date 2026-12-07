@@ -1667,8 +1667,15 @@ def _squash(text: str) -> str:
 
 
 def page_number_ok(text: str, index: int, total: int) -> bool:
-    """`صفحة k/n` somewhere on THIS page — not "the first line", and not another page's k."""
-    return _squash(f"صفحة {index}/{total}") in _squash(text)
+    """`صفحة k/n` somewhere on THIS page — not "the first line", and not another page's k.
+
+    EITHER EXTRACTION ORDER: PDFium hands the margin box back as `k/nصفحة` on some builds (measured on
+    a 7-page invoice), so the two orders of the same glyphs are the same claim. The digits still have
+    to be THIS page's; no other page's k can satisfy it.
+    """
+    flat = _squash(text)
+    return any(_squash(form) in flat
+               for form in (f"صفحة {index}/{total}", f"{index}/{total}صفحة"))
 
 
 def row_complete_pages(kit_pages: list[str], row) -> set[int]:

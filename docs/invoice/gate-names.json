@@ -255,6 +255,6 @@
   "F-G9 two builds embed identical XML",
   "F-G9 two builds give an identical text layer"
  ],
- "test_sha256": "7152e216709fb3204e66d0df4d024bcea01d9642bf79a7362dd1c76a78cb64ab",
- "because": "F3b round five: the totals+QR block has the same height limit as a row, the band is one and order-free"
+ "test_sha256": "dfd1ae934ec1b1d0c168a63d8336badd5018720551eeb6dea2c9d6de4872bcd5",
+ "because": "F3b round six: the page-number check accepts both extraction orders, as the band check already does"
 }
