@@ -44,6 +44,7 @@ from conformance.checks import lexical, mcid_text, metrics, structure, visual_or
 from conformance.checks import segment_order                                        # noqa: E402
 from conformance.readers import MATRIX, available, pages_many, text_many   # noqa: E402
 from conformance.corpus import cases as corpus_cases                          # noqa: E402
+import chrome_pin                                                             # noqa: E402
 import checker_fixtures                                                       # noqa: E402
 
 DOCS = {"guide": "guide-v2-ar.pdf", "report": "report.pdf", "najd": "najd.pdf", "print": "report-print.pdf"}
@@ -144,6 +145,18 @@ def raw(path: str) -> dict:
     }
 
 
+def default_cases_cache_dir() -> str:
+    """Versioned temp cache keyed by pinned Chrome + corpus payloads so --reuse auto-invalidates."""
+    h = hashlib.sha256()
+    for case in sorted(corpus_cases.load_all(), key=lambda c: c["id"]):
+        h.update(case["id"].encode("utf-8"))
+        h.update(b"\0")
+        h.update(json.dumps(case, sort_keys=True, ensure_ascii=False).encode("utf-8"))
+        h.update(b"\n")
+    key = f"{chrome_pin.CHROME_VERSION}-{h.hexdigest()[:12]}"
+    return os.path.join(tempfile.gettempdir(), f"pdf-gold-checker-cases-{key}")
+
+
 def clean_files(cases_dir: str, reuse: bool = False,
                 allow_missing: dict[str, str] | None = None) -> tuple[list[tuple[str, str]], dict[str, str]]:
     """(rows, missing) — the four documents (built by CI) and the whole corpus, built here with the pinned engine.
@@ -171,6 +184,7 @@ def clean_files(cases_dir: str, reuse: bool = False,
                 f"REFUSED — clean document {label!r} is missing ({rel}); the clean set would silently shrink. "
                 f"Build it, or declare it with --allow-missing {label}=<reason> (recorded in the artifact).")
     from conformance.adapters import chrome
+    os.makedirs(cases_dir, exist_ok=True)
     for case in corpus_cases.load_all():
         path = os.path.join(cases_dir, f"{case['id']}.pdf")
         if not (reuse and os.path.exists(path)):
@@ -552,6 +566,9 @@ def main() -> int:
                     help="measure only the owner's corpus against the committed thresholds")
     ap.add_argument("--clean-dir", default=None,
                     help="reuse rendered case PDFs already in this directory (no Chrome; same case ids)")
+    ap.add_argument("--reuse", action="store_true",
+                    help="reuse rendered corpus case PDFs in a Chrome+corpus-versioned cache under /tmp "
+                         "(skips 66 Chrome prints on repeat local runs)")
     ap.add_argument("--tolerance", action="append", default=None, metavar="KEY=VALUE",
                     help="CI-only: accept a derived manifest within this per-key absolute delta of the shipped "
                          "one (repeatable). A key with no tolerance must match exactly; the shipped value is "
@@ -587,9 +604,15 @@ def main() -> int:
     planted_raw = {name: raw(path) for name, path in built["planted"].items()}
 
     print("== clean set (4 documents + the whole corpus, built with the pinned engine)")
-    cases_dir = a.clean_dir or tempfile.mkdtemp(prefix="checker-cases-")
+    if a.clean_dir:
+        cases_dir, reuse = a.clean_dir, True
+    elif a.reuse:
+        cases_dir, reuse = default_cases_cache_dir(), True
+        print(f"   case cache: {cases_dir}")
+    else:
+        cases_dir, reuse = tempfile.mkdtemp(prefix="checker-cases-"), False
     clean_rows = []
-    clean_sources, missing_docs = clean_files(cases_dir, reuse=bool(a.clean_dir),
+    clean_sources, missing_docs = clean_files(cases_dir, reuse=reuse,
                                               allow_missing=allow_missing)
     if missing_docs:
         print("   DECLARED MISSING: " + json.dumps(missing_docs, ensure_ascii=False))
