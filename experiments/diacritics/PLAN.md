@@ -39,6 +39,10 @@ made after it is a dated addendum at the end of this file, and the affected metr
   line's base letters (scalar level, lines under 4 letters exempt). Deterministic, unlike a drag; still
   PDFKit's API, not an application paste.
 
+Every page records its rotation and mediaBox origin; all measured PDFs are rotation 0 with origin (0, 0), and a
+non-zero page would have to be handled before these coordinates are trusted. Lines flagged as bad/dropped/copyShort
+are recorded in full; other line texts are truncated at 70 characters.
+
 `page.string` changes length between variants because the writer maps mark glyphs to different code points;
 counts are reported **with the character total** and per line, and a variant with fewer characters can never
 look better by hiding characters — `emptyBounds` and `badLineBoxes` catch that.
@@ -68,7 +72,8 @@ stage is literally the production code (no copy).
 | `no-gaps` | on | on | **off** | on | on |
 | `no-direction` | on | on | on | **off** | on |
 
-Additional probes (added while isolating WHAT about the helper matters, all geometry-preserving):
+Additional probes (added while isolating WHAT about the helper matters; all are geometry-preserving
+EXCEPT `rlm-width`, which changes the alias advance and is labelled geometry-changing where it is cited):
 
 - `no-sep` — targets the invisible separator a mark block ends with. **VOID in every run so far**
   (`sep_removed = 0`): it removes nothing, so it proves nothing and is excluded from the claims.
