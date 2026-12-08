@@ -27,6 +27,9 @@ import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.abspath(os.path.join(HERE, ".."))
+sys.path.insert(0, HERE)
+
+from layer_sha import layer_hash  # noqa: E402  (the one text-layer hash, shared with the invoice seal)
 
 GOLDEN = {
     "guide-v2-ar": "ff011fbe1000033030610602f364b5c41375070c18ff6573bc143385af3ee0ed",
@@ -53,30 +56,6 @@ def check(name, ok, detail=""):
     print(("PASS " if ok else "FAIL ") + name + (f" - {detail}" if detail and not ok else ""))
     if not ok:
         fails.append(name)
-
-
-def layer_hash(path: str) -> str:
-    import pikepdf
-    h = hashlib.sha256()
-    with pikepdf.open(path) as pdf:
-        h.update(f"pages:{len(pdf.pages)}\n".encode())
-        for pi, page in enumerate(pdf.pages, 1):
-            contents = page.obj.get("/Contents")
-            if contents is None:
-                data = b""
-            elif isinstance(contents, pikepdf.Array):
-                data = b"".join(s.read_bytes() for s in contents)
-            else:
-                data = contents.read_bytes()
-            h.update(f"page:{pi}:content:".encode())
-            h.update(hashlib.sha256(data).digest())
-            res = page.obj.get("/Resources") or {}
-            fonts = {str(k): (f.get("/ToUnicode").read_bytes() if f.get("/ToUnicode") is not None else b"")
-                     for k, f in (res.get("/Font") or {}).items()}
-            for k in sorted(fonts):
-                h.update(f"page:{pi}:font:{k}:".encode())
-                h.update(hashlib.sha256(fonts[k]).digest())
-    return h.hexdigest()
 
 
 with tempfile.TemporaryDirectory(prefix="ftl-parity-") as tmp:
