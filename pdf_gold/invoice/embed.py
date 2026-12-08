@@ -24,6 +24,7 @@ import re
 
 import pikepdf
 
+from .facts import AttachmentFacts
 from .model import Invoice
 
 _DESC = {
@@ -61,7 +62,7 @@ def invoice_filename(inv: Invoice) -> str:
 
 
 def attach(pdf_path: str, data: bytes, name: str, *, kind: str, mode: str,
-           when: datetime.datetime) -> dict:
+           when: datetime.datetime) -> AttachmentFacts:
     """Attach `data` and return the facts the certificate prints (no paths, no timestamps of our own).
 
     `kind` is REQUIRED, not defaulted to `invoice`: a default would let a note be described as an invoice
@@ -114,10 +115,10 @@ def attach(pdf_path: str, data: bytes, name: str, *, kind: str, mode: str,
         pdf.save(tmp, linearize=False, fix_metadata_version=False)
     os.replace(tmp, pdf_path)
 
-    return {
-        "name": name,
-        "size": len(data),
-        "sha256": __import__("hashlib").sha256(data).hexdigest(),
-        "afrelationship": "/Data",
-        "desc": desc,
-    }
+    return AttachmentFacts(
+        name=name,
+        size=len(data),
+        sha256=__import__("hashlib").sha256(data).hexdigest(),
+        afrelationship="/Data",
+        desc=desc,
+    )

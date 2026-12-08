@@ -1,0 +1,5 @@
+{
+ "case": "standard-no-crn.xml",
+ "sha256": "1f569fd92eb510b138ebeec76ba59674f41471b8cfa58830159b553dd4160c35",
+ "because": "P-1 review: pin standard-no-crn.xml — the only accepted corpus invoice whose layer MOVES when the tail pass runs after the ins allocation (measured 1f569fd9 -> 54ea7e88); the earlier reversed-ins mutation did not test the tail stage"
+}

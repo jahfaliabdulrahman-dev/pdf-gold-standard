@@ -158,6 +158,10 @@
   "F-G6 every PDFKit address cell copies exactly where the reader can carry it",
   "F-G6 every PDFKit row is exact or declared, on this reader",
   "F-G6 every printed field copies exactly, or its failure is declared",
+  "F-G6 fixture: AttachmentFacts refuses an undeclared key",
+  "F-G6 fixture: BuildFacts refuses a dict in place of AttachmentFacts",
+  "F-G6 fixture: BuildFacts refuses a missing key",
+  "F-G6 fixture: BuildFacts refuses an extra key",
   "F-G6 fixture: a 386 title that falls back to the 388 string drops the title check",
   "F-G6 fixture: a PDFKit corpus declaration no measured row shows is stale",
   "F-G6 fixture: a bilingual line row is COVERED by the line pattern",
@@ -167,6 +171,7 @@
   "F-G6 fixture: a limit whose `when` stops covering the failing document drops the gate",
   "F-G6 fixture: a multi-page document declared as one page drops the page check",
   "F-G6 fixture: a non-exact PDFKit row that no declaration names drops the row check",
+  "F-G6 fixture: a parser that lies about type_code drops the identity check",
   "F-G6 fixture: a row whose VAT cell prints 0.00 is not satisfied by the totals row",
   "F-G6 fixture: a self-billed title that lost its mark drops the title check",
   "F-G6 fixture: a two-page document is reported too-long",
@@ -177,7 +182,9 @@
   "F-G6 fixture: one perfect copy is enough when the design prints it once",
   "F-G6 fixture: the address printed in the model's order is exact",
   "F-G6 fixture: the address with its tail read in visual order drops the gate",
+  "F-G6 fixture: the certificate publishes exactly the declared attachment keys",
   "F-G6 fixture: the certificate reads identity from the XML, not the builder's facts",
+  "F-G6 fixture: the certificate refuses an open facts dict",
   "F-G6 fixture: the reversed page produced failures at all",
   "F-G6 fixture: two words glued in the template drop the gate",
   "F-G6 no PDFKit address limit is declared while the measurement says exact",
@@ -272,6 +279,6 @@
   "F-G9 two builds embed identical XML",
   "F-G9 two builds give an identical text layer"
  ],
- "test_sha256": "be3d13db5fd835e0e644ee36538daa2780588fe23312a0cacc0c414dde97ce6a",
- "because": "F3c review 2: the certificate control asserts all eight identity keys; NOT RUN is exit 2 in both SDK modes"
+ "test_sha256": "3a0b88aefda5e0012f4042b071bc666c6a5fdad91450e7e75715730294075741",
+ "because": "Claude review (PR 68): the four identity values are literal witnesses known from outside the parser, and a parser that lies about type_code drops the check — 1 new check"
 }

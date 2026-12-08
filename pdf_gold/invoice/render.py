@@ -31,6 +31,7 @@ from conformance.adapters import chrome as chrome_adapter
 from conformance.adapters import fonts
 
 from . import embed, html, spec
+from .facts import BuildFacts
 from .model import Invoice
 from .parse import parse_invoice
 
@@ -65,8 +66,8 @@ def _page_count(pdf_path: str) -> int:
         return len(pdf.pages)
 
 
-def build(invoice_xml: bytes, out_pdf: str, *, seller_display: html.SellerDisplay | None = None) -> dict:
-    """Build to a path, returning the facts the certificate and the demo need."""
+def build(invoice_xml: bytes, out_pdf: str, *, seller_display: html.SellerDisplay | None = None) -> BuildFacts:
+    """Build to a path, returning the facts the certificate and the demo need (the CLOSED `BuildFacts`)."""
     inv: Invoice = parse_invoice(invoice_xml)
     markup = html.render(inv, seller_display)
 
@@ -94,6 +95,9 @@ def build(invoice_xml: bytes, out_pdf: str, *, seller_display: html.SellerDispla
         markup_sha = hashlib.sha256(markup.encode("utf-8")).hexdigest()
 
         fixed = os.path.join(work, "fixed.pdf")
+        # Imported at CALL TIME on purpose: `scripts/test_invoice_layer_seal.py` swaps this module for a
+        # mutant to prove the seal can fail. Hoisting the import to module level would make that swap a
+        # no-op (the seal test fails closed, but with a misleading reason) — keep it inline.
         import fix_text_layer                                    # scripts/ is on sys.path via the CLI
         fix_text_layer.process(raw, fixed, strict_widths=True)
 
@@ -114,14 +118,14 @@ def build(invoice_xml: bytes, out_pdf: str, *, seller_display: html.SellerDispla
         attached = embed.attach(out_pdf, invoice_xml, embed.invoice_filename(inv), kind=inv.kind,
                                 mode=inv.mode, when=when)
 
-        return {
+        return BuildFacts(
             # The builder's trace: only what a caller consumes. Identity belongs to the XML — the
             # certificate re-derives it, so a lying trace cannot reach the certificate.
-            "lines": len(inv.lines),
-            "engine": version,
-            "markup_sha256": markup_sha,
-            "attachment": attached,
-        }
+            lines=len(inv.lines),
+            engine=version,
+            markup_sha256=markup_sha,
+            attachment=attached,
+        )
     finally:
         shutil.rmtree(work, ignore_errors=True)
 

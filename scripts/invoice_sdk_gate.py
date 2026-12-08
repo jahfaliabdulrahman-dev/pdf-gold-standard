@@ -53,10 +53,10 @@ def java11() -> str | None:
         return None
 
 
-def run_sdk(jar: str, sdk_home: str, xml_path: str, work: str) -> str:
-    home = java11()
-    if not home:
-        raise RuntimeError("no Java 11 found (/usr/libexec/java_home -v 11 returned nothing)")
+def run_sdk(home: str, jar: str, sdk_home: str, xml_path: str) -> str:
+    """Run the authority's validator with `home` as JAVA_HOME. The caller resolves Java 11 once per
+    validation and reports its absence as NOT RUN; raising here would make one missing environment two
+    behaviours."""
     # `config.local.json` is the SDK's own POSIX variant; `config.json` ships Windows paths and every schema
     # lookup then fails with `could not find the document` — measured, and it looks like a validation failure.
     config = os.path.join(sdk_home, "Configuration", "config.local.json")
@@ -73,10 +73,13 @@ def run_sdk(jar: str, sdk_home: str, xml_path: str, work: str) -> str:
 def validate_pdf(jar: str, sdk_home: str, pdf: str, label: str, work: str) -> tuple[bool | None, str]:
     """Validate the XML embedded in ONE produced PDF — the same body both modes use.
 
-    Returns `(None, reason)` when the file carries no `/AF` payload or cannot be read: NOT RUN in both
-    modes, and the process exit is 2 (`--payload` returns directly; the six-case run counts it and
-    returns 2 after the loop). A PDF that was built without its payload is an environment/build
-    failure — never a pass and never a validation failure.
+    Returns `(None, reason)` when the ENVIRONMENT cannot run the validator — no Java 11, no `/AF`
+    payload, an unreadable file — as one contract, not two: NOT RUN in both modes, and the process exit
+    is 2 (`--payload` returns directly; the six-case run counts it and returns 2 after the loop). A PDF
+    that was built without its payload and a machine without Java 11 are both environment failures —
+    The `/AF` payload is a property of THIS file and is read first: on a machine without Java, an invoice
+    built without its payload must report the build defect (`no /AF entry`), not the missing environment.
+    Both are NOT RUN, but the reason names the thing the build can fix.
     """
     try:
         with pikepdf.open(pdf) as doc:
@@ -92,6 +95,11 @@ def validate_pdf(jar: str, sdk_home: str, pdf: str, label: str, work: str) -> tu
     except Exception as exc:  # pikepdf's error classes are not ours to enumerate
         return None, f"{type(exc).__name__}: {exc}"
 
+    # Resolved only after the file's own payload was read, so its absence cannot mask a build defect.
+    home = java11()
+    if not home:
+        return None, "no Java 11 found (/usr/libexec/java_home -v 11 returned nothing)"
+
     # one file in its own directory: the SDK resolves a relative `-invoice` against the folder
     room = os.path.join(work, "room-" + label)
     os.makedirs(room, exist_ok=True)
@@ -99,7 +107,7 @@ def validate_pdf(jar: str, sdk_home: str, pdf: str, label: str, work: str) -> tu
     with open(xml_path, "wb") as fh:
         fh.write(payload)
 
-    out = run_sdk(jar, sdk_home, xml_path, work)
+    out = run_sdk(home, jar, sdk_home, xml_path)
     ok = PASS_LINE in out
     # The log names its INPUT: a PASSED line that does not say which bytes were validated cannot
     # prove anything about the build it is filed under.

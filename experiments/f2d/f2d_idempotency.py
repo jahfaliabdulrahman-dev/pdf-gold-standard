@@ -12,12 +12,16 @@ output, which is exactly the input the bug would have shown on. Point it at a bu
 
     .venv/bin/python experiments/f2d/f2d_idempotency.py <built.pdf> [more.pdf …]
 
+The layer hash is `scripts/layer_sha.py` — the framed one the parity test and the P-1 seal use (page count,
+per-page content digest, per-font `/ToUnicode` digest). It is NOT the unframed hash this experiment used
+to carry: a digest printed by an older run of this script is not comparable to the digests below, and a
+comparison across the two implementations proves nothing.
+
 Default: the eight documents in `~/.hermes/cache/scratch/f2d/pdft-new` when present.
 """
 from __future__ import annotations
 
 import contextlib
-import hashlib
 import os
 import sys
 
@@ -26,30 +30,13 @@ PROJ = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, PROJ)
 sys.path.insert(0, os.path.join(PROJ, "scripts"))
 
-import pikepdf  # noqa: E402
+from layer_sha import layer_hash  # noqa: E402  — the ONE hash: the parity test and the P-1 seal use it
 
 import fix_text_layer  # noqa: E402
 
 DEFAULT = os.path.expanduser("~/.hermes/cache/scratch/f2d/pdft-new")
 NAMES = ("standard-clear", "simplified", "standard-doc-allowance", "standard-rounding",
          "standard-latin-id", "standard-no-crn", "Standard_Invoice", "Simplified_Invoice")
-
-
-def layer_hash(path: str) -> str:
-    """The text layer: every content stream and every `/ToUnicode`, in page order.
-
-    The whole file is NOT comparable — pikepdf reassigns object numbers on save — so the invariant that
-    matters is the layer, the same one `test_fix_text_layer_parity` holds the shipped documents to.
-    """
-    digest = hashlib.sha256()
-    with pikepdf.open(path) as pdf:
-        for page in pdf.pages:
-            digest.update(page.Contents.read_bytes())
-            for _name, font in sorted(page.Resources.get("/Font", {}).items()):
-                to_unicode = font.get("/ToUnicode")
-                if to_unicode is not None:
-                    digest.update(to_unicode.read_bytes())
-    return digest.hexdigest()
 
 
 def main(paths: list[str]) -> int:
