@@ -76,7 +76,7 @@ def render_ours(xml: str, out_pdf: str) -> str:
         facts = build(data, out_pdf)
     except Exception as exc:                                    # noqa: BLE001 — reported, not raised
         return f"REFUSED ({type(exc).__name__})"
-    return f"built ({facts['lines']} lines)"
+    return f"built ({facts.lines} lines)"
 
 
 def main(argv: list[str] | None = None) -> int:

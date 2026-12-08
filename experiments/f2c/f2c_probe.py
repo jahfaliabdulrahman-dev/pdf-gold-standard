@@ -24,6 +24,7 @@ import os
 import re
 import subprocess
 import sys
+from dataclasses import asdict
 from pathlib import Path
 
 PROJ = Path(__file__).resolve().parents[2]
@@ -89,7 +90,7 @@ def build_docs(work: Path) -> dict:
         pdf = work / name / "base.pdf"
         pdf.parent.mkdir(parents=True, exist_ok=True)
         with contextlib.redirect_stdout(sys.stderr):
-            facts[name] = build(xml.encode("utf-8"), str(pdf))
+            facts[name] = asdict(build(xml.encode("utf-8"), str(pdf)))
         text = C.pdfium_text(str(pdf))
         spans = M.seller_window_spans(text)
         windows = [w for _a, _b, w in spans]

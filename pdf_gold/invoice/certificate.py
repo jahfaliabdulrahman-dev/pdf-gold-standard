@@ -11,8 +11,13 @@ from __future__ import annotations
 
 import hashlib
 import re
+from typing import TypedDict
 
 import pikepdf
+
+from .copy_limits import declaration_lines
+from .facts import BuildFacts
+from .format import document_type, is_self_billed
 
 NS = {"x": "adobe:ns:meta/", "rdf": "http://www.w3.org/1999/02/22-rdf-syntax-ns#"}
 
@@ -39,8 +44,22 @@ PDFA = "{http://www.aiim.org/pdfa/ns/id/}"
 PDFUA = "{http://www.aiim.org/pdfa/ns/ua/}"
 
 
-from .copy_limits import declaration_lines
-from .format import document_type, is_self_billed
+class InvoiceIdentity(TypedDict):
+    """The identity block of the certificate — every key is read from the XML that was certified.
+
+    This declaration is the ONE list of identity keys. The gate derives its fixture from
+    `InvoiceIdentity.__annotations__` instead of copying the keys, so a new key added to `inspect_pdf`
+    either appears here (and then needs a model-derived expectation in the gate) or drops the check.
+    """
+
+    id: str
+    mode: str
+    kind: str
+    type_code: str
+    document_type: str
+    self_billed: bool
+    lines: int
+    xml_sha256: str
 
 
 def _invoice_model(invoice_xml: bytes):
@@ -73,7 +92,15 @@ def _fonts(pdf) -> list:
     return out
 
 
-def inspect_pdf(path: str, invoice_xml: bytes, facts: dict) -> dict:
+def inspect_pdf(path: str, invoice_xml: bytes, facts: BuildFacts) -> dict:
+    # The builder's trace is a CLOSED contract (`BuildFacts`), not an open dict: an extra key, a missing
+    # key, or the old loose dict is a TypeError here — before any check is printed or any certificate is
+    # written. A certificate cannot accidentally read identity from a trace that is not allowed to carry it.
+    if not isinstance(facts, BuildFacts):
+        raise TypeError(
+            "facts must be BuildFacts (lines, engine, markup_sha256, attachment); "
+            f"got {type(facts).__name__}"
+        )
     warnings: list[str] = []
     with pikepdf.open(path) as pdf:
         # The page count the certificate prints is read HERE, from the file it is certifying. A count
@@ -135,27 +162,27 @@ def inspect_pdf(path: str, invoice_xml: bytes, facts: dict) -> dict:
     model = _invoice_model(invoice_xml)
 
     certificate = {
-        "invoice": {
+        "invoice": InvoiceIdentity(
             # The WHOLE identity block comes from the bytes being certified (parsed once, above).
             # `facts` is the builder's account; a certificate that repeated it could describe a
             # document that was never built. Only the build's own traces (`attachment`, `engine`)
             # stay from `facts` — they are not claims about the XML.
-            "id": model.invoice_id,
-            "mode": model.mode,
+            id=model.invoice_id,
+            mode=model.mode,
             # `kind` is the template's layout family (a 386 is an invoice); `document_type` names the
             # presentation type; `self_billed` is the TITLE MARK, legal on a standard invoice only
             # (D4: a simplified invoice can carry KSA-2 position 7 = 1 without being marked).
-            "kind": model.kind,
-            "type_code": model.type_code,
-            "document_type": document_type(model),
-            "self_billed": is_self_billed(model.kind, model.mode, model.transaction_code),
-            "lines": len(model.lines),
-            "xml_sha256": hashlib.sha256(invoice_xml).hexdigest(),
-        },
+            kind=model.kind,
+            type_code=model.type_code,
+            document_type=document_type(model),
+            self_billed=is_self_billed(model.kind, model.mode, model.transaction_code),
+            lines=len(model.lines),
+            xml_sha256=hashlib.sha256(invoice_xml).hexdigest(),
+        ),
         # measured from the certified file, above.
         "pages": pages,
-        "attachment": facts["attachment"],
-        "engine": facts["engine"],
+        "attachment": facts.attachment,
+        "engine": facts.engine,
         "checks": [{"id": i + 1, "check": name, "ok": bool(ok)} for i, (name, ok) in enumerate(checks)],
         # The fixed lines come first and the MEASURED declarations after them: one list, two sources.
         # `FIXED_LIMITATION_LINES` is a module constant so the count is a fact the scripts can print

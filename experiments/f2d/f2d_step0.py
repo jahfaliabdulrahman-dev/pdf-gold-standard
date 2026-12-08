@@ -136,7 +136,7 @@ def main() -> int:
     print(f"chrome          : {version}")
     print(f"repro           : {repro} ({os.path.getsize(repro)} bytes)")
     print(f"standard-clear  : {clear} ({os.path.getsize(clear)} bytes)")
-    print(f"markup sha256   : {facts['markup_sha256']}")
+    print(f"markup sha256   : {facts.markup_sha256}")
     print(f"xml    sha256   : {hashlib.sha256(data).hexdigest()}")
 
     # ---- the five lines, as each reader copies them
@@ -166,7 +166,7 @@ def main() -> int:
         "standard_clear": os.path.basename(clear),
         "repro_bytes": os.path.getsize(repro),
         "standard_clear_bytes": os.path.getsize(clear),
-        "markup_sha256": facts["markup_sha256"],
+        "markup_sha256": facts.markup_sha256,
         "xml_sha256": hashlib.sha256(data).hexdigest(),
         "pdfium_page": repro_text,
         "pdfkit_page": repro_pdfkit,

@@ -158,6 +158,8 @@
   "F-G6 every PDFKit address cell copies exactly where the reader can carry it",
   "F-G6 every PDFKit row is exact or declared, on this reader",
   "F-G6 every printed field copies exactly, or its failure is declared",
+  "F-G6 fixture: BuildFacts refuses a missing key",
+  "F-G6 fixture: BuildFacts refuses an extra key",
   "F-G6 fixture: a 386 title that falls back to the 388 string drops the title check",
   "F-G6 fixture: a PDFKit corpus declaration no measured row shows is stale",
   "F-G6 fixture: a bilingual line row is COVERED by the line pattern",
@@ -178,6 +180,7 @@
   "F-G6 fixture: the address printed in the model's order is exact",
   "F-G6 fixture: the address with its tail read in visual order drops the gate",
   "F-G6 fixture: the certificate reads identity from the XML, not the builder's facts",
+  "F-G6 fixture: the certificate refuses an open facts dict",
   "F-G6 fixture: the reversed page produced failures at all",
   "F-G6 fixture: two words glued in the template drop the gate",
   "F-G6 no PDFKit address limit is declared while the measurement says exact",
@@ -272,6 +275,6 @@
   "F-G9 two builds embed identical XML",
   "F-G9 two builds give an identical text layer"
  ],
- "test_sha256": "be3d13db5fd835e0e644ee36538daa2780588fe23312a0cacc0c414dde97ce6a",
- "because": "F3c review 2: the certificate control asserts all eight identity keys; NOT RUN is exit 2 in both SDK modes"
+ "test_sha256": "64303e67fac5a929e52476262f2f8a1f0518dc32f29dee4128ac0cf2729a7971",
+ "because": "P3 hardening: the facts contract is closed (BuildFacts) — 3 new checks (missing key, extra key, open dict); the certificate identity fixture now derives its key list from InvoiceIdentity, so no copied key list"
 }
