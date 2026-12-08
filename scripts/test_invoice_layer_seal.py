@@ -4,11 +4,14 @@
 `FontState.mark_cid` hands out the next CID on the FIRST use of a mark text, so the order the passes
 visit the page is a contract that `/ToUnicode` and the content-stream bytes carry. The four shipped
 documents carry no address tail, so `test_fix_text_layer_parity.py` cannot see the tail pass's place in
-that order (tail → ins → objs). This seals the layer of ONE invoice that has a tail (`tail_marks = 4`,
-measured) and requires a REAL mutation to move it: visiting the `ins` list in reverse order (measured
-`4068e66d…` → `ebec5866…` on `standard-clear.xml`).
+that order (tail → ins → objs).
 
-The seal is a number a command produced, not a hand copy:
+The pinned case is `standard-no-crn.xml`, not the first tailed invoice found: moving the tail pass after
+the `ins` allocation moves the layer HERE (`1f569fd9…` → `54ea7e88…`, measured across all 19 accepted
+corpus documents) and NOT on `standard-clear`/`simplified`/the notes, where the tail and `ins` marks land
+in different fonts or on the same mark text. A seal whose mutation cannot move it guards nothing, so the
+mutation this test runs is exactly the move the order forbids: the TAIL block relocated after the `ins`
+loop. The seal is a number a command produced, not a hand copy:
 
     python3 scripts/test_invoice_layer_seal.py --seal --because "why the layer was re-pinned"
 
@@ -29,12 +32,15 @@ import fix_text_layer  # noqa: E402
 from layer_sha import layer_hash  # noqa: E402
 from pdf_gold.invoice.render import build  # noqa: E402
 
-CASE = "standard-clear.xml"
+CASE = "standard-no-crn.xml"
 CORPUS = os.path.join(PROJ, "conformance", "corpus", "invoices", CASE)
 SEAL = os.path.join(PROJ, "docs", "invoice", "layer-seal.json")
 FIX_TEXT_LAYER = os.path.join(PROJ, "scripts", "fix_text_layer.py")
-#: The mutation this seal exists for: the `ins` allocation list visited in reverse order.
-MUTATION = ("    for g, after, mark in ins:", "    for g, after, mark in reversed(ins):")
+#: The mutation this seal exists for: the whole TAIL pass moved after the `ins` allocation loop.
+TAIL_START = "    for row_index, (_y, line, _line_text) in enumerate(rows):"
+TAIL_END = '                stats["tail_marks"] += 1\n'
+INS_ANCHOR = ('        edit_marks.setdefault(g[4], []).append((g[5] + after, c)); '
+              'stats["dir_marks"] += 1\n')
 
 FAILS: list[str] = []
 BUILT_DIRS: list[str] = []
@@ -47,21 +53,27 @@ def check(name: str, ok: bool, detail: str = "") -> None:
 
 
 def _mutant_module() -> types.ModuleType:
-    """`fix_text_layer` with ONE measured mutation: the `ins` visit order reversed."""
+    """`fix_text_layer` with ONE measured mutation: the TAIL pass runs after the `ins` allocation."""
     with open(FIX_TEXT_LAYER, encoding="utf-8") as fh:
         source = fh.read()
-    old, new = MUTATION
-    if source.count(old) != 1:
-        raise RuntimeError(f"the mutation site {old!r} is not unique in fix_text_layer.py: "
-                           f"found {source.count(old)}")
+    if source.count(TAIL_START) != 1 or source.count(TAIL_END) != 1 or source.count(INS_ANCHOR) != 1:
+        raise RuntimeError("the mutation site is not unique in fix_text_layer.py: the tail block and the "
+                           "`ins` loop are no longer the shapes this mutation is defined against")
+    start = source.index(TAIL_START)
+    end = source.index(TAIL_END, start) + len(TAIL_END)
+    tail = source[start:end]
+    rest = source[:start] + source[end:]
+    mutated = rest.replace(INS_ANCHOR, INS_ANCHOR + tail)
+    if mutated == source or mutated.index(TAIL_START) < mutated.index(INS_ANCHOR):
+        raise RuntimeError("the tail block did not move after the `ins` loop; refusing to run a no-op mutant")
     module = types.ModuleType("fix_text_layer")
     module.__file__ = FIX_TEXT_LAYER
-    exec(compile(source.replace(old, new), FIX_TEXT_LAYER, "exec"), module.__dict__)
+    exec(compile(mutated, FIX_TEXT_LAYER, "exec"), module.__dict__)
     return module
 
 
 def build_case(*, mutated: bool = False) -> tuple[str, dict]:
-    """Build the corpus invoice once; `mutated` swaps in the reversed `ins` visit order only.
+    """Build the corpus invoice once; `mutated` moves the TAIL pass after the `ins` allocation only.
 
     Returns the PDF path and the writer's OWN stats for that pass, so `tail_marks` is a number this
     command printed — not a claim copied into a docstring.
@@ -126,7 +138,7 @@ def main(argv: list[str] | None = None) -> int:
         mutant_pdf, _mutant_stats = build_case(mutated=True)
         mutant = layer_hash(mutant_pdf)
         if mutant == honest:
-            print("INCOMPLETE — the reversed-`ins` mutation no longer moves the layer: refusing to "
+            print("INCOMPLETE — the tail-after-ins mutation no longer moves the layer: refusing to "
                   "write a seal whose control cannot fail")
             return 1
         old = sealed(SEAL)["sha256"] if os.path.exists(SEAL) else None
@@ -173,7 +185,7 @@ def main(argv: list[str] | None = None) -> int:
         return 1
     print(f"INVOICE LAYER SEAL PASSED — {CASE} {seal['sha256'][:12]} pinned · "
           f"tail_marks:{honest_stats.get('tail_marks')} · "
-          f"the reversed-`ins` mutation moves it ({mutant[:12]})")
+          f"the tail-after-ins mutation moves it ({mutant[:12]})")
     return 0
 
 

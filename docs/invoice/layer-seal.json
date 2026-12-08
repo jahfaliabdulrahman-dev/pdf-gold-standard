@@ -1,5 +1,5 @@
 {
- "case": "standard-clear.xml",
- "sha256": "4068e66d6cf2208346e59fc58328e35d257d05d0aaaa78f9fbd2fae9d3f821c8",
- "because": "P-1: pin the text layer of the one corpus invoice that carries an address tail (tail_marks=4), so the mark_cid allocation order (tail -> ins -> objs) is guarded; the reversed-ins mutation must move it"
+ "case": "standard-no-crn.xml",
+ "sha256": "1f569fd92eb510b138ebeec76ba59674f41471b8cfa58830159b553dd4160c35",
+ "because": "P-1 review: pin standard-no-crn.xml — the only accepted corpus invoice whose layer MOVES when the tail pass runs after the ins allocation (measured 1f569fd9 -> 54ea7e88); the earlier reversed-ins mutation did not test the tail stage"
 }

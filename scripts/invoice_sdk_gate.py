@@ -77,11 +77,10 @@ def validate_pdf(jar: str, sdk_home: str, pdf: str, label: str, work: str) -> tu
     payload, an unreadable file — as one contract, not two: NOT RUN in both modes, and the process exit
     is 2 (`--payload` returns directly; the six-case run counts it and returns 2 after the loop). A PDF
     that was built without its payload and a machine without Java 11 are both environment failures —
-    never a pass and never a validation failure.
+    The `/AF` payload is a property of THIS file and is read first: on a machine without Java, an invoice
+    built without its payload must report the build defect (`no /AF entry`), not the missing environment.
+    Both are NOT RUN, but the reason names the thing the build can fix.
     """
-    home = java11()
-    if not home:
-        return None, "no Java 11 found (/usr/libexec/java_home -v 11 returned nothing)"
     try:
         with pikepdf.open(pdf) as doc:
             af = doc.Root.get("/AF")
@@ -95,6 +94,11 @@ def validate_pdf(jar: str, sdk_home: str, pdf: str, label: str, work: str) -> tu
             name = str(fs.get("/F", "")) or "payload.xml"
     except Exception as exc:  # pikepdf's error classes are not ours to enumerate
         return None, f"{type(exc).__name__}: {exc}"
+
+    # Resolved only after the file's own payload was read, so its absence cannot mask a build defect.
+    home = java11()
+    if not home:
+        return None, "no Java 11 found (/usr/libexec/java_home -v 11 returned nothing)"
 
     # one file in its own directory: the SDK resolves a relative `-invoice` against the folder
     room = os.path.join(work, "room-" + label)

@@ -171,6 +171,7 @@
   "F-G6 fixture: a limit whose `when` stops covering the failing document drops the gate",
   "F-G6 fixture: a multi-page document declared as one page drops the page check",
   "F-G6 fixture: a non-exact PDFKit row that no declaration names drops the row check",
+  "F-G6 fixture: a parser that lies about type_code drops the identity check",
   "F-G6 fixture: a row whose VAT cell prints 0.00 is not satisfied by the totals row",
   "F-G6 fixture: a self-billed title that lost its mark drops the title check",
   "F-G6 fixture: a two-page document is reported too-long",
@@ -278,6 +279,6 @@
   "F-G9 two builds embed identical XML",
   "F-G9 two builds give an identical text layer"
  ],
- "test_sha256": "27caeeea260072dcc7e6ad5cfc4f498ebc403c4459a809bc2fab9e59815c7b52",
- "because": "Review round: the facts contract is closed at BOTH levels (AttachmentFacts is a frozen dataclass and BuildFacts refuses a dict) — 3 new checks; identity values keep two literal title witnesses"
+ "test_sha256": "3a0b88aefda5e0012f4042b071bc666c6a5fdad91450e7e75715730294075741",
+ "because": "Claude review (PR 68): the four identity values are literal witnesses known from outside the parser, and a parser that lies about type_code drops the check — 1 new check"
 }

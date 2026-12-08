@@ -44,21 +44,41 @@ def main() -> int:
         with pikepdf.new() as doc:
             doc.add_blank_page()
             doc.save(pdf)
+        with_af = os.path.join(work, "with-af.pdf")     # a readable PDF that DOES carry one payload
+        with pikepdf.new() as doc:
+            doc.add_blank_page()
+            doc.attachments["payload.xml"] = b"<x/>"
+            doc.save(with_af)
+        with pikepdf.open(with_af) as doc:
+            if doc.Root.get("/AF") is None:
+                raise SystemExit("fixture failed: pikepdf did not write /AF")
 
         gate.java11 = lambda: None
         try:
+            # The file's own property is read first: a missing payload must name the build defect even
+            # on a machine with no Java, or the environment hides the thing the build can fix.
             ok, reason = gate.validate_pdf(jar, work, pdf, "payload", work)
-            check("no Java 11 ⇒ validate_pdf returns NOT RUN, not an exception",
+            check("no Java 11 and no /AF ⇒ the /AF defect is named (checked before Java)",
+                  ok is None and reason == "no /AF entry", f"{ok!r} {reason!r}")
+            ok, reason = gate.validate_pdf(jar, work, with_af, "payload", work)
+            check("no Java 11 with a payload ⇒ validate_pdf returns NOT RUN, not an exception",
                   ok is None and "Java 11" in reason, f"{ok!r} {reason!r}")
             buf = io.StringIO()
             with contextlib.redirect_stdout(buf):
-                code = gate.main(["--payload", pdf, "--sdk", work])
+                code = gate.main(["--payload", with_af, "--sdk", work])
             out = buf.getvalue()
             check("no Java 11 ⇒ --payload exits 2", code == 2, f"exit={code}")
             check("no Java 11 ⇒ the log says NOT RUN and names the reason",
                   "NOT RUN" in out and "Java 11" in out, out.strip()[-300:])
             check("no Java 11 ⇒ neither PASSED nor FAILED is printed",
                   gate.PASS_LINE not in out and "FAIL" not in out, out.strip()[-300:])
+            buf = io.StringIO()
+            with contextlib.redirect_stdout(buf):
+                code = gate.main(["--payload", pdf, "--sdk", work])
+            out = buf.getvalue()
+            check("no Java 11 and no /AF ⇒ --payload exits 2 naming /AF",
+                  code == 2 and "NOT RUN" in out and "/AF" in out and "Java 11" not in out,
+                  out.strip()[-300:])
         finally:
             gate.java11 = original
 

@@ -12,6 +12,11 @@ output, which is exactly the input the bug would have shown on. Point it at a bu
 
     .venv/bin/python experiments/f2d/f2d_idempotency.py <built.pdf> [more.pdf …]
 
+The layer hash is `scripts/layer_sha.py` — the framed one the parity test and the P-1 seal use (page count,
+per-page content digest, per-font `/ToUnicode` digest). It is NOT the unframed hash this experiment used
+to carry: a digest printed by an older run of this script is not comparable to the digests below, and a
+comparison across the two implementations proves nothing.
+
 Default: the eight documents in `~/.hermes/cache/scratch/f2d/pdft-new` when present.
 """
 from __future__ import annotations

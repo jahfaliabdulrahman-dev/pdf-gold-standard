@@ -91,7 +91,8 @@ PASSES: list[str] = []
 #: P3 hardening: + 3 — the closed facts contract (missing key · extra key · open dict). = 274.
 #: Review round: + 3 — the contract is closed one level down too (a dict in place of AttachmentFacts,
 #: an undeclared attachment key, and the certificate publishing exactly the five declared keys). = 277.
-EXPECTED_CHECKS = 277
+#: P-1 round 2: + 1 — a parser that lies about `type_code` must drop the identity check. = 278.
+EXPECTED_CHECKS = 278
 #: Per-family counts. The total alone cannot see a check that moved from one gate to another; these can.
 EXPECTED_BY_FAMILY = {"F-G0 selftest": 7, "F-G6 block": 13, "F-G6 tail rule": 26, "F-G6 stream": 8}
 #: The NAMES, sealed. Counts cannot see one check replaced by another of the same family, and
@@ -1527,8 +1528,8 @@ def gate_6() -> None:
     _expected_identity = {
         "id": _self_inv.invoice_id,
         "mode": _self_inv.mode,
-        "kind": _self_inv.kind,
-        "type_code": _self_inv.type_code,
+        "kind": "invoice",               # literal witness: the sample's BT-3 family, known from outside the parser
+        "type_code": "388",              # literal witness: the sample's BT-3 code, known from outside the parser
         "document_type": "invoice",      # literal witness: the self-billed sample's declared type
         "self_billed": True,             # literal witness: KSA-2 position 7 = 1 on a standard invoice
         "lines": len(_self_inv.lines),
@@ -1544,6 +1545,21 @@ def gate_6() -> None:
           set(_cert["invoice"]) == _identity_keys and _cert["invoice"] == _expected_identity,
           f"printed keys={sorted(_cert['invoice'])} declared={sorted(_identity_keys)} "
           f"value={_cert['invoice']}")
+
+    # A parser that LIES must drop that check: the four literal witnesses (`kind`, `type_code`,
+    # `document_type`, `self_billed`) are known from outside the parser, so a lie in any of them cannot
+    # move both sides. This is the mutation the review asked for, run against the certificate itself.
+    from dataclasses import replace as _replace
+
+    _original_model = _certificate._invoice_model
+    setattr(_certificate, "_invoice_model", lambda xml: _replace(_self_inv, type_code="381"))
+    try:
+        _lied = _certificate.inspect_pdf(built()[_self_name]["pdf"], _xml, _lying)
+    finally:
+        _certificate._invoice_model = _original_model
+    check("F-G6 fixture: a parser that lies about type_code drops the identity check",
+          _lied["invoice"] != _expected_identity and _lied["invoice"]["type_code"] == "381",
+          f"value={_lied['invoice']}")
 
     # The builder's trace is a CLOSED contract at BOTH levels (`BuildFacts` + `AttachmentFacts`), not the
     # open dict that used to be accepted: a missing key, an extra key, a plain dict, or a dict in place

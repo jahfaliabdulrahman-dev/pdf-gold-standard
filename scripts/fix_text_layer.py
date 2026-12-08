@@ -919,10 +919,13 @@ def direction_marks(data, fontmap, st_of, stats):
     #
     # `rows`, not the flow order above: `tail_extents` reads the row and its neighbours from the page
     # table. The visit above fixes the ins/objs allocation order; this pass's own mark_cid calls run
-    # BEFORE those allocations (tail, then ins, then objs), so moving it renumbers every mark on a page
-    # with a tail. The four golden documents carry no tail, so parity cannot see that order; it is a
-    # declared contract here (a sealed invoice layer hash would pin it). On a second pass this pass adds
-    # nothing (a run whose edge already carries RLM is skipped in `tail_extents`).
+    # BEFORE those allocations (tail, then ins, then objs), so moving it can renumber the marks on a page
+    # with a tail. MEASURED on the 19 accepted corpus documents: the layer moves only on
+    # `standard-no-crn` (tail=4, ins=8); on `standard-clear`, `simplified` and the notes the marks land in
+    # different fonts or on the same mark text, so the move leaves the bytes identical. The four golden
+    # documents carry no tail at all, so parity cannot see this order; `test_invoice_layer_seal.py` pins
+    # it on `standard-no-crn` with that move as its mutation. On a second pass this pass adds nothing (a
+    # run whose edge already carries RLM is skipped in `tail_extents`).
     for row_index, (_y, line, _line_text) in enumerate(rows):
         extent = tail_extents(rows, row_index)
         for t_first, t_last in extent:
