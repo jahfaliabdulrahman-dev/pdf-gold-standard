@@ -194,6 +194,11 @@ def check(r: dict) -> int:
                 fails.append(f"artifact_built.{key} disagrees with full")
         if built.get("copyTested", 0) + built.get("copyExempt", 0) + built.get("copyNil", 0) != a["full"].get("lines", -1):
             fails.append("artifact_built copy counters do not account for every line")
+    for vid, rec in r["fixtures"]["guide-ac46134"]["variants"].items():
+        if vid != "raw" and rec.get("pixels") != "SAME":
+            fails.append(f"guide variant {vid} does not reproduce the raw pixels")
+        if rec.get("pages") != a["full"].get("pages"):
+            fails.append(f"guide variant {vid} has a different page count")
     if (a["full"].get("copyShortLines", 0) != 0 or a["full"].get("copyNil", 0) != 0
             or a["full"].get("copyTested", 0) <= 0 or not accounting(a["full"])):
         fails.append("the artifact has range-copy losses, nil lines or a broken denominator — the "
@@ -573,7 +578,8 @@ $VENV experiments/diacritics/make_report.py --check</pre>
 {('(<a href="' + ci_url + '">' + ci_url + '</a>)') if ci_url else '(لم يُشغَّل بعد)'}.</li>
 <li><b>حتمية البناء بايت-ببايت</b> — إعادة تشغيل الأنبوب تُغيّر <code>sha256</code> لكل PDF تقريبًا
 (<code>artifact-built</code> الحالي <span class="mono">{(built.get('sha256') or '—')[:16]}…</span>) مع تطابق كل
-المقاييس و<code>pixels SAME</code> 17/17 عند 150 و300dpi؛ المصدر لم يُعزل (كل ملفات التشغيل تغيّر sha مع ثبات
+المقاييس وبصمات البكسلات المسجّلة (150dpi) على {a['full'].get('pages', '—')} صفحة؛ 300dpi غير مسجّل في
+<code>results.json</code>؛ المصدر لم يُعزل (كل ملفات التشغيل تغيّر sha مع ثبات
 <code>source_sha256</code>). بصمات المانيفست تعرّف هذا التشغيل فقط، و<code>check()</code> يربط
 <code>artifact_built</code> بالملف على القرص. يغلقه: بناء بـmetadata مثبّتة أو مقارنة مقاييس لا بايتات.</li>
 </ol>
@@ -690,7 +696,7 @@ $VENV experiments/diacritics/make_report.py --check
 ## الحدود المعلنة
 
 - **البناء غير حتمي بايت-ببايت**: إعادة تشغيل الأنبوب تُغيّر `sha256` لكل PDF تقريبًا مع تطابق المقاييس
-  و`pixels SAME` 17/17 عند 150 و300dpi. بصمات المانيفست تعرّف تشغيل الحزمة فقط، و`check()` يربط
+  وبصمات البكسلات المسجّلة (150dpi) على {a['full'].get('pages', '—')} صفحة؛ 300dpi غير مسجّل. بصمات المانيفست تعرّف تشغيل الحزمة فقط، و`check()` يربط
   `artifact_built` بالملف على القرص لا بهوية بناء. يغلقه: بناء بـmetadata مثبّتة أو مقارنة مقاييس لا بايتات.
 
 `مُثبت`: وجود العيب على الوثيقة الحقيقية، ونسبة المساعد إليه بالفرق، ونظافة أصل الإصدار v3.0.0 بهذا المقياس
