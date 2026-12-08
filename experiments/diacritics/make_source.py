@@ -4,7 +4,7 @@
 Three fixtures, each a different step toward the condition the skill's rule forbids (fully vocalised BODY
 text). They are kept apart on purpose: one document would confound the font, the layout and the marks.
 
-  source.html        GeezaPro (the measured system face for tashkeel), flowing A4, justified — full body prose
+  source.html        GeezaPro (the measured system face for tashkeel), flowing A4, right-aligned — full body prose
   source-plex.html   the same prose in IBM Plex Sans Arabic (house face, base64-embedded), right-aligned
   source-guide.html  a faithful slice of the FAILING guide page: fixed 210x296.8mm page, Amiri display + IBM
                      Plex body, right-aligned, the vocalised paragraphs exactly as they shipped in

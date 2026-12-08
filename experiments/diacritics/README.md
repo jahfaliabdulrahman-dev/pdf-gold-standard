@@ -27,6 +27,10 @@
 ## التشغيل (حرفيًا، من clone نظيف)
 
 ```bash
+git clone https://github.com/jahfaliabdulrahman-dev/pdf-gold-standard.git
+cd pdf-gold-standard
+git fetch origin fix/diacritic-selection-boxes && git checkout FETCH_HEAD
+python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 CHROME_PATH="$HOME/.cache/cft/chrome/mac_arm-157.0.8103.78/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing"
 VENV=.venv/bin/python
 
@@ -43,7 +47,7 @@ $VENV experiments/diacritics/build_variants.py --raw /tmp/guide-ac46134-full.raw
 gh release download v3.0.0 -p guide-v2-ar.pdf -R jahfaliabdulrahman-dev/pdf-gold-standard -D experiments/diacritics/control --clobber
 swiftc -O experiments/diacritics/probe_selection.swift -o experiments/diacritics/run/probe_selection
 for d in run run-plex run-guide run-guide-real; do
-  experiments/diacritics/run/probe_selection experiments/diacritics/$d/*.pdf > experiments/diacritics/$d/probe.json
+  (cd experiments/diacritics &amp;&amp; ./run/probe_selection $d/*.pdf > $d/probe.json)
 done
 $VENV experiments/diacritics/collect_results.py
 $VENV experiments/diacritics/make_report.py --check
@@ -71,8 +75,8 @@ $VENV experiments/diacritics/make_report.py --check
   `rlm-wj` = 0/0 بعمران متطابق، لكن PDFKit لا يستخرج U+200B إطلاقًا (`page.string` 1206
   مقابل `no-rlm` 1206)، وMuPDF: `no-rlm` 0.327 →
   `rlm-wj` 0.124 (ثمن التبديل فوق ثمن إزالة المساعد).
-  `GeezaPro` = صفر في `badX`/`badLineBoxes`/`copyShort` في كل المتغيّرات المقيسة (15)، والسحب
-  التشخيصي 1 في معظمها و19 في `rlm-width` (وهو الوحيد الذي يغيّر الهندسة: أسطره 56
+  `GeezaPro` = صفر في `badX`/`badLineBoxes` وفي `copyShort` (0 من 32 سطرًا مُختبَرًا) في كل المتغيّرات المقيسة (15)، والسحب
+  التشخيصي 11 في معظمها و19 في `rlm-width` (وهو الوحيد الذي يغيّر الهندسة: أسطره 56
   بدل 32)؛ والضابطان يفترقان في وجه الخط وحده.
 - مرشّح H1 (مساعد واحد لكل خط أساس): `rlm-line-one` — مربّعات السطر 3 →
   0، و`copyShort` = 0،

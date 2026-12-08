@@ -156,6 +156,9 @@ def main() -> int:
                 "badLineBoxes": sum(p["badLineBoxes"] for p in bp["pages"]),
                 "droppedLines": sum(p["droppedLines"] for p in bp["pages"]),
                 "copyShortLines": sum(p.get("copyShortLines", 0) for p in bp["pages"]),
+                "copyTested": sum(p.get("copyTested", 0) for p in bp["pages"]),
+                "copyExempt": sum(p.get("copyExempt", 0) for p in bp["pages"]),
+                "copyNil": sum(p.get("copyNil", 0) for p in bp["pages"]),
                 "negWidth": bp["totals"].get("negWidth", 0),
                 "worstMinX": min(p["worstMinX"] for p in bp["pages"]),
             }

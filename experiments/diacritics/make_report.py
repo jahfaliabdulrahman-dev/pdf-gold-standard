@@ -22,6 +22,15 @@ RESULTS = os.path.join(HERE, "results.json")
 README = os.path.join(HERE, "README.md")
 
 
+def sha_file(path: str) -> str:
+    import hashlib
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
 def load() -> dict:
     r = json.load(open(RESULTS, encoding="utf-8"))
     for key in ("body-geezapro", "body-plex", "guide-slice", "guide-ac46134"):
@@ -127,6 +136,15 @@ def check(r: dict) -> int:
     probe_sha = r.get("probe_sha256") or ""
     if len(probe_sha) != 64 or any(c not in "0123456789abcdef" for c in probe_sha):
         fails.append("probe_sha256 is missing or malformed")
+    man_path = os.path.join(HERE, "run", "run-manifest.json")
+    if os.path.exists(man_path):
+        man = json.load(open(man_path, encoding="utf-8"))
+        man_probe = (man.get("files") or {}).get("probe_selection", {}).get("sha256")
+        if man_probe and man_probe != probe_sha:
+            fails.append("probe_sha256 does not match the probe binary recorded in run/run-manifest.json")
+    bin_path = os.path.join(HERE, "run", "probe_selection")
+    if os.path.exists(bin_path) and sha_file(bin_path) != probe_sha:
+        fails.append("run/probe_selection on disk is not the binary results.json measured")
 
     def accounting(rec: dict) -> bool:
         return rec.get("copyTested", 0) + rec.get("copyExempt", 0) + rec.get("copyNil", 0) == rec.get("lines", -1)
@@ -159,9 +177,12 @@ def check(r: dict) -> int:
     else:
         if built.get("sha256") != "17421c8f1054abfcc860115ed668cd3d1e7f72ac1a73b1f1759a7d336c7470d8":
             fails.append("artifact_built is not the measured build (sha 17421c8f…)")
-        for key in ("badX", "badLineBoxes", "droppedLines", "negWidth", "chars"):
+        for key in ("badX", "badLineBoxes", "droppedLines", "negWidth", "chars", "copyShortLines",
+                    "copyTested", "copyExempt", "copyNil", "worstMinX"):
             if built.get(key) != a["full"].get(key):
                 fails.append(f"artifact_built.{key} disagrees with full")
+        if built.get("copyTested", 0) + built.get("copyExempt", 0) + built.get("copyNil", 0) != a["full"].get("lines", -1):
+            fails.append("artifact_built copy counters do not account for every line")
     if (a["full"].get("copyShortLines", 0) != 0 or a["full"].get("copyNil", 0) != 0
             or a["full"].get("copyTested", 0) <= 0 or not accounting(a["full"])):
         fails.append("the artifact has range-copy losses, nil lines or a broken denominator — the "
@@ -208,6 +229,8 @@ def html_report(r: dict, head: str) -> str:
     ctl = r.get("control_v3_guide", {})
     body = r["fixtures"]["body-plex"]["variants"]
     gee = r["fixtures"]["body-geezapro"]["variants"]
+    gee_drag_one = sum(1 for x in gee.values() if x.get("droppedLines") == 1)
+    gee_drag_max = max(x.get("droppedLines", 0) for x in gee.values())
     env = r.get("environment") or {}
     branch = html.escape(r.get("branch", "?"))
     base = html.escape((r.get("base") or "?")[:7])
@@ -275,7 +298,7 @@ stream glyph a visible RTL letter and put the hidden mark copies after it. Expec
 zero-width strong char, and MuPDF reads the line's direction from the letter. <i>Falsifier:</i> H2 dies if
 <code>badX</code> or <code>badLineBoxes</code> stay &gt; 0 on the fixture or on <code>guide-ac46134</code>, or
 <code>copyShort</code> rises above 0, or the six-reader word order falls below its floor, or a pixel moves.</li>
-<li><b>H3 — replace the helper's character (FALSIFIED ALONE; component of H1/H2 only).</b> <code>rlm-wj</code>
+<li><b>H3 — replace the helper's character (FALSIFIED — EXCLUDED, not a component).</b> <code>rlm-wj</code>
 (U+200B) takes the fixture to 0/0 but leaves the real artifact at <b>{art['rlm-wj']['badX']} badX /
 {art['rlm-wj']['badLineBoxes']} bad line boxes</b>, so it fails its own standalone falsifier
 (<code>badX &gt; 0</code>) and must not be adopted alone. The copy cost must be read against the
@@ -285,9 +308,10 @@ Plex <code>no-rlm</code> is {fmt_pct(body['no-rlm']['copy']['MuPDF'])} and <code
 {fmt_pct(body['rlm-wj']['copy']['MuPDF'])} (the swap costs more there). PDFKit also extracts no U+200B at all
 (the page string has {body['rlm-wj']['chars']} chars, the same as <code>no-rlm</code>'s {body['no-rlm']['chars']}),
 so this arm shows an <i>unextracted</i> helper is harmless; bidi class vs extractability stays مرجّح.
-<i>Falsifier as a component:</i> the composite (H1 or H2 + the swap) dies if artifact badX or badLineBoxes stays
-&gt; 0, if <code>copyShort</code> rises above 0, if <code>rlm-wj</code>'s MuPDF order is below
-<code>no-rlm</code>'s on either face, or if a pixel moves.</li>
+The component criterion also fails: on Plex <code>rlm-wj</code>'s {fmt_pct(body['rlm-wj']['copy']['MuPDF'])} is below
+<code>no-rlm</code>'s {fmt_pct(body['no-rlm']['copy']['MuPDF'])}, so the swap is excluded entirely — it is not
+carried into H1/H2. It could only be revisited with a build that fixes the artifact boxes and keeps MuPDF order
+above <code>no-rlm</code>'s on both faces, which no measured variant does.</li>
 <li><b>H4 — the hoist stage after the helper is gone (OPEN).</b> The isolated difference is
 <span class="mono">no-rlm − no-hoist-no-rlm = {block}</span>, not the {a['block_net']} that a difference against
 the raw layer suggests (<span class="mono">no-hoist-no-rlm</span> is {a['both']['badX']} against raw's
@@ -344,9 +368,10 @@ Chrome <span class="mono">{html.escape(str(env.get('chrome','?')))}</span> · 20
 <b>الحكم: قياس فقط — توقّف مطلوب.</b> لا ملف إنتاجي مُسّ في هذه الجولة. العيب <b>مُعاد إنتاجه على الوثيقة الحقيقية
 الفاشلة</b> (دليل v3 عند <code>ac46134</code>، قبل <code>0334041</code> الذي جرّد التشكيل لإصلاح تحديد PDFKit):
 <span class="mono">badX = {a['full']['badX']}</span> · <span class="mono">badLineBoxes = {a['full']['badLineBoxes']}</span>،
-وهندسة الصناديق هي المقيسة. <b>نصف «سقوط السطر عند اللصق» لم يُعَد إنتاجه</b>: نسخ نطاق السطر الكامل عبر واجهة
-PDFKit يعيد النص كاملًا (<code>copyShort = {a['full'].get('copyShortLines', 0)}</code> من
-{a['full'].get('copyTested', 0)} سطرًا مُختبَرًا)، والسحب مقياس تشخيصي يبالغ فلا يُقرأ حكمًا. أصل الإصدار
+وهندسة الصناديق هي المقيسة. <b>نصف «سقوط السطر عند اللصق» لم يُعَد إنتاجه بمقياسه</b>: لم يُرجع أي سطر
+مُختبَر عبر واجهة PDFKit أقل من نصف حروفه الأساسية (<code>copyShort = {a['full'].get('copyShortLines', 0)}</code>
+من {a['full'].get('copyTested', 0)} سطرًا)، سلامة الحركات واللصق التطبيقي غير مقيسين، والسحب مقياس تشخيصي
+يبالغ فلا يُقرأ حكمًا. أصل الإصدار
 المنشور <span class="mono">v3.0.0</span> (بصمة <span class="mono">{(ctl.get('sha256') or '—')[:16]}…</span>)
 <b>فحص سلامة إصدار</b> لا ضابط مشكول (هو الإصدار المجرَّد من التشكيل: 0/0)، والسبب يُثبت من إسقاطات داخل الوثيقة
 نفسها: مساعد <code>RLM</code> المُدسّ بـ<code>3 Tr</code> ({signed(helper)} من {total} محرفًا زائدًا)
@@ -441,7 +466,7 @@ PDFKit يعيد النص كاملًا (<code>copyShort = {a['full'].get('copySho
 في حدود واجهة PDFKit على هذه الملفات؛ لصق تطبيق فعلي وسلامة الحركات <span class="tag t-un">مجهول</span>.</p>
 <p><b><code>drag</code> (تشخيصي — مرجّح، ليس حكمًا):</b> سحب أفقي داخل صندوق السطر من حافته اليمنى إلى اليسرى.
 يعطي الوثيقة <span class="mono">{a['full']['droppedLines']}</span> وPlex <span class="mono">{body['full']['droppedLines']}</span>
-من <span class="mono">{body['full'].get('lines', '?')}</span> سطرًا رغم أن <code>copyShort = 0</code> في كليهما، وGeezaPro
+من <span class="mono">{body['full'].get('lines', '?')}</span> سطرًا رغم أن <code>copyShort = {body['full'].get('copyShortLines', 0)}</code> في كليهما، وGeezaPro
 <span class="mono">{gee['full']['droppedLines']}</span> —
 أي أنه <b>يبالغ</b> ولا يصلح ناقلًا لسقوط السطر. سبب التباعد: نقاط السحب داخل الصندوق تعيد تحديدًا جزئيًا من
 PDFKit (نفس السبب الذي جعل سحب حدّ الصفحة يعيد <code>nil</code> على أسطر سليمة في v3). أبقيناه تشخيصًا لأن
@@ -463,16 +488,19 @@ PDFKit (نفس السبب الذي جعل سحب حدّ الصفحة يعيد <c
 <td>بصمة <code>{ctl.get('sha256','—')[:16]}…</code> · badX {ctl.get('badX','—')} · badLine {ctl.get('badLineBoxes','—')}</td></tr>
 <tr><td>وميض Chrome الخام يحمل {a['raw']['badX']} محارف خارجة أصلًا</td><td><span class="tag t-est">مُثبت</span></td>
 <td><code>raw</code> = {a['raw']['badX']}</td></tr>
-<tr><td>مساعد RLM يضيف {signed(helper)} محرفًا و{body['full']['badLineBoxes']} مربّع سطر في وجه البيت</td>
-<td><span class="tag t-est">مُثبت</span></td><td><code>full − no-rlm</code> = {helper}</td></tr>
+<tr><td>مساعد RLM يضيف {signed(helper)} badX على الوثيقة الحقيقية</td>
+<td><span class="tag t-est">مُثبت</span></td><td><code>full − no-rlm</code> على <code>guide-ac46134</code> = {helper}</td></tr>
+<tr><td>مساعد RLM يضيف {body['full']['badLineBoxes']} مربّع سطر في وجه البيت</td>
+<td><span class="tag t-est">مُثبت</span></td><td><code>full − no-rlm</code> على <code>body-plex</code>: badLine
+{body['full']['badLineBoxes']} → {body['no-rlm']['badLineBoxes']}</td></tr>
 <tr><td>مرحلة الرفع تضيف {signed(block)} محرفًا بعد إزالة المساعد</td><td><span class="tag t-as">مرجّح</span></td>
 <td><code>no-rlm − no-hoist-no-rlm</code> = {block}؛ لكن إيقاف الرفع يغيّر <code>join_lines</code> أيضًا</td></tr>
-<tr><td>نسخ نطاق السطر يعيد النص عبر واجهة PDFKit (لا فقدان) — <b>واجهة PDFKit فقط</b></td>
-<td><span class="tag t-est">مُثبت</span> (API) · <span class="tag t-un">مجهول</span> (تطبيق)</td>
+<tr><td>نسخ نطاق السطر يُرجع ≥ نصف الحروف الأساسية عبر واجهة PDFKit — <b>واجهة PDFKit فقط</b></td>
+<td><span class="tag t-est">مُثبت</span> (API) · <span class="tag t-un">مجهول</span> (تطبيق/حركات)</td>
 <td><code>copyShort = {a['full'].get('copyShortLines', 0)}</code> من {a['full'].get('copyTested', 0)} سطرًا
-مُختبَرًا على الوثيقة الفاشلة، و0 على الضوابط؛ اللصق في تطبيق فعلي لم يُقَس</td></tr>
+مُختبَرًا على الوثيقة الفاشلة، و0 على الضوابط؛ اللصق التطبيقي وسلامة الحركات لم يُقاسة</td></tr>
 <tr><td>مقياس السحب «dropped»</td><td><span class="tag t-as">مرجّح</span> / تشخيصي</td>
-<td>يعطي {a['full']['droppedLines']} على الوثيقة و{body['full']['droppedLines']} على Plex رغم copyShort = 0 ⇒ لا يُستخدم حكمًا</td></tr>
+<td>يعطي {a['full']['droppedLines']} على الوثيقة و{body['full']['droppedLines']} على Plex رغم copyShort = {a['full'].get('copyShortLines', 0)} ⇒ لا يُستخدم حكمًا</td></tr>
 <tr><td>آلية PDFKit الداخلية: صندوق بعرض سالب لـ«محرف اتجاه صفري قوي قبل كلمة RTL»</td><td><span class="tag t-as">مرجّح</span></td>
 <td>القياس يثبت المُدخل (الحرف) لا القانون الداخلي</td></tr>
 <tr><td>مشغّل CI على macOS 15.x وAdobe Acrobat</td><td><span class="tag t-un">مجهول</span></td>
@@ -489,6 +517,7 @@ PDFKit (نفس السبب الذي جعل سحب حدّ الصفحة يعيد <c
 <h2>٩ · إعادة الإنتاج (حرفيًا، في clone نظيف)</h2>
 <pre class="mono">git clone https://github.com/jahfaliabdulrahman-dev/pdf-gold-standard.git
 cd pdf-gold-standard &amp;&amp; git checkout {package}
+python3 -m venv .venv &amp;&amp; .venv/bin/pip install -r requirements.txt
 CHROME_PATH="$HOME/.cache/cft/chrome/mac_arm-157.0.8103.78/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing"
 test -x "$CHROME_PATH" || echo "install Chrome for Testing 157.0.8103.78 first"
 VENV=.venv/bin/python
@@ -506,7 +535,7 @@ $VENV experiments/diacritics/build_variants.py --raw /tmp/guide-ac46134-full.raw
 gh release download v3.0.0 -p guide-v2-ar.pdf -R jahfaliabdulrahman-dev/pdf-gold-standard -D experiments/diacritics/control --clobber
 swiftc -O experiments/diacritics/probe_selection.swift -o experiments/diacritics/run/probe_selection
 for d in run run-plex run-guide run-guide-real; do
-  experiments/diacritics/run/probe_selection experiments/diacritics/$d/*.pdf > experiments/diacritics/$d/probe.json
+  (cd experiments/diacritics &amp;&amp; ./run/probe_selection $d/*.pdf > $d/probe.json)
 done
 $VENV experiments/diacritics/collect_results.py
 $VENV experiments/diacritics/make_report.py --check</pre>
@@ -519,7 +548,7 @@ $VENV experiments/diacritics/make_report.py --check</pre>
 <ol>
 <li><b>آلية PDFKit الداخلية</b> — ماذا يفعل بـ<code>CTLine</code> ليولّد عرضًا سالبًا. يُغلقه: عزل بـCTLine/PDFKit
 على ملف مصغّر، أو مصدر PDFKit، أو قبول أن الحكم تجريبي على المُدخل لا القانون.</li>
-<li><b>مقياس السحب</b> كناقل لسقوط السطر — تشخيصي يبالغ (20/32 على Plex رغم copyShort = 0). يغلقه:
+<li><b>مقياس السحب</b> كناقل لسقوط السطر — تشخيصي يبالغ ({body['full']['droppedLines']}/{body['full'].get('lines', '?')} على Plex رغم copyShort = {body['full'].get('copyShortLines', 0)}). يغلقه:
 لصق فعلي في تطبيق (Preview) أو قياس <code>selection(for:)</code> داخل التطبيق لا في المسبار.</li>
 <li><b>أثر كتلة الرفع منفردًا</b> (مشتبك مع <code>join_lines</code>). يغلقه: متغيّر يحرّك كائن العلامة ويبقي المساعد.</li>
 <li><b>عدم انحدار النسخ</b> بعد أي إصلاح: قيس على وجه البيت بمقياس التجربة فقط. يغلقه:
@@ -548,6 +577,8 @@ def readme(r: dict) -> str:
     a = attribution(r)
     body = r["fixtures"]["body-plex"]["variants"]
     gee = r["fixtures"]["body-geezapro"]["variants"]
+    gee_drag_one = sum(1 for x in gee.values() if x.get("droppedLines") == 1)
+    gee_drag_max = max(x.get("droppedLines", 0) for x in gee.values())
     env = r.get("environment") or {}
     ctl = r.get("control_v3_guide", {})
     variants = " · ".join(f"`{k}`" for k in sorted(body))
@@ -582,6 +613,10 @@ def readme(r: dict) -> str:
 ## التشغيل (حرفيًا، من clone نظيف)
 
 ```bash
+git clone https://github.com/jahfaliabdulrahman-dev/pdf-gold-standard.git
+cd pdf-gold-standard
+git fetch origin fix/diacritic-selection-boxes && git checkout FETCH_HEAD
+python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 CHROME_PATH="$HOME/.cache/cft/chrome/mac_arm-157.0.8103.78/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing"
 VENV=.venv/bin/python
 
@@ -598,7 +633,7 @@ $VENV experiments/diacritics/build_variants.py --raw /tmp/guide-ac46134-full.raw
 gh release download v3.0.0 -p guide-v2-ar.pdf -R jahfaliabdulrahman-dev/pdf-gold-standard -D experiments/diacritics/control --clobber
 swiftc -O experiments/diacritics/probe_selection.swift -o experiments/diacritics/run/probe_selection
 for d in run run-plex run-guide run-guide-real; do
-  experiments/diacritics/run/probe_selection experiments/diacritics/$d/*.pdf > experiments/diacritics/$d/probe.json
+  (cd experiments/diacritics &amp;&amp; ./run/probe_selection $d/*.pdf > $d/probe.json)
 done
 $VENV experiments/diacritics/collect_results.py
 $VENV experiments/diacritics/make_report.py --check
@@ -614,7 +649,7 @@ $VENV experiments/diacritics/make_report.py --check
   **النسخ:** `copyShort = {a['full'].get('copyShortLines', 0)}` من {a['full'].get('copyTested', 0)} سطرًا
   مُختبَرًا ({a['full'].get('copyExempt', 0)} معفى) — أي أن **فقدان النص عند نسخ سطر كامل لم يُعَد إنتاجه**
   عبر واجهة PDFKit؛ المقيس هندسة صناديق لا فقدان نص. `drag` ({a['full']['droppedLines']}) مقياس تشخيصي
-  يبالغ (Plex: {body['full']['droppedLines']} رغم `copyShort = 0`) ولا يُستخدم حكمًا.
+  يبالغ (Plex: {body['full']['droppedLines']} رغم `copyShort = {body['full'].get('copyShortLines', 0)}`) ولا يُستخدم حكمًا.
   أصل الإصدار v3.0.0 (بصمة `{ctl.get('sha256','—')[:16]}…`) — **فحص سلامة إصدار مجرَّد، لا ضابط مشكول**:
   `badX = {ctl.get('badX','—')}` · `badLine = {ctl.get('badLineBoxes','—')}` ·
   `copyShort = {ctl.get('copyShortLines','—')}` من {ctl.get('copyTested','—')} ({ctl.get('copyExempt','—')} معفى).
@@ -626,8 +661,8 @@ $VENV experiments/diacritics/make_report.py --check
   `rlm-wj` = 0/0 بعمران متطابق، لكن PDFKit لا يستخرج U+200B إطلاقًا (`page.string` {body['rlm-wj']['chars']}
   مقابل `no-rlm` {body['no-rlm']['chars']})، وMuPDF: `no-rlm` {fmt_pct(body['no-rlm']['copy']['MuPDF'])} →
   `rlm-wj` {fmt_pct(body['rlm-wj']['copy']['MuPDF'])} (ثمن التبديل فوق ثمن إزالة المساعد).
-  `GeezaPro` = صفر في `badX`/`badLineBoxes`/`copyShort` في كل المتغيّرات المقيسة ({len(gee)})، والسحب
-  التشخيصي 1 في معظمها و19 في `rlm-width` (وهو الوحيد الذي يغيّر الهندسة: أسطره {gee['rlm-width'].get('lines','—')}
+  `GeezaPro` = صفر في `badX`/`badLineBoxes` وفي `copyShort` (0 من {gee['full'].get('copyTested','—')} سطرًا مُختبَرًا) في كل المتغيّرات المقيسة ({len(gee)})، والسحب
+  التشخيصي {gee_drag_one} في معظمها و{gee_drag_max} في `rlm-width` (وهو الوحيد الذي يغيّر الهندسة: أسطره {gee['rlm-width'].get('lines','—')}
   بدل {gee['raw'].get('lines','—')})؛ والضابطان يفترقان في وجه الخط وحده.
 - مرشّح H1 (مساعد واحد لكل خط أساس): `rlm-line-one` — مربّعات السطر {body['full']['badLineBoxes']} →
   {body['rlm-line-one']['badLineBoxes']}، و`copyShort` = {body['rlm-line-one'].get('copyShortLines', 0)}،

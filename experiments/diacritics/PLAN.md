@@ -133,8 +133,13 @@ The base-letter counter was also corrected from grapheme-level (which silently e
 letter) to scalar level. **After the correction the drag diagnostic over-reported** (20/32 on Plex, 13 on the
 artifact, while range-copy was complete in both), so `droppedLines` is demoted to a neutral diagnostic and
 `copyShortLines` is the copy metric, tagged مرجّح because it measures PDFKit's API, not an application paste.
-The clean published control reads 0 on both. The "one copyShort line out of 32" recorded here was produced by
-the single-range form and is **superseded by Addendum 4** (the union reads 0 of 32).
+The clean published control reads 0 on both. The earlier single-range figure recorded here is **superseded by Addendum 4** (the union reads 0 short of 32 tested).
+
+## Addendum 3 — the negative control's alignment (declared 2026-12-08)
+
+The GeezaPro fixture was initially justified while the Plex fixture was right-aligned, which confounded
+face with layout. Both are now generated from the same CSS except `font-family`; the GeezaPro run was
+rebuilt and re-measured.
 
 ## Addendum 4 — the copy range union (declared 2026-12-08, after the second review)
 
@@ -146,12 +151,6 @@ application's line paste gets. Consequences: GeezaPro reads **0 short of 32 test
 (59 exempt, 0 nil), and the control 0 of 344 (55 exempt). The metric counts **base letters only** — it does
 not prove that diacritics survived a copy; that stronger claim is not measured. The earlier 1/19 figure is
 retired and must not be cited.
-
-## Addendum 3 — the negative control's alignment (declared 2026-12-08)
-
-The GeezaPro fixture was initially justified while the Plex fixture was right-aligned, which confounded
-face with layout. Both are now generated from the same CSS except `font-family`; the GeezaPro run was
-rebuilt and re-measured.
 
 ## Rollback
 
