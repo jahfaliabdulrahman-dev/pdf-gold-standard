@@ -42,6 +42,9 @@ $VENV experiments/diacritics/build_variants.py --raw /tmp/guide-ac46134-full.raw
 
 gh release download v3.0.0 -p guide-v2-ar.pdf -R jahfaliabdulrahman-dev/pdf-gold-standard -D experiments/diacritics/control --clobber
 swiftc -O experiments/diacritics/probe_selection.swift -o experiments/diacritics/run/probe_selection
+for d in run run-plex run-guide run-guide-real; do
+  experiments/diacritics/run/probe_selection experiments/diacritics/$d/*.pdf > experiments/diacritics/$d/probe.json
+done
 $VENV experiments/diacritics/collect_results.py
 $VENV experiments/diacritics/make_report.py --check
 ```
@@ -58,7 +61,8 @@ $VENV experiments/diacritics/make_report.py --check
   عبر واجهة PDFKit؛ المقيس هندسة صناديق لا فقدان نص. `drag` (13) مقياس تشخيصي
   يبالغ (Plex: 20 رغم `copyShort = 0`) ولا يُستخدم حكمًا.
   أصل الإصدار v3.0.0 (بصمة `6d61ae6249104751…`) — **فحص سلامة إصدار مجرَّد، لا ضابط مشكول**:
-  `badX = 0` · `badLine = 0` · `copyShort = 0`.
+  `badX = 0` · `badLine = 0` ·
+  `copyShort = 0` من 344 (55 معفى).
 - خام Chrome نفسه يحمل `3` محارف خارجة؛ من الزيادة (`15`):
   `13` لمساعد RLM (مُثبت)، `4` لمرحلة الرفع (مرجّح)، `-2`
   لبقية المراحل (المجموع `15`).
@@ -80,7 +84,7 @@ $VENV experiments/diacritics/make_report.py --check
 ## الحدود المعلنة
 
 `مُثبت`: وجود العيب على الوثيقة الحقيقية، ونسبة المساعد إليه بالفرق، ونظافة أصل الإصدار v3.0.0 بهذا المقياس
-(فحص سلامة إصدار مجرَّد)، ونسخ نطاق السطر عبر واجهة PDFKit. `مرجّح`: آلية PDFKit الداخلية، مرحلة الرفع
-(مشتبكة مع `join_lines`)، ومقياس النسخ كبديل عن لصق تطبيقي، ومقياس السحب. `مجهول`: اللصق في تطبيق فعلي،
-ومشغّل CI على macOS 15.x، وAcrobat، ووجه ثالث، وتضاعف حرف واحد في سطر GeezaPro — كلها في «ما لم يُثبت» مع شرط
-إغلاق لكل بند.
+(فحص سلامة إصدار مجرَّد)، ونسخ نطاق السطر عبر واجهة PDFKit **بمقياس ≥ نصف الحروف الأساسية**. `مرجّح`: آلية PDFKit
+الداخلية، مرحلة الرفع (مشتبكة مع `join_lines`)، ومقياس النسخ كبديل عن لصق تطبيقي، ومقياس السحب. `مجهول`: اللصق
+في تطبيق فعلي، وسلامة الحركات في النسخ (المقياس يعدّ الحروف الأساسية فقط)، ومشغّل CI على macOS 15.x، وAcrobat،
+ووجه ثالث، وتضاعف حرف واحد في سطر GeezaPro — كلها في «ما لم يُثبت» مع شرط إغلاق لكل بند.

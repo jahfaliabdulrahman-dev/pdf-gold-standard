@@ -34,10 +34,12 @@ made after it is a dated addendum at the end of this file, and the affected metr
   horizontal drag does not return with at least half of the line's base Arabic letters. It over-reports
   (measured: 20/32 on the Plex fixture and 13 on the artifact while `copyShortLines` is 0 in both), so it is
   reported neutral and never used as a verdict.
-- **`copyShortLines`** — the copy/paste proxy, **مرجّح**: for each line, select its own range
-  (`line.range(at: 0, on: page)`) and read `page.selection(for:)` back; short if it returns < half of the
-  line's base letters (scalar level, lines under 4 letters exempt). Deterministic, unlike a drag; still
-  PDFKit's API, not an application paste.
+- **`copyShortLines`** — the copy/paste proxy, **مرجّح**: for each line, select **all** its text ranges
+  (`numberOfTextRanges(on:)` + `range(at:on:)` for each, concatenated) and read `page.selection(for:)` back;
+  short if the union returns < half of the line's base letters (scalar level; lines under 4 base letters are
+  exempt and counted in `copyExempt`). `copyTested` / `copyExempt` / `copyNil` are recorded, so the
+  denominator is exactly the lines the metric tested. Deterministic, unlike a drag; still PDFKit's API, not an
+  application paste. The single-range form used in the first runs is retired in Addendum 4.
 
 Every page records its rotation and mediaBox origin; all measured PDFs are rotation 0 with origin (0, 0), and a
 non-zero page would have to be handled before these coordinates are trusted. Lines flagged as bad/dropped/copyShort
@@ -131,7 +133,19 @@ The base-letter counter was also corrected from grapheme-level (which silently e
 letter) to scalar level. **After the correction the drag diagnostic over-reported** (20/32 on Plex, 13 on the
 artifact, while range-copy was complete in both), so `droppedLines` is demoted to a neutral diagnostic and
 `copyShortLines` is the copy metric, tagged مرجّح because it measures PDFKit's API, not an application paste.
-The clean published control reads 0 on both; GeezaPro has one copyShort line out of 32 (declared caveat).
+The clean published control reads 0 on both. The "one copyShort line out of 32" recorded here was produced by
+the single-range form and is **superseded by Addendum 4** (the union reads 0 of 32).
+
+## Addendum 4 — the copy range union (declared 2026-12-08, after the second review)
+
+Addendum 2 measured `copyShortLines` from `line.range(at: 0, on: page)` alone. A line can carry several
+contiguous text ranges; on the GeezaPro fixture the line «وَلَسَوْفَ…» has two, and selecting only the first
+returned 1 of 19 letters — a 0.05 ratio that looked like a copy defect in the clean control. The probe now
+unions every range (`numberOfTextRanges(on:)`, in order) and reads the concatenation, which is what an
+application's line paste gets. Consequences: GeezaPro reads **0 short of 32 tested**, the artifact 0 of 325
+(59 exempt, 0 nil), and the control 0 of 344 (55 exempt). The metric counts **base letters only** — it does
+not prove that diacritics survived a copy; that stronger claim is not measured. The earlier 1/19 figure is
+retired and must not be cited.
 
 ## Addendum 3 — the negative control's alignment (declared 2026-12-08)
 

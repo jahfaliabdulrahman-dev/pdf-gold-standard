@@ -63,8 +63,9 @@ def do_make(a):
     cwd = os.path.relpath(os.path.abspath(a.dir), top) if top else os.path.abspath(a.dir)
     man = {
         "command": a.command,
-        "cwd": cwd,
+        "cwd": "." if top else os.path.abspath(a.dir),
         "cwd_base": "repository root" if top else "absolute",
+        "dir": cwd,
         "status": a.status,
         "exit_code": a.exit_code,
         "created": time.strftime("%Y-%m-%dT%H:%M:%S%z"),

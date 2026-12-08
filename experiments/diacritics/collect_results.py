@@ -175,6 +175,7 @@ def main() -> int:
 
     def control_record(doc):
         return {"pages": doc["totals"]["pages"], "chars": doc["totals"]["chars"],
+                "lines": sum(p["lineBoxes"] for p in doc["pages"]),
                 "badX": doc["totals"]["badX"], "negWidth": doc["totals"].get("negWidth", 0),
                 "badLineBoxes": doc["totals"]["badLineBoxes"], "droppedLines": doc["totals"]["droppedLines"],
                 "copyShortLines": doc["totals"].get("copyShortLines", 0),
