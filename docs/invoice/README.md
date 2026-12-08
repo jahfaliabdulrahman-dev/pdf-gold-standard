@@ -679,6 +679,13 @@ JAVA_HOME=$(/usr/libexec/java_home -v 11) FATOORA_HOME="$SDK" \
 docs/invoice/f3c/after.json` (25 مستندًا: 19 مدوّنة + 6 عيّنات)، والأعداد في القسم أعلاه تُقرأ من الملف
 بالأمر `invoice_copy_table.py --counts docs/invoice/f3c/after.json` و`--declared docs/invoice/f3c/after.json`، لا تُنسخ يدويًا.
 
+**تحديث P3 (٨ ديسمبر ٢٠٢٦):** البوابة الآن **`274/274 PASS`** بختم `64303e67fac5` — ثلاثة فحوص جديدة
+لعقد الأثر المغلق `BuildFacts` (مفتاح ناقص · مفتاح زائد · `dict` مفتوح)، وقائمة مفاتيح الهوية تُشتق من
+`InvoiceIdentity` في `certificate.py` فلا قائمة منسوخة. **الختم `be3d13db5fd8` ورقم `271` أعلاه يبقيان سجلّ
+F3c كما دُمج**، لا يُعاد كتابتهما. وأُضيف ختم طبقة نص فاتورة ذيل واحدة (P-1):
+`docs/invoice/layer-seal.json` على `standard-clear.xml` (`sha256:4068e66d…`)، وطفرة عكس زيارة `ins` تُسقطه
+(`scripts/test_invoice_layer_seal.py`).
+
 
 ## ما لم يُثبت
 
