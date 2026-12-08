@@ -53,10 +53,9 @@ def java11() -> str | None:
         return None
 
 
-def run_sdk(jar: str, sdk_home: str, xml_path: str, work: str) -> str:
-    home = java11()
-    if not home:
-        raise RuntimeError("no Java 11 found (/usr/libexec/java_home -v 11 returned nothing)")
+def run_sdk(home: str, jar: str, sdk_home: str, xml_path: str) -> str:
+    """Run the authority's validator with `home` as JAVA_HOME. The caller resolves Java 11 once and
+    reports its absence as NOT RUN; raising here would make one missing environment two behaviours."""
     # `config.local.json` is the SDK's own POSIX variant; `config.json` ships Windows paths and every schema
     # lookup then fails with `could not find the document` — measured, and it looks like a validation failure.
     config = os.path.join(sdk_home, "Configuration", "config.local.json")
@@ -73,11 +72,15 @@ def run_sdk(jar: str, sdk_home: str, xml_path: str, work: str) -> str:
 def validate_pdf(jar: str, sdk_home: str, pdf: str, label: str, work: str) -> tuple[bool | None, str]:
     """Validate the XML embedded in ONE produced PDF — the same body both modes use.
 
-    Returns `(None, reason)` when the file carries no `/AF` payload or cannot be read: NOT RUN in both
-    modes, and the process exit is 2 (`--payload` returns directly; the six-case run counts it and
-    returns 2 after the loop). A PDF that was built without its payload is an environment/build
-    failure — never a pass and never a validation failure.
+    Returns `(None, reason)` when the ENVIRONMENT cannot run the validator — no Java 11, no `/AF`
+    payload, an unreadable file — as one contract, not two: NOT RUN in both modes, and the process exit
+    is 2 (`--payload` returns directly; the six-case run counts it and returns 2 after the loop). A PDF
+    that was built without its payload and a machine without Java 11 are both environment failures —
+    never a pass and never a validation failure.
     """
+    home = java11()
+    if not home:
+        return None, "no Java 11 found (/usr/libexec/java_home -v 11 returned nothing)"
     try:
         with pikepdf.open(pdf) as doc:
             af = doc.Root.get("/AF")
@@ -99,7 +102,7 @@ def validate_pdf(jar: str, sdk_home: str, pdf: str, label: str, work: str) -> tu
     with open(xml_path, "wb") as fh:
         fh.write(payload)
 
-    out = run_sdk(jar, sdk_home, xml_path, work)
+    out = run_sdk(home, jar, sdk_home, xml_path)
     ok = PASS_LINE in out
     # The log names its INPUT: a PASSED line that does not say which bytes were validated cannot
     # prove anything about the build it is filed under.

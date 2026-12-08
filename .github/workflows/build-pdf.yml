@@ -237,6 +237,8 @@ jobs:
           python3 scripts/test_invoice_corpus.py
           python3 scripts/test_invoice_field_table.py
           python3 scripts/test_invoice_licence.py
+          # the SDK gate's missing-environment contract: no Java 11 is NOT RUN (exit 2), not a traceback
+          python3 scripts/test_invoice_sdk_gate.py
           python3 scripts/test_invoice_gates.py
           # the nineteen official samples are the owner's; in CI this prints NOT RUN and exits 0
           python3 scripts/invoice_samples.py
