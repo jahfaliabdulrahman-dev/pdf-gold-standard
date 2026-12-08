@@ -1,8 +1,9 @@
 {
  "command": ".venv/bin/python experiments/diacritics/make_source.py && .venv/bin/python experiments/diacritics/build_variants.py --html experiments/diacritics/source-plex.html --out experiments/diacritics/run-plex && experiments/diacritics/run/probe_selection experiments/diacritics/run-plex/*.pdf > experiments/diacritics/run-plex/probe.json",
- "created": "2026-12-08T22:43:39+0300",
- "cwd": "experiments/diacritics/run-plex",
+ "created": "2026-12-08T22:54:32+0300",
+ "cwd": ".",
  "cwd_base": "repository root",
+ "dir": "experiments/diacritics/run-plex",
  "exit_code": 0,
  "file_count": 17,
  "files": {
@@ -43,8 +44,8 @@
    "size": 62609
   },
   "probe.json": {
-   "sha256": "754fa9def5f539245798135a66bafabf8e878998c845683c171b7c8be6a3e8ed",
-   "size": 212742
+   "sha256": "77e2a24e6e9a48c419e219163c43d9ec9d78eaa04960fece8fa7e80ee2853363",
+   "size": 215923
   },
   "raw.pdf": {
    "sha256": "09eca8d5dd9a26f20b0195b1d92d50e3548053c23dc4b1607854e58aff169b7b",
@@ -75,7 +76,7 @@
    "size": 62613
   }
  },
- "git_head": "7e17b64fee06be0570e0eb4f0dbb5a2c56011175",
+ "git_head": "4e299c32c51116bbca8876f92ef6b213db466855",
  "omitted": [],
  "status": "ok"
 }

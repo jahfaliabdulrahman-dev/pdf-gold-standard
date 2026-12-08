@@ -1,10 +1,11 @@
 {
  "command": "git worktree add /tmp/guide-ac46134 ac46134 && (cd /tmp/guide-ac46134 && env -u PYTHONPATH CHROME_PATH=\"$HOME/.cache/cft/chrome/mac_arm-157.0.8103.78/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing\" \"$OLDPWD/.venv/bin/python\" build.py guide-v2.html /tmp/guide-ac46134-full.pdf) && cp /tmp/guide-ac46134-full.pdf experiments/diacritics/run-guide-real/artifact-built.pdf && .venv/bin/python experiments/diacritics/build_variants.py --raw /tmp/guide-ac46134-full.raw.pdf --out experiments/diacritics/run-guide-real --only full,no-hoist,no-rlm,no-hoist-no-rlm,no-join,no-gaps,no-direction,rlm-wj,no-sep,rlm-line-one && experiments/diacritics/run/probe_selection experiments/diacritics/run-guide-real/*.pdf > experiments/diacritics/run-guide-real/probe.json",
- "created": "2026-12-08T22:43:40+0300",
- "cwd": "experiments/diacritics/run-guide-real",
+ "created": "2026-12-08T22:54:32+0300",
+ "cwd": ".",
  "cwd_base": "repository root",
+ "dir": "experiments/diacritics/run-guide-real",
  "exit_code": 0,
- "file_count": 15,
+ "file_count": 14,
  "files": {
   "artifact-built.pdf": {
    "sha256": "17421c8f1054abfcc860115ed668cd3d1e7f72ac1a73b1f1759a7d336c7470d8",
@@ -47,12 +48,8 @@
    "size": 3177092
   },
   "probe.json": {
-   "sha256": "60d082225e75e96758fbf41a7ee460488ff2b492656d054bf3f55e97d3e9f4cd",
-   "size": 866194
-  },
-  "probe_chars": {
-   "sha256": "ebaafc4ec6b35ccc1b1f4af5b1a5280e3e2eeaa1e08f10a018df9b92344579bd",
-   "size": 63256
+   "sha256": "ed495325228b66e504f468fa8f81212308656d75a7554c1b25c6c7ae0c643c58",
+   "size": 892475
   },
   "raw.pdf": {
    "sha256": "793bbc3f5310c080b6c9d4072121f1c913232018d660cbd10648c8ab22354a14",
@@ -67,7 +64,7 @@
    "size": 3177094
   }
  },
- "git_head": "7e17b64fee06be0570e0eb4f0dbb5a2c56011175",
+ "git_head": "4e299c32c51116bbca8876f92ef6b213db466855",
  "omitted": [],
  "status": "ok"
 }
