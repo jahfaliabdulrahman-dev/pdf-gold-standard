@@ -320,11 +320,13 @@ def derived_page_labels(pdf) -> list[str] | None:
             out.append(str(i + 1))
             continue
         start, d = rule
+        prefix = str(d["/P"]).strip("()") if "/P" in d else ""
         if "/S" in d:
             style, st = str(d["/S"]), int(d.get("/St", 1))
-            out.append(str(st + i - start) if style == "/D" else f"{style}{st + i - start}")
+            num = str(st + i - start) if style == "/D" else f"{style}{st + i - start}"
+            out.append(prefix + num)
         else:
-            out.append(str(d.get("/P", "")).strip("()"))
+            out.append(prefix)
     return out
 
 

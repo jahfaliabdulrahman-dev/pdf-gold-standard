@@ -317,21 +317,20 @@
   .ts-row:last-child{ border-bottom:0; }
   .ts-row .spec{ font-size:8.3pt; color:var(--c-muted); white-space:nowrap; }
 
-  /* Reader Cards (Page 10) & Bug Report Cards (Page 14) — standalone spaced cards avoid macOS NSTextTable RTF crash */
-  .rcards{ display:grid; grid-template-columns:1fr 1fr; gap:3.2mm; margin:2mm 0 4.6mm; }
-  .rcard{
-    background:var(--c-card); border:0.35mm solid var(--c-line);
-    border-radius:2.8mm; padding:3.1mm 4mm;
+  /* Zebra Table (Page 10) — borderless rows with soft fills avoid macOS NSTextTable RTF crash while keeping horizontal alignment */
+  .ztable{ margin:2mm 0 4.8mm; }
+  .zr{
+    display:grid; grid-template-columns:1.25fr 1.65fr .75fr 1.25fr;
+    align-items:center; border-radius:2mm; margin-bottom:1.1mm;
   }
-  .rcard .rh{ display:flex; justify-content:space-between; align-items:center; gap:2mm; margin-bottom:1.2mm; }
-  .rcard .rnm{ font-size:9.8pt; font-weight:700; color:var(--c-em2); }
-  .rcard .renv{
-    font-size:7.8pt; font-weight:600; color:var(--c-muted);
-    background:var(--c-gold-soft); border-radius:1.4mm; padding:0.3mm 2mm; white-space:nowrap;
-  }
-  .rcard .rrole{ font-size:8.6pt; color:var(--c-muted); margin-bottom:1mm; }
-  .rcard .rst{ font-size:8.9pt; font-weight:600; color:var(--c-em2); }
-  .rcard .rst.gold{ color:var(--c-gold); }
+  .zr.h{ background:rgba(15,53,43,.09); margin-bottom:1.5mm; }
+  .zr:not(.h):nth-child(even){ background:var(--c-card); }
+  .zr:not(.h):nth-child(odd){ background:rgba(244,235,215,.45); }
+  .zc{ padding:2.5mm 3.2mm; font-size:9.2pt; line-height:1.5; }
+  .zr.h .zc{ font-size:8.9pt; font-weight:700; color:var(--c-em2); padding:2.4mm 3.2mm; }
+  .zc.ok{ color:var(--c-em2); font-weight:600; }
+  .zc.warn{ color:var(--c-bad); font-weight:600; }
+  .zc.gold{ color:var(--c-gold); font-weight:600; }
 
   .blist{ display:flex; flex-direction:column; gap:2.2mm; margin:2mm 0 4.5mm; }
   .brow{
@@ -347,20 +346,23 @@
     border-radius:1.4mm; padding:0.6mm 2.2mm; justify-self:end;
   }
 
-  /* Lam-Alef Comparison Cards (Page 9) */
-  .lam-cmp{ display:grid; grid-template-columns:1fr 1fr; gap:4mm; margin:2mm 0 4.5mm; }
-  .lam-box{
+  /* Ligature Figure (Page 9) */
+  .figure{
     background:var(--c-card); border:0.35mm solid var(--c-line);
-    border-radius:3mm; padding:3.4mm 4.2mm;
+    border-radius:3mm; padding:4.2mm 4.8mm; margin:2mm 0 4.5mm;
   }
-  .lam-box.bad{ border-color:rgba(158,51,43,.38); background:rgba(158,51,43,.03); }
-  .lam-box.good{ border-color:rgba(15,53,43,.38); background:rgba(15,53,43,.03); }
-  .lam-box .lttl{ font-size:9.8pt; font-weight:700; margin-bottom:1.8mm; }
-  .lam-box.bad .lttl{ color:var(--c-bad); }
-  .lam-box.good .lttl{ color:var(--c-em2); }
-  .lam-box .lrow{ font-size:9.1pt; line-height:1.68; color:var(--c-ink); }
-  .lam-box .lrow b{ color:var(--c-em2); }
-  .lam-box.bad .lrow b{ color:var(--c-bad); }
+  .fig-cap{ font-size:8.8pt; font-weight:600; color:var(--c-muted); margin-bottom:2.8mm; }
+  .fig-row{ display:flex; align-items:center; gap:3mm; margin-bottom:2.6mm; }
+  .fig-row:last-child{ margin-bottom:0; }
+  .lbl{ font-size:8.8pt; font-weight:600; color:var(--c-em2); min-width:21mm; }
+  .glyphbox{
+    display:inline-flex; align-items:center; justify-content:center;
+    min-width:12mm; height:9.2mm; padding:0 2.6mm;
+    border:0.35mm solid var(--c-em2); border-radius:2mm;
+    background:rgba(15,53,43,.06); font-size:13pt; font-weight:600; color:var(--c-em2);
+  }
+  .glyphbox.ghost{ border-style:dashed; border-color:var(--c-gold); background:var(--c-card); color:var(--c-gold); }
+  .op{ font-size:9.5pt; color:var(--c-muted); }
 
   /* Rhythm Chips */
   .rhythm{ background:var(--c-card); border:0.35mm solid var(--c-line); border-radius:3mm; padding:3.8mm 4.5mm; margin-top:4mm; }
@@ -680,7 +682,7 @@
     <div class="cards2">
       <div class="card">
         <div class="ttl">فهرس جانبي ووجهات مسماة</div>
-        <div class="tx">فوق أزرار الصفحة يحمل الملف شجرة فهرس جانبية بثلاثة مستويات، ووجهات مسماة لا تنكسر بتغير الترقيم، وتسميات صفحات عربية واضحة، مع وسم نصي لكل رابط يقرأه قارئ الشاشة.</div>
+        <div class="tx">فوق أزرار الصفحة يحمل الملف شجرة فهرس جانبية بثلاثة مستويات، ووجهات مسماة لا تنكسر بتغير الترقيم، وتسميات صفحات متطابقة مع الترقيم المطبوع، مع وسم نصي لكل رابط يقرأه قارئ الشاشة.</div>
       </div>
       <div class="card">
         <div class="ttl">نسخة شاشة ونسخة طباعة من مصدر واحد</div>
@@ -739,18 +741,21 @@
     <h1 class="page-t">طبقة النص العربية وإعادة بنائها</h1>
     <p class="lead">تخرج ملفات العربية من المتصفحات بطبقة نص مضطربة: حروف بصور مظهرية، ودمج بين حرفين في رمز واحد، وتفتيت لترتيب السطر، وغياب للمسافة. يعيد خط المعالجة بناء طبقة النص وحدها دون أن يتحرك بكسل واحد في الصورة المرسومة.</p>
 
-    <div class="lam-cmp">
-      <div class="lam-box bad">
-        <div class="lttl">قبل المعالجة — الخام المكسور</div>
-        <div class="lrow"><b>المرسوم على الشاشة:</b> لأ</div>
-        <div class="lrow"><b>خريطة الترميز:</b> رمز واحد مدموج للحرفين معا</div>
-        <div class="lrow"><b>ناتج النسخ:</b> تتبدل إلى «أل» بحروف معكوسة</div>
+    <div class="figure">
+      <div class="fig-cap">آلية تفكيك عنقود «لام ألف» المدموج عند موضع القلم الفعلي لا أصل السطر:</div>
+      <div class="fig-row">
+        <span class="lbl">الخام المكسور:</span>
+        <span class="glyphbox">لأ</span>
+        <span class="op"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;vertical-align:-0.15em" aria-hidden="true"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg> خريطة واحدة لحرفين:</span>
+        <span class="glyphbox ghost">ا + ل</span>
+        <span class="op">تتبدل عند النسخ إلى «أل»</span>
       </div>
-      <div class="lam-box good">
-        <div class="lttl">بعد المعالجة — البناء المعياري</div>
-        <div class="lrow"><b>المرسوم على الشاشة:</b> لأ بدقة بصرية كاملة</div>
-        <div class="lrow"><b>خريطة الترميز:</b> «ل» ثم «أ» عند موضع القلم الفعلي</div>
-        <div class="lrow"><b>ناتج النسخ:</b> تعود «لأ» سليمة في القراء</div>
+      <div class="fig-row">
+        <span class="lbl">البناء المعياري:</span>
+        <span class="glyphbox">ل</span>
+        <span class="op">+</span>
+        <span class="glyphbox ghost">ا (بوضع القلم)</span>
+        <span class="op"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;vertical-align:-0.15em" aria-hidden="true"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg> الشكل مرسوم بدقة، والنسخ يعود «لأ» سليما</span>
       </div>
     </div>
 
@@ -798,37 +803,19 @@
     <h1 class="page-t">مصفوفة القراء الستة وفاحص النسخ</h1>
     <p class="lead">لا نصلح قارئا على حساب قارئ آخر: كل بناء يمر على مصفوفة من ستة محركات قراءة عالمية، محروسة بأرضية مطابقة متصاعدة لا تنخفض أبدا دون موافقة صريحة ومبررة.</p>
 
-    <div class="rcards">
-      <div class="rcard">
-        <div class="rh"><span class="rnm">معاينة أبل (<bdi dir="ltr">PDFKit</bdi>)</span><span class="renv">بيئة ماك</span></div>
-        <div class="rrole">النسخ اليومي والقراءة في نظام ماك</div>
-        <div class="rst">مطابقة كاملة للفواتير المفردة</div>
+    <div class="ztable">
+      <div class="zr h">
+        <div class="zc">المحرك / القارئ</div>
+        <div class="zc">الدور في المصفوفة</div>
+        <div class="zc">البيئة</div>
+        <div class="zc">الحالة المقاسة</div>
       </div>
-      <div class="rcard">
-        <div class="rh"><span class="rnm">كروم وإيدج (<bdi dir="ltr">PDFium</bdi>)</span><span class="renv">مشترك</span></div>
-        <div class="rrole">بوابة استدعاء النص والبحث</div>
-        <div class="rst gold">سليم عربيا وموثق للسطر المختلط</div>
-      </div>
-      <div class="rcard">
-        <div class="rh"><span class="rnm">أداة <bdi dir="ltr">Poppler</bdi></span><span class="renv">مثبت</span></div>
-        <div class="rrole">الأرضية الصارمة في التكامل المستمر</div>
-        <div class="rst">اجتياز أرضية الترتيب المتصاعدة</div>
-      </div>
-      <div class="rcard">
-        <div class="rh"><span class="rnm">محرك <bdi dir="ltr">MuPDF</bdi></span><span class="renv">اختياري</span></div>
-        <div class="rrole">ترتيب السطر وأدوات الاستخلاص</div>
-        <div class="rst">مضاعفة الترتيب بأكثر من خمسة أضعاف</div>
-      </div>
-      <div class="rcard">
-        <div class="rh"><span class="rnm">عارض <bdi dir="ltr">PDF.js</bdi></span><span class="renv">نود</span></div>
-        <div class="rrole">قراءة المتصفحات المستقلة</div>
-        <div class="rst">مقارن آليا بنسخ فايرفوكس</div>
-      </div>
-      <div class="rcard">
-        <div class="rh"><span class="rnm">محلل <bdi dir="ltr">PDFMiner</bdi></span><span class="renv">بايثون</span></div>
-        <div class="rrole">التحقق المستقل من البنية</div>
-        <div class="rst">مشارك في هيئة المحلفين</div>
-      </div>
+      <div class="zr"><div class="zc ok">معاينة أبل (<bdi dir="ltr">PDFKit</bdi>)</div><div class="zc">النسخ اليومي في نظام ماك</div><div class="zc">ماك</div><div class="zc ok">مطابقة كاملة للفواتير المفردة</div></div>
+      <div class="zr"><div class="zc ok">كروم وإيدج (<bdi dir="ltr">PDFium</bdi>)</div><div class="zc">بوابة استدعاء النص والبحث</div><div class="zc">مشترك</div><div class="zc gold">سليم عربيا · موثق للسطر المختلط</div></div>
+      <div class="zr"><div class="zc ok">أداة <bdi dir="ltr">Poppler</bdi></div><div class="zc">الأرضية الصارمة في التكامل المستمر</div><div class="zc">مثبت</div><div class="zc ok">اجتياز أرضية الترتيب المتصاعدة</div></div>
+      <div class="zr"><div class="zc ok">محرك <bdi dir="ltr">MuPDF</bdi></div><div class="zc">ترتيب السطر وأدوات الاستخلاص</div><div class="zc">اختياري</div><div class="zc ok">مضاعفة الترتيب بأكثر من خمسة أضعاف</div></div>
+      <div class="zr"><div class="zc ok">عارض <bdi dir="ltr">PDF.js</bdi></div><div class="zc">قراءة المتصفحات المستقلة</div><div class="zc">نود</div><div class="zc ok">مقارن آليا بنسخ فايرفوكس</div></div>
+      <div class="zr"><div class="zc ok">محلل <bdi dir="ltr">PDFMiner</bdi></div><div class="zc">التحقق المستقل من البنية</div><div class="zc">بايثون</div><div class="zc ok">مشارك في هيئة المحلفين</div></div>
     </div>
 
     <div class="sec-sub">فاحص النسخ العربي الخالي من قيود الترخيص</div>

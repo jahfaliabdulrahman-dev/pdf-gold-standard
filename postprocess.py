@@ -34,25 +34,22 @@ def _srgb_icc() -> bytes:
 def feature_page_labels(pdf, spec, ctx=None) -> None:
     """Printed numbering lives in the design; /PageLabels governs what the READER shows.
 
-    PDF supports only D/r/R/a/A styles (no Arabic-Indic), so the cover is a prefix-only label («غ») and
-    the body counts 1..11 — the same numbers the pages print.
+    Unstyled rules (style=None) write `/P` as a prefix-only label; styled rules (`D`/`r`/`R`/`a`/`A`)
+    write `/S` and optional integer `/St` without writing `/P` from an integer start value.
     """
     import spec_loader
     NS = spec_loader.load()
     nums = pikepdf.Array()
     for start, style, value in NS.PAGE_LABELS:
         d = pikepdf.Dictionary()
-        if value:
-            d["/P"] = pikepdf.String(value) if isinstance(value, str) else pikepdf.String(str(value))
+        if not style and isinstance(value, str) and value:
+            d["/P"] = pikepdf.String(value)
         if style:
             d["/S"] = pikepdf.Name("/" + style)
-            # decimal numbering starts at `start_value`; the rule's start page is separate
+            if isinstance(value, int):
+                d["/St"] = value
         nums.append(start)
         nums.append(d)
-    # decimal start values, per the measured spec (cover = label only, body = 1..)
-    for k, (start, style, value) in enumerate(NS.PAGE_LABELS):
-        if style and isinstance(value, int):
-            nums[2 * k + 1]["/St"] = value
     pdf.Root.PageLabels = pikepdf.Dictionary(Nums=nums)
 
 
