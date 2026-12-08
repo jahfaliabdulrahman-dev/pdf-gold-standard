@@ -2,7 +2,7 @@
 """PDF Gold Standard — build pipeline.
 HTML (designed pages) -> Chrome headless print -> PyMuPDF interactivity layer.
 
-Usage:  python3 build.py [source.html] [output.pdf]
+Usage:  python3 build.py [source.html] [output.pdf] [--fast]
 Defaults: guide-v2.html -> ./out.pdf
 """
 import atexit
@@ -22,8 +22,10 @@ from render_markup import rendered_markup, markup_sha256
 NS = spec_loader.load()
 
 PROJ = os.path.dirname(os.path.abspath(__file__))
-SRC = sys.argv[1] if len(sys.argv) > 1 else os.path.join(PROJ, NS.SOURCE_HTML)
-OUT = sys.argv[2] if len(sys.argv) > 2 else os.path.join(os.getcwd(), "out.pdf")
+_CLI_ARGS = [a for a in sys.argv[1:] if a != "--fast"]
+FAST = "--fast" in sys.argv[1:]
+SRC = _CLI_ARGS[0] if len(_CLI_ARGS) > 0 else os.path.join(PROJ, NS.SOURCE_HTML)
+OUT = _CLI_ARGS[1] if len(_CLI_ARGS) > 1 else os.path.join(os.getcwd(), "out.pdf")
 # Build into a sibling .partial.pdf; only a gate PASS replaces OUT (a failed run never clobbers the last good file).
 PARTIAL = OUT[:-4] + ".partial.pdf" if OUT.endswith(".pdf") else OUT + ".partial"
 # Intermediate files live in a private directory of this run: two builds never collide, nothing stays in /tmp.
@@ -80,12 +82,13 @@ def print_pdf() -> None:
     assert os.path.exists(TMP_PDF), f"chrome failed: {r.stderr[-400:]}"
     # Keep what Chrome actually produced: the only way to tell a Chrome text-layer defect from a
     # post-processing one is to measure the raw file before anything else touches it.
-    try:
-        # Keep Chrome's own output BESIDE the build, not in the run directory that atexit removes, so a
-        # disputed text layer can be re-measured from the file that produced it.
-        shutil.copyfile(TMP_PDF, os.path.splitext(OUT)[0] + ".raw.pdf")
-    except OSError as exc:                      # keep building; only the diagnostic copy is lost
-        print(f"[!] could not keep the raw Chrome PDF: {exc}")
+    if not FAST:
+        try:
+            # Keep Chrome's own output BESIDE the build, not in the run directory that atexit removes, so a
+            # disputed text layer can be re-measured from the file that produced it.
+            shutil.copyfile(TMP_PDF, os.path.splitext(OUT)[0] + ".raw.pdf")
+        except OSError as exc:                      # keep building; only the diagnostic copy is lost
+            print(f"[!] could not keep the raw Chrome PDF: {exc}")
     print("[2/4] chrome printed:", TMP_PDF)
 
 
@@ -160,6 +163,10 @@ if __name__ == "__main__":
     post = PARTIAL[:-4] + ".post.pdf"
     print("[4c] postprocess:", ", ".join(postprocess(PARTIAL, post, prof, rendered_sha=rendered_sha, chrome_version=CHROME_VERSION)) or "none")
     os.replace(post, PARTIAL)
+    if FAST:
+        os.replace(PARTIAL, OUT)
+        print(f"[5/5] FAST PREVIEW (--fast) — delivery gate skipped (run without --fast before shipping): {OUT}")
+        raise SystemExit(0)
     # The gate is imported, not shelled out: it already returns the failing names, so no output format is
     # being parsed (a regex over stdout was one edit away from silently matching nothing).
     sys.path.insert(0, os.path.join(PROJ, "scripts"))

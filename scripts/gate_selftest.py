@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Prove the gate can fail: a gate never seen failing is unverified.
 
-Usage: python3 scripts/gate_selftest.py built.pdf
+Usage: python3 scripts/gate_selftest.py built.pdf [--jobs N]
 
 The built PDF must PASS. Then each mutation is applied to an in-memory copy, and the gate must
 exit non-zero AND name the expected check. A POSITIVE mutation is a valid variant of the document
@@ -10,6 +10,10 @@ exit non-zero AND name the expected check. A POSITIVE mutation is a valid varian
 Exit 0 only if every mutation lands on the right side. The mutation count is declared in nav_spec
 (GATE_MUTATIONS) and checked here, so an unregistered mutation cannot hide.
 """
+import argparse
+import concurrent.futures
+import contextlib
+import io
 import os
 import re
 import sys
@@ -33,7 +37,7 @@ import spec_loader  # noqa: E402
 NS = spec_loader.load()  # noqa: E402
 import verify_pdf as G  # noqa: E402
 
-SRC = sys.argv[1] if len(sys.argv) > 1 else "out.pdf"
+SRC = "out.pdf"
 OLD_CHECKS, OLD_SOURCE = NS.GATE_CHECKS, NS.SOURCE_HTML
 _RESTORE = []
 # A mutation whose precondition this document does not meet — a page with no art, a document with no
@@ -917,7 +921,59 @@ MUTATIONS = [
     (drop_page, "pages", False),
 ]
 
+def _run_mutation(index: int, src_path: str) -> tuple[int, str, str, str, int, str | None]:
+    """Run one mutation in isolation (picklable for ProcessPoolExecutor workers on macOS spawn)."""
+    global SRC
+    SRC = src_path
+    mutate, expect, green = MUTATIONS[index]
+    name = mutate.__name__
+    declared = name in dict(getattr(NS, "GATE_NA", {}))
+    declared_na = dict(getattr(NS, "GATE_NA", {}))
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        d = fresh()
+        try:
+            out = mutate(d)          # a mutation may return a re-serialised document (pikepdf round-trip)
+            if out is NA:
+                if declared:
+                    print(f"\n>>> {name:24s} declared n/a — {declared_na[name]}\n")
+                    return index, name, "na", buf.getvalue(), 0, None
+                print(f"\n>>> {name:24s} NOT APPLICABLE but the spec does not declare it\n")
+                return index, name, "undeclared_na", buf.getvalue(), 0, name + " (undeclared n/a)"
+            if out is not None and hasattr(out, "page_count"):
+                d = out
+            try:
+                failed = G.gate(reread(d))
+            except G.GateInput as exc:             # the mutation broke the FILE, not the rule: say so
+                print(f"\n>>> {name}: the gate refused the mutated file as input ({exc})")
+                return index, name, "input_refusal", buf.getvalue(), 0, name + " (input refusal)"
+        finally:
+            restore_all()
+            NS.SOURCE_HTML, NS.GATE_CHECKS = OLD_SOURCE, OLD_CHECKS
+        if declared:
+            # A declared exemption means «this document cannot exhibit the defect». If the mutation DID
+            # apply, the declaration is wrong: either the gate now catches it (stale) or it does not
+            # (a real miss). Both fail — an exemption may never licence a miss.
+            stale = (not green) and expect in failed
+            print(f"\n>>> {name:24s} declared n/a, yet the mutation applied and the gate says {failed} — "
+                  f"{'STALE EXEMPTION' if stale else 'MISSED, not exempt'}\n")
+            suffix = " (stale exemption)" if stale else " (declared n/a but applied)"
+            return index, name, "stale", buf.getvalue(), 0, name + suffix
+        ok = (not failed) if green else (expect in failed)
+        print(f"\n>>> {name:24s} expect {'PASS' if green else 'FAIL ' + expect:20s} -> "
+              f"{'CAUGHT' if ok else 'MISSED'} {failed}\n")
+        return index, name, ("ok" if ok else "missed"), buf.getvalue(), 1, (None if ok else name)
+
+
 if __name__ == "__main__":
+    ap = argparse.ArgumentParser(description="Run the gate mutation self-test.")
+    ap.add_argument("pdf", nargs="?", default="out.pdf", help="Built PDF to mutate and check")
+    ap.add_argument("-j", "--jobs", type=int, default=min(os.cpu_count() or 1, 6),
+                    help="Parallel worker processes (1 = sequential)")
+    args = ap.parse_args()
+    SRC = args.pdf
+    jobs = max(1, args.jobs)
+
     try:
         base = G.gate(fresh())
     except G.GateInput as exc:                    # a missing floor/claim is an input error, named, not a crash
@@ -943,45 +999,18 @@ if __name__ == "__main__":
               f"!= the {NS.GATE_MUTATIONS} the spec declares")
         raise SystemExit(1)
     applied = 0
-    for mutate, expect, green in MUTATIONS:
-        name = mutate.__name__
-        declared = name in declared_na
-        d = fresh()
-        try:
-            out = mutate(d)          # a mutation may return a re-serialised document (pikepdf round-trip)
-            if out is NA:
-                if declared:
-                    print(f"\n>>> {name:24s} declared n/a — {declared_na[name]}\n")
-                else:
-                    print(f"\n>>> {name:24s} NOT APPLICABLE but the spec does not declare it\n")
-                    missed.append(name + " (undeclared n/a)")
-                continue
-            if out is not None and hasattr(out, "page_count"):
-                d = out
-            try:
-                failed = G.gate(reread(d))
-            except G.GateInput as exc:             # the mutation broke the FILE, not the rule: say so
-                print(f"\n>>> {name}: the gate refused the mutated file as input ({exc})")
-                missed.append(name + " (input refusal)")
-                continue
-        finally:
-            restore_all()
-            NS.SOURCE_HTML, NS.GATE_CHECKS = OLD_SOURCE, OLD_CHECKS
-        if declared:
-            # A declared exemption means «this document cannot exhibit the defect». If the mutation DID
-            # apply, the declaration is wrong: either the gate now catches it (stale) or it does not
-            # (a real miss). Both fail — an exemption may never licence a miss.
-            stale = (not green) and expect in failed
-            print(f"\n>>> {name:24s} declared n/a, yet the mutation applied and the gate says {failed} — "
-                  f"{'STALE EXEMPTION' if stale else 'MISSED, not exempt'}\n")
-            missed.append(name + (" (stale exemption)" if stale else " (declared n/a but applied)"))
-            continue
-        applied += 1
-        ok = (not failed) if green else (expect in failed)
-        print(f"\n>>> {name:24s} expect {'PASS' if green else 'FAIL ' + expect:20s} -> "
-              f"{'CAUGHT' if ok else 'MISSED'} {failed}\n")
-        if not ok:
-            missed.append(name)
+    indices = list(range(len(MUTATIONS)))
+    if jobs == 1:
+        results = [_run_mutation(i, SRC) for i in indices]
+    else:
+        with concurrent.futures.ProcessPoolExecutor(max_workers=jobs) as pool:
+            results = list(pool.map(_run_mutation, indices, [SRC] * len(indices)))
+    for _idx, _name, _status, log_text, inc, miss in results:
+        if log_text:
+            print(log_text, end="" if log_text.endswith("\n") else "\n")
+        applied += inc
+        if miss is not None:
+            missed.append(miss)
     if applied != NS.GATE_MUTATIONS:
         print(f"SELFTEST FAILED — {applied} mutations applied to this document, the spec declares {NS.GATE_MUTATIONS}")
         missed.append(f"applicable:{applied}!={NS.GATE_MUTATIONS}")
