@@ -1,6 +1,6 @@
 {
- "command": ".venv/bin/python experiments/diacritics/make_source.py && .venv/bin/python experiments/diacritics/build_variants.py --html experiments/diacritics/source-guide.html --out experiments/diacritics/run-guide --only full,no-hoist,no-rlm,no-hoist-no-rlm,no-join,no-gaps,no-direction && experiments/diacritics/run/probe_selection experiments/diacritics/run-guide/*.pdf > experiments/diacritics/run-guide/probe.json",
- "created": "2026-12-08T22:54:32+0300",
+ "command": ".venv/bin/python experiments/diacritics/make_source.py && .venv/bin/python experiments/diacritics/build_variants.py --html experiments/diacritics/source-guide.html --out experiments/diacritics/run-guide --only full,no-hoist,no-rlm,no-hoist-no-rlm,no-join,no-gaps,no-direction && (cd experiments/diacritics && ./run/probe_selection run-guide/*.pdf > run-guide/probe.json)",
+ "created": "2026-12-08T23:18:30+0300",
  "cwd": ".",
  "cwd_base": "repository root",
  "dir": "experiments/diacritics/run-guide",
@@ -48,7 +48,7 @@
    "size": 41426
   }
  },
- "git_head": "4e299c32c51116bbca8876f92ef6b213db466855",
+ "git_head": "aaedab479cc3e70691155a3ed24c221cc77be1a6",
  "omitted": [],
  "status": "ok"
 }
