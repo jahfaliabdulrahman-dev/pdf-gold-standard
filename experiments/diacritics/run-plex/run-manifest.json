@@ -1,0 +1,80 @@
+{
+ "command": ".venv/bin/python experiments/diacritics/make_source.py && .venv/bin/python experiments/diacritics/build_variants.py --html experiments/diacritics/source-plex.html --out experiments/diacritics/run-plex && experiments/diacritics/run/probe_selection experiments/diacritics/run-plex/*.pdf > experiments/diacritics/run-plex/probe.json",
+ "created": "2026-12-08T22:25:38+0300",
+ "cwd": "/Users/abdurrahmanjahfali/Projects/pdf-gold-standard/experiments/diacritics/run-plex",
+ "exit_code": 0,
+ "file_count": 17,
+ "files": {
+  "build.json": {
+   "sha256": "8c8a25b95936f903cf5b501cbdf1d5aeb1c8526933c1caa59312655c1696aedf",
+   "size": 8076
+  },
+  "full.pdf": {
+   "sha256": "da78108b8ed17e2e4a9348911f89a0ec49b2853193579008e815293383451abd",
+   "size": 62609
+  },
+  "no-direction.pdf": {
+   "sha256": "2883349c4c755112566ed0f20da744e452e8c7b17ba2cf5fe0d098e21959434a",
+   "size": 62343
+  },
+  "no-gaps.pdf": {
+   "sha256": "a2443c6fc9383dffe54e40727edb6bdbb526445da93ea6dc152b908b6132b0b0",
+   "size": 62609
+  },
+  "no-hoist-no-rlm.pdf": {
+   "sha256": "8185a34f12350c6bc4abaa471d4f58e555c3ea782e3fac3d4ef57bf4d8b724b9",
+   "size": 57273
+  },
+  "no-hoist.pdf": {
+   "sha256": "81d572a6b71f403cd213831b1f473c8b42a20a85d6d53135dbf59be071e97e4e",
+   "size": 57273
+  },
+  "no-join.pdf": {
+   "sha256": "2d0e3fb28b12d03befb3c56738ab3e2d81a35d60f73419d94c7e1d3fd654b8e9",
+   "size": 62414
+  },
+  "no-rlm.pdf": {
+   "sha256": "8e66822c44c4f9811e00f1ed80a474eb93679efa1d638b1a80120d2a211a2aa7",
+   "size": 62247
+  },
+  "no-sep.pdf": {
+   "sha256": "650eac3fb6b0386734d3f81a4d695ea7c11e773272a93f74d49a59e0435b6650",
+   "size": 62609
+  },
+  "probe.json": {
+   "sha256": "754fa9def5f539245798135a66bafabf8e878998c845683c171b7c8be6a3e8ed",
+   "size": 212742
+  },
+  "raw.pdf": {
+   "sha256": "09eca8d5dd9a26f20b0195b1d92d50e3548053c23dc4b1607854e58aff169b7b",
+   "size": 48007
+  },
+  "rlm-alm.pdf": {
+   "sha256": "6ba5bf3af7b6338bb358474cd50f9fd1aca84f1ab884814118a5b2fb337acc80",
+   "size": 62608
+  },
+  "rlm-line-one.pdf": {
+   "sha256": "9b15a3f9173119ebefa4d24e16d810fa19ff97376c3c088699d7e816cce00473",
+   "size": 62348
+  },
+  "rlm-lrm.pdf": {
+   "sha256": "3268132fcb5c4187df1955acab82997dfebb184a61f781fdb331035174622f94",
+   "size": 62765
+  },
+  "rlm-page-one.pdf": {
+   "sha256": "c748c950d10020668a9c45397f6558701ec4e089027722494905eba06d4e4e87",
+   "size": 62258
+  },
+  "rlm-width.pdf": {
+   "sha256": "ed2ab8a7ffee5ec2f3732d832a7fad66d0f69023739111b9654d1b8c4f2059a8",
+   "size": 62675
+  },
+  "rlm-wj.pdf": {
+   "sha256": "c1d757020a202e07037dea14c6a6d33a7f94cb176b33250abee76b77689e6318",
+   "size": 62613
+  }
+ },
+ "git_head": "cef39200651f83798fd60f6ea524a526113866ab",
+ "omitted": [],
+ "status": "ok"
+}

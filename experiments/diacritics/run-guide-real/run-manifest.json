@@ -1,0 +1,76 @@
+{
+ "command": "git worktree add /tmp/guide-ac46134 ac46134 && (cd /tmp/guide-ac46134 && env -u PYTHONPATH CHROME_PATH=\"$HOME/.cache/cft/chrome/mac_arm-157.0.8103.78/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing\" \"$OLDPWD/.venv/bin/python\" build.py guide-v2.html /tmp/guide-ac46134-full.pdf) && cp /tmp/guide-ac46134.built.pdf experiments/diacritics/run-guide-real/artifact-built.pdf && .venv/bin/python experiments/diacritics/build_variants.py --raw /tmp/guide-ac46134-full.raw.pdf --out experiments/diacritics/run-guide-real && experiments/diacritics/run/probe_selection experiments/diacritics/run-guide-real/*.pdf > experiments/diacritics/run-guide-real/probe.json",
+ "created": "2026-12-08T22:25:38+0300",
+ "cwd": "/Users/abdurrahmanjahfali/Projects/pdf-gold-standard/experiments/diacritics/run-guide-real",
+ "exit_code": 0,
+ "file_count": 16,
+ "files": {
+  "artifact-built.pdf": {
+   "sha256": "98061016518bb37dfdbcfffb9c96e365f6e9d2338c34067e475d9debccd547c6",
+   "size": 3336042
+  },
+  "build.json": {
+   "sha256": "521c7ea4787d8879d8ef142acae096ef16b55d54f73e72612023a26a02ac1272",
+   "size": 6561
+  },
+  "full.pdf": {
+   "sha256": "1d9327152b1027f0f183065f7fb269e23c0bbeaa8dda3392d4f63f9c090972c1",
+   "size": 3177092
+  },
+  "no-direction.pdf": {
+   "sha256": "2c050dd62877c2a1f9e5492ab71768017fc9f16db9309f1335930065561b563e",
+   "size": 3176440
+  },
+  "no-gaps.pdf": {
+   "sha256": "725ca5c4341abfa64a564adb5429c40bd40b47c8e6372f02485697beea2a0e27",
+   "size": 3176079
+  },
+  "no-hoist-no-rlm.pdf": {
+   "sha256": "5297d5ef39fec23dc455bb997936a085274851cb4961b53bfcb83725291e6a2c",
+   "size": 3172524
+  },
+  "no-hoist.pdf": {
+   "sha256": "54260c040d12ccfc9b59cc51ddc086c9406b60862ab9a18be945b9af81b8399a",
+   "size": 3172524
+  },
+  "no-join.pdf": {
+   "sha256": "4ea6938e2d091db2d7d1f068e64082cc242bee14b5600ff3bb2bec654b07a6f9",
+   "size": 3177750
+  },
+  "no-rlm.pdf": {
+   "sha256": "aac160f0d6f0ecb196a84de814aed36068a39369d5498b220804c4b56e9ad3b2",
+   "size": 3176785
+  },
+  "no-sep.pdf": {
+   "sha256": "92c7f159155bfe99dbc0256f674179590345d747f6a2120c1601b8fb191f1869",
+   "size": 3177092
+  },
+  "probe.json": {
+   "sha256": "60d082225e75e96758fbf41a7ee460488ff2b492656d054bf3f55e97d3e9f4cd",
+   "size": 866194
+  },
+  "probe_chars": {
+   "sha256": "ebaafc4ec6b35ccc1b1f4af5b1a5280e3e2eeaa1e08f10a018df9b92344579bd",
+   "size": 63256
+  },
+  "probe_selection": {
+   "sha256": "058831dcc6d815ece16bcddbac20a6cbed18469260b5cd30a1951b253eea68b1",
+   "size": 87072
+  },
+  "raw.pdf": {
+   "sha256": "793bbc3f5310c080b6c9d4072121f1c913232018d660cbd10648c8ab22354a14",
+   "size": 3152997
+  },
+  "rlm-line-one.pdf": {
+   "sha256": "712b5a065c4a26a1588e12402b83260f41a683ad753a305f6ead5382a15183a4",
+   "size": 3176996
+  },
+  "rlm-wj.pdf": {
+   "sha256": "4da3cbd5bf91d84787d2d44ab8d421c70eead9e1d822a5ea50d9fd2f07add5fd",
+   "size": 3177094
+  }
+ },
+ "git_head": "cef39200651f83798fd60f6ea524a526113866ab",
+ "omitted": [],
+ "status": "ok"
+}

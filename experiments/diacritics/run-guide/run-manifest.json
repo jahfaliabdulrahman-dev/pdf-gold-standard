@@ -1,0 +1,56 @@
+{
+ "command": ".venv/bin/python experiments/diacritics/make_source.py && .venv/bin/python experiments/diacritics/build_variants.py --html experiments/diacritics/source-guide.html --out experiments/diacritics/run-guide && experiments/diacritics/run/probe_selection experiments/diacritics/run-guide/*.pdf > experiments/diacritics/run-guide/probe.json",
+ "created": "2026-12-08T22:25:38+0300",
+ "cwd": "/Users/abdurrahmanjahfali/Projects/pdf-gold-standard/experiments/diacritics/run-guide",
+ "exit_code": 0,
+ "file_count": 11,
+ "files": {
+  "build.json": {
+   "sha256": "03cc48cd9183d2a2c77cfcdc0f824cc09414cd6095a2ddd954be8fca6b62d6d3",
+   "size": 4211
+  },
+  "full.pdf": {
+   "sha256": "01b8b45520c9208a7588668174877855581af35181fba118d970cb6857c972cf",
+   "size": 54143
+  },
+  "no-direction.pdf": {
+   "sha256": "ab4279eb66e30d1f7642dd51959c1739b07eeeb5b3338d29d650f9dc8d8af864",
+   "size": 54143
+  },
+  "no-gaps.pdf": {
+   "sha256": "c069083667a6702d749ab45d26884a060b39022a2008d3a7b59933fb7b77bade",
+   "size": 54039
+  },
+  "no-hoist-no-rlm.pdf": {
+   "sha256": "a4f669e2c22419fabc4ee753f086a60cd9585ab4edd4d3d903a3a05151eb08ba",
+   "size": 53628
+  },
+  "no-hoist.pdf": {
+   "sha256": "5b5bc820b3f8674c959bfc13d130c109c9029ab4392370ec7d35bedaf0b08974",
+   "size": 53628
+  },
+  "no-join.pdf": {
+   "sha256": "bf8e59e6cb155436815f2221bf814b7ca3eb7b0832d43a833612c859d411f54f",
+   "size": 54157
+  },
+  "no-rlm.pdf": {
+   "sha256": "18ac602fe9b73de82ccd3b773f829e1ae2aadb92b89f8cc5e7e7274b84b26285",
+   "size": 54086
+  },
+  "probe.json": {
+   "sha256": "e8d6e0effd507700db54e7d94c3f005c5f91719445460e4e20a70b0bcdaa1f54",
+   "size": 67131
+  },
+  "probe_selection": {
+   "sha256": "058831dcc6d815ece16bcddbac20a6cbed18469260b5cd30a1951b253eea68b1",
+   "size": 87072
+  },
+  "raw.pdf": {
+   "sha256": "ae5e5ab35217718f09ef3b300b4931651426ad586371effefddbd4e0e1289bcc",
+   "size": 41426
+  }
+ },
+ "git_head": "cef39200651f83798fd60f6ea524a526113866ab",
+ "omitted": [],
+ "status": "ok"
+}
