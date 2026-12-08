@@ -240,9 +240,8 @@ def html_report(r: dict, head: str) -> str:
     ctl = r.get("control_v3_guide", {})
     body = r["fixtures"]["body-plex"]["variants"]
     gee = r["fixtures"]["body-geezapro"]["variants"]
-    gee_drag_one = sum(1 for x in gee.values() if x.get("droppedLines") == 1)
+    gee_drag_mode, gee_drag_count = Counter(x.get("droppedLines", 0) for x in gee.values()).most_common(1)[0]
     gee_drag_max = max(x.get("droppedLines", 0) for x in gee.values())
-    gee_drag_mode = Counter(x.get("droppedLines", 0) for x in gee.values()).most_common(1)[0][0]
     env = r.get("environment") or {}
     branch = html.escape(r.get("branch", "?"))
     base = html.escape((r.get("base") or "?")[:7])
@@ -454,7 +453,7 @@ Chrome <span class="mono">{html.escape(str(env.get('chrome','?')))}</span> · 20
 {fixture_table('body-plex', body_ids)}
 <p class="note">ضابط GeezaPro: <b>صفر في <code>badX</code> و<code>badLineBoxes</code> في كل المتغيّرات المقيسة ({len(gee)})،
 وصفر في <code>copyShort</code> أيضًا</b> (مُقاس بعد توحيد النطاقات). عمود <code>drag</code> تشخيصي لا يُقرأ حكمًا:
-قيمته {gee_drag_mode} في معظم المتغيّرات ({gee_drag_one} من {len(gee)}) و{gee_drag_max} في <code>rlm-width</code> —
+قيمته {gee_drag_mode} في معظم المتغيّرات ({gee_drag_count} من {len(gee)}) و{gee_drag_max} في <code>rlm-width</code> —
 وهو المتغيّر الوحيد الذي يغيّر الهندسة (أسطره {gee['rlm-width'].get('lines','—')} مقابل {gee['raw'].get('lines','—')})،
 فلا يدخل في «كل المتغيّرات» بصفته محافظًا على الشكل. والضابطان يفترقان في وجه الخط وحده (نفس CSS، نفس المحاذاة).</p>
 <table class="grid"><thead><tr><th>GeezaPro</th><th>badX</th><th>badRight</th><th>badLineBoxes</th>
@@ -572,6 +571,11 @@ $VENV experiments/diacritics/make_report.py --check</pre>
 <li><b>وجه ثالث</b>: الضابط السالب GeezaPro والإيجابي Plex/Amiri؛ لا قياس على وجه ثالث مستقل. يغلقه: وجه ثالث للمتن.</li>
 <li><b>خلوّ CI لهذا الفرع</b>: يغلقه تشغيل CI على الـPR ونتيجته
 {('(<a href="' + ci_url + '">' + ci_url + '</a>)') if ci_url else '(لم يُشغَّل بعد)'}.</li>
+<li><b>حتمية البناء بايت-ببايت</b> — إعادة تشغيل الأنبوب تُغيّر <code>sha256</code> لكل PDF تقريبًا
+(<code>artifact-built</code> الحالي <span class="mono">{(built.get('sha256') or '—')[:16]}…</span>) مع تطابق كل
+المقاييس و<code>pixels SAME</code> 17/17 عند 150 و300dpi؛ المصدر لم يُعزل (كل ملفات التشغيل تغيّر sha مع ثبات
+<code>source_sha256</code>). بصمات المانيفست تعرّف هذا التشغيل فقط، و<code>check()</code> يربط
+<code>artifact_built</code> بالملف على القرص. يغلقه: بناء بـmetadata مثبّتة أو مقارنة مقاييس لا بايتات.</li>
 </ol>
 
 <p class="note">الأدلة الخام في <code>experiments/diacritics/results.json</code>. البيان <code>run-manifest.json</code>
@@ -589,9 +593,8 @@ def readme(r: dict) -> str:
     a = attribution(r)
     body = r["fixtures"]["body-plex"]["variants"]
     gee = r["fixtures"]["body-geezapro"]["variants"]
-    gee_drag_one = sum(1 for x in gee.values() if x.get("droppedLines") == 1)
+    gee_drag_mode, gee_drag_count = Counter(x.get("droppedLines", 0) for x in gee.values()).most_common(1)[0]
     gee_drag_max = max(x.get("droppedLines", 0) for x in gee.values())
-    gee_drag_mode = Counter(x.get("droppedLines", 0) for x in gee.values()).most_common(1)[0][0]
     env = r.get("environment") or {}
     ctl = r.get("control_v3_guide", {})
     variants = " · ".join(f"`{k}`" for k in sorted(body))
@@ -675,7 +678,7 @@ $VENV experiments/diacritics/make_report.py --check
   مقابل `no-rlm` {body['no-rlm']['chars']})، وMuPDF: `no-rlm` {fmt_pct(body['no-rlm']['copy']['MuPDF'])} →
   `rlm-wj` {fmt_pct(body['rlm-wj']['copy']['MuPDF'])} (ثمن التبديل فوق ثمن إزالة المساعد).
   `GeezaPro` = صفر في `badX`/`badLineBoxes` وفي `copyShort` (0 من {gee['full'].get('copyTested','—')} سطرًا مُختبَرًا) في كل المتغيّرات المقيسة ({len(gee)})، والسحب
-  التشخيصي {gee_drag_mode} في معظم المتغيّرات ({gee_drag_one} من {len(gee)}) و{gee_drag_max} في `rlm-width` (وهو الوحيد الذي يغيّر الهندسة: أسطره {gee['rlm-width'].get('lines','—')}
+  التشخيصي {gee_drag_mode} في معظم المتغيّرات ({gee_drag_count} من {len(gee)}) و{gee_drag_max} في `rlm-width` (وهو الوحيد الذي يغيّر الهندسة: أسطره {gee['rlm-width'].get('lines','—')}
   بدل {gee['raw'].get('lines','—')})؛ والضابطان يفترقان في وجه الخط وحده.
 - مرشّح H1 (مساعد واحد لكل خط أساس): `rlm-line-one` — مربّعات السطر {body['full']['badLineBoxes']} →
   {body['rlm-line-one']['badLineBoxes']}، و`copyShort` = {body['rlm-line-one'].get('copyShortLines', 0)}،
@@ -685,6 +688,10 @@ $VENV experiments/diacritics/make_report.py --check
   غير كافٍ وحده.
 
 ## الحدود المعلنة
+
+- **البناء غير حتمي بايت-ببايت**: إعادة تشغيل الأنبوب تُغيّر `sha256` لكل PDF تقريبًا مع تطابق المقاييس
+  و`pixels SAME` 17/17 عند 150 و300dpi. بصمات المانيفست تعرّف تشغيل الحزمة فقط، و`check()` يربط
+  `artifact_built` بالملف على القرص لا بهوية بناء. يغلقه: بناء بـmetadata مثبّتة أو مقارنة مقاييس لا بايتات.
 
 `مُثبت`: وجود العيب على الوثيقة الحقيقية، ونسبة المساعد إليه بالفرق، ونظافة أصل الإصدار v3.0.0 بهذا المقياس
 (فحص سلامة إصدار مجرَّد)، ونسخ نطاق السطر عبر واجهة PDFKit **بمقياس ≥ نصف الحروف الأساسية**. `مرجّح`: آلية PDFKit
