@@ -15,6 +15,7 @@ import json
 import os
 import subprocess
 import sys
+from collections import Counter
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
@@ -137,13 +138,20 @@ def check(r: dict) -> int:
     if len(probe_sha) != 64 or any(c not in "0123456789abcdef" for c in probe_sha):
         fails.append("probe_sha256 is missing or malformed")
     man_path = os.path.join(HERE, "run", "run-manifest.json")
-    if os.path.exists(man_path):
+    man_path = os.path.join(HERE, "run", "run-manifest.json")
+    if not os.path.exists(man_path):
+        fails.append("run/run-manifest.json is missing — the probe provenance cannot be checked")
+    else:
         man = json.load(open(man_path, encoding="utf-8"))
         man_probe = (man.get("files") or {}).get("probe_selection", {}).get("sha256")
-        if man_probe and man_probe != probe_sha:
+        if not man_probe:
+            fails.append("run/run-manifest.json does not record the probe binary")
+        elif man_probe != probe_sha:
             fails.append("probe_sha256 does not match the probe binary recorded in run/run-manifest.json")
     bin_path = os.path.join(HERE, "run", "probe_selection")
-    if os.path.exists(bin_path) and sha_file(bin_path) != probe_sha:
+    if not os.path.exists(bin_path):
+        fails.append("run/probe_selection is missing — build it before running --check")
+    elif sha_file(bin_path) != probe_sha:
         fails.append("run/probe_selection on disk is not the binary results.json measured")
 
     def accounting(rec: dict) -> bool:
@@ -231,6 +239,7 @@ def html_report(r: dict, head: str) -> str:
     gee = r["fixtures"]["body-geezapro"]["variants"]
     gee_drag_one = sum(1 for x in gee.values() if x.get("droppedLines") == 1)
     gee_drag_max = max(x.get("droppedLines", 0) for x in gee.values())
+    gee_drag_mode = Counter(x.get("droppedLines", 0) for x in gee.values()).most_common(1)[0][0]
     env = r.get("environment") or {}
     branch = html.escape(r.get("branch", "?"))
     base = html.escape((r.get("base") or "?")[:7])
@@ -391,7 +400,7 @@ Chrome <span class="mono">{html.escape(str(env.get('chrome','?')))}</span> · 20
 <td>يفسّر الحاجة إلى مساعد اتجاه في بداية <code>BT</code> قبل نسخة علامة مخفية</td>
 <td>لماذا يترجمه PDFKit إلى صندوق خارج الصفحة بدل تجاهله</td></tr>
 <tr><td>هذا المستودع — <code>scripts/fix_text_layer.py</code> (نفس دالة <code>process</code>)</td>
-<td>نسبة الفرق إلى مساعد <code>RLM</code> بالعزل: {signed(helper)} محرفًا و{bodystat(body)} مربّع سطر في وجه البيت</td>
+<td>نسبة الفرق إلى مساعد <code>RLM</code> بالعزل: {signed(helper)} badX على الوثيقة، و{bodystat(body)} مربّع سطر في وجه البيت</td>
 <td>أثر بقية المراحل معزولًا (كتلة الرفع مشتبكة مع <code>join_lines</code>) — مرجّح</td></tr>
 </tbody></table>
 
@@ -442,7 +451,7 @@ Chrome <span class="mono">{html.escape(str(env.get('chrome','?')))}</span> · 20
 {fixture_table('body-plex', body_ids)}
 <p class="note">ضابط GeezaPro: <b>صفر في <code>badX</code> و<code>badLineBoxes</code> في كل المتغيّرات المقيسة ({len(gee)})،
 وصفر في <code>copyShort</code> أيضًا</b> (مُقاس بعد توحيد النطاقات). عمود <code>drag</code> تشخيصي لا يُقرأ حكمًا:
-قيمته 1 في معظم المتغيّرات و{max(v.get('droppedLines', 0) for v in gee.values())} في <code>rlm-width</code> —
+قيمته {gee_drag_mode} في معظم المتغيّرات ({gee_drag_one} من {len(gee)}) و{gee_drag_max} في <code>rlm-width</code> —
 وهو المتغيّر الوحيد الذي يغيّر الهندسة (أسطره {gee['rlm-width'].get('lines','—')} مقابل {gee['raw'].get('lines','—')})،
 فلا يدخل في «كل المتغيّرات» بصفته محافظًا على الشكل. والضابطان يفترقان في وجه الخط وحده (نفس CSS، نفس المحاذاة).</p>
 <table class="grid"><thead><tr><th>GeezaPro</th><th>badX</th><th>badRight</th><th>badLineBoxes</th>
@@ -516,8 +525,8 @@ PDFKit (نفس السبب الذي جعل سحب حدّ الصفحة يعيد <c
 
 <h2>٩ · إعادة الإنتاج (حرفيًا، في clone نظيف)</h2>
 <pre class="mono">git clone https://github.com/jahfaliabdulrahman-dev/pdf-gold-standard.git
-cd pdf-gold-standard &amp;&amp; git checkout {package}
-python3 -m venv .venv &amp;&amp; .venv/bin/pip install -r requirements.txt
+cd pdf-gold-standard && git checkout {package}
+python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 CHROME_PATH="$HOME/.cache/cft/chrome/mac_arm-157.0.8103.78/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing"
 test -x "$CHROME_PATH" || echo "install Chrome for Testing 157.0.8103.78 first"
 VENV=.venv/bin/python
@@ -528,14 +537,14 @@ $VENV experiments/diacritics/build_variants.py --html experiments/diacritics/sou
 $VENV experiments/diacritics/build_variants.py --html experiments/diacritics/source-guide.html --out experiments/diacritics/run-guide --only {slice_only}
 
 git worktree add /tmp/guide-ac46134 ac46134
-(cd /tmp/guide-ac46134 &amp;&amp; env -u PYTHONPATH CHROME_PATH="$CHROME_PATH" "$OLDPWD/$VENV" build.py guide-v2.html /tmp/guide-ac46134-full.pdf)
+(cd /tmp/guide-ac46134 && env -u PYTHONPATH CHROME_PATH="$CHROME_PATH" "$OLDPWD/$VENV" build.py guide-v2.html /tmp/guide-ac46134-full.pdf)
 cp /tmp/guide-ac46134-full.pdf experiments/diacritics/run-guide-real/artifact-built.pdf
 $VENV experiments/diacritics/build_variants.py --raw /tmp/guide-ac46134-full.raw.pdf --out experiments/diacritics/run-guide-real --only {real_only}
 
 gh release download v3.0.0 -p guide-v2-ar.pdf -R jahfaliabdulrahman-dev/pdf-gold-standard -D experiments/diacritics/control --clobber
 swiftc -O experiments/diacritics/probe_selection.swift -o experiments/diacritics/run/probe_selection
 for d in run run-plex run-guide run-guide-real; do
-  (cd experiments/diacritics &amp;&amp; ./run/probe_selection $d/*.pdf > $d/probe.json)
+  (cd experiments/diacritics && ./run/probe_selection $d/*.pdf > $d/probe.json)
 done
 $VENV experiments/diacritics/collect_results.py
 $VENV experiments/diacritics/make_report.py --check</pre>
@@ -579,6 +588,7 @@ def readme(r: dict) -> str:
     gee = r["fixtures"]["body-geezapro"]["variants"]
     gee_drag_one = sum(1 for x in gee.values() if x.get("droppedLines") == 1)
     gee_drag_max = max(x.get("droppedLines", 0) for x in gee.values())
+    gee_drag_mode = Counter(x.get("droppedLines", 0) for x in gee.values()).most_common(1)[0][0]
     env = r.get("environment") or {}
     ctl = r.get("control_v3_guide", {})
     variants = " · ".join(f"`{k}`" for k in sorted(body))
@@ -633,7 +643,7 @@ $VENV experiments/diacritics/build_variants.py --raw /tmp/guide-ac46134-full.raw
 gh release download v3.0.0 -p guide-v2-ar.pdf -R jahfaliabdulrahman-dev/pdf-gold-standard -D experiments/diacritics/control --clobber
 swiftc -O experiments/diacritics/probe_selection.swift -o experiments/diacritics/run/probe_selection
 for d in run run-plex run-guide run-guide-real; do
-  (cd experiments/diacritics &amp;&amp; ./run/probe_selection $d/*.pdf > $d/probe.json)
+  (cd experiments/diacritics && ./run/probe_selection $d/*.pdf > $d/probe.json)
 done
 $VENV experiments/diacritics/collect_results.py
 $VENV experiments/diacritics/make_report.py --check
@@ -647,8 +657,8 @@ $VENV experiments/diacritics/make_report.py --check
 
 - الوثيقة الفاشلة: `badX = {a['full']['badX']}` · `badLineBoxes = {a['full']['badLineBoxes']}`.
   **النسخ:** `copyShort = {a['full'].get('copyShortLines', 0)}` من {a['full'].get('copyTested', 0)} سطرًا
-  مُختبَرًا ({a['full'].get('copyExempt', 0)} معفى) — أي أن **فقدان النص عند نسخ سطر كامل لم يُعَد إنتاجه**
-  عبر واجهة PDFKit؛ المقيس هندسة صناديق لا فقدان نص. `drag` ({a['full']['droppedLines']}) مقياس تشخيصي
+  مُختبَرًا ({a['full'].get('copyExempt', 0)} معفى) — أي أن **لم يُرجع أي سطر مُختبَر أقل من نصف حروفه الأساسية**
+  عبر واجهة PDFKit؛ نطاق 50–100% من الحروف غير مقيس، وسلامة الحركات واللصق التطبيقي غير مقيسين. `drag` ({a['full']['droppedLines']}) مقياس تشخيصي
   يبالغ (Plex: {body['full']['droppedLines']} رغم `copyShort = {body['full'].get('copyShortLines', 0)}`) ولا يُستخدم حكمًا.
   أصل الإصدار v3.0.0 (بصمة `{ctl.get('sha256','—')[:16]}…`) — **فحص سلامة إصدار مجرَّد، لا ضابط مشكول**:
   `badX = {ctl.get('badX','—')}` · `badLine = {ctl.get('badLineBoxes','—')}` ·
@@ -662,7 +672,7 @@ $VENV experiments/diacritics/make_report.py --check
   مقابل `no-rlm` {body['no-rlm']['chars']})، وMuPDF: `no-rlm` {fmt_pct(body['no-rlm']['copy']['MuPDF'])} →
   `rlm-wj` {fmt_pct(body['rlm-wj']['copy']['MuPDF'])} (ثمن التبديل فوق ثمن إزالة المساعد).
   `GeezaPro` = صفر في `badX`/`badLineBoxes` وفي `copyShort` (0 من {gee['full'].get('copyTested','—')} سطرًا مُختبَرًا) في كل المتغيّرات المقيسة ({len(gee)})، والسحب
-  التشخيصي {gee_drag_one} في معظمها و{gee_drag_max} في `rlm-width` (وهو الوحيد الذي يغيّر الهندسة: أسطره {gee['rlm-width'].get('lines','—')}
+  التشخيصي {gee_drag_mode} في معظم المتغيّرات ({gee_drag_one} من {len(gee)}) و{gee_drag_max} في `rlm-width` (وهو الوحيد الذي يغيّر الهندسة: أسطره {gee['rlm-width'].get('lines','—')}
   بدل {gee['raw'].get('lines','—')})؛ والضابطان يفترقان في وجه الخط وحده.
 - مرشّح H1 (مساعد واحد لكل خط أساس): `rlm-line-one` — مربّعات السطر {body['full']['badLineBoxes']} →
   {body['rlm-line-one']['badLineBoxes']}، و`copyShort` = {body['rlm-line-one'].get('copyShortLines', 0)}،

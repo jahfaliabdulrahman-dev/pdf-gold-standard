@@ -47,7 +47,7 @@ $VENV experiments/diacritics/build_variants.py --raw /tmp/guide-ac46134-full.raw
 gh release download v3.0.0 -p guide-v2-ar.pdf -R jahfaliabdulrahman-dev/pdf-gold-standard -D experiments/diacritics/control --clobber
 swiftc -O experiments/diacritics/probe_selection.swift -o experiments/diacritics/run/probe_selection
 for d in run run-plex run-guide run-guide-real; do
-  (cd experiments/diacritics &amp;&amp; ./run/probe_selection $d/*.pdf > $d/probe.json)
+  (cd experiments/diacritics && ./run/probe_selection $d/*.pdf > $d/probe.json)
 done
 $VENV experiments/diacritics/collect_results.py
 $VENV experiments/diacritics/make_report.py --check
@@ -61,8 +61,8 @@ $VENV experiments/diacritics/make_report.py --check
 
 - الوثيقة الفاشلة: `badX = 18` · `badLineBoxes = 15`.
   **النسخ:** `copyShort = 0` من 325 سطرًا
-  مُختبَرًا (59 معفى) — أي أن **فقدان النص عند نسخ سطر كامل لم يُعَد إنتاجه**
-  عبر واجهة PDFKit؛ المقيس هندسة صناديق لا فقدان نص. `drag` (13) مقياس تشخيصي
+  مُختبَرًا (59 معفى) — أي أن **لم يُرجع أي سطر مُختبَر أقل من نصف حروفه الأساسية**
+  عبر واجهة PDFKit؛ نطاق 50–100% من الحروف غير مقيس، وسلامة الحركات واللصق التطبيقي غير مقيسين. `drag` (13) مقياس تشخيصي
   يبالغ (Plex: 20 رغم `copyShort = 0`) ولا يُستخدم حكمًا.
   أصل الإصدار v3.0.0 (بصمة `6d61ae6249104751…`) — **فحص سلامة إصدار مجرَّد، لا ضابط مشكول**:
   `badX = 0` · `badLine = 0` ·
@@ -76,7 +76,7 @@ $VENV experiments/diacritics/make_report.py --check
   مقابل `no-rlm` 1206)، وMuPDF: `no-rlm` 0.327 →
   `rlm-wj` 0.124 (ثمن التبديل فوق ثمن إزالة المساعد).
   `GeezaPro` = صفر في `badX`/`badLineBoxes` وفي `copyShort` (0 من 32 سطرًا مُختبَرًا) في كل المتغيّرات المقيسة (15)، والسحب
-  التشخيصي 11 في معظمها و19 في `rlm-width` (وهو الوحيد الذي يغيّر الهندسة: أسطره 56
+  التشخيصي 1 في معظم المتغيّرات (11 من 15) و19 في `rlm-width` (وهو الوحيد الذي يغيّر الهندسة: أسطره 56
   بدل 32)؛ والضابطان يفترقان في وجه الخط وحده.
 - مرشّح H1 (مساعد واحد لكل خط أساس): `rlm-line-one` — مربّعات السطر 3 →
   0، و`copyShort` = 0،
