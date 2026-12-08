@@ -183,8 +183,11 @@ def check(r: dict) -> int:
     if not built:
         fails.append("artifact_built is missing — the built-artifact cross-check cannot be skipped")
     else:
-        if built.get("sha256") != "17421c8f1054abfcc860115ed668cd3d1e7f72ac1a73b1f1759a7d336c7470d8":
-            fails.append("artifact_built is not the measured build (sha 17421c8f…)")
+        built_pdf = os.path.join(HERE, "run-guide-real", "artifact-built.pdf")
+        if not os.path.exists(built_pdf):
+            fails.append("run-guide-real/artifact-built.pdf is missing — the built-artifact cross-check cannot run")
+        elif built.get("sha256") != sha_file(built_pdf):
+            fails.append("artifact_built.sha256 does not match artifact-built.pdf on disk")
         for key in ("badX", "badLineBoxes", "droppedLines", "negWidth", "chars", "copyShortLines",
                     "copyTested", "copyExempt", "copyNil", "worstMinX"):
             if built.get(key) != a["full"].get(key):

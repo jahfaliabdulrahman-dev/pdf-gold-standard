@@ -1,6 +1,6 @@
 {
  "command": "git worktree add /tmp/guide-ac46134 ac46134 && (cd /tmp/guide-ac46134 && env -u PYTHONPATH CHROME_PATH=\"$HOME/.cache/cft/chrome/mac_arm-157.0.8103.78/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing\" \"$OLDPWD/.venv/bin/python\" build.py guide-v2.html /tmp/guide-ac46134-full.pdf) && cp /tmp/guide-ac46134-full.pdf experiments/diacritics/run-guide-real/artifact-built.pdf && .venv/bin/python experiments/diacritics/build_variants.py --raw /tmp/guide-ac46134-full.raw.pdf --out experiments/diacritics/run-guide-real --only full,no-hoist,no-rlm,no-hoist-no-rlm,no-join,no-gaps,no-direction,rlm-wj,no-sep,rlm-line-one && (cd experiments/diacritics && ./run/probe_selection run-guide-real/*.pdf > run-guide-real/probe.json)",
- "created": "2026-12-08T23:18:30+0300",
+ "created": "2026-12-08T23:59:15+0300",
  "cwd": ".",
  "cwd_base": "repository root",
  "dir": "experiments/diacritics/run-guide-real",
@@ -8,63 +8,63 @@
  "file_count": 14,
  "files": {
   "artifact-built.pdf": {
-   "sha256": "17421c8f1054abfcc860115ed668cd3d1e7f72ac1a73b1f1759a7d336c7470d8",
+   "sha256": "37f5c553aace426e0032fdb077619fb5df3a245d71a5daf78e093983d1df3564",
    "size": 3336042
   },
   "build.json": {
-   "sha256": "521c7ea4787d8879d8ef142acae096ef16b55d54f73e72612023a26a02ac1272",
-   "size": 6561
+   "sha256": "f50f43ec98cb3255dba7d582ec552e9682aaa9cde2c101038cdf727197d93501",
+   "size": 6655
   },
   "full.pdf": {
-   "sha256": "1d9327152b1027f0f183065f7fb269e23c0bbeaa8dda3392d4f63f9c090972c1",
+   "sha256": "5581144bbb7a1c096b375fcde9215ba890c7ce33155f79a45334fcd76edfb969",
    "size": 3177092
   },
   "no-direction.pdf": {
-   "sha256": "2c050dd62877c2a1f9e5492ab71768017fc9f16db9309f1335930065561b563e",
+   "sha256": "b5cdac5eba887365a3a1ec6f0fa195efaacedcdc825f457b8483f9d291c07d69",
    "size": 3176440
   },
   "no-gaps.pdf": {
-   "sha256": "725ca5c4341abfa64a564adb5429c40bd40b47c8e6372f02485697beea2a0e27",
+   "sha256": "6c83127419b1a224d0bdabaa3de78e65cb73e1682cdf46e52c55557994274082",
    "size": 3176079
   },
   "no-hoist-no-rlm.pdf": {
-   "sha256": "5297d5ef39fec23dc455bb997936a085274851cb4961b53bfcb83725291e6a2c",
+   "sha256": "bf48c02b83ba11cb31e746536995805e8661b6adfd4e500696d247352fe14595",
    "size": 3172524
   },
   "no-hoist.pdf": {
-   "sha256": "54260c040d12ccfc9b59cc51ddc086c9406b60862ab9a18be945b9af81b8399a",
+   "sha256": "5fb60e6e4c4b9e3454ff2c5596674ca37007afa995119c2cc91d5ea5ec9d8067",
    "size": 3172524
   },
   "no-join.pdf": {
-   "sha256": "4ea6938e2d091db2d7d1f068e64082cc242bee14b5600ff3bb2bec654b07a6f9",
+   "sha256": "423823e594bd66c6faa832c47adebce77169c333e6245f89d75eee2de7a052a3",
    "size": 3177750
   },
   "no-rlm.pdf": {
-   "sha256": "aac160f0d6f0ecb196a84de814aed36068a39369d5498b220804c4b56e9ad3b2",
+   "sha256": "c4ee67131d7cc8b0a973c6b6c11c5721c68a3a6f012b1fb96747ce7b647fe961",
    "size": 3176785
   },
   "no-sep.pdf": {
-   "sha256": "92c7f159155bfe99dbc0256f674179590345d747f6a2120c1601b8fb191f1869",
+   "sha256": "838b85efe6726b3286a5324c69d757b3441507c7b86760d1213553bf883d0388",
    "size": 3177092
   },
   "probe.json": {
-   "sha256": "ed495325228b66e504f468fa8f81212308656d75a7554c1b25c6c7ae0c643c58",
+   "sha256": "621acebe689b16931aef050a7a654791d6f0ffc2de805647f8ee61ac8576b39c",
    "size": 892475
   },
   "raw.pdf": {
-   "sha256": "793bbc3f5310c080b6c9d4072121f1c913232018d660cbd10648c8ab22354a14",
+   "sha256": "27ed4462b1c05de093d4154683049d92b35b08586642eeed0559b0e32eb60fbf",
    "size": 3152997
   },
   "rlm-line-one.pdf": {
-   "sha256": "712b5a065c4a26a1588e12402b83260f41a683ad753a305f6ead5382a15183a4",
+   "sha256": "f660a37ca062916a5e47fe051d7965434f37171a15bfc6b23082fb3fee956e54",
    "size": 3176996
   },
   "rlm-wj.pdf": {
-   "sha256": "4da3cbd5bf91d84787d2d44ab8d421c70eead9e1d822a5ea50d9fd2f07add5fd",
+   "sha256": "983d42ac9458dd60f8a8d7b82a43e59605ec28a74862e73de11850199ab6bd01",
    "size": 3177094
   }
  },
- "git_head": "aaedab479cc3e70691155a3ed24c221cc77be1a6",
+ "git_head": "d07d531f09ef5ba2e02b6434b214654986dc580c",
  "omitted": [],
  "status": "ok"
 }

@@ -1,6 +1,6 @@
 {
  "command": ".venv/bin/python experiments/diacritics/make_source.py && .venv/bin/python experiments/diacritics/build_variants.py --html experiments/diacritics/source-plex.html --out experiments/diacritics/run-plex && (cd experiments/diacritics && ./run/probe_selection run-plex/*.pdf > run-plex/probe.json)",
- "created": "2026-12-08T23:18:30+0300",
+ "created": "2026-12-08T23:59:15+0300",
  "cwd": ".",
  "cwd_base": "repository root",
  "dir": "experiments/diacritics/run-plex",
@@ -8,75 +8,75 @@
  "file_count": 17,
  "files": {
   "build.json": {
-   "sha256": "8c8a25b95936f903cf5b501cbdf1d5aeb1c8526933c1caa59312655c1696aedf",
-   "size": 8076
+   "sha256": "17e8d25db29eef0f220e3303e0f643992c37f35156de802b3ac39da380ba54c2",
+   "size": 8170
   },
   "full.pdf": {
-   "sha256": "da78108b8ed17e2e4a9348911f89a0ec49b2853193579008e815293383451abd",
+   "sha256": "7a6b8521380840dbcbd53cb7a26ed0ce03f91a8c8e045059d067decfba006514",
    "size": 62609
   },
   "no-direction.pdf": {
-   "sha256": "2883349c4c755112566ed0f20da744e452e8c7b17ba2cf5fe0d098e21959434a",
+   "sha256": "341dfba63701b816dba0a56d6fda16b250a95f0d9b6c8e58100a9f4a9d963586",
    "size": 62343
   },
   "no-gaps.pdf": {
-   "sha256": "a2443c6fc9383dffe54e40727edb6bdbb526445da93ea6dc152b908b6132b0b0",
+   "sha256": "33c2969c823fe93dceef91853d0f07a1f2568a85ca02950f93139373e5a25a94",
    "size": 62609
   },
   "no-hoist-no-rlm.pdf": {
-   "sha256": "8185a34f12350c6bc4abaa471d4f58e555c3ea782e3fac3d4ef57bf4d8b724b9",
+   "sha256": "ef6771b212660a1e4a408ad108f07265332f1415e8a27c67697a1624e2478127",
    "size": 57273
   },
   "no-hoist.pdf": {
-   "sha256": "81d572a6b71f403cd213831b1f473c8b42a20a85d6d53135dbf59be071e97e4e",
+   "sha256": "c21725597355c7e209dd31b70226eee4bf4ab3b6da84fec8660029eacf0da7e3",
    "size": 57273
   },
   "no-join.pdf": {
-   "sha256": "2d0e3fb28b12d03befb3c56738ab3e2d81a35d60f73419d94c7e1d3fd654b8e9",
+   "sha256": "039909039c237b58b7450df521925e0349c9daede108179f5ee8958732e89de6",
    "size": 62414
   },
   "no-rlm.pdf": {
-   "sha256": "8e66822c44c4f9811e00f1ed80a474eb93679efa1d638b1a80120d2a211a2aa7",
+   "sha256": "c03a605bb1544a10a55441f778cc466c309219fbeb351a68f85c6450b484fa01",
    "size": 62247
   },
   "no-sep.pdf": {
-   "sha256": "650eac3fb6b0386734d3f81a4d695ea7c11e773272a93f74d49a59e0435b6650",
+   "sha256": "1b468af267e10d0b8133304b70e97a73b83a86913742aa53c51653823b149b7b",
    "size": 62609
   },
   "probe.json": {
-   "sha256": "77e2a24e6e9a48c419e219163c43d9ec9d78eaa04960fece8fa7e80ee2853363",
+   "sha256": "839f17b9cd8a0b5e47efbf17e46ed663d91f10d02777d8476c9e88aa2f46ade5",
    "size": 215923
   },
   "raw.pdf": {
-   "sha256": "09eca8d5dd9a26f20b0195b1d92d50e3548053c23dc4b1607854e58aff169b7b",
+   "sha256": "0b6678912cc8c7b28b5151c026315fe96b93eeecd799d5d13bc9783554c145e3",
    "size": 48007
   },
   "rlm-alm.pdf": {
-   "sha256": "6ba5bf3af7b6338bb358474cd50f9fd1aca84f1ab884814118a5b2fb337acc80",
+   "sha256": "fd12e1abdc8e829a45e67bdfded1981fc5f4ce35ad658867c44055402f2e8455",
    "size": 62608
   },
   "rlm-line-one.pdf": {
-   "sha256": "9b15a3f9173119ebefa4d24e16d810fa19ff97376c3c088699d7e816cce00473",
+   "sha256": "bd24192ed8d43bf29c9b4b70a1e2de2d032a8094907b0c53959dd79042c52cd4",
    "size": 62348
   },
   "rlm-lrm.pdf": {
-   "sha256": "3268132fcb5c4187df1955acab82997dfebb184a61f781fdb331035174622f94",
+   "sha256": "599e2df51ba3513d0d74e7d130227275bfdd0a8bc15e88139d63d41802242b69",
    "size": 62765
   },
   "rlm-page-one.pdf": {
-   "sha256": "c748c950d10020668a9c45397f6558701ec4e089027722494905eba06d4e4e87",
+   "sha256": "abd1da5297a7e0435ac3e1071dbbfb227cc67fae1e0022e68315dc9f41d771f7",
    "size": 62258
   },
   "rlm-width.pdf": {
-   "sha256": "ed2ab8a7ffee5ec2f3732d832a7fad66d0f69023739111b9654d1b8c4f2059a8",
+   "sha256": "8c48c88bac22525ae4830bc58d29ad3d9bce3bc0e473b9ad62ea64a0800c8860",
    "size": 62675
   },
   "rlm-wj.pdf": {
-   "sha256": "c1d757020a202e07037dea14c6a6d33a7f94cb176b33250abee76b77689e6318",
+   "sha256": "a2049b1e4818d7779b14540c3afc90330980ce1842d44a208c88ab21fb60a114",
    "size": 62613
   }
  },
- "git_head": "aaedab479cc3e70691155a3ed24c221cc77be1a6",
+ "git_head": "d07d531f09ef5ba2e02b6434b214654986dc580c",
  "omitted": [],
  "status": "ok"
 }
