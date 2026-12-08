@@ -54,8 +54,9 @@ def java11() -> str | None:
 
 
 def run_sdk(home: str, jar: str, sdk_home: str, xml_path: str) -> str:
-    """Run the authority's validator with `home` as JAVA_HOME. The caller resolves Java 11 once and
-    reports its absence as NOT RUN; raising here would make one missing environment two behaviours."""
+    """Run the authority's validator with `home` as JAVA_HOME. The caller resolves Java 11 once per
+    validation and reports its absence as NOT RUN; raising here would make one missing environment two
+    behaviours."""
     # `config.local.json` is the SDK's own POSIX variant; `config.json` ships Windows paths and every schema
     # lookup then fails with `could not find the document` — measured, and it looks like a validation failure.
     config = os.path.join(sdk_home, "Configuration", "config.local.json")

@@ -89,7 +89,9 @@ PASSES: list[str] = []
 #: + 2 (the two title mutations) + 1 (the certificate reads identity from the XML) + 1 (simplified 386
 #: XMP parity) = 271. Every increment is a named check in this file.
 #: P3 hardening: + 3 — the closed facts contract (missing key · extra key · open dict). = 274.
-EXPECTED_CHECKS = 274
+#: Review round: + 3 — the contract is closed one level down too (a dict in place of AttachmentFacts,
+#: an undeclared attachment key, and the certificate publishing exactly the five declared keys). = 277.
+EXPECTED_CHECKS = 277
 #: Per-family counts. The total alone cannot see a check that moved from one gate to another; these can.
 EXPECTED_BY_FAMILY = {"F-G0 selftest": 7, "F-G6 block": 13, "F-G6 tail rule": 26, "F-G6 stream": 8}
 #: The NAMES, sealed. Counts cannot see one check replaced by another of the same family, and
@@ -1510,15 +1512,15 @@ def gate_6() -> None:
           str([row for row in _pre_rows if row["field"] == "doc.title"]))
 
     # The certificate's identity block must come from the bytes it certifies, not from the builder's
-    # facts. The key list is NOT a copy of what the certificate prints: it is `InvoiceIdentity` — the
-    # certificate's own declaration of that block — and every value is rebuilt here from the parsed XML.
-    # A new identity key in `certificate.py` therefore either misses this declaration (set mismatch) or
-    # arrives without a model-derived value (dict mismatch), and this check drops. Measured on the
-    # mutation "add a key to `certificate.py` without declaring it": the check drops.
+    # facts. The KEY LIST is `InvoiceIdentity` — the certificate's own declaration of that block — and
+    # the values are rebuilt here from the parsed XML, EXCEPT the two title claims, which stay literal
+    # witnesses ("invoice", True): computing them with the same `format` helpers the certificate calls
+    # would move both sides and prove nothing (the hazard named above). A new identity key in
+    # `certificate.py` therefore either misses this declaration (set mismatch) or arrives without a
+    # value here (dict mismatch), and this check drops.
     from pdf_gold.invoice import certificate as _certificate
+    from pdf_gold.invoice.facts import AttachmentFacts as _AttachmentFacts
     from pdf_gold.invoice.facts import BuildFacts as _BuildFacts
-    from pdf_gold.invoice.format import document_type as _document_type
-    from pdf_gold.invoice.format import is_self_billed as _is_self_billed
 
     _xml = built()[_self_name]["xml"]
     _identity_keys = set(_certificate.InvoiceIdentity.__annotations__)
@@ -1527,25 +1529,26 @@ def gate_6() -> None:
         "mode": _self_inv.mode,
         "kind": _self_inv.kind,
         "type_code": _self_inv.type_code,
-        "document_type": _document_type(_self_inv),
-        "self_billed": _is_self_billed(_self_inv.kind, _self_inv.mode, _self_inv.transaction_code),
+        "document_type": "invoice",      # literal witness: the self-billed sample's declared type
+        "self_billed": True,             # literal witness: KSA-2 position 7 = 1 on a standard invoice
         "lines": len(_self_inv.lines),
         "xml_sha256": hashlib.sha256(_xml).hexdigest(),
     }
     # A trace in which EVERY field lies. `lines` is the one key the identity block and the contract share;
     # a certificate that echoed the builder would print 99 here.
     _lying = _BuildFacts(lines=99, engine="lie", markup_sha256="0" * 64,
-                         attachment={"name": "lie.xml", "size": 0, "sha256": "0" * 64,
-                                     "afrelationship": "/Data", "desc": "lie"})
+                         attachment=_AttachmentFacts(name="lie.xml", size=0, sha256="0" * 64,
+                                                     afrelationship="/Data", desc="lie"))
     _cert = _certificate.inspect_pdf(built()[_self_name]["pdf"], _xml, _lying)
     check("F-G6 fixture: the certificate reads identity from the XML, not the builder's facts",
           set(_cert["invoice"]) == _identity_keys and _cert["invoice"] == _expected_identity,
           f"printed keys={sorted(_cert['invoice'])} declared={sorted(_identity_keys)} "
           f"value={_cert['invoice']}")
 
-    # The builder's trace is a CLOSED contract (`BuildFacts`), not the open dict that used to be accepted:
-    # a missing key, an extra key, or a plain dict must fail BEFORE a certificate is printed. The mutation
-    # is the old contract itself — re-open the type and each of these three checks drops.
+    # The builder's trace is a CLOSED contract at BOTH levels (`BuildFacts` + `AttachmentFacts`), not the
+    # open dict that used to be accepted: a missing key, an extra key, a plain dict, or a dict in place
+    # of the attachment must fail BEFORE a certificate is printed. The mutation is the old contract
+    # itself — re-open either type and the matching check drops.
     def _refused(call) -> bool:
         try:
             call()
@@ -1558,13 +1561,28 @@ def gate_6() -> None:
           "BuildFacts was constructed without `attachment`")
     check("F-G6 fixture: BuildFacts refuses an extra key",
           _refused(lambda: _BuildFacts(lines=1, engine="x", markup_sha256="0" * 64,
-                                       attachment={}, invoice_id="LIE")),
+                                       attachment=_AttachmentFacts(name="n", size=0, sha256="0" * 64,
+                                                                   afrelationship="/Data", desc="d"),
+                                       invoice_id="LIE")),
           "BuildFacts was constructed with an undeclared `invoice_id`")
+    check("F-G6 fixture: BuildFacts refuses a dict in place of AttachmentFacts",
+          _refused(lambda: _BuildFacts(lines=1, engine="x", markup_sha256="0" * 64,
+                                       attachment={"name": "n", "size": 0, "sha256": "0" * 64,
+                                                   "afrelationship": "/Data", "desc": "d"})),
+          "a plain dict stood in for AttachmentFacts")
+    check("F-G6 fixture: AttachmentFacts refuses an undeclared key",
+          _refused(lambda: _AttachmentFacts(name="n", size=0, sha256="0" * 64, afrelationship="/Data",
+                                            desc="d", invoice_id="LIE")),
+          "AttachmentFacts was constructed with an undeclared `invoice_id`")
     check("F-G6 fixture: the certificate refuses an open facts dict",
           _refused(lambda: _certificate.inspect_pdf(built()[_self_name]["pdf"], _xml,
                                                     {"lines": 1, "engine": "x", "markup_sha256": "0" * 64,
                                                      "attachment": {}})),
           "a plain dict was accepted as the certificate's facts")
+    check("F-G6 fixture: the certificate publishes exactly the declared attachment keys",
+          set(_cert["attachment"]) == set(_AttachmentFacts.__annotations__)
+          and _cert["attachment"]["name"] == "lie.xml",
+          f"published keys={sorted(_cert['attachment'])}")
 
 
 def _glued_amount_cell(lines: list[str]) -> str:

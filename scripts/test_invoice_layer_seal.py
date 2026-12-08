@@ -60,25 +60,41 @@ def _mutant_module() -> types.ModuleType:
     return module
 
 
-def build_case(*, mutated: bool = False) -> str:
-    """Build the corpus invoice once; `mutated` swaps in the reversed `ins` visit order only."""
+def build_case(*, mutated: bool = False) -> tuple[str, dict]:
+    """Build the corpus invoice once; `mutated` swaps in the reversed `ins` visit order only.
+
+    Returns the PDF path and the writer's OWN stats for that pass, so `tail_marks` is a number this
+    command printed — not a claim copied into a docstring.
+    """
     with open(CORPUS, "rb") as fh:
         data = fh.read()
     work = tempfile.mkdtemp(prefix="invoice-layer-seal-")
     BUILT_DIRS.append(work)
     out = os.path.join(work, CASE.removesuffix(".xml") + ".pdf")
     saved = sys.modules.get("fix_text_layer")
+    module = fix_text_layer
     if mutated:
-        sys.modules["fix_text_layer"] = _mutant_module()
+        module = _mutant_module()
+        sys.modules["fix_text_layer"] = module
+    seen: dict = {}
+    original = module.process
+
+    def record(src, dst, strict_widths=False):
+        stats = original(src, dst, strict_widths=strict_widths)
+        seen.update(stats or {})
+        return stats
+
+    module.process = record
     try:
         build(data, out)
     finally:
+        module.process = original
         if mutated:
             if saved is None:
                 sys.modules.pop("fix_text_layer", None)
             else:
                 sys.modules["fix_text_layer"] = saved
-    return out                              # the temp dir lives as long as the process
+    return out, seen                        # the temp dir lives as long as the process
 
 
 def sealed(path: str) -> dict:
@@ -97,15 +113,31 @@ def main(argv: list[str] | None = None) -> int:
               "without a reason is a gate switched off")
         return 1
 
-    honest_pdf = build_case()
+    honest_pdf, honest_stats = build_case()
     honest = layer_hash(honest_pdf)
 
     if args.seal:
+        # A seal is only worth writing if its control still fails and its premise still holds: a
+        # re-seal over a tail-less invoice or a dead mutation would bless exactly what P-1 guards.
+        if honest_stats.get("tail_marks", 0) < 1:
+            print(f"INCOMPLETE — {CASE} no longer carries an address tail (stats={honest_stats}): "
+                  "a seal on a tail-less invoice guards nothing")
+            return 1
+        mutant_pdf, _mutant_stats = build_case(mutated=True)
+        mutant = layer_hash(mutant_pdf)
+        if mutant == honest:
+            print("INCOMPLETE — the reversed-`ins` mutation no longer moves the layer: refusing to "
+                  "write a seal whose control cannot fail")
+            return 1
+        old = sealed(SEAL)["sha256"] if os.path.exists(SEAL) else None
         with open(SEAL, "w", encoding="utf-8") as fh:
             json.dump({"case": CASE, "sha256": honest, "because": args.because.strip()}, fh,
                       ensure_ascii=False, indent=1)
             fh.write("\n")
-        print(f"SEALED — {CASE} layer sha256:{honest} (because: {args.because.strip()})")
+        change = (f"BODY CHANGED {old[:12]} → {honest[:12]}" if old and old != honest
+                  else "same body" if old else "first seal")
+        print(f"SEALED — {CASE} layer sha256:{honest} · tail_marks:{honest_stats.get('tail_marks')} "
+              f"· {change} · mutant {mutant[:12]} (because: {args.because.strip()})")
         return 0
 
     if not os.path.exists(SEAL):
@@ -116,6 +148,10 @@ def main(argv: list[str] | None = None) -> int:
     if seal.get("case") != CASE or len(str(seal.get("sha256", ""))) != 64:
         print(f"INCOMPLETE — {os.path.relpath(SEAL, PROJ)} does not name a case and a 64-hex hash: {seal}")
         return 1
+    # The invoice must still BE the tailed one the seal claims: `tail_marks` is the writer's own count
+    # for this build, printed here, not a number copied into a docstring.
+    check("the sealed invoice carries an address tail", honest_stats.get("tail_marks", 0) > 0,
+          f"stats={honest_stats}")
     check("the tailed invoice's text layer is the sealed one", honest == seal["sha256"],
           f"{honest} != {seal['sha256']}")
 
@@ -126,7 +162,7 @@ def main(argv: list[str] | None = None) -> int:
     check("a second writer pass adds nothing and does not move the layer",
           not stats and layer_hash(second) == honest, f"stats={stats}")
 
-    mutant_pdf = build_case(mutated=True)
+    mutant_pdf, _mutant_stats = build_case(mutated=True)
     mutant = layer_hash(mutant_pdf)
     check("the mutation moves the layer (the seal can fail)",
           mutant != honest and mutant != seal["sha256"], f"mutant={mutant} honest={honest}")
@@ -135,7 +171,8 @@ def main(argv: list[str] | None = None) -> int:
     if FAILS:
         print(f"INVOICE LAYER SEAL FAILED — {FAILS}")
         return 1
-    print(f"INVOICE LAYER SEAL PASSED — {CASE} {seal['sha256'][:12]} pinned; "
+    print(f"INVOICE LAYER SEAL PASSED — {CASE} {seal['sha256'][:12]} pinned · "
+          f"tail_marks:{honest_stats.get('tail_marks')} · "
           f"the reversed-`ins` mutation moves it ({mutant[:12]})")
     return 0
 

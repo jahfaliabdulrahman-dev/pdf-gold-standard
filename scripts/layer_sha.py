@@ -24,7 +24,10 @@ def layer_hash(path: str) -> str:
                 data = contents.read_bytes()
             h.update(f"page:{pi}:content:".encode())
             h.update(hashlib.sha256(data).digest())
-            res = page.obj.get("/Resources") or {}
+            # `Page.resources` follows `/Resources` inheritance; a raw `page.obj.get("/Resources")`
+            # would see page-local keys only, and an inherited dictionary would silently degrade the
+            # hash to content streams while still "passing".
+            res = pikepdf.Page(page).resources or {}
             fonts = {str(k): (f.get("/ToUnicode").read_bytes() if f.get("/ToUnicode") is not None else b"")
                      for k, f in (res.get("/Font") or {}).items()}
             for k in sorted(fonts):

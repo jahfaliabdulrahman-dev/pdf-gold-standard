@@ -115,10 +115,10 @@ def attach(pdf_path: str, data: bytes, name: str, *, kind: str, mode: str,
         pdf.save(tmp, linearize=False, fix_metadata_version=False)
     os.replace(tmp, pdf_path)
 
-    return {
-        "name": name,
-        "size": len(data),
-        "sha256": __import__("hashlib").sha256(data).hexdigest(),
-        "afrelationship": "/Data",
-        "desc": desc,
-    }
+    return AttachmentFacts(
+        name=name,
+        size=len(data),
+        sha256=__import__("hashlib").sha256(data).hexdigest(),
+        afrelationship="/Data",
+        desc=desc,
+    )

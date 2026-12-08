@@ -158,6 +158,8 @@
   "F-G6 every PDFKit address cell copies exactly where the reader can carry it",
   "F-G6 every PDFKit row is exact or declared, on this reader",
   "F-G6 every printed field copies exactly, or its failure is declared",
+  "F-G6 fixture: AttachmentFacts refuses an undeclared key",
+  "F-G6 fixture: BuildFacts refuses a dict in place of AttachmentFacts",
   "F-G6 fixture: BuildFacts refuses a missing key",
   "F-G6 fixture: BuildFacts refuses an extra key",
   "F-G6 fixture: a 386 title that falls back to the 388 string drops the title check",
@@ -179,6 +181,7 @@
   "F-G6 fixture: one perfect copy is enough when the design prints it once",
   "F-G6 fixture: the address printed in the model's order is exact",
   "F-G6 fixture: the address with its tail read in visual order drops the gate",
+  "F-G6 fixture: the certificate publishes exactly the declared attachment keys",
   "F-G6 fixture: the certificate reads identity from the XML, not the builder's facts",
   "F-G6 fixture: the certificate refuses an open facts dict",
   "F-G6 fixture: the reversed page produced failures at all",
@@ -275,6 +278,6 @@
   "F-G9 two builds embed identical XML",
   "F-G9 two builds give an identical text layer"
  ],
- "test_sha256": "64303e67fac5a929e52476262f2f8a1f0518dc32f29dee4128ac0cf2729a7971",
- "because": "P3 hardening: the facts contract is closed (BuildFacts) — 3 new checks (missing key, extra key, open dict); the certificate identity fixture now derives its key list from InvoiceIdentity, so no copied key list"
+ "test_sha256": "27caeeea260072dcc7e6ad5cfc4f498ebc403c4459a809bc2fab9e59815c7b52",
+ "because": "Review round: the facts contract is closed at BOTH levels (AttachmentFacts is a frozen dataclass and BuildFacts refuses a dict) — 3 new checks; identity values keep two literal title witnesses"
 }

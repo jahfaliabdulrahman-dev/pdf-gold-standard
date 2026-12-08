@@ -95,6 +95,9 @@ def build(invoice_xml: bytes, out_pdf: str, *, seller_display: html.SellerDispla
         markup_sha = hashlib.sha256(markup.encode("utf-8")).hexdigest()
 
         fixed = os.path.join(work, "fixed.pdf")
+        # Imported at CALL TIME on purpose: `scripts/test_invoice_layer_seal.py` swaps this module for a
+        # mutant to prove the seal can fail. Hoisting the import to module level would make that swap a
+        # no-op (the seal test fails closed, but with a misleading reason) — keep it inline.
         import fix_text_layer                                    # scripts/ is on sys.path via the CLI
         fix_text_layer.process(raw, fixed, strict_widths=True)
 

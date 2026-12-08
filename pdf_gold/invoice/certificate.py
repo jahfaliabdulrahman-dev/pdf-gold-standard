@@ -1,7 +1,7 @@
 """The certificate: twenty facts measured on the file we just produced, and the limits we applied.
 
 Every check reads the produced PDF, never the build's intentions. A check that cannot be measured here
-returns False rather than a hopeful True — the gate (F-G7) fails closed on a false, and a certificate
+returns False rather than a hopeful True — the gate (F-G6) fails closed on a false, and a certificate
 that claims more than the file carries is the one thing this product cannot ship.
 
 `limitations_applied` is not a disclaimer appended at the end: it is the list of decisions that shaped
@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import hashlib
 import re
+from dataclasses import asdict
 from typing import TypedDict
 
 import pikepdf
@@ -181,7 +182,9 @@ def inspect_pdf(path: str, invoice_xml: bytes, facts: BuildFacts) -> dict:
         ),
         # measured from the certified file, above.
         "pages": pages,
-        "attachment": facts.attachment,
+        # `asdict`, not the record itself: the JSON carries a plain mapping of the five declared keys,
+        # and a frozen dataclass cannot be extra-keyed or rewritten on its way out.
+        "attachment": asdict(facts.attachment),
         "engine": facts.engine,
         "checks": [{"id": i + 1, "check": name, "ok": bool(ok)} for i, (name, ok) in enumerate(checks)],
         # The fixed lines come first and the MEASURED declarations after them: one list, two sources.
