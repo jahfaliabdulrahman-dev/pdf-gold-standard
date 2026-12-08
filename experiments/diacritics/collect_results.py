@@ -39,6 +39,9 @@ CONTROL = {
 }
 
 
+BASE_PIN = "87d46bbb7554c17633a56a8ffc80a6d244082638"   # the merge point this round is measured against
+
+
 def sha(path: str) -> str:
     h = hashlib.sha256()
     with open(path, "rb") as f:
@@ -61,9 +64,12 @@ def main() -> int:
         want += [w for a in s["ayahs"] for w in a["text"].split()]
     base = subprocess.run(["git", "-C", ROOT, "merge-base", "origin/main", "HEAD"],
                           capture_output=True, text=True).stdout.strip()
+    if base != BASE_PIN:
+        raise SystemExit(f"merge-base origin/main HEAD is {base}, not the pinned {BASE_PIN} — "
+                         "the branch has moved; re-pin deliberately, do not measure against a moving base")
     result = {
         "base": base,
-        "measured_at_head": base,   # the PDFs were built and measured at the merge base
+        "probe_sha256": sha(os.path.join(HERE, "run", "probe_selection")),
         "branch": subprocess.run(["git", "-C", ROOT, "rev-parse", "--abbrev-ref", "HEAD"], capture_output=True, text=True).stdout.strip(),
         "fixtures": {},
     }
@@ -76,7 +82,8 @@ def main() -> int:
         for vid, rec in build["variants"].items():
             p = os.path.join(HERE, rec["pdf"])
             if not os.path.exists(p):
-                continue
+                raise SystemExit(f"{run}/{vid}: build.json lists a PDF that is missing — rebuild or remove it "
+                                 "from build.json deliberately; a silent skip loses evidence")
             if sha(p) != rec["sha256"]:
                 raise SystemExit(f"{run}/{vid}: hash drift — the recorded number describes another file")
             paths.append(p)
@@ -103,6 +110,9 @@ def main() -> int:
                 "lines": sum(p["lineBoxes"] for p in pages),
                 "droppedLines": sum(p["droppedLines"] for p in pages),
                 "copyShortLines": sum(p.get("copyShortLines", 0) for p in pages),
+                "copyTested": sum(p.get("copyTested", 0) for p in pages),
+                "copyExempt": sum(p.get("copyExempt", 0) for p in pages),
+                "copyNil": sum(p.get("copyNil", 0) for p in pages),
                 "worstMinX": min(p["worstMinX"] for p in pages),
                 "bad_pages": [{"page": p["page"], "badX": p["badX"], "badLineBoxes": p["badLineBoxes"],
                                "droppedLines": p["droppedLines"], "worstMinX": p["worstMinX"]}
@@ -119,7 +129,12 @@ def main() -> int:
         entry = {"run": run, "source": source, "fixture": build.get("fixture"),
                  "chrome": build.get("chrome"), "variants": variants}
         if source:
-            entry["source_sha256"] = sha(os.path.join(HERE, source))
+            src_sha = sha(os.path.join(HERE, source))
+            recorded = (build.get("fixture") or {}).get("sha256")
+            if recorded and src_sha != recorded:
+                raise SystemExit(f"{run}: {source} changed since the PDFs were built — the fixture on disk is "
+                                 "not the one measured")
+            entry["source_sha256"] = src_sha
         if name in AYAT_SOURCE:
             for vid, rec in variants.items():
                 p = os.path.join(HERE, rec["pdf"])
@@ -130,7 +145,10 @@ def main() -> int:
                                "MuPDF": round(score(mu, want), 3),
                                "metric": "words-in-order vs ayat.json (experiment metric, NOT the project gate)"}
         built = os.path.join(d, "artifact-built.pdf")
-        if name == "guide-ac46134" and os.path.exists(built):
+        if name == "guide-ac46134":
+            if not os.path.exists(built):
+                raise SystemExit("run-guide-real/artifact-built.pdf is missing — the built-artifact "
+                                 "cross-check cannot be skipped")
             bp = probe([built])["documents"][built]
             entry["artifact_built"] = {
                 "pdf": os.path.relpath(built, HERE), "sha256": sha(built),
@@ -160,6 +178,9 @@ def main() -> int:
                 "badX": doc["totals"]["badX"], "negWidth": doc["totals"].get("negWidth", 0),
                 "badLineBoxes": doc["totals"]["badLineBoxes"], "droppedLines": doc["totals"]["droppedLines"],
                 "copyShortLines": doc["totals"].get("copyShortLines", 0),
+                "copyTested": doc["totals"].get("copyTested", 0),
+                "copyExempt": doc["totals"].get("copyExempt", 0),
+                "copyNil": doc["totals"].get("copyNil", 0),
                 "emptyBounds": doc["totals"].get("emptyBounds", 0),
                 "worstMinX": min(p["worstMinX"] for p in doc["pages"])}
     result["control_v3_guide"] = {"pdf": os.path.relpath(CONTROL["pdf"], HERE),

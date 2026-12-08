@@ -66,7 +66,6 @@ def strip_vm(data, fontmap, st_of, stats):
     stats["hoist_disabled"] += 1
     return data.replace(F.VM, b"")
 
-
 def make_no_rlm(prod):
     """Production `hoist_marks`, minus ONLY the `3 Tr <RLM>` helper.
 
@@ -360,6 +359,9 @@ def main() -> int:
             stats["void"] = "sep_removed=0 — the separator was not exercised; this variant proves nothing"
         if name == "no-rlm":
             removed, start = stats.get("rlm_start_removed", 0), stats.get("rlm_line_start", 0)
+            if start <= 0:
+                raise SystemExit("no-rlm: the fixture inserted no start-of-word helper — the ablation was "
+                                 "never exercised, so this variant proves nothing")
             if removed != start:
                 raise SystemExit(f"no-rlm removed {removed} of {start} helpers — the ablation is incomplete")
         if name in ("no-rlm", "no-hoist-no-rlm"):

@@ -1,7 +1,7 @@
 # experiments/diacritics — قياس مربّعات تحديد PDFKit للحروف المشكولة
 
 **الفرع:** `fix/diacritic-selection-boxes` · **الأساس:** `87d46bb` ·
-**القياس على:** `87d46bb`
+**المسبار:** `c2ffd270df7b…`
 **الحالة:** المرحلة 1 — قياس فقط. **لا ملف إنتاجي مُسّ.** الأرقام كلها في `results.json`؛ هذا الملف يشرح الطريقة.
 
 ## ما يفعله
@@ -33,12 +33,12 @@ VENV=.venv/bin/python
 $VENV experiments/diacritics/make_source.py
 $VENV experiments/diacritics/build_variants.py --html experiments/diacritics/source.html --out experiments/diacritics/run
 $VENV experiments/diacritics/build_variants.py --html experiments/diacritics/source-plex.html --out experiments/diacritics/run-plex
-$VENV experiments/diacritics/build_variants.py --html experiments/diacritics/source-guide.html --out experiments/diacritics/run-guide
+$VENV experiments/diacritics/build_variants.py --html experiments/diacritics/source-guide.html --out experiments/diacritics/run-guide --only full,no-hoist,no-rlm,no-hoist-no-rlm,no-join,no-gaps,no-direction
 
 git worktree add /tmp/guide-ac46134 ac46134
 (cd /tmp/guide-ac46134 && env -u PYTHONPATH CHROME_PATH="$CHROME_PATH" "$OLDPWD/$VENV" build.py guide-v2.html /tmp/guide-ac46134-full.pdf)
-cp /tmp/guide-ac46134.built.pdf experiments/diacritics/run-guide-real/artifact-built.pdf
-$VENV experiments/diacritics/build_variants.py --raw /tmp/guide-ac46134-full.raw.pdf --out experiments/diacritics/run-guide-real
+cp /tmp/guide-ac46134-full.pdf experiments/diacritics/run-guide-real/artifact-built.pdf
+$VENV experiments/diacritics/build_variants.py --raw /tmp/guide-ac46134-full.raw.pdf --out experiments/diacritics/run-guide-real --only full,no-hoist,no-rlm,no-hoist-no-rlm,no-join,no-gaps,no-direction,rlm-wj,no-sep,rlm-line-one
 
 gh release download v3.0.0 -p guide-v2-ar.pdf -R jahfaliabdulrahman-dev/pdf-gold-standard -D experiments/diacritics/control --clobber
 swiftc -O experiments/diacritics/probe_selection.swift -o experiments/diacritics/run/probe_selection
@@ -53,10 +53,11 @@ $VENV experiments/diacritics/make_report.py --check
 ## الخلاصة المقيسة
 
 - الوثيقة الفاشلة: `badX = 18` · `badLineBoxes = 15`.
-  **النسخ:** `copyShort = 0` من 384 سطرًا — أي أن **فقدان النص عند نسخ سطر
-  كامل لم يُعَد إنتاجه**؛ المقيس هندسة صناديق لا فقدان نص. `drag` (13) مقياس تشخيصي
+  **النسخ:** `copyShort = 0` من 325 سطرًا
+  مُختبَرًا (59 معفى) — أي أن **فقدان النص عند نسخ سطر كامل لم يُعَد إنتاجه**
+  عبر واجهة PDFKit؛ المقيس هندسة صناديق لا فقدان نص. `drag` (13) مقياس تشخيصي
   يبالغ (Plex: 20 رغم `copyShort = 0`) ولا يُستخدم حكمًا.
-  أصل الإصدار v3.0.0 (بصمة `6d61ae6249104751…`):
+  أصل الإصدار v3.0.0 (بصمة `6d61ae6249104751…`) — **فحص سلامة إصدار مجرَّد، لا ضابط مشكول**:
   `badX = 0` · `badLine = 0` · `copyShort = 0`.
 - خام Chrome نفسه يحمل `3` محارف خارجة؛ من الزيادة (`15`):
   `13` لمساعد RLM (مُثبت)، `4` لمرحلة الرفع (مرجّح)، `-2`
@@ -64,17 +65,21 @@ $VENV experiments/diacritics/make_report.py --check
 - في وجه البيت: `full` = 3 مربّع سطر و20 سحبًا ناقصًا
   (تشخيصي)، `copyShort = 0`؛
   `rlm-wj` = 0/0 بعمران متطابق، لكن PDFKit لا يستخرج U+200B إطلاقًا (`page.string` 1206
-  مقابل `no-rlm` 1206)، وMuPDF ينحدر 0.248 →
-  0.124. `GeezaPro` = صفر في `badX`/`badLineBoxes` في كل المتغيّرات
-  المقيسة (15)، مع سطر copyShort واحد (قيد معلن)؛ والضابطان يفترقان في وجه الخط وحده.
+  مقابل `no-rlm` 1206)، وMuPDF: `no-rlm` 0.327 →
+  `rlm-wj` 0.124 (ثمن التبديل فوق ثمن إزالة المساعد).
+  `GeezaPro` = صفر في `badX`/`badLineBoxes`/`copyShort` في كل المتغيّرات المقيسة (15)، والسحب
+  التشخيصي 1 في معظمها و19 في `rlm-width` (وهو الوحيد الذي يغيّر الهندسة: أسطره 56
+  بدل 32)؛ والضابطان يفترقان في وجه الخط وحده.
 - مرشّح H1 (مساعد واحد لكل خط أساس): `rlm-line-one` — مربّعات السطر 3 →
   0، و`copyShort` = 0،
-  والسحب التشخيصي 20 → 1، ونسخ MuPDF
-  0.248 → 0.558، لكن على
-  الوثيقة الحقيقية يهبط 18 → 9 فقط — اتجاه صحيح غير كافٍ وحده.
+  ونسخ MuPDF 0.248 → 0.558،
+  لكن على الوثيقة الحقيقية يبقى 9 badX و
+  12 مربّع سطر — أي أنه **لا يبلغ badLineBoxes = 0**، فالاتجاه صحيح
+  غير كافٍ وحده.
 
 ## الحدود المعلنة
 
-`مُثبت`: وجود العيب على الوثيقة الحقيقية، ونسبة المساعد إليه بالفرق، ونظافة أصل الإصدار v3.0.0 بهذا المقياس.
-`مرجّح`: آلية PDFKit الداخلية، مرحلة الرفع (مشتبكة مع `join_lines`)، ومقياس النسخ (PDFKit API لا لصق تطبيق).
-`مجهول`: PDFKit 15.8.2 وAcrobat ووجه ثالث — كلها في قسم «ما لم يُثبت» بتقرير المراجعة مع شرط إغلاق لكل بند.
+`مُثبت`: وجود العيب على الوثيقة الحقيقية، ونسبة المساعد إليه بالفرق، ونظافة أصل الإصدار v3.0.0 بهذا المقياس
+(فحص سلامة إصدار مجرَّد)، ونسخ نطاق السطر عبر واجهة PDFKit. `مرجّح`: آلية PDFKit الداخلية، مرحلة الرفع
+(مشتبكة مع `join_lines`)، ومقياس النسخ كبديل عن لصق تطبيقي، ومقياس السحب. `مجهول`: اللصق في تطبيق فعلي،
+ومشغّل CI على macOS 15.x، وAcrobat، ووجه ثالث — كلها في «ما لم يُثبت» مع شرط إغلاق لكل بند.

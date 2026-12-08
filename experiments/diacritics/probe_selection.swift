@@ -24,7 +24,8 @@ let v = ProcessInfo.processInfo.operatingSystemVersion
 let osStamp = "macOS \(v.majorVersion).\(v.minorVersion).\(v.patchVersion)"
 let kitBundle = Bundle(for: PDFDocument.self)
 let kitVersion = kitBundle.infoDictionary?["CFBundleShortVersionString"] as? String ?? "unknown"
-let stamp = "PDFKit \(kitVersion) on \(osStamp)"
+let kitBuild = kitBundle.infoDictionary?["CFBundleVersion"] as? String ?? "unknown"
+let stamp = "PDFKit \(kitVersion) (build \(kitBuild)) on \(osStamp)"
 
 func scalarName(_ ch: Character) -> String {
     let scalars = ch.unicodeScalars.map { String(format: "U+%04X", $0.value) }
@@ -63,7 +64,8 @@ func measure(path: String) -> [String: Any] {
         return ["error": "PDFKit could not open the document"]
     }
     var pageRecords: [[String: Any]] = []
-    var tBadX = 0, tBadRight = 0, tEmpty = 0, tBadLines = 0, tDropped = 0, tChars = 0, tNegWidth = 0, tCopyShort = 0
+    var tBadX = 0, tBadRight = 0, tEmpty = 0, tBadLines = 0, tDropped = 0, tChars = 0, tNegWidth = 0
+    var tCopyShort = 0, tCopyTested = 0, tCopyExempt = 0, tCopyNil = 0
 
     for pi in 0..<doc.pageCount {
         guard let page = doc.page(at: pi) else { continue }
@@ -101,7 +103,7 @@ func measure(path: String) -> [String: Any] {
 
         var lineRecords: [[String: Any]] = []
         var totalLines = 0
-        var badLines = 0, dropped = 0, dragEmpty = 0, copyShort = 0
+        var badLines = 0, dropped = 0, dragEmpty = 0, copyShort = 0, copyTested = 0, copyExempt = 0, copyNil = 0
         if ns.length > 0, let whole = page.selection(for: NSRange(location: 0, length: ns.length)) {
             let lines = whole.selectionsByLine()
             totalLines = lines.count
@@ -117,15 +119,29 @@ func measure(path: String) -> [String: Any] {
                 var dragLetters: Int? = nil
                 var copyLetters: Int? = nil
                 let wantLetters = scalarMultiset(ls).values.reduce(0, +)
-                // RANGE-COPY (the paste path): select the line's own range and read the string back. This is
-                // deterministic, unlike a coordinate drag, and is what a paste of a selected line produces.
+                // RANGE-COPY (the paste path): select ALL the line's text ranges and read the strings back.
+                // `range(at: 0)` alone is only the first contiguous range of a line that PDFKit may split in
+                // several; the app's paste gets the whole line, so the union is the honest measurement.
                 var copyShortThis = false
-                let rng = line.range(at: 0, on: page)
-                if wantLetters > 0, rng.location != NSNotFound, let sel = page.selection(for: rng) {
-                    let t = sel.string ?? ""
-                    let n = commonScalars(scalarMultiset(ls), scalarMultiset(t))
-                    copyLetters = n
-                    if wantLetters >= 4 && Double(n) / Double(wantLetters) < 0.5 { copyShortThis = true }
+                if wantLetters < 4 {
+                    copyExempt += 1          // no base letters, or fewer than the 4-letter ratio floor
+                } else {
+                    let nRanges = line.numberOfTextRanges(on: page)
+                    var parts: [String] = []
+                    for ri in 0..<nRanges {
+                        let rng = line.range(at: ri, on: page)
+                        if rng.location == NSNotFound { continue }
+                        if let sel = page.selection(for: rng) { parts.append(sel.string ?? "") }
+                    }
+                    if parts.isEmpty {
+                        copyNil += 1
+                        copyShortThis = true
+                    } else {
+                        copyTested += 1
+                        let n = commonScalars(scalarMultiset(ls), scalarMultiset(parts.joined(separator: "")))
+                        copyLetters = n
+                        if Double(n) / Double(wantLetters) < 0.5 { copyShortThis = true }
+                    }
                 }
                 if copyShortThis { copyShort += 1 }
                 var isDropped = false
@@ -155,7 +171,8 @@ func measure(path: String) -> [String: Any] {
                 }
                 if isDropped { dropped += 1 }
 
-                var rec: [String: Any] = ["index": li, "text": trunc(ls), "chars": ls.count,
+                var rec: [String: Any] = ["index": li, "text": (bad || isDropped || copyShortThis) ? ls : trunc(ls),
+                                          "chars": ls.count,
                                           "letters": wantLetters, "bounds": rectDict(lb),
                                           "bad": bad, "out": out, "empty": emptyBox, "dropped": isDropped,
                                           "copyShort": copyShortThis,
@@ -174,17 +191,22 @@ func measure(path: String) -> [String: Any] {
                                   "badChars": badChars, "badCharOverflow": badCharOverflow,
                                   "lineBoxes": totalLines, "lines": lineRecords,
                                   "badLineBoxes": badLines, "droppedLines": dropped, "dragEmpty": dragEmpty,
-                                  "copyShortLines": copyShort]
+                                  "copyShortLines": copyShort, "copyTested": copyTested,
+                                  "copyExempt": copyExempt, "copyNil": copyNil,
+                                  "rotation": page.rotation,
+                                  "boxOriginX": Double(box.minX), "boxOriginY": Double(box.minY)]
         if lineRecords.count < totalLines { rec["linesTruncated"] = true }
         pageRecords.append(rec)
         tBadX += badX; tBadRight += badRight; tEmpty += empty
         tBadLines += badLines; tDropped += dropped; tChars += ns.length
         tNegWidth += negWidth; tCopyShort += copyShort
+        tCopyTested += copyTested; tCopyExempt += copyExempt; tCopyNil += copyNil
     }
 
     return ["pages": pageRecords, "totals": ["pages": pageRecords.count, "chars": tChars,
             "badX": tBadX, "badRight": tBadRight, "emptyBounds": tEmpty, "negWidth": tNegWidth,
-            "badLineBoxes": tBadLines, "droppedLines": tDropped, "copyShortLines": tCopyShort]]
+            "badLineBoxes": tBadLines, "droppedLines": tDropped, "copyShortLines": tCopyShort,
+            "copyTested": tCopyTested, "copyExempt": tCopyExempt, "copyNil": tCopyNil]]
 }
 
 var documents: [String: Any] = [:]

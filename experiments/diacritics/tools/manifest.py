@@ -47,12 +47,24 @@ def git_head(root):
         return None
 
 
+def git_top(root):
+    try:
+        r = subprocess.run(["git", "-C", root, "rev-parse", "--show-toplevel"],
+                           capture_output=True, text=True, timeout=10)
+        return r.stdout.strip() or None
+    except Exception:
+        return None
+
+
 def do_make(a):
     omitted = a.omit or []
     files = walk(a.dir, omitted)
+    top = git_top(a.dir)
+    cwd = os.path.relpath(os.path.abspath(a.dir), top) if top else os.path.abspath(a.dir)
     man = {
         "command": a.command,
-        "cwd": os.path.abspath(a.dir),
+        "cwd": cwd,
+        "cwd_base": "repository root" if top else "absolute",
         "status": a.status,
         "exit_code": a.exit_code,
         "created": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
