@@ -15,6 +15,9 @@ documents is identical page for page before and after the second pass (`render_s
 
 `najd.pdf` is built locally with a font that CI does not ship; the test skips it by name when absent and the
 delivery report carries its local measurement.
+
+`guide-v2-ar` moved once more with the Edition 3.0 17-page redesign (emerald/gold layout, Amiri display
+pairing, full F1–F3b scope); `report`, `report-print`, and `najd` remain unchanged byte-for-byte.
 """
 import hashlib
 import os
@@ -26,7 +29,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.abspath(os.path.join(HERE, ".."))
 
 GOLDEN = {
-    "guide-v2-ar": "89ede771af56ad9cf190b28dc48e8698bba8984be291fd1a322581c7d0708201",
+    "guide-v2-ar": "ff011fbe1000033030610602f364b5c41375070c18ff6573bc143385af3ee0ed",
     "report": "32eaffb34bd422bdf6cfe6c2609a1fd6f1189c40cd9c7d0367a68fda802680ed",
     "najd": "45d40668155d263b6fa4713ae6d28754c7a38d3b0dd52efcd562092b960f76a3",
     "report-print": "faf403ea68c0107df5b71c919aea9f18b245bf2c82efa22ce776c33be8104f47",

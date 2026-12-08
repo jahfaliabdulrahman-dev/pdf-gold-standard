@@ -320,11 +320,13 @@ def derived_page_labels(pdf) -> list[str] | None:
             out.append(str(i + 1))
             continue
         start, d = rule
+        prefix = str(d["/P"]).strip("()") if "/P" in d else ""
         if "/S" in d:
             style, st = str(d["/S"]), int(d.get("/St", 1))
-            out.append(str(st + i - start) if style == "/D" else f"{style}{st + i - start}")
+            num = str(st + i - start) if style == "/D" else f"{style}{st + i - start}"
+            out.append(prefix + num)
         else:
-            out.append(str(d.get("/P", "")).strip("()"))
+            out.append(prefix)
     return out
 
 
@@ -1080,7 +1082,8 @@ def gate(doc) -> list[str]:
                 foreign.append(f"p{i+1}:<unnamed {f[1]}>")
             elif not name.startswith(NS.HOUSE_FONT_PREFIX) and not any(name.startswith(a) for a in allowed_extra):
                 foreign.append(f"p{i+1}:{name}")
-    check("fonts", not foreign, ", ".join(sorted(set(foreign))[:6]) or f"only {NS.HOUSE_FONT_PREFIX}* (+ {'/'.join(sorted(NS.BASMALA_FACES))} on the basmala page)")
+    house_label = ", ".join(NS.HOUSE_FONT_PREFIX) if isinstance(NS.HOUSE_FONT_PREFIX, tuple) else NS.HOUSE_FONT_PREFIX
+    check("fonts", not foreign, ", ".join(sorted(set(foreign))[:6]) or f"only {house_label}* (+ {'/'.join(sorted(NS.BASMALA_FACES))} on the basmala page)")
 
     # 8. title metadata carries the guide version, and the cover prints the same one
     # (the PDFium texts were read once at 5b — same call, not a second extraction)
@@ -1411,11 +1414,11 @@ def printed_page_numbers(page) -> list[int]:
         return []
     xs = sorted({round(x) for _, x, _ in nums})
     gaps = [(xs[k + 1] - xs[k], k) for k in range(len(xs) - 1)]
-    if not gaps:
-        return []
-    cut = xs[max(gaps)[1]] + max(gaps)[0] / 2       # split the two columns at the widest x gap
-    left = sorted((y, v) for y, x, v in nums if x < cut)
-    return [v for _, v in left]
+    if gaps and max(gaps)[0] > 50:
+        cut = xs[max(gaps)[1]] + max(gaps)[0] / 2   # two-column TOC: split at widest x gap
+        left = sorted((y, v) for y, x, v in nums if x < cut)
+        return [v for _, v in left]
+    return [v for _, _, v in sorted(nums, key=lambda t: t[0])]
 
 
 if __name__ == "__main__":

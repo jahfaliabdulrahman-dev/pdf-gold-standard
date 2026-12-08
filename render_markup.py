@@ -38,11 +38,11 @@ def _embed_css(css: str, font_dir: str) -> str:
     return re.sub(r"url\('([^']+)'\)", _embed, css)
 
 
-def _qr_datauri(url: str) -> str:
+def _qr_datauri(url: str, dark: str = "#3d1a9e", light: str = "#ffffff") -> str:
     import segno
     q = segno.make(url, error="m")
     buf = io.BytesIO()
-    q.save(buf, kind="png", scale=10, border=2, dark="#3d1a9e", light="#ffffff")
+    q.save(buf, kind="png", scale=10, border=2, dark=dark, light=light)
     return "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode()
 
 
@@ -94,8 +94,10 @@ def rendered_markup(spec, source_html: str, proj: str | None = None) -> str:
         ncss = open(os.path.join(ndir, "fonts.css"), encoding="utf-8").read()
         html = html.replace("/*__FONTS_NAJD__*/", _embed_css(ncss, ndir))
     html = re.sub(r"<link[^>]*fonts\.(?:googleapis|gstatic)\.com[^>]*>\s*", "", html)
+    qr_dark = getattr(spec, "QR_DARK", "#3d1a9e")
+    qr_light = getattr(spec, "QR_LIGHT", "#ffffff")
     for ph, url in getattr(spec, "QR_FIXED", []):
-        html = html.replace(ph, _qr_datauri(url))
+        html = html.replace(ph, _qr_datauri(url, qr_dark, qr_light))
     if "{{LINKS_CLAIM}}" in html:
         if not hasattr(spec, "LINKS_CLAIM"):
             raise ValueError("the source prints {{LINKS_CLAIM}} but the spec declares no LINKS_CLAIM")
@@ -127,7 +129,7 @@ def rendered_markup(spec, source_html: str, proj: str | None = None) -> str:
             raise ValueError("the spec hides the navigation strip but declares no NAV_CLASS")
         html = re.sub(r'\s*<div class="%s">.*?</div>' % re.escape(cls), "", html, flags=re.S)
     for k, url in enumerate(getattr(spec, "REF_URLS", []), start=1):
-        html = html.replace("{{QR_%d}}" % k, _qr_datauri(url))
+        html = html.replace("{{QR_%d}}" % k, _qr_datauri(url, qr_dark, qr_light))
     # v2 generated-art layer: base64-embed local art so the print stays deterministic (Chrome renders
     # from a temp dir; relative paths would break).
     art = getattr(spec, "ART_FILES", None)

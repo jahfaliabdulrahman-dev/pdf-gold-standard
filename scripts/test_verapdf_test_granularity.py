@@ -6,7 +6,8 @@ appearing under 6.6.4 produced the same set entry and the gate passed. The basel
 (B5), so the same report must be reported as NEW.
 
 A shim `verapdf` answers --version with the baseline's version and --format json with a report carrying
-6.6.4 test 2 next to the baseline's 6.6.4 test 1.
+6.6.4 test 2 next to the baseline's 6.6.4 test 1, judged against a synthetic spec + baseline TOML in `tmp`
+so the test stays decoupled once real shipped documents reach zero `3b` failures.
 
 Run: python3 scripts/test_verapdf_test_granularity.py
 """
@@ -51,14 +52,22 @@ def main() -> int:
         f.write(SHIM)
     os.chmod(shim, 0o755)
 
+    baseline = os.path.join(tmp, "verapdf-baseline-granularity.toml")
+    with open(baseline, "w", encoding="utf-8") as f:
+        f.write('version = "1.30.0"\nflavours = ["3b"]\n\n[3b]\nfailing = ["6.6.4-1"]\n')
+    spec_mod = os.path.join(tmp, "_granularity_spec.py")
+    with open(spec_mod, "w", encoding="utf-8") as f:
+        f.write(f"VERAPDF_BASELINE = {baseline!r}\n")
+
     failures = 0
     for name, tests, want in (("new-test-in-known-clause", ["1", "2"], "NEW ['6.6.4-2'] exit 1"),
                               ("control-baseline-only", ["1"], "baseline holds, exit 0")):
         path = os.path.join(tmp, name + ".json")
         with open(path, "w", encoding="utf-8") as f:
             json.dump(report(tests), f)
+        py_path = tmp + (os.pathsep + os.environ["PYTHONPATH"] if os.environ.get("PYTHONPATH") else "")
         env = dict(os.environ, PATH=bindir + os.pathsep + os.environ.get("PATH", ""),
-                   FAKE_REPORT=path, PDF_SPEC="nav_spec")
+                   PYTHONPATH=py_path, FAKE_REPORT=path, PDF_SPEC="_granularity_spec")
         r = subprocess.run([sys.executable, "scripts/verapdf_gate.py", pdf, "3b"],
                            cwd=PROJ, env=env, capture_output=True, text=True, timeout=120)
         out = (r.stdout + r.stderr).strip()

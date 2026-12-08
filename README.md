@@ -5,7 +5,7 @@
 
 [![Build PDF](https://github.com/jahfaliabdulrahman-dev/pdf-gold-standard/actions/workflows/build-pdf.yml/badge.svg)](https://github.com/jahfaliabdulrahman-dev/pdf-gold-standard/actions/workflows/build-pdf.yml)
 
-**⬇️ التحميل:** [دليل المعيار — الإصدار الثاني (PDF)](https://github.com/jahfaliabdulrahman-dev/pdf-gold-standard/releases/latest/download/guide-v2-ar.pdf)
+**⬇️ التحميل:** [دليل المعيار — الإصدار الثالث (PDF)](https://github.com/jahfaliabdulrahman-dev/pdf-gold-standard/releases/latest/download/guide-v2-ar.pdf)
 
 ![غلاف الدليل](docs/images/cover.jpg)
 
@@ -18,7 +18,7 @@
 | `docs/automation-plan.md` | **خطة الأتمتة** — بوابة الاختيار، تحليل سير العمل، الحوكمة، مؤشرات KPI (وفق دليل الأتمتة) |
 | `skill/arabic-rtl-pdf/` | **المهارة — المصدر الوحيد لها** (SKILL.md + 7 مراجع). لا تنسخها: وجّه الوكيل إلى هذا المجلد (انظر «مزامنة المهارة») |
 | `nav_spec.py` | **رقم واحد لكل شيء**: الفهرس، مواضع الأزرار ووجهاتها، صفوف المحتويات، الخطوط المسموحة — يبني منه `build.py` ويفحص عليه البوابة |
-| `scripts/verify_pdf.py` + `scripts/gate_selftest.py` | **بوابة التسليم** واختبارها الذاتي (٣٦ فحصاً، منها فحص يقرأ بكسلات الأزرار وشكل كل أيقونة · ٥٣ عطلاً مزروعاً يجب أن تُكشف كلها) |
+| `scripts/verify_pdf.py` + `scripts/gate_selftest.py` | **بوابة التسليم** واختبارها الذاتي (٣٩ فحصاً، منها فحص يقرأ بكسلات الأزرار وشكل كل أيقونة · ٦٣ عطلاً مزروعاً يجب أن تُكشف كلها) |
 | `scripts/verapdf_gate.py` + `scripts/claim_probe.py` | **بوابة المطابقة**: veraPDF مقابل أساس كل مستند (`3b` · `ua1` · `4f`) — لا قاعدة جديدة ولا استثناء ميت ولا قاعدة مُصلحة تعود · و`claim_probe` يقيس على نسخة ما يبقى لو أُعلن الادعاء |
 | `scripts/test_vocalised.py` + `tests/` | **اختبار النص المشكول**: فقرتان مشكولتان من مخرج Chrome الخام يجب أن تُنسخا مطابقتين بعد `fix_text_layer.py` (والخام يجب أن يفشل) |
 | `guide-v2.html` + `build.py` | **المصدر**: صفحات HTML مصممة → `python3 build.py guide-v2.html out.pdf` (الترميز الذي يُسلَّم لـChrome يشتقّه `render_markup.py` من المواصفة والمصدر — لا نسخة محفوظة بجانب المخرج) |
@@ -30,7 +30,7 @@
 | `pdfium-shaping/` + `artifacts/` | **أرشيف البحث**: لقطة `hb_probe` (ليست الترقيع) · وصور أدلة الاستخراج |
 | `gen_art.py` | توليد فن الأغلفة (OpenRouter Image API — `gemini-3-pro-image`) |
 | `fonts/` | IBM Plex Sans Arabic + Amiri (SIL OFL 1.1) — تُضمَّن base64 في البناء |
-| [آخر إصدار](https://github.com/jahfaliabdulrahman-dev/pdf-gold-standard/releases/latest) | المخرج النهائي (12 صفحة · 42 رابطاً حياً · 2.5MB) — النسخة المنشورة الوحيدة، يبنيها CI عند كل وسم `v*`. لا نسخة PDF داخل المستودع: نسخة `main` تُبنى بـ`python3 build.py guide-v2.html out.pdf` |
+| [آخر إصدار](https://github.com/jahfaliabdulrahman-dev/pdf-gold-standard/releases/latest) | المخرج النهائي (17 صفحة · 64 رابطاً حياً · ~3.3MB · PDF/A-3b + PDF/UA-1) — النسخة المنشورة الوحيدة، يبنيها CI عند كل وسم `v*`. لا نسخة PDF داخل المستودع: نسخة `main` تُبنى بـ`python3 build.py guide-v2.html out.pdf` |
 
 ## مزامنة المهارة (مصدر واحد)
 
@@ -72,12 +72,12 @@ PDF_SPEC=najd_spec python3 scripts/claim_probe.py najd.pdf --check
 
 ## ما يميز المخرج؟
 
-- **٤٢ رابطاً حياً** — أربعة أزرار في كل صفحة: التالي · السابق · الفهرس · الغلاف
+- **٦٤ رابطاً حياً** — أربعة أزرار تنقل دائمة مقترنة بتسميات عربية واضحة (التالي · السابق · الفهرس · الغلاف)، وفهرس تفاعلي، ورموز استجابة، مع خطي `Amiri` و`IBM Plex Sans Arabic` وبطاقة مراجعة تفاعلية عربية (`AcroForm` بـ٣ حقول)
 - **فهرس جانبي** بثلاثة مستويات في شريط أي قارئ PDF
 - **صفحات مستقلة** (`/SinglePage`) + اتجاه قراءة `R2L` مثل المرجع الأصلي
-- **Tagged PDF** (`/MarkInfo Marked` + شجرة بنية + `Lang=ar`) و**نسخ عربي سليم**: `scripts/fix_text_layer.py` يعيد بناء طبقة النص بعد Chrome (كل شكل يحمل حرفاً واحداً) دون تغيير الرسم — ٩٨٪ من الكلمات بترتيبها في Preview (٠٫٩٨٢ بمحرّكه PDFKit وبمقياس البوابة نفسه). الحدود الباقية في ROADMAP
-- **فن مولّد**: غلاف 4K (~433DPI) وعائلة فنية موحّدة (مرجع أسلوب واحد)
-- **مطابقة مُعلنة ومُثبتة**: «الحرف المقلوب» وعيّنة نجد يعلنان `PDF/A-3b` و`PDF/UA-1` في XMP، و`veraPDF` يعطيهما **صفر مخالفة** تحت الادعاءين — والبوابة ترفض أي إعلان ما دام خط الأساس يسجّل مخالفة، والدليل لا يعلن ما لم يُقس
+- **Tagged PDF** (`/MarkInfo Marked` + شجرة بنية + `Lang=ar`) و**نسخ عربي سليم**: `scripts/fix_text_layer.py` يعيد بناء طبقة النص بعد Chrome (كل شكل يحمل حرفاً واحداً) دون تغيير الرسم — ٩٨٫٨٪ من الكلمات بترتيبها في Preview (استدعاء 0.988 وتسلسل 0.949، ومصفوفة 6 قراء مع محرك `MuPDF` بتسلسل 0.924). الحدود الباقية في ROADMAP
+- **فن مولّد**: غلاف وأغلفة فواصل وحقيبة خلفية بهوية الزمرد والذهب المعتّق والورق العاجي ضمن عائلة بصرية واحدة
+- **مطابقة مُعلنة ومُثبتة**: الدليل (الإصدار الثالث) و«الحرف المقلوب» وعيّنة نجد جميعها تعلن `PDF/A-3b` و`PDF/UA-1` في XMP، و`veraPDF` يعطيها **صفر مخالفة** تحت الادعاءين — والبوابة ترفض أي إعلان ما دام خط الأساس يسجّل مخالفة
 
 ## المهارة الجاهزة (Hermes + Claude)
 
@@ -110,7 +110,7 @@ PDF_SPEC=najd_spec         python build.py najd.html najd.pdf               # ع
 Arabic-first pipeline producing genuinely interactive PDFs (nav buttons, multi-level
 bookmarks, RTL reading direction) from designed HTML: HTML → Chrome headless →
 PyMuPDF interactivity layer. Content-deterministic, offline, font-embedded.
-A delivery gate (39 checks, 63 planted faults that must all be caught) and veraPDF baselines per document guard every build; the second document and the Najd specimen declare PDF/A-3b + PDF/UA-1 and measure zero violations. The forensic standard behind it: `docs/PDF-Gold-Standard.md`.
+A delivery gate (39 checks, 63 planted faults that must all be caught) and veraPDF baselines per document guard every build; the Guide (Edition 3.0), the Report, and the Najd specimen all declare PDF/A-3b + PDF/UA-1 and measure zero violations. The forensic standard behind it: `docs/PDF-Gold-Standard.md`.
 The operating skill lives under `skill/arabic-rtl-pdf/` — point your agent at that directory (Hermes: `skills.external_dirs`) instead of copying it, so there is one source.
 
 MIT © 2026 Abdulrahman Jahfali

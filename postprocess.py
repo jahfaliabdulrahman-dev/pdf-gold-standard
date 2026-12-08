@@ -34,25 +34,22 @@ def _srgb_icc() -> bytes:
 def feature_page_labels(pdf, spec, ctx=None) -> None:
     """Printed numbering lives in the design; /PageLabels governs what the READER shows.
 
-    PDF supports only D/r/R/a/A styles (no Arabic-Indic), so the cover is a prefix-only label («غ») and
-    the body counts 1..11 — the same numbers the pages print.
+    Unstyled rules (style=None) write `/P` as a prefix-only label; styled rules (`D`/`r`/`R`/`a`/`A`)
+    write `/S` and optional integer `/St` without writing `/P` from an integer start value.
     """
     import spec_loader
     NS = spec_loader.load()
     nums = pikepdf.Array()
     for start, style, value in NS.PAGE_LABELS:
         d = pikepdf.Dictionary()
-        if value:
-            d["/P"] = pikepdf.String(value) if isinstance(value, str) else pikepdf.String(str(value))
+        if not style and isinstance(value, str) and value:
+            d["/P"] = pikepdf.String(value)
         if style:
             d["/S"] = pikepdf.Name("/" + style)
-            # decimal numbering starts at `start_value`; the rule's start page is separate
+            if isinstance(value, int):
+                d["/St"] = value
         nums.append(start)
         nums.append(d)
-    # decimal start values, per the measured spec (cover = label only, body = 1..)
-    for k, (start, style, value) in enumerate(NS.PAGE_LABELS):
-        if style and isinstance(value, int):
-            nums[2 * k + 1]["/St"] = value
     pdf.Root.PageLabels = pikepdf.Dictionary(Nums=nums)
 
 
@@ -198,6 +195,38 @@ def _tag_orphan_runs(pdf, page, instructions, bands=(), page_no=0):
     return out
 
 
+def _unparse_hex_text(instructions) -> bytes:
+    """Serialize content stream instructions, preserving hex strings on Tj/TJ when CIDs resemble ASCII."""
+    chunks, batch = [], []
+
+    def flush() -> None:
+        if batch:
+            chunks.append(pikepdf.unparse_content_stream(batch))
+            batch.clear()
+
+    for ins in instructions:
+        op = str(ins.operator)
+        if (op == "Tj" and len(ins.operands) == 1 and isinstance(ins.operands[0], pikepdf.String)) or (
+            op == "TJ" and len(ins.operands) == 1 and isinstance(ins.operands[0], pikepdf.Array)
+        ):
+            if b"(" in pikepdf.unparse_content_stream([ins]):
+                flush()
+                if op == "Tj":
+                    chunks.append(f"<{bytes(ins.operands[0]).hex()}> Tj".encode())
+                else:
+                    parts = [
+                        f"<{bytes(x).hex()}>".encode()
+                        if isinstance(x, pikepdf.String)
+                        else pikepdf.unparse_content_stream([([x], pikepdf.Operator("x"))])[:-2]
+                        for x in ins.operands[0]
+                    ]
+                    chunks.append(b"[ " + b" ".join(parts) + b" ] TJ")
+                continue
+        batch.append(ins)
+    flush()
+    return b"\n".join(chunks)
+
+
 def feature_pdfua(pdf, spec=None) -> None:
     """Mark every untagged painting run as an Artifact, so the file reaches PDF/UA's 7.1 rule.
 
@@ -260,7 +289,7 @@ def feature_pdfua(pdf, spec=None) -> None:
         if rec["artifact"] and not rec["tagged"]:
             out, added = _wrap_untagged(pikepdf.parse_content_stream(rec["obj"]))
             if added:
-                rec["obj"].write(pikepdf.unparse_content_stream(out))
+                rec["obj"].write(_unparse_hex_text(out))
                 marks += added
         elif rec["tagged"] and rec["artifact"]:
             skipped += 1
@@ -271,7 +300,7 @@ def feature_pdfua(pdf, spec=None) -> None:
                                      getattr(NS, "FURNITURE_BANDS", []), page_no)
         out = _tag_orphan_runs(pdf, page, out, getattr(NS, "FURNITURE_BANDS", []), page_no)
         if added or out:
-            page.Contents = pdf.make_stream(pikepdf.unparse_content_stream(out))
+            page.Contents = pdf.make_stream(_unparse_hex_text(out))
             marks += added
 
     if marks:

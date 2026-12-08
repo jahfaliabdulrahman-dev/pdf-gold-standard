@@ -1,4 +1,4 @@
-"""Single source of truth for the guide's interactive layer.
+"""Single source of truth for the Gold Standard Guide (Edition 3.0).
 
 build.py injects links FROM these numbers and scripts/verify_pdf.py checks the PDF AGAINST them,
 so a geometry or target change happens in one place (house rule: CSS, rects and gate share one set
@@ -21,47 +21,49 @@ from spec_base import (  # what every document shares — B12
     XMP_LANGUAGE,
 )
 
+PAGE_H_MM = 296.8
 
 # The version printed on the cover, the back cover and in the PDF title. A release tag vX.Y.Z must start with it
 # (CI checks the tag, the gate checks the title and the cover).
-GUIDE_VERSION = "2.3"
+GUIDE_VERSION = "3.0"
 # Metadata is part of the document, not of the pipeline (build.py reads these).
-DOC_TITLE = "معيار إنتاج ملفات PDF — دليل المعيار"
-DOC_SUBJECT = "معيار جودة إنتاج ملفات PDF التفاعلية العربية"
-DOC_KEYWORDS = "PDF, Arabic, RTL, تفاعلي, معيار, Gold Standard"
+DOC_TITLE = "معيار PDF الذهبي — دليل المعيار"
+DOC_SUBJECT = "المعيار المرجعي الشامل لإنتاج مستندات PDF العربية التفاعلية والمطابقة للأرشفة والإتاحة"
+DOC_KEYWORDS = "PDF, Arabic, RTL, PDF/A-3b, PDF/UA-1, ZATCA, معيار PDF الذهبي"
 GUIDE_VERSION_AR = GUIDE_VERSION.translate(str.maketrans("0123456789.", "٠١٢٣٤٥٦٧٨٩٫"))
 
-PAGES = 12
+PAGES = 17
 BASMALA, CONTENTS = 1, 2
+VOCALISED_PAGES = {1}
 
 # Outline: (level, title, 1-based page) — exactly what doc.set_toc() receives.
 TOC = [
     [1, "الغلاف", 1],
-    [1, "البسملة", 2],
+    [1, "البسملة والبيان التأسيسي", 2],
     [1, "جدول المحتويات", 3],
-    [1, "القسم الأول — الأساس", 4],
-    [2, "لماذا هذا المعيار؟", 5],
-    [2, "نظام التنقل الدائم", 6],
-    [1, "القسم الثاني — البناء", 7],
-    [2, "الهوية البصرية والتايبوغرافي", 8],
-    [2, "الإيقاع الطباعي والمكونات", 9],
-    [2, "دعم العربية والتحقق الآلي", 10],
-    [1, "المراجع والأدوات", 11],
-    [1, "الغلاف الخلفي", 12],
+    [1, "القسم الأول — الجذور والهوية", 4],
+    [2, "لماذا معيار عربي خالص؟", 5],
+    [2, "الهوية البصرية وهندسة الخط العربي", 6],
+    [3, "لوحة الزمرد والذهب والورق العاجي", 6],
+    [3, "الميزان التايبوغرافي وبوابة قبول الخط", 6],
+    [2, "التفاعل الأصيل ونظام التنقل الدائم", 7],
+    [1, "القسم الثاني — هندسة الحرف العربي", 8],
+    [2, "طبقة النص العربية وإعادة بنائها", 9],
+    [3, "الإصلاحات الحتمية وعنقود لام ألف", 9],
+    [2, "مصفوفة القراء الستة وفاحص النسخ", 10],
+    [3, "فاحص النسخ العربي الخالي من القيود", 10],
+    [1, "القسم الثالث — الإنتاج المؤسسي والضمان", 11],
+    [2, "الفاتورة الضريبية المعتمدة", 12],
+    [3, "الإشعارات وتعدد الصفحات والاعتماد", 12],
+    [2, "المطابقة والأرشفة وبوابة التسليم", 13],
+    [2, "شهادة الصدق والبلاغات الرسمية", 14],
+    [2, "بطاقة التوثيق والمراجعة التفاعلية", 15],
+    [2, "المراجع والمصادر المفتوحة", 16],
+    [1, "الغلاف الخلفي", 17],
 ]
 
-# Nav strip: 4 fixed buttons on content + divider pages. Slot x (left edge, pt) -> role.
-NAV_PAGES = range(3, 11)            # pages 4..11
-
-
-# A drawn button: share of the slot's pixels (300 dpi, gray, slot shrunk 2pt) that differ from the slot's median by more
-# than SLOT_INK_CONTRAST. Measured on the real build: 0.14 (contents) .. 0.36 (home); a slot painted over: 0.00.
-# The RIGHT icon in each slot — a five-number signature of the slot's ink, measured on the real build and identical on
-# all 8 pages to +-0.008: (ink share, centre of mass x, y relative to the slot centre, spread x, y as fractions of the
-# slot; x right, y down). The "next" arrow points left (RTL), "prev" right, the contents lines sit high and left, the
-# house sits low. Tolerance well under the smallest distance between two icons (0.12 in x between the arrows).
-# ...and the SHAPE itself: the slot's ink against the icon drawn in the source HTML (both cropped to their ink, scaled to
-# 48x48), intersection over union. Measured: own icon 0.93-0.99 on all 8 pages, any other icon <= 0.41.
+# Nav strip: 4 fixed buttons on every body & divider page.
+NAV_PAGES = range(3, 16)            # pages 4..16 (indices 3..15)
 
 
 def nav_target(role: str, i: int) -> int:
@@ -69,151 +71,168 @@ def nav_target(role: str, i: int) -> int:
     return {"home": COVER, "contents": CONTENTS, "prev": i - 1, "next": i + 1}[role]
 
 
-# Contents-page rows, top to bottom -> destination page index.
-TOC_ROWS = [4, 5, 7, 8, 9, 10]
+# Contents-page rows, top to bottom -> destination page index (0-based).
+TOC_ROWS = [4, 5, 6, 8, 9, 11, 12, 13]
 
 
 def toc_row_top(k: int) -> float:
     return (64 + k * 16.5) * MM
 
 
+CONTENTS_LABELS = [
+    "لماذا معيار عربي خالص؟",
+    "الهوية البصرية وهندسة الخط العربي",
+    "التفاعل الأصيل ونظام التنقل الدائم",
+    "طبقة النص العربية وإعادة بنائها",
+    "مصفوفة القراء الستة وفاحص النسخ",
+    "الفاتورة الضريبية المعتمدة",
+    "المطابقة والأرشفة وبوابة التسليم",
+    "شهادة الصدق والبلاغات الرسمية للمحركات",
+]
 
-# References page: external links, top to bottom.
-REF_PAGE = 10
+# References page: external links, top to bottom. {{QR_1}}..{{QR_4}} in HTML carry the same URLs.
+REF_PAGE = 15
 REF_URLS = [
+    "https://github.com/jahfaliabdulrahman-dev/pdf-gold-standard",
     "https://github.com/IBM/plex",
-    "https://pymupdf.readthedocs.io",
-    "https://pagedjs.org",
+    "https://github.com/veraPDF/veraPDF-library",
     "https://developer.chrome.com/docs/chromium/headless",
 ]
-# The four fixed references the guide prints as QRs on its content pages (same URLs, different
-# placement). {{QR_n}} on the references page is filled from REF_URLS in order.
-QR_FIXED = list(zip(("{{QR_IBM}}", "{{QR_PYMUPDF}}", "{{QR_PAGEDJS}}", "{{QR_CHROME}}"), REF_URLS))
+REF_LABELS = [
+    "مستودع معيار PDF الذهبي على GitHub",
+    "عائلة خطوط IBM Plex المفتوحة",
+    "أداة التحقق المعياري veraPDF",
+    "محرك Chrome for Testing المثبت",
+]
 
-# Tagged PDF: declared in README, so the gate guards it.
+QR_DARK = "#0F352B"
+QR_LIGHT = "#FFFDF8"
 
-# This document has no untagged page furniture (measured: zero runs outside every block), so any text
-# that lands in /Artifact /Pagination here is body text a screen reader would skip: fail by name.
-FURNITURE_BANDS = []
-# The class the navigation strip is drawn with: the producer removes it and the gate reads it.
-# A page far below the median text is excused only when images cover at least this share of it (cover, dividers = 1.0;
-# the references page with its QR codes = 0.018 and needs no excuse).
+# Untagged page furniture bands: running footers in [0, 60] pt and nav captions in [765, 815] pt become /Artifact /Pagination.
+FURNITURE_BANDS = [(0, 60), (765, 815)]
 
-# Fonts: the house family everywhere; the vocalised basmala alone may use the macOS system face
-# (webfont subsets misplace tashkeel in Chrome — measured 2026-09-13).
-HOUSE_FONT_PREFIX = "IBMPlexSansArabic"
+# Fonts: house families (IBM Plex Sans Arabic + Amiri); the vocalised basmala alone uses the macOS system face.
+HOUSE_FONT_PREFIX = ("IBMPlexSansArabic", "Amiri")
 BASMALA_FACES = {"GeezaPro"}
 
-# Copy/paste: the gate re-extracts the PDF with PDFium and compares it with the words of this source file.
-# Measured on guide v2.1: Chrome's raw text layer 0.387 / 0.365, after scripts/fix_text_layer.py 0.971 / 0.945.
 SOURCE_HTML = "guide-v2.html"
-# Stream-order readers (MuPDF): raw Chrome output 0.16, after the line-joining pass 0.80 (measured on guide v2.1).
-# The MuPDF word-order floor for THIS document: calibrated by scripts/calibrate.py --write as
-# max(gate_policy.LINE_ORDER_FLOOR, measured - gate_policy.LINE_ORDER_DRIFT), and the gate refuses any
-# value below the floor. The two numbers live in gate_policy.py, not in this comment.
 # >>> CALIBRATED LINE_ORDER_MIN
-LINE_ORDER_MIN = 0.765
+LINE_ORDER_MIN = 0.904
 # <<< CALIBRATED LINE_ORDER_MIN
-# The document's veraPDF baseline: one source, the spec (B8) — the gate and the claim check read it here.
+
 VERAPDF_BASELINE = "verapdf-baseline.toml"
-# Vocalised text that must copy exactly (letters with their marks, in order).
 
 # --------------------------------------------------------------------------------------------------------------
-# P-1 · What MUST exist. The gate enumerates the document against these expectations BEFORE any qualitative
-# comparison: an element that disappears must break the build, not silence the check that looked for it.
-# Every number below was measured on the approved build (2026-11-14, HEAD 08e921f + the gate fixes); re-measure
-# and update in the SAME commit as any declared design change. Never edit one to make a failing build pass.
+# P-1 · What MUST exist.
 # --------------------------------------------------------------------------------------------------------------
 EXPECTED = {
-    "pages": 12,
-    "nav_pages": 8,
-    "source_strips": 8,          # <div class="nav"> containers in the source HTML
+    "pages": 17,
+    "nav_pages": 13,
+    "source_strips": 13,
     "slots_per_strip": 4,
-    "source_icons": 32,          # 8 strips x 4 icons
+    "source_icons": 52,
     "ref_links": 4,
-    "toc_rows": 6,
+    "toc_rows": 8,
 }
 
-# Ink per page at 72 dpi: (share of the page differing from the page's median by > SLOT_INK_CONTRAST,
-# 4x4 grid of the same share per cell). The grid is what stops a "same total ink, moved elsewhere" forgery;
-# the scalar alone can be moment-matched. Measured on two independent builds: max |delta| = 0.00000, so the
-# tolerance below is ten times the observed jitter.
-# A cell that had ink must keep most of it: on a page with 0.8% ink a ±0.02 absolute tolerance cannot tell
-# "nothing" from "everything" (it is larger than the whole page), so removal is judged by retention instead.
 PAGE_INK_MIN_RETENTION, PAGE_INK_CELL_FLOOR = 0.60, 0.005
 # >>> CALIBRATED PAGE_INK
 PAGE_INK = {
-    0: (0.1227, (0.0254, 0.1697, 0.0891, 0.0078, 0.0007, 0.1141, 0.2429, 0.0136, 0.0119, 0.2259, 0.2252, 0.0155, 0.0056, 0.3936, 0.4133, 0.0044)),
-    1: (0.0077, (0.0, 0.01, 0.0132, 0.0, 0.0049, 0.0423, 0.0395, 0.0054, 0.0, 0.0, 0.0, 0.0, 0.0051, 0.0016, 0.0, 0.0004)),
-    2: (0.0103, (0.0007, 0.0272, 0.0324, 0.0051, 0.002, 0.0, 0.0425, 0.024, 0.0005, 0.0087, 0.0148, 0.0062, 0.0, 0.0, 0.0, 0.0)),
-    3: (0.0313, (0.0066, 0.0066, 0.0, 0.0, 0.0037, 0.0137, 0.0541, 0.133, 0.0457, 0.0838, 0.0765, 0.0266, 0.0016, 0.0244, 0.0235, 0.0011)),
-    4: (0.0213, (0.0186, 0.0355, 0.0392, 0.0445, 0.0173, 0.0404, 0.0524, 0.0356, 0.0073, 0.0144, 0.0168, 0.0144, 0.003, 0.0007, 0.0, 0.0004)),
-    5: (0.0186, (0.0118, 0.0234, 0.0384, 0.0409, 0.0065, 0.0308, 0.0238, 0.0297, 0.012, 0.0293, 0.03, 0.0166, 0.003, 0.0007, 0.0, 0.0003)),
-    6: (0.0284, (0.0067, 0.0065, 0.0, 0.0, 0.0036, 0.0149, 0.0213, 0.1176, 0.0262, 0.0767, 0.0832, 0.0464, 0.0011, 0.0234, 0.0244, 0.0017)),
-    7: (0.0411, (0.0122, 0.0849, 0.161, 0.1027, 0.022, 0.0325, 0.0951, 0.0732, 0.0058, 0.0154, 0.0296, 0.0184, 0.003, 0.0007, 0.0, 0.0005)),
-    8: (0.0264, (0.0499, 0.0904, 0.1095, 0.0589, 0.0134, 0.0335, 0.0317, 0.0306, 0.0, 0.0, 0.0, 0.0, 0.003, 0.0007, 0.0, 0.0004)),
-    9: (0.0258, (0.0208, 0.0339, 0.0611, 0.0531, 0.0134, 0.04, 0.0674, 0.0449, 0.0063, 0.0238, 0.0277, 0.0156, 0.003, 0.0007, 0.0, 0.0009)),
-    10: (0.0205, (0.0065, 0.0147, 0.0289, 0.0435, 0.0014, 0.0015, 0.0471, 0.1063, 0.0005, 0.0, 0.0208, 0.0397, 0.003, 0.0059, 0.0061, 0.001)),
-    11: (0.1737, (0.0, 0.0, 0.0, 0.0, 0.0024, 0.0392, 0.0424, 0.0017, 0.0935, 0.5271, 0.5167, 0.103, 0.1202, 0.5878, 0.5928, 0.1485)),
+    0: (0.0486, (0.0, 0.0448, 0.039, 0.0, 0.0086, 0.0934, 0.0936, 0.0095, 0.0112, 0.1537, 0.18, 0.013, 0.0059, 0.0731, 0.0457, 0.0049)),
+    1: (0.0097, (0.0, 0.0029, 0.0042, 0.0, 0.0057, 0.0643, 0.0646, 0.0073, 0.0, 0.0, 0.0, 0.0, 0.0005, 0.0, 0.0007, 0.0048)),
+    2: (0.017, (0.0034, 0.025, 0.0268, 0.0121, 0.0016, 0.0, 0.049, 0.0354, 0.0085, 0.0112, 0.0451, 0.0352, 0.0, 0.0094, 0.0097, 0.0)),
+    3: (0.0401, (0.0089, 0.0079, 0.0153, 0.0283, 0.0149, 0.1481, 0.0848, 0.0179, 0.1437, 0.0172, 0.1402, 0.0, 0.0038, 0.0042, 0.0072, 0.0)),
+    4: (0.1105, (0.0497, 0.0732, 0.093, 0.0693, 0.2492, 0.377, 0.4014, 0.2738, 0.0209, 0.0386, 0.0628, 0.0499, 0.0005, 0.0, 0.0016, 0.005)),
+    5: (0.0558, (0.0812, 0.0928, 0.1726, 0.1104, 0.0378, 0.0331, 0.086, 0.063, 0.0192, 0.0481, 0.0415, 0.0377, 0.0047, 0.0139, 0.0226, 0.0283)),
+    6: (0.0348, (0.0219, 0.0388, 0.0527, 0.0475, 0.0405, 0.0721, 0.0589, 0.0512, 0.0082, 0.047, 0.0546, 0.0562, 0.0004, 0.0, 0.0019, 0.005)),
+    7: (0.0263, (0.0088, 0.0078, 0.029, 0.0259, 0.0, 0.0108, 0.0245, 0.0164, 0.0112, 0.1216, 0.1346, 0.0129, 0.0, 0.0056, 0.0112, 0.0)),
+    8: (0.0306, (0.0241, 0.0342, 0.0506, 0.0382, 0.0112, 0.0573, 0.0576, 0.0441, 0.0186, 0.054, 0.0415, 0.0438, 0.0015, 0.0014, 0.0029, 0.0094)),
+    9: (0.0311, (0.0209, 0.031, 0.0547, 0.0434, 0.0352, 0.0253, 0.0405, 0.0348, 0.0246, 0.0546, 0.0706, 0.0533, 0.0009, 0.0, 0.0031, 0.0052)),
+    10: (0.0443, (0.0091, 0.0115, 0.036, 0.0327, 0.0226, 0.0213, 0.0508, 0.0188, 0.0251, 0.0935, 0.3761, 0.0028, 0.0, 0.002, 0.0033, 0.0028)),
+    11: (0.1055, (0.1086, 0.1646, 0.175, 0.1256, 0.1926, 0.3117, 0.296, 0.2134, 0.0071, 0.0208, 0.0382, 0.0238, 0.001, 0.0, 0.0037, 0.0052)),
+    12: (0.0272, (0.0186, 0.0357, 0.0523, 0.0409, 0.0211, 0.0734, 0.0773, 0.0519, 0.0051, 0.011, 0.0261, 0.0128, 0.001, 0.0, 0.0025, 0.0053)),
+    13: (0.0246, (0.0219, 0.0425, 0.0592, 0.0441, 0.0208, 0.0327, 0.0382, 0.0342, 0.0097, 0.0181, 0.0352, 0.0292, 0.001, 0.0, 0.0028, 0.0047)),
+    14: (0.0168, (0.0175, 0.0262, 0.0541, 0.0494, 0.0036, 0.0047, 0.0059, 0.0197, 0.008, 0.0133, 0.0306, 0.0189, 0.001, 0.0, 0.0067, 0.0092)),
+    15: (0.03, (0.0165, 0.0233, 0.041, 0.0502, 0.0024, 0.008, 0.0791, 0.1164, 0.0057, 0.0191, 0.0472, 0.0632, 0.001, 0.0, 0.0017, 0.005)),
+    16: (0.0353, (0.0, 0.0136, 0.0124, 0.0, 0.0007, 0.0268, 0.0279, 0.0009, 0.0, 0.1876, 0.0825, 0.0, 0.0027, 0.1161, 0.0896, 0.0038)),
 }
 # <<< CALIBRATED PAGE_INK
 
-# Words per page, tokenised exactly like copy-fidelity (NFC, bidi controls and tatweel dropped, tashkeel dropped;
-# Arabic letters, Arabic-Indic digits and Latin words). Latin footer digits are NOT tokens — footer-numbers owns them.
 # >>> CALIBRATED PAGE_WORDS
-PAGE_WORDS = {0: 48, 1: 44, 2: 54, 3: 11, 4: 126, 5: 108, 6: 8, 7: 86, 8: 65, 9: 141, 10: 65, 11: 21}
+PAGE_WORDS = {0: 59, 1: 70, 2: 89, 3: 30, 4: 232, 5: 209, 6: 224, 7: 34, 8: 240, 9: 215, 10: 25, 11: 184, 12: 205, 13: 174, 14: 92, 15: 123, 16: 55}
 # <<< CALIBRATED PAGE_WORDS
 
-# Images: page index -> (distinct image objects, share of the page under them). Covers and dividers are one
-# full-page image; the references page carries the four QR codes; every other page carries none.
 # >>> CALIBRATED IMAGE_PAGES
-IMAGE_PAGES = {0: (1, 0.9995), 3: (1, 0.9995), 6: (1, 0.9995), 10: (4, 0.0185), 11: (1, 0.9995)}
+IMAGE_PAGES = {0: (1, 0.9995), 3: (1, 0.9995), 7: (1, 0.9995), 10: (1, 0.9995), 15: (4, 0.0185), 16: (1, 0.9995)}
 # <<< CALIBRATED IMAGE_PAGES
 
-# Printed footer numbers: page index -> the Latin number it must print (1-based page number). Pages absent from
-# this table must print NO Latin-digit footer (cover, contents, both dividers, back cover — measured).
 # >>> CALIBRATED FOOTER
-FOOTER = {1: 2, 4: 5, 5: 6, 7: 8, 8: 9, 9: 10, 10: 11}
+FOOTER = {1: 2, 4: 5, 5: 6, 6: 7, 8: 9, 9: 10, 11: 12, 12: 13, 13: 14, 14: 15, 15: 16}
 # <<< CALIBRATED FOOTER
 
-# Every place the version is printed: (name, 0-based page index). The source must contain exactly this many
-# occurrences, and each named page must print it (PDFium text: MuPDF reverses Arabic-Indic digits — known limit).
-VERSION_SPOTS = [("cover", 0), ("back", 11)]
-PRINTED_COUNTS_PAGE = 9      # the page that prints «N فحصا» and «M عطلا»
+VERSION_SPOTS = [("cover", COVER), ("back", PAGES - 1)]
+PRINTED_COUNTS_PAGE = 12     # page 13 prints «N فحصا» and «M عطلا» and «K رابطا»
 
-# Declared totals. The gate counts its own checks, gate_selftest counts its mutations, and a check reads the
-# printed numbers off the document: all three must agree, so adding a check without updating the guide
-# fails the build instead of leaving the page lying.
-# Divider/back art is 205-217 dpi and is DECLARED below the 290-330 band: upscaling it increases the file
-# (spec §3.4, measured). The floor is therefore enforced only on pages absent from this table.
-ART_DPI_DECLARED = {3: 205, 6: 205, 11: 205}
-ART_PAGE_SHARE = 0.30       # an image counts as page art above this share of the page
+ART_DPI_DECLARED = {}
+ART_PAGE_SHARE = 0.30
 
-GATE_NA = {}                                   # every mutation applies to this document
-# Derived from the gate's own contract, never typed: a check or a mutation added to the suite changes these
-# two numbers by existing (review P2, second round).
+PRINTS_LINK_COUNT = True
+LINKS_CLAIM = "و٦٤ رابطا حيا"
+GATE_NA = {}
 GATE_CHECKS = len(_gate_base.CHECK_NAMES)
 GATE_MUTATIONS = _gate_base.MUTATION_SUITE_SIZE - len(GATE_NA)
-# What remains failing when this file DECLARES conformance — measured by scripts/claim_probe.py, one table
-# per document (the guide's file has one untagged rule; the other two are clean under both claims).
-CLAIM_EXPECTED = {"3b": set(), "ua1": {"7.1-3"}}
+
+# Measured zero failing rules under both PDF/A-3b and PDF/UA-1 claims.
+CLAIM_EXPECTED = {"3b": set(), "ua1": set()}
 ART_FILES = [
-    ("{{ART_COVER}}", "embed-cover.jpg"),
-    ("{{ART_DIVIDER}}", "embed-divider.jpg"),
-    ("{{ART_BACK}}", "embed-back.jpg"),
+    ("{{ART_COVER}}", "embed-guide-v3-cover.jpg"),
+    ("{{ART_DIVIDER_A}}", "embed-guide-v3-divider-a.jpg"),
+    ("{{ART_DIVIDER_B}}", "embed-guide-v3-divider-b.jpg"),
+    ("{{ART_DIVIDER_C}}", "embed-guide-v3-divider-c.jpg"),
+    ("{{ART_BACK}}", "embed-guide-v3-back.jpg"),
 ]
 
 # --------------------------------------------------------------------------------------------------------------
-# Stage-5 features (postprocess.py, declared in features.toml). Metadata/structure only — no drawing.
+# Stage-5 features (postprocess.py, declared in features.toml).
 # --------------------------------------------------------------------------------------------------------------
-# A name -> page map, so a target is an identity, not an index that shifts when a page is added.
-DEST_NAMES = [("cover", 0), ("contents", 2), ("section-1", 3), ("section-2", 6), ("references", 10), ("back", 11)]
-# Printed numbering: (start page, style or None, prefix or start value). The cover is a prefix-only label.
-PAGE_LABELS = [(0, None, "غ"), (1, "D", 1)]
-# Minimum XMP fields the archive/search tools read.
-ATTACHMENT_FILES = [("manifest.json", None, "application/json", "Source")]
-# Link accessible names, derived from the geometry the build already uses.
-# >>> CALIBRATED EXPECTED_LINKS
-EXPECTED_LINKS = 42
-# <<< CALIBRATED EXPECTED_LINKS
+DEST_NAMES = [
+    ("cover", COVER),
+    ("basmala", BASMALA),
+    ("contents", CONTENTS),
+    ("section-1", 3),
+    ("section-2", 7),
+    ("section-3", 10),
+    ("form", 14),
+    ("references", REF_PAGE),
+    ("back", PAGES - 1),
+]
+PAGE_LABELS = [(0, "D", 1)]
+XMP_TITLE = f"{DOC_TITLE} · الإصدار {GUIDE_VERSION_AR}"
+XMP_DESCRIPTION = (
+    "الدليل المرجعي الشامل لمعيار PDF الذهبي: الهوية العربية، طبقة النص، "
+    "مصفوفة القراء الستة، الفوترة الإلكترونية ZATCA، ومطابقة PDF/A-3b وPDF/UA-1"
+)
+PDFUA = True
+CONFORMANCE = {"pdfaid:part": "3", "pdfaid:conformance": "B", "pdfuaid:part": "1"}
 
+ATTACHMENT_FILES = [
+    ("manifest.json", None, "application/json", "Source"),
+    ("features.toml", "features.toml", "application/toml", "Data"),
+    ("verapdf-baseline.toml", VERAPDF_BASELINE, "application/toml", "Data"),
+]
+
+
+def _field(top_mm: float, height_mm: float) -> list[float]:
+    y1 = (PAGE_H_MM - top_mm) * MM
+    return [20.46 * MM, y1 - height_mm * MM, 189.54 * MM, y1]
+
+
+ACROFORM_FIELDS = [
+    {"name": "reviewer_name", "tu": "اسم القارئ أو المراجع", "page": 14, "rect": _field(74, 12)},
+    {"name": "reviewer_org", "tu": "الجهة أو المؤسسة", "page": 14, "rect": _field(106, 12)},
+    {"name": "reviewer_note", "tu": "ملاحظات المراجعة والاعتماد", "page": 14, "rect": _field(140, 46), "multiline": True},
+]
+
+# >>> CALIBRATED EXPECTED_LINKS
+EXPECTED_LINKS = 64
+# <<< CALIBRATED EXPECTED_LINKS
