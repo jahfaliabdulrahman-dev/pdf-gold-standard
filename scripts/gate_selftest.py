@@ -125,6 +125,24 @@ def wrong_printed_count(doc):
     _RESTORE.append(lambda: setattr(NS, "GATE_CHECKS", OLD_CHECKS))
 
 
+def broken_ltr_run(doc):
+    """A source-declared LTR identifier is drawn across two lines — the FB25878989 break.
+
+    The source gets a unique <bdi dir="ltr"> segment (the gate reads its list from the source) and the
+    page draws that segment split at its space. The `ltr-runs` guard must name the segment.
+    """
+    marker = "zz-ltr-run-7f3a9-very-long-identifier 4.2"
+    head, tail = marker.split(" ", 1)
+
+    def fn(s):
+        tag = f'<bdi dir="ltr">{marker}</bdi>'
+        return s.replace("</body>", tag + "</body>") if "</body>" in s else s + tag
+    _source_variant(fn)
+    page = doc[0]
+    page.insert_text((20, 80), head, fontsize=8, fontname="helv")
+    page.insert_text((20, 140), tail, fontsize=8, fontname="helv")
+
+
 # ---------------------------------------------------------------- document mutations
 def swap_next_prev(doc):
     if not NS.NAV_PAGES:               # a print copy carries no strip links to swap
@@ -931,6 +949,7 @@ MUTATIONS = [
     (split_text_objects, "line-order", False),
     (wrong_mark, "vocalised", False),
     (wrong_printed_count, "gate-claims", False),
+    (broken_ltr_run, "ltr-runs", False),
     (drop_page_labels, "page-labels", False),
     (rename_destination, "named-destinations", False),
     (drop_xmp_title, "xmp", False),

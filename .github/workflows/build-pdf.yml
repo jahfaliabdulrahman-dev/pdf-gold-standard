@@ -97,6 +97,9 @@ jobs:
       - name: Gate — verify against nav_spec (explicit, same script build.py ran)
         run: python3 scripts/verify_pdf.py guide-v2-ar.pdf
 
+      - name: Derived printed claims — eight guide-only mutations must drop gate-claims
+        run: python3 scripts/test_guide_claims.py guide-v2-ar.pdf
+
       - name: Gate self-test — every mutation must be caught
         run: |
           python3 scripts/gate_selftest.py guide-v2-ar.pdf

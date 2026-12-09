@@ -1,4 +1,4 @@
-# Check inventory — the 40 checks of `scripts/verify_pdf.py`
+# Check inventory — the 41 checks of `scripts/verify_pdf.py`
 
 Every check in `verify_pdf.py` carries a kind in `verify_pdf.CHECK_KIND`, and the kind is printed on its own
 line (`PASS pages [calibrated] - 12 (expected 12)`). A check with no kind is a **failure**, not a warning:
@@ -55,6 +55,7 @@ directions (no missing row, no extra row, no drifting name). Row count is derive
 | 38 | `gate-claims` | calibrated | `NS.GATE_CHECKS`, `NS.GATE_MUTATIONS` as printed in this document. |
 | 39 | `private-keys` | generic | No `/PL*` key anywhere in the file: house bookkeeping is consumed by the stage after the one that wrote it and never ships. |
 | 40 | `tiled-images` | generic | No Type-1 tiling pattern reachable from a page paints an image XObject (directly, via a nested form, or via a nested pattern). Structural, not a name list: it is the shape Chrome emits when it falls back from a CSS gradient to a bitmap. |
+| 41 | `ltr-runs` | calibrated | Every `<bdi dir="ltr">` segment in `NS.SOURCE_HTML` must appear whole on one printed line (visual order from the ink). The page broke `axe-core 4.10.2` at its hyphen and PDFKit copied the break — the FB25878989 defect inside the document that reports it. |
 
 **The same rule has a second gate.** `conformance/checks/structure.py` runs `private-keys` (generic) on any
 file — it is the gate that issues the certificate, and no PDF/A validator judges private data (PDF Association

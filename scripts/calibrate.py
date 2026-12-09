@@ -105,8 +105,15 @@ def main() -> None:
     old_line = re.search(r"^LINE_ORDER_MIN = ([\d.]+)", src, re.M)
     new_line = float(line_src)
     if old_line and new_line < float(old_line.group(1)) and "--force-floor" not in sys.argv:
-        raise SystemExit(f"refusing to lower LINE_ORDER_MIN {old_line.group(1)} -> {line_src}: a falling build is a "
-                         "regression, not a new baseline (--force-floor only if the layer itself changed)")
+        # A build that still clears the OLD ratchet keeps it: the floor is not a copy of this run's
+        # measurement minus drift, and lowering it because the measurement moved 0.003 would let the
+        # next build slide another 0.003. Only a build that falls BELOW the old floor is a regression.
+        if m["mupdf"] >= float(old_line.group(1)):
+            line_src = old_line.group(1)
+        else:
+            raise SystemExit(f"refusing to lower LINE_ORDER_MIN {old_line.group(1)} -> {line_src}: a falling build is a "
+                             "regression, not a new baseline (--force-floor only if the layer itself changed)")
+        new["LINE_ORDER_MIN"] = line_src
     old_links = re.search(r"^EXPECTED_LINKS = (\d+)", src, re.M)
     if old_links and int(old_links.group(1)) > m["links"] and "--force-links" not in sys.argv:
         raise SystemExit(f"refusing to lower EXPECTED_LINKS {old_links.group(1)} -> {m['links']}: a lost link is a "

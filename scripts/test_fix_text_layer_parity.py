@@ -30,6 +30,17 @@ and najd's primary/muted text uses its darker inks, while the ornamental fills a
 second pass again renders pixel-identical to the first (`render_sha.py --same`: SAME · 17 vs 17 and
 SAME · 11 vs 11), so the layer changed because the visible text colour changed, not because the
 writer moved. `report` and `report-print` carry no such text and remained byte-identical.
+
+The guide alone moved again with the v3.0.2 content sync (2026-12-09): pages 12–14 now print the
+invoice suite's sealed count (278), the accepted type codes, the F3b copy fraction, and eight upstream
+reports, plus the WCAG/axe and Acrobat cards. `render_sha.py` against the v3.0.1 build shows the other
+14 pages SAME and only 12–14 MOVED; the second pass is still the invariant, not a writer move.
+
+The guide moved once more in the PR #72 repair round (2026-12-09): the gate prints ٤١ فحصا / ٦٥ عطلا,
+the type-code list uses Arabic commas and a no-wrap span, the report rows are generated from
+BUG_REPORTS, and the WCAG/Acrobat wording was corrected. The guide's layer hash was re-seated after
+`fix_text_layer.py` on the published file rendered SAME on all 17 pages at 150 dpi; report, report-print
+and najd were not rebuilt here (the build-guide job skips them by name).
 """
 import hashlib
 import os
@@ -44,10 +55,10 @@ sys.path.insert(0, HERE)
 from layer_sha import layer_hash  # noqa: E402  (the one text-layer hash, shared with the invoice seal)
 
 GOLDEN = {
-    "guide-v2-ar": "a74fc3a8ff0ea3d1a4511dd7f9b7b1702171d5fc871acc88984f1af3befafac2",
-    "report": "3ad1caedd564960ea147d42559967d8a68be5568b9ad2693695a9d210d54b1a3",
-    "najd": "b105f10ff27d289dfe41c3c89ce09af5ed043cb18202b8438227d5a742b51673",
-    "report-print": "ce35d37f005e282a1a296b268ef9ddf544528749cb672214e5aaacebe12a225b",
+    "guide-v2-ar": "4300b4827da7e9990e2f477e366c42d9a8b4baf72d06b74ed6fc46ea2cdf563a",
+    "report": "4b0931854836958f16ebd4d954c5362fc9c1236508705aa51c0b7156009dc21b",
+    "najd": "3bf33c1c8df96a140253b6d2b735a9293848e87a02916182fb31947b4f096f00",
+    "report-print": "c178e9f840a8eb624a2be3e28a1421312a71f7a420239ca0ab6547a0236dad38",
 }
 
 fails = []

@@ -14,6 +14,7 @@ import functools
 import io
 import os
 import re
+from html import escape
 
 _AR_DIGITS = str.maketrans("0123456789", "٠١٢٣٤٥٦٧٨٩")
 
@@ -77,6 +78,24 @@ _qr_datauri = functools.lru_cache(maxsize=64)(_qr_datauri)
 _art_for_print = functools.lru_cache(maxsize=16)(_art_for_print)
 
 
+def bug_report_rows(spec) -> str:
+    """The report table, generated from the spec's one list — never typed into the HTML.
+
+    Page 14's rows and its printed count used to be two independent truths: a ninth row added in the
+    markup was invisible to the gate, and a deleted row left the count claiming eight. The markup now
+    carries a placeholder, and this function is the only producer of the rows.
+    """
+    rows = getattr(spec, "BUG_REPORTS", None)
+    if not rows:
+        raise ValueError("the source prints {{BUG_REPORT_ROWS}} but the spec declares no BUG_REPORTS")
+    out = []
+    for engine, issue, rid in rows:
+        out.append('<div class="brow"><div class="beng">' + escape(engine, quote=False) +
+                   '</div><div class="bissue">' + escape(issue, quote=False) +
+                   '</div><div class="bid">' + escape(rid, quote=False) + "</div></div>")
+    return "".join(out)
+
+
 def rendered_markup(spec, source_html: str, proj: str | None = None) -> str:
     """The exact markup this spec asks Chrome to print.
 
@@ -115,6 +134,30 @@ def rendered_markup(spec, source_html: str, proj: str | None = None) -> str:
         if not hasattr(spec, "GATE_MUTATIONS"):
             raise ValueError("the source prints {{MUTATIONS_CLAIM}} but the spec declares no GATE_MUTATIONS")
         html = html.replace("{{MUTATIONS_CLAIM}}", arabic_digits(spec.GATE_MUTATIONS))
+    if "{{INVOICE_CHECK_CLAIM}}" in html:
+        # The invoice suite's own sealed count. 254 was typed into three places and survived a suite
+        # that grew to 278; the page now prints the seal.
+        if not hasattr(spec, "INVOICE_GATE_CHECKS"):
+            raise ValueError("the source prints {{INVOICE_CHECK_CLAIM}} but the spec declares no INVOICE_GATE_CHECKS")
+        html = html.replace("{{INVOICE_CHECK_CLAIM}}", arabic_digits(spec.INVOICE_GATE_CHECKS))
+    if "{{INVOICE_TYPES_CLAIM}}" in html:
+        if not hasattr(spec, "INVOICE_TYPES_CLAIM"):
+            raise ValueError("the source prints {{INVOICE_TYPES_CLAIM}} but the spec declares no INVOICE_TYPES_CLAIM")
+        html = html.replace("{{INVOICE_TYPES_CLAIM}}", spec.INVOICE_TYPES_CLAIM)
+    if "{{BUG_REPORT_ROWS}}" in html:
+        html = html.replace("{{BUG_REPORT_ROWS}}", bug_report_rows(spec))
+    if "{{REPORTS_CLAIM}}" in html:
+        if not getattr(spec, "BUG_REPORTS", None):
+            raise ValueError("the source prints {{REPORTS_CLAIM}} but the spec declares no BUG_REPORTS")
+        html = html.replace("{{REPORTS_CLAIM}}", arabic_digits(len(spec.BUG_REPORTS)))
+    if "{{COPY_FRACTION_CLAIM}}" in html:
+        if not hasattr(spec, "COPY_FRACTION_CLAIM"):
+            raise ValueError("the source prints {{COPY_FRACTION_CLAIM}} but the spec declares no COPY_FRACTION_CLAIM")
+        html = html.replace("{{COPY_FRACTION_CLAIM}}", spec.COPY_FRACTION_CLAIM)
+    if "{{COPY_DOCS_CLAIM}}" in html:
+        if not hasattr(spec, "COPY_DOCS_CLAIM"):
+            raise ValueError("the source prints {{COPY_DOCS_CLAIM}} but the spec declares no COPY_DOCS_CLAIM")
+        html = html.replace("{{COPY_DOCS_CLAIM}}", spec.COPY_DOCS_CLAIM)
     if "{{ATTACHMENTS_CLAIM}}" in html:
         # The number of attached files is not a claim to be read back: it is derived from the list the
         # producer actually attaches, so it cannot disagree with the file.

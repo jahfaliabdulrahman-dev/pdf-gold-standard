@@ -16,6 +16,7 @@ import os
 import re
 import statistics
 import sys
+from html import unescape
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 import pymupdf as fitz  # noqa: E402
@@ -59,7 +60,7 @@ CHECK_KIND = {
     "tagged-structure": "generic", "no-blank-pages": "calibrated", "tagged": "calibrated",
     "furniture-band": "calibrated", "pdf-model": "generic", "text-layer": "generic",
     "copy-fidelity": "calibrated", "line-order": "calibrated", "vocalised": "calibrated",
-    "page-words": "calibrated", "gate-claims": "calibrated",
+    "page-words": "calibrated", "gate-claims": "calibrated", "ltr-runs": "calibrated",
 }
 
 
@@ -288,6 +289,161 @@ def printed_counts(page) -> dict:
                 near = min(runs, key=lambda r: min(abs(r[0]["bbox"][0] - mx), abs(r[-1]["bbox"][2] - mx)))
                 out[key] = int("".join(c["c"] for c in near))
     return out
+
+
+def visual_numeral_runs(page) -> list[tuple[str, "fitz.Rect"]]:
+    """Every numeral as the reader SEES it, from each span's own glyph run.
+
+    MuPDF reads Arabic-Indic digits right-to-left (`٢٥٤` comes back `٤٥٢`), so the printed claim cannot
+    be compared through `get_text`. Chrome writes each numeral as one reversed glyph run inside the
+    span; reversing the run's digit characters restores the printed value (Latin digits are left
+    alone). The slash stays in the run so a fraction is one claim.
+    """
+    out = []
+    for block in page.get_text("rawdict")["blocks"]:
+        for line in block.get("lines", []):
+            for span in line.get("spans", []):
+                chars = span.get("chars", [])
+                if not chars:
+                    continue
+                text = "".join(c["c"] for c in chars)
+                for match in re.finditer(r"[٠-٩]+(?:/[٠-٩]+)?|[0-9]+(?:/[0-9]+)?", text):
+                    run = chars[match.start():match.end()]
+                    raw = match.group(0)
+                    value = raw[::-1] if raw[0] in "٠١٢٣٤٥٦٧٨٩" else raw
+                    rect = fitz.Rect(run[0]["bbox"])
+                    for c in run[1:]:
+                        rect |= fitz.Rect(c["bbox"])
+                    out.append((value, rect))
+    return out
+
+
+def _nearest_numeral(page, marker: str, pattern: str):
+    """The numeral nearest a visible marker, filtered by shape (`\\d+`, `\\d+/\\d+`, ...)."""
+    rects = page.search_for(marker)
+    if not rects:
+        return None
+    target = fitz.Rect(rects[0])
+    for rect in rects[1:]:
+        target |= rect
+    mid = ((target.x0 + target.x1) / 2, (target.y0 + target.y1) / 2)
+    candidates = [(text, rect) for text, rect in visual_numeral_runs(page) if re.fullmatch(pattern, text)]
+    if not candidates:
+        return None
+    text, _ = min(candidates, key=lambda item: (
+        ((item[1].x0 + item[1].x1) / 2 - mid[0]) ** 2 +
+        ((item[1].y0 + item[1].y1) / 2 - mid[1]) ** 2))
+    return text
+
+
+_AR_FROM = str.maketrans("٠١٢٣٤٥٦٧٨٩", "0123456789")
+
+
+def _card_rect(page, marker: str):
+    """The drawn card that contains `marker` — smallest filled rectangle holding the word's rect.
+
+    The invoice page prints several numerals above the coverage card (the sealed-check count among
+    them). Reading every three-digit run on the page and intersecting it with the accepted codes made
+    the gate blind: an EXTRA code was silently dropped by the intersection, and ٢٧٨ sat close enough to
+    be a candidate. The card's own drawn rectangle is the scope.
+    """
+    rects = page.search_for(marker)
+    if not rects:
+        return None
+    tag = fitz.Rect(rects[0])
+    for r in rects[1:]:
+        tag |= r
+    cards = [d["rect"] for d in page.get_drawings()
+             if d.get("fill") is not None and d["rect"].contains(tag)
+             and d["rect"].width > 40 and d["rect"].height > 20]
+    return min(cards, key=lambda r: r.get_area()) if cards else tag
+
+
+def page_claims(doc) -> dict:
+    """Page-12/14 claims, read from the ink and compared with the same source the build used."""
+    invoice_page, report_page = doc[NS.INVOICE_CLAIM_PAGE], doc[NS.REPORT_CLAIM_PAGE]
+    inv = _nearest_numeral(invoice_page, "فحص بوابة", r"\d+")
+    copy = _nearest_numeral(invoice_page, "معاينة أبل", r"\d+/\d+")
+    docs = _nearest_numeral(invoice_page, "وثيقة", r"\d+")
+    reports = _nearest_numeral(report_page, "بلاغات هندسية", r"\d+")
+    card = _card_rect(invoice_page, "التغطية")
+    codes = {int(text.translate(_AR_FROM)) for text, rect in visual_numeral_runs(invoice_page)
+             if re.fullmatch(r"\d{3}", text) and card is not None and card.contains(rect)}
+    types_count = _nearest_numeral(invoice_page, "أنواع معتمدة", r"\d+")
+    page_text = BIDI.sub("", report_page.get_text())
+    ids = [row[2] for row in NS.BUG_REPORTS]
+    missing_ids = [rid for rid in ids if BIDI.sub("", rid) not in page_text]
+    # The rows are generated from BUG_REPORTS; this count is the structural half of that contract, so a
+    # row typed into the markup (or dropped from it) cannot hide behind a matching printed count.
+    try:
+        report_rows = len(re.findall(r'class="brow"', source_markup()))
+    except Exception:
+        report_rows = None
+    return {
+        "invoice": int(inv.translate(_AR_FROM)) if inv else None,
+        "copy": tuple(int(x) for x in copy.translate(_AR_FROM).split("/")) if copy else None,
+        "copy_docs": int(docs.translate(_AR_FROM)) if docs else None,
+        "reports": int(reports.translate(_AR_FROM)) if reports else None,
+        "types": codes,
+        "types_count": int(types_count.translate(_AR_FROM)) if types_count else None,
+        "report_rows": report_rows,
+        "report_ids_missing": missing_ids,
+    }
+
+
+_BDI_LTR = re.compile(r'<bdi\b[^>]*\bdir\s*=\s*["\']?ltr["\']?[^>]*>(.*?)</bdi>', re.S | re.I)
+_TAG = re.compile(r"<[^>]+>")
+_BODY = re.compile(r"<body\b[^>]*>(.*)</body>", re.S | re.I)
+_COMMENT = re.compile(r"<!--.*?-->", re.S)
+
+
+def source_ltr_segments() -> list[str]:
+    """The identifiers the source promises to print as one token, in document order (unique).
+
+    Only the body is read: a CSS comment or a `<style>` block may mention the element, and matching the
+    tag there once swallowed the cover into one fake segment.
+    """
+    html = source_text()
+    body = _BODY.search(html)
+    if body:
+        html = body.group(1)
+    html = _COMMENT.sub("", html)
+    out = []
+    for raw in _BDI_LTR.findall(html):
+        text = re.sub(r"\s+", " ", unescape(_TAG.sub("", raw))).strip()
+        if text and text not in out:
+            out.append(text)
+    return out
+
+
+def _visual_lines(page) -> list[str]:
+    """Every printed line as the eye sees it: chars in x order, bidi controls and runs collapsed."""
+    out = []
+    for block in page.get_text("rawdict")["blocks"]:
+        for line in block.get("lines", []):
+            chars = [c for span in line["spans"] for c in span.get("chars", ())]
+            chars.sort(key=lambda c: c["bbox"][0])
+            out.append(re.sub(r"\s+", " ", BIDI.sub("", "".join(c["c"] for c in chars))))
+    return out
+
+
+def ltr_run_violations(doc) -> list[str]:
+    """A source `<bdi dir="ltr">` segment that is not whole on any printed line.
+
+    Page 13 printed «axe-» at the end of one line and «core 4.10.2» at the start of the next; PDFKit
+    copied it in that broken form — the FB25878989 defect inside the document that reports it. Sorting a
+    line's chars by x reconstructs the visual order, so an unbroken identifier is a contiguous substring
+    of one line. Absent means it was split (or lost), and the failing segment is named.
+    """
+    segments = source_ltr_segments()
+    if not segments:
+        return []
+    lines = [ln for page in doc for ln in _visual_lines(page)]
+    bad = []
+    for seg in segments:
+        if not any(seg in ln for ln in lines):
+            bad.append(f"«{seg}» is not on one line")
+    return bad
 
 
 def version_spots_in_source() -> list[str]:
@@ -1321,11 +1477,42 @@ def gate(doc) -> list[str]:
     want_claims = {"checks": NS.GATE_CHECKS, "mutations": NS.GATE_MUTATIONS}
     if getattr(NS, "PRINTS_LINK_COUNT", False):      # only where the document actually prints the number
         want_claims["links"] = NS.EXPECTED_LINKS
+    if hasattr(NS, "INVOICE_GATE_CHECKS"):
+        # The invoice page and the certificate page print derived claims too. They are read from the
+        # ink (visual digit runs, not MuPDF's reversed Arabic numerals) and compared with the SAME
+        # source the build read: the sealed invoice names, the accepted type codes, the reports list,
+        # and the F3b measurement file.
+        extra = page_claims(doc)
+        want_claims.update({
+            "invoice": NS.INVOICE_GATE_CHECKS,
+            "copy": (NS.COPY_EXACT, NS.COPY_TOTAL),
+            "copy_docs": NS.COPY_DOCS,
+            "reports": len(NS.BUG_REPORTS),
+            "types": {int(c) for c in NS.INVOICE_TYPE_CODES},
+            "types_count": len(NS.INVOICE_TYPE_CODES),
+            "report_rows": len(NS.BUG_REPORTS),
+        })
+        claims.update({k: extra[k] for k in
+                       ("invoice", "copy", "copy_docs", "reports", "types", "types_count", "report_rows")})
+        if extra["report_ids_missing"]:
+            want_claims["report_ids"] = ()
+            claims["report_ids"] = tuple(extra["report_ids_missing"])
     claim_bad = [f"{k}: printed {claims.get(k, 'not found')} vs actual {v}" for k, v in want_claims.items() if claims.get(k) != v]
     detail = f"printed {claims.get('checks')} checks / {claims.get('mutations')} mutations"
     if "links" in want_claims:
         detail += f" / {claims.get('links')} links"
+    if "invoice" in want_claims:
+        detail += (f" / invoice {claims.get('invoice')} · copy {claims.get('copy')} · "
+                   f"{claims.get('copy_docs')} docs · {claims.get('reports')} reports · "
+                   f"{claims.get('types_count')} type codes over {claims.get('report_rows')} rows")
     check("gate-claims", not claim_bad, "; ".join(claim_bad) or detail + " = actual")
+
+    # 16. a Latin identifier is one token on the page. <bdi dir="ltr"> promises «axe-core 4.10.2» is
+    #     printed as one run; the page broke it at the hyphen and PDFKit copied the break (FB25878989).
+    #     Read from the ink's visual line order, so a hyphenated break cannot pass as two clean lines.
+    ltr_bad = ltr_run_violations(doc)
+    check("ltr-runs", not ltr_bad, "; ".join(ltr_bad[:4]) or
+          f"{len(source_ltr_segments())} LTR segment(s) each print whole on one line")
 
     final_count()
     if os.environ.get("VERIFY_DUMP_CHECKS"):
