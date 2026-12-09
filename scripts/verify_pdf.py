@@ -16,6 +16,7 @@ import os
 import re
 import statistics
 import sys
+from collections import Counter
 from html import unescape
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
@@ -398,10 +399,11 @@ _COMMENT = re.compile(r"<!--.*?-->", re.S)
 
 
 def source_ltr_segments() -> list[str]:
-    """The identifiers the source promises to print as one token, in document order (unique).
+    """The identifiers the source promises to print as one token, in document order (duplicates kept).
 
     Only the body is read: a CSS comment or a `<style>` block may mention the element, and matching the
-    tag there once swallowed the cover into one fake segment.
+    tag there once swallowed the cover into one fake segment. Duplicates are kept because the gate counts
+    occurrences: a clean copy must not hide a broken one.
     """
     html = source_text()
     body = _BODY.search(html)
@@ -411,9 +413,22 @@ def source_ltr_segments() -> list[str]:
     out = []
     for raw in _BDI_LTR.findall(html):
         text = re.sub(r"\s+", " ", unescape(_TAG.sub("", raw))).strip()
-        if text and text not in out:
+        if text:
             out.append(text)
     return out
+
+
+_IDENT_CHARS = r"A-Za-z0-9_.+/\-"
+
+
+def _whole_occurrences(segment: str, text: str) -> int:
+    """How often `segment` occurs as a whole identifier in `text` — not inside a longer one.
+
+    `axe` must not count inside `axe-core`; `PDF` must not count inside `PDFium` or `PDF/A-3b`.
+    The boundary class is the Latin identifier alphabet (letters, digits, `. + / - _`).
+    """
+    pattern = re.compile(rf"(?<![{_IDENT_CHARS}]){re.escape(segment)}(?![{_IDENT_CHARS}])")
+    return len(pattern.findall(text))
 
 
 def _visual_lines(page) -> list[str]:
@@ -428,21 +443,24 @@ def _visual_lines(page) -> list[str]:
 
 
 def ltr_run_violations(doc) -> list[str]:
-    """A source `<bdi dir="ltr">` segment that is not whole on any printed line.
+    """Every source `<bdi dir="ltr">` occurrence must be whole on one printed line, as a token.
 
     Page 13 printed «axe-» at the end of one line and «core 4.10.2» at the start of the next; PDFKit
     copied it in that broken form — the FB25878989 defect inside the document that reports it. Sorting a
     line's chars by x reconstructs the visual order, so an unbroken identifier is a contiguous substring
-    of one line. Absent means it was split (or lost), and the failing segment is named.
+    of one line. Occurrences are counted: the source's three `PDF`s cannot all be certified by one clean
+    copy, and a token boundary keeps `axe` from being satisfied by `axe-core`. Absent or short means a
+    copy was split (or lost), and the failing segment is named.
     """
-    segments = source_ltr_segments()
-    if not segments:
+    counts = Counter(source_ltr_segments())
+    if not counts:
         return []
     lines = [ln for page in doc for ln in _visual_lines(page)]
     bad = []
-    for seg in segments:
-        if not any(seg in ln for ln in lines):
-            bad.append(f"«{seg}» is not on one line")
+    for seg, want in counts.items():
+        got = sum(_whole_occurrences(seg, ln) for ln in lines)
+        if got < want:
+            bad.append(f"«{seg}» prints {got} whole occurrence(s); the source declares {want}")
     return bad
 
 
@@ -1511,8 +1529,10 @@ def gate(doc) -> list[str]:
     #     printed as one run; the page broke it at the hyphen and PDFKit copied the break (FB25878989).
     #     Read from the ink's visual line order, so a hyphenated break cannot pass as two clean lines.
     ltr_bad = ltr_run_violations(doc)
+    ltr_segments = source_ltr_segments()
     check("ltr-runs", not ltr_bad, "; ".join(ltr_bad[:4]) or
-          f"{len(source_ltr_segments())} LTR segment(s) each print whole on one line")
+          f"{len(ltr_segments)} LTR occurrence(s) across {len(set(ltr_segments))} distinct segment(s), "
+          f"each whole on one line")
 
     final_count()
     if os.environ.get("VERIFY_DUMP_CHECKS"):

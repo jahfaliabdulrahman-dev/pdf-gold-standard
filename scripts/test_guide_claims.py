@@ -11,6 +11,8 @@ Two kinds of case:
     the comparison runs; they do NOT prove a number typed into the ink is noticed.
   * ink-side: the source is changed and BUILT, so the defect is on the page (a hand-typed ٢٥٤ instead of
     the placeholder, an extra code, an extra report row, a deleted report row). `gate-claims` must fail.
+  * ink-copy: the built guide is mutated directly — one of three printed `PDF` identifiers is broken while
+    the other two stay whole. `ltr-runs` must fail: a clean copy cannot certify a broken one.
 
 Usage: python3 scripts/test_guide_claims.py guide-v2-ar.pdf
 """
@@ -108,6 +110,36 @@ ink_case("extra_report_row", _extra_report_row)
 ink_case("dropped_report_row", _dropped_report_row)
 
 
+def _break_one_duplicate_ltr_run(pdf: str) -> tuple[str, str]:
+    """Break one of the three printed `PDF`s; the other two stay whole.
+
+    The source declares three `<bdi>PDF</bdi>`s. Deleting one and drawing its halves on two lines leaves
+    two whole copies; the old "any occurrence" check would pass. The count must name `PDF`.
+    """
+    d = tempfile.mkdtemp(prefix="ltr-dup-")
+    out = os.path.join(d, "variant.pdf")
+    doc = G.fitz.open(pdf)
+    hit = None
+    for page in doc:
+        words = [w for w in page.get_text("words") if w[4] == "PDF"]
+        if words:
+            hit = (page, words[0])
+            break
+    if hit is None:
+        doc.close()
+        shutil.rmtree(d, ignore_errors=True)
+        raise RuntimeError("no standalone PDF token in the ink")
+    page, word = hit
+    x0, y0, x1, y1 = word[:4]
+    page.add_redact_annot((x0, y0, x1, y1), fill=(1, 1, 1))
+    page.apply_redactions()
+    page.insert_text((x0, y0 + 6), "PD", fontsize=7, fontname="helv")
+    page.insert_text((x0, y0 + 14), "F", fontsize=7, fontname="helv")
+    doc.save(out, garbage=3, deflate=True)
+    doc.close()
+    return out, d
+
+
 _WRAPPER = '''\
 import os, runpy, sys
 ROOT = {root!r}
@@ -196,10 +228,30 @@ def run(pdf: str) -> int:
         except RuntimeError as exc:
             print(f">>> {name:24s} BUILD FAILED — {exc}")
             failures.append(name)
+
+    # A duplicated source token with one broken ink copy: the count must notice, not any clean copy.
+    d = None
+    try:
+        mut, d = _break_one_duplicate_ltr_run(pdf)
+        with contextlib.redirect_stdout(io.StringIO()):
+            bad = G.gate(G.open_for_gate(mut))
+        caught = "ltr-runs" in bad
+        print(f">>> {'broken_duplicate_ltr_run':24s} expect FAIL ltr-runs        -> "
+              f"{'CAUGHT' if caught else 'MISSED'} {bad}")
+        if not caught:
+            failures.append("broken_duplicate_ltr_run")
+    except RuntimeError as exc:
+        print(f">>> {'broken_duplicate_ltr_run':24s} MUTATION FAILED — {exc}")
+        failures.append("broken_duplicate_ltr_run")
+    finally:
+        if d:
+            shutil.rmtree(d, ignore_errors=True)
+
     if failures:
         print(f"GUIDE CLAIM MUTATIONS FAILED — {failures}")
         return 1
-    print(f"GUIDE CLAIM MUTATIONS PASSED — {len(CASES) + len(INK_CASES)} cases, gate-claims caught each")
+    print(f"GUIDE CLAIM MUTATIONS PASSED — {len(CASES) + len(INK_CASES) + 1} cases, "
+          f"gate-claims caught each (and ltr-runs caught the duplicate)")
     return 0
 
 
