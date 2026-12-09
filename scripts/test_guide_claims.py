@@ -1,24 +1,34 @@
 #!/usr/bin/env python3
-"""Prove the guide's derived printed claims can fail by name.
+"""Prove the guide's derived printed claims can fail by name — from both sides of the comparison.
 
-`gate_selftest.py` carries the 64 document mutations every CI-built document must exercise. The claim
+`gate_selftest.py` carries the document mutations every CI-built document must exercise. The claim
 mutations are guide-only (the report, print copy and najd have no invoice or certificate page), so they
 live here instead of being declared n/a in a document CI builds — the same rule that keeps a CI document
-from carrying an exemption. Each case changes the expected value the build read; `gate-claims` must be
-among the failing checks.
+from carrying an exemption.
+
+Two kinds of case:
+  * expected-side: the build reads a value the page does not print (the original four cases). They prove
+    the comparison runs; they do NOT prove a number typed into the ink is noticed.
+  * ink-side: the source is changed and BUILT, so the defect is on the page (a hand-typed ٢٥٤ instead of
+    the placeholder, an extra code, an extra report row, a deleted report row). `gate-claims` must fail.
 
 Usage: python3 scripts/test_guide_claims.py guide-v2-ar.pdf
 """
 import contextlib
 import io
 import os
+import re
+import shutil
+import subprocess
 import sys
+import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, ".."))
 sys.path.insert(0, HERE)
 sys.path.insert(0, ROOT)
 
+import render_markup  # noqa: E402
 import spec_loader  # noqa: E402
 import verify_pdf as G  # noqa: E402
 
@@ -27,10 +37,15 @@ if NS.__name__ != "nav_spec":
     raise SystemExit(f"this check is for the guide; PDF_SPEC selected {NS.__name__}")
 
 CASES = []
+INK_CASES = []
 
 
 def case(name, apply, restore):
     CASES.append((name, apply, restore))
+
+
+def ink_case(name, transform):
+    INK_CASES.append((name, transform))
 
 
 def _set(attr, value):
@@ -49,6 +64,107 @@ case("wrong_invoice_types", apply, restore)
 
 apply, restore = _set("COPY_EXACT", NS.COPY_EXACT + 1)
 case("wrong_copy_claim", apply, restore)
+
+
+# ---------------------------------------------------------------- ink-side variants (built, not compared)
+def _rows() -> str:
+    return render_markup.bug_report_rows(NS)
+
+
+def _row_parts(rows: str) -> list[str]:
+    return re.findall(r'<div class="brow">.*?</div></div>', rows)
+
+
+def _handwritten_check_count(src: str) -> str:
+    """٢٥٤ typed into the markup where the sealed count placeholder belongs."""
+    return src.replace("{{INVOICE_CHECK_CLAIM}}", "٢٥٤")
+
+
+def _extra_type_code(src: str) -> str:
+    """The page prints ٣٨٠ as a fifth accepted code; the card says four."""
+    return src.replace(
+        "{{INVOICE_TYPES_CLAIM}}",
+        "٤ أنواع معتمدة (٣٨١، ٣٨٣، ٣٨٦، ٣٨٨، ٣٨٠)",
+    )
+
+
+def _extra_report_row(src: str) -> str:
+    """A ninth row typed beside the generated eight: gate-claims must count rows, not ids alone."""
+    extra = ('<div class="brow"><div class="beng">محرك اختبار</div>'
+             '<div class="bissue">صف زائد يجب أن تكشفه البوابة بالاسم</div>'
+             '<div class="bid">TEST-999</div></div>')
+    return src.replace("{{BUG_REPORT_ROWS}}", _rows() + extra)
+
+
+def _dropped_report_row(src: str) -> str:
+    """The Adobe row deleted from the ink while BUG_REPORTS still declares eight."""
+    kept = "".join(row for row in _row_parts(_rows()) if "UserVoice #51965133" not in row)
+    return src.replace("{{BUG_REPORT_ROWS}}", kept)
+
+
+ink_case("handwritten_invoice_count", _handwritten_check_count)
+ink_case("extra_type_code", _extra_type_code)
+ink_case("extra_report_row", _extra_report_row)
+ink_case("dropped_report_row", _dropped_report_row)
+
+
+_WRAPPER = '''\
+import os, runpy, sys
+ROOT = {root!r}
+sys.path.insert(0, ROOT)
+sys.path.insert(0, os.path.join(ROOT, "scripts"))
+import nav_spec as NS
+NS.SOURCE_HTML = sys.argv[1]
+sys.argv = [os.path.join(ROOT, "build.py"), sys.argv[1], sys.argv[2]]
+try:
+    runpy.run_path(sys.argv[0], run_name="__main__")
+except SystemExit:
+    pass
+'''
+
+
+def _build_variant(transform) -> tuple[str, str, str]:
+    """Build the guide from a mutated source; return (pdf, variant html, temp dir).
+
+    The wrapper points the spec's SOURCE_HTML at the variant before build.py imports it, so the gate
+    inside build.py reads the same source it built from. Without that, the row-count check would read
+    the unmutated template and a ninth ink row would pass.
+    """
+    src = open(os.path.join(ROOT, NS.SOURCE_HTML), encoding="utf-8").read()
+    new = transform(src)
+    if new == src:
+        raise RuntimeError("the ink mutation did not change the source")
+    d = tempfile.mkdtemp(prefix="claim-variant-")
+    srcp = os.path.join(d, "variant.html")
+    out = os.path.join(d, "variant.pdf")
+    with open(srcp, "w", encoding="utf-8") as fh:
+        fh.write(new)
+    wrapper = os.path.join(d, "run_build.py")
+    with open(wrapper, "w", encoding="utf-8") as fh:
+        fh.write(_WRAPPER.format(root=ROOT))
+    env = {**os.environ, "PDF_SPEC": "nav_spec"}
+    r = subprocess.run([sys.executable, wrapper, srcp, out], capture_output=True, text=True, env=env)
+    partial = out[:-4] + ".partial.pdf"
+    pdf = out if os.path.exists(out) else partial
+    if not os.path.exists(pdf):
+        raise RuntimeError("the variant produced no PDF:\n" + (r.stdout + r.stderr)[-3000:])
+    return pdf, srcp, d
+
+
+def _run_ink(name, transform) -> bool:
+    pdf, srcp, d = _build_variant(transform)
+    old_src = NS.SOURCE_HTML
+    NS.SOURCE_HTML = srcp
+    try:
+        with contextlib.redirect_stdout(io.StringIO()):
+            bad = G.gate(G.open_for_gate(pdf))
+    finally:
+        NS.SOURCE_HTML = old_src
+        shutil.rmtree(d, ignore_errors=True)
+    caught = "gate-claims" in bad
+    print(f">>> {name:24s} expect FAIL gate-claims -> "
+          f"{'CAUGHT' if caught else 'MISSED'} {bad}")
+    return caught
 
 
 def run(pdf: str) -> int:
@@ -71,10 +187,19 @@ def run(pdf: str) -> int:
               f"{'CAUGHT' if caught else 'MISSED'} {bad}")
         if not caught:
             failures.append(name)
+    if os.environ.get("CHROME_PATH") is None:
+        print("note: CHROME_PATH is unset — the ink-side cases need the pinned Chrome and will fail loudly if it cannot build")
+    for name, transform in INK_CASES:
+        try:
+            if not _run_ink(name, transform):
+                failures.append(name)
+        except RuntimeError as exc:
+            print(f">>> {name:24s} BUILD FAILED — {exc}")
+            failures.append(name)
     if failures:
         print(f"GUIDE CLAIM MUTATIONS FAILED — {failures}")
         return 1
-    print(f"GUIDE CLAIM MUTATIONS PASSED — {len(CASES)} cases, gate-claims caught each")
+    print(f"GUIDE CLAIM MUTATIONS PASSED — {len(CASES) + len(INK_CASES)} cases, gate-claims caught each")
     return 0
 
 

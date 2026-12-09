@@ -18,7 +18,7 @@
 | `docs/automation-plan.md` | **خطة الأتمتة** — بوابة الاختيار، تحليل سير العمل، الحوكمة، مؤشرات KPI (وفق دليل الأتمتة) |
 | `skill/arabic-rtl-pdf/` | **المهارة — المصدر الوحيد لها** (SKILL.md + 7 مراجع). لا تنسخها: وجّه الوكيل إلى هذا المجلد (انظر «مزامنة المهارة») |
 | `nav_spec.py` | **رقم واحد لكل شيء**: الفهرس، مواضع الأزرار ووجهاتها، صفوف المحتويات، الخطوط المسموحة — يبني منه `build.py` ويفحص عليه البوابة |
-| `scripts/verify_pdf.py` + `scripts/gate_selftest.py` | **بوابة التسليم** واختبارها الذاتي (٤٠ فحصاً، منها فحص يقرأ بكسلات الأزرار وشكل كل أيقونة · ٦٤ عطلاً مزروعاً يجب أن تُكشف كلها) |
+| `scripts/verify_pdf.py` + `scripts/gate_selftest.py` | **بوابة التسليم** واختبارها الذاتي (٤١ فحصاً، منها فحص يقرأ بكسلات الأزرار وشكل كل أيقونة · ٦٥ عطلاً مزروعاً يجب أن تُكشف كلها) |
 | `scripts/axe_gate.py` + `tools/axe/` | **بوابة التباين** بـaxe-core 4.10.2 (مثبّت محلياً): صفر مخالفة `color-contrast` خطيرة/حرجة، وكل عقدة `incomplete` تُطبع بسببها، و`color:var(--c-gold)` ممنوع في النص — والطفرة تعيد `#B8893A` فتفشل بالاسم |
 | `scripts/verapdf_gate.py` + `scripts/claim_probe.py` | **بوابة المطابقة**: veraPDF مقابل أساس كل مستند (`3b` · `ua1` · `4f`) — لا قاعدة جديدة ولا استثناء ميت ولا قاعدة مُصلحة تعود · و`claim_probe` يقيس على نسخة ما يبقى لو أُعلن الادعاء |
 | `scripts/test_vocalised.py` + `tests/` | **اختبار النص المشكول**: فقرتان مشكولتان من مخرج Chrome الخام يجب أن تُنسخا مطابقتين بعد `fix_text_layer.py` (والخام يجب أن يفشل) |
@@ -113,7 +113,7 @@ PDF_SPEC=najd_spec         python build.py najd.html najd.pdf               # ع
 Arabic-first pipeline producing genuinely interactive PDFs (nav buttons, multi-level
 bookmarks, RTL reading direction) from designed HTML: HTML → Chrome headless →
 PyMuPDF interactivity layer. Content-deterministic, offline, font-embedded.
-A delivery gate (40 checks, 64 planted faults that must all be caught) and veraPDF baselines per document guard every build; the Guide (Edition 3.0), the Report, and the Najd specimen all declare PDF/A-3b + PDF/UA-1 and measure zero violations. The forensic standard behind it: `docs/PDF-Gold-Standard.md`.
+A delivery gate (41 checks, 65 planted faults that must all be caught) and veraPDF baselines per document guard every build; the Guide (Edition 3.0), the Report, and the Najd specimen all declare PDF/A-3b + PDF/UA-1 and measure zero violations. The forensic standard behind it: `docs/PDF-Gold-Standard.md`.
 The operating skill lives under `skill/arabic-rtl-pdf/` — point your agent at that directory (Hermes: `skills.external_dirs`) instead of copying it, so there is one source.
 
 MIT © 2026 Abdulrahman Jahfali

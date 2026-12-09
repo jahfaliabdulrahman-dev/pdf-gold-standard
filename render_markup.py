@@ -14,6 +14,7 @@ import functools
 import io
 import os
 import re
+from html import escape
 
 _AR_DIGITS = str.maketrans("0123456789", "٠١٢٣٤٥٦٧٨٩")
 
@@ -77,6 +78,24 @@ _qr_datauri = functools.lru_cache(maxsize=64)(_qr_datauri)
 _art_for_print = functools.lru_cache(maxsize=16)(_art_for_print)
 
 
+def bug_report_rows(spec) -> str:
+    """The report table, generated from the spec's one list — never typed into the HTML.
+
+    Page 14's rows and its printed count used to be two independent truths: a ninth row added in the
+    markup was invisible to the gate, and a deleted row left the count claiming eight. The markup now
+    carries a placeholder, and this function is the only producer of the rows.
+    """
+    rows = getattr(spec, "BUG_REPORTS", None)
+    if not rows:
+        raise ValueError("the source prints {{BUG_REPORT_ROWS}} but the spec declares no BUG_REPORTS")
+    out = []
+    for engine, issue, rid in rows:
+        out.append('<div class="brow"><div class="beng">' + escape(engine, quote=False) +
+                   '</div><div class="bissue">' + escape(issue, quote=False) +
+                   '</div><div class="bid">' + escape(rid, quote=False) + "</div></div>")
+    return "".join(out)
+
+
 def rendered_markup(spec, source_html: str, proj: str | None = None) -> str:
     """The exact markup this spec asks Chrome to print.
 
@@ -125,6 +144,8 @@ def rendered_markup(spec, source_html: str, proj: str | None = None) -> str:
         if not hasattr(spec, "INVOICE_TYPES_CLAIM"):
             raise ValueError("the source prints {{INVOICE_TYPES_CLAIM}} but the spec declares no INVOICE_TYPES_CLAIM")
         html = html.replace("{{INVOICE_TYPES_CLAIM}}", spec.INVOICE_TYPES_CLAIM)
+    if "{{BUG_REPORT_ROWS}}" in html:
+        html = html.replace("{{BUG_REPORT_ROWS}}", bug_report_rows(spec))
     if "{{REPORTS_CLAIM}}" in html:
         if not getattr(spec, "BUG_REPORTS", None):
             raise ValueError("the source prints {{REPORTS_CLAIM}} but the spec declares no BUG_REPORTS")

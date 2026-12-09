@@ -447,6 +447,13 @@
   }
 
   .bdi-ltr{ direction:ltr; unicode-bidi:isolate; display:inline-block; }
+  /* A Latin identifier is one token: it must never break inside any bdi[dir=ltr] element — a break at
+     the hyphen is how PDFKit copied "axe-" / "core 4.10.2" (the FB25878989 defect printed in the guide
+     itself). The `ltr-runs` check reads the PDF and fails by name if any such segment lands on two
+     lines. */
+  bdi[dir="ltr"]{ white-space:nowrap; }
+  /* A parenthesised list of codes is one unit too: the closing paren must not end up on another line. */
+  .nw{ white-space:nowrap; }
 </style>
 </head>
 <body>
@@ -883,7 +890,7 @@
       <div class="card">
         <div class="tag">التغطية</div>
         <div class="ttl">الفواتير وإشعارات الدائن والمدين</div>
-        <div class="tx">دعم كامل للفواتير الضريبية والمبسطة وفواتير الدفعة المقدمة وإشعارات الدائن والمدين — {{INVOICE_TYPES_CLAIM}} — والفوترة الذاتية، مع التحقق من قاموس الحقول قبل الرسم ورفض الملفات غير المختومة قبل وصولها إلى محرك الطباعة.</div>
+        <div class="tx">دعم كامل للفواتير الضريبية والمبسطة وفواتير الدفعة المقدمة وإشعارات الدائن والمدين — <span class="nw">{{INVOICE_TYPES_CLAIM}}</span> — والفوترة الذاتية، مع التحقق من قاموس الحقول قبل الرسم ورفض الملفات غير المختومة قبل وصولها إلى محرك الطباعة.</div>
       </div>
       <div class="card">
         <div class="tag">التمدد</div>
@@ -937,12 +944,12 @@
       <div class="card">
         <div class="tag">الإتاحة المقيسة</div>
         <div class="ttl">تباين <bdi dir="ltr">WCAG 2.1 AA</bdi> ببوابة <bdi dir="ltr">axe</bdi></div>
-        <div class="tx">كل نص على خلفية فاتحة يقاس بعتبة <bdi dir="ltr">4.5:1</bdi> عبر <bdi dir="ltr">axe-core 4.10.2</bdi> في التكامل المستمر: صفر مخالفة خطيرة أو حرجة، وكل عقدة غير محسومة تطبع بسببها، والطفرة تعيد اللون القديم فتُسقط البوابة.</div>
+        <div class="tx">كل نص على خلفية فاتحة يقاس بعتبة <bdi dir="ltr">4.5:1</bdi> عبر <bdi dir="ltr">axe-core 4.10.2</bdi> في التكامل المستمر: صفر مخالفة تباين، وكل عقدة غير محسومة تطبع بسببها، والطفرة تعيد اللون القديم فتُسقط البوابة.</div>
       </div>
       <div class="card">
         <div class="tag">درس أكروبات</div>
         <div class="ttl">التدرّج الذي يطبعه كروم صورًا</div>
-        <div class="tx">يطبع <bdi dir="ltr">Chrome</bdi> التدرّج غير المتجهي نمط تكرار يحمل صورة نقطية داخل مجموعة شفافية، ويرسمه <bdi dir="ltr">Acrobat</bdi> بلا ثبات. لذلك صار كل تدرّج تحت نص لونا مصمتا مقيسا عند <bdi dir="ltr">150dpi</bdi>، ويرفض حارس <bdi dir="ltr">tiled-images</bdi> أي عودة بصفر تسامح.</div>
+        <div class="tx">يطبع <bdi dir="ltr">Chrome</bdi> التدرّج غير المتجهي نمط تكرار يحمل صورة نقطية داخل مجموعة شفافية، ويرسمه <bdi dir="ltr">Acrobat</bdi> بلا ثبات. لذلك كل تدرّج يطبعه كروم صورة تحت نص صار لونا مصمتا هو اللون الأوسط المقيس لخليته، ويرفض حارس <bdi dir="ltr">tiled-images</bdi> أي عودة بصفر تسامح.</div>
       </div>
     </div>
   </div>
@@ -966,14 +973,7 @@
     <p class="lead">يقوم معيارنا على قاعدة أخلاقية وهندسية صارمة: كل حد لم نستطع حله دون كسر قارئ آخر نعلنه صراحة بمكانه، ونرفع به {{REPORTS_CLAIM}} بلاغات هندسية مصحوبة بملف إعادة مصغر؛ فإذا شفي الحد رفضت البوابة بقاء الإعلان المتقادم.</p>
 
     <div class="blist">
-      <div class="brow"><div class="beng">كروميوم / بي دي إف يوم</div><div class="bissue">اضطراب ترتيب السطر عند تداخل مقطعين لاتينيين والأقواس</div><div class="bid">#593531962</div></div>
-      <div class="brow"><div class="beng">كروميوم / بي دي إف يوم</div><div class="bissue">تشويه النص البديل الفعلي وعكسه في السطر المختلط</div><div class="bid">#593748671</div></div>
-      <div class="brow"><div class="beng">كروميوم / بلنك وسكيا</div><div class="bissue">ترك عناصر الخلفية الزخرفية دون وسم عناصر زخرفية</div><div class="bid">#593786372</div></div>
-      <div class="brow"><div class="beng">موزيلا فايرفوكس</div><div class="bissue">تجاهل النص البديل الفعلي والعودة إلى الحروف المكسورة</div><div class="bid">pdf.js #22695</div></div>
-      <div class="brow"><div class="beng">أداة بوبلر</div><div class="bissue">تجاهل النص البديل في البنية النظيفة وحذف جزء مع العلامة</div><div class="bid">poppler #1889</div></div>
-      <div class="brow"><div class="beng">محرك ميو بي دي إف</div><div class="bissue">اختفاء النصف العربي عند تغليف النص البديل الفعلي</div><div class="bid">ghostscript #710184</div></div>
-      <div class="brow"><div class="beng">أبل بي دي إف كيت</div><div class="bissue">عكس المعرفات المفصولة بشرطة داخل سطر عربي</div><div class="bid">FB25878989</div></div>
-      <div class="brow"><div class="beng">أدوبي أكروبات</div><div class="bissue">لصق في ماك يبدل المسافة والشرطة برمزَي الخنجر واللامساواة</div><div class="bid">UserVoice #51965133</div></div>
+      {{BUG_REPORT_ROWS}}
     </div>
 
     <div class="band"><div class="band-h">لماذا تبقى هذه البلاغات رباطا حيا؟</div><div>لأننا أثبتنا في تجاربنا المعزولة أن محاولة خداع القارئ بعكس الحروف مسبقا تكسر قارئين آخرين؛ لذا نعالج ما يثبت على جميع القراء، ونعلن الحدود الباقية بشفافية تامة.</div></div>

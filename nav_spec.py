@@ -157,8 +157,8 @@ PAGE_INK = {
     8: (0.0307, (0.0241, 0.0342, 0.0506, 0.0382, 0.0112, 0.0573, 0.0576, 0.0441, 0.0186, 0.054, 0.0415, 0.0439, 0.0015, 0.0014, 0.0029, 0.0094)),
     9: (0.0309, (0.0209, 0.031, 0.0543, 0.0432, 0.0349, 0.0248, 0.0403, 0.0346, 0.0244, 0.0544, 0.0703, 0.0529, 0.0009, 0.0, 0.0031, 0.0051)),
     10: (0.0391, (0.0091, 0.0115, 0.036, 0.0326, 0.0102, 0.0114, 0.0349, 0.0189, 0.0219, 0.0922, 0.336, 0.0028, 0.0, 0.002, 0.0033, 0.0028)),
-    11: (0.1067, (0.1086, 0.1646, 0.1763, 0.1272, 0.1925, 0.3121, 0.3066, 0.2144, 0.0072, 0.0208, 0.0394, 0.0269, 0.001, 0.0, 0.0037, 0.0052)),
-    12: (0.0371, (0.0186, 0.0362, 0.0537, 0.0441, 0.0208, 0.0732, 0.0768, 0.0519, 0.0245, 0.0717, 0.0621, 0.0502, 0.001, 0.0003, 0.0025, 0.0053)),
+    11: (0.1067, (0.1086, 0.1646, 0.1763, 0.1272, 0.1925, 0.3121, 0.303, 0.2159, 0.0072, 0.0208, 0.0411, 0.0265, 0.001, 0.0, 0.0037, 0.0052)),
+    12: (0.0375, (0.0186, 0.0362, 0.0537, 0.0441, 0.0209, 0.0733, 0.077, 0.0519, 0.0239, 0.0805, 0.0601, 0.05, 0.0011, 0.0009, 0.0025, 0.0053)),
     13: (0.0319, (0.0246, 0.0434, 0.0608, 0.0459, 0.0277, 0.0329, 0.0382, 0.0342, 0.0248, 0.0413, 0.0656, 0.0505, 0.001, 0.0, 0.0077, 0.012)),
     14: (0.0168, (0.0175, 0.0262, 0.0541, 0.0494, 0.0036, 0.0047, 0.0059, 0.0197, 0.008, 0.0133, 0.0306, 0.019, 0.001, 0.0, 0.0067, 0.0092)),
     15: (0.03, (0.0165, 0.0233, 0.041, 0.0502, 0.0024, 0.008, 0.0791, 0.1164, 0.0057, 0.0191, 0.0475, 0.0634, 0.001, 0.0, 0.0017, 0.005)),
@@ -167,7 +167,7 @@ PAGE_INK = {
 # <<< CALIBRATED PAGE_INK
 
 # >>> CALIBRATED PAGE_WORDS
-PAGE_WORDS = {0: 59, 1: 70, 2: 89, 3: 30, 4: 232, 5: 209, 6: 224, 7: 34, 8: 240, 9: 215, 10: 25, 11: 193, 12: 285, 13: 220, 14: 92, 15: 123, 16: 55}
+PAGE_WORDS = {0: 59, 1: 70, 2: 89, 3: 30, 4: 232, 5: 209, 6: 224, 7: 34, 8: 240, 9: 215, 10: 25, 11: 193, 12: 288, 13: 220, 14: 92, 15: 123, 16: 55}
 # <<< CALIBRATED PAGE_WORDS
 
 # >>> CALIBRATED IMAGE_PAGES
@@ -202,23 +202,28 @@ with open(os.path.join(_ROOT, "docs", "invoice", "gate-names.json"), encoding="u
 from pdf_gold.invoice.parse import KIND_BY_TYPE_CODE  # noqa: E402  (the accepted type codes, not a copy)
 
 INVOICE_TYPE_CODES = tuple(sorted(KIND_BY_TYPE_CODE, key=int))
+# The dot U+00B7 is drawn by the Arabic face as a small ring that the owner read as «٠» on page 12, and
+# a break inside the parenthesised list split one code across two lines. The separator is an Arabic
+# comma (a word separator, never a digit) and the page wraps the whole claim in a no-wrap span.
 INVOICE_TYPES_CLAIM = (
     f"{_ar(len(INVOICE_TYPE_CODES))} أنواع معتمدة "
-    f"({' · '.join(_ar(c) for c in INVOICE_TYPE_CODES)})"
+    f"({'، '.join(_ar(c) for c in INVOICE_TYPE_CODES)})"
 )
 
-# The eight upstream reports, in the order the page prints their rows. The count on page 14 is len().
-# The Adobe row is the 2026-12-08 UserVoice report: pasting in macOS turns a space into † and a hyphen
-# into ≠. The gate also checks that every id below is present on the page.
+# The eight upstream reports, in the order the page prints their rows: (engine, issue, id). The HTML
+# carries {{BUG_REPORT_ROWS}} and the rows are generated from this one list, so the page and the count
+# cannot describe different sets. The count on page 14 is len(). The Adobe row is the 2026-12-08
+# UserVoice report: pasting in macOS turns a space into † and a hyphen into ≠. The gate also checks
+# that every id below is present on the page.
 BUG_REPORTS = (
-    "#593531962",
-    "#593748671",
-    "#593786372",
-    "pdf.js #22695",
-    "poppler #1889",
-    "ghostscript #710184",
-    "FB25878989",
-    "UserVoice #51965133",
+    ("كروميوم / بي دي إف يوم", "اضطراب ترتيب السطر عند تداخل مقطعين لاتينيين والأقواس", "#593531962"),
+    ("كروميوم / بي دي إف يوم", "تشويه النص البديل الفعلي وعكسه في السطر المختلط", "#593748671"),
+    ("كروميوم / بلنك وسكيا", "ترك عناصر الخلفية الزخرفية دون وسم عناصر زخرفية", "#593786372"),
+    ("موزيلا فايرفوكس", "تجاهل النص البديل الفعلي والعودة إلى الحروف المكسورة", "pdf.js #22695"),
+    ("أداة بوبلر", "تجاهل النص البديل في البنية النظيفة وحذف جزء مع العلامة", "poppler #1889"),
+    ("محرك ميو بي دي إف", "اختفاء النصف العربي عند تغليف النص البديل الفعلي", "ghostscript #710184"),
+    ("أبل بي دي إف كيت", "عكس المعرفات المفصولة بشرطة داخل سطر عربي", "FB25878989"),
+    ("أدوبي أكروبات", "لصق في ماك يبدل المسافة والشرطة برمزَي الخنجر واللامساواة", "UserVoice #51965133"),
 )
 
 # F3b measurement (`docs/invoice/f3b/after.json`, 22 authored documents, PDFKit 27.2.1): 658/668 cells
