@@ -68,8 +68,8 @@ CHECK_NAMES = frozenset({
     "page-ink", "page-labels", "page-words", "pages",
     "pdf-model", "pdfua", "private-keys", "provenance", "ref-links",
     "render", "rtl-direction", "single-page", "tagged",
-    "tagged-structure", "text-layer", "title", "version-consistency",
+    "tagged-structure", "text-layer", "tiled-images", "title", "version-consistency",
     "vocalised", "xmp",
 })
 
-MUTATION_SUITE_SIZE = 63      # every mutation the suite carries; a spec declares how many apply to it
+MUTATION_SUITE_SIZE = 64      # every mutation the suite carries; a spec declares how many apply to it

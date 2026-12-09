@@ -50,11 +50,11 @@
   .artbg{ position:absolute; inset:0; width:210mm; height:296.8mm; object-fit:cover; }
   .cover-veil{
     position:absolute; top:0; right:0; left:0; height:128mm;
-    background:linear-gradient(180deg, rgba(5,20,16,.78) 0%, rgba(5,20,16,.38) 58%, rgba(5,20,16,0) 100%);
+    background:rgba(5,21,16,.435);
   }
   .div-veil{
     position:absolute; top:0; right:0; left:0; height:155mm;
-    background:linear-gradient(180deg, rgba(5,20,16,.72) 0%, rgba(5,20,16,.28) 65%, rgba(5,20,16,0) 100%);
+    background:rgba(5,21,16,.38);
   }
 
   /* Frame corners & ornaments */
@@ -66,7 +66,7 @@
 
   .light-rule{
     position:absolute; top:26mm; right:20.46mm; left:20.46mm; height:0.28mm;
-    background:linear-gradient(90deg, rgba(184,137,58,0) 0%, rgba(184,137,58,.45) 50%, rgba(184,137,58,0) 100%);
+    background:#DCC49C;
   }
 
   /* Persistent Navigation Strip (must stay strictly at top:13.05mm left:20.46mm, 8.82mm slots, 4.35mm gap) */
@@ -256,7 +256,7 @@
     border-radius:3mm; padding:4.5mm 4.5mm;
   }
   .card.em{
-    background:linear-gradient(160deg, var(--c-em2), var(--c-em3));
+    background:#0C2B23;
     border-color:rgba(217,178,102,.42); color:#FFFDF8;
   }
   .card .big{
@@ -289,7 +289,7 @@
   /* Bands & Callouts */
   .band{
     margin-top:3.5mm;
-    background:linear-gradient(135deg, rgba(15,53,43,.06), rgba(184,137,58,.11));
+    background:#EEE9DC;
     border:0.35mm solid rgba(184,137,58,.42);
     border-radius:3mm; padding:4mm 5.2mm; font-size:10pt; line-height:1.8;
   }
@@ -369,8 +369,8 @@
   .rh-intro{ font-size:9.3pt; color:var(--c-muted); margin:0 0 2.8mm; line-height:1.65; }
   .chips{ display:flex; flex-wrap:wrap; gap:1.4mm; }
   .chip{ width:5.8mm; height:7.4mm; border-radius:1mm; border:0.28mm solid var(--c-line); background:var(--c-paper); }
-  .chip.d{ background:linear-gradient(160deg,var(--c-em1),var(--c-em3)); border-color:var(--c-em3); }
-  .chip.g{ background:linear-gradient(160deg,var(--c-gold-hi),var(--c-gold)); border-color:var(--c-gold); }
+  .chip.d{ background:#0E352A; border-color:var(--c-em3); }
+  .chip.g{ background:#C99E50; border-color:var(--c-gold); }
 
   /* Gate Box */
   .gate{

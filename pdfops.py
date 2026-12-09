@@ -391,3 +391,158 @@ def private_keys(pdf) -> list[str]:
         scan(obj)
     scan(pdf.trailer)                                    # not in pdf.objects, and not a place Annex E allows
     return sorted(found)
+
+
+# ---------------------------------------------------------------------------------------------------
+# Rasterised CSS gradients, read structurally.
+#
+# Chrome prints a gradient it keeps vector as a shading, but a gradient it falls back on becomes a
+# Type-1 tiling pattern whose cell paints an image XObject. The defect that matters is the SHAPE, not
+# the name: Chrome renumbers `/P12`, `/P71`… on every build, so a name list would pass a file that
+# reintroduces the construction under another number.
+#
+# One reader for the producer's diagnostic script and the delivery gate; two copies would let the
+# inventory say zero while the gate sees twenty-nine.
+# ---------------------------------------------------------------------------------------------------
+def _obj_key(obj):
+    """A stable identity for cycle protection — indirect objects only.
+
+    A direct dictionary cannot reference itself, so it needs no key; and using `id()` for it is a
+    trap: CPython reuses the id of a freed wrapper, so a later direct resource dict could look
+    «already visited» and a pattern would vanish from the inventory (measured: 27 rows where the
+    build holds 29).
+    """
+    if getattr(obj, "is_indirect", False):
+        try:
+            return obj.objgen
+        except Exception:
+            return None
+    return None
+
+
+def _as_dict(obj):
+    """The stream dictionary of a stream, or the dictionary itself; None for anything else."""
+    if isinstance(obj, pikepdf.Stream):
+        return obj.stream_dict
+    return obj if isinstance(obj, pikepdf.Dictionary) else None
+
+
+def _rsrc(d, key):
+    """Resources[key] when it is a dictionary, else None. Never raises on a broken entry."""
+    if not isinstance(d, pikepdf.Dictionary):
+        return None
+    try:
+        v = d.get(key)
+    except Exception:
+        return None
+    return v if isinstance(v, pikepdf.Dictionary) else None
+
+
+def _pairs(d):
+    if not isinstance(d, pikepdf.Dictionary):
+        return []
+    try:
+        return [(str(k), v) for k, v in d.items()]
+    except Exception:
+        return []
+
+
+def _pattern_paints_image(pattern, seen) -> list[str]:
+    """Every raster image this paint stream draws — directly, through a nested form, or through a
+    pattern it fills with. An unparseable paint stream is reported, never skipped: silence is a pass."""
+    key = _obj_key(pattern)
+    if key is not None:
+        if key in seen:
+            return []
+        seen.add(key)
+    out: list[str] = []
+    pd = _as_dict(pattern)
+    if pd is None:
+        return out
+    try:
+        instructions = list(pikepdf.parse_content_stream(pattern))
+    except Exception as exc:
+        return [f"unreadable paint stream ({type(exc).__name__})"]
+    xobjects = dict(_pairs(_rsrc(pd.get("/Resources"), "/XObject")))
+    patterns = dict(_pairs(_rsrc(pd.get("/Resources"), "/Pattern")))
+    for ins in instructions:
+        if isinstance(ins, pikepdf.ContentStreamInlineImage):
+            out.append("inline image")
+            continue
+        op = str(ins.operator)
+        ops = list(ins.operands)
+        if op == "Do" and ops:
+            target = xobjects.get(str(ops[0]))
+            xd = _as_dict(target)
+            if xd is None:
+                continue
+            sub = str(xd.get("/Subtype")) if xd.get("/Subtype") is not None else ""
+            if sub == "/Image":
+                out.append(f"{str(ops[0])} {int(xd.get('/Width', 0))}x{int(xd.get('/Height', 0))}")
+            elif sub == "/Form":
+                out.extend(_pattern_paints_image(target, seen))
+        elif op in ("scn", "SCN") and ops:
+            target = patterns.get(str(ops[-1]))
+            pd2 = _as_dict(target)
+            if pd2 is not None and int(pd2.get("/PatternType", 0)) == 1:
+                out.extend(_pattern_paints_image(target, seen))
+    return out
+
+
+def _page_resources(page) -> pikepdf.Dictionary | None:
+    """A page's resources, inherited from /Parent when the page does not carry its own."""
+    node = page
+    seen = set()
+    while isinstance(node, pikepdf.Dictionary):
+        key = _obj_key(node)
+        if key is not None:
+            if key in seen:
+                return None
+            seen.add(key)
+        res = node.get("/Resources")
+        if res is not None:
+            return _rsrc(node, "/Resources")
+        node = node.get("/Parent")
+    return None
+
+
+def _walk_resource_patterns(res, page_no, trail, out, seen) -> None:
+    if not isinstance(res, pikepdf.Dictionary):
+        return
+    key = _obj_key(res)
+    if key is not None:
+        if key in seen:
+            return
+        seen.add(key)
+    for name, pattern in _pairs(_rsrc(res, "/Pattern")):
+        pd = _as_dict(pattern)
+        if pd is None or int(pd.get("/PatternType", 0)) != 1:
+            continue
+        images = _pattern_paints_image(pattern, set())
+        if not images:
+            continue
+        bbox = [float(v) for v in pd.get("/BBox", [])] if pd.get("/BBox") is not None else []
+        out.append({
+            "page": page_no,
+            "name": trail + "/" + name,
+            "bbox": bbox,
+            "xstep": float(pd.get("/XStep", 0)),
+            "ystep": float(pd.get("/YStep", 0)),
+            "images": images,
+        })
+    for name, xobject in _pairs(_rsrc(res, "/XObject")):
+        xd = _as_dict(xobject)
+        if xd is not None and str(xd.get("/Subtype")) == "/Form":
+            _walk_resource_patterns(xd.get("/Resources"), page_no, trail + "/" + name, out, seen)
+
+
+def tiled_pattern_images(pdf) -> list[dict]:
+    """Every tiling pattern reachable from a page's resources that paints a raster image.
+
+    Returned rows are the gate's failure detail: page, pattern name, tile geometry and the images it
+    draws. Empty is the only passing inventory.
+    """
+    out: list[dict] = []
+    for page_no, page in enumerate(pdf.pages, 1):
+        _walk_resource_patterns(_page_resources(page.obj), page_no, "", out, set())
+    return out

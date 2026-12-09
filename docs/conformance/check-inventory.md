@@ -1,4 +1,4 @@
-# Check inventory — the 39 checks of `scripts/verify_pdf.py`
+# Check inventory — the 40 checks of `scripts/verify_pdf.py`
 
 Every check in `verify_pdf.py` carries a kind in `verify_pdf.CHECK_KIND`, and the kind is printed on its own
 line (`PASS pages [calibrated] - 12 (expected 12)`). A check with no kind is a **failure**, not a warning:
@@ -54,6 +54,7 @@ directions (no missing row, no extra row, no drifting name). Row count is derive
 | 37 | `page-words` | calibrated | `NS.PAGE_WORDS` per page + `NS.PAGE_WORDS_TOL`. |
 | 38 | `gate-claims` | calibrated | `NS.GATE_CHECKS`, `NS.GATE_MUTATIONS` as printed in this document. |
 | 39 | `private-keys` | generic | No `/PL*` key anywhere in the file: house bookkeeping is consumed by the stage after the one that wrote it and never ships. |
+| 40 | `tiled-images` | generic | No Type-1 tiling pattern reachable from a page paints an image XObject (directly, via a nested form, or via a nested pattern). Structural, not a name list: it is the shape Chrome emits when it falls back from a CSS gradient to a bitmap. |
 
 **The same rule has a second gate.** `conformance/checks/structure.py` runs `private-keys` (generic) on any
 file — it is the gate that issues the certificate, and no PDF/A validator judges private data (PDF Association
