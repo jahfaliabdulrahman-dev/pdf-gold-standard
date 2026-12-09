@@ -115,6 +115,28 @@ def rendered_markup(spec, source_html: str, proj: str | None = None) -> str:
         if not hasattr(spec, "GATE_MUTATIONS"):
             raise ValueError("the source prints {{MUTATIONS_CLAIM}} but the spec declares no GATE_MUTATIONS")
         html = html.replace("{{MUTATIONS_CLAIM}}", arabic_digits(spec.GATE_MUTATIONS))
+    if "{{INVOICE_CHECK_CLAIM}}" in html:
+        # The invoice suite's own sealed count. 254 was typed into three places and survived a suite
+        # that grew to 278; the page now prints the seal.
+        if not hasattr(spec, "INVOICE_GATE_CHECKS"):
+            raise ValueError("the source prints {{INVOICE_CHECK_CLAIM}} but the spec declares no INVOICE_GATE_CHECKS")
+        html = html.replace("{{INVOICE_CHECK_CLAIM}}", arabic_digits(spec.INVOICE_GATE_CHECKS))
+    if "{{INVOICE_TYPES_CLAIM}}" in html:
+        if not hasattr(spec, "INVOICE_TYPES_CLAIM"):
+            raise ValueError("the source prints {{INVOICE_TYPES_CLAIM}} but the spec declares no INVOICE_TYPES_CLAIM")
+        html = html.replace("{{INVOICE_TYPES_CLAIM}}", spec.INVOICE_TYPES_CLAIM)
+    if "{{REPORTS_CLAIM}}" in html:
+        if not getattr(spec, "BUG_REPORTS", None):
+            raise ValueError("the source prints {{REPORTS_CLAIM}} but the spec declares no BUG_REPORTS")
+        html = html.replace("{{REPORTS_CLAIM}}", arabic_digits(len(spec.BUG_REPORTS)))
+    if "{{COPY_FRACTION_CLAIM}}" in html:
+        if not hasattr(spec, "COPY_FRACTION_CLAIM"):
+            raise ValueError("the source prints {{COPY_FRACTION_CLAIM}} but the spec declares no COPY_FRACTION_CLAIM")
+        html = html.replace("{{COPY_FRACTION_CLAIM}}", spec.COPY_FRACTION_CLAIM)
+    if "{{COPY_DOCS_CLAIM}}" in html:
+        if not hasattr(spec, "COPY_DOCS_CLAIM"):
+            raise ValueError("the source prints {{COPY_DOCS_CLAIM}} but the spec declares no COPY_DOCS_CLAIM")
+        html = html.replace("{{COPY_DOCS_CLAIM}}", spec.COPY_DOCS_CLAIM)
     if "{{ATTACHMENTS_CLAIM}}" in html:
         # The number of attached files is not a claim to be read back: it is derived from the list the
         # producer actually attaches, so it cannot disagree with the file.

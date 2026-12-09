@@ -30,6 +30,11 @@ and najd's primary/muted text uses its darker inks, while the ornamental fills a
 second pass again renders pixel-identical to the first (`render_sha.py --same`: SAME · 17 vs 17 and
 SAME · 11 vs 11), so the layer changed because the visible text colour changed, not because the
 writer moved. `report` and `report-print` carry no such text and remained byte-identical.
+
+The guide alone moved again with the v3.0.2 content sync (2026-12-09): pages 12–14 now print the
+invoice suite's sealed count (278), the accepted type codes, the F3b copy fraction, and eight upstream
+reports, plus the WCAG/axe and Acrobat cards. `render_sha.py` against the v3.0.1 build shows the other
+14 pages SAME and only 12–14 MOVED; the second pass is still the invariant, not a writer move.
 """
 import hashlib
 import os
@@ -44,7 +49,7 @@ sys.path.insert(0, HERE)
 from layer_sha import layer_hash  # noqa: E402  (the one text-layer hash, shared with the invoice seal)
 
 GOLDEN = {
-    "guide-v2-ar": "a74fc3a8ff0ea3d1a4511dd7f9b7b1702171d5fc871acc88984f1af3befafac2",
+    "guide-v2-ar": "60b651b4719f92acdbd92205f0e184d4dbe4295b7adeb451f11fc3e3b0506aef",
     "report": "3ad1caedd564960ea147d42559967d8a68be5568b9ad2693695a9d210d54b1a3",
     "najd": "b105f10ff27d289dfe41c3c89ce09af5ed043cb18202b8438227d5a742b51673",
     "report-print": "ce35d37f005e282a1a296b268ef9ddf544528749cb672214e5aaacebe12a225b",

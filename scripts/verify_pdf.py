@@ -290,6 +290,75 @@ def printed_counts(page) -> dict:
     return out
 
 
+def visual_numeral_runs(page) -> list[tuple[str, "fitz.Rect"]]:
+    """Every numeral as the reader SEES it, from each span's own glyph run.
+
+    MuPDF reads Arabic-Indic digits right-to-left (`٢٥٤` comes back `٤٥٢`), so the printed claim cannot
+    be compared through `get_text`. Chrome writes each numeral as one reversed glyph run inside the
+    span; reversing the run's digit characters restores the printed value (Latin digits are left
+    alone). The slash stays in the run so a fraction is one claim.
+    """
+    out = []
+    for block in page.get_text("rawdict")["blocks"]:
+        for line in block.get("lines", []):
+            for span in line.get("spans", []):
+                chars = span.get("chars", [])
+                if not chars:
+                    continue
+                text = "".join(c["c"] for c in chars)
+                for match in re.finditer(r"[٠-٩]+(?:/[٠-٩]+)?|[0-9]+(?:/[0-9]+)?", text):
+                    run = chars[match.start():match.end()]
+                    raw = match.group(0)
+                    value = raw[::-1] if raw[0] in "٠١٢٣٤٥٦٧٨٩" else raw
+                    rect = fitz.Rect(run[0]["bbox"])
+                    for c in run[1:]:
+                        rect |= fitz.Rect(c["bbox"])
+                    out.append((value, rect))
+    return out
+
+
+def _nearest_numeral(page, marker: str, pattern: str):
+    """The numeral nearest a visible marker, filtered by shape (`\\d+`, `\\d+/\\d+`, ...)."""
+    rects = page.search_for(marker)
+    if not rects:
+        return None
+    target = fitz.Rect(rects[0])
+    for rect in rects[1:]:
+        target |= rect
+    mid = ((target.x0 + target.x1) / 2, (target.y0 + target.y1) / 2)
+    candidates = [(text, rect) for text, rect in visual_numeral_runs(page) if re.fullmatch(pattern, text)]
+    if not candidates:
+        return None
+    text, _ = min(candidates, key=lambda item: (
+        ((item[1].x0 + item[1].x1) / 2 - mid[0]) ** 2 +
+        ((item[1].y0 + item[1].y1) / 2 - mid[1]) ** 2))
+    return text
+
+
+_AR_FROM = str.maketrans("٠١٢٣٤٥٦٧٨٩", "0123456789")
+
+
+def page_claims(doc) -> dict:
+    """Page-12/14 claims, read from the ink and compared with the same source the build used."""
+    invoice_page, report_page = doc[NS.INVOICE_CLAIM_PAGE], doc[NS.REPORT_CLAIM_PAGE]
+    inv = _nearest_numeral(invoice_page, "فحص بوابة", r"\d+")
+    copy = _nearest_numeral(invoice_page, "معاينة أبل", r"\d+/\d+")
+    docs = _nearest_numeral(invoice_page, "وثيقة", r"\d+")
+    reports = _nearest_numeral(report_page, "بلاغات هندسية", r"\d+")
+    codes = {int(text.translate(_AR_FROM)) for text, _ in visual_numeral_runs(invoice_page)
+             if re.fullmatch(r"\d{3}", text)}
+    page_text = BIDI.sub("", report_page.get_text())
+    missing_ids = [rid for rid in NS.BUG_REPORTS if BIDI.sub("", rid) not in page_text]
+    return {
+        "invoice": int(inv.translate(_AR_FROM)) if inv else None,
+        "copy": tuple(int(x) for x in copy.translate(_AR_FROM).split("/")) if copy else None,
+        "copy_docs": int(docs.translate(_AR_FROM)) if docs else None,
+        "reports": int(reports.translate(_AR_FROM)) if reports else None,
+        "types": {code for code in codes if code in {int(c) for c in NS.INVOICE_TYPE_CODES}},
+        "report_ids_missing": missing_ids,
+    }
+
+
 def version_spots_in_source() -> list[str]:
     """Every printed version in the source HTML, in document order (Arabic-Indic or Latin digits)."""
     return re.findall(r"الإصدار\s+([٠-٩0-9]+[٫.][٠-٩0-9]+)", source_text())
@@ -1321,10 +1390,30 @@ def gate(doc) -> list[str]:
     want_claims = {"checks": NS.GATE_CHECKS, "mutations": NS.GATE_MUTATIONS}
     if getattr(NS, "PRINTS_LINK_COUNT", False):      # only where the document actually prints the number
         want_claims["links"] = NS.EXPECTED_LINKS
+    if hasattr(NS, "INVOICE_GATE_CHECKS"):
+        # The invoice page and the certificate page print derived claims too. They are read from the
+        # ink (visual digit runs, not MuPDF's reversed Arabic numerals) and compared with the SAME
+        # source the build read: the sealed invoice names, the accepted type codes, the reports list,
+        # and the F3b measurement file.
+        extra = page_claims(doc)
+        want_claims.update({
+            "invoice": NS.INVOICE_GATE_CHECKS,
+            "copy": (NS.COPY_EXACT, NS.COPY_TOTAL),
+            "copy_docs": NS.COPY_DOCS,
+            "reports": len(NS.BUG_REPORTS),
+            "types": {int(c) for c in NS.INVOICE_TYPE_CODES},
+        })
+        claims.update({k: extra[k] for k in ("invoice", "copy", "copy_docs", "reports", "types")})
+        if extra["report_ids_missing"]:
+            want_claims["report_ids"] = ()
+            claims["report_ids"] = tuple(extra["report_ids_missing"])
     claim_bad = [f"{k}: printed {claims.get(k, 'not found')} vs actual {v}" for k, v in want_claims.items() if claims.get(k) != v]
     detail = f"printed {claims.get('checks')} checks / {claims.get('mutations')} mutations"
     if "links" in want_claims:
         detail += f" / {claims.get('links')} links"
+    if "invoice" in want_claims:
+        detail += (f" / invoice {claims.get('invoice')} · copy {claims.get('copy')} · "
+                   f"{claims.get('copy_docs')} docs · {claims.get('reports')} reports")
     check("gate-claims", not claim_bad, "; ".join(claim_bad) or detail + " = actual")
 
     final_count()

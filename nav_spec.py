@@ -5,6 +5,9 @@ so a geometry or target change happens in one place (house rule: CSS, rects and 
 of numbers). All page indices are 0-based.
 """
 
+import json
+import os
+
 import spec_base as _gate_base   # the gate's own contract: CHECK_NAMES, MUTATION_SUITE_SIZE
 from spec_base import (  # what every document shares — B12
     ART_MAX_DPI, BLANK_EXEMPT_IMAGE_COVER, COPY_MIN_RECALL,
@@ -154,9 +157,9 @@ PAGE_INK = {
     8: (0.0307, (0.0241, 0.0342, 0.0506, 0.0382, 0.0112, 0.0573, 0.0576, 0.0441, 0.0186, 0.054, 0.0415, 0.0439, 0.0015, 0.0014, 0.0029, 0.0094)),
     9: (0.0309, (0.0209, 0.031, 0.0543, 0.0432, 0.0349, 0.0248, 0.0403, 0.0346, 0.0244, 0.0544, 0.0703, 0.0529, 0.0009, 0.0, 0.0031, 0.0051)),
     10: (0.0391, (0.0091, 0.0115, 0.036, 0.0326, 0.0102, 0.0114, 0.0349, 0.0189, 0.0219, 0.0922, 0.336, 0.0028, 0.0, 0.002, 0.0033, 0.0028)),
-    11: (0.1054, (0.1086, 0.1646, 0.175, 0.1248, 0.1925, 0.3117, 0.2959, 0.2116, 0.0072, 0.0208, 0.0387, 0.024, 0.001, 0.0, 0.0037, 0.0052)),
-    12: (0.0272, (0.0186, 0.0357, 0.0523, 0.0409, 0.0208, 0.0732, 0.0768, 0.0519, 0.0051, 0.011, 0.0261, 0.0128, 0.001, 0.0, 0.0025, 0.0053)),
-    13: (0.0247, (0.0219, 0.0425, 0.0592, 0.0441, 0.0208, 0.0327, 0.0382, 0.0342, 0.0097, 0.0182, 0.036, 0.0295, 0.001, 0.0, 0.0028, 0.0047)),
+    11: (0.1067, (0.1086, 0.1646, 0.1763, 0.1272, 0.1925, 0.3121, 0.3066, 0.2144, 0.0072, 0.0208, 0.0394, 0.0269, 0.001, 0.0, 0.0037, 0.0052)),
+    12: (0.0371, (0.0186, 0.0362, 0.0537, 0.0441, 0.0208, 0.0732, 0.0768, 0.0519, 0.0245, 0.0717, 0.0621, 0.0502, 0.001, 0.0003, 0.0025, 0.0053)),
+    13: (0.0319, (0.0246, 0.0434, 0.0608, 0.0459, 0.0277, 0.0329, 0.0382, 0.0342, 0.0248, 0.0413, 0.0656, 0.0505, 0.001, 0.0, 0.0077, 0.012)),
     14: (0.0168, (0.0175, 0.0262, 0.0541, 0.0494, 0.0036, 0.0047, 0.0059, 0.0197, 0.008, 0.0133, 0.0306, 0.019, 0.001, 0.0, 0.0067, 0.0092)),
     15: (0.03, (0.0165, 0.0233, 0.041, 0.0502, 0.0024, 0.008, 0.0791, 0.1164, 0.0057, 0.0191, 0.0475, 0.0634, 0.001, 0.0, 0.0017, 0.005)),
     16: (0.0353, (0.0, 0.0136, 0.0124, 0.0, 0.0007, 0.0268, 0.0279, 0.0009, 0.0, 0.1876, 0.0825, 0.0, 0.0027, 0.1161, 0.0896, 0.0038)),
@@ -164,7 +167,7 @@ PAGE_INK = {
 # <<< CALIBRATED PAGE_INK
 
 # >>> CALIBRATED PAGE_WORDS
-PAGE_WORDS = {0: 59, 1: 70, 2: 89, 3: 30, 4: 232, 5: 209, 6: 224, 7: 34, 8: 240, 9: 215, 10: 25, 11: 184, 12: 205, 13: 174, 14: 92, 15: 123, 16: 55}
+PAGE_WORDS = {0: 59, 1: 70, 2: 89, 3: 30, 4: 232, 5: 209, 6: 224, 7: 34, 8: 240, 9: 215, 10: 25, 11: 193, 12: 285, 13: 220, 14: 92, 15: 123, 16: 55}
 # <<< CALIBRATED PAGE_WORDS
 
 # >>> CALIBRATED IMAGE_PAGES
@@ -177,6 +180,59 @@ FOOTER = {1: 2, 4: 5, 5: 6, 6: 7, 8: 9, 9: 10, 11: 12, 12: 13, 13: 14, 14: 15, 1
 
 VERSION_SPOTS = [("cover", COVER), ("back", PAGES - 1)]
 PRINTED_COUNTS_PAGE = 12     # page 13 prints «N فحصا» and «M عطلا» and «K رابطا»
+
+# --------------------------------------------------------------------------------------------------------------
+# Claims printed on pages 12–14 are derived from their real sources, never typed into the HTML.
+# --------------------------------------------------------------------------------------------------------------
+_AR = str.maketrans("0123456789", "٠١٢٣٤٥٦٧٨٩")
+
+
+def _ar(n) -> str:
+    return str(int(n)).translate(_AR)
+
+
+_ROOT = os.path.dirname(os.path.abspath(__file__))
+
+# The invoice suite's sealed names are the suite's own output: `docs/invoice/gate-names.json` is written
+# by `scripts/test_invoice_gates.py --seal` and compared on every ordinary run. The count printed in the
+# guide is this number, not a copy of it (274 was an intermediate round; the seal is 278).
+with open(os.path.join(_ROOT, "docs", "invoice", "gate-names.json"), encoding="utf-8") as _fh:
+    INVOICE_GATE_CHECKS = len(json.load(_fh)["checks"])
+
+from pdf_gold.invoice.parse import KIND_BY_TYPE_CODE  # noqa: E402  (the accepted type codes, not a copy)
+
+INVOICE_TYPE_CODES = tuple(sorted(KIND_BY_TYPE_CODE, key=int))
+INVOICE_TYPES_CLAIM = (
+    f"{_ar(len(INVOICE_TYPE_CODES))} أنواع معتمدة "
+    f"({' · '.join(_ar(c) for c in INVOICE_TYPE_CODES)})"
+)
+
+# The eight upstream reports, in the order the page prints their rows. The count on page 14 is len().
+# The Adobe row is the 2026-12-08 UserVoice report: pasting in macOS turns a space into † and a hyphen
+# into ≠. The gate also checks that every id below is present on the page.
+BUG_REPORTS = (
+    "#593531962",
+    "#593748671",
+    "#593786372",
+    "pdf.js #22695",
+    "poppler #1889",
+    "ghostscript #710184",
+    "FB25878989",
+    "UserVoice #51965133",
+)
+
+# F3b measurement (`docs/invoice/f3b/after.json`, 22 authored documents, PDFKit 27.2.1): 658/668 cells
+# exact. Both sides of the fraction, and the document count, are read from that file.
+with open(os.path.join(_ROOT, "docs", "invoice", "f3b", "after.json"), encoding="utf-8") as _fh:
+    _copy_rows = json.load(_fh)
+_copy_pdfkit = [r for r in _copy_rows if r["reader"] == "pdfkit"]
+COPY_EXACT = sum(1 for r in _copy_pdfkit if r["status"] == "exact")
+COPY_TOTAL = len(_copy_pdfkit)
+COPY_DOCS = len({r["case"] for r in _copy_rows})
+COPY_FRACTION_CLAIM = f"{_ar(COPY_EXACT)}/{_ar(COPY_TOTAL)}"
+COPY_DOCS_CLAIM = _ar(COPY_DOCS)
+INVOICE_CLAIM_PAGE = 11      # 0-based: the invoice page the two claims above live on
+REPORT_CLAIM_PAGE = 13       # 0-based: the honest-certificate page that prints len(BUG_REPORTS)
 
 ART_DPI_DECLARED = {}
 ART_PAGE_SHARE = 0.30
