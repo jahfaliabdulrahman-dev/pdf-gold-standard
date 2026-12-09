@@ -85,6 +85,15 @@ jobs:
       - name: Build — designed HTML -> Chrome headless -> PyMuPDF -> gate -> publish
         run: python3 build.py guide-v2.html guide-v2-ar.pdf
 
+      - name: WCAG contrast — axe-core on the source HTML (zero serious/critical)
+        run: |
+          PDF_SPEC=nav_spec python3 scripts/axe_gate.py --json axe-guide.json
+          # The mutation puts #B8893A back into --c-gold-ink: the gate must name the failing nodes, then pass.
+          PDF_SPEC=nav_spec python3 scripts/axe_gate.py --selftest
+
+      - name: WCAG contrast — najd (source CSS; its licensed font is not shipped, contrast is font-free)
+        run: PDF_SPEC=najd_spec python3 scripts/axe_gate.py --json axe-najd.json
+
       - name: Gate — verify against nav_spec (explicit, same script build.py ran)
         run: python3 scripts/verify_pdf.py guide-v2-ar.pdf
 
@@ -141,6 +150,7 @@ jobs:
       - name: Second document — build and gate the report from its own spec
         run: |
           PDF_SPEC=report_spec python3 build.py report-v1.html report.pdf
+          PDF_SPEC=report_spec python3 scripts/axe_gate.py --json axe-report.json
           PDF_SPEC=report_spec python3 scripts/verify_pdf.py report.pdf
           PDF_SPEC=report_spec python3 scripts/gate_selftest.py report.pdf
           # 4f is the binding flavour for a file with attachments, the same rule as the guide.
@@ -184,6 +194,7 @@ jobs:
           # its own. Its line-order floor is the tightest in the repo (measured 0.750), which is why it enters
           # CI only now that the engine is pinned (B11).
           PDF_SPEC=report_print_spec python3 build.py report-v1.html report-print.pdf
+          PDF_SPEC=report_print_spec python3 scripts/axe_gate.py --json axe-report-print.json
           PDF_SPEC=report_print_spec python3 scripts/verify_pdf.py report-print.pdf
           PDF_SPEC=report_print_spec python3 scripts/gate_selftest.py report-print.pdf
           # the copy declares PDF/A-3b and PDF/UA-1: a claim CI does not measure is a claim that rots

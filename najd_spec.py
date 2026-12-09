@@ -43,6 +43,9 @@ DOC_KEYWORDS = "Najd, خط نجد, Arabic type, PDF/A-3b, specimen"
 GUIDE_VERSION_AR = GUIDE_VERSION.translate(str.maketrans("0123456789.", "٠١٢٣٤٥٦٧٨٩٫"))
 
 SOURCE_HTML = "najd.html"
+
+# Muted and primary are ornament and text at once; text uses the darker on-hue inks (measured 2026-12-09).
+TEXT_INK_TOKENS = {"--muted": "--muted-ink", "--primary": "--primary-ink"}
 PAGES = 11
 COVER, CONTENTS = 0, 1
 

@@ -9,6 +9,7 @@
   /* Sampled from the typeface's own poster: dusk over a mud-brick wall. */
   --paper:#fbf2e5; --ink:#2b1b0e; --card:#fffaf1; --line:#e3c9ab; --muted:#8a6b4f;
   --primary:#a85f2e; --accent:#d38d5f; --sand:#e49f72; --sand2:#f8b57b; --rose:#b27860;
+  --primary-ink:#985428; --muted-ink:#7C6047;
   --deep:#26160a; --deep2:#3a2412; --deep3:#1e1208; --border:#5a3a20; --soft:#f3e2cb;
 }
 @page{ size:A4; margin:0; }
@@ -23,33 +24,33 @@ body{ font-family:'Najd',sans-serif; color:var(--ink); direction:rtl; text-align
 .nav{ position:absolute; top:13.05mm; left:20.46mm; display:flex; gap:4.35mm; direction:ltr; z-index:9; }
 .nav i{ display:block; width:8.82mm; height:8.82mm; }
 .nav i svg{ display:block; width:100%; height:100%; }
-.eyebrow{ font-size:10.5pt; font-weight:500; color:var(--primary); letter-spacing:.01em; }
-h1.page-t{ font-size:21pt; font-weight:700; color:var(--primary); margin:0 0 4mm; line-height:1.3; }
+.eyebrow{ font-size:10.5pt; font-weight:500; color:var(--primary-ink); letter-spacing:.01em; }
+h1.page-t{ font-size:21pt; font-weight:700; color:var(--primary-ink); margin:0 0 4mm; line-height:1.3; }
 .lead{ font-size:12.5pt; font-weight:400; line-height:1.95; max-width:176mm; margin:0 0 8mm; color:var(--ink); }
-.lead b{ font-weight:700; color:var(--primary); }
-.foot{ position:absolute; bottom:11.5mm; left:20.46mm; right:20.46mm; display:flex; justify-content:space-between; font-size:8pt; font-weight:400; color:var(--muted); }
+.lead b{ font-weight:700; color:var(--primary-ink); }
+.foot{ position:absolute; bottom:11.5mm; left:20.46mm; right:20.46mm; display:flex; justify-content:space-between; font-size:8pt; font-weight:400; color:var(--muted-ink); }
 .dark .foot{ color:var(--accent); }
 .foot .num{ font-variant-numeric:tabular-nums; font-weight:500; }
 .toc-h{ text-align:center; padding-top:34mm; }
-.toc-h h1{ font-size:23pt; font-weight:900; color:var(--primary); margin:0; }
-.toc-h p{ font-size:10.5pt; color:var(--muted); margin:3mm 0 0; }
+.toc-h h1{ font-size:23pt; font-weight:900; color:var(--primary-ink); margin:0; }
+.toc-h p{ font-size:10.5pt; color:var(--muted-ink); margin:3mm 0 0; }
 .toc-row{ position:absolute; right:20.46mm; width:158mm; height:13mm; border:0.35mm solid var(--line); border-radius:2.6mm;
   background:#fff; display:flex; align-items:center; padding:0 5mm; }
 .toc-row .n{ width:8.5mm; height:8.5mm; border-radius:2mm; background:rgba(168,95,46,.10); border:0.3mm solid rgba(168,95,46,.30);
-  color:var(--primary); font-weight:700; font-size:11pt; display:flex; align-items:center; justify-content:center; margin-left:4.5mm; }
+  color:var(--primary-ink); font-weight:700; font-size:11pt; display:flex; align-items:center; justify-content:center; margin-left:4.5mm; }
 .toc-row .t{ font-size:13.5pt; font-weight:500; color:var(--ink); flex:1; text-align:right; }
-.toc-row .p{ font-size:11pt; font-weight:700; color:var(--primary); background:rgba(168,95,46,.08); border-radius:1.6mm; padding:0.6mm 2.8mm 1.2mm; }
+.toc-row .p{ font-size:11pt; font-weight:700; color:var(--primary-ink); background:rgba(168,95,46,.08); border-radius:1.6mm; padding:0.6mm 2.8mm 1.2mm; }
 .cards3{ display:grid; grid-template-columns:1fr 1fr 1fr; gap:6mm; margin:3mm 0 9mm; }
 .cards2{ display:grid; grid-template-columns:1fr 1fr; gap:6mm; margin:3mm 0 7mm; }
 .card{ background:var(--card); border:0.35mm solid var(--line); border-radius:3mm; padding:7mm 5.5mm; }
-.card .ttl{ font-size:12pt; font-weight:700; color:var(--primary); margin-bottom:2mm; }
+.card .ttl{ font-size:12pt; font-weight:700; color:var(--primary-ink); margin-bottom:2mm; }
 .card .tx{ font-size:10.5pt; line-height:1.85; color:var(--ink); }
 .dot{ height:9mm; display:flex; align-items:center; }
 .dot i{ display:block; width:4.6mm; height:4.6mm; background:var(--primary); transform:rotate(45deg); border-radius:.6mm; }
-.card .big{ font-size:26pt; font-weight:900; color:var(--primary); line-height:1.45; padding-top:1.5mm; }
-.card .cap{ font-size:10pt; color:var(--muted); margin-top:2.5mm; line-height:1.7; }
+.card .big{ font-size:26pt; font-weight:900; color:var(--primary-ink); line-height:1.45; padding-top:1.5mm; }
+.card .cap{ font-size:10pt; color:var(--muted-ink); margin-top:2.5mm; line-height:1.7; }
 .spec{ margin:0 0 6mm; }
-.spec .w{ font-size:9.5pt; font-weight:500; color:var(--muted); margin-bottom:0.5mm; }
+.spec .w{ font-size:9.5pt; font-weight:500; color:var(--muted-ink); margin-bottom:0.5mm; }
 .spec .s{ font-size:34pt; line-height:1.35; color:var(--ink); }
 .spec .s.l300{ font-weight:300; } .spec .s.l400{ font-weight:400; } .spec .s.l500{ font-weight:500; }
 .spec .s.l700{ font-weight:700; } .spec .s.l900{ font-weight:900; }
@@ -59,23 +60,23 @@ h1.page-t{ font-size:21pt; font-weight:700; color:var(--primary); margin:0 0 4mm
 .swatches{ display:grid; grid-template-columns:repeat(4,1fr); gap:4.5mm; margin:3mm 0 8mm; }
 .sw{ border-radius:2.5mm; border:0.3mm solid var(--line); overflow:hidden; }
 .sw .c{ height:22mm; }
-.sw .m{ padding:2mm 3mm 2.5mm; font-size:8.5pt; color:var(--muted); }
+.sw .m{ padding:2mm 3mm 2.5mm; font-size:8.5pt; color:var(--muted-ink); }
 .sw .m b{ display:block; font-size:9.5pt; color:var(--ink); font-weight:700; }
 .chips{ display:flex; flex-wrap:wrap; gap:3mm; margin:3mm 0 8mm; }
-.chip{ font-size:10pt; font-weight:500; color:var(--primary); background:rgba(168,95,46,.07);
+.chip{ font-size:10pt; font-weight:500; color:var(--primary-ink); background:rgba(168,95,46,.07);
   border:0.3mm solid rgba(168,95,46,.22); border-radius:2mm; padding:1.6mm 3.4mm; }
 .chip.on{ background:var(--primary); color:#fff; border-color:var(--primary); }
 .triple{ display:grid; grid-template-columns:1fr 1fr 1fr; gap:6mm; margin:6mm 0 6mm; }
 .tri{ background:var(--card); border:0.3mm solid var(--line); border-radius:3mm; padding:5mm 5mm 6mm; text-align:center; }
-.tri .w{ font-size:9pt; color:var(--muted); margin-bottom:3mm; }
+.tri .w{ font-size:9pt; color:var(--muted-ink); margin-bottom:3mm; }
 .tri .t{ font-size:30pt; font-weight:500; color:var(--ink); line-height:1.4; }
 .band{ margin-top:3mm; background:#F3E3D2;
   border:0.35mm solid rgba(168,95,46,.26); border-radius:3mm; padding:6mm 6mm; font-size:11pt; line-height:1.95; }
-.band b{ color:var(--primary); }
+.band b{ color:var(--primary-ink); }
 .ref-row{ position:absolute; right:20.46mm; width:158mm; height:22mm; border:0.35mm solid var(--line);
   border-radius:2.6mm; background:#fff; display:flex; align-items:center; padding:0 5mm; }
-.ref-row .t{ font-size:11.5pt; font-weight:700; color:var(--primary); }
-.ref-row .u{ font-size:9pt; color:var(--muted); direction:ltr; text-align:left; margin-top:1mm; }
+.ref-row .t{ font-size:11.5pt; font-weight:700; color:var(--primary-ink); }
+.ref-row .u{ font-size:9pt; color:var(--muted-ink); direction:ltr; text-align:left; margin-top:1mm; }
 /* Cover — sky over the wall, as in the typeface's own poster */
 .cv{ position:absolute; inset:0; overflow:hidden;
   background:linear-gradient(180deg,#b27860 0%,#c98a6d 18%,#dda079 38%,#eeb083 50%,#f7bd95 53%,#fbf1e2 56%); }

@@ -116,6 +116,11 @@ HOUSE_FONT_PREFIX = ("IBMPlexSansArabic", "Amiri")
 BASMALA_FACES = {"GeezaPro"}
 
 SOURCE_HTML = "guide-v2.html"
+
+# Text on light paper uses the dark on-hue ink; --c-gold stays for ornament only (measured 2026-12-09).
+# scripts/axe_gate.py refuses any `color:var(--c-gold)` left in the source and the mutation reverts the value.
+TEXT_INK_TOKENS = {"--c-gold": "--c-gold-ink"}
+INK_MUTATION = ("--c-gold-ink", "#B8893A")
 # >>> CALIBRATED LINE_ORDER_MIN
 LINE_ORDER_MIN = 0.904
 # <<< CALIBRATED LINE_ORDER_MIN
