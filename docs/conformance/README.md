@@ -68,8 +68,11 @@ upgrade is accepted deliberately with its numbers (the two committed runs are no
 in gate code — so compare per reader before drawing a conclusion).
 
 **PDFKit is the only reader whose version comes from the machine** (it ships with macOS, and the GitHub runner's
-macOS differs from the owner's). Its floors are recorded per version (27.2.1 and 15.8.2 today), and a machine
-with a third version fails by name until that version is accepted from its own run. The three pip readers
+macOS differs from the owner's). Its floors are recorded per version (27.2.1, 15.8.2 and 15.8.3 today), and a
+machine with a fourth version fails by name until that version is accepted from its own run. The 15.8.3 block
+was accepted on **2026-12-09** from artifact `16326713566` (run 48386287333, attempt 1) by the owner's decision
+«خله يقيس النسخة الجديدة»; its 66 pdfkit cases are identical to 15.8.2, and the acceptance lowered no floor.
+See [`results/2026-12-09-pdfkit-15.8.3.md`](results/2026-12-09-pdfkit-15.8.3.md). The three pip readers
 (pdfium, mupdf, pdfminer) are gated unconditionally by `requirements.txt`. A reader that disappears from a run is a **failure**,
 never a skip.
 
