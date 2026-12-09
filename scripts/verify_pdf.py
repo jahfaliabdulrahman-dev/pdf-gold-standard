@@ -421,14 +421,27 @@ def source_ltr_segments() -> list[str]:
 _IDENT_CHARS = r"A-Za-z0-9_.+/\-"
 
 
-def _whole_occurrences(segment: str, text: str) -> int:
-    """How often `segment` occurs as a whole identifier in `text` — not inside a longer one.
+def _assigned_occurrences(lines: list[str], segments: list[str]) -> Counter:
+    """Assign every printed span to exactly one source segment — longest first, then mask it.
 
-    `axe` must not count inside `axe-core`; `PDF` must not count inside `PDFium` or `PDF/A-3b`.
-    The boundary class is the Latin identifier alphabet (letters, digits, `. + / - _`).
+    `Chrome for Testing` is claimed before `Chrome`, so the shorter token cannot also count the
+    prefix of the longer one; the mask makes that structural, not a name list. The boundary class
+    keeps `PDF` out of `PDFium`/`PDF/A-3b` and `axe` out of `axe-core` even before masking.
     """
-    pattern = re.compile(rf"(?<![{_IDENT_CHARS}]){re.escape(segment)}(?![{_IDENT_CHARS}])")
-    return len(pattern.findall(text))
+    order = sorted(set(segments), key=lambda s: (-len(s), s))
+    counts = Counter()
+    for line in lines:
+        covered = [False] * len(line)
+        for seg in order:
+            pattern = re.compile(rf"(?<![{_IDENT_CHARS}]){re.escape(seg)}(?![{_IDENT_CHARS}])")
+            for match in pattern.finditer(line):
+                start, end = match.span()
+                if any(covered[start:end]):
+                    continue
+                for i in range(start, end):
+                    covered[i] = True
+                counts[seg] += 1
+    return counts
 
 
 def _visual_lines(page) -> list[str]:
@@ -448,19 +461,21 @@ def ltr_run_violations(doc) -> list[str]:
     Page 13 printed «axe-» at the end of one line and «core 4.10.2» at the start of the next; PDFKit
     copied it in that broken form — the FB25878989 defect inside the document that reports it. Sorting a
     line's chars by x reconstructs the visual order, so an unbroken identifier is a contiguous substring
-    of one line. Occurrences are counted: the source's three `PDF`s cannot all be certified by one clean
-    copy, and a token boundary keeps `axe` from being satisfied by `axe-core`. Absent or short means a
-    copy was split (or lost), and the failing segment is named.
+    of one line. Occurrences are counted, and each printed span is assigned to exactly one source
+    segment, longest first: the source's three `PDF`s cannot all be certified by one clean copy, and the
+    `Chrome` inside `Chrome for Testing` is not a second standalone `Chrome`. A token boundary keeps
+    `axe` out of `axe-core`. Absent or short means a copy was split (or lost), and the segment is named.
     """
-    counts = Counter(source_ltr_segments())
-    if not counts:
+    segments = source_ltr_segments()
+    if not segments:
         return []
     lines = [ln for page in doc for ln in _visual_lines(page)]
+    wanted = Counter(segments)
+    got = _assigned_occurrences(lines, segments)
     bad = []
-    for seg, want in counts.items():
-        got = sum(_whole_occurrences(seg, ln) for ln in lines)
-        if got < want:
-            bad.append(f"«{seg}» prints {got} whole occurrence(s); the source declares {want}")
+    for seg, want in wanted.items():
+        if got.get(seg, 0) < want:
+            bad.append(f"«{seg}» prints {got.get(seg, 0)} whole occurrence(s); the source declares {want}")
     return bad
 
 
