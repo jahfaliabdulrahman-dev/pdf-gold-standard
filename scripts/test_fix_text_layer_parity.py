@@ -24,6 +24,12 @@ The four moved again with the Acrobat tiled-gradient fix (2026-12-09): the docum
 writer itself did not move: the SECOND pass renders pixel-identical to the first on every page of all
 four (`render_sha.py --same`: SAME · 17/17 · 17/17 · 17/17 · 11/11), so these are content changes,
 re-seated deliberately — not writer drift.
+
+The guide and najd moved once more with the WCAG text-ink fix (2026-12-09): gold text uses #84622A
+and najd's primary/muted text uses its darker inks, while the ornamental fills are untouched. The
+second pass again renders pixel-identical to the first (`render_sha.py --same`: SAME · 17 vs 17 and
+SAME · 11 vs 11), so the layer changed because the visible text colour changed, not because the
+writer moved. `report` and `report-print` carry no such text and remained byte-identical.
 """
 import hashlib
 import os
@@ -38,9 +44,9 @@ sys.path.insert(0, HERE)
 from layer_sha import layer_hash  # noqa: E402  (the one text-layer hash, shared with the invoice seal)
 
 GOLDEN = {
-    "guide-v2-ar": "820d62d119a734dc54e9d9d949c8f8136c6f698f7cb4bc3cd2dfe8324cd583b0",
+    "guide-v2-ar": "a74fc3a8ff0ea3d1a4511dd7f9b7b1702171d5fc871acc88984f1af3befafac2",
     "report": "3ad1caedd564960ea147d42559967d8a68be5568b9ad2693695a9d210d54b1a3",
-    "najd": "6043be635f30f435bbd217f64e325c05e538d893b7cc9ff4ce16630ca9f96b21",
+    "najd": "b105f10ff27d289dfe41c3c89ce09af5ed043cb18202b8438227d5a742b51673",
     "report-print": "ce35d37f005e282a1a296b268ef9ddf544528749cb672214e5aaacebe12a225b",
 }
 

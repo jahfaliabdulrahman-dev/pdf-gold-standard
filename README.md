@@ -19,6 +19,7 @@
 | `skill/arabic-rtl-pdf/` | **المهارة — المصدر الوحيد لها** (SKILL.md + 7 مراجع). لا تنسخها: وجّه الوكيل إلى هذا المجلد (انظر «مزامنة المهارة») |
 | `nav_spec.py` | **رقم واحد لكل شيء**: الفهرس، مواضع الأزرار ووجهاتها، صفوف المحتويات، الخطوط المسموحة — يبني منه `build.py` ويفحص عليه البوابة |
 | `scripts/verify_pdf.py` + `scripts/gate_selftest.py` | **بوابة التسليم** واختبارها الذاتي (٤٠ فحصاً، منها فحص يقرأ بكسلات الأزرار وشكل كل أيقونة · ٦٤ عطلاً مزروعاً يجب أن تُكشف كلها) |
+| `scripts/axe_gate.py` + `tools/axe/` | **بوابة التباين** بـaxe-core 4.10.2 (مثبّت محلياً): صفر مخالفة `color-contrast` خطيرة/حرجة، وكل عقدة `incomplete` تُطبع بسببها، و`color:var(--c-gold)` ممنوع في النص — والطفرة تعيد `#B8893A` فتفشل بالاسم |
 | `scripts/verapdf_gate.py` + `scripts/claim_probe.py` | **بوابة المطابقة**: veraPDF مقابل أساس كل مستند (`3b` · `ua1` · `4f`) — لا قاعدة جديدة ولا استثناء ميت ولا قاعدة مُصلحة تعود · و`claim_probe` يقيس على نسخة ما يبقى لو أُعلن الادعاء |
 | `scripts/test_vocalised.py` + `tests/` | **اختبار النص المشكول**: فقرتان مشكولتان من مخرج Chrome الخام يجب أن تُنسخا مطابقتين بعد `fix_text_layer.py` (والخام يجب أن يفشل) |
 | `guide-v2.html` + `build.py` | **المصدر**: صفحات HTML مصممة → `python3 build.py guide-v2.html out.pdf` (الترميز الذي يُسلَّم لـChrome يشتقّه `render_markup.py` من المواصفة والمصدر — لا نسخة محفوظة بجانب المخرج) |
@@ -58,12 +59,14 @@ PDF_SPEC=report_spec python3 build.py report-v1.html report.pdf   # الوثيق
 لأن Skia هي التي تكتب طبقة النص التي تُرقَّع وتُقاس (مسارات ‎darwin/arm64‎؛ غيّر المسار حسب معماريتك).
 
 **CI (macOS)** يبني الدليل والتقرير ويشغّل عليهما البوابة والاختبار الذاتي وveraPDF و`claim_probe`، ثم اختبار النص المشكول.
+وبوابة التباين (axe-core) تعمل على ترميز المصدر للدليل والتقرير ونسخة الطباعة ونجد — خط نجد لا يُشحن، والتباين لا يعتمد على الخط.
 **نجد لا يُبنى في CI** (خطه غير مشحون)، فأوامره إلزامية محليًا قبل أي دمج:
 
 ```bash
 PDF_SPEC=najd_spec python3 build.py najd.html najd.pdf
+PDF_SPEC=najd_spec python3 scripts/axe_gate.py
 PDF_SPEC=najd_spec python3 scripts/verify_pdf.py najd.pdf
-PDF_SPEC=najd_spec python3 scripts/gate_selftest.py najd.pdf      # 45/45 (5 معلنة لكائنات غائبة)
+PDF_SPEC=najd_spec python3 scripts/gate_selftest.py najd.pdf      # 59/59 (5 معلنة لكائنات غائبة)
 PDF_SPEC=najd_spec python3 scripts/verapdf_gate.py najd.pdf 3b ua1
 PDF_SPEC=najd_spec python3 scripts/claim_probe.py najd.pdf --check
 ```
