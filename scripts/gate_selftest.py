@@ -189,6 +189,43 @@ def drop_image_object(doc):
     p.delete_image(ims[0][0])
 
 
+def rasterised_gradient(doc):
+    """The construction Chrome printed for `.card.em` in v3.0.0: a Type-1 tiling pattern whose cell is a
+    bitmap. Reintroduced on page 5 — the page Acrobat lightened — so the guard must fail and name it."""
+    pdf = pikepdf.open(io.BytesIO(doc.tobytes()))
+    page = pdf.pages[4]
+    res = page.obj.get("/Resources")
+    if res is None:
+        return NA
+    image = pdf.make_stream(bytes([0x0C, 0x2B, 0x23] * 4))       # a 2x2 RGB tile: the card's mid colour
+    image["/Type"] = pikepdf.Name("/XObject")
+    image["/Subtype"] = pikepdf.Name("/Image")
+    image["/Width"], image["/Height"] = 2, 2
+    image["/ColorSpace"] = pikepdf.Name("/DeviceRGB")
+    image["/BitsPerComponent"] = 8
+    pattern = pdf.make_stream(b"q 2 0 0 2 0 0 cm /Im0 Do Q")
+    pattern["/Type"] = pikepdf.Name("/Pattern")
+    pattern["/PatternType"] = 1
+    pattern["/PaintType"] = 1
+    pattern["/TilingType"] = 1
+    pattern["/BBox"] = pikepdf.Array([0, 0, 2, 2])
+    pattern["/XStep"], pattern["/YStep"] = 2, 2
+    pattern["/Resources"] = pikepdf.Dictionary(XObject=pikepdf.Dictionary(Im0=image))
+    if res.get("/Pattern") is None:
+        res["/Pattern"] = pikepdf.Dictionary()
+    res["/Pattern"]["/PTG"] = pattern
+    # 2x2 pt: a visible paint too small to move page-ink, wrapped as an artifact so PDF/UA is untouched
+    extra = pdf.make_stream(b"q /Artifact BMC /Pattern cs /PTG scn 80 500 2 2 re f EMC Q\n")
+    contents = page.obj.get("/Contents")
+    if isinstance(contents, pikepdf.Array):
+        contents.append(extra)
+    else:
+        page.obj["/Contents"] = pikepdf.Array([contents, extra])
+    out = io.BytesIO()
+    pdf.save(out)
+    return fitz.open("pdf", out.getvalue())
+
+
 def swap_icons(doc):
     # both arrows are drawn and both links are right, but each arrow sits in the other's slot
     if not NS.NAV_PAGES:
@@ -869,6 +906,7 @@ MUTATIONS = [
     (drop_cover_art, "page-ink", False),
     (drop_divider_art, "page-ink", False),
     (drop_image_object, "page-images", False),
+    (rasterised_gradient, "tiled-images", False),
     (ltr, "rtl-direction", False),
     (two_page_layout, "single-page", False),
     (drop_outline_entry, "outline", False),

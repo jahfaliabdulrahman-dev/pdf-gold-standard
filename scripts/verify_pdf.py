@@ -49,6 +49,7 @@ CHECK_KIND = {
     "gate-count": "generic", "pages": "calibrated", "single-page": "generic",
     "rtl-direction": "generic", "nav-buttons": "calibrated", "render": "calibrated",
     "page-images": "calibrated", "page-ink": "calibrated", "outline": "calibrated",
+    "tiled-images": "generic",
     "contents-links": "calibrated", "contents-numbers": "calibrated", "footer-numbers": "calibrated",
     "page-labels": "calibrated", "named-destinations": "calibrated", "xmp": "calibrated",
     "output-intent": "generic", "attachments": "calibrated", "art-dpi": "calibrated",
@@ -601,7 +602,8 @@ def _parent_tree(pdf) -> dict:
     return table
 
 
-from pdfops import PAINT_OPS, artifact_shows, form_resolver, model_stats, outside_bands, private_keys, props_of  # noqa: E402
+from pdfops import (PAINT_OPS, artifact_shows, form_resolver, model_stats, outside_bands, private_keys, props_of,
+                    tiled_pattern_images)  # noqa: E402
 from gate_policy import LINE_ORDER_FLOOR  # noqa: E402
 import chrome_pin  # noqa: E402  (the engine every number here was measured on)
 
@@ -934,6 +936,21 @@ def gate(doc) -> list[str]:
             img_bad.append(f"p{i+1}: image cover {cover:.3f}, expected {want_cover:.3f}")
     check("page-images", not img_bad, "; ".join(img_bad[:4]) or
           ", ".join(f"p{i+1} {NS.IMAGE_PAGES[i][0]} img ({NS.IMAGE_PAGES[i][1]:.0%})" for i in sorted(NS.IMAGE_PAGES)))
+
+    # 3c-bis. no tiling pattern may paint a bitmap: that is the shape Chrome emits when it falls back from a
+    # CSS gradient to an image tile. Acrobat Pro drew one such construction unstably (the three cards on
+    # page 5 of v3.0.0 went light and the cream text vanished), while the same markup without it stayed dark.
+    # The rule is structural — a Type-1 pattern whose paint stream reaches an Image XObject — never a name
+    # list, because Chrome renumbers `/P71`… on every build and the next one would pass unseen.
+    try:
+        tiled = tiled_pattern_images(pikepdf_open(doc))
+        tiled_bad = [f"p{r['page']} {r['name']} bbox={[round(v, 2) for v in r['bbox']]} "
+                     f"images={' '.join(r['images'])}" for r in tiled]
+        tiled_detail = "; ".join(tiled_bad[:4]) or f"no tiling pattern paints a raster image ({doc.page_count} pages read)"
+    except Exception as exc:                 # a file this check cannot read is a FAIL, never a silent pass (P-1)
+        tiled_bad = [f"cannot read the tiling patterns: {type(exc).__name__}: {exc}"]
+        tiled_detail = tiled_bad[0]
+    check("tiled-images", not tiled_bad, tiled_detail)
 
     # 3d. ink: the page as a whole (H1). Reads every pixel of all 12 pages at 72 dpi against a measured
     # table (scalar + grid). A whiteout, a lost cover, a dropped divider: all of them change this.

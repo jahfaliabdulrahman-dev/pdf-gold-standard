@@ -18,6 +18,12 @@ delivery report carries its local measurement.
 
 `guide-v2-ar` moved once more with the Edition 3.0 17-page redesign (emerald/gold layout, Amiri display
 pairing, full F1–F3b scope); `report`, `report-print`, and `najd` remain unchanged byte-for-byte.
+
+The four moved again with the Acrobat tiled-gradient fix (2026-12-09): the documents now print
+«٤٠ فحصا / ٦٤ عطلا» instead of «٣٩ / ٦٣», and the guide/report/najd backgrounds are solid fills. The
+writer itself did not move: the SECOND pass renders pixel-identical to the first on every page of all
+four (`render_sha.py --same`: SAME · 17/17 · 17/17 · 17/17 · 11/11), so these are content changes,
+re-seated deliberately — not writer drift.
 """
 import hashlib
 import os
@@ -32,10 +38,10 @@ sys.path.insert(0, HERE)
 from layer_sha import layer_hash  # noqa: E402  (the one text-layer hash, shared with the invoice seal)
 
 GOLDEN = {
-    "guide-v2-ar": "ff011fbe1000033030610602f364b5c41375070c18ff6573bc143385af3ee0ed",
-    "report": "32eaffb34bd422bdf6cfe6c2609a1fd6f1189c40cd9c7d0367a68fda802680ed",
-    "najd": "45d40668155d263b6fa4713ae6d28754c7a38d3b0dd52efcd562092b960f76a3",
-    "report-print": "faf403ea68c0107df5b71c919aea9f18b245bf2c82efa22ce776c33be8104f47",
+    "guide-v2-ar": "820d62d119a734dc54e9d9d949c8f8136c6f698f7cb4bc3cd2dfe8324cd583b0",
+    "report": "3ad1caedd564960ea147d42559967d8a68be5568b9ad2693695a9d210d54b1a3",
+    "najd": "6043be635f30f435bbd217f64e325c05e538d893b7cc9ff4ce16630ca9f96b21",
+    "report-print": "ce35d37f005e282a1a296b268ef9ddf544528749cb672214e5aaacebe12a225b",
 }
 
 fails = []
