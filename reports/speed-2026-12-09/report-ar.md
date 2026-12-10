@@ -58,8 +58,11 @@ class FontStates:                    # scripts/fix_text_layer.py
   `--hash-only` يحسب البصمة مرتين ويطبع `stable`، ويفشل إن اختلفتا.
 - **ليست هي `scripts/layer_sha.py`:** ذاك هو تجزئة طبقة المنتج (محتوى + `ToUnicode`) التي يشترك فيها
   `test_fix_text_layer_parity` وختم الفاتورة، وإضافة `/W` إليه تُحرّك ثوابتهما المختومة. هذه أداة قياس
-  لتعريف الموجز وحده. وحدّها المعلن: لا تشمل `/CIDToGIDMap` ولا مصفوفة العلامات التي يكتبها `finish()`؛
-  تغطيتهما في `test_invoice_layer_seal.py` و`test_fix_text_layer_parity.py` (كلاهما أخضر هنا).
+  لتعريف الموجز وحده. وحدّها المعلن: لا تشمل `/CIDToGIDMap` ولا مصفوفة العلامات التي يكتبها `finish()`،
+  **ولا حارس في المستودع يقرأهما** (الفحصان المذكوران يرثان حدّ `layer_sha` نفسه). ولأن السكوت عن نقطة
+  عمياء ليس تغطية، قيست الاثنتان مباشرةً في `abdeep.py`: متساويتان على الثلاثة — 6 و18 و246 بنية
+  (`measure/abdeep.json`) — أداةَ قياسٍ لا حارسًا، وإضافة حارس لهما بند متابعة لأنه لا يمسّ ثوابت
+  `layer_sha` بل يحتاج فحصًا ثالثًا.
 - **أرقام الموجز** (`907258804547adb6` · `d625cccf98e1c767` · `a3d066232ff69739`) من صندوق Linux ونسخة
   `abfix.py` غير موجودة في هذه الشجرة؛ لا تُقارن بأرقامنا، والدليل هنا **تساوي A وB على الملف نفسه**.
 
@@ -84,9 +87,11 @@ class FontStates:                    # scripts/fix_text_layer.py
 مخرجات الجولتين محفوظة في `measure/ab-*.json` (ستة ملفات: ثلاثة مستندات × جانبان)، وفيها `raw_sha256`
 و`raw_layer` و`out_layer` و`out_sha256`؛ وتساوي `out_layer` بين ملفَّي كل مستند هو الشرط الآلي.
 `process` يُستدعى هنا بـ`strict_widths=True` — نفس وسيط المنتج في `pdf_gold/invoice/render.py` و`build.py`.
-**بايتات الملف النهائي تختلف، والفارق الموضعي الوحيد هو `/ID`**: `cmp` يعدّ **58 بايتًا** مختلفًا من
-70,915 بايت، كلها في ذيل الملف، والحجم وعدد الكائنات (213) متساويان؛ وتشغيلان للوحدة نفسها بفاصل ثانيتين
-يعطيان بصمة ملف مختلفة، فالمعرّف يُولَّد لكل حفظ. لذلك البصمة على مكوّنات طبقة النص لا على الملف كله.
+**بايتات الملف النهائي تختلف، والفارق كله في سلسلتَي `/ID`** (16 بايت لكل سلسلة، تُكتب ست عشرية في الذيل):
+`cmp` على الأزواج المحفوظة يعدّ **64** (`clear`) و**58** (`multipage-60`) و**54** (`guide`) بايتًا مختلفًا،
+كلها داخل آخر 66 بايتًا، والحجم وعدد الكائنات (213 للأول) متساويان. والعدد يتغيّر لأن المعرّف يُولَّد لكل
+حفظ — تشغيلان للوحدة نفسها بفاصل ثانيتين يعطيان بصمة ملف مختلفة — فلا يُقرأ كرقم ثابت. لذلك البصمة على
+مكوّنات طبقة النص لا على الملف كله.
 
 ## الزمن — وسيط ٥ تشغيلات
 
@@ -125,19 +130,24 @@ class FontStates:                    # scripts/fix_text_layer.py
 
 ## قائمة `setdefault` في المجلدات الأربعة
 
-`grep -rnE 'setdefault\(' scripts/ conformance/ pdf_gold/ arabic_pdf_check/ --include=*.py` = **52 نتيجة**.
-اثنتان فقط تمرّران بانيًا يبني شيئًا، وكلتاهما مُصلحتان هنا: `scripts/fix_text_layer.py` (`FontState(F)`)
-و`scripts/test_invoice_gates.py` (`_FontState(F)`). والثمانية الباقية التي تمرّر نداءً:
+المسح بـAST على المجلدات الأربعة (كل نداء `setdefault` قيمته الثانية نداء `Call`)، لا بـ`grep` وحده: النصّي
+يفوّت ما مفتاحه tuple فيه فاصلة — `pdf_gold/invoice/copy_limits.py:217` غاب عن `grep -E` وظهر في AST.
 
-| الموقع | القيمة | الحكم |
+**عند `1c3a991`: عشرة مواضع**، منها اثنان يبنيان كائنًا ثقيلًا: `scripts/fix_text_layer.py:1152`
+(`FontState(F)`) و`scripts/test_invoice_gates.py:1063` (`_FontState(F)`) — وكلاهما مُصلَح.
+**وعلى `0d8a0ae`: ثمانية**، ليس فيها باني كائن خط:
+
+| الموقع (على 0d8a0ae) | القيمة | الحكم |
 |---|---|---|
 | `conformance/runner.py:236` · `conformance/selftest.py:275` · `pdf_gold/invoice/copy_limits.py:217` | `set()` | حرفية فارغة |
-| `scripts/neutrality_summary.py:75` | `dict({...})` | حرفية أربعة مفاتيح لمجموعة واحدة |
+| `scripts/neutrality_summary.py:75` | `dict({...})` | حرفية أربعة مفاتيح |
 | `scripts/invoice_build_tree.py:75` | `os.path.join` | حساب مسار |
-| `scripts/invoice_copy_table.py:135` (متشابك) و`:145` | `entry.get` | قراءة قاموس |
+| `scripts/invoice_copy_table.py:135` و`:145` | `entry.get` | قراءة قاموس |
 | `scripts/pdfium_fields/build_field_pdf.py:102` | `chr(code)` + `order.index` | أداة لمرة واحدة |
 
-والباقي (38) يمرّر `[]` أو `{}` أو `set()` أو قيمة محسوبة سلفًا.
+وموضع آخر مختلف الشكل خارج هذا العدّ: `scripts/fix_text_layer.py:288`
+`self.map.setdefault(cid, self.base(cid) or s)` — قيمة منطقية لا نداء، وكتابة داخل خريطة CMap داخل
+`FontState.__init__` نفسها، ليست كاش كائنات ثانٍ.
 
 ## الحارس
 
@@ -157,9 +167,14 @@ PASS a /ToUnicode the parser cannot read still stops process() by name
 وعلى الطفرة (الوحدة من `1c3a991`):
 
 ```text
+module under test: /tmp/font-mutant/fix_text_layer.py
+PASS the fixture carries 6 Tf operators for 2 fonts
+PASS the fixture exercised two font objects
 FAIL every font is built EXACTLY once in one process() call - constructions per font {(5, 0): 12, (6, 0): 12} — a `setdefault(key, FontState(F))` default builds one per call to `st_of` (four passes over the stream, 3 Tf each = 12 here) and keeps only the first
+PASS a /ToUnicode the parser cannot read still stops process() by name
 
 1 failure(s)
+exit=1
 ```
 
 الفحص الرابع يحرس النصف الآخر من الشرط: خريطة يرفضها المحلّل ما زالت توقف البناء بـ`CMapError` — ويمرّ على
@@ -168,7 +183,8 @@ FAIL every font is built EXACTLY once in one process() call - constructions per 
 ## ما لم يُثبت
 
 - **أرقام الصندوق لا تُستنسخ هنا:** خام Linux و`abfix.py` الصندوق غير موجودين في الشجرة؛ المثبت هو تساوي A وB.
-- **`/CIDToGIDMap` ومصفوفة العلامات خارج بصمة A/B** — يغطيهما فحص التطابق وختم الطبقة (أخضران)، لا البصمة.
+- **`/CIDToGIDMap` ومصفوفة العلامات خارج بصمة A/B** — ولا حارس في المستودع لهما؛ قيستا في `abdeep.py`
+  (متساويتان على الثلاثة) لكن الأداة ليست حارسًا، وإضافة فحص ثالث لهما بند متابعة.
 - **محتوى داخل `/XObject` Form لا تدخله البصمة**: البصمة تقرأ تدفّقات محتوى الصفحة و`/Font` مواردها (بعد
   الوراثة)، لا تدفّقات النماذج. لا نموذج Form في هذه الثلاثة، والحدّ معلن.
 - **`/DW` خارج البصمة** (تعريف الموجز: `W`)، والكاتب لا يغيّره.

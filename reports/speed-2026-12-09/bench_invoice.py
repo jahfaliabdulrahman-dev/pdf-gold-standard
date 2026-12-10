@@ -48,16 +48,32 @@ def engine() -> str:
 
 
 def provenance(root: str) -> dict:
-    return {"head": git(root, "rev-parse", "HEAD"),
+    head = git(root, "rev-parse", "HEAD")
+    if not head:
+        # An artifact that asserts a clean tree with no commit is worse than no provenance: it looks bound
+        # and is not. A copied worktree, a moved directory and a git error all land here.
+        raise SystemExit(f"{root}: not a git work tree — a timing that names no commit cannot be traced")
+    status = subprocess.run(["git", "-C", root, "status", "--porcelain", "--untracked-files=no"],
+                            capture_output=True, text=True)
+    return {"head": head,
             # `--untracked-files=no`: an instrument copied beside a measurement is not a code change.
-            "dirty": bool(git(root, "status", "--porcelain", "--untracked-files=no")),
+            # A status that failed is recorded as null, never as "clean".
+            "dirty": bool(status.stdout.strip()) if status.returncode == 0 else None,
             "python": platform.python_version(), "engine": engine()}
 
 
-def display(parts: list[str], root: str) -> list[str]:
-    """The recorded command with the repository and the user's home written as symbols, not as a device path."""
+def root_label(root: str) -> str:
+    """The measured tree as `$REPO` or `$HOME/…` — `display([root], root)` would always print `$REPO`."""
+    if root == PROJ:
+        return "$REPO"
     home = os.path.expanduser("~")
-    return [part.replace(root, "$REPO").replace(home, "$HOME") for part in parts]
+    return "$HOME" + root[len(home):] if root == home or root.startswith(home + os.sep) else root
+
+
+def display(parts: list[str]) -> list[str]:
+    """Repository and home written as symbols, never as a device path: the artifact is public."""
+    home = os.path.expanduser("~")
+    return [part.replace(PROJ, "$REPO").replace(home, "$HOME") for part in parts]
 
 
 def main() -> int:
@@ -74,6 +90,7 @@ def main() -> int:
     if not cmd:
         parser.error("no command given")
     root = os.path.abspath(args.root)
+    tree = provenance(root)                  # fail before spending five runs on an unbound timing
 
     samples, failed = [], []
     for index in range(args.runs):
@@ -95,11 +112,12 @@ def main() -> int:
             samples.append(elapsed)
             print(f"run {index + 1}/{args.runs}: {elapsed:.3f} s", flush=True)
         else:
-            failed.append({"run": index + 1, "code": code, "tail": tail})
+            # stderr is a free-text channel: a traceback names the repository, so it is redacted like the command.
+            failed.append({"run": index + 1, "code": code, "tail": display([tail])[0]})
             print(f"run {index + 1}/{args.runs}: FAILED ({code}) after {elapsed:.3f} s", flush=True)
 
-    result = {"label": args.label, "command": display(cmd, root), "root": display([root], root)[0],
-              "provenance": provenance(root), "runs": args.runs, "seconds": samples, "failed": failed}
+    result = {"label": args.label, "command": display(cmd), "root": root_label(root),
+              "provenance": tree, "runs": args.runs, "seconds": samples, "failed": failed}
     if samples:
         med = statistics.median(samples)
         result |= {"median": round(med, 3), "min": round(min(samples), 3), "max": round(max(samples), 3)}
