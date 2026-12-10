@@ -142,9 +142,6 @@ def _break_one_duplicate_ltr_run(pdf: str) -> tuple[str, str]:
     return out, d
 
 
-_OVERLAP_IDENT = r"A-Za-z0-9_.+/\-"
-
-
 def _overlap_pair(segments: list[str]) -> tuple[str, str] | None:
     """The longest source segment that contains a shorter source segment as a whole token.
 
@@ -156,7 +153,7 @@ def _overlap_pair(segments: list[str]) -> tuple[str, str] | None:
         for short in order:
             if len(short) >= len(long):
                 continue
-            pattern = re.compile(rf"(?<![{_OVERLAP_IDENT}]){re.escape(short)}(?![{_OVERLAP_IDENT}])")
+            pattern = re.compile(rf"(?<![{G._IDENT_CHARS}]){re.escape(short)}(?![{G._IDENT_CHARS}])")
             if pattern.search(long):
                 return short, long
     return None
@@ -165,7 +162,7 @@ def _overlap_pair(segments: list[str]) -> tuple[str, str] | None:
 def _standalone_word(pdf: str, short: str, long: str):
     """A printed `short` on a line that does not also carry `long` (its independent copy)."""
     doc = G.fitz.open(pdf)
-    long_pattern = re.compile(rf"(?<![{_OVERLAP_IDENT}]){re.escape(long)}(?![{_OVERLAP_IDENT}])")
+    long_pattern = re.compile(rf"(?<![{G._IDENT_CHARS}]){re.escape(long)}(?![{G._IDENT_CHARS}])")
     for page in doc:
         lines = {}
         for word in page.get_text("words"):
