@@ -1,4 +1,4 @@
-# Check inventory — the 41 checks of `scripts/verify_pdf.py`
+# Check inventory — the 42 checks of `scripts/verify_pdf.py`
 
 Every check in `verify_pdf.py` carries a kind in `verify_pdf.CHECK_KIND`, and the kind is printed on its own
 line (`PASS pages [calibrated] - 12 (expected 12)`). A check with no kind is a **failure**, not a warning:
@@ -56,6 +56,7 @@ directions (no missing row, no extra row, no drifting name). Row count is derive
 | 39 | `private-keys` | generic | No `/PL*` key anywhere in the file: house bookkeeping is consumed by the stage after the one that wrote it and never ships. |
 | 40 | `tiled-images` | generic | No Type-1 tiling pattern reachable from a page paints an image XObject (directly, via a nested form, or via a nested pattern). Structural, not a name list: it is the shape Chrome emits when it falls back from a CSS gradient to a bitmap. |
 | 41 | `ltr-runs` | calibrated | Every `<bdi dir="ltr">` **occurrence** in `NS.SOURCE_HTML` must appear whole on one printed line (visual order from the ink). Printed spans are assigned to exactly one source segment, longest first, so `Chrome` inside `Chrome for Testing` is not a second `Chrome` and one clean `PDF` cannot hide a broken copy; token boundaries keep `axe` out of `axe-core`. The page broke `axe-core 4.10.2` at its hyphen and PDFKit copied the break — the FB25878989 defect inside the document that reports it. |
+| 42 | `no-ctrl-in-word` | generic | No formatting character (`U+200B–U+200F`, `U+2060–U+2064`, `U+2066–U+2069`) between two Arabic letters in the raw text of PDFium or MuPDF — the user's reader cuts the word at that point. The Arabic pair is the rule (`scripts/ctrl_chars.py`); the general pair is measured apart in the screen-reader report, because bidi controls synthesised by poppler/pdfminer are not in the file. |
 
 **The same rule has a second gate.** `conformance/checks/structure.py` runs `private-keys` (generic) on any
 file — it is the gate that issues the certificate, and no PDF/A validator judges private data (PDF Association
