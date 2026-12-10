@@ -383,9 +383,13 @@ def close_gaps(data, fontmap, st_of, stats):
       * STRICT_WIDTHS: the letter moves to a HIDDEN copy of the glyph, as wide as the real advance, shown at the same
         place right after the drawn glyph; the drawn glyph keeps the font's width and maps to U+2060. veraPDF: 0.
         No reader reads a space; Preview, PDFium, MuPDF and poppler paste the invisible U+2060 inside those words
-        (4 words of the guide), pdf.js drops it. Tried and dropped: a hidden blank filler in the gap mapped to U+200B
-        (Preview and pdf.js still read the space), the drawn glyph mapped to U+200B (Preview turns it into a space),
-        the hidden copy BEFORE the drawn glyph (pixels moved).
+        (**28 words in 12 pages** measured on v3.0.2; `no-ctrl-in-word` guards it), pdf.js drops it. Tried and
+        dropped: a hidden blank filler in the gap mapped to U+200B (Preview and pdf.js still read the space),
+        the drawn glyph mapped to U+200B (Preview turns it into a space), the hidden copy BEFORE the drawn glyph
+        (pixels moved).
+    Stage 2 measured the alternative (strict_widths=False): U+2060 is gone, but veraPDF gains 6.2.11.5-1 (3b),
+    7.21.5-1 (ua1) and 6.2.10.5-1 (4f), and page 13 moves at 150 dpi. Do not switch without the owner's decision;
+    `reports/screen-reader-2026-12-10/STAGE2-DECISION.md` holds the table.
     Drawing is unchanged either way."""
     st = None; size = 0.0; x = y = 0.0; seq = []
     for t in TOK.finditer(data):
