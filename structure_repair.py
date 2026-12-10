@@ -29,16 +29,6 @@ import spec_loader  # noqa: E402
 PROJ = os.path.dirname(os.path.abspath(__file__))
 
 
-def _is_punctuation(ch: str) -> bool:
-    """Anything a reader pauses on or copies as part of the sentence: Unicode P* plus the dash/ellipsis
-    characters that Arabic typesetting uses outside the P categories."""
-    return unicodedata.category(ch).startswith("P") or ch in "—–…"
-
-
-def _punctuation_counts(text: str) -> "Counter":
-    return Counter(ch for ch in text if _is_punctuation(ch))
-
-
 def _extend_end(text: str, end: int, need) -> int:
     i = end
     while need:
@@ -378,7 +368,7 @@ def feature_actualtext(pdf, spec=None) -> None:
         # Match the punctuation the Span actually paints, not a guessed class: take exactly the missing
         # marks from the DOM, across the spaces that separate a dash or an opener from its word. A mark the
         # DOM does not have stays missing and the gate's actualtext-exact check will say so.
-        need = _punctuation_counts(raw) - _punctuation_counts(dom_text[char_start:char_end])
+        need = text_contract.punctuation_counts(raw) - text_contract.punctuation_counts(dom_text[char_start:char_end])
         char_end = _extend_end(dom_text, char_end, need)
         char_start = _extend_start(dom_text, char_start, need)
         actual = " ".join(dom_text[char_start:char_end].split())

@@ -24,8 +24,8 @@ Checks (names are the contract's):
                    REQUIRED reader (PDFium, MuPDF, poppler, pdf.js) and in the at-read text. A required
                    reader that cannot load FAILS by name.
   actualtext-exact  every /Span /ActualText carries exactly the punctuation of the glyphs it replaces and
-                   is a contiguous segment of the displayed source (BPG §5.5.3); at-read counts words, this
-                   counts the marks a reader pauses on and the clipboard keeps.
+                   is a contiguous segment of the displayed source (BPG §5.5.3). at-read counts words; this
+                   counts the marks a tree-walking reader speaks, which the word count cannot see.
   draw-order       per page, adjacent inversions between the structure order and the draw order, on the
                    TEXT-BEARING MCID subsequence (a reader that walks the paint order does not speak a
                    background). Baseline on 1c3a991: 61 text-bearing / 65 all-MCID.
@@ -252,26 +252,30 @@ def blocks_from_units(units, texts):
     return blocks, bad, controls
 
 
-def _punctuation_counts(text):
-    norm = unicodedata.normalize("NFC", text)
-    return Counter(ch for ch in norm if unicodedata.category(ch).startswith("P") or ch in "—–…")
-
-
 def actualtext_exact_findings(units, source_text):
     """Pure comparison: an ActualText must carry exactly the punctuation of the glyphs it replaces and be a
-    contiguous segment of the displayed source (BPG §5.5.3). `units` are `{actual, painted, page, mcid}`."""
+    contiguous, non-overlapping segment of the displayed source in tree order (BPG §5.5.3). `units` are
+    `{actual, painted, page, mcid}`. A monotonic source cursor rejects two adjacent spans that both claim
+    the same source mark — the case a per-unit count cannot see."""
     source = " ".join(unicodedata.normalize("NFC", source_text).split())
     problems = []
+    cursor = 0
     for unit in units:
         actual = " ".join(unicodedata.normalize("NFC", unit["actual"]).split())
         painted = unit.get("painted", "")
-        if _punctuation_counts(actual) != _punctuation_counts(painted):
+        if text_contract.punctuation_counts(actual) != text_contract.punctuation_counts(painted):
             problems.append({"why": "punctuation differs", "page": unit.get("page"),
                              "mcid": unit.get("mcid"), "actual": actual,
                              "painted": " ".join(unicodedata.normalize("NFC", painted).split())})
-        elif actual and actual not in source:
-            problems.append({"why": "not a contiguous source segment", "page": unit.get("page"),
+        if not actual:
+            continue
+        pos = source.find(actual, cursor)
+        if pos < 0:
+            why = "overlaps the previous ActualText" if source.find(actual) >= 0 else "not a contiguous source segment"
+            problems.append({"why": why, "page": unit.get("page"),
                              "mcid": unit.get("mcid"), "actual": actual})
+        else:
+            cursor = pos + len(actual)
     return problems
 
 
@@ -318,9 +322,13 @@ def actualtext_units(pdf, texts=None):
 def check_actualtext_exact(pdf, markup):
     units = actualtext_units(pdf)
     problems = actualtext_exact_findings(units, dom_text(markup))
-    return {"name": "actualtext-exact", "ok": not problems,
-            "detail": ("every ActualText matches its glyphs' punctuation and a contiguous DOM segment (%d)"
-                       % len(units) if not problems else "%d ActualText problem(s)" % len(problems)),
+    detail = ("every ActualText matches its glyphs' punctuation and a contiguous DOM segment (%d)"
+              % len(units))
+    if problems:
+        first = problems[0]
+        detail = "%d ActualText problem(s); first p%s mc%s (%s)" % (
+            len(problems), first.get("page"), first.get("mcid"), first.get("why"))
+    return {"name": "actualtext-exact", "ok": not problems, "detail": detail,
             "data": {"count": len(problems), "problems": problems[:20]}}
 
 

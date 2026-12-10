@@ -281,6 +281,16 @@ check("actualtext-exact: a dropped closing parenthesis is rejected",
       any(row["why"] == "punctuation differs" for row in
           sr.actualtext_exact_findings([{"actual": "… ٣٨٨", "painted": "… ٣٨٨)",
                                          "page": 12, "mcid": 42}], "… ٣٨٨)")))
+check("actualtext-exact: an equal-punctuation string absent from the source is rejected",
+      any(row["why"] == "not a contiguous source segment" for row in
+          sr.actualtext_exact_findings([{"actual": "نص غير موجود", "painted": "نص غير موجود",
+                                         "page": 3, "mcid": 7}], "نص آخر تمامًا")))
+check("actualtext-exact: two spans claiming the same source comma are rejected",
+      any(row["why"] == "overlaps the previous ActualText" for row in
+          sr.actualtext_exact_findings(
+              [{"actual": "كلمة،", "painted": "كلمة،", "page": 1, "mcid": 1},
+               {"actual": "، كلمة", "painted": "، كلمة", "page": 1, "mcid": 2}],
+              "كلمة، كلمة")))
 
 # ---- header-artifact: the running header is a Pagination/Header artifact, never tagged text
 header = "القسم الأول · الجذور والهوية"

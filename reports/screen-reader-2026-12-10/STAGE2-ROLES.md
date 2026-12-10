@@ -160,8 +160,9 @@ the build fails its gate by design on stage-1 `no-ctrl-in-word` and `page-words`
 The 2e review measured **49 of 79** spans dropping punctuation that is present in their own glyphs
 (`.` 44, `:` 2, `»` 1, `—` 1, `)` 1). The word window fixed the first and last word; marks between
 those words were already inside the slice, but a trailing full stop or a separator dash after the last
-word (or an opener before the first) was outside it. ActualText replaces the whole span, so the reader
-and the clipboard lost those marks.
+word (or an opener before the first) was outside it. ActualText replaces the whole span, so a tree-walking
+reader (Acrobat; the `at-read` proxy) lost those marks; the drawn-text copy paths do not read structure
+ActualText at all (see the `U+2060` paragraph below).
 
 Fix in `structure_repair.feature_actualtext`: after the word window, compare the punctuation multiset of
 the Span's own painted text (`raw`, the MCID it replaces) with the DOM slice, then extend the slice over
@@ -169,12 +170,16 @@ the spaces and exactly the missing marks (`_punctuation_counts`, `_extend_end`, 
 the DOM does not have is not invented; `actualtext-exact` reports it.
 
 New gate check `actualtext-exact`: for every `/Span /ActualText`, the replacement must carry exactly the
-punctuation of its own glyphs and be a contiguous segment of the displayed source after NFC and space
-normalization (BPG §5.5.3). Fixtures: a dropped full stop, a dropped `)`, and a matching control. Pure
-helper `actualtext_exact_findings(units, source)`; `test_screen_reader.py` is 67 checks.
+punctuation of its own glyphs and be a contiguous, non-overlapping segment of the displayed source in tree
+order after NFC and space normalization (BPG §5.5.3). The monotonic source cursor rejects two spans that
+both claim the same source mark. The punctuation class lives in `text_contract.punctuation` (one copy for
+producer and gate). Fixtures: a dropped full stop, a dropped `)`, an equal-punctuation absent string, two
+spans on one comma, and a matching control. Pure helper `actualtext_exact_findings(units, source)`;
+`test_screen_reader.py` is 69 checks.
 
 Measured after the fix:
-- **reviewer's count: 49 → 0** (`pdfminer`, per-Span glyph punctuation vs ActualText).
+- **49 → 0** measured by `actualtext_punct_probe.py` on the 4dcaa73 build (49 problem(s) over 79 units)
+  and on this build (0); the reviewer's `pdfminer` count saw the same 49 population.
 - guide `actualtext-exact` **PASS 79**; report and report-print **PASS 47** each.
 - `at-read` unchanged: guide **334/335 · 0.983 · controls 0 · 79**; report/print **310/313 · 0.991 · 47**.
 - `render_sha --same` vs 2d: **SAME 17/17** on all three; `test_invoice_gates.py` **278/278**.

@@ -7,6 +7,7 @@ would pass a document the producer had made to a different definition.
 import html
 import re
 import unicodedata
+from collections import Counter
 
 FURNITURE_CLASSES = ("running-cat", "foot")
 # Roles that give a text run a substantive meaning (WTPDF 1.0 §8.5.2: an element carrying /ActualText must be,
@@ -14,6 +15,16 @@ FURNITURE_CLASSES = ("running-cat", "foot")
 TEXT_ROLES = {"/P", "/H1", "/H2", "/H3", "/H4", "/H5", "/H6", "/TD", "/TH", "/LI", "/LBody", "/Caption"}
 ARABIC_MARKS = "\u0610-\u061a\u064b-\u065f\u0670\u06d6-\u06ed"
 WORD_RUN = re.compile(r"[^\W_](?:[^\W_]|[%s])*" % ARABIC_MARKS, re.UNICODE)
+
+
+def punctuation(ch: str) -> bool:
+    """A character a reader pauses on and a replacement text must preserve: Unicode category P*.
+    U+2014/U+2013 (Pd) and U+2026 (Po) are already in it."""
+    return unicodedata.category(ch).startswith("P")
+
+
+def punctuation_counts(text: str) -> "Counter":
+    return Counter(ch for ch in unicodedata.normalize("NFC", text) if punctuation(ch))
 
 
 def words(text: str) -> list[str]:

@@ -18,9 +18,9 @@ import screen_reader  # noqa: E402
 
 def main():
     pdf = pikepdf.open(os.environ["PDF_PATH"])
-    row = screen_reader.check_actualtext_exact(pdf, screen_reader.rendered_markup())
-    problems = row["data"]["problems"]
-    print(row["detail"])
+    units = screen_reader.actualtext_units(pdf)
+    problems = screen_reader.actualtext_exact_findings(units, screen_reader.dom_text(screen_reader.rendered_markup()))
+    print("%d ActualText problem(s) over %d unit(s)" % (len(problems), len(units)))
     print(json.dumps(collections.Counter(p["why"] for p in problems), ensure_ascii=False))
     for problem in problems[:5]:
         print(json.dumps(problem, ensure_ascii=False))
