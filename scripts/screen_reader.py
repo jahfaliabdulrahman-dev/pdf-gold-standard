@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The screen-reader gate: at-read, no-ctrl-in-word, draw-order, roles — a gate that must FAIL on the base.
+"""The screen-reader gate: at-read, no-ctrl-in-word, draw-order, roles, parent-tree — a gate that must FAIL on the base.
 
 Usage:
     python3 scripts/screen_reader.py guide-v2-ar.pdf [--json out.json]
@@ -28,6 +28,8 @@ Checks (names are the contract's):
   roles            every text-bearing MCID has an ancestor in TEXT_ROLES; the declared visual tables
                    (.ztable) are /Table with TR/TH/TD; lists are /L with LI; page furniture (.running-cat)
                    is not in the structure tree.
+  parent-tree      every MCID and OBJR resolves in /ParentTree to its DIRECT parent (ISO 32000-1 §14.7.4.4).
+                   veraPDF does not check this; a green UA-1 file can still point 49/53 entries at /LI.
 
 Exit 0 only when every check passes. A check that cannot read its input FAILS by name, never passes.
 """
@@ -225,7 +227,7 @@ def struct_leaves(pdf):
     return leaves
 
 
-# ------------------------------------------------------------------ the four checks
+# ------------------------------------------------------------------ the five checks
 def _text_value(value):
     """A structure /ActualText or /Alt as text, or None when the value is not a string."""
     try:
@@ -627,13 +629,130 @@ def _furniture_in_tree(pdf, markup):
     return len(found)
 
 
+def _number_tree_items(node):
+    if isinstance(node, pikepdf.Dictionary):
+        nums = node.get("/Nums")
+        if nums is not None:
+            for index in range(0, len(nums) - 1, 2):
+                yield int(nums[index]), nums[index + 1]
+        for kid in node.get("/Kids", []):
+            yield from _number_tree_items(kid)
+
+
+def _same_object(left, right):
+    try:
+        return left.objgen == right.objgen
+    except Exception:
+        return left == right
+
+
+def parent_tree_problems(pdf):
+    """Every MCID and OBJR must find its DIRECT parent in the ParentTree (ISO 32000-1 §14.7.4.4).
+
+    Chrome writes most /LI children as bare integers; a wrapper that moves them into /LBody must update the
+    entry too. veraPDF does not see this, so it is a gate check: 49/53 were still pointing at /LI in 2c.
+    """
+    root = pdf.Root.get("/StructTreeRoot")
+    if root is None:
+        return []
+    parent_tree = root.get("/ParentTree")
+    if parent_tree is None:
+        return [{"kind": "missing-parent-tree", "detail": "a structure tree without /ParentTree"}]
+    tables = dict(_number_tree_items(parent_tree))
+    page_keys = {}
+    page_numbers = {}
+    for index, page in enumerate(pdf.pages):
+        page_numbers[page.obj.objgen] = index + 1
+        key = page.obj.get("/StructParents")
+        if key is not None:
+            page_keys[page.obj.objgen] = int(key)
+
+    def page_of(node, inherited):
+        if isinstance(node, pikepdf.Dictionary) and "/Pg" in node:
+            try:
+                return node["/Pg"].objgen
+            except Exception:
+                return inherited
+        return inherited
+
+    def role_of(value):
+        if isinstance(value, pikepdf.Dictionary):
+            return str(value.get("/S", value.get("/Type", "/?")))
+        return type(value).__name__
+
+    def check_mcid(owner, page, mcid):
+        if owner is None:
+            return
+        key = page_keys.get(page)
+        array = tables.get(key) if key is not None else None
+        if array is not None and mcid < len(array):
+            actual = array[mcid]
+            if _same_object(actual, owner):
+                return
+            problems.append({"kind": "mcid", "page": page_numbers.get(page), "mcid": mcid,
+                             "expected": role_of(owner), "actual": role_of(actual)})
+            return
+        # No page key (or no array): the direct parent can still be proven if exactly one table maps the
+        # MCID to this owner. Otherwise the entry is missing and the gate says so by name.
+        hits = [array[index] for array in tables.values() if mcid < len(array)
+                for index in (mcid,) if _same_object(array[index], owner)]
+        if len(hits) == 1:
+            return
+        problems.append({"kind": "mcid", "page": page_numbers.get(page), "mcid": mcid,
+                         "expected": role_of(owner), "actual": "missing"})
+
+    def check_objr(owner, node):
+        obj = node.get("/Obj")
+        key = obj.get("/StructParent") if obj is not None else None
+        if key is None:
+            problems.append({"kind": "objr", "page": None, "mcid": None,
+                             "expected": role_of(owner), "actual": "no-StructParent"})
+            return
+        actual = tables.get(int(key))
+        if actual is None or not _same_object(actual, owner):
+            problems.append({"kind": "objr", "page": None, "mcid": None,
+                             "expected": role_of(owner), "actual": role_of(actual) if actual is not None else "missing"})
+
+    def walk(node, owner, page):
+        if isinstance(node, pikepdf.Array):
+            for child in node:
+                walk(child, owner, page)
+            return
+        if isinstance(node, int):
+            check_mcid(owner, page, int(node))
+            return
+        if not isinstance(node, pikepdf.Dictionary):
+            return
+        page = page_of(node, page)
+        if "/MCID" in node:
+            check_mcid(owner, page, int(node.MCID))
+            return
+        if str(node.get("/Type", "")) == "/OBJR":
+            check_objr(owner, node)
+            return
+        if "/S" in node or str(node.get("/Type", "")) == "/StructElem":
+            walk(node.get("/K", []), node, page)
+
+    problems = []
+    walk(root.get("/K", []), None, None)
+    return problems
+
+
+def check_parent_tree(pdf):
+    problems = parent_tree_problems(pdf)
+    return {"name": "parent-tree", "ok": not problems,
+            "detail": ("ParentTree points at the direct parent for every MCID and OBJR"
+                       if not problems else "%d ParentTree mismatch(es)" % len(problems)),
+            "data": {"count": len(problems), "mismatches": problems[:20]}}
+
+
 # ------------------------------------------------------------------ CLI
 def evaluate(path):
     pdf = pikepdf.open(path)
     markup = rendered_markup()
     draw, spoken, texts = read_pages(pdf)
     return [check_at_read(pdf, markup), check_no_ctrl(path, texts),
-            check_draw_order(pdf), check_roles(pdf, markup)]
+            check_draw_order(pdf), check_roles(pdf, markup), check_parent_tree(pdf)]
 
 
 def main() -> int:

@@ -233,6 +233,9 @@ jobs:
         run: |
           # first: every test file in the repository is named by this workflow, or excused with a reason
           python3 scripts/test_ci_wiring.py
+          # the screen-reader gate's planted defects: no built document is needed, so this runs even while
+          # the guide/report builds are red by design (U+2060 stage)
+          python3 scripts/test_screen_reader.py
           python3 scripts/test_ci_docs_only.py
           python3 scripts/test_ci_test_list.py
           # the space repair is decided by a published name, not by counting draws (no engine, two pages)

@@ -4,7 +4,7 @@
 Usage: python3 scripts/test_screen_reader.py
 
 Each case below is a defect the corresponding check must reject, plus the matching clean case that must
-pass. This is the stage-1 counterpart of `gate_selftest.py` for the four new checks: it needs no built
+pass. This is the stage-1 counterpart of `gate_selftest.py` for the five new checks: it needs no built
 document, so it can run while the base is red by design.
 """
 import os
@@ -160,6 +160,67 @@ check("at-read: a correct override wins over a visual-order MCID",
 no_semantic = sr.text_without_semantic(structure, {0: {0, 1, 2}})
 check("roles: a NonStruct-only MCID has no semantic ancestor",
       len(no_semantic) == 1 and no_semantic[0]["mcid"] == 2)
+
+# ---- parent-tree: moving integers into /LBody must move their ParentTree entries too
+def parent_tree_pdf():
+    pdf = pikepdf.new()
+    page = pdf.add_blank_page(page_size=(200, 200))
+    page.obj["/StructParents"] = 0
+    root = pdf.make_indirect(pikepdf.Dictionary(Type=pikepdf.Name("/StructTreeRoot")))
+    doc = pdf.make_indirect(pikepdf.Dictionary(Type=pikepdf.Name("/StructElem"), S=pikepdf.Name("/Document")))
+    lst = pdf.make_indirect(pikepdf.Dictionary(Type=pikepdf.Name("/StructElem"), S=pikepdf.Name("/L"), P=doc))
+    item = pdf.make_indirect(pikepdf.Dictionary(Type=pikepdf.Name("/StructElem"), S=pikepdf.Name("/LI"), P=lst))
+    body = pdf.make_indirect(pikepdf.Dictionary(Type=pikepdf.Name("/StructElem"), S=pikepdf.Name("/LBody"),
+                                                P=item, Pg=page.obj))
+    body["/K"] = 0  # Chrome's bare-integer child
+    item["/K"] = body
+    lst["/K"] = item
+    doc["/K"] = lst
+    root["/K"] = [doc]
+    array = pdf.make_indirect(pikepdf.Array([item]))  # the 2c defect: entry points at /LI, not /LBody
+    root["/ParentTree"] = pdf.make_indirect(pikepdf.Dictionary(Nums=pikepdf.Array([0, array])))
+    pdf.Root.StructTreeRoot = root
+    return pdf, array, body, item
+
+
+parent_pdf, parent_array, parent_body, parent_item = parent_tree_pdf()
+wrong_parent = sr.parent_tree_problems(parent_pdf)
+check("parent-tree: an integer's entry pointing at /LI is a mismatch",
+      len(wrong_parent) == 1 and wrong_parent[0]["expected"] == "/LBody" and wrong_parent[0]["actual"] == "/LI",
+      repr(wrong_parent[:1]))
+parent_array[0] = parent_body
+check("parent-tree: pointing the same entry at /LBody passes", not sr.parent_tree_problems(parent_pdf))
+parent_array[0] = parent_item
+check("parent-tree: the check bites by name through check_parent_tree",
+      not sr.check_parent_tree(parent_pdf)["ok"] and "1 ParentTree mismatch" in sr.check_parent_tree(parent_pdf)["detail"])
+
+
+def parent_tree_objr_pdf():
+    pdf = pikepdf.new()
+    pdf.add_blank_page(page_size=(200, 200))
+    root = pdf.make_indirect(pikepdf.Dictionary(Type=pikepdf.Name("/StructTreeRoot")))
+    doc = pdf.make_indirect(pikepdf.Dictionary(Type=pikepdf.Name("/StructElem"), S=pikepdf.Name("/Document")))
+    link = pdf.make_indirect(pikepdf.Dictionary(Type=pikepdf.Name("/StructElem"), S=pikepdf.Name("/Link"), P=doc))
+    annot = pdf.make_indirect(pikepdf.Dictionary(Type=pikepdf.Name("/Annot"), Subtype=pikepdf.Name("/Link"),
+                                                 Rect=pikepdf.Array([0, 0, 1, 1]), StructParent=1))
+    objr = pikepdf.Dictionary(Type=pikepdf.Name("/OBJR"), Obj=annot)
+    link["/K"] = objr
+    doc["/K"] = [link]
+    root["/K"] = [doc]
+    root["/ParentTree"] = pdf.make_indirect(pikepdf.Dictionary(Nums=pikepdf.Array([1, link])))
+    pdf.Root.StructTreeRoot = root
+    return pdf, link, root
+
+
+objr_pdf, objr_link, objr_root = parent_tree_objr_pdf()
+check("parent-tree: an OBJR entry at its /Link element passes",
+      not sr.parent_tree_problems(objr_pdf))
+objr_other = objr_pdf.make_indirect(pikepdf.Dictionary(Type=pikepdf.Name("/StructElem"), S=pikepdf.Name("/P")))
+objr_root.ParentTree.Nums[1] = objr_other
+objr_wrong = sr.parent_tree_problems(objr_pdf)
+check("parent-tree: an OBJR entry pointing at another element is a mismatch",
+      len(objr_wrong) == 1 and objr_wrong[0]["expected"] == "/Link" and objr_wrong[0]["actual"] == "/P",
+      repr(objr_wrong[:1]))
 
 if FAILED:
     print("\n%d check(s) failed: %s" % (len(FAILED), ", ".join(FAILED)))

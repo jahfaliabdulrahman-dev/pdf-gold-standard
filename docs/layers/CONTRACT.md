@@ -344,12 +344,14 @@ Documents» (Settings ▸ Reading) وقت الاختبار؛ إن كان مفع�
 | `no-ctrl-in-word` | **فشل**: PDFium 28 · MuPDF 25 · poppler 24 · pdf.js 0 · at-read 28 (مساند: PDFKit 28 · pdfminer 34) |
 | `draw-order` | **فشل**: 61 نصّي / 65 كل MCID |
 | `roles` | **فشل**: جدول `.ztable` 1 مقابل `/Table` 0 · **301** نص بلا سلف دلالي · **10** ترويسات جارية داخل الشجرة |
+| `parent-tree` | **0** على `1c3a991` و`2a5b5c5` — حارس انحدار (ISO 32000-1 §14.7.4.4)، لا يفشل على الأساس |
 | `verify_pdf` (العبوة) | **فشل**: `no-ctrl-in-word` (PDFium p2/p3/p4/p5) و`page-words` (p3 95 vs 89 · p6 214 vs 209 · p7 227 vs 224 · p10 218 vs 215) |
 
 الأخيرة هي الإشارة الصحيحة: إزالة `U+2060` من `BIDI` جعلت الكلمة المكسورة تُعدّ كلمتين، فسقط `page-words`.
 ملف الخام: `reports/screen-reader-2026-12-10/stage1-gate.json`؛ والمخرجات الكاملة في تعليق PR المرحلة 1b.
-**الطفرات:** 33 حالة في `scripts/test_screen_reader.py`، كلها تُمسك عطلها (منها: كلمة مشكولة مقطوعة، Span
-بـActualText خاطئ/صحيح، قارئ مطلوب غائب، جدول div بلا `/Table`، نص بلا سلف دلالي).
+**الطفرات:** 38 حالة في `scripts/test_screen_reader.py`، كلها تُمسك عطلها (منها: كلمة مشكولة مقطوعة، Span
+بـActualText خاطئ/صحيح، قارئ مطلوب غائب، جدول div بلا `/Table`، نص بلا سلف دلالي، ومدخل ParentTree
+يشير إلى `/LI` بدل `/LBody`، وOBJR يشير إلى عنصر آخر).
 
 ---
 

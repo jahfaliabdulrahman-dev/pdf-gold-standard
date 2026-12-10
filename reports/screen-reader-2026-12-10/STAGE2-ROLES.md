@@ -20,8 +20,11 @@ attributes only: no tag, no CSS, no text. `render_sha --same` is the proof.
 `feature_structure_semantics` fills what Chrome leaves implicit, after the features and before `pdfua`:
 
 - `/TH` gets `/Scope /Column`: **4/4** (was 0/4).
-- Every `/LI` gets an `/LBody` wrapper (existing `/Lbl` kept as first child): **53/53** (was 0/53), and the
-  ParentTree entries of the moved MCIDs point at the LBody.
+- Every `/LI` gets an `/LBody` wrapper (existing `/Lbl` kept as first child): **53/53** (was 0/53).
+- **ParentTree:** the direct integers Chrome writes under `/LI` move with their entry; after the fix
+  `parent-tree` = **0** mismatches (2c: 49 `/LBody`→`/LI`; the broad first draft corrupted 182 `/NonStruct`
+  entries — fixed and measured back to 0). Shared nav annotations now use one `/Link` element with several
+  OBJRs instead of duplicate keys; the 24 OBJR mismatches are **0**.
 - veraPDF: 3b **0** · ua1 **0** (was `7.2-20`) · 4f 6 (baseline) — `VERAPDF BASELINE HELD`.
 - `render_sha --same` vs the roles build: **SAME 17/17**.
 

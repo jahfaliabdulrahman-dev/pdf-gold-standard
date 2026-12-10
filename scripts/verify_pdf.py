@@ -995,9 +995,11 @@ def link_tagging_problems(pdf) -> list[str]:
                 if getattr(e, "get", lambda k, d=None: None)("/S") != pikepdf.Name.Link:
                     continue
                 objr = e.get("/K")
-                obj = objr.get("/Obj") if hasattr(objr, "get") else None
-                if obj is not None and obj.objgen == a.objgen:
-                    ok = True
+                candidates = list(objr) if isinstance(objr, pikepdf.Array) else [objr]
+                for candidate in candidates:
+                    obj = candidate.get("/Obj") if hasattr(candidate, "get") else None
+                    if obj is not None and obj.objgen == a.objgen:
+                        ok = True
             if not ok:
                 bad.append(f"p{i+1} link /StructParent {sp} does not resolve to a /Link element holding this annot")
     if count != NS.EXPECTED_LINKS:

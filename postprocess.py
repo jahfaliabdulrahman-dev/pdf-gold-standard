@@ -695,9 +695,11 @@ def feature_link_tagging(pdf, spec, ctx=None) -> None:
     import types
     NS = spec if isinstance(spec, types.ModuleType) else spec_loader.load()
     st = pdf.Root.StructTreeRoot
-    n = int(st.get("/ParentTreeNextKey", 0))
     pt = st["/ParentTree"]
     nums = pt.get("/Nums", pdf.make_indirect(pikepdf.Array()))
+    keys = [int(nums[i]) for i in range(0, len(nums) - 1, 2)]
+    n = max(keys + [int(st.get("/ParentTreeNextKey", 0))]) + 1
+    seen = {}
     for pi, page in enumerate(pdf.pages):
         h = float(page.obj["/MediaBox"][3])
         links = [a for a in page.obj.get("/Annots", []) if a.get("/Subtype") == pikepdf.Name.Link]
@@ -720,11 +722,25 @@ def feature_link_tagging(pdf, spec, ctx=None) -> None:
             else:
                 label = "رابط"
             annot["/Contents"] = pikepdf.String(label)
+            if annot.objgen in seen:
+                # The same annotation object is reused on several pages (the nav strip). One Link element
+                # owns all its OBJRs; a second Link would leave the first key pointing at the second element.
+                elem = seen[annot.objgen]
+                objr = pikepdf.Dictionary(Type=pikepdf.Name.OBJR, Obj=annot, Pg=page.obj)
+                kids = elem.get("/K")
+                if isinstance(kids, pikepdf.Array):
+                    kids.append(objr)
+                elif kids is None:
+                    elem["/K"] = objr
+                else:
+                    elem["/K"] = pikepdf.Array([kids, objr])
+                continue
             elem = pdf.make_indirect(pikepdf.Dictionary(
                 Type=pikepdf.Name.StructElem, S=pikepdf.Name.Link, P=st, Pg=page.obj,
                 K=pikepdf.Dictionary(Type=pikepdf.Name.OBJR, Obj=annot, Pg=page.obj)))
             nums.append(n); nums.append(elem)
             annot["/StructParent"] = n; n += 1
+            seen[annot.objgen] = elem
             k = st.get("/K")
             if isinstance(k, pikepdf.Array):
                 k.append(elem)
@@ -814,19 +830,6 @@ def feature_structure_semantics(pdf, spec=None) -> None:
                 return current
         return current
 
-    def collect_mcids(node, page, out):
-        if isinstance(node, pikepdf.Array):
-            for child in node:
-                collect_mcids(child, page, out)
-            return
-        if not isinstance(node, pikepdf.Dictionary):
-            return
-        page = page_for(node, page)
-        if "/MCID" in node:
-            out.append((page, int(node.MCID)))
-        if "/K" in node:
-            collect_mcids(node["/K"], page, out)
-
     def walk(node, page=None):
         if isinstance(node, pikepdf.Array):
             for child in node:
@@ -851,11 +854,20 @@ def feature_structure_semantics(pdf, spec=None) -> None:
                     body["/Pg"] = pages[page].obj
                 body["/K"] = moved[0] if len(moved) == 1 else pikepdf.Array(moved)
                 for child in moved:
-                    if isinstance(child, pikepdf.Dictionary):
+                    if (isinstance(child, pikepdf.Dictionary)
+                            and (str(child.get("/Type", "")) == "/StructElem" or "/S" in child)):
                         child["/P"] = body
                 node["/K"] = pikepdf.Array([label, body]) if label is not None else body
                 mcids = []
-                collect_mcids(body, page, mcids)
+                # Only the MCIDs whose DIRECT parent is the new LBody move with it. A nested struct element
+                # (/NonStruct, /Figure) keeps its own children: recursing into it corrupted 182 entries.
+                body_kids = body.get("/K", [])
+                body_kids = list(body_kids) if isinstance(body_kids, pikepdf.Array) else [body_kids]
+                for kid in body_kids:
+                    if isinstance(kid, int):
+                        mcids.append((page, int(kid)))
+                    elif isinstance(kid, pikepdf.Dictionary) and "/MCID" in kid:
+                        mcids.append((page_for(kid, page), int(kid.MCID)))
                 for mcid_page, mcid in mcids:
                     if mcid_page is None or mcid_page >= len(pages):
                         continue
