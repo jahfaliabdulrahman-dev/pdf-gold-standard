@@ -73,7 +73,7 @@ def main() -> int:
 
     pdf = pikepdf.open(args.pdf)
     markup = sr.rendered_markup()
-    _draw, spoken, texts = sr.read_pages(pdf)
+    _draw, spoken, texts, _artifacts = sr.read_pages(pdf)
     units = sr.struct_units(pdf)
     blocks, bad, controls = sr.blocks_from_units(units, texts)
 

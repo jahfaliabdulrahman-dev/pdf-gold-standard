@@ -4,7 +4,8 @@ The PDF block is painted in visual order and may merge words at line boundaries;
 same characters in reading order. A unique character-multiset match gives the ActualText: the DOM window's
 own text, whitespace collapsed. Read-only.
 
-    env -u PYTHONPATH .venv/bin/python experiments/actualtext_multiset.py guide-v2-ar.partial.pdf
+    env -u PYTHONPATH .venv/bin/python experiments/screen-reader-2e/actualtext_multiset.py \
+        /tmp/sr-2d/guide-v2-ar.partial.pdf   # the 2d build: the 54-block population
 """
 import sys
 import unicodedata

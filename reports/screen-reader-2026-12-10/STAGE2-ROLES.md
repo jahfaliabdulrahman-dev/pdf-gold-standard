@@ -54,14 +54,14 @@ All numbers below were measured on a fresh guide build of this branch, Chrome fo
 the build fails its gate by design on stage-1 `no-ctrl-in-word` and `page-words`, so the measured artifact is
 `guide-v2-ar.partial.pdf`.
 
-### P1-2 — one annotation object per page (§8.4.1)
+### P1-2 — one annotation object per page (§12.5.2; /P is a project rule)
 
 - **The producer was ours, not Chrome/Skia.** Chrome's raw file has **0 annotations** (links are injected by
   `build.interactivize` through PyMuPDF). `save(garbage=3)` de-duplicates identical annotation dictionaries:
   measured on a two-page fixture, **garbage=3 → 2 objects each referenced by both pages**, `garbage=2 → 4
   objects, 0 shared` (`experiments/screen-reader-2e/annot-dedup-probe.py`). The two page-independent nav
   buttons became one object each across 13 pages, with no `/P`.
-- **Fix at the root:** `postprocess.split_shared_annotations` clones a shared object before any tagging and
+- **Fix at the root:** `structure_repair.split_shared_annotations` clones a shared object before any tagging and
   `normalise` stamps `/P` on every annotation. 2d's file: **43 distinct annotations / 67 page references,
   2 shared, 40 without `/P`** → 2e: **67 distinct / 67 references, 0 shared, 0 without `/P`**. The `/Link`
   tree is one element per OBJR again (64 links), the `seen` branch is gone.
@@ -74,12 +74,15 @@ the build fails its gate by design on stage-1 `no-ctrl-in-word` and `page-words`
 ### Header — `/Artifact /Pagination /Subtype /Header`
 
 - 10 running-header MCIDs (pages 5, 6, 7, 9, 10, 12, 13, 14, 15, 16) were tagged content; `roles` reported
-  **10 running-header MCIDs inside the tree**. `postprocess.feature_header_artifact` rewrites only the
-  marked-content operator (the `/MCID` BDC becomes `/Artifact` with `/Type /Pagination /Subtype /Header`),
-  removes the MCID's structure leaf (a bare integer under a `/NonStruct`), and nulls its ParentTree slot.
+  **10 running-header MCIDs inside the tree**. `structure_repair.feature_header_artifact` rewrites the
+  page's content stream with only the header BDC operands changed (the `/MCID` BDC becomes `/Artifact` with
+  `/Type /Pagination /Subtype /Header`),
+  removes the MCID's structure leaf (a bare integer under a `/NonStruct`; a semantic owner keeps its
+  identity and loses only the MCID), and nulls its ParentTree slot.
 - **Result:** `roles` furniture **10 → 0**; the new check `header-artifact` (7th) reads the painted text back
-  out of each Header artifact and compares its multiset with the DOM `.running-cat` strings: **PASS, 10/10**.
-  Five planted cases (missing, extra, wrong words, leftover tagged copy, two on one page).
+  out of each Header artifact and compares its page-ordered sequence with the DOM `.running-cat` strings:
+  **PASS, 10/10**. Seven planted cases (missing, extra, wrong words, wrong page, wrong `/Type`, leftover
+  tagged copy, two on one page), and the producer converts only page-edge MCIDs.
 - `furniture-band` still holds: pagination text shows 809 → 1149 (the header's shows are now pagination), all
   inside the declared bands.
 
@@ -93,9 +96,9 @@ the build fails its gate by design on stage-1 `no-ctrl-in-word` and `page-words`
   same DOM text; a block with no window is left visible, never guessed
   (`experiments/screen-reader-2e/actualtext_multiset.py`: 52/54 unique before the round-trip/control classes
   joined).
-- **Measured effect on `at-read`:** 2d **279/333 contiguous · sequence 0.711 · controls 28** → after the
-  header leaves the tree **269/323 · 0.719 · 28** → after ActualText **334/335 · 0.983 · controls 0**,
-  `structure-actualtext 79`. The one remaining block is p17 mc8 (back-cover line; its letters differ from the
+- **Measured effect on `at-read`:** 2d **279/333 contiguous · sequence 0.711 · controls 28** → 2e
+  **334/335 · 0.983 · controls 0**, `structure-actualtext 79`. (Both endpoints are reproducible builds; an
+  intermediate header-only number is not published because no switch stops the pipeline there.) The one remaining block is p17 mc8 (back-cover line; its letters differ from the
   DOM window by the article `ال`, no exact match — printed, not hidden).
 - **Scope stays the one declared in `STAGE2-DECISION.md` §2:** PDFium/PDFKit/MuPDF/poppler still read the
   painted `U+2060` (28/25/24/28); structure `/ActualText` is not a text-layer fix. The at-read column of
@@ -127,7 +130,16 @@ the build fails its gate by design on stage-1 `no-ctrl-in-word` and `page-words`
   HELD` on all three.
 - `render_sha --same` vs the 2d build: guide **SAME 17/17**, report **SAME 17/17**, report-print **SAME
   17/17** — the header retag and the ActualText wrap move no ink.
-- `scripts/test_screen_reader.py`: all planted defects caught (annot-shared 5, header-artifact 5).
+- `scripts/test_screen_reader.py`: all planted defects caught (annot-shared 5, header-artifact 7, plus the
+  producer prune fixture).
+- The producer and the gate now decode a page through one function, `page_text.read_pages` (honouring a
+  marked-content `/ActualText`, the same `FontStates` cache); the 17-MCID disagreement between the two
+  readers is gone by construction.
+- **The pass is generic, and its second and third documents are measured too.** `report.pdf` and
+  `report-print.pdf` each get **47** `/Span /ActualText` blocks: at-read **310/313 · 0.991 · controls 0**,
+  `parent-tree` PASS, `annot-shared` PASS, `header-artifact` PASS 0 (no `.running-cat` in that document),
+  veraPDF `3b 0 · ua1 0 · 4f 6`, and `render_sha --same` **SAME 17/17** against the 2d builds. The report's
+  `roles` 240 is the scheduled role pass, not a regression from this one.
 - Still red, by declaration: `roles` 15 (guide) / 240 (report, role pass scheduled), `draw-order` 51,
   `no-ctrl-in-word`, `page-words`, print `line-order` 0.748.
 

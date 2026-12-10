@@ -19,6 +19,7 @@ sys.path.insert(0, os.path.abspath(os.path.join(HERE, "..")))
 
 import ctrl_chars  # noqa: E402
 import screen_reader as sr  # noqa: E402
+import structure_repair  # noqa: E402
 
 FAILED = []
 
@@ -222,7 +223,7 @@ check("parent-tree: an OBJR entry pointing at another element is a mismatch",
       len(objr_wrong) == 1 and objr_wrong[0]["expected"] == "/Link" and objr_wrong[0]["actual"] == "/P",
       repr(objr_wrong[:1]))
 
-# ---- annot-shared: §8.4.1 is one page per annotation and /P names it
+# ---- annot-shared: §12.5.2 is one page per annotation; /P naming it is our project rule
 def annotation_pdf(shared=False, with_p=True, p_page=0):
     pdf = pikepdf.new()
     pdf.add_blank_page(page_size=(200, 200))
@@ -268,24 +269,62 @@ check("annot-shared: the check bites by name through check_annotation_sharing",
 
 # ---- header-artifact: the running header is a Pagination/Header artifact, never tagged text
 header = "القسم الأول · الجذور والهوية"
-clean_want = Counter({header: 2})
-clean_got = Counter({header: 2})
+other = "القسم الثاني · هندسة الخط"
+clean_want = [header, header]
+clean_got = [header, header]
 check("header-artifact: painted Header artifacts matching the DOM pass",
       not sr.header_artifact_findings(clean_want, clean_got, []))
 check("header-artifact: a missing Header artifact is rejected",
       any("not found as a Header artifact" in problem
-          for problem in sr.header_artifact_findings(clean_want, Counter({header: 1}), [])))
+          for problem in sr.header_artifact_findings(clean_want, [header], [])))
 check("header-artifact: a Header artifact with the wrong words is missing and extra",
       any("not found" in problem for problem in
-          sr.header_artifact_findings(clean_want, Counter({"نص آخر": 2}), []))
+          sr.header_artifact_findings(clean_want, ["نص آخر", "نص آخر"], []))
       and any("no DOM" in problem for problem in
-              sr.header_artifact_findings(clean_want, Counter({"نص آخر": 2}), [])))
+              sr.header_artifact_findings(clean_want, ["نص آخر", "نص آخر"], [])))
+check("header-artifact: a header painted on the wrong page is rejected",
+      any("wrong pages" in problem for problem in
+          sr.header_artifact_findings([header, other], [other, header], [])))
+check("header-artifact: a Header artifact without /Type /Pagination is rejected",
+      any("without /Type /Pagination" in problem for problem in
+          sr.header_artifact_findings(clean_want, clean_got, [], wrong_type=[5])))
 check("header-artifact: a copy left in tagged content is rejected",
       any("still carries the running header" in problem
           for problem in sr.header_artifact_findings(clean_want, clean_got, [(5, 32, header)])))
 check("header-artifact: two Header artifacts on one page are rejected",
       any("more than one Header artifact" in problem
           for problem in sr.header_artifact_findings(clean_want, clean_got, [], doubled=[5])))
+
+# ---- direct annotation dictionaries are not 'shared' by their objgen (0, 0)
+direct = pikepdf.new()
+for _ in range(2):
+    direct.add_blank_page(page_size=(200, 200))
+for page in direct.pages:
+    page.obj["/Annots"] = pikepdf.Array([pikepdf.Dictionary(
+        Type=pikepdf.Name("/Annot"), Subtype=pikepdf.Name("/Link"),
+        Rect=pikepdf.Array([10, 10, 60, 40]), P=page.obj)])
+check("annot-shared: two direct dictionaries are not one shared object",
+      not [row for row in sr.annotation_sharing_problems(direct) if row["kind"] == "shared"])
+
+shared_fixture = annotation_pdf(shared=True)
+clones = structure_repair.split_shared_annotations(shared_fixture)
+check("annot-shared: the producer splits a shared object into one per page",
+      clones == 1 and not [row for row in sr.annotation_sharing_problems(shared_fixture)
+                           if row["kind"] == "shared"], "clones %d" % clones)
+
+# ---- the header prune keeps a semantic owner and removes only its MCID
+prune = pikepdf.new()
+prune_page = prune.add_blank_page(page_size=(200, 200))
+prune_root = prune.make_indirect(pikepdf.Dictionary(Type=pikepdf.Name("/StructTreeRoot")))
+prune_doc = prune.make_indirect(pikepdf.Dictionary(Type=pikepdf.Name("/StructElem"), S=pikepdf.Name("/Document")))
+paragraph = prune.make_indirect(pikepdf.Dictionary(
+    Type=pikepdf.Name("/StructElem"), S=pikepdf.Name("/P"), Pg=prune_page.obj, MCID=0))
+prune_doc["/K"] = paragraph
+prune_root["/K"] = [prune_doc]
+prune.Root.StructTreeRoot = prune_root
+structure_repair._detach_mcid(prune, prune_page.obj, 0)
+check("header prune: a semantic element keeps its identity and loses only the MCID",
+      "/MCID" not in paragraph and paragraph.get("/S") == pikepdf.Name("/P"))
 
 if FAILED:
     print("\n%d check(s) failed: %s" % (len(FAILED), ", ".join(FAILED)))

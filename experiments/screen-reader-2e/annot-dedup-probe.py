@@ -27,17 +27,13 @@ def build(path, garbage, set_p):
     for i in range(2):
         doc[i].insert_link({"kind": fitz.LINK_GOTO, "from": fitz.Rect(10, 10, 60, 40), "page": 0})
         doc[i].insert_link({"kind": fitz.LINK_GOTO, "from": fitz.Rect(70, 10, 120, 40), "page": 1})
-    if set_p:
-        for i in range(2):
-            for annot in doc[i].annots() or []:
-                doc.xref_set_key(annot.xref, "P", "%d 0 R" % doc[i].xref)
     doc.save(path, deflate=True, garbage=garbage)
     doc.close()
 
 
 def main():
     out = tempfile.mkdtemp(prefix="annot-dedup-")
-    for name, garbage, set_p in (("garbage3", 3, False), ("garbage2", 2, False), ("garbage3-p", 3, True)):
+    for name, garbage, set_p in (("garbage3", 3, False), ("garbage2", 2, False)):
         path = os.path.join(out, name + ".pdf")
         build(path, garbage, set_p)
         shared, total = shared_count(path)
