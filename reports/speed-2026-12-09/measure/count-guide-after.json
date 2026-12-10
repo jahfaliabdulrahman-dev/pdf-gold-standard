@@ -1,0 +1,25 @@
+{
+  "label": "guide-v2-ar after",
+  "module": "$REPO/scripts/fix_text_layer.py",
+  "module_sha256": "e48691eaf8d0c79e9a7905a6842835b46a858b07d9f8138056f1109cf4bd0cd8",
+  "raw_sha256": "8488a31665b368227be223b1d5d5e3267dedceebd2d9f6242c8eddcc8fb406f7",
+  "fonts": 13,
+  "constructions": 13,
+  "max_per_font": 1,
+  "per_font": {
+    "(10, 0)": 1,
+    "(11, 0)": 1,
+    "(12, 0)": 1,
+    "(13, 0)": 1,
+    "(16, 0)": 1,
+    "(17, 0)": 1,
+    "(28, 0)": 1,
+    "(30, 0)": 1,
+    "(31, 0)": 1,
+    "(34, 0)": 1,
+    "(37, 0)": 1,
+    "(40, 0)": 1,
+    "(66, 0)": 1
+  },
+  "seconds": 1.317
+}

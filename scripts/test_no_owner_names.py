@@ -109,7 +109,7 @@ def tracked(root: str) -> list[str]:
 MEASUREMENTS = "docs/checker-v0/measurements/"
 # The shipped thresholds file is evidence too: its `command` names the run that produced it, and its digest is
 # written into every report (`thresholds_sha256`). It carried the owner's device path until 2026-12-03.
-DEVICE_PATH_SCOPE = (MEASUREMENTS, "arabic_pdf_check/thresholds.json")
+DEVICE_PATH_SCOPE = (MEASUREMENTS, "arabic_pdf_check/thresholds.json", "reports/")
 # ONE declared exception: the PR-11 archived input is pinned BY DIGEST (`test_evidence_provenance`: «the file
 # that was hashed»), so editing its `command` would break the evidence chain it exists for. Its device path stays,
 # named here rather than hidden; the git history carries the old paths of every other artifact anyway.
@@ -124,11 +124,12 @@ def device_path_leaks(root: str, prefix: str | tuple[str, ...]) -> list[tuple[st
     rather than trusted to review. `/tmp/...` is not a device path: a scratch directory says nothing about who
     ran it.
 
-    THE SCOPE IS EVERY MEASUREMENT ARTIFACT (`docs/checker-v0/measurements/`). PR-14 scoped it to its own
-    directory while `pr7/thresholds.json`, `pr7/lexical-before-after.json`, `segment-order.json` and
+    THE SCOPE IS EVERY MEASUREMENT ARTIFACT (`docs/checker-v0/measurements/` and `reports/`): PR-14 scoped it to
+    its own directory while `pr7/thresholds.json`, `pr7/lexical-before-after.json`, `segment-order.json` and
     `pr11/inputs/main-161dcb7.json` still carried device paths. The first three `command` fields now name
-    `$OWNER_DIR` and `$ZATCA_SDK` instead, so the scope is widened as that docstring promised; the fourth is
-    pinned by digest and is the one declared exception (`DEVICE_PATH_PINNED`).
+    `$OWNER_DIR` and `$ZATCA_SDK`, so the scope is widened as that docstring promised; the fourth is
+    pinned by digest and is the one declared exception (`DEVICE_PATH_PINNED`). `reports/` entered the scope
+    with its first timing artifact, which had recorded an absolute interpreter path.
 
     A device path is the token FOLLOWED BY A NAME (`/Users/<name>`), so a prose mention of the rule itself
     (pr13's «`grep /Users/` … = 0») is not a leak, and the guard does not have to be argued with.

@@ -1,0 +1,15 @@
+{
+  "label": "standard-clear after",
+  "module": "$REPO/scripts/fix_text_layer.py",
+  "module_sha256": "e48691eaf8d0c79e9a7905a6842835b46a858b07d9f8138056f1109cf4bd0cd8",
+  "raw_sha256": "bbcd423281d883252c52757702c8d403ba7da7452ce9a55829f572282c9f1a35",
+  "fonts": 3,
+  "constructions": 3,
+  "max_per_font": 1,
+  "per_font": {
+    "(4, 0)": 1,
+    "(5, 0)": 1,
+    "(7, 0)": 1
+  },
+  "seconds": 0.047
+}

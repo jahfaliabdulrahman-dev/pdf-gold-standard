@@ -1,0 +1,15 @@
+{
+  "label": "standard-clear before",
+  "module": "$HOME/.hermes/cache/scratch/font-a-before/fix_text_layer.py",
+  "module_sha256": "0120500d3a4ea9ac075700a75e00ed5c71cd0303fbb77424c01688ddb7dabb85",
+  "raw_sha256": "bbcd423281d883252c52757702c8d403ba7da7452ce9a55829f572282c9f1a35",
+  "fonts": 3,
+  "constructions": 1709,
+  "max_per_font": 1010,
+  "per_font": {
+    "(4, 0)": 671,
+    "(5, 0)": 1010,
+    "(7, 0)": 28
+  },
+  "seconds": 6.192
+}

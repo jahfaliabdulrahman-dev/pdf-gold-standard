@@ -1,0 +1,37 @@
+{
+  "label": "guide-v2-ar (after)",
+  "command": [
+    ".venv/bin/python",
+    "build.py",
+    "guide-v2.html",
+    "{pdf}"
+  ],
+  "root": "$REPO",
+  "provenance": {
+    "head": "3b838a9aac75ca61342df6dac52dd0ec2e8c35a0",
+    "dirty": true,
+    "dirty_paths": [
+      "reports/speed-2026-12-09/bench_invoice.py",
+      "reports/speed-2026-12-09/measure/after-clear.json",
+      "reports/speed-2026-12-09/measure/after-guide.json",
+      "reports/speed-2026-12-09/measure/after-multipage.json",
+      "reports/speed-2026-12-09/measure/before-clear.json",
+      "reports/speed-2026-12-09/measure/before-guide.json",
+      "reports/speed-2026-12-09/measure/before-multipage.json"
+    ],
+    "python": "3.12.12",
+    "engine": "Google Chrome for Testing 157.0.8103.78"
+  },
+  "runs": 5,
+  "seconds": [
+    5.040567540971097,
+    4.878965958021581,
+    4.9664295830298215,
+    4.935798250022344,
+    4.898990292043891
+  ],
+  "failed": [],
+  "median": 4.936,
+  "min": 4.879,
+  "max": 5.041
+}
