@@ -66,7 +66,10 @@ bidi_limit = next(l for l in L.load() if l["id"] == "poppler-bidi-decorations")
 real = L.run_control(bidi_limit)
 per_line = int(real["detail"]["per_line"])
 check("bidi:control-key", per_line >= 1, f"the control's detail carries per_line={per_line}")
-decorated = "أ\nب\nج" + "\u202b" * (per_line * 3 + 4)
+# The cap is PER LINE. Put 10 on line 1, 10 on line 2, and 10+4 on line 3: the third line's extra 4 must
+# stay defects. A total budget (per_line * 3) would excuse all 34 and this test would pass while a line with
+# every control unlocked the other lines' allowance (review P1).
+decorated = "أ" + "\u202b" * per_line + "\nب" + "\u202b" * per_line + "\nج" + "\u202b" * (per_line + 4)
 res = {"metrics": {}, "defects": {"bidi": per_line * 3 + 4}}
 a = L.apply(bidi_limit, "أ\nب\nج", decorated, res, real)
 check("bidi:capped-per-line", a["excused"] == per_line * 3 and res["defects"]["bidi"] == 4,

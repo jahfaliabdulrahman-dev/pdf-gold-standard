@@ -91,8 +91,12 @@ def _reversed_truth_run(truth: str, out: str) -> tuple[int, str]:
 def _reader_bidi_decorations(truth: str, out: str, control: dict | None = None) -> tuple[int, str]:
     excess = max(0, metrics.bidi_count(out) - metrics.bidi_count(truth))
     per_line = int((control or {}).get("detail", {}).get("per_line", 0) or 0)
-    lines = max(1, len([ln for ln in out.splitlines() if ln.strip()]))
-    allowed = min(excess, per_line * lines)
+    counts = [metrics.bidi_count(ln) for ln in out.splitlines() if ln.strip()]
+    lines = max(1, len(counts))
+    # A PER-LINE cap, not a document budget: a line with more than `per_line` decorations is not excused
+    # beyond that line's share, so putting every control on one line cannot unlock the other lines' allowance
+    # (review P1). `excess` stays the total, so the limit can never excuse more than the reader added.
+    allowed = min(excess, sum(min(c, per_line) for c in counts))
     return allowed, f"{allowed}/{excess} control(s) excused at {per_line}/line over {lines} line(s)"
 
 

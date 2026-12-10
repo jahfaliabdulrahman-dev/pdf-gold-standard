@@ -68,6 +68,7 @@ GOLDEN = {
 }
 
 fails = []
+compared = 0
 
 
 def report_inputs(paths):
@@ -99,10 +100,14 @@ with tempfile.TemporaryDirectory(prefix="ftl-parity-") as tmp:
                            cwd=REPO, capture_output=True, text=True, timeout=600)
         check(f"{name}:writer-exit", r.returncode == 0, (r.stderr or r.stdout)[-300:])
         if r.returncode == 0:
+            compared += 1
             got = layer_hash(out)
             check(f"{name}:layer-identical", got == golden, f"{got} != {golden}")
 
-print()
+print(f"\ncompared {compared} document(s)")
+if not compared:
+    print("FIX TEXT LAYER PARITY FAILED — no document was compared; a pass here would be empty")
+    raise SystemExit(1)
 if fails:
     print(f"FIX TEXT LAYER PARITY FAILED — {fails}")
     raise SystemExit(1)

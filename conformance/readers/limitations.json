@@ -15,10 +15,10 @@
     "reader": "poppler",
     "metric": "defects.bidi",
     "pattern": "reader_bidi_decorations",
-    "claim": "pdftotext wraps every RTL line in U+202A/U+202B … U+202C embedding marks and wraps each LTR number/punctuation run too. They are the extractor's own decorations, not characters the file carries: the same file read by PDFium has none. Measured on the pinned build 26.12.0: a simple Arabic line gives 4 controls over 1 line; a line with two number runs and a comma gives 10 over 1 line. The limit excuses up to the measured maximum (10) per line.",
+    "claim": "pdftotext wraps every RTL line in U+202A/U+202B … U+202C embedding marks and wraps each LTR number/punctuation run too. They are the extractor's own decorations, not characters the file carries: the same file read by PDFium has none. Measured on the pinned build 26.12.0: a simple Arabic line gives 4 controls over 1 line; a line with two number runs, a comma and a final period gives 10 over 1 line. The limit excuses up to the measured maximum (10) per line.",
     "reader_version_measured": "26.12.0",
     "control_script": "controls/poppler_bidi.py",
     "control_evidence": "python3 -m conformance.readers.controls.poppler_bidi → two committed fixtures: poppler-bidi-fixture.pdf (sha256 c231376694b1…) 4 controls/1 line, and poppler-bidi-numbers-fixture.pdf (sha256 57d2bc1a8536…) 10 controls/1 line; PDFium 0 for both; reproduces=true",
-    "narrowing": "Excuses bidi controls in pdftotext's output only, up to the MAX controls measured on a single line by the control (10; the simple line is 4). Presentation Forms, PUA, U+FFFD and tatweel excess stay counted."
+    "narrowing": "Excuses bidi controls in pdftotext's output only, up to the MAX controls measured on a single line by the control (10; the simple line is 4), and never more than that line carries. Presentation Forms, PUA, U+FFFD and tatweel excess stay counted."
   }
 ]

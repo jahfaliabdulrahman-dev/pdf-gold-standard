@@ -167,6 +167,8 @@ jobs:
           python3 scripts/constructs.py report.pdf
           # the tool ROADMAP cites for the responsible lines must run at this head (it broke once)
           PDF_SPEC=report_spec python3 scripts/line_order_report.py report.pdf > /dev/null
+          # C1: the report's second-pass layer is pinned here, not only in build-guide (where report.pdf is absent)
+          python3 scripts/test_fix_text_layer_parity.py
 
       - name: Upload report artifact
         uses: actions/upload-artifact@v5
@@ -203,6 +205,8 @@ jobs:
           # the copy declares PDF/A-3b and PDF/UA-1: a claim CI does not measure is a claim that rots
           PDF_SPEC=report_print_spec python3 scripts/verapdf_gate.py report-print.pdf 3b ua1 4f
           PDF_SPEC=report_print_spec python3 scripts/claim_probe.py report-print.pdf --check
+          # C1: this job is the only one that carries report-print.pdf; pin its second-pass layer here.
+          python3 scripts/test_fix_text_layer_parity.py
           PDF_SPEC=report_print_spec python3 scripts/artifact_inventory.py report-print.pdf
           python3 scripts/constructs.py report-print.pdf
 
