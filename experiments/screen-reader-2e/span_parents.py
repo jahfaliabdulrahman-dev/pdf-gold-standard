@@ -2,8 +2,8 @@
 
 This is a parent-role census, not the fallback witness: the `/P` fallback is pinned by the `roles` line
 (`p 68 vs /P 69` on the guide, `p 16 vs /P 55` on the report). Guide: 69 Spans under a semantic role
-(68 original + the one /P fallback) and 10 under a /NonStruct; report/print: 8 under an original semantic
-role and 39 under a /P fallback.
+(68 original + the one /P fallback) and 10 under a /NonStruct; report/print: 6 under an original semantic
+role (5 /P + 1 /H2), 2 under a /NonStruct, and 39 under a /P fallback.
 
     env -u PYTHONPATH .venv/bin/python experiments/screen-reader-2e/span_parents.py [file.pdf]
 """

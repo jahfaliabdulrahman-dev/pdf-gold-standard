@@ -370,9 +370,30 @@ link.Root.StructTreeRoot = link_root
 check("parent-tree: a Span whose /P skips its actual parent is rejected",
       any(row["role"] == "/Span" for row in sr.parent_link_problems(link)))
 
+missing = pikepdf.new()
+missing_page = missing.add_blank_page(page_size=(200, 200))
+missing_root = missing.make_indirect(pikepdf.Dictionary(Type=pikepdf.Name("/StructTreeRoot")))
+missing_doc = missing.make_indirect(pikepdf.Dictionary(Type=pikepdf.Name("/StructElem"), S=pikepdf.Name("/Document"), P=missing_root))
+missing_p = missing.make_indirect(pikepdf.Dictionary(Type=pikepdf.Name("/StructElem"), S=pikepdf.Name("/P"), Pg=missing_page.obj, P=missing_doc))
+missing_span = missing.make_indirect(pikepdf.Dictionary(
+    Type=pikepdf.Name("/StructElem"), S=pikepdf.Name("/Span"), Pg=missing_page.obj,
+    K=pikepdf.Dictionary(Type=pikepdf.Name("/MCR"), Pg=missing_page.obj, MCID=0)))
+missing_p["/K"] = missing_span
+missing_doc["/K"] = missing_p
+missing_root["/K"] = [missing_doc]
+missing.Root.StructTreeRoot = missing_root
+check("parent-tree: a nested element with no /P is rejected",
+      any(row["P"] is None for row in sr.parent_link_problems(missing)))
+check("parent-tree: a PDF without StructTreeRoot returns no link problem",
+      sr.parent_link_problems(pikepdf.new()) == [])
+
 edges = page_text.edge_mcids({0: [9, 1, 2, 3, 4, 5]}, {0: {1, 2, 3, 4, 5}})
 check("header edges: a raw non-text MCID does not displace the text edge",
       3 in edges[0] and 9 not in edges[0])
+edges = page_text.edge_mcids({0: [9, 10, 11, 1, 2, 3, 7, 8, 12, 13, 14, 15]},
+                             {0: {1, 2, 3, 7, 8, 12, 13, 14, 15}})
+check("header edges: the text edge survives several untagged MCIDs before the header",
+      3 in edges[0] and not ({9, 10, 11} & edges[0]))
 
 if FAILED:
     print("\n%d check(s) failed: %s" % (len(FAILED), ", ".join(FAILED)))

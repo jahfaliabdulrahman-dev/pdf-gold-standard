@@ -531,9 +531,7 @@ def _furniture_in_tree(pdf, markup):
     draw, spoken, texts, artifacts = read_pages(pdf)
     needles = [words(text) for text in _furniture_texts(markup)]
     found = []
-    for page, order in draw.items():
-        text_order = [mcid for mcid in order if mcid in spoken.get(page, ())]
-        edge = set(text_order[:3] + text_order[-2:])
+    for page, edge in page_text.edge_mcids(draw, spoken).items():
         for mcid in edge:
             raw = texts.get(page, {}).get(mcid, "")
             if not raw.strip():
@@ -657,10 +655,13 @@ def parent_tree_problems(pdf):
 
 
 def parent_link_problems(pdf):
-    """ISO 32000-1 §14.7.4.4 Table 323: a structure element's /P shall name its immediate parent in the
-    structure hierarchy. Walk /K and compare every /P with the element whose /K holds it; a top-level
-    element without /P is not flagged. This catches a Span whose /P says /LBody while its /K sits in a
-    /NonStruct — the ParentTree check cannot see that."""
+    """ISO 32000-1 §14.7.2 Table 323: /P is required and shall name the immediate parent (the StructTreeRoot
+    for a top-level element). Walk /K and compare every /P with the element whose /K holds it; a missing /P
+    is a problem too. This catches a Span whose /P says /LBody while its /K sits in a /NonStruct — the
+    ParentTree check cannot see that."""
+    st = pdf.Root.get("/StructTreeRoot")
+    if st is None:
+        return []
     problems = []
 
     def walk(node, parent):
@@ -672,12 +673,14 @@ def parent_link_problems(pdf):
             return
         if str(node.get("/Type", "")) == "/StructElem" or "/S" in node:
             stamp = node.get("/P")
-            if stamp is not None and parent is not None and stamp.objgen != parent.objgen:
-                problems.append({"role": str(node.get("/S", "?")), "P": list(stamp.objgen),
-                                 "parent": list(parent.objgen)})
+            expected = parent if parent is not None else st
+            if stamp is None or stamp.objgen != expected.objgen:
+                problems.append({"role": str(node.get("/S", "?")),
+                                 "P": list(stamp.objgen) if stamp is not None else None,
+                                 "parent": list(expected.objgen)})
         walk(node.get("/K", []), node)
 
-    walk(pdf.Root.StructTreeRoot.get("/K", []), None)
+    walk(st.get("/K", []), None)
     return problems
 
 
@@ -768,10 +771,9 @@ def header_artifact_problems(pdf, markup):
     `.running-cat` belongs to the k-th page that carries one; a uniform page shift is not distinguishable
     without a page mapping in the DOM (declared limit).
     """
-    _draw, _spoken, texts, artifacts = read_pages(pdf)
+    draw, spoken, texts, artifacts = read_pages(pdf)
     want = [" ".join(words(text)) for text in _furniture_texts(markup)]
-    edge = {page: set(list(order)[:3] + list(order)[-2:])
-            for page, order in _draw.items() if order}
+    edge = page_text.edge_mcids(draw, spoken)
     got, doubled, wrong_type = [], [], []
     for page in sorted(artifacts):
         rows = artifacts[page]
