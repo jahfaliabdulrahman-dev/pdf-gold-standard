@@ -240,6 +240,8 @@ jobs:
           # the screen-reader gate's planted defects: no built document is needed, so this runs even while
           # the guide/report builds are red by design (U+2060 stage)
           python3 scripts/test_screen_reader.py
+          # the Acrobat gate's decision logic (reverse/repeat/split); Acrobat itself is macOS-only, not CI
+          python3 scripts/test_acrobat_gate.py
           python3 scripts/test_ci_docs_only.py
           python3 scripts/test_ci_test_list.py
           # the space repair is decided by a published name, not by counting draws (no engine, two pages)

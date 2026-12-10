@@ -1,0 +1,256 @@
+#!/usr/bin/env python3
+"""Acrobat's own reading of the guide: the reader the owner started from, and the one no Python engine copies.
+
+`getPageNumWords` / `getPageNthWord` are Acrobat's text extraction; the P0 of 2026-12-11 was that pages 2 and
+10 came back duplicated, reversed and scattered there while PDFium, MuPDF, poppler, pdf.js and pdfminer read
+them cleanly. This gate measures that reader directly and answers three questions that a count alone cannot:
+
+  (a) words/page  no page above the accepted baseline (the accepted build was measured against main: every
+                  page is at or below main after the U+2060 joins, so the baseline is main's count minus the
+                  joins actually measured, stored per page);
+  (b) reversal    no Arabic word that is not in the source vocabulary while its reverse is (the signature of
+                  Acrobat reading a visual-order run backwards);
+  (c) repetition  no source sentence occurs more often in Acrobat's words than in the source itself;
+  (d) the join list  each of the 26 words that carried a U+2060 gap reads whole, the same number of times as
+                  the source (the 28 occurrences of the 2026-12-10 report).
+
+The command is macOS-only and drives Adobe Acrobat through AppleScript; it is a delivery step, not a CI job
+(Acrobat is not on the runner). It exits 2 with a named reason when Acrobat is unavailable instead of
+pretending the check passed.
+
+    python scripts/acrobat_gate.py guide-v2-ar.pdf
+    python scripts/acrobat_gate.py guide-v2-ar.pdf --write-baseline docs/layers/acrobat-baseline.json
+
+The baseline is per document and carries the source hash it was measured against; a content edit changes the
+counts legitimately, so the gate refuses a stale baseline by name and asks for a re-measure.
+"""
+import argparse
+import hashlib
+import json
+import os
+import re
+import subprocess
+import sys
+import unicodedata
+
+import pikepdf
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+PROJ = os.path.dirname(HERE)
+sys.path.insert(0, PROJ)
+sys.path.insert(0, HERE)
+
+import render_markup  # noqa: E402
+import spec_loader  # noqa: E402
+import text_contract  # noqa: E402
+
+APPLESCRIPT = """
+on run argv
+    set target to item 1 of argv
+    set js to item 2 of argv
+    tell application id "com.adobe.Acrobat.Pro"
+        close every document saving no
+        open POSIX file target
+        delay 1.5
+        set res to do script js
+        return res
+    end tell
+end run
+"""
+
+JS_PAGE = ('(function(d){var p=%d,o=[];for(var n=0;n<d.getPageNumWords(p);n++){'
+           'var w=d.getPageNthWord(p,n),s="";for(var i=0;i<w.length;i++){'
+           'var h=w.charCodeAt(i).toString(16);while(h.length<4)h="0"+h;s+=h;}o.push(s);}'
+           'return o.join("\\n");})(this)')
+
+JS_COUNTS = ('(function(d){var o=[];for(var i=0;i<d.numPages;i++)o.push(d.getPageNumWords(i));'
+             'return o.join(" ");})(this)')
+
+# The 26 words the 2026-12-10 report measured as split by a U+2060 gap (28 positions). After C1 they read
+# whole in the five engines; Acrobat must read them whole too.
+JOIN_WORDS = [
+    "أكاديمية", "أكروبات", "الاكتفاء", "البصرية", "الرئيسي", "الضريبية", "المحتويات",
+    "المستويات", "الهوية", "اليمين", "بأكثر", "بأكمله", "تشويه", "خريطة", "خمسين", "داكن",
+    "قارئين", "لتتأكد", "للتأكد", "مشترك", "معيارية", "موزيلا", "نسختين", "والهوية",
+    "وتضمين", "وخمسين",
+]
+
+PUNCT = "\u060c\u061b\u061f.,:;!?()[]{}\u00ab\u00bb\u2013\u2014\u2026\u066b\u066c"
+
+
+def run_js(pdf, js, timeout=180):
+    proc = subprocess.run(["osascript", "-e", APPLESCRIPT, os.path.abspath(pdf), js],
+                          capture_output=True, text=True, timeout=timeout)
+    if proc.returncode != 0:
+        raise RuntimeError(proc.stderr.strip() or proc.stdout.strip())
+    return proc.stdout.rstrip("\n")
+
+
+def decode(hexword):
+    if not hexword:
+        return ""
+    return "".join(chr(int(hexword[i:i + 4], 16)) for i in range(0, len(hexword), 4))
+
+
+def acrobat_pages(pdf):
+    counts = [int(x) for x in run_js(pdf, JS_COUNTS).split()]
+    pages = []
+    for index in range(len(counts)):
+        raw = run_js(pdf, JS_PAGE % index)
+        words = [decode(x) for x in raw.split("\n")] if raw else []
+        if len(words) != counts[index]:
+            raise RuntimeError(f"page {index + 1}: counted {counts[index]} words but read {len(words)}")
+        pages.append(words)
+    return pages
+
+
+def strip_marks(text):
+    text = unicodedata.normalize("NFC", text)
+    text = "".join(c for c in text if unicodedata.category(c) not in ("Mn", "Me", "Cf", "Cc"))
+    return text.strip()
+
+
+def word_only(text):
+    text = strip_marks(text)
+    return "".join(c for c in text if c not in PUNCT and not c.isspace())
+
+
+def norm_sentence(text):
+    """Letters only, no spaces: a joined or split word compares the same."""
+    text = strip_marks(text)
+    return "".join(c for c in text if c.isalpha() or c.isdigit())
+
+
+def source_dom():
+    NS = spec_loader.load()
+    markup = render_markup.rendered_markup(
+        NS, open(os.path.join(PROJ, NS.SOURCE_HTML), encoding="utf-8").read(), PROJ)
+    dom = unicodedata.normalize("NFC", text_contract.dom_text(markup))
+    return dom, text_contract.words(dom)
+
+
+def find_reversals(pages, dom_words):
+    vocab = {word_only(w) for w in dom_words}
+    vocab.discard("")
+    fragments = {w for w in vocab if len(w) >= 2}
+    bad = []
+    for index, words in enumerate(pages, 1):
+        for word in words:
+            plain = word_only(word)
+            if len(plain) < 3 or not plain or plain in vocab:
+                continue
+            backwards = plain[::-1]
+            if len(backwards) < 3 or backwards not in vocab or backwards == plain:
+                continue
+            # A short split fragment of a source word ("ام" out of "لام") is not a reversed word; a whole
+            # word read backwards is never a substring of a source word.
+            if any(plain in candidate for candidate in fragments):
+                continue
+            bad.append({"page": index, "word": word, "reverse": backwards})
+    return bad
+
+
+def find_repetitions(pages, dom):
+    acrobat = norm_sentence(" ".join(" ".join(words) for words in pages))
+    sentences = [s for s in re.split(r"[.!\u061f?\n:]+", dom) if len(text_contract.words(s)) >= 4]
+    bad = []
+    for sentence in sentences:
+        needle = norm_sentence(sentence)
+        if len(needle) < 12:
+            continue
+        want = norm_sentence(dom).count(needle)
+        got = acrobat.count(needle)
+        if got > want:
+            bad.append({"sentence": " ".join(sentence.split())[:90], "source": want, "acrobat": got})
+    return bad
+
+
+def find_split_joins(pages, dom_words):
+    """Each join word must appear at least as often as in the source and must not be split.
+
+    A split leaves the two fragments as separate tokens ("خمس" + "ين"), so counting the word inside a
+    token finds a whole occurrence and misses a split one. A merged neighbour ("منخمسين") still carries the
+    word whole and is accepted: the space defect is a different question from the broken-word one.
+    """
+    acrobat = [word_only(w) for words in pages for w in words]
+    bad = []
+    for word in JOIN_WORDS:
+        key = word_only(word)
+        want = sum(1 for w in dom_words if word_only(w) == key)
+        got = sum(1 for token in acrobat if key and key in token)
+        if got < want:
+            bad.append({"word": word, "source": want, "acrobat": got})
+    return bad
+
+
+def source_hash():
+    NS = spec_loader.load()
+    with open(os.path.join(PROJ, NS.SOURCE_HTML), "rb") as fh:
+        return hashlib.sha256(fh.read()).hexdigest()
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("pdf")
+    ap.add_argument("--baseline", default=os.path.join(PROJ, "docs", "layers", "acrobat-baseline.json"))
+    ap.add_argument("--write-baseline", nargs="?", const="", default=None,
+                    help="write the baseline (optionally to this path) instead of checking")
+    ap.add_argument("--dump", help="write Acrobat's per-page words to this file (the evidence attached to a report)")
+    args = ap.parse_args()
+
+    if sys.platform != "darwin":
+        print("NOT RUN — Acrobat text extraction is macOS-only; a green CI is not this gate", file=sys.stderr)
+        return 2
+    pages = acrobat_pages(args.pdf)
+    counts = [len(words) for words in pages]
+    if args.dump:
+        with open(args.dump, "w", encoding="utf-8") as fh:
+            for index, words in enumerate(pages, 1):
+                fh.write(f"page {index}: {len(words)} words\n")
+                fh.write("\n".join(words) + "\n")
+        print(f"words written: {args.dump}")
+    dom, dom_words = source_dom()
+    digest = source_hash()
+
+    if args.write_baseline is not None:
+        destination = args.write_baseline or args.baseline
+        os.makedirs(os.path.dirname(destination) or ".", exist_ok=True)
+        payload = {"document": os.path.basename(args.pdf), "source_sha256": digest, "pages": counts}
+        with open(destination, "w", encoding="utf-8") as fh:
+            json.dump(payload, fh, ensure_ascii=False, indent=1)
+        print(f"baseline written: {len(counts)} page(s), {sum(counts)} word(s) -> {destination}")
+        return 0
+
+    if not os.path.exists(args.baseline):
+        print(f"FAIL baseline — missing {args.baseline}; measure an accepted build first", file=sys.stderr)
+        return 1
+    baseline = json.load(open(args.baseline, encoding="utf-8"))
+    problems = []
+    if baseline.get("source_sha256") != digest:
+        problems.append("baseline was measured against another source (re-measure with --write-baseline)")
+    expected = baseline.get("pages", [])
+    if len(expected) != len(counts):
+        problems.append(f"page count changed: baseline {len(expected)} vs {len(counts)}")
+    over = [{"page": i, "acrobat": c, "baseline": b} for i, (c, b) in enumerate(zip(counts, expected), 1) if c > b]
+    if over:
+        problems.append(f"{len(over)} page(s) above baseline: {over[:5]}")
+
+    reversals = find_reversals(pages, dom_words)
+    if reversals:
+        problems.append(f"{len(reversals)} reversed word(s): {reversals[:5]}")
+    repeats = find_repetitions(pages, dom)
+    if repeats:
+        problems.append(f"{len(repeats)} repeated sentence(s): {repeats[:3]}")
+    splits = find_split_joins(pages, dom_words)
+    if splits:
+        problems.append(f"{len(splits)} join word(s) not whole: {splits[:5]}")
+
+    print(f"{'FAIL' if problems else 'PASS'} acrobat-words — {len(counts)} pages · {sum(counts)} words · "
+          f"reversed {len(reversals)} · repeated sentences {len(repeats)} · join words broken {len(splits)}")
+    for problem in problems:
+        print(f"   {problem}")
+    return 1 if problems else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

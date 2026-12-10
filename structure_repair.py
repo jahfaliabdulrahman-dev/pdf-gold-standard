@@ -381,13 +381,28 @@ def feature_actualtext(pdf, spec=None) -> None:
     applied = 0
 
     def make_span(text, page, mcid, parent, child=None):
-        mcr = pikepdf.Dictionary(Type=pikepdf.Name("/MCR"), Pg=pdf.pages[page].obj, MCID=int(mcid))
+        """Outer /Span carries the /ActualText; a plain inner /Span owns the MCR.
+
+        Acrobat's word extractor expands a structure /ActualText once per text-showing operator when the
+        MCID's DIRECT structure owner carries it (measured 2026-12-10, guide pages 2 and 10: an 11-character
+        sentinel came back 341 times for 365 show operators, and the real text came back reversed and
+        duplicated — 298/1226 words against 76/232 after the override moved one level up). Acrobat reads a
+        plain direct owner once, while at-read still sees the ancestor's /ActualText and the ParentTree names
+        the direct owner. Both constructions name a /Span as the MCID's owner; only the override moves off
+        the extraction link.
+        """
+        mcr = child if child is not None else pikepdf.Dictionary(
+            Type=pikepdf.Name("/MCR"), Pg=pdf.pages[page].obj, MCID=int(mcid))
+        inner = pdf.make_indirect(pikepdf.Dictionary(
+            Type=pikepdf.Name("/StructElem"), S=pikepdf.Name("/Span"), Pg=pdf.pages[page].obj, K=mcr))
         span = pikepdf.Dictionary(
             Type=pikepdf.Name("/StructElem"), S=pikepdf.Name("/Span"), Pg=pdf.pages[page].obj,
-            ActualText=pikepdf.String(text), K=child if child is not None else mcr)
+            ActualText=pikepdf.String(text), K=inner)
         if parent is not None:
             span["/P"] = parent
-        return pdf.make_indirect(span)
+        span = pdf.make_indirect(span)
+        inner["/P"] = span
+        return span
 
     def make_paragraph(parent, page, child):
         paragraph = pikepdf.Dictionary(
@@ -508,7 +523,9 @@ def feature_actualtext(pdf, spec=None) -> None:
 
     st["/K"] = lift(st["/K"], None, st)
 
-    # The ParentTree entry must name the Span now, not its parent (the direct-parent rule §14.7.4.4).
+    # The ParentTree entry must name the MCID's DIRECT structure owner (§14.7.4.4). With the override on the
+    # outer Span and a plain inner Span owning the MCR, that owner is the inner Span; the plain Span is also
+    # the correct owner for any direct span that is already in the tree.
     def fix_parent_tree(node, page):
         if isinstance(node, pikepdf.Dictionary):
             if "/Pg" in node:
@@ -516,13 +533,12 @@ def feature_actualtext(pdf, spec=None) -> None:
                     page = page_of.get(node["/Pg"].objgen, page)
                 except Exception:
                     pass
-            span = node
-            if str(node.get("/S", "")) == "/Span" and "/ActualText" in node and isinstance(node.get("/K"), pikepdf.Dictionary):
+            if str(node.get("/S", "")) == "/Span" and isinstance(node.get("/K"), pikepdf.Dictionary):
                 mcr = node["/K"]
                 if "/MCID" in mcr and page is not None:
                     arr = _parent_array(pdf, pdf.pages[page])
                     if arr is not None and int(mcr.MCID) < len(arr):
-                        arr[int(mcr.MCID)] = span
+                        arr[int(mcr.MCID)] = node
             if "/K" in node:
                 fix_parent_tree(node["/K"], page)
         elif isinstance(node, pikepdf.Array):
