@@ -19,6 +19,7 @@ The command is macOS-only and drives Adobe Acrobat through AppleScript; it is a 
 pretending the check passed.
 
     python scripts/acrobat_gate.py guide-v2-ar.pdf
+    python scripts/acrobat_gate.py guide-v2-ar.pdf --spec nav_spec --dump acrobat-words.txt
     python scripts/acrobat_gate.py guide-v2-ar.pdf --write-baseline docs/layers/acrobat-baseline.json
 
 The baseline is per document and carries the source hash it was measured against; a content edit changes the
@@ -121,8 +122,8 @@ def norm_sentence(text):
     return "".join(c for c in text if c.isalpha() or c.isdigit())
 
 
-def source_dom():
-    NS = spec_loader.load()
+def source_dom(spec_name="nav_spec"):
+    NS = spec_loader.load(spec_name)
     markup = render_markup.rendered_markup(
         NS, open(os.path.join(PROJ, NS.SOURCE_HTML), encoding="utf-8").read(), PROJ)
     dom = unicodedata.normalize("NFC", text_contract.dom_text(markup))
@@ -183,8 +184,8 @@ def find_split_joins(pages, dom_words):
     return bad
 
 
-def source_hash():
-    NS = spec_loader.load()
+def source_hash(spec_name="nav_spec"):
+    NS = spec_loader.load(spec_name)
     with open(os.path.join(PROJ, NS.SOURCE_HTML), "rb") as fh:
         return hashlib.sha256(fh.read()).hexdigest()
 
@@ -196,6 +197,7 @@ def main():
     ap.add_argument("--write-baseline", nargs="?", const="", default=None,
                     help="write the baseline (optionally to this path) instead of checking")
     ap.add_argument("--dump", help="write Acrobat's per-page words to this file (the evidence attached to a report)")
+    ap.add_argument("--spec", default="nav_spec", help="the source spec this PDF was built from (default: nav_spec)")
     args = ap.parse_args()
 
     if sys.platform != "darwin":
@@ -209,8 +211,8 @@ def main():
                 fh.write(f"page {index}: {len(words)} words\n")
                 fh.write("\n".join(words) + "\n")
         print(f"words written: {args.dump}")
-    dom, dom_words = source_dom()
-    digest = source_hash()
+    dom, dom_words = source_dom(args.spec)
+    digest = source_hash(args.spec)
 
     if args.write_baseline is not None:
         destination = args.write_baseline or args.baseline
