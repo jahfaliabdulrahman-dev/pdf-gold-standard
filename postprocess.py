@@ -13,6 +13,7 @@ import hashlib
 import json
 import os
 import tomllib
+from collections import Counter, defaultdict
 
 import pikepdf
 
@@ -699,7 +700,6 @@ def feature_link_tagging(pdf, spec, ctx=None) -> None:
     nums = pt.get("/Nums", pdf.make_indirect(pikepdf.Array()))
     keys = [int(nums[i]) for i in range(0, len(nums) - 1, 2)]
     n = max(keys + [int(st.get("/ParentTreeNextKey", 0))]) + 1
-    seen = {}
     for pi, page in enumerate(pdf.pages):
         h = float(page.obj["/MediaBox"][3])
         links = [a for a in page.obj.get("/Annots", []) if a.get("/Subtype") == pikepdf.Name.Link]
@@ -722,25 +722,14 @@ def feature_link_tagging(pdf, spec, ctx=None) -> None:
             else:
                 label = "رابط"
             annot["/Contents"] = pikepdf.String(label)
-            if annot.objgen in seen:
-                # The same annotation object is reused on several pages (the nav strip). One Link element
-                # owns all its OBJRs; a second Link would leave the first key pointing at the second element.
-                elem = seen[annot.objgen]
-                objr = pikepdf.Dictionary(Type=pikepdf.Name.OBJR, Obj=annot, Pg=page.obj)
-                kids = elem.get("/K")
-                if isinstance(kids, pikepdf.Array):
-                    kids.append(objr)
-                elif kids is None:
-                    elem["/K"] = objr
-                else:
-                    elem["/K"] = pikepdf.Array([kids, objr])
-                continue
+            # §8.4.1 is enforced before this feature (split_shared_annotations): one annotation belongs to
+            # exactly one page, so one /Link element with one OBJR is the correct structure. The /K array
+            # reader in link_tagging_problems stays: it reads any shape the tree actually has.
             elem = pdf.make_indirect(pikepdf.Dictionary(
                 Type=pikepdf.Name.StructElem, S=pikepdf.Name.Link, P=st, Pg=page.obj,
                 K=pikepdf.Dictionary(Type=pikepdf.Name.OBJR, Obj=annot, Pg=page.obj)))
             nums.append(n); nums.append(elem)
             annot["/StructParent"] = n; n += 1
-            seen[annot.objgen] = elem
             k = st.get("/K")
             if isinstance(k, pikepdf.Array):
                 k.append(elem)
@@ -767,14 +756,46 @@ STAGE5 = {
 SUPPORTED_PROFILES = {"web", "print", "archive"}
 
 
+def split_shared_annotations(pdf) -> int:
+    """ISO 32000-1 §8.4.1: an annotation dictionary may be referenced from only ONE page's /Annots.
+
+    The sharing is ours, not Chrome's: the raw file Chrome prints has zero annotations; PyMuPDF's
+    `save(garbage=3)` in `build.interactivize` deduplicates identical link dictionaries, so the two
+    page-independent nav buttons become one object referenced by 13 pages (measured 2026-12-10:
+    garbage=3 → 2 shared, garbage=2 → 0 shared, raw Chrome → 0 annots). A shared annotation gives the
+    reader one /Link element for 13 pages, whose /Pg is page 4, and §8.4.1 calls the behaviour
+    undefined. Split the object per page before anything tags it; /P is stamped in `normalise`.
+    """
+    owners = defaultdict(list)
+    for pi, page in enumerate(pdf.pages):
+        for index, annot in enumerate(page.obj.get("/Annots", [])):
+            owners[annot.objgen].append((pi, index))
+
+    clones = 0
+    for key, refs in owners.items():
+        if len(refs) < 2:
+            continue
+        for pi, index in refs[1:]:                       # the first page keeps the object
+            page = pdf.pages[pi]
+            original = page.obj["/Annots"][index]
+            copy = pikepdf.Dictionary()
+            for name, value in original.items():
+                copy[name] = value
+            page.obj["/Annots"][index] = pdf.make_indirect(copy)
+            clones += 1
+    return clones
+
+
 def normalise(pdf) -> None:
     """PDF/A hygiene owned by the file, not by a feature. Measured causes, not guesses:
     - 6.9: the OC configuration dictionary must carry /Name and must NOT carry /AS (PDF/A forbids it).
-    - 6.6.4/6.7.3: Info must not carry keys XMP cannot mirror (SourceFile/SourceSHA256)."""
+    - 6.6.4/6.7.3: Info must not carry keys XMP cannot mirror (SourceFile/SourceSHA256).
+    - §8.4.1: every annotation belongs to exactly one page, and /P names that page."""
     for page in pdf.pages:                     # 6.3.2: every annotation prints
         for a in page.obj.get("/Annots", []):
             if a.get("/Subtype") in (pikepdf.Name.Link, pikepdf.Name.Widget):
                 a["/F"] = 4
+            a["/P"] = page.obj
     oc = pdf.Root.get("/OCProperties")
     if oc is not None:
         ocgs = list(oc.get("/OCGs", []))
@@ -880,6 +901,377 @@ def feature_structure_semantics(pdf, spec=None) -> None:
     walk(st["/K"])
 
 
+def _page_mcid_texts(pdf) -> dict:
+    """{page_index: {mcid: painted text}} — the text layer as drawn, for identifying page furniture.
+
+    The same decode rule as the writer: one base code point per glyph through the font's old map
+    (`FontStates` is the one owner of that cache). Visual order is not corrected here; the caller verifies
+    the logical reading with `logical_order.invert_verified`, the same function the gate uses.
+    """
+    import sys as _sys
+    if os.path.join(PROJ, "scripts") not in _sys.path:
+        _sys.path.insert(0, os.path.join(PROJ, "scripts"))
+    from fix_text_layer import FontStates
+
+    states = FontStates()
+    out = {}
+    for pi, page in enumerate(pdf.pages):
+        texts = defaultdict(str)
+        current, stack = None, [None]
+        for operands, operator in pikepdf.parse_content_stream(page):
+            op = str(operator)
+            if op == "Tf":
+                current = str(operands[0])
+            elif op == "BDC":
+                mcid = stack[-1]
+                try:
+                    if len(operands) > 1 and "/MCID" in operands[1]:
+                        mcid = int(operands[1]["/MCID"])
+                except Exception:
+                    pass
+                stack.append(mcid)
+            elif op == "BMC":
+                stack.append(stack[-1])
+            elif op == "EMC":
+                if len(stack) > 1:
+                    stack.pop()
+            elif op in ("Tj", "TJ"):
+                mcid = stack[-1]
+                if mcid is None or current is None:
+                    continue
+                try:
+                    state = states(page.obj.Resources.Font[current])
+
+                    def decode(value):
+                        hexed = bytes(value).hex()
+                        return "".join(state.old.get(int(hexed[i:i + 4], 16), "")
+                                       for i in range(0, len(hexed), 4))
+
+                    if op == "Tj":
+                        texts[mcid] += decode(operands[0])
+                    else:
+                        texts[mcid] += "".join(decode(x) for x in operands[0]
+                                               if isinstance(x, (bytes, pikepdf.String)))
+                except Exception:
+                    pass
+        out[pi] = dict(texts)
+    return out
+
+
+def _detach_mcid(pdf, page_obj, mcid) -> bool:
+    """Remove the structure leaf that paints (page, mcid); drop a /NonStruct left with no content.
+
+    The running header sits as a bare integer under a /NonStruct element whose /Pg is the page (measured
+    2026-12-10: owner `/S /NonStruct`, `/K 32`). Removing the integer and its empty wrapper is what takes
+    the header out of the tag tree; the ParentTree slot is nulled by the caller.
+    """
+    page_key = page_obj.objgen
+
+    def prune(node, page):
+        if isinstance(node, pikepdf.Array):
+            children, changed = [], False
+            for child in node:
+                new, child_changed = prune(child, page)
+                changed = changed or child_changed
+                if new is not None:
+                    children.append(new)
+            if not changed:
+                return node, False
+            return (pikepdf.Array(children) if children else None), True
+        if isinstance(node, int):
+            return (None, True) if page == page_key and int(node) == mcid else (node, False)
+        if not isinstance(node, pikepdf.Dictionary):
+            return node, False
+        if "/Pg" in node:
+            try:
+                page = node["/Pg"].objgen
+            except Exception:
+                pass
+        if "/MCID" in node and page == page_key:
+            try:
+                if int(node.MCID) == mcid:
+                    return None, True
+            except Exception:
+                pass
+        if "/K" in node:
+            new_k, changed = prune(node["/K"], page)
+            if changed:
+                if new_k is None:
+                    # only an untyped grouping with nothing left is droppable; a semantic element with no
+                    # content is a different decision, and this feature does not make it silently.
+                    if str(node.get("/S", "")) == "/NonStruct" and "/Alt" not in node and "/ActualText" not in node:
+                        return None, True
+                    del node["/K"]
+                else:
+                    node["/K"] = new_k
+                return node, True
+        return node, False
+
+    _new, changed = prune(pdf.Root.StructTreeRoot["/K"], None)
+    return changed
+
+
+def feature_header_artifact(pdf, spec=None) -> None:
+    """Turn the running header into `/Artifact /Pagination /Subtype /Header`, out of the tag tree.
+
+    Chrome tags `.running-cat` as ordinary marked content (10 MCIDs on the guide); the reader then speaks
+    "القسم الأول · الجذور والهوية" as body text on every page, after the content it belongs to. The
+    producer knows the text from the source (one definition in `render_markup.furniture_texts`), matches the
+    MCID's logical reading with the same inverter the gate uses, and rewrites only the marked-content
+    operator: the glyphs and their positions are untouched (`render_sha --same` is the proof).
+    """
+    import sys as _sys
+    if os.path.join(PROJ, "scripts") not in _sys.path:
+        _sys.path.insert(0, os.path.join(PROJ, "scripts"))
+    import logical_order
+    import spec_loader
+
+    NS = spec if isinstance(spec, __import__("types").ModuleType) else spec_loader.load()
+    source = os.path.join(PROJ, getattr(NS, "SOURCE_HTML", ""))
+    if not getattr(NS, "SOURCE_HTML", "") or not os.path.exists(source):
+        return
+    headers = {" ".join(text.split()) for text in
+               __import__("render_markup").furniture_texts(open(source, encoding="utf-8").read())}
+    if not headers:
+        return
+    texts = _page_mcid_texts(pdf)
+    converted = 0
+    for pi, page in enumerate(pdf.pages):
+        targets = set()
+        for mcid, raw in texts.get(pi, {}).items():
+            logical, _why = logical_order.invert_verified(raw)
+            if logical is not None and " ".join(logical.split()) in headers:
+                targets.add(mcid)
+        if not targets:
+            continue
+        out = []
+        for operands, operator in pikepdf.parse_content_stream(page):
+            if (str(operator) == "BDC" and len(operands) > 1 and "/MCID" in operands[1]
+                    and int(operands[1]["/MCID"]) in targets):
+                out.append(pikepdf.ContentStreamInstruction(
+                    [pikepdf.Name("/Artifact"),
+                     pikepdf.Dictionary(Type=pikepdf.Name("/Pagination"), Subtype=pikepdf.Name("/Header"))],
+                    pikepdf.Operator("BDC")))
+            else:
+                out.append(pikepdf.ContentStreamInstruction(operands, pikepdf.Operator(str(operator))))
+        page.Contents = pdf.make_stream(_unparse_hex_text(out))
+        parent_array = _parent_array(pdf, page)
+        for mcid in sorted(targets):
+            _detach_mcid(pdf, page.obj, mcid)
+            if parent_array is not None and mcid < len(parent_array):
+                parent_array[mcid] = None
+            converted += 1
+    if converted:
+        print(f"      header: {converted} running header MCID(s) converted to /Artifact /Pagination /Subtype /Header")
+
+
+def _dom_text_and_words(NS):
+    """The rendered markup, the accessible text the gate compares against, and their word spans (NFC)."""
+    import render_markup
+    import text_contract
+    source = os.path.join(PROJ, getattr(NS, "SOURCE_HTML", ""))
+    if not getattr(NS, "SOURCE_HTML", "") or not os.path.exists(source):
+        return None, None, None
+    markup = render_markup.rendered_markup(NS, open(source, encoding="utf-8").read(), PROJ)
+    text = __import__("unicodedata").normalize("NFC", text_contract.dom_text(markup))
+    spans = [match.span() for match in text_contract.WORD_RUN.finditer(text)]
+    return text, text_contract.words(text), spans
+
+
+def feature_actualtext(pdf, spec=None) -> None:
+    """Wrap every at-read block that is not contiguous in the DOM in a `/Span /ActualText` holding the DOM
+    window's own text.
+
+    Chrome paints Arabic words in visual order and merges lines at element boundaries, so blocks decode as a
+    rotation/merge of the source (measured 2026-12-10: 54 non-contiguous of 333, plus 12 that never
+    round-trip and 14 whose only defect is a control inside a word; e.g. "حللت صفحة بعد صفحةصفحة"). The engines ignore structure /ActualText (STAGE2-DECISION §2), but at-read and a structure
+    walker honour it — that is the declared scope of this fix. The window is chosen by a character-multiset
+    match (letters, digits and marks only) from a monotonic cursor, so two blocks cannot claim overlapping
+    DOM text. A block with no unique window is left as it is and stays visible in at-read; nothing is
+    guessed.
+    """
+    import sys as _sys
+    if os.path.join(PROJ, "scripts") not in _sys.path:
+        _sys.path.insert(0, os.path.join(PROJ, "scripts"))
+    import ctrl_chars
+    import logical_order
+    import spec_loader
+    import text_contract
+
+    NS = spec if isinstance(spec, __import__("types").ModuleType) else spec_loader.load()
+    dom_text, dom_words, spans = _dom_text_and_words(NS)
+    if not dom_words:
+        return
+    texts = _page_mcid_texts(pdf)
+    page_index = {page.obj.objgen: i for i, page in enumerate(pdf.pages)}
+    st = pdf.Root.get("/StructTreeRoot")
+    if st is None or "/K" not in st:
+        return
+
+    # collect leaves in structure order: (page, mcid, node, owner)
+    leaves = []
+
+    def collect(node, page, owner):
+        if isinstance(node, pikepdf.Array):
+            for child in node:
+                collect(child, page, owner)
+            return
+        if isinstance(node, int):
+            leaves.append((page, int(node), node, owner))
+            return
+        if not isinstance(node, pikepdf.Dictionary):
+            return
+        if "/Pg" in node:
+            try:
+                page = page_index.get(node["/Pg"].objgen, page)
+            except Exception:
+                pass
+        if str(node.get("/Type", "")) == "/MCR":
+            if "/MCID" in node:
+                leaves.append((page, int(node.MCID), node, owner))
+            return
+        if "/MCID" in node:
+            leaves.append((page, int(node.MCID), node, owner))
+            return
+        if "/K" in node:
+            collect(node["/K"], page, node if "/S" in node or "/Type" in node else owner)
+
+    collect(st["/K"], None, None)
+
+    cursor = 0
+    targets = {}
+    for page, mcid, node, owner in leaves:
+        if page is None:
+            continue
+        raw = texts.get(page, {}).get(mcid, "")
+        if not raw.strip():
+            continue
+        logical, _why = logical_order.invert_verified(raw)
+        # A block that does not round-trip is still a block: the character-multiset match is order-free, so
+        # its visual text finds the same DOM window and the /ActualText carries the DOM's own reading.
+        words = text_contract.words(logical) if logical else text_contract.words(raw)
+        if not words:
+            continue
+        contiguous = any(dom_words[start:start + len(words)] == words
+                         for start in range(0, len(dom_words) - len(words) + 1))
+        # A block that does not round-trip never becomes an at-read unit (blocks_from_units drops it), and a
+        # control inside a word is a failure of the unit's raw text even when its words are contiguous.
+        # Both are fixed by the same /ActualText: the DOM text carries no U+2060.
+        has_ctrl = bool(ctrl_chars.violations(raw, arabic_only=True))
+        if contiguous and logical is not None and not has_ctrl:
+            for start in range(cursor, len(dom_words) - len(words) + 1):
+                if dom_words[start:start + len(words)] == words:
+                    cursor = start + len(words)
+                    break
+            continue
+        target = Counter("".join(words))
+        # A block that does not round-trip has no logical reading to place at the cursor; its Latin/number
+        # runs are searched from the top and accepted only when the window is unique. Everything else starts
+        # at the cursor, so two blocks cannot claim the same DOM text.
+        search_from = 0 if logical is None else cursor
+        hits = []
+        for start in range(search_from, len(dom_words)):
+            for end in range(start + max(1, len(words) - 2), min(len(dom_words), start + len(words) + 10) + 1):
+                if Counter("".join(dom_words[start:end])) == target:
+                    hits.append((start, end))
+            if hits and logical is not None:
+                break
+            if len(hits) > 1:
+                break
+        if not hits or (logical is None and len(hits) != 1):
+            continue
+        start, end = hits[0]
+        actual = " ".join(dom_text[spans[start][0]:spans[end - 1][1]].split())
+        targets[(page, mcid)] = actual
+        if end > cursor:
+            cursor = end
+
+    if not targets:
+        return
+    applied = 0
+
+    def wrap(node, page, owner):
+        nonlocal applied
+        if isinstance(node, pikepdf.Array):
+            for index, child in enumerate(node):
+                node[index] = wrap(child, page, owner)
+            return node
+        if isinstance(node, int):
+            key = (page, int(node))
+            if key not in targets:
+                return node
+            mcr = pikepdf.Dictionary(Type=pikepdf.Name("/MCR"), Pg=pdf.pages[page].obj, MCID=int(node))
+            span = pikepdf.Dictionary(
+                Type=pikepdf.Name("/StructElem"), S=pikepdf.Name("/Span"), Pg=pdf.pages[page].obj,
+                ActualText=pikepdf.String(targets[key]), K=mcr)
+            if owner is not None:
+                span["/P"] = owner
+            applied += 1
+            return pdf.make_indirect(span)
+        if not isinstance(node, pikepdf.Dictionary):
+            return node
+        if "/Pg" in node:
+            try:
+                page = page_index.get(node["/Pg"].objgen, page)
+            except Exception:
+                pass
+        if str(node.get("/Type", "")) == "/MCR" and "/MCID" in node:
+            key = (page, int(node.MCID))
+            if key not in targets:
+                return node
+            span = pikepdf.Dictionary(
+                Type=pikepdf.Name("/StructElem"), S=pikepdf.Name("/Span"),
+                Pg=node.get("/Pg", pdf.pages[page].obj), ActualText=pikepdf.String(targets[key]))
+            if owner is not None:
+                span["/P"] = owner
+            span["/K"] = node
+            applied += 1
+            return pdf.make_indirect(span)
+        if "/MCID" in node:
+            key = (page, int(node.MCID))
+            if key in targets and "/K" not in node:
+                mcr = pikepdf.Dictionary(Type=pikepdf.Name("/MCR"),
+                                         Pg=node.get("/Pg", pdf.pages[page].obj), MCID=int(node.MCID))
+                del node["/MCID"]
+                node["/K"] = pdf.make_indirect(pikepdf.Dictionary(
+                    Type=pikepdf.Name("/StructElem"), S=pikepdf.Name("/Span"),
+                    P=node, Pg=node.get("/Pg", pdf.pages[page].obj),
+                    ActualText=pikepdf.String(targets[key]), K=mcr))
+                applied += 1
+            return node
+        if "/K" in node:
+            node["/K"] = wrap(node["/K"], page, node if "/S" in node else owner)
+        return node
+
+    st["/K"] = wrap(st["/K"], None, None)
+
+    # The ParentTree entry must name the Span now, not its parent (the direct-parent rule §14.7.4.4).
+    def fix_parent_tree(node, page):
+        if isinstance(node, pikepdf.Dictionary):
+            if "/Pg" in node:
+                try:
+                    page = page_index.get(node["/Pg"].objgen, page)
+                except Exception:
+                    pass
+            span = node
+            if str(node.get("/S", "")) == "/Span" and "/ActualText" in node and isinstance(node.get("/K"), pikepdf.Dictionary):
+                mcr = node["/K"]
+                if "/MCID" in mcr and page is not None:
+                    arr = _parent_array(pdf, pdf.pages[page])
+                    if arr is not None and int(mcr.MCID) < len(arr):
+                        arr[int(mcr.MCID)] = span
+            if "/K" in node:
+                fix_parent_tree(node["/K"], page)
+        elif isinstance(node, pikepdf.Array):
+            for child in node:
+                fix_parent_tree(child, page)
+
+    fix_parent_tree(st["/K"], None)
+    skipped = len(targets) - applied
+    print(f"      actualtext: {applied} block(s) wrapped in /Span /ActualText"
+          + (f" · {skipped} target(s) had another /K and were left alone" if skipped else ""))
+
+
 def apply(src: str, dst: str, profile: str = "web", features_path: str = None,
           rendered_sha: str | None = None, chrome_version: str | None = None,
           doc_spec=None) -> list[str]:
@@ -908,6 +1300,9 @@ def apply(src: str, dst: str, profile: str = "web", features_path: str = None,
         if outside:
             raise SystemExit("postprocess: the document is outside the declared model — refused, not interpreted:\n  "
                              + "\n  ".join(outside[:8]))
+        # §8.4.1 BEFORE tagging: the nav links PyMuPDF's garbage=3 save merged into one object per button
+        # become one object per page, so every OBJR has a page of its own. /P is stamped in normalise.
+        split_shared_annotations(pdf)
         for name, f in spec.get("features", {}).items():
             if f.get("stage") != 5 or profile not in f.get("profiles", []):
                 continue
@@ -923,6 +1318,13 @@ def apply(src: str, dst: str, profile: str = "web", features_path: str = None,
         normalise(pdf)
         feature_bidi_space(pdf)
         feature_structure_semantics(pdf, doc_spec)
+        # The running header is furniture, not content: after the tree is complete (so its owner is known)
+        # and before pdfua (which must not see it as untagged body text).
+        feature_header_artifact(pdf, doc_spec)
+        # Structure-level ActualText for the blocks the visual text layer cannot place in the DOM. It runs
+        # after the header leaves the tree (so the 54 are measured against the final block list) and before
+        # pdfua, which must judge the structure as it will ship.
+        feature_actualtext(pdf, doc_spec)
         feature_pdfua(pdf, doc_spec)
         pdf.save(dst)
     return applied

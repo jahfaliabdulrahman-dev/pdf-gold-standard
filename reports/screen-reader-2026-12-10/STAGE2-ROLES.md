@@ -23,8 +23,8 @@ attributes only: no tag, no CSS, no text. `render_sha --same` is the proof.
 - Every `/LI` gets an `/LBody` wrapper (existing `/Lbl` kept as first child): **53/53** (was 0/53).
 - **ParentTree:** the direct integers Chrome writes under `/LI` move with their entry; after the fix
   `parent-tree` = **0** mismatches (2c: 49 `/LBody`→`/LI`; the broad first draft corrupted 182 `/NonStruct`
-  entries — fixed and measured back to 0). Shared nav annotations now use one `/Link` element with several
-  OBJRs instead of duplicate keys; the 24 OBJR mismatches are **0**.
+  entries — fixed and measured back to 0). Shared nav annotations were given one `/Link` element with several
+  OBJRs in 2d; **2e replaced that shape** (one annotation object per page, one `/Link` each) — see below.
 - veraPDF: 3b **0** · ua1 **0** (was `7.2-20`) · 4f 6 (baseline) — `VERAPDF BASELINE HELD`.
 - `render_sha --same` vs the roles build: **SAME 17/17**.
 
@@ -48,10 +48,91 @@ without touching the text layer if the reviewer wants the ordered semantics in t
 **not** converted in this commit — they enter in the next batch with the same role pass; this is a scheduled
 entry, not an exception.
 
+## Stage 2e — P1-2, header artifact, ActualText, draw-order (2026-12-10)
+
+All numbers below were measured on a fresh guide build of this branch, Chrome for Testing 157.0.8103.78;
+the build fails its gate by design on stage-1 `no-ctrl-in-word` and `page-words`, so the measured artifact is
+`guide-v2-ar.partial.pdf`.
+
+### P1-2 — one annotation object per page (§8.4.1)
+
+- **The producer was ours, not Chrome/Skia.** Chrome's raw file has **0 annotations** (links are injected by
+  `build.interactivize` through PyMuPDF). `save(garbage=3)` de-duplicates identical annotation dictionaries:
+  measured on a two-page fixture, **garbage=3 → 2 objects each referenced by both pages**, `garbage=2 → 4
+  objects, 0 shared` (`experiments/screen-reader-2e/annot-dedup-probe.py`). The two page-independent nav
+  buttons became one object each across 13 pages, with no `/P`.
+- **Fix at the root:** `postprocess.split_shared_annotations` clones a shared object before any tagging and
+  `normalise` stamps `/P` on every annotation. 2d's file: **43 distinct annotations / 67 page references,
+  2 shared, 40 without `/P`** → 2e: **67 distinct / 67 references, 0 shared, 0 without `/P`**. The `/Link`
+  tree is one element per OBJR again (64 links), the `seen` branch is gone.
+- **New gate check `annot-shared`** (screen_reader, 6th check): no annotation dictionary may be referenced
+  from more than one page, `/P` must name the carrying page, and a Header-like wrong `/P` is rejected by kind.
+  Five planted cases in `scripts/test_screen_reader.py` (shared, no `/P`, wrong `/P`, clean, named detail).
+- **Link count:** 64 links and 64 `/Link` elements; `link_tagging_problems` still reads a `/K` array, so an
+  old-shape file cannot pass silently.
+
+### Header — `/Artifact /Pagination /Subtype /Header`
+
+- 10 running-header MCIDs (pages 5, 6, 7, 9, 10, 12, 13, 14, 15, 16) were tagged content; `roles` reported
+  **10 running-header MCIDs inside the tree**. `postprocess.feature_header_artifact` rewrites only the
+  marked-content operator (the `/MCID` BDC becomes `/Artifact` with `/Type /Pagination /Subtype /Header`),
+  removes the MCID's structure leaf (a bare integer under a `/NonStruct`), and nulls its ParentTree slot.
+- **Result:** `roles` furniture **10 → 0**; the new check `header-artifact` (7th) reads the painted text back
+  out of each Header artifact and compares its multiset with the DOM `.running-cat` strings: **PASS, 10/10**.
+  Five planted cases (missing, extra, wrong words, leftover tagged copy, two on one page).
+- `furniture-band` still holds: pagination text shows 809 → 1149 (the header's shows are now pagination), all
+  inside the declared bands.
+
+### ActualText — the blocks the text layer cannot place
+
+- Final build: **79 blocks wrapped in `/Span /ActualText`** — measured composition: **61 non-contiguous**
+  (8 of them also fail to round-trip), **4 round-trip-only** (contiguous but `invert_verified` refuses them, so
+  they never become at-read units without an override) and **14 control-only** (a formatting character inside
+  a word; contiguous otherwise). Classifier: `experiments/screen-reader-2e/classify_actualtext.py`. The override is the **DOM window's own text**, found by a
+  character-multiset match (letters/digits/marks only) from a monotonic cursor, so two blocks cannot claim the
+  same DOM text; a block with no window is left visible, never guessed
+  (`experiments/screen-reader-2e/actualtext_multiset.py`: 52/54 unique before the round-trip/control classes
+  joined).
+- **Measured effect on `at-read`:** 2d **279/333 contiguous · sequence 0.711 · controls 28** → after the
+  header leaves the tree **269/323 · 0.719 · 28** → after ActualText **334/335 · 0.983 · controls 0**,
+  `structure-actualtext 79`. The one remaining block is p17 mc8 (back-cover line; its letters differ from the
+  DOM window by the article `ال`, no exact match — printed, not hidden).
+- **Scope stays the one declared in `STAGE2-DECISION.md` §2:** PDFium/PDFKit/MuPDF/poppler still read the
+  painted `U+2060` (28/25/24/28); structure `/ActualText` is not a text-layer fix. The at-read column of
+  `no-ctrl-in-word` now reads **0** because it judges the unit a structure reader speaks; the engine columns
+  are unchanged. `verify_pdf`'s `no-ctrl-in-word` and `page-words` remain the stage-1 red — C1/C2 follow.
+
+### Draw order — 82 vs 65, and 51 vs 61 (P3)
+
+| Build | drawn MCIDs | text MCIDs | text inversions | all-MCID inversions |
+| :-- | --: | --: | --: | --: |
+| `1c3a991` baseline | 434 | 344 | 61 | 65 |
+| 2d (`c0f48f3`) | 498 | 344 | **61** | **82** |
+| 2e (this build) | 488 | 334 | **51** | **82** |
+
+- **Why 65 → 82 (+17):** 2b's ARIA roles changed Chrome's marked-content emission: **434 → 498 drawn MCIDs,
+  and all 64 additions are empty** (text MCIDs stay 344). The all-MCID metric counts adjacent pairs in the
+  **unfiltered** tree sequence, so the empty MCIDs are counted there; the text-bearing metric filters to text
+  before counting. The text count stayed 61, but the pair **identity** changed for 29 pairs (29 new, 29 gone)
+  because Chrome also re-ordered text MCIDs; the count is stable, the list is not. This is a metric-population
+  change, not a second paint defect — `render_sha` is SAME and the content is the same.
+- **Why 61 → 51 after 2e:** the 10 running-header MCIDs leave the tree. The removed text pairs are exactly
+  those 10 (`p5 mc32`, `p6 mc47`, `p7 mc25`, `p9 mc41`, `p10 mc53`, `p12 mc28`, `p13 mc56`, `p14 mc49`,
+  `p15 mc3`, `p16 mc3`), and the all-MCID pair set is **identical** between 2d and 2e. So the governing number
+  for the draw-order fix is now 51, and the 82 had no relationship to the header work.
+
+### Gates and pixels
+
+- veraPDF 1.30.4: guide **3b 0 · ua1 0 · 4f 6 (baseline)**; report and print the same — `VERAPDF BASELINE
+  HELD` on all three.
+- `render_sha --same` vs the 2d build: guide **SAME 17/17**, report **SAME 17/17**, report-print **SAME
+  17/17** — the header retag and the ActualText wrap move no ink.
+- `scripts/test_screen_reader.py`: all planted defects caught (annot-shared 5, header-artifact 5).
+- Still red, by declaration: `roles` 15 (guide) / 240 (report, role pass scheduled), `draw-order` 51,
+  `no-ctrl-in-word`, `page-words`, print `line-order` 0.748.
+
 ## Next
 
-1. Header → Artifact `/Pagination /Subtype /Header` (10 MCIDs).
-2. `Span+ActualText` for the 54 non-contiguous blocks (with the §2 caveat of `STAGE2-DECISION.md`: engines ignore
-   structure ActualText; Read Out Loud / at-read may not).
-3. Draw-order investigation.
-4. C1 (fontTools duplicate glyph) / C2 (TJ) on one gap, per the review's one-attempt rule.
+1. C1 (fontTools duplicate glyph) / C2 (TJ) on one gap, per the review's one-attempt rule.
+2. Draw-order repair against the 51 text pairs (the 82 is explained above and is not a target).
+3. Roles 15 (guide) and the report role pass (240).

@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""The screen-reader gate: at-read, no-ctrl-in-word, draw-order, roles, parent-tree — a gate that must FAIL on the base.
+"""The screen-reader gate: at-read, no-ctrl-in-word, draw-order, roles, parent-tree, annot-shared — a gate
+that must FAIL on the base.
 
 Usage:
     python3 scripts/screen_reader.py guide-v2-ar.pdf [--json out.json]
@@ -30,17 +31,19 @@ Checks (names are the contract's):
                    is not in the structure tree.
   parent-tree      every MCID and OBJR resolves in /ParentTree to its DIRECT parent (ISO 32000-1 §14.7.4.4).
                    veraPDF does not check this; a green UA-1 file can still point 49/53 entries at /LI.
+  annot-shared     no annotation dictionary is referenced from more than one page's /Annots, and every
+                   annotation's /P names the page that carries it (ISO 32000-1 §8.4.1). The producer was
+                   ours: PyMuPDF's save(garbage=3) merged the two page-independent nav buttons into one
+                   object per button (13 pages each); see `postprocess.split_shared_annotations`.
 
 Exit 0 only when every check passes. A check that cannot read its input FAILS by name, never passes.
 """
 import argparse
 import difflib
-import html
 import json
 import os
 import re
 import sys
-import unicodedata
 from collections import Counter, defaultdict
 
 import pikepdf
@@ -54,9 +57,10 @@ import ctrl_chars  # noqa: E402
 import logical_order  # noqa: E402
 import render_markup  # noqa: E402
 import spec_loader  # noqa: E402
+import text_contract  # noqa: E402
 
 NS = spec_loader.load()  # noqa: E402
-FURNITURE_CLASSES = ("running-cat", "foot")
+FURNITURE_CLASSES = text_contract.FURNITURE_CLASSES
 TEXT_ROLES = {"/P", "/H1", "/H2", "/H3", "/H4", "/H5", "/H6", "/TD", "/TH", "/LI", "/LBody", "/Caption"}
 
 
@@ -67,37 +71,21 @@ def rendered_markup():
 
 
 def _strip_blocks(markup: str, classes) -> str:
-    for name in classes:
-        markup = re.sub(r'<div[^>]*class="[^"]*\b%s\b[^"]*"[^>]*>.*?</div>' % re.escape(name),
-                        " ", markup, flags=re.S | re.I)
-    return markup
+    return text_contract._strip_blocks(markup, classes)
 
 
 def dom_text(markup: str, keep_furniture: bool = False) -> str:
-    """The accessible text of the rendered markup, tags removed. No marks or controls are removed.
-    `alt`/`aria-label` are inserted at their element's position because that is what a reader speaks for a
-    figure; the structure tree's Figure /Alt is compared against the same words."""
-    markup = re.sub(r"<!--.*?-->" , " ", markup, flags=re.S)
-    if not keep_furniture:
-        markup = _strip_blocks(markup, FURNITURE_CLASSES)
-    markup = re.sub(r"<(style|script|svg)\b.*?</\1>", " ", markup, flags=re.S | re.I)
-    markup = re.sub(r"<[^>]+>",
-                    lambda tag: " " + " ".join(re.findall(r'\b(?:alt|aria-label)="([^"]*)"', tag.group(0))) + " ",
-                    markup)
-    return html.unescape(re.sub(r"<[^>]+>", " ", markup))
+    """The accessible DOM text — one definition, in text_contract, shared with the producer."""
+    return text_contract.dom_text(markup, keep_furniture)
 
 
-ARABIC_MARKS = "\u0610-\u061a\u064b-\u065f\u0670\u06d6-\u06ed"
-WORD_RUN = re.compile(r"[^\W_](?:[^\W_]|[%s])*" % ARABIC_MARKS, re.UNICODE)
+ARABIC_MARKS = text_contract.ARABIC_MARKS
+WORD_RUN = text_contract.WORD_RUN
 
 
 def words(text: str) -> list[str]:
-    """Word runs after NFC: letters, digits and their Arabic combining marks. A mark is part of the word —
-    `[^\\W_]` alone excludes it, which split every vocalised word and hid the defect this gate exists for.
-    Punctuation and controls are not words; they are not deleted from the text, they simply do not enter
-    the word sequence. A formatting character inside a word is caught by `ctrl_chars.violations` on the
-    raw text, before this tokeniser."""
-    return WORD_RUN.findall(unicodedata.normalize("NFC", text))
+    """Word runs after NFC — the tokeniser lives in text_contract, where the producer reads it too."""
+    return text_contract.words(text)
 
 
 def dom_words(markup: str) -> list[str]:
@@ -118,13 +106,17 @@ def dom_semantics(markup: str) -> dict:
 
 # ------------------------------------------------------------------ the PDF side
 def read_pages(pdf):
-    """(draw order of MCIDs, MCIDs that carry text, texts) per page — one parse, three answers."""
-    draw, spoken, texts = {}, {}, {}
+    """(draw order of MCIDs, MCIDs that carry text, texts, artifact texts) per page — one parse, four answers.
+
+    `artifact texts` is a list of (subtype, text) for every `/Artifact` marked-content block: the header
+    check reads the painted text back from the block it claims is furniture, instead of trusting the tag.
+    """
+    draw, spoken, texts, artifacts = {}, {}, {}, {}
     for page_no, page in enumerate(pdf.pages):
-        order, with_text, per_mcid = [], set(), defaultdict(str)
+        order, with_text, per_mcid, per_artifact = [], set(), defaultdict(str), []
         current_font = None
         fonts = {}
-        stack = [{"mcid": None, "actual": None}]
+        stack = [{"mcid": None, "actual": None, "art": None}]
 
         def font_state(name):
             from fix_text_layer import FontState
@@ -147,19 +139,30 @@ def read_pages(pdf):
                 current_font = str(operands[0])
             elif op == "BDC":
                 parent = stack[-1]
-                entry = {"mcid": parent["mcid"], "actual": None}
+                entry = {"mcid": parent["mcid"], "actual": None, "art": parent["art"]}
                 try:
                     if len(operands) > 1 and "/MCID" in operands[1]:
                         entry["mcid"] = int(operands[1]["/MCID"])
                         order.append(entry["mcid"])
                     if len(operands) > 1 and "/ActualText" in operands[1]:
                         entry["actual"] = str(operands[1]["/ActualText"])
+                    if str(operands[0]) == "/Artifact":
+                        subtype, kind = "", ""
+                        if len(operands) > 1 and hasattr(operands[1], "get"):
+                            subtype = str(operands[1].get("/Subtype", "")).lstrip("/")
+                            kind = str(operands[1].get("/Type", "")).lstrip("/")
+                        per_artifact.append([subtype or "artifact", "", kind])
+                        entry["art"] = len(per_artifact) - 1
                 except Exception:
                     pass
                 stack.append(entry)
             elif op == "BMC":
                 parent = stack[-1]
-                stack.append({"mcid": parent["mcid"], "actual": None})
+                entry = {"mcid": parent["mcid"], "actual": None, "art": parent["art"]}
+                if str(operands[0]) == "/Artifact":
+                    per_artifact.append(["artifact", "", ""])
+                    entry["art"] = len(per_artifact) - 1
+                stack.append(entry)
             elif op == "EMC":
                 if len(stack) > 1:
                     closed = stack.pop()
@@ -169,6 +172,17 @@ def read_pages(pdf):
                         per_mcid[target] += closed["actual"]
             elif op in ("Tj", "TJ"):
                 entry = stack[-1]
+                if entry["art"] is not None:
+                    try:
+                        if op == "Tj":
+                            per_artifact[entry["art"]][1] += decode(operands[0])
+                        else:
+                            for element in operands[0]:
+                                if isinstance(element, (bytes, pikepdf.String)):
+                                    per_artifact[entry["art"]][1] += decode(element)
+                    except Exception:
+                        pass
+                    continue
                 if entry["mcid"] is None:
                     continue
                 with_text.add(entry["mcid"])          # a glyph is painted even inside an ActualText span
@@ -186,7 +200,8 @@ def read_pages(pdf):
         draw[page_no] = order
         spoken[page_no] = with_text
         texts[page_no] = dict(per_mcid)
-    return draw, spoken, texts
+        artifacts[page_no] = [(subtype, kind, text) for subtype, text, kind in per_artifact if text.strip()]
+    return draw, spoken, texts, artifacts
 
 
 def struct_leaves(pdf):
@@ -333,7 +348,7 @@ def blocks_from_units(units, texts):
 
 def check_at_read(pdf, markup):
     dom = dom_words(markup)
-    _draw, _spoken, texts = read_pages(pdf)
+    _draw, _spoken, texts, _artifacts = read_pages(pdf)
     units = struct_units(pdf)
     blocks, bad, controls = blocks_from_units(units, texts)
     positions = [(block["page"], block["mcid"]) for block in blocks for _word in block["words"]]
@@ -395,7 +410,7 @@ def reader_problems(counts, missing, at_read_total):
     return problems
 
 
-def check_no_ctrl(pdf, texts):
+def check_no_ctrl(pdf, texts, file_pdf=None):
     """Zero formatting characters between two Arabic word characters in every REQUIRED reader, and in
     at-read. A reader that fails to load is a named failure, not 'n/a'."""
     counts, missing = {}, {}
@@ -408,8 +423,13 @@ def check_no_ctrl(pdf, texts):
             counts[name] = {"version": module.version(), "in_word": total}
         except Exception as exc:
             missing[name] = f"{type(exc).__name__}: {exc}"
-    at_read_total = sum(len(ctrl_chars.violations(text, arabic_only=True))
-                        for page in texts.values() for text in page.values())
+    # What a structure reader actually speaks: a unit overridden by /ActualText is judged on the override,
+    # not on the painted MCID text it replaces. The engines below still read the painted text — the two
+    # numbers are different because the two readers are (STAGE2-DECISION §2).
+    units = struct_units(file_pdf) if file_pdf is not None else []
+    at_read_total = len(blocks_from_units(units, texts)[2]) if units else sum(
+        len(ctrl_chars.violations(text, arabic_only=True))
+        for page in texts.values() for text in page.values())
     problems = reader_problems(counts, missing, at_read_total)
     detail = " · ".join("%s %d" % (name, row["in_word"]) for name, row in counts.items())
     detail += " · at-read %d" % at_read_total
@@ -437,7 +457,7 @@ def inversions(by_page, position, spoken):
 
 
 def check_draw_order(pdf):
-    draw, spoken, _texts = read_pages(pdf)
+    draw, spoken, _texts, _artifacts = read_pages(pdf)
     leaves = struct_leaves(pdf)
     by_page = defaultdict(list)
     for page, mcid, role in leaves:
@@ -587,7 +607,7 @@ def check_roles(pdf, markup):
 
     walk(pdf.Root.StructTreeRoot["/K"])
     semantic = dom_semantics(markup)
-    _draw, spoken, _texts = read_pages(pdf)
+    _draw, spoken, _texts, _artifacts = read_pages(pdf)
     without_semantic = text_without_semantic(pdf, spoken)
     furniture = _furniture_in_tree(pdf, markup)
     problems = role_problems(semantic, roles, table_rows, list_items, furniture, len(without_semantic))
@@ -600,17 +620,15 @@ def check_roles(pdf, markup):
 
 
 def _furniture_texts(markup):
-    texts = []
-    for match in re.finditer(r'<div[^>]*class="[^"]*\brunning-cat\b[^"]*"[^>]*>(.*?)</div>', markup, flags=re.S | re.I):
-        text = html.unescape(re.sub(r"<[^>]+>", " ", match.group(1)))
-        texts.append(" ".join(words(text)))
-    return [text for text in texts if text]
+    """The `.running-cat` strings as word runs — the extraction lives in render_markup, so the producer
+    that converts them to /Header artifacts and this check read the same source definition."""
+    return [" ".join(words(text)) for text in render_markup.furniture_texts(markup)]
 
 
 def _furniture_in_tree(pdf, markup):
     """Count running headers that are in the tree, page by page: only the first/last text MCIDs in the
     page's draw order can be page furniture, so a title repeated in the body or the TOC is not counted."""
-    draw, spoken, texts = read_pages(pdf)
+    draw, spoken, texts, artifacts = read_pages(pdf)
     needles = [words(text) for text in _furniture_texts(markup)]
     found = []
     for page, order in draw.items():
@@ -746,13 +764,113 @@ def check_parent_tree(pdf):
             "data": {"count": len(problems), "mismatches": problems[:20]}}
 
 
+def annotation_sharing_problems(pdf):
+    """ISO 32000-1 §8.4.1: an annotation dictionary may be referenced from the /Annots array of only one
+    page, and /P must name that page. A shared object gives the tag tree one /Link whose /Pg is the first
+    page; a reader walking pages 5..16 then cannot find the link in its own page — the structure says the
+    control lives on page 4. veraPDF and the ParentTree check both pass on that shape, so it is its own
+    check, not a clause of link-tagging.
+    """
+    refs, problems = {}, []
+    for pi, page in enumerate(pdf.pages):
+        for annot in page.obj.get("/Annots", []):
+            refs.setdefault(annot.objgen, []).append(pi + 1)
+            stamp = annot.get("/P")
+            if stamp is None:
+                problems.append({"kind": "no-P", "page": pi + 1, "annot": annot.objgen,
+                                 "detail": 'annotation has no /P (ISO 32000-1 §8.4.1)'})
+            elif not _same_object(stamp, page.obj):
+                problems.append({"kind": "wrong-P", "page": pi + 1, "annot": annot.objgen,
+                                 "detail": "/P names another page"})
+    for key, pages in refs.items():
+        if len(pages) > 1:
+            problems.append({"kind": "shared", "pages": [pages[0], pages[-1]], "count": len(pages),
+                             "annot": key,
+                             "detail": "one annotation dictionary referenced from %d pages" % len(pages)})
+    return problems
+
+
+def check_annotation_sharing(pdf):
+    problems = annotation_sharing_problems(pdf)
+    shared = [row for row in problems if row["kind"] == "shared"]
+    unowned = [row for row in problems if row["kind"] in ("no-P", "wrong-P")]
+    detail = "every annotation belongs to one page and /P names it"
+    if problems:
+        detail = "%d shared annotation(s); %d without a correct /P" % (len(shared), len(unowned))
+    return {"name": "annot-shared", "ok": not problems, "detail": detail,
+            "data": {"count": len(problems), "shared": len(shared), "unowned": len(unowned),
+                     "problems": problems[:20]}}
+
+
+def header_artifact_findings(want, got, tagged, doubled=()):
+    """Pure comparison for the header check: DOM header strings vs painted Header artifacts vs tagged text.
+    Separated so the selftest can plant a missing header, an extra one, a wrong one and a leftover tagged
+    copy without building a font-mapped PDF."""
+    problems = []
+    for page in doubled:
+        problems.append("p%d: more than one Header artifact on one page" % page)
+    missing, extra = want - got, got - want
+    if missing:
+        problems.append("%d running header(s) not found as a Header artifact" % sum(missing.values()))
+    if extra:
+        problems.append("%d Header artifact(s) that no DOM .running-cat declares" % sum(extra.values()))
+    for page, mcid, text in tagged:
+        if text in want:
+            problems.append("p%d mc%d still carries the running header as tagged content" % (page, mcid))
+    return problems
+
+
+def header_artifact_problems(pdf, markup):
+    """The running header must be `/Artifact` with `/Type /Pagination /Subtype /Header` — not tagged content.
+
+    The check reads the painted text back out of each Header artifact and compares its multiset with the
+    `.running-cat` strings of the DOM, so an artifact that carries the wrong words fails, and a header left
+    in the tag tree (or dropped entirely) fails as well. A Header artifact on a page with no `.running-cat`
+    is extra by the same comparison.
+    """
+    _draw, _spoken, texts, artifacts = read_pages(pdf)
+    want = Counter(" ".join(words(text)) for text in _furniture_texts(markup))
+    got = Counter()
+    doubled = []
+    for page, rows in artifacts.items():
+        headers = [row for row in rows if row[0] == "Header"]
+        if len(headers) > 1:
+            doubled.append(page + 1)
+        for subtype, kind, raw in rows:
+            if subtype != "Header":
+                continue
+            logical, _why = logical_order.invert_verified(raw)
+            got[" ".join(words(logical if logical is not None else raw))] += 1
+    tagged = []
+    for page, per in texts.items():
+        for mcid, raw in per.items():
+            logical, _why = logical_order.invert_verified(raw)
+            tagged.append((page + 1, mcid, " ".join(words(logical if logical is not None else raw))))
+    problems = header_artifact_findings(want, got, tagged, doubled)
+    for page, rows in artifacts.items():
+        for subtype, kind, _raw in rows:
+            if subtype == "Header" and kind != "Pagination":
+                problems.append("p%d: Header artifact without /Type /Pagination" % (page + 1))
+    return problems
+
+
+def check_header_artifact(pdf, markup):
+    problems = header_artifact_problems(pdf, markup)
+    dom = len(_furniture_texts(markup))
+    return {"name": "header-artifact", "ok": not problems,
+            "detail": ("%d running header(s): /Artifact /Pagination /Subtype /Header, none in the tree" % dom
+                       if not problems else "; ".join(problems[:4])),
+            "data": {"dom_headers": dom, "count": len(problems), "problems": problems[:20]}}
+
+
 # ------------------------------------------------------------------ CLI
 def evaluate(path):
     pdf = pikepdf.open(path)
     markup = rendered_markup()
-    draw, spoken, texts = read_pages(pdf)
-    return [check_at_read(pdf, markup), check_no_ctrl(path, texts),
-            check_draw_order(pdf), check_roles(pdf, markup), check_parent_tree(pdf)]
+    draw, spoken, texts, artifacts = read_pages(pdf)
+    return [check_at_read(pdf, markup), check_no_ctrl(path, texts, pdf),
+            check_draw_order(pdf), check_roles(pdf, markup), check_parent_tree(pdf),
+            check_annotation_sharing(pdf), check_header_artifact(pdf, markup)]
 
 
 def main() -> int:

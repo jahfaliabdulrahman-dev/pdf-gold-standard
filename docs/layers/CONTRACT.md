@@ -235,9 +235,10 @@ Documents» (Settings ▸ Reading) وقت الاختبار؛ إن كان مفع�
 | `line-order` | ترتيب كلمات MuPDF | L5 (داخل السطر فقط) | `قائم — حدّه 0.904` |
 | `at-read` | شجرة الوسوم بالترتيب مقابل DOM | L3/L4/L5 | **قائم — `scripts/screen_reader.py` (المرحلة 1)** |
 | `no-ctrl-in-word` | 4 محركات مطلوبة + at-read | L7 | **قائم — `verify_pdf.py` (PDFium/MuPDF) + `screen_reader.py` (4 مطلوبة + at-read)** |
-| `draw-order` | ترتيب الرسم مقابل ترتيب الوسوم | L5 | **قائم — `scripts/screen_reader.py` (الأساس 61)** |
+| `draw-order` | ترتيب الرسم مقابل ترتيب الوسوم | L5 | **قائم — `scripts/screen_reader.py` (الأساس 61؛ الحاكم بعد 2e = 51)** |
 | `roles` | الجداول/القوائم/الفقرات/الترويسة | L3/L6 | **قائم — `scripts/screen_reader.py`** |
-| `header-artifact` | الترويسة الجارية خارج الشجرة/داخل `Artifact` | L6 | **مقترح — المرحلة 2 (التحقق من الموضع)** |
+| `header-artifact` | الترويسة الجارية `/Artifact /Pagination /Subtype /Header` وخارج الشجرة | L6 | **قائم — `scripts/screen_reader.py` (2e، 10/10)** |
+| `annot-shared` | لا تعليق مشترك بين صفحتين و`/P` يسمّي صفحته (ISO 32000-1 §8.4.1) | L6 | **قائم — `scripts/screen_reader.py` (2e)** |
 
 **قاعدة الإغلاق:** أي فحص جديد لا يُقبل بلا **عطل مزروع يُسقطه** في `gate_selftest.py`، وإلا فهو ديكور.
 

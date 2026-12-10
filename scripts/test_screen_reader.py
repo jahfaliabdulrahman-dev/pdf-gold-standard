@@ -222,6 +222,71 @@ check("parent-tree: an OBJR entry pointing at another element is a mismatch",
       len(objr_wrong) == 1 and objr_wrong[0]["expected"] == "/Link" and objr_wrong[0]["actual"] == "/P",
       repr(objr_wrong[:1]))
 
+# ---- annot-shared: §8.4.1 is one page per annotation and /P names it
+def annotation_pdf(shared=False, with_p=True, p_page=0):
+    pdf = pikepdf.new()
+    pdf.add_blank_page(page_size=(200, 200))
+    pdf.add_blank_page(page_size=(200, 200))
+    annot = pdf.make_indirect(pikepdf.Dictionary(
+        Type=pikepdf.Name("/Annot"), Subtype=pikepdf.Name("/Link"),
+        Rect=pikepdf.Array([10, 10, 60, 40]), F=4))
+    if with_p:
+        annot["/P"] = pdf.pages[p_page].obj
+    if shared:
+        pdf.pages[0].obj["/Annots"] = pikepdf.Array([annot])
+        pdf.pages[1].obj["/Annots"] = pikepdf.Array([annot])
+    else:
+        for page in pdf.pages:
+            own = pdf.make_indirect(pikepdf.Dictionary())
+            for name, value in annot.items():
+                own[name] = value
+            if with_p:
+                own["/P"] = page.obj
+            page.obj["/Annots"] = pikepdf.Array([own])
+    return pdf
+
+
+clean_annots = annotation_pdf()
+check("annot-shared: one object per page with its own /P passes",
+      not sr.annotation_sharing_problems(clean_annots))
+shared_annots = annotation_pdf(shared=True)
+shared_problems = sr.annotation_sharing_problems(shared_annots)
+check("annot-shared: one dictionary on two pages is rejected",
+      len([row for row in shared_problems if row["kind"] == "shared"]) == 1,
+      repr(shared_problems[:1]))
+missing_p = annotation_pdf(with_p=False)
+missing_problems = sr.annotation_sharing_problems(missing_p)
+check("annot-shared: an annotation without /P is rejected",
+      len([row for row in missing_problems if row["kind"] == "no-P"]) == 2, repr(missing_problems[:1]))
+misstamped = annotation_pdf(shared=False, with_p=True, p_page=0)
+misstamped.pages[1].obj["/Annots"][0]["/P"] = misstamped.pages[0].obj
+wrong = [row for row in sr.annotation_sharing_problems(misstamped) if row["kind"] == "wrong-P"]
+check("annot-shared: /P naming another page is rejected", len(wrong) == 1, repr(wrong))
+check("annot-shared: the check bites by name through check_annotation_sharing",
+      not sr.check_annotation_sharing(shared_annots)["ok"]
+      and "shared annotation" in sr.check_annotation_sharing(shared_annots)["detail"])
+
+# ---- header-artifact: the running header is a Pagination/Header artifact, never tagged text
+header = "القسم الأول · الجذور والهوية"
+clean_want = Counter({header: 2})
+clean_got = Counter({header: 2})
+check("header-artifact: painted Header artifacts matching the DOM pass",
+      not sr.header_artifact_findings(clean_want, clean_got, []))
+check("header-artifact: a missing Header artifact is rejected",
+      any("not found as a Header artifact" in problem
+          for problem in sr.header_artifact_findings(clean_want, Counter({header: 1}), [])))
+check("header-artifact: a Header artifact with the wrong words is missing and extra",
+      any("not found" in problem for problem in
+          sr.header_artifact_findings(clean_want, Counter({"نص آخر": 2}), []))
+      and any("no DOM" in problem for problem in
+              sr.header_artifact_findings(clean_want, Counter({"نص آخر": 2}), [])))
+check("header-artifact: a copy left in tagged content is rejected",
+      any("still carries the running header" in problem
+          for problem in sr.header_artifact_findings(clean_want, clean_got, [(5, 32, header)])))
+check("header-artifact: two Header artifacts on one page are rejected",
+      any("more than one Header artifact" in problem
+          for problem in sr.header_artifact_findings(clean_want, clean_got, [], doubled=[5])))
+
 if FAILED:
     print("\n%d check(s) failed: %s" % (len(FAILED), ", ".join(FAILED)))
     raise SystemExit(1)
