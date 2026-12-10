@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """`pdftotext` gets `--` before an absolute path, so a file named `-layout.pdf` is read, not parsed as flags.
 
-The audit's small item: the reader passed the path bare. poppler 26.11.0 accepts `--`; Ubuntu's build must too,
+The audit's small item: the reader passed the path bare. poppler 26.11.0 and 26.12.0 accept `--`; Ubuntu's build must too,
 which is why the Linux job runs this test. The fixture is written by PyMuPDF (a producer that is not the
 pipeline), and the file is copied to the hostile name inside a temp directory.
 """

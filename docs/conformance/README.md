@@ -59,8 +59,8 @@ The workflow now installs `poppler=$POPPLER_VERSION` from conda-forge and refuse
 resolves the binary from `CONFORMANCE_PDFTOTEXT` when it is set, otherwise from PATH. Locally:
 
 ```
-conda create -y -p ~/.cache/poppler-pin/26.11.0 -c conda-forge --override-channels "poppler=26.11.0"
-export CONFORMANCE_PDFTOTEXT=~/.cache/poppler-pin/26.11.0/bin/pdftotext
+conda create -y -p ~/.cache/poppler-pin/26.12.0 -c conda-forge --override-channels "poppler=26.12.0"
+export CONFORMANCE_PDFTOTEXT=~/.cache/poppler-pin/26.12.0/bin/pdftotext
 ```
 
 The pin exists so the reader's **supply** is not the machine's: its floors are recorded per version, and an
