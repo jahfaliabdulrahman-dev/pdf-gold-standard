@@ -8,21 +8,30 @@
   ],
   "root": "$REPO",
   "provenance": {
-    "head": "5bd5bfa671501f5b3af5f394711b3fcba6e6bf6e",
+    "head": "3b838a9aac75ca61342df6dac52dd0ec2e8c35a0",
     "dirty": true,
+    "dirty_paths": [
+      "reports/speed-2026-12-09/bench_invoice.py",
+      "reports/speed-2026-12-09/measure/after-clear.json",
+      "reports/speed-2026-12-09/measure/after-guide.json",
+      "reports/speed-2026-12-09/measure/after-multipage.json",
+      "reports/speed-2026-12-09/measure/before-clear.json",
+      "reports/speed-2026-12-09/measure/before-guide.json",
+      "reports/speed-2026-12-09/measure/before-multipage.json"
+    ],
     "python": "3.12.12",
     "engine": "Google Chrome for Testing 157.0.8103.78"
   },
   "runs": 5,
   "seconds": [
-    4.824222625000402,
-    4.6383192500215955,
-    4.7295117499888875,
-    4.686852624989115,
-    4.73693962499965
+    5.040567540971097,
+    4.878965958021581,
+    4.9664295830298215,
+    4.935798250022344,
+    4.898990292043891
   ],
   "failed": [],
-  "median": 4.73,
-  "min": 4.638,
-  "max": 4.824
+  "median": 4.936,
+  "min": 4.879,
+  "max": 5.041
 }

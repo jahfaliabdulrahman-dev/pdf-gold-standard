@@ -55,10 +55,14 @@ def provenance(root: str) -> dict:
         raise SystemExit(f"{root}: not a git work tree — a timing that names no commit cannot be traced")
     status = subprocess.run(["git", "-C", root, "status", "--porcelain", "--untracked-files=no"],
                             capture_output=True, text=True)
+    changed = [line[3:] for line in status.stdout.splitlines()] if status.returncode == 0 else None
     return {"head": head,
             # `--untracked-files=no`: an instrument copied beside a measurement is not a code change.
             # A status that failed is recorded as null, never as "clean".
-            "dirty": bool(status.stdout.strip()) if status.returncode == 0 else None,
+            "dirty": bool(changed) if changed is not None else None,
+            # WHICH files: a batch that rewrites the tracked artifacts it is measuring is "dirty" without a
+            # line of code changing, and the reader must be able to see that instead of guessing.
+            "dirty_paths": (changed or [])[:12],
             "python": platform.python_version(), "engine": engine()}
 
 

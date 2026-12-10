@@ -1,16 +1,16 @@
 {
   "label": "invoice standard-multipage-60 (before)",
   "command": [
-    "$HOME/Projects/pdf-gold-standard/.venv/bin/python",
+    "$REPO/.venv/bin/python",
     "-m",
     "pdf_gold",
     "invoice",
     "render",
-    "$REPO/conformance/corpus/invoices/standard-multipage-60.xml",
+    "/tmp/fontstate-base/conformance/corpus/invoices/standard-multipage-60.xml",
     "-o",
     "{out}"
   ],
-  "root": "$REPO",
+  "root": "/tmp/fontstate-base",
   "provenance": {
     "head": "1c3a991fbbaf84ef771b16f7a75d2c080754126b",
     "dirty": false,
@@ -19,14 +19,14 @@
   },
   "runs": 5,
   "seconds": [
-    39.40590733400313,
-    39.72693304205313,
-    38.27836908400059,
-    38.05140100000426,
-    38.34950312500587
+    40.33864516700851,
+    40.24061899998924,
+    43.37325545802014,
+    44.11521691700909,
+    44.158553916960955
   ],
   "failed": [],
-  "median": 38.35,
-  "min": 38.051,
-  "max": 39.727
+  "median": 43.373,
+  "min": 40.241,
+  "max": 44.159
 }

@@ -1,16 +1,16 @@
 {
   "label": "invoice standard-clear (before)",
   "command": [
-    "$HOME/Projects/pdf-gold-standard/.venv/bin/python",
+    "$REPO/.venv/bin/python",
     "-m",
     "pdf_gold",
     "invoice",
     "render",
-    "$REPO/conformance/corpus/invoices/standard-clear.xml",
+    "/tmp/fontstate-base/conformance/corpus/invoices/standard-clear.xml",
     "-o",
     "{out}"
   ],
-  "root": "$REPO",
+  "root": "/tmp/fontstate-base",
   "provenance": {
     "head": "1c3a991fbbaf84ef771b16f7a75d2c080754126b",
     "dirty": false,
@@ -19,14 +19,14 @@
   },
   "runs": 5,
   "seconds": [
-    8.90857995802071,
-    6.8814657920156606,
-    6.8523033750243485,
-    6.8411526659619994,
-    6.907648292020895
+    7.200894374982454,
+    7.207716416975018,
+    7.006276667001657,
+    7.11337062495295,
+    7.050236749986652
   ],
   "failed": [],
-  "median": 6.881,
-  "min": 6.841,
-  "max": 8.909
+  "median": 7.113,
+  "min": 7.006,
+  "max": 7.208
 }

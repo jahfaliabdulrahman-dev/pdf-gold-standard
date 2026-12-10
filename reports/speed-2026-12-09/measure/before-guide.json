@@ -1,12 +1,12 @@
 {
   "label": "guide-v2-ar (before, base worktree)",
   "command": [
-    "$HOME/Projects/pdf-gold-standard/.venv/bin/python",
+    "$REPO/.venv/bin/python",
     "build.py",
     "guide-v2.html",
     "{pdf}"
   ],
-  "root": "$REPO",
+  "root": "/tmp/fontstate-base",
   "provenance": {
     "head": "1c3a991fbbaf84ef771b16f7a75d2c080754126b",
     "dirty": false,
@@ -15,14 +15,14 @@
   },
   "runs": 5,
   "seconds": [
-    154.66768424998736,
-    158.8890283340006,
-    157.77725637500407,
-    157.2100937499781,
-    156.18142166698817
+    164.37844520900398,
+    164.17851470800815,
+    167.4739605410141,
+    168.30030858400278,
+    170.03343316697283
   ],
   "failed": [],
-  "median": 157.21,
-  "min": 154.668,
-  "max": 158.889
+  "median": 167.474,
+  "min": 164.179,
+  "max": 170.033
 }
