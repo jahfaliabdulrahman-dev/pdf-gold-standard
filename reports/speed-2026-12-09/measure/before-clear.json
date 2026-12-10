@@ -1,0 +1,32 @@
+{
+  "label": "invoice standard-clear (before)",
+  "command": [
+    "$REPO/.venv/bin/python",
+    "-m",
+    "pdf_gold",
+    "invoice",
+    "render",
+    "/tmp/fontstate-base/conformance/corpus/invoices/standard-clear.xml",
+    "-o",
+    "{out}"
+  ],
+  "root": "/tmp/fontstate-base",
+  "provenance": {
+    "head": "1c3a991fbbaf84ef771b16f7a75d2c080754126b",
+    "dirty": false,
+    "python": "3.12.12",
+    "engine": "Google Chrome for Testing 157.0.8103.78"
+  },
+  "runs": 5,
+  "seconds": [
+    7.200894374982454,
+    7.207716416975018,
+    7.006276667001657,
+    7.11337062495295,
+    7.050236749986652
+  ],
+  "failed": [],
+  "median": 7.113,
+  "min": 7.006,
+  "max": 7.208
+}

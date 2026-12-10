@@ -1142,14 +1142,44 @@ def drawn_width_mismatches(path):
     return sorted(bad)
 
 
+class FontStates:
+    """One cache for one `process()` call: build each font's state once, on first use.
+
+    Get-then-insert, NOT `states.setdefault(F.objgen, FontState(F))`: a `setdefault` default is
+    evaluated on EVERY call, so that spelling built a whole FontState — a TTFont load plus a full
+    `glyf` decompile — once per call and kept only the first (measured: 1,709 constructions for three
+    fonts on the one-page invoice, 39,205 for thirteen on the guide). A bad map still raises CMapError
+    on the first call, and nothing is stored for it.
+
+    It is a class, not a closure, because `process()` must also reach the built states at the end
+    (`finish()` writes the maps back). And it is published here because the writer and every page
+    reader take the state through a CALLABLE (`pen_offsets`, `hoist_marks`, `close_gaps`,
+    `stream_glyphs`, `page_rows`, `direction_marks`, `join_lines`): a second get-then-insert in a
+    caller is a second owner of this rule, and the copies drift — the gate,
+    `experiments/f2d/f2d_gap_stats.py` and `f2d_tail_sites.py` each hand-rolled one.
+    """
+
+    def __init__(self):
+        self._by_objgen = {}
+
+    def __call__(self, F):
+        st = self._by_objgen.get(F.objgen)
+        if st is None:
+            st = FontState(F)
+            self._by_objgen[F.objgen] = st
+        return st
+
+    def values(self):
+        return self._by_objgen.values()
+
+
 def process(src, dst, strict_widths=False):
     global STRICT_WIDTHS
     STRICT_WIDTHS = strict_widths
     pdf = pikepdf.open(src)
-    states, stats = {}, collections.Counter()
-
-    def st_of(F):
-        return states.setdefault(F.objgen, FontState(F))
+    stats = collections.Counter()
+    states = FontStates()
+    st_of = states
 
     for page in pdf.pages:
         fontmap = {str(k): v for k, v in page.Resources.get("/Font", {}).items()}
