@@ -8,12 +8,16 @@ run of controls counts every character in it and overlapping pairs are counted o
 Two verdicts are returned per character:
 
   * `general` — a word character on both sides (Arabic or Latin or a digit),
-  * `arabic`  — an Arabic letter on both sides: the rule the pipeline writes down.
+  * `arabic`  — an Arabic word character (letter or combining mark) on both sides: the rule the pipeline
+                writes down. The mark case is measured: pdfminer's ZWSP often sits between a letter and its
+                shadda, and a reader cuts the word there.
 
 They are separate on purpose: poppler and pdfminer SYNTHESISE bidi controls (U+202A..U+202E) around runs,
 and those are not in the file. Counting them as document defects would make the check fail on a clean file.
 """
 from __future__ import annotations
+
+import unicodedata
 
 FORMATTING = {
     "\u200b": "ZWSP", "\u200c": "ZWNJ", "\u200d": "ZWJ", "\u200e": "LRM", "\u200f": "RLM",
@@ -25,11 +29,33 @@ OTHER_INVISIBLE = {"\u061c": "ALM", "\u0640": "TATWEEL"}
 
 
 def is_word_char(char: str) -> bool:
-    return char.isalpha() or char.isdigit()
+    """A letter, a digit, or a combining mark: a mark belongs to the word it modifies."""
+    if not char:
+        return False
+    return char.isalpha() or char.isdigit() or unicodedata.category(char).startswith("M")
+
+
+# Arabic word characters: the full letter blocks plus the combining marks. A mark is part of the word —
+# a control between a letter and its shadda breaks the word just as surely as one between two letters.
+ARABIC_LETTER_RANGES = (
+    ("\u0620", "\u064a"), ("\u066e", "\u06d3"), ("\u06d5", "\u06d5"),
+    ("\u06fa", "\u06ff"), ("\u0671", "\u0671"),
+)
+ARABIC_MARK_RANGES = (
+    ("\u0610", "\u061a"), ("\u064b", "\u065f"), ("\u0670", "\u0670"), ("\u06d6", "\u06ed"),
+)
+
+
+def _in_ranges(char: str, ranges) -> bool:
+    return any(low <= char <= high for low, high in ranges)
 
 
 def is_arabic_letter(char: str) -> bool:
-    return "\u0621" <= char <= "\u064a"
+    return _in_ranges(char, ARABIC_LETTER_RANGES)
+
+
+def is_arabic_word_char(char: str) -> bool:
+    return is_arabic_letter(char) or _in_ranges(char, ARABIC_MARK_RANGES)
 
 
 def neighbours(text: str, index: int) -> tuple[str, str]:
@@ -44,10 +70,10 @@ def neighbours(text: str, index: int) -> tuple[str, str]:
 
 
 def verdict(text: str, index: int) -> tuple[bool, bool]:
-    """(inside any word, between two Arabic letters) for the character at `index`."""
+    """(inside any word, between two Arabic word characters) for the character at `index`."""
     left, right = neighbours(text, index)
     return (is_word_char(left) and is_word_char(right),
-            is_arabic_letter(left) and is_arabic_letter(right))
+            is_arabic_word_char(left) and is_arabic_word_char(right))
 
 
 def violations(text: str, arabic_only: bool = False) -> list[dict]:

@@ -429,13 +429,15 @@
       "controls_in_word": {
         "LRE": 7,
         "PDF": 60,
+        "RLM": 5,
         "WJ": 7
       },
-      "controls_in_word_total": 74,
+      "controls_in_word_total": 79,
       "controls_between_arabic": {
+        "RLM": 5,
         "WJ": 7
       },
-      "between_arabic_count": 7,
+      "between_arabic_count": 12,
       "other_invisible": {
         "TATWEEL": 4
       },
@@ -486,6 +488,13 @@
           "name": "PDF",
           "between_arabic": false,
           "context": "بكسل تغيّر‬\\n\\n‫‪ ٤١‬فحصا آليا‬\\n\\n‫إعدا"
+        },
+        {
+          "page": 2,
+          "code": "U+200F",
+          "name": "RLM",
+          "between_arabic": true,
+          "context": "ّحْمَٰنِ ٱلرَّحِيم‏ِ‬\\n\\n‫بدأنا بها لأ"
         },
         {
           "page": 3,
@@ -661,6 +670,34 @@
           "name": "PDF",
           "between_arabic": false,
           "context": "‫إصلاح ‪ — ٣‬التشكيل‬\\n\\n‫وَٱلَّ"
+        },
+        {
+          "page": 10,
+          "code": "U+200F",
+          "name": "RLM",
+          "between_arabic": true,
+          "context": "َّيْلِ إِذَا سَجَى‏ٰ‬\\n‫مَا وَدَّعَكَ"
+        },
+        {
+          "page": 10,
+          "code": "U+200F",
+          "name": "RLM",
+          "between_arabic": true,
+          "context": "َبُّكَ وَمَا قَلَى‏ٰ‬\\n‫وَلَلْءَاخِرَ"
+        },
+        {
+          "page": 10,
+          "code": "U+200F",
+          "name": "RLM",
+          "between_arabic": true,
+          "context": "ّكَ مِنَ ٱلْأُولَى‏ٰ‬\\n‫وَلَسَوْفَ يُ"
+        },
+        {
+          "page": 10,
+          "code": "U+200F",
+          "name": "RLM",
+          "between_arabic": true,
+          "context": " رَبُّكَ فَتَرْضَى‏ٰٓ‬\\n‫الحركات تُرس"
         },
         {
           "page": 10,
@@ -978,7 +1015,7 @@
           "context": "hrome‬‬\\n\\n‫‪ — HTML‬بلا أدوات نشر تجا"
         }
       ],
-      "broken_word_count": 74,
+      "broken_word_count": 79,
       "word_joiner_words": [
         {
           "page": 1,
@@ -1027,17 +1064,17 @@
       },
       "control_total": 193,
       "controls_in_word": {
-        "RLM": 1,
+        "RLM": 6,
         "WJ": 8,
-        "ZWSP": 2
+        "ZWSP": 30
       },
-      "controls_in_word_total": 11,
+      "controls_in_word_total": 44,
       "controls_between_arabic": {
-        "RLM": 1,
+        "RLM": 6,
         "WJ": 8,
-        "ZWSP": 2
+        "ZWSP": 30
       },
-      "between_arabic_count": 11,
+      "between_arabic_count": 44,
       "other_invisible": {
         "TATWEEL": 4
       },
@@ -1069,6 +1106,48 @@
           "context": "F REPORT · يسدنه ر⁠يرقت\\nبولقملا\\nفرحل"
         },
         {
+          "page": 1,
+          "code": "U+200B",
+          "name": "ZWSP",
+          "between_arabic": true,
+          "context": "\\nّيغت لسكب رفص ءاّ​​رق ةسمخ\\nيلفحج نم"
+        },
+        {
+          "page": 1,
+          "code": "U+200B",
+          "name": "ZWSP",
+          "between_arabic": true,
+          "context": "ّيغت لسكب رفص ءاّ​​رق ةسمخ\\nيلفحج نمح"
+        },
+        {
+          "page": 2,
+          "code": "U+200F",
+          "name": "RLM",
+          "between_arabic": true,
+          "context": "​\\n​ ​\\n​ِ‏ميِحَّرلٱ ِنَٰ​م\\n"
+        },
+        {
+          "page": 2,
+          "code": "U+200B",
+          "name": "ZWSP",
+          "between_arabic": true,
+          "context": "\\n​ِ‏ميِحَّرلٱ ِنَٰ​م\\n​\\nْح​ َّرلٱ ِهّ"
+        },
+        {
+          "page": 2,
+          "code": "U+200B",
+          "name": "ZWSP",
+          "between_arabic": true,
+          "context": "م\\n​\\nْح​ َّرلٱ ِهَّ​​للٱ ​ِمْس​ ِب​\\n​"
+        },
+        {
+          "page": 2,
+          "code": "U+200B",
+          "name": "ZWSP",
+          "between_arabic": true,
+          "context": "\\n​\\nْح​ َّرلٱ ِهَّ​​للٱ ​ِمْس​ ِب​\\n​ "
+        },
+        {
           "page": 2,
           "code": "U+200B",
           "name": "ZWSP",
@@ -1076,11 +1155,46 @@
           "context": "امت هارت امك خسنُي​و ،ماظنلا طخب موس"
         },
         {
+          "page": 3,
+          "code": "U+200B",
+          "name": "ZWSP",
+          "between_arabic": true,
+          "context": "قُي​ اذامل ١\\n٦ ءاّ​رق ةسمخ :سايقلا ٢"
+        },
+        {
+          "page": 5,
+          "code": "U+200B",
+          "name": "ZWSP",
+          "between_arabic": true,
+          "context": "ل\\n،ةملك خسنت نأ بّ​رج نكل .هعضوم يف "
+        },
+        {
           "page": 5,
           "code": "U+2060",
           "name": "WJ",
           "between_arabic": true,
           "context": "ي فلملا\\nاهؤرقي يتل⁠ا ةقبطلا يف لب ،م"
+        },
+        {
+          "page": 5,
+          "code": "U+200B",
+          "name": "ZWSP",
+          "between_arabic": true,
+          "context": " مسرلا ١\\nبيترتب نّ​زخم رطس لخاد ةءار"
+        },
+        {
+          "page": 5,
+          "code": "U+200B",
+          "name": "ZWSP",
+          "between_arabic": true,
+          "context": "جومدملا نيفرحلا نّ​زخيو ،نيعلا هارت "
+        },
+        {
+          "page": 6,
+          "code": "U+200B",
+          "name": "ZWSP",
+          "between_arabic": true,
+          "context": "طسوتم ال ،ءاّ​رق ةسمخ :سايقلا\\nع"
         },
         {
           "page": 6,
@@ -1122,7 +1236,161 @@
           "code": "U+200B",
           "name": "ZWSP",
           "between_arabic": true,
+          "context": "يكشتلا — ٣ حالصإ\\nٰ​‏ىَج​ َس​ اَ​ذِ ​"
+        },
+        {
+          "page": 10,
+          "code": "U+200F",
+          "name": "RLM",
+          "between_arabic": true,
+          "context": "كشتلا — ٣ حالصإ\\nٰ​‏ىَج​ َس​ اَ​ذِ ​ "
+        },
+        {
+          "page": 10,
+          "code": "U+200B",
+          "name": "ZWSP",
+          "between_arabic": true,
+          "context": "لصإ\\nٰ​‏ىَج​ َس​ اَ​ذِ ​ إ ِل​ ْ​يَّل"
+        },
+        {
+          "page": 10,
+          "code": "U+200B",
+          "name": "ZWSP",
+          "between_arabic": true,
+          "context": "س​ اَ​ذِ ​ إ ِل​ ْ​يَّل​ ٱَو​​\\nٰ​‏ىَ"
+        },
+        {
+          "page": 10,
+          "code": "U+200B",
+          "name": "ZWSP",
+          "between_arabic": true,
+          "context": "ل​ ْ​يَّل​ ٱَو​​\\nٰ​‏ىَل​ َق​ اَم​ َو"
+        },
+        {
+          "page": 10,
+          "code": "U+200F",
+          "name": "RLM",
+          "between_arabic": true,
+          "context": "​ ْ​يَّل​ ٱَو​​\\nٰ​‏ىَل​ َق​ اَم​ َو​"
+        },
+        {
+          "page": 10,
+          "code": "U+200B",
+          "name": "ZWSP",
+          "between_arabic": true,
+          "context": "ق​ اَم​ َو​ َك​ ُّ​بَر َك​ َع​ َّد​ "
+        },
+        {
+          "page": 10,
+          "code": "U+200B",
+          "name": "ZWSP",
+          "between_arabic": true,
+          "context": "َّد​ َو​ اَم​​\\n​\\nٰ​‏ىَل​و​ُأ​ْلٱ َن​"
+        },
+        {
+          "page": 10,
+          "code": "U+200F",
+          "name": "RLM",
+          "between_arabic": true,
+          "context": "َد​ َو​ اَم​​\\n​\\nٰ​‏ىَل​و​ُأ​ْلٱ َن​ "
+        },
+        {
+          "page": 10,
+          "code": "U+200B",
+          "name": "ZWSP",
+          "between_arabic": true,
           "context": "َو​ اَم​​\\n​\\nٰ​‏ىَل​و​ُأ​ْلٱ َن​ ِم ​"
+        },
+        {
+          "page": 10,
+          "code": "U+200B",
+          "name": "ZWSP",
+          "between_arabic": true,
+          "context": "​ اَم​​\\n​\\nٰ​‏ىَل​و​ُأ​ْلٱ َن​ ِم ​ َ"
+        },
+        {
+          "page": 10,
+          "code": "U+200B",
+          "name": "ZWSP",
+          "between_arabic": true,
+          "context": "َم​​\\n​\\nٰ​‏ىَل​و​ُأ​ْلٱ َن​ ِم ​ َك​ "
+        },
+        {
+          "page": 10,
+          "code": "U+200B",
+          "name": "ZWSP",
+          "between_arabic": true,
+          "context": "​ ٌۭر​\\n​\\nْي​ َخ​ ُ​ةَر\\n​\\nِخ ​ اَء\\n​\\n"
+        },
+        {
+          "page": 10,
+          "code": "U+200B",
+          "name": "ZWSP",
+          "between_arabic": true,
+          "context": "\\nِخ ​ اَء\\n​\\nْل​ َل​َو​​\\n​\\nٰٓ​​‏ىَض​ "
+        },
+        {
+          "page": 10,
+          "code": "U+200B",
+          "name": "ZWSP",
+          "between_arabic": true,
+          "context": "​\\nْل​ َل​َو​​\\n​\\nٰٓ​​‏ىَض​ ْر\\n​\\n​َتَف"
+        },
+        {
+          "page": 10,
+          "code": "U+200B",
+          "name": "ZWSP",
+          "between_arabic": true,
+          "context": "\\nْل​ َل​َو​​\\n​\\nٰٓ​​‏ىَض​ ْر\\n​\\n​َتَف​"
+        },
+        {
+          "page": 10,
+          "code": "U+200F",
+          "name": "RLM",
+          "between_arabic": true,
+          "context": "ْل​ َل​َو​​\\n​\\nٰٓ​​‏ىَض​ ْر\\n​\\n​َتَف​ "
+        },
+        {
+          "page": 10,
+          "code": "U+200B",
+          "name": "ZWSP",
+          "between_arabic": true,
+          "context": "ي​ َف\\n​\\nْو​ َس​ َل​َو​​\\n​\\nةظفاحلا ىل"
+        },
+        {
+          "page": 10,
+          "code": "U+200B",
+          "name": "ZWSP",
+          "between_arabic": true,
+          "context": ".اًب​ ولقم وأ اًغّ​رفم\\n.هراسي رطسلا "
+        },
+        {
+          "page": 10,
+          "code": "U+200B",
+          "name": "ZWSP",
+          "between_arabic": true,
+          "context": "​\\n​\\nيف يقب ام .ءاّ​رق ةثالث يف فرحب "
+        },
+        {
+          "page": 10,
+          "code": "U+200B",
+          "name": "ZWSP",
+          "between_arabic": true,
+          "context": "صوب/ةطقن ٣٠٠ دنع ر​ّيغت لسكب رفص :مك"
+        },
+        {
+          "page": 11,
+          "code": "U+200B",
+          "name": "ZWSP",
+          "between_arabic": true,
+          "context": ")‎ :رطسلا اذه يف\\nر​ّيغت اذام هانلعف "
+        },
+        {
+          "page": 12,
+          "code": "U+200B",
+          "name": "ZWSP",
+          "between_arabic": true,
+          "context": "لا\\n.‏ اًي​ ئاقلت ّ​رمي ال — لشفي ‏ ة"
         },
         {
           "page": 15,
@@ -1139,7 +1407,7 @@
           "context": "ابتخا ىصقأ هنأل ؟ر⁠يرقت يف جذومن اذا"
         }
       ],
-      "broken_word_count": 11,
+      "broken_word_count": 44,
       "word_joiner_words": [
         {
           "page": 1,

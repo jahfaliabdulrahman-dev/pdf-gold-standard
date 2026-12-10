@@ -11,19 +11,23 @@ until stage 2 makes the documents pass; the delivery gate then consumes this mod
 callers), so a check cannot drift into two spellings.
 
 Checks (names are the contract's):
-  at-read          walk the structure tree depth-first; for each text MCID take /ActualText if present else
-                   the decoded text, convert the visual order back to logical with a round-trip check, and
-                   compare the word sequence to the DOM. Threshold 1.0: every block contiguous in the DOM
-                   and the concatenated sequence identical. No tashkeel or formatting character is removed
-                   before the comparison (NFC + whitespace only); a formatting character inside a word is
-                   itself a failure, checked on the RAW text before any bidi pass.
-  no-ctrl-in-word  zero formatting characters between two Arabic letters in every available reader
-                   (PDFium, MuPDF, poppler, pdf.js) and in the at-read text.
+  at-read          walk the structure tree depth-first; a structure element with /ActualText (or /Alt on a
+                   Figure) replaces every MCID beneath it, otherwise take the MCID's text (/ActualText on
+                   marked content included), convert the visual order back to logical with a round-trip
+                   check, and compare the word sequence to the DOM (visible text plus alt/aria-label).
+                   Threshold 1.0: every block contiguous in the DOM and the concatenated sequence identical.
+                   No tashkeel or formatting character is removed before the comparison (NFC + whitespace
+                   only); a formatting character inside a word is itself a failure, checked on the RAW
+                   text before any bidi pass.
+  no-ctrl-in-word  zero formatting characters between two Arabic word characters (letters or marks) in every
+                   REQUIRED reader (PDFium, MuPDF, poppler, pdf.js) and in the at-read text. A required
+                   reader that cannot load FAILS by name.
   draw-order       per page, adjacent inversions between the structure order and the draw order, on the
                    TEXT-BEARING MCID subsequence (a reader that walks the paint order does not speak a
                    background). Baseline on 1c3a991: 61 text-bearing / 65 all-MCID.
-  roles            the DOM's semantic elements and the tree's roles agree (p/h1-h6/table/ul), table and list
-                   syntax is complete, and page furniture (.running-cat) is not in the structure tree.
+  roles            every text-bearing MCID has an ancestor in TEXT_ROLES; the declared visual tables
+                   (.ztable) are /Table with TR/TH/TD; lists are /L with LI; page furniture (.running-cat)
+                   is not in the structure tree.
 
 Exit 0 only when every check passes. A check that cannot read its input FAILS by name, never passes.
 """
@@ -68,21 +72,29 @@ def _strip_blocks(markup: str, classes) -> str:
 
 
 def dom_text(markup: str, keep_furniture: bool = False) -> str:
-    """The visible text of the rendered markup, tags removed. No marks or controls are removed."""
-    markup = re.sub(r"<!--.*?-->", " ", markup, flags=re.S)
+    """The accessible text of the rendered markup, tags removed. No marks or controls are removed.
+    `alt`/`aria-label` are inserted at their element's position because that is what a reader speaks for a
+    figure; the structure tree's Figure /Alt is compared against the same words."""
+    markup = re.sub(r"<!--.*?-->" , " ", markup, flags=re.S)
     if not keep_furniture:
         markup = _strip_blocks(markup, FURNITURE_CLASSES)
     markup = re.sub(r"<(style|script|svg)\b.*?</\1>", " ", markup, flags=re.S | re.I)
+    markup = re.sub(r"<[^>]+>",
+                    lambda tag: " " + " ".join(re.findall(r'\b(?:alt|aria-label)="([^"]*)"', tag.group(0))) + " ",
+                    markup)
     return html.unescape(re.sub(r"<[^>]+>", " ", markup))
 
 
-WORD_RUN = re.compile(r"[^\W_][^\W_\u064b-\u0652\u0670]*", re.UNICODE)
+ARABIC_MARKS = "\u0610-\u061a\u064b-\u065f\u0670\u06d6-\u06ed"
+WORD_RUN = re.compile(r"[^\W_](?:[^\W_]|[%s])*" % ARABIC_MARKS, re.UNICODE)
 
 
 def words(text: str) -> list[str]:
-    """Word runs (letters, digits, their combining marks) after NFC. Punctuation and controls are not
-    words; they are not deleted from the text, they simply do not enter the word sequence. A formatting
-    character inside a word is caught by `ctrl_chars.violations` on the raw text, before this tokeniser."""
+    """Word runs after NFC: letters, digits and their Arabic combining marks. A mark is part of the word —
+    `[^\\W_]` alone excludes it, which split every vocalised word and hid the defect this gate exists for.
+    Punctuation and controls are not words; they are not deleted from the text, they simply do not enter
+    the word sequence. A formatting character inside a word is caught by `ctrl_chars.violations` on the
+    raw text, before this tokeniser."""
     return WORD_RUN.findall(unicodedata.normalize("NFC", text))
 
 
@@ -91,10 +103,11 @@ def dom_words(markup: str) -> list[str]:
 
 
 def dom_semantics(markup: str) -> dict:
-    """Element counts the tree's roles must agree with."""
+    """Element counts the tree's roles must agree with, including the declared visual tables."""
     tags = {}
     for tag in ("p", "h1", "h2", "h3", "h4", "h5", "h6", "table", "ul", "ol"):
         tags[tag] = len(re.findall(r"<%s[ >]" % tag, markup, flags=re.I))
+    tags["ztable"] = len(re.findall(r'class="[^"]*\bztable\b', markup, flags=re.I))
     return tags
 
 
@@ -210,37 +223,131 @@ def struct_leaves(pdf):
 
 
 # ------------------------------------------------------------------ the four checks
+def _text_value(value):
+    """A structure /ActualText or /Alt as text, or None when the value is not a string."""
+    try:
+        return str(value) if isinstance(value, (pikepdf.String, str)) else None
+    except Exception:
+        return None
+
+
+def _first_mcid(node):
+    """The first MCID under a structure element, for reporting a structure-level ActualText unit."""
+    if isinstance(node, pikepdf.Array):
+        for child in node:
+            found = _first_mcid(child)
+            if found is not None:
+                return found
+    elif isinstance(node, int):
+        return int(node)
+    elif isinstance(node, pikepdf.Dictionary):
+        if "/MCID" in node:
+            return int(node.MCID)
+        if "/K" in node:
+            return _first_mcid(node["/K"])
+    return None
+
+
+def struct_units(pdf):
+    """Units in depth-first structure order. A structure element with /ActualText (or /Alt on a Figure)
+    replaces every MCID under it and the descendants are not visited: that is what the reader speaks and
+    skips. Each unit: {page, mcid, role, text (override), source}."""
+    pages = list(pdf.pages)
+    page_index = {page.obj.objgen: i for i, page in enumerate(pages)}
+    units = []
+
+    def walk(node, page, role=None):
+        if isinstance(node, pikepdf.Array):
+            for child in node:
+                walk(child, page, role)
+            return
+        if isinstance(node, int):
+            units.append({"page": page, "mcid": int(node), "role": role, "text": None, "source": "mcid"})
+            return
+        if not isinstance(node, pikepdf.Dictionary):
+            return
+        if "/Pg" in node:
+            try:
+                page = page_index.get(node["/Pg"].objgen, page)
+            except Exception:
+                pass
+        kind = str(node.get("/Type", ""))
+        if kind == "/MCR":
+            if "/MCID" in node:
+                units.append({"page": page, "mcid": int(node.MCID), "role": role, "text": None, "source": "mcid"})
+            return
+        if kind == "/OBJR":
+            return
+        role = str(node["/S"]) if "/S" in node else role
+        actual = _text_value(node["/ActualText"]) if "/ActualText" in node else None
+        if actual is None and role == "/Figure" and "/Alt" in node:
+            actual = _text_value(node["/Alt"])
+        if actual is not None:
+            units.append({"page": page, "mcid": _first_mcid(node), "role": role, "text": actual,
+                          "source": "structure-actualtext" if "/ActualText" in node else "figure-alt"})
+            return
+        if "/MCID" in node:
+            units.append({"page": page, "mcid": int(node.MCID), "role": role, "text": None, "source": "mcid"})
+        if "/K" in node:
+            walk(node["/K"], page, role)
+
+    walk(pdf.Root.StructTreeRoot["/K"], None)
+    return units
+
+
+def blocks_from_units(units, texts):
+    """(blocks, round-trip failures, controls) from structure units. An override text is logical as written;
+    a raw MCID is converted with `invert_verified`. The reader's text is the unit's text, not a guess."""
+    blocks, bad, controls = [], [], []
+    for unit in units:
+        page, mcid = unit["page"], unit["mcid"]
+        if page is None:
+            continue
+        if unit["text"] is not None:
+            raw = unit["text"]
+            for violation in ctrl_chars.violations(raw, arabic_only=True):
+                controls.append({"page": page + 1, "mcid": mcid, "source": unit["source"], **violation})
+            logical = raw
+        else:
+            if mcid is None:
+                continue
+            raw = texts.get(page, {}).get(mcid, "")
+            if not raw.strip():
+                continue
+            for violation in ctrl_chars.violations(raw, arabic_only=True):
+                controls.append({"page": page + 1, "mcid": mcid, "source": unit["source"], **violation})
+            logical, why = logical_order.invert_verified(raw)
+            if logical is None:
+                bad.append({"page": page + 1, "mcid": mcid, "why": why})
+                continue
+        block_words = words(logical)
+        if block_words:
+            blocks.append({"page": page, "mcid": mcid, "words": block_words, "source": unit["source"]})
+    return blocks, bad, controls
+
+
 def check_at_read(pdf, markup):
     dom = dom_words(markup)
-    draw, spoken, texts = read_pages(pdf)
-    leaves = struct_leaves(pdf)
-    blocks, bad, positions, controls = [], [], [], []
-    for page, mcid, role in leaves:
-        if page is None or mcid is None:
-            continue
-        raw = texts.get(page, {}).get(mcid, "")
-        if not raw.strip():
-            continue
-        for violation in ctrl_chars.violations(raw, arabic_only=True):
-            controls.append({"page": page + 1, "mcid": mcid, **violation})
-        logical, why = logical_order.invert_verified(raw)
-        if logical is None:
-            bad.append({"page": page + 1, "mcid": mcid, "why": why})
-            continue
-        block_words = words(logical)
-        blocks.append((page, mcid, block_words))
-        positions += [(page, mcid)] * len(block_words)
-        if not _contiguous(block_words, dom):
-            bad.append({"page": page + 1, "mcid": mcid, "why": "block words are not contiguous in the DOM"})
-    sequence = [word for _page, _mcid, block in blocks for word in block]
+    _draw, _spoken, texts = read_pages(pdf)
+    units = struct_units(pdf)
+    blocks, bad, controls = blocks_from_units(units, texts)
+    positions = [(block["page"], block["mcid"]) for block in blocks for _word in block["words"]]
+    for block in blocks:
+        if not _contiguous(block["words"], dom):
+            bad.append({"page": block["page"] + 1, "mcid": block["mcid"],
+                        "why": "block words are not contiguous in the DOM"})
+    sequence = [word for block in blocks for word in block["words"]]
     diffs = _first_diffs(dom, sequence, positions)
+    contiguous_failures = len([row for row in bad if "contiguous" in row["why"]])
     ok = not bad and not controls and sequence == dom and bool(blocks)
-    detail = ("blocks %d/%d contiguous · sequence %s · controls-in-word %d"
-              % (len(blocks) - len([b for b in bad if "contiguous" in b["why"]]), len(blocks),
+    detail = ("blocks %d/%d contiguous · sequence %s · controls-in-word %d · structure-actualtext %d"
+              % (len(blocks) - contiguous_failures, len(blocks),
                  "identical" if sequence == dom else "%.3f" % difflib.SequenceMatcher(None, dom, sequence).ratio(),
-                 len(controls)))
+                 len(controls), len([unit for unit in units if unit["source"] == "structure-actualtext"])))
     return {"name": "at-read", "ok": ok, "detail": detail,
-            "data": {"blocks": len(blocks), "bad": bad[:20], "controls": controls[:20], "diffs": diffs[:20]}}
+            "data": {"blocks": len(blocks), "bad": bad[:20], "controls": controls[:20], "diffs": diffs[:20],
+                     "structure_actualtext": len([unit for unit in units if unit["source"] == "structure-actualtext"]),
+                     "figure_alt": len([unit for unit in units if unit["source"] == "figure-alt"])}}
 
 
 def _contiguous(block: list[str], dom: list[str]) -> bool:
@@ -266,10 +373,28 @@ def _first_diffs(dom: list[str], sequence: list[str], positions) -> list[dict]:
     return out
 
 
+REQUIRED_READERS = ("pdfium", "mupdf", "poppler", "pdfjs")
+
+
+def reader_problems(counts, missing, at_read_total):
+    """A required reader that could not be loaded is a FAIL by name — silence is not a pass."""
+    problems = []
+    for name in REQUIRED_READERS:
+        if name not in counts:
+            problems.append("required reader unavailable: %s" % name)
+    if at_read_total:
+        problems.append("at-read %d" % at_read_total)
+    for name, row in counts.items():
+        if row["in_word"]:
+            problems.append("%s %d" % (name, row["in_word"]))
+    return problems
+
+
 def check_no_ctrl(pdf, texts):
-    """Zero formatting characters between two Arabic letters in every available reader, and in at-read."""
+    """Zero formatting characters between two Arabic word characters in every REQUIRED reader, and in
+    at-read. A reader that fails to load is a named failure, not 'n/a'."""
     counts, missing = {}, {}
-    for name in ("pdfium", "mupdf", "poppler", "pdfjs"):
+    for name in REQUIRED_READERS:
         try:
             from conformance import readers
             module = readers.load(name)
@@ -280,13 +405,14 @@ def check_no_ctrl(pdf, texts):
             missing[name] = f"{type(exc).__name__}: {exc}"
     at_read_total = sum(len(ctrl_chars.violations(text, arabic_only=True))
                         for page in texts.values() for text in page.values())
-    ok = at_read_total == 0 and all(row["in_word"] == 0 for row in counts.values())
+    problems = reader_problems(counts, missing, at_read_total)
     detail = " · ".join("%s %d" % (name, row["in_word"]) for name, row in counts.items())
     detail += " · at-read %d" % at_read_total
     if missing:
-        detail += " · n/a: " + ", ".join(missing)
-    return {"name": "no-ctrl-in-word", "ok": ok, "detail": detail,
-            "data": {"readers": counts, "missing": missing, "at_read": at_read_total}}
+        detail += " · missing: " + ", ".join(missing)
+    return {"name": "no-ctrl-in-word", "ok": not problems, "detail": detail,
+            "data": {"readers": counts, "missing": missing, "at_read": at_read_total,
+                     "required": list(REQUIRED_READERS), "problems": problems}}
 
 
 def inversions(by_page, position, spoken):
@@ -321,8 +447,57 @@ def check_draw_order(pdf):
                      "text_count": len(text_inversions), "all_count": len(all_inversions)}}
 
 
-def role_problems(semantic, roles, table_rows, list_items, furniture):
-    """The rules of `roles`, pure so the selftest can plant a missing role or a furniture leak."""
+def text_without_semantic(pdf, spoken):
+    """Text-bearing MCIDs whose ancestor chain has no TEXT_ROLES role: NonStruct/Div/Document alone is not
+    a paragraph, and a reader that trusts the tree has nothing to announce as a block."""
+    pages = list(pdf.pages)
+    page_index = {page.obj.objgen: i for i, page in enumerate(pages)}
+    bad = []
+
+    def record(page, mcid, chain):
+        if page is None or mcid is None:
+            return
+        if int(mcid) not in spoken.get(page, ()):
+            return
+        if not any(role in TEXT_ROLES for role in chain):
+            bad.append({"page": page + 1, "mcid": int(mcid), "chain": chain})
+
+    def walk(node, page, chain):
+        if isinstance(node, pikepdf.Array):
+            for child in node:
+                walk(child, page, chain)
+            return
+        if isinstance(node, int):
+            record(page, node, chain)
+            return
+        if not isinstance(node, pikepdf.Dictionary):
+            return
+        if "/Pg" in node:
+            try:
+                page = page_index.get(node["/Pg"].objgen, page)
+            except Exception:
+                pass
+        kind = str(node.get("/Type", ""))
+        if kind == "/MCR":
+            if "/MCID" in node:
+                record(page, node.MCID, chain)
+            return
+        if kind == "/OBJR":
+            return
+        role = str(node["/S"]) if "/S" in node else None
+        new_chain = chain + [role] if role else chain
+        if "/MCID" in node:
+            record(page, node.MCID, new_chain)
+        if "/K" in node:
+            walk(node["/K"], page, new_chain)
+
+    walk(pdf.Root.StructTreeRoot["/K"], None, [])
+    return bad
+
+
+def role_problems(semantic, roles, table_rows, list_items, furniture, without_semantic=0):
+    """The rules of `roles`, pure so the selftest can plant a missing role, a div-only table, or a text
+    MCID with no semantic ancestor."""
     problems = []
     for tag, role in (("p", "/P"), ("table", "/Table")):
         if semantic[tag] != roles[role]:
@@ -332,13 +507,45 @@ def role_problems(semantic, roles, table_rows, list_items, furniture):
     for level in range(1, 7):
         if semantic["h%d" % level] != roles["/H%d" % level]:
             problems.append("h%d %d vs /H%d %d" % (level, semantic["h%d" % level], level, roles["/H%d" % level]))
+    if semantic.get("ztable", 0) != roles["/Table"]:
+        problems.append("visual tables %d vs /Table %d" % (semantic.get("ztable", 0), roles["/Table"]))
     if roles["/Table"] and table_rows["with_rows"] != roles["/Table"]:
         problems.append("%d table(s) without TR" % (roles["/Table"] - table_rows["with_rows"]))
+    if roles["/Table"] and table_rows["with_cells"] != roles["/Table"]:
+        problems.append("%d table(s) without TH/TD in every row" % (roles["/Table"] - table_rows["with_cells"]))
     if roles["/L"] and list_items["with_items"] != roles["/L"]:
         problems.append("%d list(s) without LI" % (roles["/L"] - list_items["with_items"]))
+    if without_semantic:
+        problems.append("%d text MCID(s) without a semantic ancestor" % without_semantic)
     if furniture:
         problems.append("%d running-header MCID(s) inside the structure tree" % furniture)
     return problems
+
+
+def _table_shape(node):
+    """(has a TR anywhere below, every TR has a TH/TD child)."""
+    rows = []
+
+    def collect(current):
+        if isinstance(current, pikepdf.Array):
+            for child in current:
+                collect(child)
+            return
+        if not isinstance(current, pikepdf.Dictionary):
+            return
+        if str(current.get("/S")) == "/TR":
+            rows.append(current)
+        if "/K" in current:
+            collect(current["/K"])
+
+    collect(node)
+    every_row_has_cell = bool(rows)
+    for row in rows:
+        kids = row.get("/K", [])
+        kids = list(kids) if isinstance(kids, pikepdf.Array) else [kids]
+        if not any(isinstance(kid, pikepdf.Dictionary) and str(kid.get("/S")) in ("/TD", "/TH") for kid in kids):
+            every_row_has_cell = False
+    return bool(rows), every_row_has_cell
 
 
 def check_roles(pdf, markup):
@@ -361,10 +568,9 @@ def check_roles(pdf, markup):
             roles[role] += 1
             if role == "/Table":
                 table_rows["tables"] += 1
-                kids = node.get("/K", [])
-                kids = list(kids) if isinstance(kids, pikepdf.Array) else [kids]
-                if any(str(k.get("/S")) in ("/TR", "/THead", "/TBody", "/TFoot") for k in kids if isinstance(k, pikepdf.Dictionary)):
-                    table_rows["with_rows"] += 1
+                has_rows, has_cells = _table_shape(node)
+                table_rows["with_rows"] += int(has_rows)
+                table_rows["with_cells"] += int(has_cells)
             if role == "/L":
                 list_items["lists"] += 1
                 kids = node.get("/K", [])
@@ -376,12 +582,16 @@ def check_roles(pdf, markup):
 
     walk(pdf.Root.StructTreeRoot["/K"])
     semantic = dom_semantics(markup)
+    _draw, spoken, _texts = read_pages(pdf)
+    without_semantic = text_without_semantic(pdf, spoken)
     furniture = _furniture_in_tree(pdf, markup)
-    problems = role_problems(semantic, roles, table_rows, list_items, furniture)
+    problems = role_problems(semantic, roles, table_rows, list_items, furniture, len(without_semantic))
     ok = not problems
     return {"name": "roles", "ok": ok, "detail": "; ".join(problems) or "DOM roles and tree roles agree; no furniture",
             "data": {"problems": problems, "roles": dict(roles), "semantic": semantic,
-                     "furniture_in_tree": furniture}}
+                     "table_rows": dict(table_rows), "furniture_in_tree": furniture,
+                     "text_without_semantic": len(without_semantic),
+                     "text_without_semantic_sample": without_semantic[:10]}}
 
 
 def _furniture_texts(markup):
@@ -393,20 +603,25 @@ def _furniture_texts(markup):
 
 
 def _furniture_in_tree(pdf, markup):
+    """Count running headers that are in the tree, page by page: only the first/last text MCIDs in the
+    page's draw order can be page furniture, so a title repeated in the body or the TOC is not counted."""
     draw, spoken, texts = read_pages(pdf)
-    logical = []
-    for page in texts.values():
-        for text in page.values():
-            guess, _why = logical_order.invert_verified(text)
-            logical.append(guess if guess else text)
-    haystack = words(" ".join(logical))
-    found = 0
-    for text in _furniture_texts(markup):
-        needle = words(text)
-        if needle and any(haystack[i:i + len(needle)] == needle
-                          for i in range(len(haystack) - len(needle) + 1)):
-            found += 1
-    return found
+    needles = [words(text) for text in _furniture_texts(markup)]
+    found = []
+    for page, order in draw.items():
+        text_order = [mcid for mcid in order if mcid in spoken.get(page, ())]
+        edge = set(text_order[:3] + text_order[-2:])
+        for mcid in edge:
+            raw = texts.get(page, {}).get(mcid, "")
+            if not raw.strip():
+                continue
+            guess, _why = logical_order.invert_verified(raw)
+            hay = words(guess if guess else raw)
+            if any(hay[i:i + len(needle)] == needle
+                   for needle in needles if needle
+                   for i in range(len(hay) - len(needle) + 1)):
+                found.append((page + 1, mcid))
+    return len(found)
 
 
 # ------------------------------------------------------------------ CLI

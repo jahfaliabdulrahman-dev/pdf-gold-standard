@@ -11,6 +11,8 @@ import os
 import sys
 from collections import Counter
 
+import pikepdf
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.abspath(os.path.join(HERE, "..")))
@@ -39,6 +41,19 @@ check("ctrl: Latin pair is general but not Arabic",
       ctrl_chars.violations("A\u2060B") and not ctrl_chars.violations("A\u2060B", arabic_only=True))
 check("ctrl: between a space and a letter is not inside a word",
       not ctrl_chars.violations("ب \u2060م", arabic_only=True))
+check("ctrl: a control between a letter and its shadda is inside the word",
+      len(ctrl_chars.violations("ر\u200bّج", arabic_only=True)) == 1)
+check("ctrl: alef wasla is an Arabic word character",
+      len(ctrl_chars.violations("ٱ\u2060ل", arabic_only=True)) == 1)
+check("at-read: vocalised words stay whole",
+      sr.words("التدرّج صوراً بِسْمِ ٱللَّهِ") == ["التدرّج", "صوراً", "بِسْمِ", "ٱللَّهِ"])
+
+# ---- no-ctrl-in-word: a required reader that cannot load is a failure, not n/a
+counts_clean = {name: {"version": "x", "in_word": 0} for name in sr.REQUIRED_READERS}
+check("no-ctrl: all required readers clean pass", not sr.reader_problems(counts_clean, {}, 0))
+without_pdfjs = {name: row for name, row in counts_clean.items() if name != "pdfjs"}
+check("no-ctrl: a missing required reader fails",
+      any("pdfjs" in problem for problem in sr.reader_problems(without_pdfjs, {"pdfjs": "not installed"}, 0)))
 
 # ---- draw-order: a planted swap is an inversion; an unpositioned side is not
 by_page = {0: [(1, "/P"), (2, "/P"), (3, "/P")]}
@@ -85,6 +100,66 @@ check("roles: a table without TR is rejected",
 
 check("roles: a running header inside the tree is rejected",
       any("running-header" in problem for problem in sr.role_problems(semantic, roles_ok, Counter(), Counter(), 1)))
+check("roles: a div-only visual table is rejected",
+      any("visual tables 1" in problem for problem in sr.role_problems(dict(semantic, ztable=1), roles_ok, Counter(), Counter(), 0)))
+semantic_table = dict(semantic, table=1, ztable=1)
+roles_table = Counter({"/P": 18, "/H1": 12, "/H2": 5, "/Table": 1})
+check("roles: a table without cells is rejected",
+      any("without TH/TD" in problem for problem in sr.role_problems(
+          semantic_table, roles_table, Counter({"with_rows": 1, "with_cells": 0}), Counter(), 0)))
+check("roles: a complete table passes",
+      not sr.role_problems(semantic_table, roles_table,
+                           Counter({"with_rows": 1, "with_cells": 1}), Counter(), 0))
+check("roles: text with no semantic ancestor is rejected",
+      any("without a semantic ancestor" in problem for problem in
+          sr.role_problems(semantic, roles_ok, Counter(), Counter(), 0, 3)))
+
+
+# ---- at-read: structure /ActualText replaces its MCIDs; the reader's text is what is compared
+def structure_pdf():
+    pdf = pikepdf.new()
+    page = pdf.add_blank_page(page_size=(200, 200))
+    root = pdf.make_indirect(pikepdf.Dictionary(Type=pikepdf.Name("/StructTreeRoot")))
+    doc = pdf.make_indirect(pikepdf.Dictionary(Type=pikepdf.Name("/StructElem"), S=pikepdf.Name("/Document")))
+    paragraph = pdf.make_indirect(pikepdf.Dictionary(Type=pikepdf.Name("/StructElem"), S=pikepdf.Name("/P")))
+    mcr0 = pikepdf.Dictionary(Type=pikepdf.Name("/MCR"), Pg=page.obj, MCID=0)
+    span = pdf.make_indirect(pikepdf.Dictionary(
+        Type=pikepdf.Name("/StructElem"), S=pikepdf.Name("/Span"), Pg=page.obj,
+        ActualText=pikepdf.String("السلام عليكم")))
+    mcr1 = pikepdf.Dictionary(Type=pikepdf.Name("/MCR"), Pg=page.obj, MCID=1)
+    span["/K"] = mcr1
+    paragraph["/K"] = [mcr0, span]
+    nonstruct = pdf.make_indirect(pikepdf.Dictionary(
+        Type=pikepdf.Name("/StructElem"), S=pikepdf.Name("/NonStruct"), Pg=page.obj))
+    mcr2 = pikepdf.Dictionary(Type=pikepdf.Name("/MCR"), Pg=page.obj, MCID=2)
+    nonstruct["/K"] = mcr2
+    doc["/K"] = [paragraph, nonstruct]
+    root["/K"] = [doc]
+    pdf.Root.StructTreeRoot = root
+    return pdf
+
+
+structure = structure_pdf()
+units = sr.struct_units(structure)
+override_units = [unit for unit in units if unit["source"] == "structure-actualtext"]
+check("at-read: a structure ActualText is one unit",
+      len(override_units) == 1 and override_units[0]["text"] == "السلام عليكم")
+check("at-read: the MCID under ActualText is not a second unit",
+      not any(unit["source"] == "mcid" and unit["mcid"] == 1 for unit in units))
+override_blocks, _bad, _controls = sr.blocks_from_units(override_units, {})
+check("at-read: an override is logical as written",
+      bool(override_blocks) and override_blocks[0]["words"] == ["السلام", "عليكم"])
+wrong_units = [dict(override_units[0], text="الخطأ")]
+wrong_blocks, _bad, _controls = sr.blocks_from_units(wrong_units, {})
+check("at-read: a wrong override is a sequence difference",
+      bool(sr._first_diffs(["السلام", "عليكم"],
+                           [word for block in wrong_blocks for word in block["words"]], [(0, 1)])))
+reverse_blocks, _bad, _controls = sr.blocks_from_units(override_units, {0: {1: "مكيلع مالسلا"}})
+check("at-read: a correct override wins over a visual-order MCID",
+      bool(reverse_blocks) and reverse_blocks[0]["words"] == ["السلام", "عليكم"])
+no_semantic = sr.text_without_semantic(structure, {0: {0, 1, 2}})
+check("roles: a NonStruct-only MCID has no semantic ancestor",
+      len(no_semantic) == 1 and no_semantic[0]["mcid"] == 2)
 
 if FAILED:
     print("\n%d check(s) failed: %s" % (len(FAILED), ", ".join(FAILED)))

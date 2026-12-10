@@ -1075,13 +1075,15 @@
       "controls_in_word": {
         "LRE": 1,
         "PDF": 32,
+        "RLM": 1,
         "WJ": 23
       },
-      "controls_in_word_total": 56,
+      "controls_in_word_total": 57,
       "controls_between_arabic": {
+        "RLM": 1,
         "WJ": 23
       },
-      "between_arabic_count": 23,
+      "between_arabic_count": 24,
       "other_invisible": {
         "TATWEEL": 1
       },
@@ -1125,6 +1127,13 @@
           "name": "LRE",
           "between_arabic": false,
           "context": "٦‬‬\\n\\n‫‪ PDF/A-3b‬و‪PDF/UA-1‬‬\\n\\n‫بواب"
+        },
+        {
+          "page": 2,
+          "code": "U+200F",
+          "name": "RLM",
+          "between_arabic": true,
+          "context": "ّحْمَٰنِ ٱلرَّحِيم‏ِ‬\\n‫للعربية حقها "
         },
         {
           "page": 2,
@@ -1498,7 +1507,7 @@
           "context": "يسمبر ‪١٤٤٨ · ٢٠٢٦‬هـ‬\\n\\n‫وثيقة حية م"
         }
       ],
-      "broken_word_count": 56,
+      "broken_word_count": 57,
       "word_joiner_words": [
         {
           "page": 2,
@@ -1627,15 +1636,17 @@
       },
       "control_total": 63,
       "controls_in_word": {
+        "RLM": 1,
         "WJ": 28,
-        "ZWSP": 4
+        "ZWSP": 5
       },
-      "controls_in_word_total": 32,
+      "controls_in_word_total": 34,
       "controls_between_arabic": {
+        "RLM": 1,
         "WJ": 28,
-        "ZWSP": 4
+        "ZWSP": 5
       },
-      "between_arabic_count": 32,
+      "between_arabic_count": 34,
       "other_invisible": {
         "TATWEEL": 1
       },
@@ -1659,6 +1670,13 @@
         "17": 0
       },
       "broken_words": [
+        {
+          "page": 2,
+          "code": "U+200F",
+          "name": "RLM",
+          "between_arabic": true,
+          "context": "​\\n​ ​\\n​ِ‏ميِحَّرلٱ ِنَٰم​\\n"
+        },
         {
           "page": 2,
           "code": "U+2060",
@@ -1870,6 +1888,13 @@
           "context": "اعن اذل ؛نيرخآ نيئ⁠راق رسكت اقبسم فو"
         },
         {
+          "page": 14,
+          "code": "U+200B",
+          "name": "ZWSP",
+          "between_arabic": true,
+          "context": "دحلا نالعإ لبق ةبّ​رجملا\\n14 تاغالبلا"
+        },
+        {
           "page": 15,
           "code": "U+2060",
           "name": "WJ",
@@ -1884,7 +1909,7 @@
           "context": "وتفم تاودأ ىلع هلم⁠كأب رايعملا اذه م"
         }
       ],
-      "broken_word_count": 32,
+      "broken_word_count": 34,
       "word_joiner_words": [
         {
           "page": 2,

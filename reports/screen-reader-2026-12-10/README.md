@@ -107,15 +107,15 @@ python3 scripts/screen_reader.py guide-v2-ar.pdf --json reports/screen-reader-20
 
 | الفحص | النتيجة على البناء النظيف |
 | :-- | :-- |
-| `at-read` | فشل: 278/332 كتلة متجاورة · تسلسل 0.709 · 28 محرف تنسيق داخل كلمة |
-| `no-ctrl-in-word` | فشل: PDFium 28 · MuPDF 25 · poppler 23 · pdf.js 0 · at-read 28 |
+| `at-read` | فشل: 279/333 كتلة متجاورة · تسلسل 0.711 · 28 محرف تنسيق داخل كلمة · `structure-actualtext` 0 |
+| `no-ctrl-in-word` | فشل: PDFium 28 · MuPDF 25 · poppler 24 · pdf.js 0 · at-read 28 |
 | `draw-order` | فشل: 61 نصّي / 65 كل MCID |
-| `roles` | فشل: 10 ترويسات جارية داخل شجرة البنية |
+| `roles` | فشل: `.ztable` 1 مقابل `/Table` 0 · 301 نص بلا سلف دلالي · 10 ترويسات جارية داخل الشجرة |
 
 وفي العبوة `scripts/verify_pdf.py`: `no-ctrl-in-word` (PDFium p2…p5) و`page-words`
 (p3 95 vs 89 · p6 214 vs 209 · p7 227 vs 224 · p10 218 vs 215) — سقوط `page-words` هو الإشارة الصحيحة
 بعد إزالة `U+2060` من `BIDI`: الكلمة المكسورة تُعدّ كلمتين.
-الطفرات المزروعة لكل فحص في `scripts/test_screen_reader.py` (18 حالة، كلها تمسك عطلها).
+الطفرات المزروعة لكل فحص في `scripts/test_screen_reader.py` (33 حالة، كلها تمسك عطلها).
 
 ## التقرير — قياس مساند (لا يغيّر عقد الوثيقة)
 
