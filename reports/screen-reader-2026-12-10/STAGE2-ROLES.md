@@ -193,7 +193,7 @@ it has no other reason.
 
 ## Stage 2g — C1: a duplicate glyph closes the gap, no U+2060 (2026-12-10)
 
-The decision file (`2026-12-10-hermes-decision-stage2-u2060.md`) made C1 the first attempt on one gap
+The decision file (`reports/screen-reader-2026-12-10/2026-12-10-hermes-decision-stage2-u2060.md`) made C1 the first attempt on one gap
 (page 3 «خريطة»): add a copy of the glyph to the embedded TrueType program with `hmtx` = the real
 advance, draw the letter with it, keep `/W` equal to the font program (PDF/A 6.2.11.5), and leave no
 invisible joiner.
@@ -208,6 +208,7 @@ replaced; `Length1` follows. `GAP_JOINER` is gone; the 28 gaps on the guide and 
 | Item | Guide | Report | Print |
 | :-- | :-- | :-- | :-- |
 | gaps closed by C1 (`gap_closed_by_width`) | 28 | 8 | 8 |
+| new GIDs added to the font programs (all width aliases, not only gaps) | 103 | 166 | 167 |
 | U+2060 in all six readers (total, all pages) | **0** | **0** | **0** |
 | «خريطة» p3 (pdfium/pdfkit/mupdf/poppler/pdfjs) | exact 1, broken 0, spaced 0 | — | — |
 | pdfminer p3 | reversed letters (known), broken 0, spaced 0, U+2060 0 | — | — |
@@ -221,10 +222,11 @@ replaced; `Length1` follows. `GAP_JOINER` is gone; the 28 gaps on the guide and 
 
 - **ActualText fell 79→65 and 47→40:** the spans that existed only to hide U+2060 are gone; the remaining
   spans still carry a reason (at-read unchanged, actualtext-exact passes).
-- **Report/print `roles` moved 201→205 and `/P` 55→51, and draw-order 51→72:** the seven spans that
+- **Report/print `roles` moved 201→205 and `/P` 55→51; draw-order did not move.** The seven spans that
   existed only to hide U+2060 were removed; their blocks are now counted as text MCIDs without a semantic
-  ancestor, and the structure/draw inversion count sees them. This is the role/draw work already scheduled,
-  not a content regression: at-read and ActualText-exact are unchanged, and the pixels are SAME.
+  ancestor. Draw-order is 51/82 on the guide and 72/80 on report/print both before and after C1. This is the
+  role work already scheduled, not a content regression: at-read and ActualText-exact are unchanged, and
+  the pixels are SAME.
 - **The remaining `no-ctrl-in-word` red is not U+2060.** Poppler reports one RLM (U+200F) at a line end
   on guide p2 (the basmala) and five in the report/print p2/p10 (Quran lines), where the PDF really carries
   the line-start RLM and poppler's bidi reorders it between letters. PDFium and MuPDF report 0; all six
@@ -239,7 +241,9 @@ replaced; `Length1` follows. `GAP_JOINER` is gone; the 28 gaps on the guide and 
 
 1. Draw-order repair against the 51 text pairs (the 82 is explained above and is not a target).
 2. Roles 15 (guide) and the report role pass (240).
-3. The poppler RLM line-start item (1 guide / 5 report-print), separate from U+2060.
+3. Roles: 14 on the guide and 205 on report/print (the 201→205 movement is the removed U+2060-only
+   spans; reparent the four MCIDs if zero semantic movement is required).
+4. The poppler RLM line-start item (1 guide / 5 report-print), separate from U+2060.
 
 **Merge:** the owner decides. This branch is not merged until the three owner conditions hold (`U+2060`
 fixed, green gate, stage-3 listening test accepted by the owner). No report says otherwise.

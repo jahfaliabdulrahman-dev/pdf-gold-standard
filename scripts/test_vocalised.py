@@ -118,20 +118,27 @@ if __name__ == "__main__":
         diff = sum(a[i].get_pixmap(dpi=150).samples != b[i].get_pixmap(dpi=150).samples for i in range(len(a)))
         print(f"{'PASS' if not diff else 'FAIL'} pixels - {diff} page(s) differ at 150 dpi")
         if diff: failed.append("pixels")
-        # The strict branch itself: a fixture whose glyphs kern 0.15 em apart must be filled, and the same
-        # fixture under strict_widths=False must not fill it — otherwise the test never enters the branch
-        # it claims to cover (a test never seen failing is unverified).
+        # The C1 branch itself: a fixture whose glyphs kern 0.15 em apart must be closed by a width alias. The
+        # same fixture under strict_widths=False keeps the old width-only alias and must show the /W≠hmtx
+        # mismatch — the negative control that proves C1 is what makes the strict build 0 (a test never seen
+        # failing is unverified).
         gap_src, gap_strict, gap_loose = (
             os.path.join(tmp, n) for n in ("gap.pdf", "gap-fixed.pdf", "gap-loose.pdf"))
         with_gap(RAW, gap_src)
         st_strict = fix_text_layer.process(gap_src, gap_strict, strict_widths=True)
         st_loose = fix_text_layer.process(gap_src, gap_loose, strict_widths=False)
         filled = st_strict.get("gap_closed_by_width", 0)
-        ok = filled >= 1 and st_strict.get("gap_filled", 0) == 0
+        ok = filled >= 1 and "gap_filled" not in st_strict
         print(f"{'PASS' if ok else 'FAIL'} gap-filled/strict - {filled} gap(s) inside "
               f"{fix_text_layer.GAP_MIN}–{fix_text_layer.GAP_MAX} em closed by the C1 width alias, "
               f"no hidden copy")
         if not ok: failed.append("gap-filled/strict")
+        loose_bad = fix_text_layer.drawn_width_mismatches(gap_loose)
+        ok = len(loose_bad) >= 1 and st_loose.get("gap_closed_by_width", 0) == 1
+        print(f"{'PASS' if ok else 'FAIL'} gap-widths/loose - strict_widths=False gives "
+              f"{len(loose_bad)} drawn /W mismatch(es) and {st_loose.get('gap_closed_by_width', 0)} width alias "
+              f"(the negative control for C1)")
+        if not ok: failed.append("gap-widths/loose")
         # The fixture itself must carry the C1 guarantee, not only the main document.
         bad_fixture = fix_text_layer.drawn_width_mismatches(gap_strict)
         ok = not bad_fixture

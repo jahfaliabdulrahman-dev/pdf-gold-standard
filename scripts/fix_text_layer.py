@@ -245,7 +245,11 @@ class FontState:
         hmtx = self.tt["hmtx"]          # decompile with the ORIGINAL numGlyphs, before maxp grows
         source = glyf[order[gid]]
         _adv, lsb = hmtx.metrics[order[gid]]
-        name = "gap%04d" % self.next_gid
+        existing = set(order) | set(glyf.glyphs)
+        i = self.next_gid
+        while "gap%04d" % i in existing:
+            i += 1
+        name = "gap%04d" % i
         clone = copy.deepcopy(source)
         clone.recalcBounds(glyf)
         glyf.glyphs[name] = clone

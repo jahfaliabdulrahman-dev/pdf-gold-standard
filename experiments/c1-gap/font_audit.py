@@ -43,8 +43,8 @@ def main():
                     bad += 1
                     if bad <= 5:
                         print("  %s cid %d /W %.4f font %.4f" % (name, cid, width, fw))
-            print("%s: glyphs %d · /W %d · mismatches %d · gidmap %s (new GIDs: see font_compare.py; "
-                  "post-v3 regenerates names)" % (name, len(order), len(W), bad, "yes" if gidmap else "Identity"))
+            print("%s: glyphs %d · /W %d · non-drawn/all-CID mismatches %d (not diagnostic of C1; use drawn_widths.py) · gidmap %s "
+                  "(new GIDs: see font_compare.py; post-v3 regenerates names)" % (name, len(order), len(W), bad, "yes" if gidmap else "Identity"))
     return 0
 
 

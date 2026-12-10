@@ -309,12 +309,13 @@ words in order — Preview 81%, PDFium 37%, pdf.js 12%.
 
 Fix (house default, last step of `build.py`): `scripts/fix_text_layer.py` — every glyph carries exactly ONE base code
 point (Presentation Forms folded to base letters); a ligature keeps its glyph for its last letter and gets an INVISIBLE
-copy (`3 Tr`) of the same outline for each remaining letter; kerning gaps inside a word get an alias width. Drawing is
+copy (`3 Tr`) of the same outline for each remaining letter; kerning gaps inside a word get a duplicate
+glyph alias with hmtx = /W (C1). Drawing is
 untouched (0 differing pixels at 300 dpi). After: Preview 98% (0.982 with PDFKit, gate metric), PDFium 95%, poppler 95% words in order. The gate checks
 it twice: `text-layer` (no Presentation Forms, no multi-letter glyph) and `copy-fidelity` (PDFium vs the source words).
 Glyph widths (PDF/A 6.2.11.5, PDF/UA 7.21.5: a DRAWN glyph's /W must equal the embedded font program; hidden
 `3 Tr` glyphs are exempt). veraPDF 1.28.2 on the guide: Chrome's own output 0 failures of this rule, the first
-text-layer rebuild 22, now 1 (default) or 0 (`fix_text_layer.py --strict-widths`). What it took: (a) the drawn
+text-layer rebuild 22, now 0 (C1: the drawn glyph is a duplicate with hmtx = /W; the old default was 1). What it took: (a) the drawn
 ligature glyph keeps its full width and carries the second-to-last letter; earlier letters are hidden 0.02 em
 copies just left of it, the last letter a hidden copy 0.12 em short of its right edge (closer, MuPDF drops it as
 fake bold when the next glyph is the same letter — سس، لل); the jump back from the glyph's end to that copy must
