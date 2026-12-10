@@ -89,6 +89,15 @@ a = L.apply(bidi_limit, truth, decorated, res, real)
 check("bidi:truth-controls", a["excused"] == per_line and res["defects"]["bidi"] == 2,
       f"excused {a['excused']} of {per_line + 2} with {per_line} controls already in the truth, {res['defects']['bidi']} left")
 
+# The scan/file can carry bidi controls with empty truth; those are floored by reference.py and must not buy
+# allowance on another line either. Two file marks on line 1, 12 reader marks on line 2 -> 10 excused, 2 left.
+floor_bidi = 2
+decorated = "أ" + "\u202e" * floor_bidi + "\nب" + "\u202b" * (per_line + 2)
+res = {"metrics": {}, "defects": {"bidi": per_line + 2}}
+a = L.apply(bidi_limit, "", decorated, res, real, floor_bidi=floor_bidi)
+check("bidi:file-controls", a["excused"] == per_line and res["defects"]["bidi"] == 2,
+      f"excused {a['excused']} of {per_line + 2} with {floor_bidi} file controls, {res['defects']['bidi']} left")
+
 print(f"\nDECLARED LIMITS: {len(L.load())}")
 if fails:
     print(f"TEST FAILED — {fails}")
