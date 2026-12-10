@@ -11,6 +11,10 @@ Two kinds of case:
     the comparison runs; they do NOT prove a number typed into the ink is noticed.
   * ink-side: the source is changed and BUILT, so the defect is on the page (a hand-typed ٢٥٤ instead of
     the placeholder, an extra code, an extra report row, a deleted report row). `gate-claims` must fail.
+  * ink-copy: the built guide is mutated directly — one of three printed `PDF` identifiers is broken while
+    the other two stay whole, and the independent copy of a short token that also occurs inside a longer
+    source token is broken (`Chrome` inside `Chrome for Testing`). `ltr-runs` must fail in both: a clean
+    copy — or a prefix of a longer token — cannot certify a broken copy.
 
 Usage: python3 scripts/test_guide_claims.py guide-v2-ar.pdf
 """
@@ -108,6 +112,103 @@ ink_case("extra_report_row", _extra_report_row)
 ink_case("dropped_report_row", _dropped_report_row)
 
 
+def _break_one_duplicate_ltr_run(pdf: str) -> tuple[str, str]:
+    """Break one of the three printed `PDF`s; the other two stay whole.
+
+    The source declares three `<bdi>PDF</bdi>`s. Deleting one and drawing its halves on two lines leaves
+    two whole copies; the old "any occurrence" check would pass. The count must name `PDF`.
+    """
+    d = tempfile.mkdtemp(prefix="ltr-dup-")
+    out = os.path.join(d, "variant.pdf")
+    doc = G.fitz.open(pdf)
+    hit = None
+    for page in doc:
+        words = [w for w in page.get_text("words") if w[4] == "PDF"]
+        if words:
+            hit = (page, words[0])
+            break
+    if hit is None:
+        doc.close()
+        shutil.rmtree(d, ignore_errors=True)
+        raise RuntimeError("no standalone PDF token in the ink")
+    page, word = hit
+    x0, y0, x1, y1 = word[:4]
+    page.add_redact_annot((x0, y0, x1, y1), fill=(1, 1, 1))
+    page.apply_redactions()
+    page.insert_text((x0, y0 + 6), "PD", fontsize=7, fontname="helv")
+    page.insert_text((x0, y0 + 14), "F", fontsize=7, fontname="helv")
+    doc.save(out, garbage=3, deflate=True)
+    doc.close()
+    return out, d
+
+
+def _overlap_pair(segments: list[str]) -> tuple[str, str] | None:
+    """The longest source segment that contains a shorter source segment as a whole token.
+
+    The separator is whatever is not an identifier character — a space today (`Chrome` inside
+    `Chrome for Testing`). It is derived from the source; no name is special-cased.
+    """
+    order = sorted(set(segments), key=lambda s: (-len(s), s))
+    for long in order:
+        for short in order:
+            if len(short) >= len(long):
+                continue
+            pattern = re.compile(rf"(?<![{G._IDENT_CHARS}]){re.escape(short)}(?![{G._IDENT_CHARS}])")
+            if pattern.search(long):
+                return short, long
+    return None
+
+
+def _standalone_word(pdf: str, short: str, long: str):
+    """A printed `short` on a line that does not also carry `long` (its independent copy)."""
+    doc = G.fitz.open(pdf)
+    long_pattern = re.compile(rf"(?<![{G._IDENT_CHARS}]){re.escape(long)}(?![{G._IDENT_CHARS}])")
+    for page in doc:
+        lines = {}
+        for word in page.get_text("words"):
+            lines.setdefault((word[5], word[6]), []).append(word)
+        for words in lines.values():
+            text = " ".join(word[4] for word in words)
+            if long_pattern.search(text):
+                continue
+            for word in words:
+                if word[4] == short:
+                    return doc, page, word
+    doc.close()
+    return None
+
+
+def _break_one_overlapping_ltr_run(pdf: str) -> tuple[str, str, str, str]:
+    """Break the independent copy of a short token that also lives inside a longer source token.
+
+    `Chrome` is declared once and `Chrome for Testing` once; the shorter token's prefix inside the
+    longer one must not stand in for its broken independent copy. The pair is derived, not named.
+    """
+    pair = _overlap_pair(G.source_ltr_segments())
+    if pair is None:
+        raise RuntimeError("no whole source token occurs inside a longer source token")
+    short, long = pair
+    found = _standalone_word(pdf, short, long)
+    if found is None:
+        raise RuntimeError(f"no independent printed occurrence of {short!r} outside {long!r}")
+    doc, page, word = found
+    d = tempfile.mkdtemp(prefix="ltr-overlap-")
+    out = os.path.join(d, "variant.pdf")
+    x0, y0, x1, y1 = word[:4]
+    page.add_redact_annot((x0, y0, x1, y1), fill=(1, 1, 1))
+    page.apply_redactions()
+    if " " in short:
+        head, tail = short.split(" ", 1)
+    else:
+        cut = max(1, len(short) // 2)
+        head, tail = short[:cut], short[cut:]
+    page.insert_text((x0, y0 + 6), head, fontsize=7, fontname="helv")
+    page.insert_text((x0, y0 + 14), tail, fontsize=7, fontname="helv")
+    doc.save(out, garbage=3, deflate=True)
+    doc.close()
+    return out, d, short, long
+
+
 _WRAPPER = '''\
 import os, runpy, sys
 ROOT = {root!r}
@@ -196,10 +297,48 @@ def run(pdf: str) -> int:
         except RuntimeError as exc:
             print(f">>> {name:24s} BUILD FAILED — {exc}")
             failures.append(name)
+
+    # A duplicated source token with one broken ink copy: the count must notice, not any clean copy.
+    d = None
+    try:
+        mut, d = _break_one_duplicate_ltr_run(pdf)
+        with contextlib.redirect_stdout(io.StringIO()):
+            bad = G.gate(G.open_for_gate(mut))
+        caught = "ltr-runs" in bad
+        print(f">>> {'broken_duplicate_ltr_run':24s} expect FAIL ltr-runs        -> "
+              f"{'CAUGHT' if caught else 'MISSED'} {bad}")
+        if not caught:
+            failures.append("broken_duplicate_ltr_run")
+    except RuntimeError as exc:
+        print(f">>> {'broken_duplicate_ltr_run':24s} MUTATION FAILED — {exc}")
+        failures.append("broken_duplicate_ltr_run")
+    finally:
+        if d:
+            shutil.rmtree(d, ignore_errors=True)
+
+    # A short token that also occurs inside a longer source token: break its independent copy.
+    d = None
+    try:
+        mut, d, short, long = _break_one_overlapping_ltr_run(pdf)
+        with contextlib.redirect_stdout(io.StringIO()):
+            bad = G.gate(G.open_for_gate(mut))
+        caught = "ltr-runs" in bad
+        print(f">>> {'broken_overlapping_ltr_run':24s} ({short} inside {long}) expect FAIL ltr-runs -> "
+              f"{'CAUGHT' if caught else 'MISSED'} {bad}")
+        if not caught:
+            failures.append("broken_overlapping_ltr_run")
+    except RuntimeError as exc:
+        print(f">>> {'broken_overlapping_ltr_run':24s} NONE — {exc}")
+        failures.append("broken_overlapping_ltr_run")
+    finally:
+        if d:
+            shutil.rmtree(d, ignore_errors=True)
+
     if failures:
         print(f"GUIDE CLAIM MUTATIONS FAILED — {failures}")
         return 1
-    print(f"GUIDE CLAIM MUTATIONS PASSED — {len(CASES) + len(INK_CASES)} cases, gate-claims caught each")
+    print(f"GUIDE CLAIM MUTATIONS PASSED — {len(CASES) + len(INK_CASES) + 2} cases, "
+          f"gate-claims caught each (and ltr-runs caught both overlap shapes)")
     return 0
 
 
