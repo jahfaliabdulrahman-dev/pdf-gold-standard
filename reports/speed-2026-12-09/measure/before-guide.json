@@ -1,0 +1,21 @@
+{
+  "label": "guide-v2-ar (before, base worktree)",
+  "command": [
+    "/Users/abdurrahmanjahfali/Projects/pdf-gold-standard/.venv/bin/python",
+    "build.py",
+    "guide-v2.html",
+    "{pdf}"
+  ],
+  "runs": 5,
+  "seconds": [
+    174.29781920899404,
+    166.93342866597231,
+    164.7448202079977,
+    157.06650166696636,
+    155.21434620796936
+  ],
+  "median": 164.745,
+  "min": 155.214,
+  "max": 174.298,
+  "failed": []
+}

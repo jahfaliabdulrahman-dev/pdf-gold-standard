@@ -1,0 +1,25 @@
+{
+  "label": "invoice standard-clear (after)",
+  "command": [
+    ".venv/bin/python",
+    "-m",
+    "pdf_gold",
+    "invoice",
+    "render",
+    "conformance/corpus/invoices/standard-clear.xml",
+    "-o",
+    "{out}"
+  ],
+  "runs": 5,
+  "seconds": [
+    1.3684970409958623,
+    0.7720063329907134,
+    0.8000834999838844,
+    0.7969484169734642,
+    0.9011152079910971
+  ],
+  "median": 0.8,
+  "min": 0.772,
+  "max": 1.368,
+  "failed": []
+}

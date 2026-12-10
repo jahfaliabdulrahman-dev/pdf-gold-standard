@@ -279,6 +279,6 @@
   "F-G9 two builds embed identical XML",
   "F-G9 two builds give an identical text layer"
  ],
- "test_sha256": "3a0b88aefda5e0012f4042b071bc666c6a5fdad91450e7e75715730294075741",
- "because": "Claude review (PR 68): the four identity values are literal witnesses known from outside the parser, and a parser that lies about type_code drops the check — 1 new check"
+ "test_sha256": "073a31c6899875de882cc15b80b91700a8b3c9a7d439853d9ff0b4d59f7c3ba8",
+ "because": "the page reader's FontState cache is now a get-then-insert, the same fix process() takes"
 }

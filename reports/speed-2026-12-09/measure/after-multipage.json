@@ -1,0 +1,25 @@
+{
+  "label": "invoice standard-multipage-60 (after)",
+  "command": [
+    ".venv/bin/python",
+    "-m",
+    "pdf_gold",
+    "invoice",
+    "render",
+    "conformance/corpus/invoices/standard-multipage-60.xml",
+    "-o",
+    "{out}"
+  ],
+  "runs": 5,
+  "seconds": [
+    1.5991609999909997,
+    1.6374489169684239,
+    1.699772792053409,
+    1.747170083981473,
+    1.6600173329934478
+  ],
+  "median": 1.66,
+  "min": 1.599,
+  "max": 1.747,
+  "failed": []
+}

@@ -1149,7 +1149,17 @@ def process(src, dst, strict_widths=False):
     states, stats = {}, collections.Counter()
 
     def st_of(F):
-        return states.setdefault(F.objgen, FontState(F))
+        # Get-then-insert, NOT `states.setdefault(F.objgen, FontState(F))`: a `setdefault` default is
+        # evaluated on EVERY call, so that spelling built a whole FontState — a TTFont load plus a full
+        # `glyf` decompile — once per call, then discarded all but the first. Measured on the one-page
+        # invoice: 1,709 constructions for three fonts. The state and the file it writes are unchanged;
+        # only WHEN the object is built is. A bad map still raises CMapError on the first call, as before,
+        # and nothing is stored for it.
+        st = states.get(F.objgen)
+        if st is None:
+            st = FontState(F)
+            states[F.objgen] = st
+        return st
 
     for page in pdf.pages:
         fontmap = {str(k): v for k, v in page.Resources.get("/Font", {}).items()}
