@@ -90,7 +90,7 @@ def bug_report_rows(spec) -> str:
         raise ValueError("the source prints {{BUG_REPORT_ROWS}} but the spec declares no BUG_REPORTS")
     out = []
     for engine, issue, rid in rows:
-        out.append('<div class="brow"><div class="beng">' + escape(engine, quote=False) +
+        out.append('<div class="brow" role="listitem"><div class="beng">' + escape(engine, quote=False) +
                    '</div><div class="bissue">' + escape(issue, quote=False) +
                    '</div><div class="bid">' + escape(rid, quote=False) + "</div></div>")
     return "".join(out)

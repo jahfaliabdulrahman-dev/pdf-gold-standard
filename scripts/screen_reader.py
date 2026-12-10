@@ -103,10 +103,13 @@ def dom_words(markup: str) -> list[str]:
 
 
 def dom_semantics(markup: str) -> dict:
-    """Element counts the tree's roles must agree with, including the declared visual tables."""
+    """Element counts the tree's roles must agree with, including ARIA roles Chrome honours in the tag tree
+    (measured: role=table on the .ztable div produced /Table, /TR, /TH and /TD with zero pixel change)."""
     tags = {}
     for tag in ("p", "h1", "h2", "h3", "h4", "h5", "h6", "table", "ul", "ol"):
-        tags[tag] = len(re.findall(r"<%s[ >]" % tag, markup, flags=re.I))
+        tags[tag] = len(re.findall(r"<%s[ >]|role=\"%s\"" % (tag, tag), markup, flags=re.I))
+    tags["p"] = len(re.findall(r"<p[ >]|role=\"paragraph\"", markup, flags=re.I))
+    tags["ul"] = len(re.findall(r"<ul[ >]|role=\"list\"", markup, flags=re.I))
     tags["ztable"] = len(re.findall(r'class="[^"]*\bztable\b', markup, flags=re.I))
     return tags
 
