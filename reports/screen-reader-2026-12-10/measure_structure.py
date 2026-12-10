@@ -51,20 +51,39 @@ def repo_state():
 
 
 def read_pages(pdf):
-    """Draw order of MCIDs per page, from the content stream itself."""
+    """(draw order of MCIDs, MCIDs that carry text) per page, from the content stream itself.
+
+    A reader that walks the drawing order speaks only what carries text: a background or a rule has no
+    word to say. The primary `draw-order` metric is therefore computed on the text-bearing subsequence;
+    the all-MCID count is kept beside it so the difference is visible.
+    """
     draw = {}
+    spoken = {}
     for page_no, page in enumerate(pdf.pages):
         order = []
+        with_text = set()
+        stack = [None]
         for operands, operator in pikepdf.parse_content_stream(page):
-            if str(operator) != "BDC" or len(operands) < 2:
-                continue
-            try:
-                if "/MCID" in operands[1]:
-                    order.append(int(operands[1]["/MCID"]))
-            except Exception:
-                pass
+            op = str(operator)
+            if op == "BDC":
+                mcid = stack[-1]
+                try:
+                    if len(operands) > 1 and "/MCID" in operands[1]:
+                        mcid = int(operands[1]["/MCID"])
+                        order.append(mcid)
+                except Exception:
+                    pass
+                stack.append(mcid)
+            elif op == "BMC":
+                stack.append(stack[-1])
+            elif op == "EMC":
+                if len(stack) > 1:
+                    stack.pop()
+            elif op in ("Tj", "TJ") and stack[-1] is not None:
+                with_text.add(stack[-1])
         draw[page_no] = order
-    return draw
+        spoken[page_no] = with_text
+    return draw, spoken
 
 
 def read_tree(pdf):
@@ -206,7 +225,7 @@ def main() -> int:
         print("measure_structure: %s has no tagged structure (StructTreeRoot/K): refusing to report a zero"
               % os.path.basename(args.pdf), file=sys.stderr)
         return 2
-    draw = read_pages(pdf)
+    draw, spoken = read_pages(pdf)
     leaves, roles, actual, alts = read_tree(pdf)
 
     drawn_pairs = Counter((page, mcid) for page, order in draw.items() for mcid in order)
@@ -232,22 +251,30 @@ def main() -> int:
         if page is not None:
             by_page[page].append((mcid, role))
     position = {page: {mcid: i for i, mcid in enumerate(order)} for page, order in draw.items()}
-    inversions = []
-    unpositioned_pairs = 0
-    for page, sequence in by_page.items():
-        for index, (a, b) in enumerate(zip(sequence, sequence[1:])):
-            pos_a = position.get(page, {}).get(a[0])
-            pos_b = position.get(page, {}).get(b[0])
-            if pos_a is None or pos_b is None:
-                unpositioned_pairs += 1                # already a `missing` entry; not an order verdict
-                continue
-            if pos_a > pos_b:
-                inversions.append({
-                    "page": page + 1,
-                    "index": index,
-                    "before": {"mcid": a[0], "role": a[1], "draw": pos_a},
-                    "after": {"mcid": b[0], "role": b[1], "draw": pos_b},
-                })
+
+    def order_problems(keep):
+        """Adjacent inversions on a subsequence of the structure order; unpositioned pairs are not order."""
+        found, unpositioned = [], 0
+        for page, sequence in by_page.items():
+            sequence = [item for item in sequence if keep(page, item[0])]
+            for index, (a, b) in enumerate(zip(sequence, sequence[1:])):
+                pos_a = position.get(page, {}).get(a[0])
+                pos_b = position.get(page, {}).get(b[0])
+                if pos_a is None or pos_b is None:
+                    unpositioned += 1            # already a `missing` entry; not an order verdict
+                    continue
+                if pos_a > pos_b:
+                    found.append({
+                        "page": page + 1,
+                        "index": index,
+                        "before": {"mcid": a[0], "role": a[1], "draw": pos_a},
+                        "after": {"mcid": b[0], "role": b[1], "draw": pos_b},
+                    })
+        return found, unpositioned
+
+    inversions, unpositioned_pairs = order_problems(lambda page, mcid: mcid in spoken.get(page, ()))
+    inversions_all, unpositioned_all = order_problems(lambda page, mcid: True)
+    mcids_with_text = sum(len(items) for items in spoken.values())
 
     running, chapters, decode_errors = [], [], []
     for page_no in range(1, len(pdf.pages) + 1):
@@ -263,12 +290,13 @@ def main() -> int:
             else:
                 chapters.append(row)
 
+    mcids_drawn = sum(len(order) for order in draw.values())
     result = {
         "pdf": os.path.basename(args.pdf),
         "pdf_sha256": sha256(args.pdf),
         "repo": repo_state(),
         "pages": len(pdf.pages),
-        "mcids_drawn": sum(len(order) for order in draw.values()),
+        "mcids_drawn": mcids_drawn,
         "mcids_referenced": len(leaves),
         "missing": missing,
         "duplicated": duplicated,
@@ -280,6 +308,11 @@ def main() -> int:
         "inversions": inversions,
         "inversion_count": len(inversions),
         "unpositioned_pairs": unpositioned_pairs,
+        "inversions_all_mcids": inversions_all,
+        "inversion_count_all_mcids": len(inversions_all),
+        "unpositioned_pairs_all_mcids": unpositioned_all,
+        "mcids_with_text": mcids_with_text,
+        "mcids_without_text": mcids_drawn - mcids_with_text,
         "headers_as_content": running,
         "chapter_titles_as_content": chapters,
     }
@@ -290,6 +323,8 @@ def main() -> int:
         print("pages=%d mcids=%d referenced=%d missing=%d duplicated=%d inversions=%d unpositioned=%d"
               % (result["pages"], result["mcids_drawn"], result["mcids_referenced"], len(missing),
                  len(duplicated), len(inversions), unpositioned_pairs))
+        print("draw-order: text-bearing=%d (primary) · all-mcids=%d · MCIDs with text=%d/%d"
+              % (len(inversions), len(inversions_all), mcids_with_text, mcids_drawn))
         print("roles:", dict(roles.most_common()))
         print("structure ActualText=%d Alt=%d; marked-content ActualText=%d; decode_errors=%d"
               % (len(actual), len(alts), len(result["marked_content_actualtext"]), len(decode_errors)))

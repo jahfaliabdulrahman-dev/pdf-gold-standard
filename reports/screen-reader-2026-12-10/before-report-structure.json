@@ -2,7 +2,7 @@
   "pdf": "report.pdf",
   "pdf_sha256": "1fb71d06557897f5e3199cec6801bcdac2a3d7e375caa189915f7776742786b2",
   "repo": {
-    "tool_sha256": "0c2ce504b777f56f6104f07d4d6cd077239eae22eb360114116309930f7403ec"
+    "tool_sha256": "67fe4224b0db640dea7363e6fba1b84b17ed3acf473b0747f3034736482527b4"
   },
   "pages": 17,
   "mcids_drawn": 361,
@@ -394,6 +394,1018 @@
   ],
   "decode_errors": [],
   "inversions": [
+    {
+      "page": 1,
+      "index": 0,
+      "before": {
+        "mcid": 3,
+        "role": "/NonStruct",
+        "draw": 3
+      },
+      "after": {
+        "mcid": 2,
+        "role": "/NonStruct",
+        "draw": 2
+      }
+    },
+    {
+      "page": 1,
+      "index": 3,
+      "before": {
+        "mcid": 9,
+        "role": "/NonStruct",
+        "draw": 9
+      },
+      "after": {
+        "mcid": 7,
+        "role": "/NonStruct",
+        "draw": 7
+      }
+    },
+    {
+      "page": 1,
+      "index": 4,
+      "before": {
+        "mcid": 7,
+        "role": "/NonStruct",
+        "draw": 7
+      },
+      "after": {
+        "mcid": 6,
+        "role": "/NonStruct",
+        "draw": 6
+      }
+    },
+    {
+      "page": 1,
+      "index": 5,
+      "before": {
+        "mcid": 6,
+        "role": "/NonStruct",
+        "draw": 6
+      },
+      "after": {
+        "mcid": 5,
+        "role": "/NonStruct",
+        "draw": 5
+      }
+    },
+    {
+      "page": 1,
+      "index": 8,
+      "before": {
+        "mcid": 12,
+        "role": "/NonStruct",
+        "draw": 12
+      },
+      "after": {
+        "mcid": 11,
+        "role": "/NonStruct",
+        "draw": 11
+      }
+    },
+    {
+      "page": 1,
+      "index": 9,
+      "before": {
+        "mcid": 11,
+        "role": "/NonStruct",
+        "draw": 11
+      },
+      "after": {
+        "mcid": 10,
+        "role": "/NonStruct",
+        "draw": 10
+      }
+    },
+    {
+      "page": 4,
+      "index": 1,
+      "before": {
+        "mcid": 3,
+        "role": "/NonStruct",
+        "draw": 3
+      },
+      "after": {
+        "mcid": 2,
+        "role": "/NonStruct",
+        "draw": 2
+      }
+    },
+    {
+      "page": 5,
+      "index": 2,
+      "before": {
+        "mcid": 5,
+        "role": "/NonStruct",
+        "draw": 5
+      },
+      "after": {
+        "mcid": 4,
+        "role": "/NonStruct",
+        "draw": 4
+      }
+    },
+    {
+      "page": 5,
+      "index": 4,
+      "before": {
+        "mcid": 7,
+        "role": "/NonStruct",
+        "draw": 7
+      },
+      "after": {
+        "mcid": 6,
+        "role": "/NonStruct",
+        "draw": 6
+      }
+    },
+    {
+      "page": 5,
+      "index": 13,
+      "before": {
+        "mcid": 16,
+        "role": "/NonStruct",
+        "draw": 16
+      },
+      "after": {
+        "mcid": 15,
+        "role": "/NonStruct",
+        "draw": 15
+      }
+    },
+    {
+      "page": 5,
+      "index": 17,
+      "before": {
+        "mcid": 20,
+        "role": "/NonStruct",
+        "draw": 20
+      },
+      "after": {
+        "mcid": 19,
+        "role": "/NonStruct",
+        "draw": 19
+      }
+    },
+    {
+      "page": 5,
+      "index": 21,
+      "before": {
+        "mcid": 24,
+        "role": "/NonStruct",
+        "draw": 24
+      },
+      "after": {
+        "mcid": 23,
+        "role": "/NonStruct",
+        "draw": 23
+      }
+    },
+    {
+      "page": 5,
+      "index": 24,
+      "before": {
+        "mcid": 27,
+        "role": "/NonStruct",
+        "draw": 27
+      },
+      "after": {
+        "mcid": 26,
+        "role": "/NonStruct",
+        "draw": 26
+      }
+    },
+    {
+      "page": 6,
+      "index": 1,
+      "before": {
+        "mcid": 5,
+        "role": "/NonStruct",
+        "draw": 5
+      },
+      "after": {
+        "mcid": 4,
+        "role": "/NonStruct",
+        "draw": 4
+      }
+    },
+    {
+      "page": 6,
+      "index": 2,
+      "before": {
+        "mcid": 4,
+        "role": "/NonStruct",
+        "draw": 4
+      },
+      "after": {
+        "mcid": 3,
+        "role": "/NonStruct",
+        "draw": 3
+      }
+    },
+    {
+      "page": 6,
+      "index": 33,
+      "before": {
+        "mcid": 36,
+        "role": "/NonStruct",
+        "draw": 36
+      },
+      "after": {
+        "mcid": 35,
+        "role": "/NonStruct",
+        "draw": 35
+      }
+    },
+    {
+      "page": 7,
+      "index": 1,
+      "before": {
+        "mcid": 3,
+        "role": "/NonStruct",
+        "draw": 3
+      },
+      "after": {
+        "mcid": 2,
+        "role": "/NonStruct",
+        "draw": 2
+      }
+    },
+    {
+      "page": 8,
+      "index": 1,
+      "before": {
+        "mcid": 6,
+        "role": "/NonStruct",
+        "draw": 6
+      },
+      "after": {
+        "mcid": 5,
+        "role": "/NonStruct",
+        "draw": 5
+      }
+    },
+    {
+      "page": 8,
+      "index": 2,
+      "before": {
+        "mcid": 5,
+        "role": "/NonStruct",
+        "draw": 5
+      },
+      "after": {
+        "mcid": 4,
+        "role": "/NonStruct",
+        "draw": 4
+      }
+    },
+    {
+      "page": 8,
+      "index": 12,
+      "before": {
+        "mcid": 18,
+        "role": "/NonStruct",
+        "draw": 18
+      },
+      "after": {
+        "mcid": 17,
+        "role": "/NonStruct",
+        "draw": 17
+      }
+    },
+    {
+      "page": 8,
+      "index": 13,
+      "before": {
+        "mcid": 17,
+        "role": "/NonStruct",
+        "draw": 17
+      },
+      "after": {
+        "mcid": 16,
+        "role": "/NonStruct",
+        "draw": 16
+      }
+    },
+    {
+      "page": 8,
+      "index": 14,
+      "before": {
+        "mcid": 16,
+        "role": "/NonStruct",
+        "draw": 16
+      },
+      "after": {
+        "mcid": 15,
+        "role": "/NonStruct",
+        "draw": 15
+      }
+    },
+    {
+      "page": 8,
+      "index": 17,
+      "before": {
+        "mcid": 21,
+        "role": "/NonStruct",
+        "draw": 21
+      },
+      "after": {
+        "mcid": 20,
+        "role": "/NonStruct",
+        "draw": 20
+      }
+    },
+    {
+      "page": 8,
+      "index": 20,
+      "before": {
+        "mcid": 24,
+        "role": "/NonStruct",
+        "draw": 24
+      },
+      "after": {
+        "mcid": 23,
+        "role": "/NonStruct",
+        "draw": 23
+      }
+    },
+    {
+      "page": 9,
+      "index": 14,
+      "before": {
+        "mcid": 17,
+        "role": "/NonStruct",
+        "draw": 17
+      },
+      "after": {
+        "mcid": 16,
+        "role": "/NonStruct",
+        "draw": 16
+      }
+    },
+    {
+      "page": 9,
+      "index": 18,
+      "before": {
+        "mcid": 21,
+        "role": "/NonStruct",
+        "draw": 21
+      },
+      "after": {
+        "mcid": 20,
+        "role": "/NonStruct",
+        "draw": 20
+      }
+    },
+    {
+      "page": 9,
+      "index": 21,
+      "before": {
+        "mcid": 24,
+        "role": "/NonStruct",
+        "draw": 24
+      },
+      "after": {
+        "mcid": 23,
+        "role": "/NonStruct",
+        "draw": 23
+      }
+    },
+    {
+      "page": 10,
+      "index": 12,
+      "before": {
+        "mcid": 15,
+        "role": "/NonStruct",
+        "draw": 15
+      },
+      "after": {
+        "mcid": 14,
+        "role": "/NonStruct",
+        "draw": 14
+      }
+    },
+    {
+      "page": 11,
+      "index": 1,
+      "before": {
+        "mcid": 4,
+        "role": "/NonStruct",
+        "draw": 4
+      },
+      "after": {
+        "mcid": 3,
+        "role": "/NonStruct",
+        "draw": 3
+      }
+    },
+    {
+      "page": 11,
+      "index": 2,
+      "before": {
+        "mcid": 3,
+        "role": "/NonStruct",
+        "draw": 3
+      },
+      "after": {
+        "mcid": 2,
+        "role": "/NonStruct",
+        "draw": 2
+      }
+    },
+    {
+      "page": 11,
+      "index": 5,
+      "before": {
+        "mcid": 8,
+        "role": "/NonStruct",
+        "draw": 8
+      },
+      "after": {
+        "mcid": 7,
+        "role": "/NonStruct",
+        "draw": 7
+      }
+    },
+    {
+      "page": 11,
+      "index": 6,
+      "before": {
+        "mcid": 7,
+        "role": "/NonStruct",
+        "draw": 7
+      },
+      "after": {
+        "mcid": 6,
+        "role": "/NonStruct",
+        "draw": 6
+      }
+    },
+    {
+      "page": 11,
+      "index": 13,
+      "before": {
+        "mcid": 15,
+        "role": "/NonStruct",
+        "draw": 15
+      },
+      "after": {
+        "mcid": 14,
+        "role": "/NonStruct",
+        "draw": 14
+      }
+    },
+    {
+      "page": 11,
+      "index": 17,
+      "before": {
+        "mcid": 19,
+        "role": "/NonStruct",
+        "draw": 19
+      },
+      "after": {
+        "mcid": 18,
+        "role": "/NonStruct",
+        "draw": 18
+      }
+    },
+    {
+      "page": 12,
+      "index": 2,
+      "before": {
+        "mcid": 6,
+        "role": "/NonStruct",
+        "draw": 6
+      },
+      "after": {
+        "mcid": 5,
+        "role": "/NonStruct",
+        "draw": 5
+      }
+    },
+    {
+      "page": 12,
+      "index": 3,
+      "before": {
+        "mcid": 5,
+        "role": "/NonStruct",
+        "draw": 5
+      },
+      "after": {
+        "mcid": 4,
+        "role": "/NonStruct",
+        "draw": 4
+      }
+    },
+    {
+      "page": 12,
+      "index": 7,
+      "before": {
+        "mcid": 10,
+        "role": "/NonStruct",
+        "draw": 10
+      },
+      "after": {
+        "mcid": 9,
+        "role": "/NonStruct",
+        "draw": 9
+      }
+    },
+    {
+      "page": 12,
+      "index": 10,
+      "before": {
+        "mcid": 13,
+        "role": "/NonStruct",
+        "draw": 13
+      },
+      "after": {
+        "mcid": 12,
+        "role": "/NonStruct",
+        "draw": 12
+      }
+    },
+    {
+      "page": 12,
+      "index": 13,
+      "before": {
+        "mcid": 16,
+        "role": "/NonStruct",
+        "draw": 16
+      },
+      "after": {
+        "mcid": 15,
+        "role": "/NonStruct",
+        "draw": 15
+      }
+    },
+    {
+      "page": 12,
+      "index": 17,
+      "before": {
+        "mcid": 20,
+        "role": "/NonStruct",
+        "draw": 20
+      },
+      "after": {
+        "mcid": 19,
+        "role": "/NonStruct",
+        "draw": 19
+      }
+    },
+    {
+      "page": 12,
+      "index": 19,
+      "before": {
+        "mcid": 22,
+        "role": "/NonStruct",
+        "draw": 22
+      },
+      "after": {
+        "mcid": 21,
+        "role": "/NonStruct",
+        "draw": 21
+      }
+    },
+    {
+      "page": 13,
+      "index": 1,
+      "before": {
+        "mcid": 7,
+        "role": "/NonStruct",
+        "draw": 7
+      },
+      "after": {
+        "mcid": 6,
+        "role": "/NonStruct",
+        "draw": 6
+      }
+    },
+    {
+      "page": 13,
+      "index": 2,
+      "before": {
+        "mcid": 6,
+        "role": "/NonStruct",
+        "draw": 6
+      },
+      "after": {
+        "mcid": 5,
+        "role": "/NonStruct",
+        "draw": 5
+      }
+    },
+    {
+      "page": 13,
+      "index": 3,
+      "before": {
+        "mcid": 5,
+        "role": "/NonStruct",
+        "draw": 5
+      },
+      "after": {
+        "mcid": 4,
+        "role": "/NonStruct",
+        "draw": 4
+      }
+    },
+    {
+      "page": 13,
+      "index": 4,
+      "before": {
+        "mcid": 4,
+        "role": "/NonStruct",
+        "draw": 4
+      },
+      "after": {
+        "mcid": 3,
+        "role": "/NonStruct",
+        "draw": 3
+      }
+    },
+    {
+      "page": 13,
+      "index": 5,
+      "before": {
+        "mcid": 3,
+        "role": "/NonStruct",
+        "draw": 3
+      },
+      "after": {
+        "mcid": 2,
+        "role": "/NonStruct",
+        "draw": 2
+      }
+    },
+    {
+      "page": 13,
+      "index": 7,
+      "before": {
+        "mcid": 9,
+        "role": "/NonStruct",
+        "draw": 9
+      },
+      "after": {
+        "mcid": 8,
+        "role": "/NonStruct",
+        "draw": 8
+      }
+    },
+    {
+      "page": 13,
+      "index": 16,
+      "before": {
+        "mcid": 22,
+        "role": "/NonStruct",
+        "draw": 22
+      },
+      "after": {
+        "mcid": 21,
+        "role": "/NonStruct",
+        "draw": 21
+      }
+    },
+    {
+      "page": 13,
+      "index": 17,
+      "before": {
+        "mcid": 21,
+        "role": "/NonStruct",
+        "draw": 21
+      },
+      "after": {
+        "mcid": 20,
+        "role": "/NonStruct",
+        "draw": 20
+      }
+    },
+    {
+      "page": 13,
+      "index": 18,
+      "before": {
+        "mcid": 20,
+        "role": "/NonStruct",
+        "draw": 20
+      },
+      "after": {
+        "mcid": 19,
+        "role": "/NonStruct",
+        "draw": 19
+      }
+    },
+    {
+      "page": 13,
+      "index": 19,
+      "before": {
+        "mcid": 19,
+        "role": "/NonStruct",
+        "draw": 19
+      },
+      "after": {
+        "mcid": 18,
+        "role": "/NonStruct",
+        "draw": 18
+      }
+    },
+    {
+      "page": 13,
+      "index": 20,
+      "before": {
+        "mcid": 18,
+        "role": "/NonStruct",
+        "draw": 18
+      },
+      "after": {
+        "mcid": 17,
+        "role": "/NonStruct",
+        "draw": 17
+      }
+    },
+    {
+      "page": 13,
+      "index": 22,
+      "before": {
+        "mcid": 27,
+        "role": "/NonStruct",
+        "draw": 27
+      },
+      "after": {
+        "mcid": 26,
+        "role": "/NonStruct",
+        "draw": 26
+      }
+    },
+    {
+      "page": 13,
+      "index": 23,
+      "before": {
+        "mcid": 26,
+        "role": "/NonStruct",
+        "draw": 26
+      },
+      "after": {
+        "mcid": 25,
+        "role": "/NonStruct",
+        "draw": 25
+      }
+    },
+    {
+      "page": 13,
+      "index": 24,
+      "before": {
+        "mcid": 25,
+        "role": "/NonStruct",
+        "draw": 25
+      },
+      "after": {
+        "mcid": 24,
+        "role": "/NonStruct",
+        "draw": 24
+      }
+    },
+    {
+      "page": 13,
+      "index": 25,
+      "before": {
+        "mcid": 24,
+        "role": "/NonStruct",
+        "draw": 24
+      },
+      "after": {
+        "mcid": 23,
+        "role": "/NonStruct",
+        "draw": 23
+      }
+    },
+    {
+      "page": 13,
+      "index": 28,
+      "before": {
+        "mcid": 30,
+        "role": "/NonStruct",
+        "draw": 30
+      },
+      "after": {
+        "mcid": 29,
+        "role": "/NonStruct",
+        "draw": 29
+      }
+    },
+    {
+      "page": 13,
+      "index": 32,
+      "before": {
+        "mcid": 34,
+        "role": "/NonStruct",
+        "draw": 34
+      },
+      "after": {
+        "mcid": 33,
+        "role": "/NonStruct",
+        "draw": 33
+      }
+    },
+    {
+      "page": 14,
+      "index": 26,
+      "before": {
+        "mcid": 29,
+        "role": "/NonStruct",
+        "draw": 29
+      },
+      "after": {
+        "mcid": 28,
+        "role": "/NonStruct",
+        "draw": 28
+      }
+    },
+    {
+      "page": 15,
+      "index": 1,
+      "before": {
+        "mcid": 4,
+        "role": "/NonStruct",
+        "draw": 4
+      },
+      "after": {
+        "mcid": 3,
+        "role": "/NonStruct",
+        "draw": 3
+      }
+    },
+    {
+      "page": 15,
+      "index": 2,
+      "before": {
+        "mcid": 3,
+        "role": "/NonStruct",
+        "draw": 3
+      },
+      "after": {
+        "mcid": 2,
+        "role": "/NonStruct",
+        "draw": 2
+      }
+    },
+    {
+      "page": 15,
+      "index": 4,
+      "before": {
+        "mcid": 11,
+        "role": "/NonStruct",
+        "draw": 11
+      },
+      "after": {
+        "mcid": 10,
+        "role": "/NonStruct",
+        "draw": 10
+      }
+    },
+    {
+      "page": 15,
+      "index": 5,
+      "before": {
+        "mcid": 10,
+        "role": "/NonStruct",
+        "draw": 10
+      },
+      "after": {
+        "mcid": 9,
+        "role": "/NonStruct",
+        "draw": 9
+      }
+    },
+    {
+      "page": 15,
+      "index": 6,
+      "before": {
+        "mcid": 9,
+        "role": "/NonStruct",
+        "draw": 9
+      },
+      "after": {
+        "mcid": 8,
+        "role": "/NonStruct",
+        "draw": 8
+      }
+    },
+    {
+      "page": 15,
+      "index": 7,
+      "before": {
+        "mcid": 8,
+        "role": "/NonStruct",
+        "draw": 8
+      },
+      "after": {
+        "mcid": 7,
+        "role": "/NonStruct",
+        "draw": 7
+      }
+    },
+    {
+      "page": 15,
+      "index": 8,
+      "before": {
+        "mcid": 7,
+        "role": "/NonStruct",
+        "draw": 7
+      },
+      "after": {
+        "mcid": 6,
+        "role": "/NonStruct",
+        "draw": 6
+      }
+    },
+    {
+      "page": 15,
+      "index": 9,
+      "before": {
+        "mcid": 6,
+        "role": "/NonStruct",
+        "draw": 6
+      },
+      "after": {
+        "mcid": 5,
+        "role": "/NonStruct",
+        "draw": 5
+      }
+    },
+    {
+      "page": 15,
+      "index": 11,
+      "before": {
+        "mcid": 14,
+        "role": "/NonStruct",
+        "draw": 14
+      },
+      "after": {
+        "mcid": 13,
+        "role": "/NonStruct",
+        "draw": 13
+      }
+    },
+    {
+      "page": 15,
+      "index": 12,
+      "before": {
+        "mcid": 13,
+        "role": "/NonStruct",
+        "draw": 13
+      },
+      "after": {
+        "mcid": 12,
+        "role": "/NonStruct",
+        "draw": 12
+      }
+    },
+    {
+      "page": 15,
+      "index": 17,
+      "before": {
+        "mcid": 23,
+        "role": "/NonStruct",
+        "draw": 23
+      },
+      "after": {
+        "mcid": 22,
+        "role": "/NonStruct",
+        "draw": 22
+      }
+    },
+    {
+      "page": 17,
+      "index": 3,
+      "before": {
+        "mcid": 7,
+        "role": "/NonStruct",
+        "draw": 7
+      },
+      "after": {
+        "mcid": 5,
+        "role": "/NonStruct",
+        "draw": 5
+      }
+    },
+    {
+      "page": 17,
+      "index": 4,
+      "before": {
+        "mcid": 5,
+        "role": "/NonStruct",
+        "draw": 5
+      },
+      "after": {
+        "mcid": 3,
+        "role": "/NonStruct",
+        "draw": 3
+      }
+    }
+  ],
+  "inversion_count": 72,
+  "unpositioned_pairs": 0,
+  "inversions_all_mcids": [
     {
       "page": 1,
       "index": 2,
@@ -1515,8 +2527,10 @@
       }
     }
   ],
-  "inversion_count": 80,
-  "unpositioned_pairs": 0,
+  "inversion_count_all_mcids": 80,
+  "unpositioned_pairs_all_mcids": 0,
+  "mcids_with_text": 315,
+  "mcids_without_text": 46,
   "headers_as_content": [],
   "chapter_titles_as_content": [
     {
