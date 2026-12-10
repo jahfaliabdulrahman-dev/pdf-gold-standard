@@ -191,12 +191,49 @@ guide (8 · 7 · 12 on the report) because the structure `/ActualText` is read o
 decision file's conditions; after C1, every Span added only to hide `U+2060` is re-checked and removed if
 it has no other reason.
 
+## Stage 2g — C1: a duplicate glyph closes the gap, no U+2060 (2026-12-10)
+
+The decision file (`2026-12-10-hermes-decision-stage2-u2060.md`) made C1 the first attempt on one gap
+(page 3 «خريطة»): add a copy of the glyph to the embedded TrueType program with `hmtx` = the real
+advance, draw the letter with it, keep `/W` equal to the font program (PDF/A 6.2.11.5), and leave no
+invisible joiner.
+
+**Implementation.** `FontState._duplicate_glyph` appends a copy of the glyph (same outlines, new hmtx
+advance) to `glyf`/`hmtx`/`maxp`/glyph order; `FontState.want(..., width=...)` maps the alias CID through
+`CIDToGIDMap` to that GID and writes the matching `/W`. `close_gaps` replaces the drawn CID with the alias
+(the old path drew the letter and a hidden U+2060 copy). `FontFile2` is recompiled with fontTools and
+replaced; `Length1` follows. `GAP_JOINER` is gone; the 28 gaps on the guide and 8 on the report all use C1.
+
+**Measured (three builds, `/tmp/c1-*.pdf`)**
+| Item | Guide | Report | Print |
+| :-- | :-- | :-- | :-- |
+| gaps closed by C1 (`gap_closed_by_width`) | 28 | 8 | 8 |
+| U+2060 in all six readers (total, all pages) | **0** | **0** | **0** |
+| «خريطة» p3 (pdfium/pdfkit/mupdf/poppler/pdfjs) | exact 1, broken 0, spaced 0 | — | — |
+| pdfminer p3 | reversed letters (known), broken 0, spaced 0, U+2060 0 | — | — |
+| veraPDF 3b / ua1 / 4f | 0 / 0 / 6 (baseline held) | 0 / 0 / 6 | 0 / 0 / 6 |
+| `render_sha --same` vs 2d | SAME 17/17 | SAME 17/17 | SAME 17/17 |
+| `verify_pdf` | PASS (42 checks) | PASS | PASS |
+| `actualtext-exact` | PASS 65 | PASS 40 | PASS 40 |
+| `at-read` | 334/335 · 0.983 | 310/313 · 0.991 | 310/313 · 0.991 |
+
+- **ActualText fell 79→65 and 47→40:** the spans that existed only to hide U+2060 are gone; the remaining
+  spans still carry a reason (at-read unchanged, actualtext-exact passes).
+- **The remaining `no-ctrl-in-word` red is not U+2060.** Poppler reports one RLM (U+200F) at a line end
+  on guide p2 (the basmala) and five in the report/print p2/p10 (Quran lines), where the PDF really carries
+  the line-start RLM and poppler's bidi reorders it between letters. PDFium and MuPDF report 0; all six
+  report U+2060 0. This is the separate line-start/bidi item, not a C1 gap.
+- `test_vocalised`: `drawn-widths 0`, pixels 0, the gap fixture closes by C1 with no filler.
+- `test_screen_reader` 69/69; `test_invoice_gates` 278/278.
+
+**C1 succeeded; C2 was not tried.** The old `U+2060` branch is removed (`GAP_JOINER` deleted), and the
+`strict_widths=False` width-only path remains only for its fixture and is not used by the build.
+
 ## Next
 
-1. C1 (fontTools duplicate glyph) / C2 (TJ) on one gap, per the review's one-attempt rule; then re-check
-   the cover-only ActualText spans.
-2. Draw-order repair against the 51 text pairs (the 82 is explained above and is not a target).
-3. Roles 15 (guide) and the report role pass (240).
+1. Draw-order repair against the 51 text pairs (the 82 is explained above and is not a target).
+2. Roles 15 (guide) and the report role pass (240).
+3. The poppler RLM line-start item (1 guide / 5 report-print), separate from U+2060.
 
 **Merge:** the owner decides. This branch is not merged until the three owner conditions hold (`U+2060`
 fixed, green gate, stage-3 listening test accepted by the owner). No report says otherwise.

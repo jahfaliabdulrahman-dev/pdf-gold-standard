@@ -11,7 +11,8 @@ What it does (painting is unchanged: verified pixel-identical at 300 dpi on the 
   * ligature glyph with n letters: kept as drawn, re-addressed through an alias CID that maps to the LAST
     logical letter, followed by n-1 INVISIBLE copies (Tr 3) of the same outline, one per remaining letter,
     each taking an equal share of the advance — every glyph now carries exactly one code point
-  * kerning gaps inside a word (0.10–0.25 em) get an alias width so readers do not invent a space
+  * kerning gaps inside a word (0.10–0.25 em) get a duplicate glyph in the embedded TrueType program whose
+    hmtx advance equals the /W advance, so readers do not invent a space and PDF/A 6.2.11.5 holds
   * each line's per-word text objects are merged into one BT..ET, spaces are drawn with a blank glyph of the
     neighbouring word's font, redundant Tf are dropped and /ReversedChars regions are joined across spaces, so
     MuPDF (direction reset at every BT) and pdf.js (new item at every Tf / marked-content boundary) see whole runs
@@ -27,7 +28,7 @@ Usage: fix_text_layer.py in.pdf out.pdf
 Measured on guide v2.1 (word sequence vs source): Preview 80.8→98.8%, PDFium 37.0→95.7%, poppler 78.3→95.1%,
 MuPDF 13.5→80.0%, pdf.js 12.3→58.7%.
 """
-import collections, io, os, re, struct, sys, unicodedata
+import collections, copy, io, os, re, struct, sys, unicodedata
 
 import pikepdf
 from fontTools.ttLib import TTFont
@@ -193,6 +194,8 @@ class FontState:
         self.width = parse_w(self.D.get("/W", []))
         self.dw = float(self.D.get("/DW", 1000))
         tt = TTFont(io.BytesIO(self.D.FontDescriptor.FontFile2.read_bytes()), lazy=True)
+        self.tt = tt
+        self.upem = tt["head"].unitsPerEm
         self.nglyphs = tt["maxp"].numGlyphs
         glyf, order = tt["glyf"], tt.getGlyphOrder()
         self.empty = frozenset(g for g in range(1, self.nglyphs) if glyf[order[g]].numberOfContours == 0)
@@ -208,7 +211,9 @@ class FontState:
         self.gid = {}                       # alias cid -> gid
         self.alias = {}                     # (gid, text) -> cid
         self.signed_marks = set()           # mark CIDs that close a signed amount: published, never renamed
-        self.next = max(self.nglyphs, max(self.old, default=0) + 1)
+        self.next = max(self.nglyphs, max(self.old, default=0) + 1, len(order))
+        self.next_gid = max(self.nglyphs, len(order))
+        self.font_dirty = False
         self.neww = {}
 
     def is_space_glyph(self, cid):
@@ -228,14 +233,46 @@ class FontState:
             return n if len(n) == 1 else s
         return "" if s == "\x00" else s
 
+    def _duplicate_glyph(self, gid, advance):
+        """Add a copy of glyph `gid` to the embedded TrueType program with a different advance.
+
+        PDF/A 6.2.11.5 compares the width in /W with the width in the font program; a width-only alias
+        keeps the old hmtx and fails it. The copy has the same outlines, so a show at the absolute Td draws
+        the same ink; only the advance differs.
+        """
+        order = self.tt.getGlyphOrder()
+        glyf = self.tt["glyf"]
+        hmtx = self.tt["hmtx"]          # decompile with the ORIGINAL numGlyphs, before maxp grows
+        source = glyf[order[gid]]
+        _adv, lsb = hmtx.metrics[order[gid]]
+        name = "gap%04d" % self.next_gid
+        clone = copy.deepcopy(source)
+        clone.recalcBounds(glyf)
+        glyf.glyphs[name] = clone
+        order.append(name)
+        self.tt.setGlyphOrder(order)
+        self.tt["maxp"].numGlyphs = len(order)
+        hmtx.metrics[name] = (advance, lsb)
+        self.font_dirty = True
+        self.next_gid = len(order)
+        return len(order) - 1
+
     def want(self, cid, text, width=None):
         """Return a CID that draws glyph `cid` and maps to `text`."""
         if cid not in self.gid and self.map.setdefault(cid, text) == text and width is None:
             return cid
-        key = (self.gid.get(cid, cid), text, width)
+        gid = self.gid.get(cid, cid)
+        if width is not None:
+            # The font is TrueType (FontFile2); hmtx is integer units, /W is thousandths. Use the width the
+            # font can actually carry, so the two agree exactly.
+            advance = round(width * self.upem / 1000)
+            width = advance * 1000 / self.upem
+        key = (gid, text, width)
         if key not in self.alias:
             c = self.next; self.next += 1
-            self.alias[key] = c; self.gid[c] = key[0]; self.map[c] = text
+            self.alias[key] = c
+            self.gid[c] = (self._duplicate_glyph(gid, advance) if STRICT_WIDTHS else gid) if width is not None else gid
+            self.map[c] = text
             self.neww[c] = self.width.get(cid, self.dw) if width is None else width
         return self.alias[key]
 
@@ -287,6 +324,13 @@ class FontState:
         for cid, s in self.old.items():                 # glyphs never seen inside a span keep a folded default
             self.map.setdefault(cid, self.base(cid) or s)
         self.F.ToUnicode = pdf.make_stream(write_tu({c: s for c, s in self.map.items() if s and s != "\x00"}))
+        if self.font_dirty:
+            buf = io.BytesIO()
+            self.tt.save(buf, reorderTables=False)
+            data = buf.getvalue()
+            stream = pdf.make_stream(data)
+            stream["/Length1"] = len(data)
+            self.D.FontDescriptor.FontFile2 = stream
         if self.gid:
             top = self.next
             m = bytearray()
@@ -368,29 +412,23 @@ def split_units(text):
 
 
 TOK = re.compile(rb"(/F\w+)\s+([\d.]+)\s+Tf|(-?[\d.]+) (-?[\d.]+) Td|<([0-9A-Fa-f]+)> Tj|\bET\b|\bTm\b")
-GAP_JOINER = "\u2060"  # what the DRAWN glyph maps to in strict mode: invisible, transparent to Arabic joining, never a space
 STRICT_WIDTHS = False  # set by process(strict_widths=True): no drawn glyph may differ from the font's width
 GAP_MIN, GAP_MAX = 0.10, 0.25      # em: a positive kern readers may read as a space; larger jumps are real gaps
 
 
 def close_gaps(data, fontmap, st_of, stats):
-    """Glyphs are placed by explicit Td, so /W only tells readers how wide a glyph is. Where the next letter on the
-    same baseline starts further right than this glyph's width (kerning), poppler and pdf.js read a space into the
-    word. A HIDDEN glyph gets an alias whose width is the real advance. A DRAWN glyph must keep the font's own width
-    (PDF/A 6.2.11.5, PDF/UA 7.21.5) — but the two cannot both be had (measured on the guide, 5 gaps):
-      * default: the drawn glyph gets the wider alias too. Best copy; the one class of drawn glyph left whose /W is
-        not the font's (veraPDF: 1 failed check, down from 22).
-      * STRICT_WIDTHS: the letter moves to a HIDDEN copy of the glyph, as wide as the real advance, shown at the same
-        place right after the drawn glyph; the drawn glyph keeps the font's width and maps to U+2060. veraPDF: 0.
-        No reader reads a space; Preview, PDFium, MuPDF and poppler paste the invisible U+2060 inside those words
-        (**28 words in 12 pages** measured on v3.0.2; `no-ctrl-in-word` guards it), pdf.js drops it. Tried and
-        dropped: a hidden blank filler in the gap mapped to U+200B (Preview and pdf.js still read the space),
-        the drawn glyph mapped to U+200B (Preview turns it into a space), the hidden copy BEFORE the drawn glyph
-        (pixels moved).
-    Stage 2 measured the alternative (strict_widths=False): U+2060 is gone, but veraPDF gains 6.2.11.5-1 (3b),
-    7.21.5-1 (ua1) and 6.2.10.5-1 (4f), and page 13 moves at 150 dpi. Do not switch without the owner's decision;
-    `reports/screen-reader-2026-12-10/STAGE2-DECISION.md` holds the table.
-    Drawing is unchanged either way."""
+    """Close a positive kern between two letters without a hidden filler or U+2060.
+
+    Glyphs are placed by explicit `Td`, so /W only tells a reader how wide a glyph is. Where the next letter
+    starts further right than this glyph's width, poppler and pdf.js read a space into the word. The gap is
+    closed by replacing the drawn CID with an alias whose GID is a copy of the glyph in the embedded TrueType
+    program and whose hmtx advance equals the real advance. The copy has the same outlines and the show stays
+    at the same absolute position, so no ink moves; /W and the font program agree (PDF/A 6.2.11.5, PDF/UA
+    7.21.5); the text carries no invisible joiner. The old path — drawn glyph mapped to U+2060 plus a hidden
+    wide copy — was removed after the owner's C1 decision (2026-12-10); its 28 positions in the guide now
+    read as whole words in every engine. `strict_widths=False` keeps the old width-only alias and is not used
+    by the build.
+    """
     st = None; size = 0.0; x = y = 0.0; seq = []
     for t in TOK.finditer(data):
         if t.group(1):
@@ -417,15 +455,8 @@ def close_gaps(data, fontmap, st_of, stats):
             gap = (b[0] - x0 - w) / sz
             if GAP_MIN < gap < GAP_MAX and text and nxt and not text.isspace() and not nxt.isspace():
                 hidden = data[pos - 6:pos - 1] == b"3 Tr "
-                fill = True if STRICT_WIDTHS and not hidden else None
-                if hidden or fill is None:
-                    edits.append((pos, 4, b"%04X" % s.want(cid, text, width=round((b[0] - x0) / sz * 1000, 4))))
-                    stats["gap_closed" if hidden else "gap_closed_by_width"] += 1
-                else:
-                    wide = s.want(cid, text, width=round((b[0] - x0) / sz * 1000, 4)); drawn = s.want(cid, GAP_JOINER)
-                    edits.append((pos - 1, 4 + len(b"<> Tj"),
-                                  b"<%04X> Tj 0 0 Td 3 Tr <%04X> Tj %d Tr"
-                                  % (drawn, wide, restore_mode(data, pos - 1)))); stats["gap_filled"] += 1
+                edits.append((pos, 4, b"%04X" % s.want(cid, text, width=round((b[0] - x0) / sz * 1000, 4))))
+                stats["gap_closed" if hidden else "gap_closed_by_width"] += 1
             break
     out = bytearray(data)
     for pos, n, new in sorted(edits, reverse=True):
