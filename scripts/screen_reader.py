@@ -656,12 +656,39 @@ def parent_tree_problems(pdf):
     return problems
 
 
+def parent_link_problems(pdf):
+    """ISO 32000-1 §14.7.4.4 Table 323: a structure element's /P shall name its immediate parent in the
+    structure hierarchy. Walk /K and compare every /P with the element whose /K holds it; a top-level
+    element without /P is not flagged. This catches a Span whose /P says /LBody while its /K sits in a
+    /NonStruct — the ParentTree check cannot see that."""
+    problems = []
+
+    def walk(node, parent):
+        if isinstance(node, pikepdf.Array):
+            for child in node:
+                walk(child, parent)
+            return
+        if not isinstance(node, pikepdf.Dictionary):
+            return
+        if str(node.get("/Type", "")) == "/StructElem" or "/S" in node:
+            stamp = node.get("/P")
+            if stamp is not None and parent is not None and stamp.objgen != parent.objgen:
+                problems.append({"role": str(node.get("/S", "?")), "P": list(stamp.objgen),
+                                 "parent": list(parent.objgen)})
+        walk(node.get("/K", []), node)
+
+    walk(pdf.Root.StructTreeRoot.get("/K", []), None)
+    return problems
+
+
 def check_parent_tree(pdf):
     problems = parent_tree_problems(pdf)
-    return {"name": "parent-tree", "ok": not problems,
-            "detail": ("ParentTree points at the direct parent for every MCID and OBJR"
-                       if not problems else "%d ParentTree mismatch(es)" % len(problems)),
-            "data": {"count": len(problems), "mismatches": problems[:20]}}
+    links = parent_link_problems(pdf)
+    return {"name": "parent-tree", "ok": not problems and not links,
+            "detail": ("ParentTree and /P point at the direct parent for every MCID, OBJR and StructElem"
+                       if not problems and not links else
+                       "%d ParentTree mismatch(es) · %d /P link(s)" % (len(problems), len(links))),
+            "data": {"count": len(problems) + len(links), "mismatches": problems[:20], "links": links[:20]}}
 
 
 def annotation_sharing_problems(pdf):

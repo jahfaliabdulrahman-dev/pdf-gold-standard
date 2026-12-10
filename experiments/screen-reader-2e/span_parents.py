@@ -1,40 +1,41 @@
+"""List every /Span with /ActualText and its immediate parent role.
+
+This is a parent-role census, not the fallback witness: the `/P` fallback is pinned by the `roles` line
+(`p 68 vs /P 69` on the guide, `p 16 vs /P 55` on the report). Guide: 69 Spans under a semantic role
+(68 original + the one /P fallback) and 10 under a /NonStruct; report/print: 8 under an original semantic
+role and 39 under a /P fallback.
+
+    env -u PYTHONPATH .venv/bin/python experiments/screen-reader-2e/span_parents.py [file.pdf]
+"""
+import os
 import sys
+from collections import Counter
 
 import pikepdf
 
-sys.path.insert(0, "scripts")
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
 
 
-def spans(path):
+def parents(path):
     pdf = pikepdf.open(path)
-    found = []
-    parents = []
+    rows = []
 
-    def walk(node, chain):
+    def walk(node, parent):
         if isinstance(node, pikepdf.Array):
             for child in node:
-                walk(child, chain)
+                walk(child, parent)
             return
         if not isinstance(node, pikepdf.Dictionary):
             return
-        if "/S" in node:
-            chain = chain + [str(node["/S"])]
         if "/ActualText" in node and str(node.get("/S", "")) == "/Span":
-            pg = node.get("/Pg")
-            mcid = None
-            k = node.get("/K")
-            if isinstance(k, pikepdf.Dictionary) and "/MCID" in k:
-                mcid = int(k.MCID)
-            found.append((pg.objgen if pg is not None else None, mcid, str(node.ActualText)))
-            parents.append(chain[-2] if len(chain) > 1 else "?")
-        walk(node.get("/K", []), chain)
+            rows.append(str(parent.get("/S", "?")) if parent is not None else "?")
+        walk(node.get("/K", []), node)
 
-    walk(pdf.Root.StructTreeRoot.get("/K", []), [])
-    return found, parents
+    walk(pdf.Root.StructTreeRoot.get("/K", []), None)
+    return rows
 
 
-for path in ("/tmp/sr-clean-18ab3aa/guide-v2-ar.partial.pdf", "guide-v2-ar.partial.pdf"):
-    found, parents = spans(path)
-    print(path, "spans", len(found), "parents", sorted(set(parents)))
-    print("  by parent", {p: parents.count(p) for p in sorted(set(parents))})
-    print("  first", found[:3])
+path = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, "guide-v2-ar.partial.pdf")
+rows = parents(path)
+print(path, "spans", len(rows), "parents", dict(sorted(Counter(rows).items())))

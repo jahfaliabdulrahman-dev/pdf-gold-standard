@@ -1,17 +1,22 @@
+import os
 import sys
 
-sys.path.insert(0, "scripts")
-import screen_reader as sr  # noqa: E402
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
+sys.path.insert(0, os.path.join(ROOT, "scripts"))
 import logical_order  # noqa: E402
+import page_text  # noqa: E402
 import pikepdf  # noqa: E402
+import screen_reader as sr  # noqa: E402
 
-pdf = pikepdf.open("/tmp/sr-2d/guide-v2-ar.partial.pdf")
+path = sys.argv[1] if len(sys.argv) > 1 else "/tmp/sr-2d/guide-v2-ar.partial.pdf"
+pdf = pikepdf.open(path)
 draw, spoken, texts, _a = sr.read_pages(pdf)
 markup = sr.rendered_markup()
 needles = [sr.words(text) for text in sr._furniture_texts(markup)]
-for page, order in draw.items():
-    text_order = [m for m in order if m in spoken.get(page, ())]
-    edge = set(text_order[:3] + text_order[-2:])
+edges = page_text.edge_mcids(draw, spoken)
+for page, edge in edges.items():
+    text_order = [m for m in draw[page] if m in spoken.get(page, ())]
     for mcid in sorted(edge):
         raw = texts.get(page, {}).get(mcid, "")
         if not raw.strip():

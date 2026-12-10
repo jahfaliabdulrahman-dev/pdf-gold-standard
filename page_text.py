@@ -16,6 +16,17 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "scripts"))
 
 
+def edge_mcids(draw, spoken, lead: int = 3, trail: int = 2) -> dict:
+    """{page: {first `lead` and last `trail` text MCIDs}} — the one page-edge rule for the header producer,
+    the header check and the roles detector. Raw draw order includes untagged MCIDs, so filter to text first."""
+    edges = {}
+    for page, order in draw.items():
+        text = [mcid for mcid in order if mcid in spoken.get(page, ())]
+        if text:
+            edges[page] = set(text[:lead] + text[-trail:])
+    return edges
+
+
 def read_pages(pdf):
     """(draw order of MCIDs, MCIDs that carry text, texts, artifact texts) per page — one parse, four answers.
 

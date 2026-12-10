@@ -18,6 +18,7 @@ sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.abspath(os.path.join(HERE, "..")))
 
 import ctrl_chars  # noqa: E402
+import page_text  # noqa: E402
 import screen_reader as sr  # noqa: E402
 import structure_repair  # noqa: E402
 
@@ -339,6 +340,39 @@ prune2.Root.StructTreeRoot = root2
 structure_repair._detach_mcid(prune2, page2.obj, 0)
 check("header prune: a /NonStruct with a second child keeps that child",
       [int(kid) for kid in group.get("/K", [])] == [1])
+
+prune3 = pikepdf.new()
+page3 = prune3.add_blank_page(page_size=(200, 200))
+root3 = prune3.make_indirect(pikepdf.Dictionary(Type=pikepdf.Name("/StructTreeRoot")))
+doc3 = prune3.make_indirect(pikepdf.Dictionary(Type=pikepdf.Name("/StructElem"), S=pikepdf.Name("/Document")))
+group3 = prune3.make_indirect(pikepdf.Dictionary(
+    Type=pikepdf.Name("/StructElem"), S=pikepdf.Name("/NonStruct"), Pg=page3.obj, MCID=0,
+    K=pikepdf.Array([0, 1])))
+doc3["/K"] = group3
+root3["/K"] = [doc3]
+prune3.Root.StructTreeRoot = root3
+structure_repair._detach_mcid(prune3, page3.obj, 0)
+check("header prune: a /NonStruct carrying the MCID loses the MCID, not the node",
+      "/MCID" not in group3 and [int(kid) for kid in group3.get("/K", [])] == [1])
+
+link = pikepdf.new()
+link_page = link.add_blank_page(page_size=(200, 200))
+link_root = link.make_indirect(pikepdf.Dictionary(Type=pikepdf.Name("/StructTreeRoot")))
+link_doc = link.make_indirect(pikepdf.Dictionary(Type=pikepdf.Name("/StructElem"), S=pikepdf.Name("/Document")))
+link_p = link.make_indirect(pikepdf.Dictionary(Type=pikepdf.Name("/StructElem"), S=pikepdf.Name("/P"), Pg=link_page.obj, P=link_doc))
+mcr = pikepdf.Dictionary(Type=pikepdf.Name("/MCR"), Pg=link_page.obj, MCID=0)
+link_span = link.make_indirect(pikepdf.Dictionary(
+    Type=pikepdf.Name("/StructElem"), S=pikepdf.Name("/Span"), Pg=link_page.obj, P=link_doc, K=mcr))
+link_p["/K"] = link_span
+link_doc["/K"] = link_p
+link_root["/K"] = [link_doc]
+link.Root.StructTreeRoot = link_root
+check("parent-tree: a Span whose /P skips its actual parent is rejected",
+      any(row["role"] == "/Span" for row in sr.parent_link_problems(link)))
+
+edges = page_text.edge_mcids({0: [9, 1, 2, 3, 4, 5]}, {0: {1, 2, 3, 4, 5}})
+check("header edges: a raw non-text MCID does not displace the text edge",
+      3 in edges[0] and 9 not in edges[0])
 
 if FAILED:
     print("\n%d check(s) failed: %s" % (len(FAILED), ", ".join(FAILED)))

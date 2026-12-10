@@ -92,16 +92,15 @@ the build fails its gate by design on stage-1 `no-ctrl-in-word` and `page-words`
   (8 of them also fail to round-trip), **4 round-trip-only** (contiguous but `invert_verified` refuses them, so
   they never become at-read units without an override) and **14 control-only** (a formatting character inside
   a word; contiguous otherwise). Classifier: `experiments/screen-reader-2e/classify_actualtext.py`. Of the 79
-  Spans, **68 sit directly under a semantic role** (`/P`, `/H1`, `/H2`, `/LBody`, `/TD`); **7 remain inside a
-  `/NonStruct` that is itself inside a semantic element** (WTPDF 1.0 §8.5.2's "enclosed within" reading;
-  moving those would reorder sibling content); the other **4 had no semantic container at all** (p9 mc4, and
-  p12 mc20 / p13 mc42 / p13 mc53 in a roleless container with siblings). Those four are wrapped in a **`/P`
-  fallback** — the least-invented semantic role, the move the Standards seat sanctioned — placed in the
-  block's own position so the reading order does not change. Consequence, declared: `roles` now also reports
-  **p 68 vs /P 72** (the four fallbacks; the role pass will reconcile it) and the no-semantic count drops
-  15 → **14**. The override is the **DOM window's own text**, found by a
-  character-multiset match (letters/digits/marks only) from a monotonic cursor, so two blocks cannot claim the
-  same DOM text; a block with no window is left visible, never guessed
+  Spans, **69 have a semantic immediate parent** (34 `/P` — 33 original + one fallback — 2 `/H1`, 1 `/H2`,
+  28 `/LBody`, 4 `/TD`); **10 sit under a `/NonStruct`** (7 under a roleless chain inside a semantic element;
+  3 under a roleless container with siblings). Their `/P` is the **actual** container, not the semantic
+  ancestor (ISO 32000-1 Table 323), so `/K` and `/P` agree. **p9 mc4 has no semantic ancestor at all**, so it
+  gets a **`/P` fallback** — the least-invented semantic role, the move the Standards seat sanctioned — in the
+  block's own position; reading order is unchanged. Consequence, declared: `roles` reports **p 68 vs /P 69**
+  (one fallback; the role pass reconciles it) and the no-semantic count is **14**. The override is the **DOM
+  window's own text**, found by a character-multiset match (letters/digits/marks only) from a monotonic
+  cursor, so two blocks cannot claim the same DOM text; a block with no window is left visible, never guessed
   (`experiments/screen-reader-2e/actualtext_multiset.py`: 52/54 unique before the round-trip/control classes
   joined).
 - **Measured effect on `at-read`:** 2d **279/333 contiguous · sequence 0.711 · controls 28** → 2e
@@ -147,12 +146,13 @@ the build fails its gate by design on stage-1 `no-ctrl-in-word` and `page-words`
 - **The pass is generic, and its second and third documents are measured too.** `report.pdf` and
   `report-print.pdf` each get **47** `/Span /ActualText` blocks: at-read **310/313 · 0.991 · controls 0**,
   `parent-tree` PASS, `annot-shared` PASS, `header-artifact` PASS 0 (no `.running-cat` in that document),
-  veraPDF `3b 0 · ua1 0 · 4f 6`, and `render_sha --same` **SAME 17/17** against the 2d builds. The report's
-  `roles` 201 is the scheduled role pass plus the 41 `/P` fallbacks each (the report tree has no semantic
-  roles yet), not a regression from this one. The report/print ActualText candidates are 47 each and all
-  are wrapped.
-- Still red, by declaration: `at-read` 334/335 · 0.983 (one missing block, p17 mc8), `roles` 14 + the four /P
-  fallbacks (guide) / 201 + 41 fallbacks (report and print, role pass scheduled), `draw-order` 51,
+  veraPDF `3b 0 · ua1 0 · 4f 6`, and `render_sha --same` **SAME 17/17** against the 2d builds. The report/print `roles` moved 240 → 201 because 39 counted blocks now sit under a `/P` fallback and 2
+  already sat inside a `/P`; the tree does carry `/H1` 13 and `/H2` 4, so it is not roleless — the remaining
+  201-block role pass is the scheduled work. The report/print ActualText candidates are 47 each and all are
+  wrapped: 44 under `/P` (39 of them fallbacks), 1 under `/H2`, 2 under `/NonStruct` (enclosed); `roles`
+  reads **p 16 vs /P 55** and 201.
+- Still red, by declaration: `at-read` 334/335 · 0.983 (one missing block, p17 mc8), `roles` 14 + the one /P
+  fallback (guide) / 201 + 39 fallbacks (report and print, role pass scheduled), `draw-order` 51,
   `no-ctrl-in-word`, `page-words`, print `line-order` 0.748.
 
 ## Next
