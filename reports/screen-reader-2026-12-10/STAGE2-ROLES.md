@@ -257,7 +257,7 @@ idempotence and no-ink proofs, and no pin was loosened silently.
   it is a true per-line cap: controls piled on one line cannot unlock another line's allowance
   (`test_limits` puts all 34 on one line and still leaves 24; 10/10/14 leaves 4). `mix-numbers-ltr` bidi
   4→0; a line with 12 reader decorations is left with 2, and file-carried controls are floored separately
-  (`dig-mixed-order` leaves 0), so the cap still bites.
+  (`dig-mixed-order` leaves 2, not 0 — 0 was the over-excuse symptom), so the cap still bites.
 
 `test_invoice_layer_seal` PASS; `test_fix_text_layer_parity` PASS (guide/report/report-print); `test_limits`
 PASS; `test_invoice_gates` 278/278; `test_vocalised` PASS. CI run `48605801197` is the before; the next run
