@@ -244,7 +244,7 @@ idempotence and no-ink proofs, and no pin was loosened silently.
 
 - **Text-layer parity (`test_fix_text_layer_parity.py`).** Guide/report/report-print second-pass hashes are
   now `6a74ed98…` / `f8e3dfe3…` / `6423d49e…` (were `4300b482…` / `4b093185…` / `c178e9f8…`). Proof: a
-  third writer pass over the second is layer-identical (the layer hash is equal; whole-file bytes are not), and the second pass renders SAME 17/17 at 150 dpi.
+  third writer pass over the second is layer-identical (the layer hash is equal; whole-file bytes need not be equal), and the second pass renders SAME 17/17 at 150 dpi.
   najd was not rebuilt and keeps its old golden.
 - **Invoice seal (`docs/invoice/layer-seal.json`).** The tailed `standard-no-crn.xml` layer moved
   `1f569fd9…`→`5fce361e…`; the second writer pass adds nothing, and the tail-after-ins mutation still
@@ -252,11 +252,12 @@ idempotence and no-ink proofs, and no pin was loosened silently.
 - **Conformance `poppler-bidi-decorations`.** C1 joined a heading that 2f had split on U+2060: poppler's
   output controls fell 14→12 on `mix-numbers-ltr`, but the limitation credited only `per_line=4` per line;
   with 2 lines instead of 3 the same absolute controls became 4 "defects". The control fixture was measured
-  again: a simple line = 4 controls, a line with two number runs and a comma = **10** controls (PDFium 0 on
-  both). The limit now excuses up to the measured maximum **per line** (10), not 4, and it is a true per-line cap:
-  controls piled on one line cannot unlock another line's allowance (`test_limits` puts 10/10/14 on three
-  lines and still leaves 4). `mix-numbers-ltr` bidi 4→0; a corpus line that carries 12 is left with 2
-  defects, so the cap still bites.
+  again: a simple line = 4 controls, a line with two number runs, a comma and a final period = **10**
+  controls (PDFium 0 on both). The limit now excuses up to the control maximum **per line** (10), not 4, and
+  it is a true per-line cap: controls piled on one line cannot unlock another line's allowance
+  (`test_limits` puts all 34 on one line and still leaves 24; 10/10/14 leaves 4). `mix-numbers-ltr` bidi
+  4→0; a line with 12 reader decorations is left with 2, and file-carried controls are floored separately
+  (`dig-mixed-order` leaves 0), so the cap still bites.
 
 `test_invoice_layer_seal` PASS; `test_fix_text_layer_parity` PASS (guide/report/report-print); `test_limits`
 PASS; `test_invoice_gates` 278/278; `test_vocalised` PASS. CI run `48605801197` is the before; the next run

@@ -66,14 +66,28 @@ bidi_limit = next(l for l in L.load() if l["id"] == "poppler-bidi-decorations")
 real = L.run_control(bidi_limit)
 per_line = int(real["detail"]["per_line"])
 check("bidi:control-key", per_line >= 1, f"the control's detail carries per_line={per_line}")
-# The cap is PER LINE. Put 10 on line 1, 10 on line 2, and 10+4 on line 3: the third line's extra 4 must
-# stay defects. A total budget (per_line * 3) would excuse all 34 and this test would pass while a line with
-# every control unlocked the other lines' allowance (review P1).
+# The cap is PER LINE, and this case must distinguish it from a total budget. All 34 controls on the third
+# line: the old min(excess, per_line * lines) excused 30, the per-line sum excuses only 10 (review P1).
+decorated = "أ\nب\nج" + "\u202b" * (per_line * 3 + 4)
+res = {"metrics": {}, "defects": {"bidi": per_line * 3 + 4}}
+a = L.apply(bidi_limit, "أ\nب\nج", decorated, res, real)
+check("bidi:one-line-no-budget", a["excused"] == per_line and res["defects"]["bidi"] == per_line * 2 + 4,
+      f"excused {a['excused']} of {per_line * 3 + 4} with all controls on one line, {res['defects']['bidi']} left")
+
+# The per-line shares still add up: 10/10/14 -> 30 excused, 4 left.
 decorated = "أ" + "\u202b" * per_line + "\nب" + "\u202b" * per_line + "\nج" + "\u202b" * (per_line + 4)
 res = {"metrics": {}, "defects": {"bidi": per_line * 3 + 4}}
 a = L.apply(bidi_limit, "أ\nب\nج", decorated, res, real)
-check("bidi:capped-per-line", a["excused"] == per_line * 3 and res["defects"]["bidi"] == 4,
+check("bidi:per-line-shares", a["excused"] == per_line * 3 and res["defects"]["bidi"] == 4,
       f"excused {a['excused']} of {per_line * 3 + 4} at {per_line}/line over 3 lines, {res['defects']['bidi']} left")
+
+# Truth-carried controls are floored by the file's bidi count; they must not buy allowance on another line.
+truth = "أ" + "\u202b" * per_line + "\nب"
+decorated = truth + "\nج" + "\u202b" * (per_line + 2)
+res = {"metrics": {}, "defects": {"bidi": per_line + 2}}
+a = L.apply(bidi_limit, truth, decorated, res, real)
+check("bidi:truth-controls", a["excused"] == per_line and res["defects"]["bidi"] == 2,
+      f"excused {a['excused']} of {per_line + 2} with {per_line} controls already in the truth, {res['defects']['bidi']} left")
 
 print(f"\nDECLARED LIMITS: {len(L.load())}")
 if fails:

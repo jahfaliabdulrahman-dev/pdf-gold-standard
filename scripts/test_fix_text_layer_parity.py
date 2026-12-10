@@ -111,4 +111,4 @@ if not compared:
 if fails:
     print(f"FIX TEXT LAYER PARITY FAILED — {fails}")
     raise SystemExit(1)
-print("FIX TEXT LAYER PARITY PASSED — the text layer is the old one, byte for byte")
+print("FIX TEXT LAYER PARITY PASSED — the text layer is the old one, layer for layer")

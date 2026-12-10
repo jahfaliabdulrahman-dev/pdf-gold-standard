@@ -95,9 +95,13 @@ def _reader_bidi_decorations(truth: str, out: str, control: dict | None = None) 
     lines = max(1, len(counts))
     # A PER-LINE cap, not a document budget: a line with more than `per_line` decorations is not excused
     # beyond that line's share, so putting every control on one line cannot unlock the other lines' allowance
-    # (review P1). `excess` stays the total, so the limit can never excuse more than the reader added.
-    allowed = min(excess, sum(min(c, per_line) for c in counts))
-    return allowed, f"{allowed}/{excess} control(s) excused at {per_line}/line over {lines} line(s)"
+    # (review P1). The truth's own controls are already floored by the file's bidi count (reference.py); they
+    # must not buy a second allowance on another line, so subtract them from the per-line sum (review P2):
+    # truth 10 controls + output 10 on line 1 and 12 on line 2 gives 10 excused, 2 left, not 12.
+    truth_count = metrics.bidi_count(truth)
+    allowed = max(0, sum(min(c, per_line) for c in counts) - truth_count)
+    allowed = min(excess, allowed)
+    return allowed, f"{allowed}/{excess} control(s) excused at {per_line}/line over {lines} line(s); {truth_count} carried by truth"
 
 
 def apply(limit: dict, truth: str, out: str, result: dict, control: dict | None) -> dict:
