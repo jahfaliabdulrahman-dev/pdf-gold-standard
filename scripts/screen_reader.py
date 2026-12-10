@@ -34,7 +34,7 @@ Checks (names are the contract's):
   annot-shared     no annotation dictionary is referenced from more than one page's /Annots, and every
                    annotation's /P names the page that carries it (ISO 32000-1 §12.5.2; /P is our stronger project rule). The producer was
                    ours: PyMuPDF's save(garbage=3) merged the two page-independent nav buttons into one
-                   object per button (13 pages each); see `postprocess.split_shared_annotations`.
+                   object per button (13 pages each); see `structure_repair.split_shared_annotations`.
 
 Exit 0 only when every check passes. A check that cannot read its input FAILS by name, never passes.
 """
@@ -64,7 +64,7 @@ read_pages = page_text.read_pages
 
 NS = spec_loader.load()  # noqa: E402
 FURNITURE_CLASSES = text_contract.FURNITURE_CLASSES
-TEXT_ROLES = {"/P", "/H1", "/H2", "/H3", "/H4", "/H5", "/H6", "/TD", "/TH", "/LI", "/LBody", "/Caption"}
+TEXT_ROLES = text_contract.TEXT_ROLES
 
 
 # ------------------------------------------------------------------ the DOM side
@@ -735,10 +735,16 @@ def header_artifact_problems(pdf, markup):
     The check reads the painted text back out of each Header artifact and compares the page-ordered sequence
     with the `.running-cat` strings of the DOM, so an artifact that carries the wrong words or sits on the
     wrong page fails, and a header left in the tag tree (or dropped entirely) fails as well. A Header
-    artifact on a page with no `.running-cat` is extra by the same comparison.
+    artifact on a page with no `.running-cat` is extra by the same comparison. The "still tagged" scan is
+    limited to page-edge MCIDs, the same rule the producer and the roles detector use: a body or TOC copy of
+    a header string is legitimate tagged content and must not fail. The sequence comparison assumes the k-th
+    `.running-cat` belongs to the k-th page that carries one; a uniform page shift is not distinguishable
+    without a page mapping in the DOM (declared limit).
     """
     _draw, _spoken, texts, artifacts = read_pages(pdf)
     want = [" ".join(words(text)) for text in _furniture_texts(markup)]
+    edge = {page: set(list(order)[:3] + list(order)[-2:])
+            for page, order in _draw.items() if order}
     got, doubled, wrong_type = [], [], []
     for page in sorted(artifacts):
         rows = artifacts[page]
@@ -754,6 +760,8 @@ def header_artifact_problems(pdf, markup):
     tagged = []
     for page, per in texts.items():
         for mcid, raw in per.items():
+            if mcid not in edge.get(page, ()):
+                continue
             logical, _why = logical_order.invert_verified(raw)
             tagged.append((page + 1, mcid, " ".join(words(logical if logical is not None else raw))))
     return header_artifact_findings(want, got, tagged, doubled, wrong_type)

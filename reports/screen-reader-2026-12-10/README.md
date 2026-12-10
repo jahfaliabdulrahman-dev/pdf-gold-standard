@@ -116,7 +116,7 @@ python3 scripts/screen_reader.py guide-v2-ar.pdf --json reports/screen-reader-20
 وفي العبوة `scripts/verify_pdf.py`: `no-ctrl-in-word` (PDFium p2…p5) و`page-words`
 (p3 95 vs 89 · p6 214 vs 209 · p7 227 vs 224 · p10 218 vs 215) — سقوط `page-words` هو الإشارة الصحيحة
 بعد إزالة `U+2060` من `BIDI`: الكلمة المكسورة تُعدّ كلمتين.
-الطفرات المزروعة لكل فحص في `scripts/test_screen_reader.py` (38 حالة، كلها تمسك عطلها).
+الطفرات المزروعة لكل فحص في `scripts/test_screen_reader.py` (الحالات المزروعة، كلها تمسك عطلها).
 
 ## التقرير — قياس مساند (لا يغيّر عقد الوثيقة)
 

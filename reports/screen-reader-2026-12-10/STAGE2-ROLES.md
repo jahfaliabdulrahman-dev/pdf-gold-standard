@@ -91,15 +91,24 @@ the build fails its gate by design on stage-1 `no-ctrl-in-word` and `page-words`
 - Final build: **79 blocks wrapped in `/Span /ActualText`** — measured composition: **61 non-contiguous**
   (8 of them also fail to round-trip), **4 round-trip-only** (contiguous but `invert_verified` refuses them, so
   they never become at-read units without an override) and **14 control-only** (a formatting character inside
-  a word; contiguous otherwise). Classifier: `experiments/screen-reader-2e/classify_actualtext.py`. The override is the **DOM window's own text**, found by a
+  a word; contiguous otherwise). Classifier: `experiments/screen-reader-2e/classify_actualtext.py`. Of the 79
+  Spans, **68 sit directly under a semantic role** (`/P`, `/H1`, `/H2`, `/LBody`, `/TD`); **7 remain inside a
+  `/NonStruct` that is itself inside a semantic element** (WTPDF 1.0 §8.5.2's "enclosed within" reading;
+  moving those would reorder sibling content); the other **4 had no semantic container at all** (p9 mc4, and
+  p12 mc20 / p13 mc42 / p13 mc53 in a roleless container with siblings). Those four are wrapped in a **`/P`
+  fallback** — the least-invented semantic role, the move the Standards seat sanctioned — placed in the
+  block's own position so the reading order does not change. Consequence, declared: `roles` now also reports
+  **p 68 vs /P 72** (the four fallbacks; the role pass will reconcile it) and the no-semantic count drops
+  15 → **14**. The override is the **DOM window's own text**, found by a
   character-multiset match (letters/digits/marks only) from a monotonic cursor, so two blocks cannot claim the
   same DOM text; a block with no window is left visible, never guessed
   (`experiments/screen-reader-2e/actualtext_multiset.py`: 52/54 unique before the round-trip/control classes
   joined).
 - **Measured effect on `at-read`:** 2d **279/333 contiguous · sequence 0.711 · controls 28** → 2e
   **334/335 · 0.983 · controls 0**, `structure-actualtext 79`. (Both endpoints are reproducible builds; an
-  intermediate header-only number is not published because no switch stops the pipeline there.) The one remaining block is p17 mc8 (back-cover line; its letters differ from the
-  DOM window by the article `ال`, no exact match — printed, not hidden).
+  intermediate header-only number is not published because no switch stops the pipeline there.) One block
+  still falls out of at-read: p17 mc8 (back-cover line; its letters differ from the DOM window by the
+  article `ال`, no exact match — printed, not hidden).
 - **Scope stays the one declared in `STAGE2-DECISION.md` §2:** PDFium/PDFKit/MuPDF/poppler still read the
   painted `U+2060` (28/25/24/28); structure `/ActualText` is not a text-layer fix. The at-read column of
   `no-ctrl-in-word` now reads **0** because it judges the unit a structure reader speaks; the engine columns
@@ -130,17 +139,20 @@ the build fails its gate by design on stage-1 `no-ctrl-in-word` and `page-words`
   HELD` on all three.
 - `render_sha --same` vs the 2d build: guide **SAME 17/17**, report **SAME 17/17**, report-print **SAME
   17/17** — the header retag and the ActualText wrap move no ink.
-- `scripts/test_screen_reader.py`: all planted defects caught (annot-shared 5, header-artifact 7, plus the
+- `scripts/test_screen_reader.py`: all planted defects caught (annot-shared 7, header-artifact 7, plus the
   producer prune fixture).
 - The producer and the gate now decode a page through one function, `page_text.read_pages` (honouring a
-  marked-content `/ActualText`, the same `FontStates` cache); the 17-MCID disagreement between the two
+  marked-content `/ActualText`, the same `FontState` decoder); the 17-MCID disagreement between the two
   readers is gone by construction.
 - **The pass is generic, and its second and third documents are measured too.** `report.pdf` and
   `report-print.pdf` each get **47** `/Span /ActualText` blocks: at-read **310/313 · 0.991 · controls 0**,
   `parent-tree` PASS, `annot-shared` PASS, `header-artifact` PASS 0 (no `.running-cat` in that document),
   veraPDF `3b 0 · ua1 0 · 4f 6`, and `render_sha --same` **SAME 17/17** against the 2d builds. The report's
-  `roles` 240 is the scheduled role pass, not a regression from this one.
-- Still red, by declaration: `roles` 15 (guide) / 240 (report, role pass scheduled), `draw-order` 51,
+  `roles` 201 is the scheduled role pass plus the 41 `/P` fallbacks each (the report tree has no semantic
+  roles yet), not a regression from this one. The report/print ActualText candidates are 47 each and all
+  are wrapped.
+- Still red, by declaration: `at-read` 334/335 · 0.983 (one missing block, p17 mc8), `roles` 14 + the four /P
+  fallbacks (guide) / 201 + 41 fallbacks (report and print, role pass scheduled), `draw-order` 51,
   `no-ctrl-in-word`, `page-words`, print `line-order` 0.748.
 
 ## Next

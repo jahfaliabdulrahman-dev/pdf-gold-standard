@@ -326,6 +326,20 @@ structure_repair._detach_mcid(prune, prune_page.obj, 0)
 check("header prune: a semantic element keeps its identity and loses only the MCID",
       "/MCID" not in paragraph and paragraph.get("/S") == pikepdf.Name("/P"))
 
+prune2 = pikepdf.new()
+page2 = prune2.add_blank_page(page_size=(200, 200))
+root2 = prune2.make_indirect(pikepdf.Dictionary(Type=pikepdf.Name("/StructTreeRoot")))
+doc2 = prune2.make_indirect(pikepdf.Dictionary(Type=pikepdf.Name("/StructElem"), S=pikepdf.Name("/Document")))
+group = prune2.make_indirect(pikepdf.Dictionary(
+    Type=pikepdf.Name("/StructElem"), S=pikepdf.Name("/NonStruct"), Pg=page2.obj,
+    K=pikepdf.Array([0, 1])))
+doc2["/K"] = group
+root2["/K"] = [doc2]
+prune2.Root.StructTreeRoot = root2
+structure_repair._detach_mcid(prune2, page2.obj, 0)
+check("header prune: a /NonStruct with a second child keeps that child",
+      [int(kid) for kid in group.get("/K", [])] == [1])
+
 if FAILED:
     print("\n%d check(s) failed: %s" % (len(FAILED), ", ".join(FAILED)))
     raise SystemExit(1)

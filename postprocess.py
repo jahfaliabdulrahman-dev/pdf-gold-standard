@@ -17,7 +17,6 @@ from collections import Counter, defaultdict
 
 import pikepdf
 
-import page_text
 
 PROJ = os.path.dirname(os.path.abspath(__file__))
 

@@ -3,7 +3,8 @@
 The producer (header identification, ActualText windows) and the screen-reader gate both ask what a marked
 content stream says. Two decoders disagree here in measurably different ways — the gate honours a
 marked-content `/ActualText` written by the text-layer repair, a second decoder sees only the painted
-glyphs (17 MCIDs differed on the 2e guide) — so this module is the only implementation of that question.
+glyphs (17 MCIDs differed on the 2e guide) — so this module is the only product implementation of that
+question; `reports/screen-reader-2026-12-10/measure_structure.py` keeps an independent one for the report.
 """
 import os
 import sys

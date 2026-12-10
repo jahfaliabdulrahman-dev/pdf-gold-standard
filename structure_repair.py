@@ -130,7 +130,17 @@ def _detach_mcid(pdf, page_obj, mcid) -> bool:
             try:
                 if int(node.MCID) == mcid:
                     if str(node.get("/S", "")) == "/NonStruct":
-                        return None, True
+                        kids = node.get("/K")
+                        if isinstance(kids, int) and int(kids) == mcid:
+                            return None, True
+                        if isinstance(kids, pikepdf.Array):
+                            rest = [kid for kid in kids
+                                    if not (isinstance(kid, int) and int(kid) == mcid)]
+                            if not rest:
+                                return None, True
+                            node["/K"] = rest
+                            return node, True
+                        return node, True
                     # a semantic element carrying the header MCID keeps its identity and its other children;
                     # only the MCID leaves the reading order.
                     del node["/MCID"]
@@ -326,24 +336,51 @@ def feature_actualtext(pdf, spec=None) -> None:
         return
     applied = 0
 
-    def wrap(node, page, owner):
+    def make_span(text, page, mcid, parent, child=None):
+        mcr = pikepdf.Dictionary(Type=pikepdf.Name("/MCR"), Pg=pdf.pages[page].obj, MCID=int(mcid))
+        span = pikepdf.Dictionary(
+            Type=pikepdf.Name("/StructElem"), S=pikepdf.Name("/Span"), Pg=pdf.pages[page].obj,
+            ActualText=pikepdf.String(text), K=child if child is not None else mcr)
+        if parent is not None:
+            span["/P"] = parent
+        return pdf.make_indirect(span)
+
+    def make_paragraph(parent, page, child):
+        paragraph = pikepdf.Dictionary(
+            Type=pikepdf.Name("/StructElem"), S=pikepdf.Name("/P"), Pg=pdf.pages[page].obj, K=child)
+        if parent is not None:
+            paragraph["/P"] = parent
+        return pdf.make_indirect(paragraph)
+
+    def semantic_of(node):
+        if not isinstance(node, pikepdf.Dictionary):
+            return None
+        return node if str(node.get("/S", "")) in text_contract.TEXT_ROLES else None
+
+    def wrap(node, page, owner, semantic=None):
         nonlocal applied
         if isinstance(node, pikepdf.Array):
             for index, child in enumerate(node):
-                node[index] = wrap(child, page, owner)
+                node[index] = wrap(child, page, owner, semantic)
             return node
         if isinstance(node, int):
             key = (page, int(node))
             if key not in targets:
                 return node
-            mcr = pikepdf.Dictionary(Type=pikepdf.Name("/MCR"), Pg=pdf.pages[page].obj, MCID=int(node))
-            span = pikepdf.Dictionary(
-                Type=pikepdf.Name("/StructElem"), S=pikepdf.Name("/Span"), Pg=pdf.pages[page].obj,
-                ActualText=pikepdf.String(targets[key]), K=mcr)
-            if owner is not None:
-                span["/P"] = owner
+            # A bare MCID inherits its parent's role. Only a semantic parent may become the Span's /P; under a
+            # /NonStruct with no semantic ancestor the block stays unwrapped and visible in at-read rather than
+            # shipping an /ActualText no reader can attribute (WTPDF 1.0 §8.5.2).
+            parent = semantic_of(owner) if owner is not None else None
             applied += 1
-            return pdf.make_indirect(span)
+            span = make_span(targets[key], page, key[1], parent)
+            if parent is not None:
+                return span
+            # No semantic container: promote the block to a /P (the least-invented semantic role) rather than
+            # parenting /ActualText to a /NonStruct, which WTPDF 1.0 §8.5.2 forbids. The /P takes the int's
+            # place, so the reading order is unchanged; the later role pass can refine it.
+            paragraph = make_paragraph(owner, page, span)
+            span["/P"] = paragraph
+            return paragraph
         if not isinstance(node, pikepdf.Dictionary):
             return node
         if "/Pg" in node:
@@ -351,20 +388,33 @@ def feature_actualtext(pdf, spec=None) -> None:
                 page = page_of.get(node["/Pg"].objgen, page)
             except Exception:
                 pass
+        own_semantic = semantic_of(node)
+        if own_semantic is not None:
+            semantic = own_semantic
+        # A /NonStruct that is the sole container of one painted MCID adds no meaning; move the Span up to the
+        # nearest semantic ancestor instead of parenting it to the roleless wrapper.
+        if (str(node.get("/S", "")) == "/NonStruct" and isinstance(node.get("/K"), int)
+                and semantic is not None):
+            key = (page, int(node["/K"]))
+            if key in targets:
+                applied += 1
+                return make_span(targets[key], page, key[1], semantic)
         if str(node.get("/Type", "")) == "/MCR" and "/MCID" in node:
             key = (page, int(node.MCID))
             if key not in targets:
                 return node
-            span = pikepdf.Dictionary(
-                Type=pikepdf.Name("/StructElem"), S=pikepdf.Name("/Span"),
-                Pg=node.get("/Pg", pdf.pages[page].obj), ActualText=pikepdf.String(targets[key]))
-            if owner is not None:
-                span["/P"] = owner
-            span["/K"] = node
+            parent = own_semantic
+            if parent is None and owner is not None:
+                parent = semantic_of(owner)
             applied += 1
-            return pdf.make_indirect(span)
+            span = make_span(targets[key], page, key[1], parent, child=node)
+            if parent is not None:
+                return span
+            paragraph = make_paragraph(owner, page, span)
+            span["/P"] = paragraph
+            return paragraph
         if "/MCID" in node and "/K" in node:
-            node["/K"] = wrap(node["/K"], page, node if "/S" in node else owner)
+            node["/K"] = wrap(node["/K"], page, node, own_semantic or semantic)
             return node
         if "/MCID" in node:
             key = (page, int(node.MCID))
@@ -372,17 +422,50 @@ def feature_actualtext(pdf, spec=None) -> None:
                 mcr = pikepdf.Dictionary(Type=pikepdf.Name("/MCR"),
                                          Pg=node.get("/Pg", pdf.pages[page].obj), MCID=int(node.MCID))
                 del node["/MCID"]
-                node["/K"] = pdf.make_indirect(pikepdf.Dictionary(
-                    Type=pikepdf.Name("/StructElem"), S=pikepdf.Name("/Span"),
-                    P=node, Pg=node.get("/Pg", pdf.pages[page].obj),
-                    ActualText=pikepdf.String(targets[key]), K=mcr))
                 applied += 1
+                if own_semantic is not None:
+                    node["/K"] = make_span(targets[key], page, key[1], node, child=mcr)
+                else:
+                    # A roleless element cannot parent /ActualText; a /P inside it can.
+                    span = make_span(targets[key], page, key[1], None, child=mcr)
+                    paragraph = make_paragraph(node, page, span)
+                    span["/P"] = paragraph
+                    node["/K"] = paragraph
             return node
         if "/K" in node:
-            node["/K"] = wrap(node["/K"], page, node if "/S" in node else owner)
+            node["/K"] = wrap(node["/K"], page, node, semantic)
         return node
 
     st["/K"] = wrap(st["/K"], None, None)
+
+    def lift(node, semantic=None):
+        """Move /ActualText Spans out of roleless containers: a /NonStruct whose subtree is nothing but such
+        Spans adds no meaning, so the Spans take its place under the nearest semantic ancestor and /P follows.
+        A container with any other content is left alone; its Spans stay visible as the gate's roles count."""
+        if isinstance(node, pikepdf.Array):
+            out = []
+            for child in node:
+                lifted = lift(child, semantic)
+                out.extend(lifted if isinstance(lifted, list) else [lifted])
+            return out
+        if not isinstance(node, pikepdf.Dictionary):
+            return node
+        if str(node.get("/S", "")) in text_contract.TEXT_ROLES:
+            semantic = node
+        if str(node.get("/S", "")) == "/NonStruct" and "/K" in node:
+            kids = lift(node["/K"], semantic)
+            kids = kids if isinstance(kids, list) else [kids]
+            if kids and semantic is not None and all(
+                    isinstance(kid, pikepdf.Dictionary) and "/ActualText" in kid
+                    and str(kid.get("/S", "")) == "/Span" for kid in kids):
+                for kid in kids:
+                    kid["/P"] = semantic
+                return kids
+        if "/K" in node:
+            node["/K"] = lift(node["/K"], semantic)
+        return node
+
+    st["/K"] = lift(st["/K"], None)
 
     # The ParentTree entry must name the Span now, not its parent (the direct-parent rule §14.7.4.4).
     def fix_parent_tree(node, page):

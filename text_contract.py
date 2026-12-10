@@ -9,6 +9,9 @@ import re
 import unicodedata
 
 FURNITURE_CLASSES = ("running-cat", "foot")
+# Roles that give a text run a substantive meaning (WTPDF 1.0 §8.5.2: an element carrying /ActualText must be,
+# or be enclosed within, a semantically appropriate element). NonStruct/Div/Document alone are not enough.
+TEXT_ROLES = {"/P", "/H1", "/H2", "/H3", "/H4", "/H5", "/H6", "/TD", "/TH", "/LI", "/LBody", "/Caption"}
 ARABIC_MARKS = "\u0610-\u061a\u064b-\u065f\u0670\u06d6-\u06ed"
 WORD_RUN = re.compile(r"[^\W_](?:[^\W_]|[%s])*" % ARABIC_MARKS, re.UNICODE)
 
