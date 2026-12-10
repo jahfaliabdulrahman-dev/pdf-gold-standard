@@ -426,8 +426,8 @@ def close_gaps(data, fontmap, st_of, stats):
     at the same absolute position, so no ink moves; /W and the font program agree (PDF/A 6.2.11.5, PDF/UA
     7.21.5); the text carries no invisible joiner. The old path — drawn glyph mapped to U+2060 plus a hidden
     wide copy — was removed after the owner's C1 decision (2026-12-10); its 28 positions in the guide now
-    read as whole words in every engine. `strict_widths=False` keeps the old width-only alias and is not used
-    by the build.
+    read as one token with no space in every engine (pdfminer returns the letters reversed, its known
+    behaviour). `strict_widths=False` keeps the old width-only alias and is not used by the build.
     """
     st = None; size = 0.0; x = y = 0.0; seq = []
     for t in TOK.finditer(data):

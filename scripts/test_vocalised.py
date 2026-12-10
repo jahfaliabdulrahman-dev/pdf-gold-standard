@@ -132,18 +132,39 @@ if __name__ == "__main__":
               f"{fix_text_layer.GAP_MIN}–{fix_text_layer.GAP_MAX} em closed by the C1 width alias, "
               f"no hidden copy")
         if not ok: failed.append("gap-filled/strict")
-        # What the fill PUT in the text, not only that it ran: one joiner at the seam and no other change.
+        # The fixture itself must carry the C1 guarantee, not only the main document.
+        bad_fixture = fix_text_layer.drawn_width_mismatches(gap_strict)
+        ok = not bad_fixture
+        print(f"{'PASS' if ok else 'FAIL'} drawn-widths/C1-fixture - {len(bad_fixture)} drawn glyph(s) whose /W differs from the font program {bad_fixture[:3] if bad_fixture else ''}")
+        if not ok: failed.append("drawn-widths/C1-fixture")
+        src_pdf, fixed_pdf = pymupdf.open(gap_src), pymupdf.open(gap_strict)
+        diff = sum(src_pdf[i].get_pixmap(dpi=150).samples != fixed_pdf[i].get_pixmap(dpi=150).samples
+                   for i in range(len(src_pdf)))
+        ok = diff == 0
+        print(f"{'PASS' if ok else 'FAIL'} pixels/C1-fixture - {diff} page(s) differ at 150 dpi")
+        if not ok: failed.append("pixels/C1-fixture")
+        # What the fill PUT in the text, not only that it ran: no filler and no other change.
         strict_text, loose_text = extract(gap_strict), extract(gap_loose)
         for engine in ("PDFium", "MuPDF"):
             ok, why = gap_seam(engine, strict_text[engine], loose_text[engine])
             print(f"{'PASS' if ok else 'FAIL'} gap-text/{engine} - {why}")
             if not ok: failed.append(f"gap-text/{engine}")
-        # Counter: a U+2060 planted at the seam must be refused (a check never seen failing is unverified).
-        moved = {e: ("\u2060" + t) for e, t in strict_text.items()}
-        seat_bad = {e: gap_seam(e, moved[e], loose_text[e])[0] for e in moved}
+        # Counters at the measured seat: U+2060 and U+200B must both be refused (a check never seen failing
+        # is unverified).
+        def planted(ch):
+            out = {}
+            for e, t in strict_text.items():
+                i = GAP_SEAT.get(e, 0)
+                out[e] = t[:i] + ch + t[i:]
+            return out
+        seat_bad = {e: gap_seam(e, planted("\u2060")[e], loose_text[e])[0] for e in strict_text}
         ok = not any(seat_bad.values())
-        print(f"{'PASS' if ok else 'FAIL'} gap-text/counter - a U+2060 at the seam is refused: {seat_bad}")
+        print(f"{'PASS' if ok else 'FAIL'} gap-text/counter - a U+2060 at the measured seat is refused: {seat_bad}")
         if not ok: failed.append("gap-text/counter")
+        zwsp_bad = {e: gap_seam(e, planted("\u200b")[e], loose_text[e])[0] for e in strict_text}
+        ok = not any(zwsp_bad.values())
+        print(f"{'PASS' if ok else 'FAIL'} gap-text/counter-zwsp - a U+200B at the measured seat is refused: {zwsp_bad}")
+        if not ok: failed.append("gap-text/counter-zwsp")
     if failed:
         print(f"\nTEST FAILED: {failed}"); raise SystemExit(1)
     print("\nTEST PASSED")

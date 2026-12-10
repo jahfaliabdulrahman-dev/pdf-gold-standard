@@ -34,10 +34,11 @@ def main():
         else:
             p3 = pages[2] if len(pages) > 2 else ""
         words = p3.split()
-        print("%-8s exact=%d broken=%d spaced=%d u2060=%d"
+        total_u2060 = sum(page.count("\u2060") for page in pages) if pages is not None else p3.count("\u2060")
+        print("%-8s exact=%d broken=%d spaced=%d u2060=%d all_pages_u2060=%d"
               % (name, p3.count(WORD), p3.count(BROKEN),
                  sum(1 for i, w in enumerate(words) if w == "خري" and i + 1 < len(words) and words[i + 1].startswith("طة")),
-                 p3.count("\u2060")))
+                 p3.count("\u2060"), total_u2060))
 
 
 if __name__ == "__main__":

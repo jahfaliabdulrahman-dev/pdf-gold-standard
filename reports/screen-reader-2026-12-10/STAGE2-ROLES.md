@@ -216,9 +216,15 @@ replaced; `Length1` follows. `GAP_JOINER` is gone; the 28 gaps on the guide and 
 | `verify_pdf` | PASS (42 checks) | PASS | PASS |
 | `actualtext-exact` | PASS 65 | PASS 40 | PASS 40 |
 | `at-read` | 334/335 · 0.983 | 310/313 · 0.991 | 310/313 · 0.991 |
+| `roles` | p 68 vs /P 69; 14 | p 16 vs /P 51; 205 | same |
+| `draw-order` | 51 text / 82 all | 72 / 80 | 72 / 80 |
 
 - **ActualText fell 79→65 and 47→40:** the spans that existed only to hide U+2060 are gone; the remaining
   spans still carry a reason (at-read unchanged, actualtext-exact passes).
+- **Report/print `roles` moved 201→205 and `/P` 55→51, and draw-order 51→72:** the seven spans that
+  existed only to hide U+2060 were removed; their blocks are now counted as text MCIDs without a semantic
+  ancestor, and the structure/draw inversion count sees them. This is the role/draw work already scheduled,
+  not a content regression: at-read and ActualText-exact are unchanged, and the pixels are SAME.
 - **The remaining `no-ctrl-in-word` red is not U+2060.** Poppler reports one RLM (U+200F) at a line end
   on guide p2 (the basmala) and five in the report/print p2/p10 (Quran lines), where the PDF really carries
   the line-start RLM and poppler's bidi reorders it between letters. PDFium and MuPDF report 0; all six
