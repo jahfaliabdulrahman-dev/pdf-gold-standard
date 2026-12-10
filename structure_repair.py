@@ -29,6 +29,46 @@ import spec_loader  # noqa: E402
 PROJ = os.path.dirname(os.path.abspath(__file__))
 
 
+def _is_punctuation(ch: str) -> bool:
+    """Anything a reader pauses on or copies as part of the sentence: Unicode P* plus the dash/ellipsis
+    characters that Arabic typesetting uses outside the P categories."""
+    return unicodedata.category(ch).startswith("P") or ch in "—–…"
+
+
+def _punctuation_counts(text: str) -> "Counter":
+    return Counter(ch for ch in text if _is_punctuation(ch))
+
+
+def _extend_end(text: str, end: int, need) -> int:
+    i = end
+    while need:
+        j = i
+        while j < len(text) and text[j].isspace():
+            j += 1
+        if j >= len(text) or need.get(text[j], 0) <= 0:
+            break
+        need[text[j]] -= 1
+        if need[text[j]] <= 0:
+            del need[text[j]]
+        i = j + 1
+    return i
+
+
+def _extend_start(text: str, start: int, need) -> int:
+    i = start
+    while need:
+        j = i - 1
+        while j >= 0 and text[j].isspace():
+            j -= 1
+        if j < 0 or need.get(text[j], 0) <= 0:
+            break
+        need[text[j]] -= 1
+        if need[text[j]] <= 0:
+            del need[text[j]]
+        i = j
+    return i
+
+
 def page_index(pdf) -> dict:
     """{page object objgen: zero-based page number} — the one index used by the tree walkers."""
     return {page.obj.objgen: i for i, page in enumerate(pdf.pages)}
@@ -331,7 +371,17 @@ def feature_actualtext(pdf, spec=None) -> None:
         if not hits or (logical is None and len(hits) != 1):
             continue
         start, end = hits[0]
-        actual = " ".join(dom_text[spans[start][0]:spans[end - 1][1]].split())
+        # The word match fixes the words; punctuation belongs to the sentence and is part of the replacement
+        # text (BPG §5.5.3: ActualText is the exact replacement). Extend over the closing punctuation after the
+        # last word and the opening punctuation before the first, never across whitespace.
+        char_start, char_end = spans[start][0], spans[end - 1][1]
+        # Match the punctuation the Span actually paints, not a guessed class: take exactly the missing
+        # marks from the DOM, across the spaces that separate a dash or an opener from its word. A mark the
+        # DOM does not have stays missing and the gate's actualtext-exact check will say so.
+        need = _punctuation_counts(raw) - _punctuation_counts(dom_text[char_start:char_end])
+        char_end = _extend_end(dom_text, char_end, need)
+        char_start = _extend_start(dom_text, char_start, need)
+        actual = " ".join(dom_text[char_start:char_end].split())
         targets[(page, mcid)] = actual
         if end > cursor:
             cursor = end

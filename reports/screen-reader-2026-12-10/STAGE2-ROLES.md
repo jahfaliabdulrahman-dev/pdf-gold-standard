@@ -155,8 +155,43 @@ the build fails its gate by design on stage-1 `no-ctrl-in-word` and `page-words`
   fallback (guide) / 201 + 39 fallbacks (report and print, role pass scheduled), `draw-order` 51,
   `no-ctrl-in-word`, `page-words`, print `line-order` 0.748.
 
+## Stage 2f — ActualText with the sentence's punctuation (2026-12-10)
+
+The 2e review measured **49 of 79** spans dropping punctuation that is present in their own glyphs
+(`.` 44, `:` 2, `»` 1, `—` 1, `)` 1). The word window fixed the first and last word; marks between
+those words were already inside the slice, but a trailing full stop or a separator dash after the last
+word (or an opener before the first) was outside it. ActualText replaces the whole span, so the reader
+and the clipboard lost those marks.
+
+Fix in `structure_repair.feature_actualtext`: after the word window, compare the punctuation multiset of
+the Span's own painted text (`raw`, the MCID it replaces) with the DOM slice, then extend the slice over
+the spaces and exactly the missing marks (`_punctuation_counts`, `_extend_end`, `_extend_start`). A mark
+the DOM does not have is not invented; `actualtext-exact` reports it.
+
+New gate check `actualtext-exact`: for every `/Span /ActualText`, the replacement must carry exactly the
+punctuation of its own glyphs and be a contiguous segment of the displayed source after NFC and space
+normalization (BPG §5.5.3). Fixtures: a dropped full stop, a dropped `)`, and a matching control. Pure
+helper `actualtext_exact_findings(units, source)`; `test_screen_reader.py` is 67 checks.
+
+Measured after the fix:
+- **reviewer's count: 49 → 0** (`pdfminer`, per-Span glyph punctuation vs ActualText).
+- guide `actualtext-exact` **PASS 79**; report and report-print **PASS 47** each.
+- `at-read` unchanged: guide **334/335 · 0.983 · controls 0 · 79**; report/print **310/313 · 0.991 · 47**.
+- `render_sha --same` vs 2d: **SAME 17/17** on all three; `test_invoice_gates.py` **278/278**.
+- `parent-tree`, `annot-shared`, `header-artifact` still PASS on the three.
+
+**This is not a `U+2060` fix.** `no-ctrl-in-word` still reports PDFium 28 · MuPDF 25 · poppler 24 on the
+guide (8 · 7 · 12 on the report) because the structure `/ActualText` is read only by a tree walker
+(Acrobat, `at-read`). Falcon and the copy paths read the drawn text. C1/C2 remain mandatory with the
+decision file's conditions; after C1, every Span added only to hide `U+2060` is re-checked and removed if
+it has no other reason.
+
 ## Next
 
-1. C1 (fontTools duplicate glyph) / C2 (TJ) on one gap, per the review's one-attempt rule.
+1. C1 (fontTools duplicate glyph) / C2 (TJ) on one gap, per the review's one-attempt rule; then re-check
+   the cover-only ActualText spans.
 2. Draw-order repair against the 51 text pairs (the 82 is explained above and is not a target).
 3. Roles 15 (guide) and the report role pass (240).
+
+**Merge:** the owner decides. This branch is not merged until the three owner conditions hold (`U+2060`
+fixed, green gate, stage-3 listening test accepted by the owner). No report says otherwise.

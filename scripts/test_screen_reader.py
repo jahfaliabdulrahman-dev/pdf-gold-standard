@@ -268,6 +268,20 @@ check("annot-shared: the check bites by name through check_annotation_sharing",
       not sr.check_annotation_sharing(shared_annots)["ok"]
       and "shared annotation" in sr.check_annotation_sharing(shared_annots)["detail"])
 
+# ---- actualtext-exact: the replacement carries the glyphs' punctuation and is a contiguous source segment
+good_unit = {"actual": "وأن تؤرشف دهورا بغير خلل.", "painted": "وأن تؤرشف دهورا بغير خلل.",
+             "page": 2, "mcid": 3}
+check("actualtext-exact: matching punctuation and source passes",
+      not sr.actualtext_exact_findings([good_unit], "… وأن تؤرشف دهورا بغير خلل. …"))
+check("actualtext-exact: a dropped full stop is rejected",
+      any(row["why"] == "punctuation differs" for row in
+          sr.actualtext_exact_findings([{"actual": "… بغير خلل", "painted": "… بغير خلل.",
+                                         "page": 2, "mcid": 3}], "… بغير خلل.")))
+check("actualtext-exact: a dropped closing parenthesis is rejected",
+      any(row["why"] == "punctuation differs" for row in
+          sr.actualtext_exact_findings([{"actual": "… ٣٨٨", "painted": "… ٣٨٨)",
+                                         "page": 12, "mcid": 42}], "… ٣٨٨)")))
+
 # ---- header-artifact: the running header is a Pagination/Header artifact, never tagged text
 header = "القسم الأول · الجذور والهوية"
 other = "القسم الثاني · هندسة الخط"

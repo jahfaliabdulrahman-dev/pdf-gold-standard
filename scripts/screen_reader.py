@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""The screen-reader gate: at-read, no-ctrl-in-word, draw-order, roles, parent-tree, annot-shared — a gate
-that must FAIL on the base.
+"""The screen-reader gate: at-read, actualtext-exact, no-ctrl-in-word, draw-order, roles, parent-tree,
+annot-shared, header-artifact — a gate that must FAIL on the base.
 
 Usage:
     python3 scripts/screen_reader.py guide-v2-ar.pdf [--json out.json]
@@ -23,6 +23,9 @@ Checks (names are the contract's):
   no-ctrl-in-word  zero formatting characters between two Arabic word characters (letters or marks) in every
                    REQUIRED reader (PDFium, MuPDF, poppler, pdf.js) and in the at-read text. A required
                    reader that cannot load FAILS by name.
+  actualtext-exact  every /Span /ActualText carries exactly the punctuation of the glyphs it replaces and
+                   is a contiguous segment of the displayed source (BPG §5.5.3); at-read counts words, this
+                   counts the marks a reader pauses on and the clipboard keeps.
   draw-order       per page, adjacent inversions between the structure order and the draw order, on the
                    TEXT-BEARING MCID subsequence (a reader that walks the paint order does not speak a
                    background). Baseline on 1c3a991: 61 text-bearing / 65 all-MCID.
@@ -35,6 +38,8 @@ Checks (names are the contract's):
                    annotation's /P names the page that carries it (ISO 32000-1 §12.5.2; /P is our stronger project rule). The producer was
                    ours: PyMuPDF's save(garbage=3) merged the two page-independent nav buttons into one
                    object per button (13 pages each); see `structure_repair.split_shared_annotations`.
+  header-artifact  every running-header MCID is /Artifact /Pagination /Subtype /Header, out of the tree; a
+                   leftover tagged copy is found at the TEXT-order page edge (first three, last two).
 
 Exit 0 only when every check passes. A check that cannot read its input FAILS by name, never passes.
 """
@@ -44,6 +49,7 @@ import json
 import os
 import re
 import sys
+import unicodedata
 from collections import Counter, defaultdict
 
 import pikepdf
@@ -244,6 +250,78 @@ def blocks_from_units(units, texts):
         if block_words:
             blocks.append({"page": page, "mcid": mcid, "words": block_words, "source": unit["source"]})
     return blocks, bad, controls
+
+
+def _punctuation_counts(text):
+    norm = unicodedata.normalize("NFC", text)
+    return Counter(ch for ch in norm if unicodedata.category(ch).startswith("P") or ch in "—–…")
+
+
+def actualtext_exact_findings(units, source_text):
+    """Pure comparison: an ActualText must carry exactly the punctuation of the glyphs it replaces and be a
+    contiguous segment of the displayed source (BPG §5.5.3). `units` are `{actual, painted, page, mcid}`."""
+    source = " ".join(unicodedata.normalize("NFC", source_text).split())
+    problems = []
+    for unit in units:
+        actual = " ".join(unicodedata.normalize("NFC", unit["actual"]).split())
+        painted = unit.get("painted", "")
+        if _punctuation_counts(actual) != _punctuation_counts(painted):
+            problems.append({"why": "punctuation differs", "page": unit.get("page"),
+                             "mcid": unit.get("mcid"), "actual": actual,
+                             "painted": " ".join(unicodedata.normalize("NFC", painted).split())})
+        elif actual and actual not in source:
+            problems.append({"why": "not a contiguous source segment", "page": unit.get("page"),
+                             "mcid": unit.get("mcid"), "actual": actual})
+    return problems
+
+
+def _span_mcids(node):
+    if isinstance(node, pikepdf.Array):
+        return [mcid for child in node for mcid in _span_mcids(child)]
+    if isinstance(node, int):
+        return [int(node)]
+    if not isinstance(node, pikepdf.Dictionary):
+        return []
+    if "/MCID" in node:
+        return [int(node.MCID)]
+    return _span_mcids(node.get("/K", []))
+
+
+def actualtext_units(pdf, texts=None):
+    if texts is None:
+        texts = read_pages(pdf)[2]
+    page_of = {page.obj.objgen: index for index, page in enumerate(pdf.pages)}
+    units = []
+
+    def walk(node):
+        if isinstance(node, pikepdf.Array):
+            for child in node:
+                walk(child)
+            return
+        if not isinstance(node, pikepdf.Dictionary):
+            return
+        role = str(node.get("/S", ""))
+        if role == "/Span" and "/ActualText" in node:
+            mcids = _span_mcids(node.get("/K", []))
+            page = page_of.get(node.get("/Pg").objgen) if node.get("/Pg") is not None else None
+            painted = "".join(texts.get(page, {}).get(mcid, "") for mcid in mcids) if page is not None else ""
+            units.append({"actual": str(node.ActualText), "painted": painted,
+                          "page": page + 1 if page is not None else None,
+                          "mcid": mcids[0] if mcids else None})
+            return
+        walk(node.get("/K", []))
+
+    walk(pdf.Root.StructTreeRoot.get("/K", []))
+    return units
+
+
+def check_actualtext_exact(pdf, markup):
+    units = actualtext_units(pdf)
+    problems = actualtext_exact_findings(units, dom_text(markup))
+    return {"name": "actualtext-exact", "ok": not problems,
+            "detail": ("every ActualText matches its glyphs' punctuation and a contiguous DOM segment (%d)"
+                       % len(units) if not problems else "%d ActualText problem(s)" % len(problems)),
+            "data": {"count": len(problems), "problems": problems[:20]}}
 
 
 def check_at_read(pdf, markup):
@@ -819,7 +897,7 @@ def evaluate(path):
     pdf = pikepdf.open(path)
     markup = rendered_markup()
     draw, spoken, texts, artifacts = read_pages(pdf)
-    return [check_at_read(pdf, markup), check_no_ctrl(path, texts, pdf),
+    return [check_at_read(pdf, markup), check_actualtext_exact(pdf, markup), check_no_ctrl(path, texts, pdf),
             check_draw_order(pdf), check_roles(pdf, markup), check_parent_tree(pdf),
             check_annotation_sharing(pdf), check_header_artifact(pdf, markup)]
 

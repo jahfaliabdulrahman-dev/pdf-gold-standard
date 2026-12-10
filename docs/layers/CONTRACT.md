@@ -109,12 +109,12 @@
 
 | | |
 | :-- | :-- |
-| **السلطة** | DOM المنطقي + ISO 32000-2 §14.9.4 كما تنقله WTPDF §8.4.3/§8.5.2 وBP §5.5.3. **لم يُبنَ بعد** — هذا ما تصلحه المرحلة 2. |
-| **المنتج** | يُكتب في `postprocess`/`fix_text_layer` (المرحلة 2). |
-| **الثوابت المقيسة** | **0** `/ActualText` على عناصر البنية · **4** `/Alt` (على `Figure` فقط) · `/Lang=ar` على المستند. |
+| **السلطة** | DOM المنطقي + ISO 32000-2 §14.9.4 كما تنقله WTPDF §8.4.3/§8.5.2 وBP §5.5.3. |
+| **المنتج** | يُكتب في `structure_repair.feature_actualtext` (2e، والترقيم في 2f): 79 Span في الدليل، 47 في التقرير والطبعة. |
+| **الثوابت المقيسة** | **79 / 47 / 47** `/ActualText` بنيوي (الدليل/التقرير/الطبعة) · **4** `/Alt` (على `Figure` فقط) · `/Lang=ar` على المستند. |
 | **المستهلكون** | تقنيات مساعدة تقرأ البنية. |
-| **الحارس اليوم** | `at-read` يقرأ `/ActualText` على عنصر البنية (و`/Alt` للـ`Figure`) ويستبدل به كل MCID تحته، فلا يخمّن ما يقرؤه القارئ؛ **لكن** الكتابة نفسها (Span بنيوي) لم تُنفَّذ بعد — ذاك عمل المرحلة 2. `pdfua` يتحقق من وجود `/Alt` و`/Lang` فقط. |
-| **الحالة** | `غير محروس` للكتابة؛ **`محروس` للقراءة**: `test_screen_reader.py` يزرع Span بـActualText صحيح فوق MCID مقلوبة ⇒ ينجح، وخاطئ ⇒ يفشل. |
+| **الحارس اليوم** | `at-read` يقرأ `/ActualText` على عنصر البنية ويستبدل به كل MCID تحته؛ و`actualtext-exact` (2f) يطابق ترقيم البديل مع ترقيم رسوم الـSpan ويتطلب مقطعًا متصلًا من المصدر. `pdfua` يتحقق من وجود `/Alt` و`/Lang` فقط. |
+| **الحالة** | **`محروس`** للكتابة والقراءة: طفرتا النقطة و`)` تُمسكان؛ و`at-read` يزرع Span صحيحًا فوق MCID مقلوبة ⇒ ينجح، وخاطئًا ⇒ يفشل. |
 
 **قاعدة التصميم من المصادر (مُثبتة بالاقتباس):**
 - `/ActualText` يُستخدم على `Span` بنيوي، لا على الكتلة كلها: «it is recommended to only use the
@@ -234,6 +234,7 @@ Documents» (Settings ▸ Reading) وقت الاختبار؛ إن كان مفع�
 | `artifact_inventory` | أنواع `/Artifact` لكل عرض | L6 (جرد) | `قائم — ليس فحص بوابة، تقرير CI` |
 | `line-order` | ترتيب كلمات MuPDF | L5 (داخل السطر فقط) | `قائم — حدّه 0.904` |
 | `at-read` | شجرة الوسوم بالترتيب مقابل DOM | L3/L4/L5 | **قائم — `scripts/screen_reader.py` (المرحلة 1)** |
+| `actualtext-exact` | ترقيم ActualText = ترقيم رسوم Span، ومقطع متصل من المصدر | L3/L4 | **قائم — `scripts/screen_reader.py` (2f، 79/47/47 PASS)** |
 | `no-ctrl-in-word` | 4 محركات مطلوبة + at-read | L7 | **قائم — `verify_pdf.py` (PDFium/MuPDF) + `screen_reader.py` (4 مطلوبة + at-read)** |
 | `draw-order` | ترتيب الرسم مقابل ترتيب الوسوم | L5 | **قائم — `scripts/screen_reader.py`؛ الأساس 61، وبعد 2e 51، والبوابة تشترط 0 والبناء ما زال أحمر** |
 | `roles` | الجداول/القوائم/الفقرات/الترويسة | L3/L6 | **قائم — `scripts/screen_reader.py`** |
@@ -257,7 +258,7 @@ Documents» (Settings ▸ Reading) وقت الاختبار؛ إن كان مفع�
 | `/NonStruct` | 588 | `measure_structure.py` | `roles` — محروس بالقياس (301 نص بلا سلف دلالي) |
 | `/P` · `/H1` · `/H2` | 18 · 12 · 5 | `measure_structure.py` | `roles` — محروس بالقياس |
 | `/Table` · `/L` | 0 · 0 | `measure_structure.py` | `roles` — محروس بالقياس (`.ztable` 1 مقابل 0) |
-| `/ActualText` بنيوي | 0 | `measure_structure.py` | `at-read` — محروس للقراءة (يكتبه Stage 2) |
+| `/ActualText` بنيوي | 79 (الدليل) · 47 (التقرير والطبعة) — 2e/2f | `measure_structure.py` | `at-read` + `actualtext-exact` — محروس |
 | `/Alt` بنيوي | 4 (Figure) | `measure_structure.py` | `pdfua` + `at-read` — محروس |
 | `/ActualText` على MCID | 26 | `measure_structure.py` | `at-read` — محروس |
 | انقلابات الرسم | **61** (نصّي، أساسي) / 65 (كل MCID، مساند) | `measure_structure.py` | `draw-order` — محروس بالقياس |
