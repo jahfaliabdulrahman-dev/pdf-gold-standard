@@ -19,7 +19,7 @@ the project venv and `env -u PYTHONPATH` (Python 3.14 on PYTHONPATH breaks numpy
 ```bash
 git worktree add --detach /tmp/sr-2d c0f48f3
 ln -s "$PWD/.venv" /tmp/sr-2d/.venv
-cd /tmp/sr-2d && CHROME_PATH=… env -u PYTHONPATH .venv/bin/python build.py guide-v2.html guide-v2-ar.pdf
+cd /tmp/sr-2d && CHROME_PATH="$CHROME_PATH" env -u PYTHONPATH .venv/bin/python build.py guide-v2.html guide-v2-ar.pdf
 ```
 
 The build fails its gate by design (stage-1 `no-ctrl-in-word` / `page-words`); the `.partial.pdf` is the
