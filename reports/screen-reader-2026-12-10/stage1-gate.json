@@ -1,0 +1,1003 @@
+{
+  "pdf": "guide-v2-ar.partial.pdf",
+  "results": [
+    {
+      "name": "at-read",
+      "ok": false,
+      "detail": "blocks 278/332 contiguous · sequence 0.709 · controls-in-word 28",
+      "data": {
+        "blocks": 332,
+        "bad": [
+          {
+            "page": 2,
+            "mcid": 3,
+            "why": "block words are not contiguous in the DOM"
+          },
+          {
+            "page": 2,
+            "mcid": 4,
+            "why": "does not round-trip"
+          },
+          {
+            "page": 4,
+            "mcid": 6,
+            "why": "block words are not contiguous in the DOM"
+          },
+          {
+            "page": 5,
+            "mcid": 2,
+            "why": "does not round-trip"
+          },
+          {
+            "page": 5,
+            "mcid": 4,
+            "why": "block words are not contiguous in the DOM"
+          },
+          {
+            "page": 5,
+            "mcid": 6,
+            "why": "block words are not contiguous in the DOM"
+          },
+          {
+            "page": 5,
+            "mcid": 8,
+            "why": "block words are not contiguous in the DOM"
+          },
+          {
+            "page": 5,
+            "mcid": 27,
+            "why": "block words are not contiguous in the DOM"
+          },
+          {
+            "page": 6,
+            "mcid": 2,
+            "why": "block words are not contiguous in the DOM"
+          },
+          {
+            "page": 6,
+            "mcid": 27,
+            "why": "block words are not contiguous in the DOM"
+          },
+          {
+            "page": 6,
+            "mcid": 31,
+            "why": "block words are not contiguous in the DOM"
+          },
+          {
+            "page": 6,
+            "mcid": 33,
+            "why": "block words are not contiguous in the DOM"
+          },
+          {
+            "page": 7,
+            "mcid": 2,
+            "why": "block words are not contiguous in the DOM"
+          },
+          {
+            "page": 7,
+            "mcid": 4,
+            "why": "block words are not contiguous in the DOM"
+          },
+          {
+            "page": 7,
+            "mcid": 6,
+            "why": "block words are not contiguous in the DOM"
+          },
+          {
+            "page": 7,
+            "mcid": 8,
+            "why": "block words are not contiguous in the DOM"
+          },
+          {
+            "page": 7,
+            "mcid": 10,
+            "why": "block words are not contiguous in the DOM"
+          },
+          {
+            "page": 7,
+            "mcid": 12,
+            "why": "block words are not contiguous in the DOM"
+          },
+          {
+            "page": 7,
+            "mcid": 14,
+            "why": "block words are not contiguous in the DOM"
+          },
+          {
+            "page": 7,
+            "mcid": 15,
+            "why": "block words are not contiguous in the DOM"
+          }
+        ],
+        "controls": [
+          {
+            "page": 2,
+            "mcid": 3,
+            "index": 6,
+            "code": "U+2060",
+            "name": "WJ",
+            "arabic": true,
+            "context": "نأو ،ه⁠يوشت ريغب القع خس"
+          },
+          {
+            "page": 3,
+            "mcid": 1,
+            "index": 9,
+            "code": "U+2060",
+            "name": "WJ",
+            "arabic": true,
+            "context": "ليلدلا ةط⁠يرخ"
+          },
+          {
+            "page": 3,
+            "mcid": 2,
+            "index": 2,
+            "code": "U+2060",
+            "name": "WJ",
+            "arabic": true,
+            "context": "تا⁠يوتحملا لودج"
+          },
+          {
+            "page": 3,
+            "mcid": 10,
+            "index": 20,
+            "code": "U+2060",
+            "name": "WJ",
+            "arabic": true,
+            "context": "رعلا طخلا ةسدنهو ة⁠يرصبلا ةيوهلا"
+          },
+          {
+            "page": 3,
+            "mcid": 22,
+            "index": 12,
+            "code": "U+2060",
+            "name": "WJ",
+            "arabic": true,
+            "context": "ةدمتعملا ةيب⁠يرضلا ةروتافلا"
+          },
+          {
+            "page": 3,
+            "mcid": 32,
+            "index": 2,
+            "code": "U+2060",
+            "name": "WJ",
+            "arabic": true,
+            "context": "تا⁠يوتسملا يثالث سره"
+          },
+          {
+            "page": 3,
+            "mcid": 34,
+            "index": 1,
+            "code": "U+2060",
+            "name": "WJ",
+            "arabic": true,
+            "context": "ة⁠يرايعم ةفلاخم رفص"
+          },
+          {
+            "page": 4,
+            "mcid": 4,
+            "index": 1,
+            "code": "U+2060",
+            "name": "WJ",
+            "arabic": true,
+            "context": "ة⁠يوهلاو"
+          },
+          {
+            "page": 5,
+            "mcid": 2,
+            "index": 156,
+            "code": "U+2060",
+            "name": "WJ",
+            "arabic": true,
+            "context": " وهو — قيوط ةيميدا⁠كأ نع رداصلا »ةتم"
+          },
+          {
+            "page": 6,
+            "mcid": 1,
+            "index": 20,
+            "code": "U+2060",
+            "name": "WJ",
+            "arabic": true,
+            "context": "رعلا طخلا ةسدنهو ة⁠يرصبلا ة⁠يوهلا"
+          },
+          {
+            "page": 6,
+            "mcid": 1,
+            "index": 29,
+            "code": "U+2060",
+            "name": "WJ",
+            "arabic": true,
+            "context": " ةسدنهو ة⁠يرصبلا ة⁠يوهلا"
+          },
+          {
+            "page": 6,
+            "mcid": 13,
+            "index": 1,
+            "code": "U+2060",
+            "name": "WJ",
+            "arabic": true,
+            "context": "ن⁠كاد ربح"
+          },
+          {
+            "page": 6,
+            "mcid": 32,
+            "index": 11,
+            "code": "U+2060",
+            "name": "WJ",
+            "arabic": true,
+            "context": "يتاذلا ءافت⁠كالا نامض"
+          },
+          {
+            "page": 6,
+            "mcid": 33,
+            "index": 8,
+            "code": "U+2060",
+            "name": "WJ",
+            "arabic": true,
+            "context": "مدع نم د⁠كأتلل ةحفص لك طئا"
+          },
+          {
+            "page": 7,
+            "mcid": 8,
+            "index": 51,
+            "code": "U+2060",
+            "name": "WJ",
+            "arabic": true,
+            "context": "ج ىلإ١٣٣ هعضوم .يس⁠يئرلا.ةطقن"
+          },
+          {
+            "page": 7,
+            "mcid": 14,
+            "index": 19,
+            "code": "U+2060",
+            "name": "WJ",
+            "arabic": true,
+            "context": "لماك ةشاش ةخسن :ني⁠تخسن طخلا قتشي هس"
+          },
+          {
+            "page": 7,
+            "mcid": 17,
+            "index": 42,
+            "code": "U+2060",
+            "name": "WJ",
+            "arabic": true,
+            "context": "هظإو راسيلا ىلإ ني⁠ميلا نم ةءارقلا ه"
+          },
+          {
+            "page": 9,
+            "mcid": 31,
+            "index": 26,
+            "code": "U+2060",
+            "name": "WJ",
+            "arabic": true,
+            "context": " ةصوبلا يف ةطقن ني⁠سمخو ةئم دنع تاحف"
+          },
+          {
+            "page": 10,
+            "mcid": 17,
+            "index": 3,
+            "code": "U+2060",
+            "name": "WJ",
+            "arabic": true,
+            "context": "كرت⁠شم"
+          },
+          {
+            "page": 10,
+            "mcid": 28,
+            "index": 5,
+            "code": "U+2060",
+            "name": "WJ",
+            "arabic": true,
+            "context": "نم رث⁠كأب بيترتلا ةفعاض"
+          }
+        ],
+        "diffs": [
+          {
+            "kind": "delete",
+            "dom": [
+              "معيار",
+              "PDF",
+              "الذهبي",
+              "دليل",
+              "المعيار"
+            ],
+            "pdf": [],
+            "page": 1,
+            "mcid": 5
+          },
+          {
+            "kind": "insert",
+            "dom": [],
+            "pdf": [
+              "تؤرشف",
+              "دهورا",
+              "بغير",
+              "خلل"
+            ],
+            "page": 2,
+            "mcid": 3
+          },
+          {
+            "kind": "delete",
+            "dom": [
+              "تؤرشف",
+              "دهورا",
+              "بغير",
+              "خلل",
+              "يوثق",
+              "هذا"
+            ],
+            "pdf": [],
+            "page": 3,
+            "mcid": 1
+          },
+          {
+            "kind": "delete",
+            "dom": [
+              "التالي",
+              "السابق",
+              "الفهرس",
+              "الغلاف"
+            ],
+            "pdf": [],
+            "page": 4,
+            "mcid": 3
+          },
+          {
+            "kind": "insert",
+            "dom": [],
+            "pdf": [
+              "أصيلة",
+              "ومنظومة",
+              "تنقل",
+              "تحترم",
+              "اتجاه",
+              "القراءة"
+            ],
+            "page": 4,
+            "mcid": 6
+          },
+          {
+            "kind": "replace",
+            "dom": [
+              "أصيلة",
+              "ومنظومة",
+              "تنقل",
+              "تحترم",
+              "اتجاه",
+              "القراءة"
+            ],
+            "pdf": [
+              "القسم",
+              "الأول",
+              "الجذور",
+              "والهوية"
+            ],
+            "page": 5,
+            "mcid": 28
+          },
+          {
+            "kind": "delete",
+            "dom": [
+              "كثيرا",
+              "ما",
+              "تعامل",
+              "الوثائق",
+              "العربية",
+              "كأنها"
+            ],
+            "pdf": [],
+            "page": 5,
+            "mcid": 3
+          },
+          {
+            "kind": "insert",
+            "dom": [],
+            "pdf": [
+              "حللت"
+            ],
+            "page": 5,
+            "mcid": 4
+          },
+          {
+            "kind": "insert",
+            "dom": [],
+            "pdf": [
+              "بعد",
+              "صفحةصفحة"
+            ],
+            "page": 5,
+            "mcid": 4
+          },
+          {
+            "kind": "delete",
+            "dom": [
+              "حللت",
+              "صفحة",
+              "بعد",
+              "صفحة"
+            ],
+            "pdf": [],
+            "page": 5,
+            "mcid": 5
+          },
+          {
+            "kind": "replace",
+            "dom": [
+              "رابطا"
+            ],
+            "pdf": [
+              "وبكسلهارابطا"
+            ],
+            "page": 5,
+            "mcid": 6
+          },
+          {
+            "kind": "delete",
+            "dom": [
+              "وبكسلها"
+            ],
+            "pdf": [],
+            "page": 5,
+            "mcid": 7
+          },
+          {
+            "kind": "replace",
+            "dom": [
+              "مدخلا"
+            ],
+            "pdf": [
+              "مستويات",
+              "هرميةمدخلا"
+            ],
+            "page": 5,
+            "mcid": 8
+          },
+          {
+            "kind": "delete",
+            "dom": [
+              "مستويات",
+              "هرمية"
+            ],
+            "pdf": [],
+            "page": 5,
+            "mcid": 9
+          },
+          {
+            "kind": "insert",
+            "dom": [],
+            "pdf": [
+              "سلامة",
+              "النص",
+              "والأرشفة"
+            ],
+            "page": 5,
+            "mcid": 27
+          },
+          {
+            "kind": "replace",
+            "dom": [
+              "سلامة",
+              "النص",
+              "والأرشفة",
+              "التالي",
+              "السابق",
+              "الفهرس"
+            ],
+            "pdf": [
+              "القسم",
+              "الأول",
+              "الجذور",
+              "والهوية"
+            ],
+            "page": 6,
+            "mcid": 34
+          },
+          {
+            "kind": "insert",
+            "dom": [],
+            "pdf": [
+              "معتق",
+              "يميز",
+              "المفاصل",
+              "وورق",
+              "عاجي",
+              "هادئ"
+            ],
+            "page": 6,
+            "mcid": 2
+          },
+          {
+            "kind": "delete",
+            "dom": [
+              "معتق",
+              "يميز",
+              "المفاصل",
+              "وورق",
+              "عاجي",
+              "هادئ"
+            ],
+            "pdf": [],
+            "page": 6,
+            "mcid": 3
+          },
+          {
+            "kind": "replace",
+            "dom": [
+              "أثبت",
+              "القياس",
+              "أن",
+              "المحرك",
+              "يطبع",
+              "الخط"
+            ],
+            "pdf": [
+              "والنسخ",
+              "لذلك",
+              "تدمج",
+              "أوزاننا",
+              "الخمسة",
+              "ثابتة"
+            ],
+            "page": 6,
+            "mcid": 27
+          },
+          {
+            "kind": "replace",
+            "dom": [
+              "للبحث",
+              "والنسخ",
+              "لذلك",
+              "تدمج",
+              "أوزاننا",
+              "الخمسة"
+            ],
+            "pdf": [
+              "للبحثأثبت",
+              "القياس",
+              "أن",
+              "المحرك",
+              "يطبع",
+              "الخط"
+            ],
+            "page": 6,
+            "mcid": 27
+          }
+        ]
+      }
+    },
+    {
+      "name": "no-ctrl-in-word",
+      "ok": false,
+      "detail": "pdfium 28 · mupdf 25 · poppler 23 · pdfjs 0 · at-read 28",
+      "data": {
+        "readers": {
+          "pdfium": {
+            "version": "5.15.2",
+            "in_word": 28
+          },
+          "mupdf": {
+            "version": "2.1",
+            "in_word": 25
+          },
+          "poppler": {
+            "version": "26.12.0",
+            "in_word": 23
+          },
+          "pdfjs": {
+            "version": "6.5.438",
+            "in_word": 0
+          }
+        },
+        "missing": {},
+        "at_read": 28
+      }
+    },
+    {
+      "name": "draw-order",
+      "ok": false,
+      "detail": "text-bearing 61 · all-MCID 65",
+      "data": {
+        "text_bearing": [
+          {
+            "page": 1,
+            "before": 5,
+            "after": 4,
+            "draw": [
+              5,
+              4
+            ]
+          },
+          {
+            "page": 1,
+            "before": 4,
+            "after": 3,
+            "draw": [
+              4,
+              3
+            ]
+          },
+          {
+            "page": 1,
+            "before": 15,
+            "after": 14,
+            "draw": [
+              15,
+              14
+            ]
+          },
+          {
+            "page": 1,
+            "before": 14,
+            "after": 13,
+            "draw": [
+              14,
+              13
+            ]
+          },
+          {
+            "page": 1,
+            "before": 13,
+            "after": 12,
+            "draw": [
+              13,
+              12
+            ]
+          },
+          {
+            "page": 1,
+            "before": 12,
+            "after": 11,
+            "draw": [
+              12,
+              11
+            ]
+          },
+          {
+            "page": 1,
+            "before": 11,
+            "after": 10,
+            "draw": [
+              11,
+              10
+            ]
+          },
+          {
+            "page": 4,
+            "before": 5,
+            "after": 4,
+            "draw": [
+              5,
+              4
+            ]
+          },
+          {
+            "page": 5,
+            "before": 28,
+            "after": 1,
+            "draw": [
+              28,
+              1
+            ]
+          },
+          {
+            "page": 5,
+            "before": 12,
+            "after": 11,
+            "draw": [
+              12,
+              11
+            ]
+          },
+          {
+            "page": 5,
+            "before": 16,
+            "after": 15,
+            "draw": [
+              16,
+              15
+            ]
+          },
+          {
+            "page": 5,
+            "before": 20,
+            "after": 19,
+            "draw": [
+              20,
+              19
+            ]
+          },
+          {
+            "page": 5,
+            "before": 24,
+            "after": 23,
+            "draw": [
+              24,
+              23
+            ]
+          },
+          {
+            "page": 6,
+            "before": 34,
+            "after": 1,
+            "draw": [
+              34,
+              1
+            ]
+          },
+          {
+            "page": 7,
+            "before": 18,
+            "after": 1,
+            "draw": [
+              18,
+              1
+            ]
+          },
+          {
+            "page": 8,
+            "before": 6,
+            "after": 5,
+            "draw": [
+              6,
+              5
+            ]
+          },
+          {
+            "page": 8,
+            "before": 5,
+            "after": 4,
+            "draw": [
+              5,
+              4
+            ]
+          },
+          {
+            "page": 9,
+            "before": 32,
+            "after": 1,
+            "draw": [
+              32,
+              1
+            ]
+          },
+          {
+            "page": 10,
+            "before": 44,
+            "after": 1,
+            "draw": [
+              44,
+              1
+            ]
+          },
+          {
+            "page": 10,
+            "before": 9,
+            "after": 8,
+            "draw": [
+              9,
+              8
+            ]
+          }
+        ],
+        "all_mcids": [
+          {
+            "page": 1,
+            "before": 23,
+            "after": 2,
+            "draw": [
+              23,
+              2
+            ]
+          },
+          {
+            "page": 1,
+            "before": 5,
+            "after": 4,
+            "draw": [
+              5,
+              4
+            ]
+          },
+          {
+            "page": 1,
+            "before": 4,
+            "after": 3,
+            "draw": [
+              4,
+              3
+            ]
+          },
+          {
+            "page": 1,
+            "before": 15,
+            "after": 14,
+            "draw": [
+              15,
+              14
+            ]
+          },
+          {
+            "page": 1,
+            "before": 14,
+            "after": 13,
+            "draw": [
+              14,
+              13
+            ]
+          },
+          {
+            "page": 1,
+            "before": 13,
+            "after": 12,
+            "draw": [
+              13,
+              12
+            ]
+          },
+          {
+            "page": 1,
+            "before": 12,
+            "after": 11,
+            "draw": [
+              12,
+              11
+            ]
+          },
+          {
+            "page": 1,
+            "before": 11,
+            "after": 10,
+            "draw": [
+              11,
+              10
+            ]
+          },
+          {
+            "page": 2,
+            "before": 6,
+            "after": 1,
+            "draw": [
+              6,
+              1
+            ]
+          },
+          {
+            "page": 3,
+            "before": 39,
+            "after": 1,
+            "draw": [
+              39,
+              1
+            ]
+          },
+          {
+            "page": 4,
+            "before": 5,
+            "after": 4,
+            "draw": [
+              5,
+              4
+            ]
+          },
+          {
+            "page": 5,
+            "before": 29,
+            "after": 1,
+            "draw": [
+              29,
+              1
+            ]
+          },
+          {
+            "page": 5,
+            "before": 12,
+            "after": 11,
+            "draw": [
+              12,
+              11
+            ]
+          },
+          {
+            "page": 5,
+            "before": 16,
+            "after": 15,
+            "draw": [
+              16,
+              15
+            ]
+          },
+          {
+            "page": 5,
+            "before": 20,
+            "after": 19,
+            "draw": [
+              20,
+              19
+            ]
+          },
+          {
+            "page": 5,
+            "before": 24,
+            "after": 23,
+            "draw": [
+              24,
+              23
+            ]
+          },
+          {
+            "page": 6,
+            "before": 35,
+            "after": 1,
+            "draw": [
+              35,
+              1
+            ]
+          },
+          {
+            "page": 7,
+            "before": 19,
+            "after": 1,
+            "draw": [
+              19,
+              1
+            ]
+          },
+          {
+            "page": 8,
+            "before": 6,
+            "after": 5,
+            "draw": [
+              6,
+              5
+            ]
+          },
+          {
+            "page": 8,
+            "before": 5,
+            "after": 4,
+            "draw": [
+              5,
+              4
+            ]
+          }
+        ],
+        "text_count": 61,
+        "all_count": 65
+      }
+    },
+    {
+      "name": "roles",
+      "ok": false,
+      "detail": "10 running-header MCID(s) inside the structure tree",
+      "data": {
+        "problems": [
+          "10 running-header MCID(s) inside the structure tree"
+        ],
+        "roles": {
+          "/Document": 1,
+          "/NonStruct": 588,
+          "/H1": 12,
+          "/P": 18,
+          "/H2": 5,
+          "/Figure": 4,
+          "/Link": 64,
+          "/Form": 3
+        },
+        "semantic": {
+          "p": 18,
+          "h1": 12,
+          "h2": 5,
+          "h3": 0,
+          "h4": 0,
+          "h5": 0,
+          "h6": 0,
+          "table": 0,
+          "ul": 0,
+          "ol": 0
+        },
+        "furniture_in_tree": 10
+      }
+    }
+  ]
+}

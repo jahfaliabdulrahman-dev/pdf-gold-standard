@@ -99,6 +99,24 @@ U+2060 والتشكيل قبل المقارنة (`scripts/verify_pdf.py:37-38`, 
 - `line-order` أرضيته للدليل **0.904** (`nav_spec.py:128`) والأرضية العامة **0.75** (`gate_policy.py:8`)؛
   القياس 0.921 — يسمح بانقلاب جزئي داخل السطر.
 
+## بوابة المرحلة 1 — تفشل على `1c3a991` (مُثبت)
+
+```bash
+python3 scripts/screen_reader.py guide-v2-ar.pdf --json reports/screen-reader-2026-12-10/stage1-gate.json
+```
+
+| الفحص | النتيجة على البناء النظيف |
+| :-- | :-- |
+| `at-read` | فشل: 278/332 كتلة متجاورة · تسلسل 0.709 · 28 محرف تنسيق داخل كلمة |
+| `no-ctrl-in-word` | فشل: PDFium 28 · MuPDF 25 · poppler 23 · pdf.js 0 · at-read 28 |
+| `draw-order` | فشل: 61 نصّي / 65 كل MCID |
+| `roles` | فشل: 10 ترويسات جارية داخل شجرة البنية |
+
+وفي العبوة `scripts/verify_pdf.py`: `no-ctrl-in-word` (PDFium p2…p5) و`page-words`
+(p3 95 vs 89 · p6 214 vs 209 · p7 227 vs 224 · p10 218 vs 215) — سقوط `page-words` هو الإشارة الصحيحة
+بعد إزالة `U+2060` من `BIDI`: الكلمة المكسورة تُعدّ كلمتين.
+الطفرات المزروعة لكل فحص في `scripts/test_screen_reader.py` (18 حالة، كلها تمسك عطلها).
+
 ## التقرير — قياس مساند (لا يغيّر عقد الوثيقة)
 
 بُني `report.pdf` من نفس الأساس بـ`PDF_SPEC=report_spec`، ومرّت بوابته كاملة. الخام في

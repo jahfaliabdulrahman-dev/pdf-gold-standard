@@ -26,6 +26,7 @@ import pikepdf  # noqa: E402
 import spec_base  # noqa: E402
 import spec_loader  # noqa: E402
 import render_markup  # noqa: E402
+import ctrl_chars  # noqa: E402
 
 NS = spec_loader.load()  # noqa: E402
 
@@ -34,7 +35,7 @@ PROJ = os.path.join(HERE, "..")
 
 # Same tokeniser as copy-fidelity: NFC, bidi controls and tatweel dropped, tashkeel dropped; Arabic letters,
 # Arabic-Indic digits and Latin words are tokens. Latin footer digits are not — footer-numbers owns them.
-BIDI = re.compile("[\u200e\u200f\u202a-\u202e\u2066-\u2069\u061c\u0640\u2060]")  # U+2060: invisible intended joiner
+BIDI = re.compile("[\u200e\u200f\u202a-\u202e\u2066-\u2069\u061c\u0640]")  # U+2060 is NOT dropped: a word broken at it must count as two tokens
 MARKS = re.compile("[\u064b-\u0652\u0653-\u0655\u0670]")
 WORD = re.compile(r"[\u0621-\u064a\u0671]+|[\u0660-\u0669]+|[A-Za-z][A-Za-z0-9.]*")
 
@@ -60,6 +61,7 @@ CHECK_KIND = {
     "version-consistency": "calibrated", "provenance": "calibrated", "chrome-version": "generic",
     "tagged-structure": "generic", "no-blank-pages": "calibrated", "tagged": "calibrated",
     "furniture-band": "calibrated", "pdf-model": "generic", "text-layer": "generic",
+    "no-ctrl-in-word": "generic",
     "copy-fidelity": "calibrated", "line-order": "calibrated", "vocalised": "calibrated",
     "page-words": "calibrated", "gate-claims": "calibrated", "ltr-runs": "calibrated",
 }
@@ -1460,6 +1462,23 @@ def gate(doc) -> list[str]:
     bad_tu = text_layer_violations(doc)
     check("text-layer", not bad_tu, "; ".join(bad_tu[:3]) or "one base code point per glyph")
 
+    # 10b. no formatting character inside an Arabic word: a reader that cuts at it says two words.
+    #      Measured on the raw text, before any normalisation — this is the check the old source_words hid.
+    bad_ctrl = []
+    if texts is None:
+        bad_ctrl = ["could not read the text with PDFium"]
+    else:
+        for i, text in enumerate(texts):
+            n = len(ctrl_chars.violations(text, arabic_only=True))
+            if n:
+                bad_ctrl.append(f"PDFium p{i+1} {n}")
+        for i, page in enumerate(doc):
+            n = len(ctrl_chars.violations(page.get_text(), arabic_only=True))
+            if n:
+                bad_ctrl.append(f"MuPDF p{i+1} {n}")
+    check("no-ctrl-in-word", not bad_ctrl,
+          "; ".join(bad_ctrl[:4]) or "no formatting character between two Arabic letters (PDFium, MuPDF)")
+
     # 11. copy fidelity, measured with PDFium (Chrome/Edge's engine) against the words of the source HTML
     plain = "\n".join(texts) if texts else None
     rec, seq = copy_fidelity(doc, text=plain)
@@ -1481,7 +1500,7 @@ def gate(doc) -> list[str]:
 
     # 13. vocalised text: the basmala must copy exactly, marks on their letters (PDFium and MuPDF)
     import unicodedata as _ud
-    ctrl = re.compile("[\u2060\u200b\u200e\u200f\u202a-\u202e\u2066-\u2069]")
+    ctrl = re.compile("[\u200e\u200f\u202a-\u202e\u2066-\u2069]")
     norm = lambda t: _ud.normalize("NFC", ctrl.sub("", t))
     claimed = getattr(NS, "VOCALISED_CLAIM", True)
     want_v = _ud.normalize("NFC", NS.VOCALISED) if claimed else None

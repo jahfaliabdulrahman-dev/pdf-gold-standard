@@ -26,19 +26,13 @@ from collections import Counter
 HERE = os.path.dirname(os.path.abspath(__file__))
 PROJ = os.path.abspath(os.path.join(HERE, "..", ".."))
 sys.path.insert(0, PROJ)
+sys.path.insert(0, os.path.join(PROJ, "scripts"))
 
 from conformance import readers  # noqa: E402
+import ctrl_chars  # noqa: E402
 
-# The project's formatting-character set (ISO 32000-2 does not name one class; this is our declared set).
-# U+061C (ALM) and U+0640 (tatweel) are invisible too but are not joiners/direction controls; they are
-# counted apart so a reader can see them without mixing them into the word-break class.
-STRICT = {
-    "\u200b": "ZWSP", "\u200c": "ZWNJ", "\u200d": "ZWJ", "\u200e": "LRM", "\u200f": "RLM",
-    "\u202a": "LRE", "\u202b": "RLE", "\u202c": "PDF", "\u202d": "LRO", "\u202e": "RLO",
-    "\u2060": "WJ", "\u2061": "FA", "\u2062": "IT", "\u2063": "IS", "\u2064": "IP",
-    "\u2066": "LRI", "\u2067": "RLI", "\u2068": "FSI", "\u2069": "PDI",
-}
-OTHER_INVISIBLE = {"\u061c": "ALM", "\u0640": "TATWEEL"}
+STRICT = ctrl_chars.FORMATTING
+OTHER_INVISIBLE = ctrl_chars.OTHER_INVISIBLE
 
 
 def sha256(path: str) -> str:
@@ -52,39 +46,6 @@ def sha256(path: str) -> str:
 def repo_state() -> dict:
     """The tool that produced the reading, by hash — a number measured by an unnamed build is not reproducible."""
     return {"tool_sha256": sha256(os.path.abspath(__file__))}
-
-
-def is_word_char(char: str) -> bool:
-    return char.isalpha() or char.isdigit()
-
-
-def is_arabic_letter(char: str) -> bool:
-    return "\u0621" <= char <= "\u064a"
-
-
-def neighbours(text: str, index: int):
-    """The nearest non-formatting characters on each side of the character at `index`."""
-    left = index - 1
-    while left >= 0 and text[left] in STRICT:
-        left -= 1
-    right = index + 1
-    while right < len(text) and text[right] in STRICT:
-        right += 1
-    return (text[left] if left >= 0 else "", text[right] if right < len(text) else "")
-
-
-def in_word(text: str, index: int):
-    """(inside any word, between two Arabic letters) for the formatting character at `index`.
-
-    Other formatting characters are skipped on both sides, so a run of controls inside a word counts every
-    one of them, and adjacent pairs overlap correctly (`ب WJ م WJ س` has two). The Arabic pair is the rule
-    the project writes down; the general pair also covers Latin identifiers, and is reported apart because
-    poppler and pdfminer SYNTHESISE bidi controls of their own around runs that are not in the file.
-    """
-    left, right = neighbours(text, index)
-    general = is_word_char(left) and is_word_char(right)
-    arabic = is_arabic_letter(left) and is_arabic_letter(right)
-    return general, arabic
 
 
 def measure_one(name: str, path: str) -> dict:
@@ -103,25 +64,25 @@ def measure_one(name: str, path: str) -> dict:
     words = []
     per_page = Counter()
     for page_no, text in zip(page_numbers, pages):
-        for index, char in enumerate(text):
-            if char in STRICT:
-                counts[STRICT[char]] += 1
-                if page_no is not None:
-                    per_page[page_no] += 1
-                general, arabic = in_word(text, index)
-                if general:
-                    counts_in_word[STRICT[char]] += 1
-                if arabic:
-                    counts_between_arabic[STRICT[char]] += 1
-                if general:
-                    broken.append({
-                        "page": page_no,
-                        "code": "U+%04X" % ord(char),
-                        "name": STRICT[char],
-                        "between_arabic": arabic,
-                        "context": text[max(0, index - 18):index + 18].replace("\n", "\\n"),
-                    })
-            elif char in OTHER_INVISIBLE:
+        page_counts = ctrl_chars.counts(text)
+        for control_name, number in page_counts.items():
+            counts[control_name] += number
+        if page_no is not None:
+            per_page[page_no] += sum(page_counts.values())
+        for violation in ctrl_chars.violations(text):
+            control_name = violation["name"]
+            counts_in_word[control_name] += 1
+            if violation["arabic"]:
+                counts_between_arabic[control_name] += 1
+            broken.append({
+                "page": page_no,
+                "code": violation["code"],
+                "name": control_name,
+                "between_arabic": violation["arabic"],
+                "context": violation["context"],
+            })
+        for char in text:
+            if char in OTHER_INVISIBLE:
                 others[OTHER_INVISIBLE[char]] += 1
         for match in re.finditer(r"\S*\u2060\S*", text):
             words.append({"page": page_no, "word": match.group(0).replace("\u2060", "")})
