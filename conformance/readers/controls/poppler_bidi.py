@@ -13,6 +13,7 @@ is what the limit is allowed to excuse, and it is the SAME key the predicate rea
 earlier version wrote `pdftotext_per_line` there, and the limit silently excused nothing (review S1).
 
 Measured 2026-11-26 against poppler 26.11.0: pdftotext 4 controls over 1 line ⇒ per_line 4 · PDFium 0.
+Measured again 2026-12-10 against poppler 26.12.0: the same 4 controls over 1 line, same fixture.
 
 Prints one JSON object: {"reproduces": bool, "detail": {...}}
 """

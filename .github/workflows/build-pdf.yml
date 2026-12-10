@@ -26,7 +26,7 @@ env:
   # poppler is pinned to an exact conda-forge build, not to whatever brew has today: a reader's floors are
   # recorded per version, so an unpinned source turns every upstream bump into a red main. The version below
   # is the one whose floors the ratchet holds, and the step refuses any other by name.
-  POPPLER_VERSION: "26.11.0"
+  POPPLER_VERSION: "26.12.0"
 
 jobs:
   changes:
@@ -513,7 +513,7 @@ jobs:
   checker-linux:
     # The checker on a Linux machine: four readers (PDFKit is macOS-only and must be declared missing), the
     # same file, and no conformance ratchet. This job's poppler is the distribution's UNPINNED build — it is a
-    # smoke run of the checker, not the conformance floors (those pin 26.11.0 and refuse other builds; the
+    # smoke run of the checker, not the conformance floors (those pin 26.12.0 and refuse other builds; the
     # floor job is macOS). The distinction is deliberate and named here.
     # `needs: [changes, build-guide]` is deliberate: the Arabic acceptance below runs on `guide-v2-ar.pdf`, the document the
     # macOS guide job builds. If that job fails this one does not run at all — a skipped job is not a pass.
