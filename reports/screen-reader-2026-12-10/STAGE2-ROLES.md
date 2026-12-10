@@ -237,6 +237,30 @@ replaced; `Length1` follows. `GAP_JOINER` is gone; the 28 gaps on the guide and 
 **C1 succeeded; C2 was not tried.** The old `U+2060` branch is removed (`GAP_JOINER` deleted), and the
 `strict_widths=False` width-only path remains only for its fixture and is not used by the build.
 
+## CI closure after C1 (run 48605801197 → next)
+
+C1 made three **intentional text-layer re-seats** fail their pins; each was re-seated only after the
+idempotence and no-ink proofs, and no pin was loosened silently.
+
+- **Text-layer parity (`test_fix_text_layer_parity.py`).** Guide/report/report-print second-pass hashes are
+  now `6a74ed98…` / `f8e3dfe3…` / `6423d49e…` (were `4300b482…` / `4b093185…` / `c178e9f8…`). Proof: a
+  third writer pass over the second is byte-identical, and the second pass renders SAME 17/17 at 150 dpi.
+  najd was not rebuilt and keeps its old golden.
+- **Invoice seal (`docs/invoice/layer-seal.json`).** The tailed `standard-no-crn.xml` layer moved
+  `1f569fd9…`→`5fce361e…`; the second writer pass adds nothing, and the tail-after-ins mutation still
+  moves the layer (`1bf9aa8b…`), so the seal still bites.
+- **Conformance `poppler-bidi-decorations`.** C1 joined a heading that 2f had split on U+2060: poppler's
+  output controls fell 14→12 on `mix-numbers-ltr`, but the limitation credited only `per_line=4` per line;
+  with 2 lines instead of 3 the same absolute controls became 4 "defects". The control fixture was measured
+  again: a simple line = 4 controls, a line with two number runs and a comma = **10** controls (PDFium 0 on
+  both). The limit now excuses up to the measured maximum (10), not 4; the cap still leaves 4 above it
+  (`test_limits` asserts `per_line*3` excused and 4 left). This is a measured correction of a per-line cap,
+  not a new allowance for arbitrary controls; `mix-numbers-ltr` bidi 4→0.
+
+`test_invoice_layer_seal` PASS; `test_fix_text_layer_parity` PASS (guide/report/report-print); `test_limits`
+PASS; `test_invoice_gates` 278/278; `test_vocalised` PASS. CI run `48605801197` is the before; the next run
+is the proof.
+
 ## Next
 
 1. Draw-order repair against the 51 text pairs (the 82 is explained above and is not a target).

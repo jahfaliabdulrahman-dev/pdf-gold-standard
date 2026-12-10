@@ -41,6 +41,12 @@ the type-code list uses Arabic commas and a no-wrap span, the report rows are ge
 BUG_REPORTS, and the WCAG/Acrobat wording was corrected. The guide's layer hash was re-seated after
 `fix_text_layer.py` on the published file rendered SAME on all 17 pages at 150 dpi; report, report-print
 and najd were not rebuilt here (the build-guide job skips them by name).
+
+C1 (2026-12-10) re-seats guide/report/report-print: the gap letter is a duplicate glyph with hmtx = /W
+and there is no U+2060 or hidden copy, so the second pass writes a different layer. The reseat is the
+invariant, not the bytes: a SECOND writer pass over the C1 build is idempotent (2nd and 3rd hashes equal),
+and the 2nd pass renders SAME on all 17 pages at 150 dpi. New goldens are the 2nd-pass hashes below;
+najd was not rebuilt and keeps its old golden until it is.
 """
 import hashlib
 import os
@@ -55,10 +61,10 @@ sys.path.insert(0, HERE)
 from layer_sha import layer_hash  # noqa: E402  (the one text-layer hash, shared with the invoice seal)
 
 GOLDEN = {
-    "guide-v2-ar": "4300b4827da7e9990e2f477e366c42d9a8b4baf72d06b74ed6fc46ea2cdf563a",
-    "report": "4b0931854836958f16ebd4d954c5362fc9c1236508705aa51c0b7156009dc21b",
+    "guide-v2-ar": "6a74ed983ca3ed277b6822626edd9429c361c984df94d43cda35f24607983ac5",
+    "report": "f8e3dfe3fc8c0303dd91a0b98d7893a9f6d79cd31faf79ecb78eb3b7f0bccddf",
     "najd": "3bf33c1c8df96a140253b6d2b735a9293848e87a02916182fb31947b4f096f00",
-    "report-print": "c178e9f840a8eb624a2be3e28a1421312a71f7a420239ca0ab6547a0236dad38",
+    "report-print": "6423d49e6baad4a214cc8487fa6e90b591ab08da14b3ede9f46727390287d013",
 }
 
 fails = []
