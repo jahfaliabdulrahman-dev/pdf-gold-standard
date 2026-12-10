@@ -1,21 +1,28 @@
 {
   "label": "guide-v2-ar (before, base worktree)",
   "command": [
-    "/Users/abdurrahmanjahfali/Projects/pdf-gold-standard/.venv/bin/python",
+    "$HOME/Projects/pdf-gold-standard/.venv/bin/python",
     "build.py",
     "guide-v2.html",
     "{pdf}"
   ],
+  "root": "$REPO",
+  "provenance": {
+    "head": "1c3a991fbbaf84ef771b16f7a75d2c080754126b",
+    "dirty": false,
+    "python": "3.12.12",
+    "engine": "Google Chrome for Testing 157.0.8103.78"
+  },
   "runs": 5,
   "seconds": [
-    174.29781920899404,
-    166.93342866597231,
-    164.7448202079977,
-    157.06650166696636,
-    155.21434620796936
+    154.66768424998736,
+    158.8890283340006,
+    157.77725637500407,
+    157.2100937499781,
+    156.18142166698817
   ],
-  "median": 164.745,
-  "min": 155.214,
-  "max": 174.298,
-  "failed": []
+  "failed": [],
+  "median": 157.21,
+  "min": 154.668,
+  "max": 158.889
 }

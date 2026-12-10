@@ -4,18 +4,26 @@
 The claim under test is that making `FontState` a get-then-insert changes only WHEN the object is built,
 never WHAT the writer emits. So the proof is not a description of the diff: the same raw file is passed
 through `fix_text_layer.process` twice — once with the base commit's module, once with the branch's — and
-the outputs are hashed over the three things the text layer is made of:
+the outputs are hashed over EXACTLY the three structures the brief names:
 
-    every page content stream, every /ToUnicode, every descendant /W — in page/font order.
+    every page content stream, every /ToUnicode, every descendant /W.
 
-Those are exactly the structures `process()` rewrites (content streams, ToUnicode CMaps, width tables), so a
-digest that matches is the statement «the writer wrote the same layer», not a proxy for it.
+This is the brief's measurement digest, not the product's layer hash: `scripts/layer_sha.py` is the one hash
+the parity test and the invoice layer seal share (content + ToUnicode only). Keeping this instrument separate
+is deliberate — its definition is fixed by the requirement, and folding `/W` into `layer_sha` would move the
+sealed constants those two checks pin. What `process()` also writes and this digest does NOT cover — the
+`/CIDToGIDMap` alias stream and the house-key mark array — is covered by `test_invoice_layer_seal.py` and by
+`test_fix_text_layer_parity.py`, which must both stay green beside this table.
+
+Font order is imposed by resource NAME: `pikepdf`'s Dictionary does not iterate in the file's order (measured
+on one raw file: two opens gave `/F5,/F7,/F4` and `/F4,/F5,/F7`), so hashing in that order moved the digest
+between two opens of the SAME bytes and would have reported a false regression.
 
 usage: abfix.py --module-dir DIR --label NAME --out OUT.pdf RAW.pdf
        abfix.py --hash-only PDF [PDF ...]
 
---module-dir is a directory holding the `fix_text_layer.py` under test (the base copy, or `scripts/`).
-The digest is the first 16 hex characters of sha256, matching the reviewer's A/B values in the brief.
+--module-dir is a directory holding the `fix_text_layer.py` under test (a copy of the base commit, or
+`scripts/`). The digest is the first 16 hex characters of sha256, the width the brief's A/B values use.
 """
 import argparse
 import hashlib
@@ -41,7 +49,7 @@ def _plain(value):
 
 
 def digest(path: str) -> str:
-    """sha256 over content + ToUnicode + /W, in page/font order — first 16 hex characters."""
+    """sha256 over content + ToUnicode + every descendant's /W — first 16 hex characters."""
     import pikepdf
 
     h = hashlib.sha256()
@@ -49,33 +57,33 @@ def digest(path: str) -> str:
     with pikepdf.open(path) as pdf:
         for page in pdf.pages:
             pages_seen += 1
-            contents = page.get("/Contents")
-            streams = [contents] if isinstance(contents, pikepdf.Stream) else list(contents or [])
+            contents = page.obj.get("/Contents")
+            if contents is None:
+                streams = []
+            elif isinstance(contents, pikepdf.Array):
+                streams = list(contents)
+            else:
+                streams = [contents]
             for stream in streams:
                 h.update(b"content\0")
                 h.update(stream.read_bytes())
                 h.update(b"\0")
-            fonts = page.Resources.get("/Font", {})
-            # `pikepdf`'s Dictionary iteration is NOT the file's insertion order: measured on one raw file,
-            # two opens gave `/F5,/F7,/F4` and `/F4,/F5,/F7`. Hashing in that order moved the digest between
-            # two opens of the SAME bytes — a false regression in the A/B. So the order is imposed here
-            # (page order, then font NAME order) and the name is hashed with the data: a renamed font is a
-            # different layer, and a re-ordered dictionary is not.
-            for name, font in sorted(((str(k), v) for k, v in fonts.items()), key=lambda item: item[0]):
+            # `Page.resources` follows `/Resources` inheritance; `page.obj.get("/Resources")` would raise on
+            # an inherited page (reproduced on a constructed one) — the same trap `layer_sha.py` documents.
+            resources = pikepdf.Page(page).resources or {}
+            fonts = resources.get("/Font") or {}
+            for _name, font in sorted(((str(k), v) for k, v in fonts.items()), key=lambda item: item[0]):
                 fonts_seen += 1
-                h.update(b"font\0")
-                h.update(name.encode())
-                h.update(b"\0")
                 tu = font.get("/ToUnicode")
                 h.update(b"tounicode\0")
                 h.update(tu.read_bytes() if tu is not None else b"\0missing\0")
                 h.update(b"\0")
                 descendants = font.get("/DescendantFonts")
-                widths = None
-                if descendants is not None and len(descendants):
-                    widths = descendants[0].get("/W")
                 h.update(b"w\0")
-                h.update(json.dumps(_plain(widths), separators=(",", ":"), sort_keys=False).encode())
+                for descendant in descendants or []:
+                    widths = descendant.get("/W")
+                    h.update(json.dumps(_plain(widths), separators=(",", ":"), sort_keys=True).encode())
+                    h.update(b"\0")
                 h.update(b"\0")
     if not pages_seen:
         raise SystemExit(f"{path}: no pages — refusing to digest an empty document")
@@ -106,12 +114,14 @@ def main() -> int:
     if args.hash_only:
         # The digest is computed TWICE and both values are printed: an instrument whose own value moves
         # between two opens of one file (measured once, from `pikepdf`'s dictionary order) must say so
-        # instead of publishing the first number.
+        # instead of publishing the first number — and must FAIL, not merely print.
+        unstable = 0
         for path in args.raw:
             first, second = digest(path), digest(path)
+            unstable += first != second
             print(json.dumps({"file": path, "sha256": hashlib.sha256(open(path, "rb").read()).hexdigest(),
                               "layer": first, "layer_again": second, "stable": first == second}))
-        return 0
+        return 1 if unstable else 0
     if not (args.module_dir and args.out):
         parser.error("--module-dir and --out are required unless --hash-only")
     run_writer(args.module_dir, args.raw[0], args.out)

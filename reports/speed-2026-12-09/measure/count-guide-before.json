@@ -1,0 +1,25 @@
+{
+  "label": "guide-v2-ar before",
+  "module": "$HOME/.hermes/cache/scratch/font-a-before/fix_text_layer.py",
+  "module_sha256": "0120500d3a4ea9ac075700a75e00ed5c71cd0303fbb77424c01688ddb7dabb85",
+  "raw_sha256": "8488a31665b368227be223b1d5d5e3267dedceebd2d9f6242c8eddcc8fb406f7",
+  "fonts": 13,
+  "constructions": 39205,
+  "max_per_font": 21423,
+  "per_font": {
+    "(10, 0)": 232,
+    "(11, 0)": 105,
+    "(12, 0)": 1010,
+    "(13, 0)": 390,
+    "(16, 0)": 21423,
+    "(17, 0)": 8093,
+    "(28, 0)": 84,
+    "(30, 0)": 158,
+    "(31, 0)": 89,
+    "(34, 0)": 946,
+    "(37, 0)": 3172,
+    "(40, 0)": 2542,
+    "(66, 0)": 961
+  },
+  "seconds": 148.149
+}

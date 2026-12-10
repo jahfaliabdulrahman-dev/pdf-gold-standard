@@ -1,19 +1,28 @@
 #!/usr/bin/env python3
-"""Wall-clock of ONE product command, N times, as a median — never a single sample.
+"""Wall-clock of ONE product command, N times, as a median over the runs that SUCCEEDED.
 
-usage: bench_invoice.py --runs 5 --label "invoice standard-clear" [--json FILE] -- <command...>
+usage: bench_invoice.py --runs 5 --label "invoice standard-clear" [--root DIR] [--json FILE] -- <command...>
 
 The command is a real product invocation (`python -m pdf_gold invoice render … -o {out}` or
 `python build.py guide-v2.html {pdf}`), run as a subprocess so the number includes what a user waits for:
 interpreter start, Chrome, the writer, the gate. `{out}` and `{pdf}` are replaced per run with a path in a
 fresh temporary directory, so no run reads the previous run's output.
 
-A run that exits non-zero is a failure of the measurement, not a slow sample: it is printed and the script
-exits 2 after finishing the remaining runs (the numbers are kept for the record).
+`--root` is the tree the command runs in (default: this repository). It exists so a "before" measurement can
+run in a base worktree while the instrument itself stays in the branch — and so the artifact records the tree
+it measured: `head`, `dirty` (tracked files only: a copied instrument is not a code change), the Python and
+the engine. Without that binding a timing cannot be traced to the code that produced it, and a benchmark whose
+code moves under it has already lied once (see reports/speed-2026-12-09/report-ar.md).
+
+A failed run is NOT a sample: it is listed under `failed` and kept out of the median (a 20 ms crash would
+otherwise pull the published number down), the remaining runs are still reported, and the script exits 2.
+Paths in the recorded command are written as `$REPO`/`$HOME`, never as a device path: the artifact is
+committed to a public repository and is pasted into PR bodies.
 """
 import argparse
 import json
 import os
+import platform
 import shutil
 import statistics
 import subprocess
@@ -24,10 +33,38 @@ import time
 PROJ = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 
+def git(root: str, *args: str) -> str:
+    done = subprocess.run(["git", "-C", root, *args], capture_output=True, text=True)
+    return done.stdout.strip() if done.returncode == 0 else ""
+
+
+def engine() -> str:
+    """The engine string a repository build would use, if CHROME_PATH points at one."""
+    path = os.environ.get("CHROME_PATH", "")
+    if not path or not os.path.exists(path):
+        return "CHROME_PATH unset"
+    done = subprocess.run([path, "--version"], capture_output=True, text=True)
+    return done.stdout.strip() or "unknown"
+
+
+def provenance(root: str) -> dict:
+    return {"head": git(root, "rev-parse", "HEAD"),
+            # `--untracked-files=no`: an instrument copied beside a measurement is not a code change.
+            "dirty": bool(git(root, "status", "--porcelain", "--untracked-files=no")),
+            "python": platform.python_version(), "engine": engine()}
+
+
+def display(parts: list[str], root: str) -> list[str]:
+    """The recorded command with the repository and the user's home written as symbols, not as a device path."""
+    home = os.path.expanduser("~")
+    return [part.replace(root, "$REPO").replace(home, "$HOME") for part in parts]
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--runs", type=int, default=5)
     parser.add_argument("--label", required=True)
+    parser.add_argument("--root", default=PROJ)
     parser.add_argument("--json")
     parser.add_argument("command", nargs=argparse.REMAINDER)
     args = parser.parse_args()
@@ -36,6 +73,7 @@ def main() -> int:
         parser.error("--runs must be at least 5: a median of fewer samples is noise")
     if not cmd:
         parser.error("no command given")
+    root = os.path.abspath(args.root)
 
     samples, failed = [], []
     for index in range(args.runs):
@@ -45,7 +83,7 @@ def main() -> int:
                           .replace("{pdf}", os.path.join(work, "guide-v2-ar.pdf")) for part in cmd]
             start = time.perf_counter()
             try:
-                done = subprocess.run(filled, cwd=PROJ, capture_output=True, text=True)
+                done = subprocess.run(filled, cwd=root, capture_output=True, text=True)
                 elapsed = time.perf_counter() - start
                 code, tail = done.returncode, (done.stderr or done.stdout)[-400:]
             except OSError as exc:           # a command that cannot even start is a failed run, not a crash
@@ -53,25 +91,29 @@ def main() -> int:
                 code, tail = "spawn", str(exc)
         finally:
             shutil.rmtree(work, ignore_errors=True)
-        ok = code == 0
-        samples.append(elapsed)
-        if not ok:
-            failed.append((index + 1, code, tail))
-        print(f"run {index + 1}/{args.runs}: {elapsed:.3f} s{'  (FAILED)' if not ok else ''}", flush=True)
+        if code == 0:
+            samples.append(elapsed)
+            print(f"run {index + 1}/{args.runs}: {elapsed:.3f} s", flush=True)
+        else:
+            failed.append({"run": index + 1, "code": code, "tail": tail})
+            print(f"run {index + 1}/{args.runs}: FAILED ({code}) after {elapsed:.3f} s", flush=True)
 
-    med = statistics.median(samples)
-    result = {"label": args.label, "command": cmd, "runs": args.runs, "seconds": samples,
-              "median": round(med, 3), "min": round(min(samples), 3), "max": round(max(samples), 3),
-              "failed": [{"run": r, "code": c, "tail": t} for r, c, t in failed]}
-    print(f"\n{args.label}: median {med:.3f} s over {args.runs} runs "
-          f"(min {min(samples):.3f}, max {max(samples):.3f})")
+    result = {"label": args.label, "command": display(cmd, root), "root": display([root], root)[0],
+              "provenance": provenance(root), "runs": args.runs, "seconds": samples, "failed": failed}
+    if samples:
+        med = statistics.median(samples)
+        result |= {"median": round(med, 3), "min": round(min(samples), 3), "max": round(max(samples), 3)}
+        print(f"\n{args.label}: median {med:.3f} s over {len(samples)} successful run(s) "
+              f"(min {min(samples):.3f}, max {max(samples):.3f})", flush=True)
+    else:
+        print(f"\n{args.label}: NO successful run — no median exists", flush=True)
     if args.json:
         with open(args.json, "w", encoding="utf-8") as fh:
             json.dump(result, fh, ensure_ascii=False, indent=2)
             fh.write("\n")
     if failed:
-        for run, code, tail in failed:
-            print(f"FAILED run {run} exited {code}: {tail}", file=sys.stderr)
+        for item in failed:
+            print(f"FAILED run {item['run']} exited {item['code']}: {item['tail']}", file=sys.stderr)
         return 2
     return 0
 

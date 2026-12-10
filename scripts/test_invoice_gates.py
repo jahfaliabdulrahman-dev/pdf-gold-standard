@@ -1056,21 +1056,12 @@ def gate_6() -> None:
     # `page_rows` before: the rule's table was only ever built by hand-made rows, while production builds it
     # from a PDF. This opens the built document and asks the writer's reader for the tail it must find.
     import pikepdf as _pikepdf
-    from fix_text_layer import FontState as _FontState
+    from fix_text_layer import FontStates as _FontStates
     from fix_text_layer import page_rows as _page_rows
     with _pikepdf.open(built()["standard-clear.xml"]["pdf"]) as _pdf:
-        _states = {}
-
-        def _state_of(F):
-            # get-then-insert: `setdefault(k, _FontState(F))` builds a whole FontState on every call
-            # and keeps only the first — the same defect `fix_text_layer.process` had (1,709 discarded
-            # constructions on the one-page invoice). This reader kept a second copy of it.
-            st = _states.get(F.objgen)
-            if st is None:
-                st = _states[F.objgen] = _FontState(F)
-            return st
-
-        _rows = _page_rows(_pdf.pages[0], _state_of)
+        # The cache is the module's ONE implementation (get-then-insert per font object); a copy here
+        # would be a second owner and could regress to the per-call constructor unnoticed.
+        _rows = _page_rows(_pdf.pages[0], _FontStates())
     _texts = [row[2] for row in _rows]
     check("F-G6 tail rule: the writer's own reader reads a BUILT page and sees the tail's row",
           any("SA" in text and "12345" in text and "Riyadh" in text for text in _texts),

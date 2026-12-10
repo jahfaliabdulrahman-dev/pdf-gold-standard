@@ -279,6 +279,6 @@
   "F-G9 two builds embed identical XML",
   "F-G9 two builds give an identical text layer"
  ],
- "test_sha256": "073a31c6899875de882cc15b80b91700a8b3c9a7d439853d9ff0b4d59f7c3ba8",
- "because": "the page reader's FontState cache is now a get-then-insert, the same fix process() takes"
+ "test_sha256": "aedd5abe9896015d27be60dae7e40f200ed173fe6faaad784f13eb2b067a074a",
+ "because": "the page reader takes the module's one FontStates cache instead of a private copy"
 }
