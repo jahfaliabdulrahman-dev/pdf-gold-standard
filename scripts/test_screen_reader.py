@@ -387,6 +387,43 @@ check("parent-tree: a nested element with no /P is rejected",
 check("parent-tree: a PDF without StructTreeRoot returns no link problem",
       sr.parent_link_problems(pikepdf.new()) == [])
 
+good = pikepdf.new()
+good_page = good.add_blank_page(page_size=(200, 200))
+good_root = good.make_indirect(pikepdf.Dictionary(Type=pikepdf.Name("/StructTreeRoot")))
+good_doc = good.make_indirect(pikepdf.Dictionary(Type=pikepdf.Name("/StructElem"), S=pikepdf.Name("/Document"), P=good_root))
+good_p = good.make_indirect(pikepdf.Dictionary(Type=pikepdf.Name("/StructElem"), S=pikepdf.Name("/P"), Pg=good_page.obj, P=good_doc))
+good_span = good.make_indirect(pikepdf.Dictionary(
+    Type=pikepdf.Name("/StructElem"), S=pikepdf.Name("/Span"), Pg=good_page.obj, P=good_p,
+    K=pikepdf.Dictionary(Type=pikepdf.Name("/MCR"), Pg=good_page.obj, MCID=0)))
+good_p["/K"] = good_span
+good_doc["/K"] = good_p
+good_root["/K"] = [good_doc]
+good.Root.StructTreeRoot = good_root
+check("parent-tree: a fully correct tree returns no link problem",
+      sr.parent_link_problems(good) == [])
+
+top_missing = pikepdf.new()
+top_page = top_missing.add_blank_page(page_size=(200, 200))
+top_root = top_missing.make_indirect(pikepdf.Dictionary(Type=pikepdf.Name("/StructTreeRoot")))
+top_doc = top_missing.make_indirect(pikepdf.Dictionary(Type=pikepdf.Name("/StructElem"), S=pikepdf.Name("/Document")))
+top_doc["/K"] = []
+top_root["/K"] = [top_doc]
+top_missing.Root.StructTreeRoot = top_root
+check("parent-tree: a top-level element with no /P is rejected",
+      any(row["role"] == "/Document" and row["P"] is None for row in sr.parent_link_problems(top_missing)))
+
+top_wrong = pikepdf.new()
+wrong_page = top_wrong.add_blank_page(page_size=(200, 200))
+wrong_root = top_wrong.make_indirect(pikepdf.Dictionary(Type=pikepdf.Name("/StructTreeRoot")))
+wrong_doc = top_wrong.make_indirect(pikepdf.Dictionary(Type=pikepdf.Name("/StructElem"), S=pikepdf.Name("/Document")))
+wrong_p = top_wrong.make_indirect(pikepdf.Dictionary(Type=pikepdf.Name("/StructElem"), S=pikepdf.Name("/P"), Pg=wrong_page.obj, P=wrong_doc))
+wrong_doc["/P"] = wrong_p          # a child, not the StructTreeRoot
+wrong_doc["/K"] = wrong_p
+wrong_root["/K"] = [wrong_doc]
+top_wrong.Root.StructTreeRoot = wrong_root
+check("parent-tree: a top-level /P that is not the StructTreeRoot is rejected",
+      any(row["role"] == "/Document" for row in sr.parent_link_problems(top_wrong)))
+
 edges = page_text.edge_mcids({0: [9, 1, 2, 3, 4, 5]}, {0: {1, 2, 3, 4, 5}})
 check("header edges: a raw non-text MCID does not displace the text edge",
       3 in edges[0] and 9 not in edges[0])
@@ -394,6 +431,11 @@ edges = page_text.edge_mcids({0: [9, 10, 11, 1, 2, 3, 7, 8, 12, 13, 14, 15]},
                              {0: {1, 2, 3, 7, 8, 12, 13, 14, 15}})
 check("header edges: the text edge survives several untagged MCIDs before the header",
       3 in edges[0] and not ({9, 10, 11} & edges[0]))
+header = "Header One"
+edge = page_text.edge_mcids({0: [9, 10, 11, 2, 5, 6, 7, 8]}, {0: {2, 5, 6, 7, 8}})
+check("header-artifact: a tagged copy behind untagged MCIDs is still found",
+      sr.tagged_header_copies({0: {2: header}}, edge, {" ".join(sr.words(header))})
+      == [(1, 2, " ".join(sr.words(header)))])
 
 if FAILED:
     print("\n%d check(s) failed: %s" % (len(FAILED), ", ".join(FAILED)))

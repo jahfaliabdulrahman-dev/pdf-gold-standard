@@ -786,14 +786,23 @@ def header_artifact_problems(pdf, markup):
             got.append(" ".join(words(logical if logical is not None else raw)))
             if kind != "Pagination":
                 wrong_type.append(page + 1)
+    return header_artifact_findings(want, got, tagged_header_copies(texts, edge, want),
+                                    doubled, wrong_type)
+
+
+def tagged_header_copies(texts, edge, want):
+    """Page-edge MCIDs whose decoded text is a DOM header string — the "still tagged" half of header-artifact,
+    separated so a fixture can plant a copy behind untagged MCIDs without a font-mapped PDF."""
     tagged = []
     for page, per in texts.items():
         for mcid, raw in per.items():
             if mcid not in edge.get(page, ()):
                 continue
             logical, _why = logical_order.invert_verified(raw)
-            tagged.append((page + 1, mcid, " ".join(words(logical if logical is not None else raw))))
-    return header_artifact_findings(want, got, tagged, doubled, wrong_type)
+            text = " ".join(words(logical if logical is not None else raw))
+            if text in want:
+                tagged.append((page + 1, mcid, text))
+    return tagged
 
 
 def check_header_artifact(pdf, markup):
