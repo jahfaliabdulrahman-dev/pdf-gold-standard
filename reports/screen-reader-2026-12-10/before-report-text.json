@@ -1,0 +1,1177 @@
+{
+  "pdf": "report.pdf",
+  "pdf_sha256": "1fb71d06557897f5e3199cec6801bcdac2a3d7e375caa189915f7776742786b2",
+  "repo": {
+    "tool_sha256": "04eaedd48e071f91933e54d88f37bf264d8d4e057343c8b743c7a4da5cdf4df7"
+  },
+  "readers_available": {
+    "pdfium": "5.15.2",
+    "pdfkit": "PDFKit 27.2.1",
+    "mupdf": "2.1",
+    "poppler": "26.12.0",
+    "pdfminer": "pdfplumber 0.11.10 · pdfminer.six 20260107",
+    "pdfjs": "6.5.438"
+  },
+  "readers_missing": {},
+  "readings": [
+    {
+      "reader": "pdfium",
+      "version": "5.15.2",
+      "pages": 17,
+      "characters": 9259,
+      "controls": {
+        "LRM": 10,
+        "RLM": 11,
+        "WJ": 8
+      },
+      "control_total": 29,
+      "controls_in_word": {
+        "WJ": 8
+      },
+      "controls_in_word_total": 8,
+      "controls_between_arabic": {
+        "WJ": 8
+      },
+      "between_arabic_count": 8,
+      "other_invisible": {
+        "TATWEEL": 4
+      },
+      "pages_with_controls": {
+        "1": 1,
+        "2": 1,
+        "5": 1,
+        "6": 7,
+        "7": 1,
+        "8": 7,
+        "10": 4,
+        "11": 2,
+        "12": 3,
+        "15": 2
+      },
+      "broken_words": [
+        {
+          "page": 1,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": "تقري⁠ر هندسي · REPORT "
+        },
+        {
+          "page": 5,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": "سم، بل في الطبقة ا⁠لتي يقرؤها\r\\nالحاس"
+        },
+        {
+          "page": 6,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": "صف: نسبة الكلمات ا⁠لتي تعود بترتيبها"
+        },
+        {
+          "page": 6,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": "يف نقرأ الجدول: أك⁠بر مكسب عند القار"
+        },
+        {
+          "page": 7,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": " تثق بأي منها\r\\nالإ⁠صلاح والإثبات"
+        },
+        {
+          "page": 8,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": "شكل.\r\\nالحد الذي اك⁠تشفناه بالقياس: ا"
+        },
+        {
+          "page": 15,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": "\\nاسم القارئ\r\\nالبري⁠د الإلكتروني\r\\nملا"
+        },
+        {
+          "page": 15,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": "ماذا نموذج في تقري⁠ر؟ لأنه أقصىاختبا"
+        }
+      ],
+      "broken_word_count": 8,
+      "word_joiner_words": [
+        {
+          "page": 1,
+          "word": "تقرير"
+        },
+        {
+          "page": 5,
+          "word": "التي"
+        },
+        {
+          "page": 6,
+          "word": "التي"
+        },
+        {
+          "page": 6,
+          "word": "أكبر"
+        },
+        {
+          "page": 7,
+          "word": "الإصلاح"
+        },
+        {
+          "page": 8,
+          "word": "اكتشفناه"
+        },
+        {
+          "page": 15,
+          "word": "البريد"
+        },
+        {
+          "page": 15,
+          "word": "تقرير؟"
+        }
+      ]
+    },
+    {
+      "reader": "pdfkit",
+      "version": "PDFKit 27.2.1",
+      "pages": 17,
+      "characters": 9084,
+      "controls": {
+        "LRM": 10,
+        "RLM": 11,
+        "WJ": 8
+      },
+      "control_total": 29,
+      "controls_in_word": {
+        "WJ": 8
+      },
+      "controls_in_word_total": 8,
+      "controls_between_arabic": {
+        "WJ": 8
+      },
+      "between_arabic_count": 8,
+      "other_invisible": {
+        "TATWEEL": 4
+      },
+      "pages_with_controls": {
+        "1": 1,
+        "2": 1,
+        "5": 1,
+        "6": 7,
+        "7": 1,
+        "8": 7,
+        "10": 4,
+        "11": 2,
+        "12": 3,
+        "15": 2
+      },
+      "broken_words": [
+        {
+          "page": 1,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": "تقري⁠ر هندسي · PROOF R"
+        },
+        {
+          "page": 5,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": "م، بل في الطبقة ال⁠تي يقرؤها\\nالحاسوب"
+        },
+        {
+          "page": 6,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": "ف: نسبة الكلمات ال⁠تي تعود بترتيبها "
+        },
+        {
+          "page": 6,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": "يف نقرأ الجدول: أك⁠بر مكسب عند القار"
+        },
+        {
+          "page": 7,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": " تثق بأي منها\\nالإص⁠لاح والإثبات"
+        },
+        {
+          "page": 8,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": " وحدة\\nالحد الذي اك⁠تشفناه بالقياس: ا"
+        },
+        {
+          "page": 15,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": ".\\nاسم القارئ\\nالبري⁠د الإلكتروني\\nملاح"
+        },
+        {
+          "page": 15,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": "ماذا نموذج في تقري⁠ر؟ لأنه أقصى اختب"
+        }
+      ],
+      "broken_word_count": 8,
+      "word_joiner_words": [
+        {
+          "page": 1,
+          "word": "تقرير"
+        },
+        {
+          "page": 5,
+          "word": "التي"
+        },
+        {
+          "page": 6,
+          "word": "التي"
+        },
+        {
+          "page": 6,
+          "word": "أكبر"
+        },
+        {
+          "page": 7,
+          "word": "الإصلاح"
+        },
+        {
+          "page": 8,
+          "word": "اكتشفناه"
+        },
+        {
+          "page": 15,
+          "word": "البريد"
+        },
+        {
+          "page": 15,
+          "word": "تقرير؟"
+        }
+      ]
+    },
+    {
+      "reader": "mupdf",
+      "version": "2.1",
+      "pages": 17,
+      "characters": 9261,
+      "controls": {
+        "LRM": 10,
+        "RLM": 11,
+        "WJ": 8
+      },
+      "control_total": 29,
+      "controls_in_word": {
+        "WJ": 7
+      },
+      "controls_in_word_total": 7,
+      "controls_between_arabic": {
+        "WJ": 7
+      },
+      "between_arabic_count": 7,
+      "other_invisible": {
+        "TATWEEL": 4
+      },
+      "pages_with_controls": {
+        "1": 1,
+        "2": 1,
+        "5": 1,
+        "6": 7,
+        "7": 1,
+        "8": 7,
+        "10": 4,
+        "11": 2,
+        "12": 3,
+        "15": 2
+      },
+      "broken_words": [
+        {
+          "page": 1,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": "ROOF REPORT · تقري⁠ر هندسي\\n الحرف\\n،:"
+        },
+        {
+          "page": 5,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": "كن جرّب\t\\nالطبقة ال⁠تي يقرؤها أو أن ي"
+        },
+        {
+          "page": 6,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": " \t\\nنسبة الكلمات ال⁠تي تعود بترتيبها "
+        },
+        {
+          "page": 6,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": " من ٢١pdf.js —  أك⁠بر مكسب عند القار"
+        },
+        {
+          "page": 8,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": " وحدة:الحد الذي اك⁠تشفناه بالقياس\\n.»"
+        },
+        {
+          "page": 15,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": "\t\\nاسم القارئ\\nالبري⁠د الإلكتروني\\nملاح"
+        },
+        {
+          "page": 15,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": "ماذا نموذج في تقري⁠ر؟ لأنه أقصى اختب"
+        }
+      ],
+      "broken_word_count": 7,
+      "word_joiner_words": [
+        {
+          "page": 1,
+          "word": "تقرير"
+        },
+        {
+          "page": 5,
+          "word": "التي"
+        },
+        {
+          "page": 6,
+          "word": "التي"
+        },
+        {
+          "page": 6,
+          "word": "أكبر"
+        },
+        {
+          "page": 7,
+          "word": "لاح"
+        },
+        {
+          "page": 8,
+          "word": "اكتشفناه"
+        },
+        {
+          "page": 15,
+          "word": "البريد"
+        },
+        {
+          "page": 15,
+          "word": "تقرير؟"
+        }
+      ]
+    },
+    {
+      "reader": "poppler",
+      "version": "26.12.0",
+      "pages": 17,
+      "characters": 10638,
+      "controls": {
+        "LRE": 352,
+        "LRM": 10,
+        "PDF": 665,
+        "RLE": 313,
+        "RLM": 11,
+        "WJ": 8
+      },
+      "control_total": 1359,
+      "controls_in_word": {
+        "LRE": 7,
+        "PDF": 60,
+        "WJ": 7
+      },
+      "controls_in_word_total": 74,
+      "controls_between_arabic": {
+        "WJ": 7
+      },
+      "between_arabic_count": 7,
+      "other_invisible": {
+        "TATWEEL": 4
+      },
+      "pages_with_controls": {
+        "1": 39,
+        "2": 25,
+        "3": 84,
+        "4": 6,
+        "5": 123,
+        "6": 173,
+        "7": 31,
+        "8": 117,
+        "9": 108,
+        "10": 88,
+        "11": 116,
+        "12": 115,
+        "13": 106,
+        "14": 102,
+        "15": 58,
+        "16": 48,
+        "17": 20
+      },
+      "broken_words": [
+        {
+          "page": 1,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": "‫تقري⁠ر هندسي · ‪PROOF "
+        },
+        {
+          "page": 1,
+          "code": "U+202C",
+          "name": "PDF",
+          "between_arabic": false,
+          "context": " العربية في ‪ :PDF‬لماذا تعود الكلمة"
+        },
+        {
+          "page": 1,
+          "code": "U+202C",
+          "name": "PDF",
+          "between_arabic": false,
+          "context": "\\n\\n‫الإصدار ‪ · ١٫٤‬نوفمبر ‪٢٠٢٦‬‬\\n\\n‫"
+        },
+        {
+          "page": 1,
+          "code": "U+202C",
+          "name": "PDF",
+          "between_arabic": false,
+          "context": "بكسل تغيّر‬\\n\\n‫‪ ٤١‬فحصا آليا‬\\n\\n‫إعدا"
+        },
+        {
+          "page": 3,
+          "code": "U+202A",
+          "name": "LRE",
+          "between_arabic": false,
+          "context": "\\n\\n‫‪٥‬‬\\n\\n‫المطابقة‪PDF/A-3b :‬‬\\n\\n‫‪١"
+        },
+        {
+          "page": 5,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": " ،‬بل في الطبقة ال⁠تي يقرؤها‬\\n‫الحاس"
+        },
+        {
+          "page": 5,
+          "code": "U+202C",
+          "name": "PDF",
+          "between_arabic": false,
+          "context": "\\n\\n‫كلمات ‪ Preview‬بترتيبها قبل‬\\n\\n‫ك"
+        },
+        {
+          "page": 5,
+          "code": "U+202C",
+          "name": "PDF",
+          "between_arabic": false,
+          "context": "‬\\n\\n‫كلمات ‪ pdf.js‬بترتيبها قبل‬\\n\\n‫ا"
+        },
+        {
+          "page": 5,
+          "code": "U+202C",
+          "name": "PDF",
+          "between_arabic": false,
+          "context": " :‬سكيا (‪ — )Skia‬محرك الرسم داخل ‪"
+        },
+        {
+          "page": 5,
+          "code": "U+202C",
+          "name": "PDF",
+          "between_arabic": false,
+          "context": "سم داخل ‪ — Chrome‬يرسم السطر من الي"
+        },
+        {
+          "page": 6,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": " :‬نسبة الكلمات ال⁠تي تعود بترتيبها "
+        },
+        {
+          "page": 6,
+          "code": "U+202A",
+          "name": "LRE",
+          "between_arabic": false,
+          "context": "\\n‫مستخرجو النصوص و‪RAG‬‬\\n\\n‫‪pdf.js ("
+        },
+        {
+          "page": 6,
+          "code": "U+202C",
+          "name": "PDF",
+          "between_arabic": false,
+          "context": "‫لأن مخرج ‪ Chrome‬الخام لم يُصمم لي"
+        },
+        {
+          "page": 6,
+          "code": "U+202C",
+          "name": "PDF",
+          "between_arabic": false,
+          "context": "ها كلها‏‬\\n\\n‫و‪ ٪٥٩‬هو ما يدفع ثمنه م"
+        },
+        {
+          "page": 6,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": " نقرأ الجدول‪ :‬أك⁠بر مكسب عند القار"
+        },
+        {
+          "page": 6,
+          "code": "U+202C",
+          "name": "PDF",
+          "between_arabic": false,
+          "context": " الأضعف — ‪ pdf.js‬من ‪ ٪١٢‬إلى ‪ — "
+        },
+        {
+          "page": 6,
+          "code": "U+202C",
+          "name": "PDF",
+          "between_arabic": false,
+          "context": " ‪ pdf.js‬من ‪ ٪١٢‬إلى ‪ — ٪٥٩‬وأصغر"
+        },
+        {
+          "page": 6,
+          "code": "U+202C",
+          "name": "PDF",
+          "between_arabic": false,
+          "context": " ‪ ٪١٢‬إلى ‪ — ٪٥٩‬وأصغر فارق عند ‪P"
+        },
+        {
+          "page": 8,
+          "code": "U+202C",
+          "name": "PDF",
+          "between_arabic": false,
+          "context": "‫إصلاح ‪ — ١‬شكل واحد = حرف وا"
+        },
+        {
+          "page": 8,
+          "code": "U+202C",
+          "name": "PDF",
+          "between_arabic": false,
+          "context": "المقارنة على ‪ ٣٠٠‬نقطة‪/‬بوصة بين ا"
+        },
+        {
+          "page": 8,
+          "code": "U+202C",
+          "name": "PDF",
+          "between_arabic": false,
+          "context": "اف (وضع الرسم ‪ )٣‬بنفس الحدود‪ ،‬فا"
+        },
+        {
+          "page": 8,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": ".‬‬\\n\\n‫الحد الذي اك⁠تشفناه بالقياس‪ :"
+        },
+        {
+          "page": 8,
+          "code": "U+202C",
+          "name": "PDF",
+          "between_arabic": false,
+          "context": " أن تبقى تحت ‪ ٠٫٢‬من وحدة‬\\n‫الحرف —"
+        },
+        {
+          "page": 8,
+          "code": "U+202C",
+          "name": "PDF",
+          "between_arabic": false,
+          "context": "الحرف — عند ‪ ٠٫٣٢‬قُطع السطر في ‪ p"
+        },
+        {
+          "page": 8,
+          "code": "U+202C",
+          "name": "PDF",
+          "between_arabic": false,
+          "context": " السطر في ‪ pdf.js‬عند «لله»‪.‬‬\\n\\n‫‪"
+        },
+        {
+          "page": 9,
+          "code": "U+202C",
+          "name": "PDF",
+          "between_arabic": false,
+          "context": "‫إصلاح ‪ — ٢‬الأشكال المدموجة‬"
+        },
+        {
+          "page": 9,
+          "code": "U+202C",
+          "name": "PDF",
+          "between_arabic": false,
+          "context": ".‬‬\\n‫فحص ‪ veraPDF‬كشف ‪ ٢٢‬شكلا مخا"
+        },
+        {
+          "page": 9,
+          "code": "U+202C",
+          "name": "PDF",
+          "between_arabic": false,
+          "context": "‪ veraPDF‬كشف ‪ ٢٢‬شكلا مخالفا؛ أُغل"
+        },
+        {
+          "page": 10,
+          "code": "U+202C",
+          "name": "PDF",
+          "between_arabic": false,
+          "context": "‫إصلاح ‪ — ٣‬التشكيل‬\\n\\n‫وَٱلَّ"
+        },
+        {
+          "page": 10,
+          "code": "U+202C",
+          "name": "PDF",
+          "between_arabic": false,
+          "context": "Fium‬‬\\n\\n‫‪ poppler‬على فقرات كاملة‬\\n"
+        },
+        {
+          "page": 10,
+          "code": "U+202C",
+          "name": "PDF",
+          "between_arabic": false,
+          "context": "املة‬\\n\\n‫‪ — pdf.js‬حد معروف لم‬\\n\\n‫‪ "
+        },
+        {
+          "page": 10,
+          "code": "U+202C",
+          "name": "PDF",
+          "between_arabic": false,
+          "context": "عروف لم‬\\n\\n‫‪ MuPDF‬بعد الإصلاح‬\\n\\n‫يُ"
+        },
+        {
+          "page": 10,
+          "code": "U+202C",
+          "name": "PDF",
+          "between_arabic": false,
+          "context": "سل تغيّر عند ‪ ٣٠٠‬نقطة‪/‬بوصة‪ ،‬وا"
+        },
+        {
+          "page": 10,
+          "code": "U+202C",
+          "name": "PDF",
+          "between_arabic": false,
+          "context": " بقي في‬\\n‫‪ pdf.js‬مسجّل في صفحة الح"
+        },
+        {
+          "page": 11,
+          "code": "U+202C",
+          "name": "PDF",
+          "between_arabic": false,
+          "context": "‫إصلاح ‪ — ٤‬ترتيب السطر واللا"
+        },
+        {
+          "page": 11,
+          "code": "U+202A",
+          "name": "LRE",
+          "between_arabic": false,
+          "context": "ستقل لكل كلمة‪ ،‬و‪MuPDF‬‬\\n‫يبدأ الا"
+        },
+        {
+          "page": 11,
+          "code": "U+202C",
+          "name": "PDF",
+          "between_arabic": false,
+          "context": "المسافة‬\\n\\n‫‪ MuPDF‬من ‪ ٪١٦‬إلى ‪ ،٪"
+        },
+        {
+          "page": 11,
+          "code": "U+202C",
+          "name": "PDF",
+          "between_arabic": false,
+          "context": "\\n‫‪ MuPDF‬من ‪ ٪١٦‬إلى ‪ ،٪٨٠‬و‪ pdf"
+        },
+        {
+          "page": 11,
+          "code": "U+202C",
+          "name": "PDF",
+          "between_arabic": false,
+          "context": "ن ‪ ٪١٦‬إلى ‪ ،٪٨٠‬و‪ pdf.js‬من ‪ ٪١"
+        },
+        {
+          "page": 11,
+          "code": "U+202C",
+          "name": "PDF",
+          "between_arabic": false,
+          "context": "ى ‪ ،٪٨٠‬و‪ pdf.js‬من ‪ ٪١٧‬إلى‬\\n\\n‫ب"
+        },
+        {
+          "page": 11,
+          "code": "U+202C",
+          "name": "PDF",
+          "between_arabic": false,
+          "context": "و‪ pdf.js‬من ‪ ٪١٧‬إلى‬\\n\\n‫بشكل فارغ "
+        },
+        {
+          "page": 11,
+          "code": "U+202C",
+          "name": "PDF",
+          "between_arabic": false,
+          "context": "‪ ،‬وحذف‬\\n\\n‫‪ ،٪٥٩‬و‪ Preview‬لم يتغ"
+        },
+        {
+          "page": 11,
+          "code": "U+202C",
+          "name": "PDF",
+          "between_arabic": false,
+          "context": "‫‪ ،٪٥٩‬و‪ Preview‬لم يتغير عند ‪ — "
+        },
+        {
+          "page": 11,
+          "code": "U+202C",
+          "name": "PDF",
+          "between_arabic": false,
+          "context": "تغير عند ‪ — ٪٩٨٫٨‬أي أن‬\\n\\n‫تبديلات "
+        },
+        {
+          "page": 11,
+          "code": "U+202C",
+          "name": "PDF",
+          "between_arabic": false,
+          "context": "لا نقل‬\\n‫‪ Preview‬القوس إلى الطرف ا"
+        },
+        {
+          "page": 11,
+          "code": "U+202C",
+          "name": "PDF",
+          "between_arabic": false,
+          "context": " pdf.js :‬و‪ MuPDF‬يقطعون السطر عند "
+        },
+        {
+          "page": 11,
+          "code": "U+202A",
+          "name": "LRE",
+          "between_arabic": false,
+          "context": "مات اللاتينية‪ ،‬و‪MuPDF‬‬\\n‫يعكس الأ"
+        },
+        {
+          "page": 12,
+          "code": "U+202C",
+          "name": "PDF",
+          "between_arabic": false,
+          "context": "\\n\\n‫ما تفحصه — ‪ ٤١‬فحصا‪ ،‬وأي واحد "
+        },
+        {
+          "page": 12,
+          "code": "U+202C",
+          "name": "PDF",
+          "between_arabic": false,
+          "context": " من موضعه‪ ،‬و‪ ٦٣‬رابطا حيا‪ ،‬ولا "
+        },
+        {
+          "page": 12,
+          "code": "U+202C",
+          "name": "PDF",
+          "between_arabic": false,
+          "context": "قاس بمحرك ‪ PDFium‬لا بثقتنا‪.‬‬\\n\\n‫و"
+        },
+        {
+          "page": 13,
+          "code": "U+202A",
+          "name": "LRE",
+          "between_arabic": false,
+          "context": "‫المطابقة‪PDF/A-3b :‬‬\\n‫هذا"
+        },
+        {
+          "page": 13,
+          "code": "U+202C",
+          "name": "PDF",
+          "between_arabic": false,
+          "context": " مطابقة ‪ PDF/A-3b‬في بياناته الوصفي"
+        },
+        {
+          "page": 13,
+          "code": "U+202C",
+          "name": "PDF",
+          "between_arabic": false,
+          "context": " إلا لأن ‪ veraPDF‬أعطى صفر‬\\n‫مخالفة"
+        },
+        {
+          "page": 13,
+          "code": "U+202C",
+          "name": "PDF",
+          "between_arabic": false,
+          "context": "١٧‬‬\\n\\n‫مخالفة ‪ 3b‬على هذا البناء‬\\n\\n"
+        },
+        {
+          "page": 13,
+          "code": "U+202C",
+          "name": "PDF",
+          "between_arabic": false,
+          "context": ":‬تعريف لون ‪ sRGB‬كامل‪ ،‬وبيانات ‪"
+        },
+        {
+          "page": 13,
+          "code": "U+202C",
+          "name": "PDF",
+          "between_arabic": false,
+          "context": "ل‪ ،‬وبيانات ‪ XMP‬بالعنوان واللغة و"
+        },
+        {
+          "page": 13,
+          "code": "U+202C",
+          "name": "PDF",
+          "between_arabic": false,
+          "context": "‬‬\\n‫وصناديق ‪ Trim‬و‪ ،Bleed‬وعلامات"
+        },
+        {
+          "page": 13,
+          "code": "U+202C",
+          "name": "PDF",
+          "between_arabic": false,
+          "context": "ق ‪ Trim‬و‪ ،Bleed‬وعلامات صفحات يقر"
+        },
+        {
+          "page": 13,
+          "code": "U+202C",
+          "name": "PDF",
+          "between_arabic": false,
+          "context": "\\n\\n‫ولماذا ‪ PDF/UA‬الآن؟ لأن كل محتو"
+        },
+        {
+          "page": 13,
+          "code": "U+202C",
+          "name": "PDF",
+          "between_arabic": false,
+          "context": "في صار ‪ ،Artifact‬وكل تشغيل نصّي حم"
+        },
+        {
+          "page": 14,
+          "code": "U+202C",
+          "name": "PDF",
+          "between_arabic": false,
+          "context": "ح‬\\n\\n‫لصق ‪ Acrobat‬المنسق‬\\n\\n‫عيب في "
+        },
+        {
+          "page": 14,
+          "code": "U+202A",
+          "name": "LRE",
+          "between_arabic": false,
+          "context": "طر في ‪pdf.js‬‬\\n‫و‪MuPDF‬‬\\n‫الأرقام "
+        },
+        {
+          "page": 14,
+          "code": "U+202C",
+          "name": "PDF",
+          "between_arabic": false,
+          "context": "لطباعة بـ‪ ،Chrome‬وإصلاح النص بعدها"
+        },
+        {
+          "page": 15,
+          "code": "U+202C",
+          "name": "PDF",
+          "between_arabic": false,
+          "context": "حفظ النص ‪ Unicode‬سليمًا‪،‬‬\\n‫لكن ت"
+        },
+        {
+          "page": 15,
+          "code": "U+202C",
+          "name": "PDF",
+          "between_arabic": false,
+          "context": "لف‪ :‬لا ‪ Acrobat‬العالمي ولا ‪ Chr"
+        },
+        {
+          "page": 15,
+          "code": "U+202C",
+          "name": "PDF",
+          "between_arabic": false,
+          "context": "عالمي ولا ‪ Chrome‬ولا تطبيقات الهات"
+        },
+        {
+          "page": 15,
+          "code": "U+202C",
+          "name": "PDF",
+          "between_arabic": false,
+          "context": "مل في ‪ Acrobat ME‬وحده‪ .‬وهذا قيد "
+        },
+        {
+          "page": 15,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": "سم القارئ‬\\n\\n‫البري⁠د الإلكتروني‬\\n\\n‫م"
+        },
+        {
+          "page": 15,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": "ماذا نموذج في تقري⁠ر؟ لأنه أقصى اختب"
+        },
+        {
+          "page": 16,
+          "code": "U+202C",
+          "name": "PDF",
+          "between_arabic": false,
+          "context": " التصميم إلى ‪ PDF‬بدقة الطباعة‬\\n\\n‫ك"
+        },
+        {
+          "page": 17,
+          "code": "U+202C",
+          "name": "PDF",
+          "between_arabic": false,
+          "context": "‬\\n‫الإصدار ‪ — ١٫٤‬نوفمبر ‪١٤٤٨ · ٢٠"
+        },
+        {
+          "page": 17,
+          "code": "U+202C",
+          "name": "PDF",
+          "between_arabic": false,
+          "context": "وفمبر ‪١٤٤٨ · ٢٠٢٦‬هـ‬\\n\\n‫وُلد بهذه ا"
+        },
+        {
+          "page": 17,
+          "code": "U+202A",
+          "name": "LRE",
+          "between_arabic": false,
+          "context": "‫وُلد بهذه السلسلة‪PyMuPDF :‬‬\\n\\n‫‪Ch"
+        },
+        {
+          "page": 17,
+          "code": "U+202C",
+          "name": "PDF",
+          "between_arabic": false,
+          "context": "hrome‬‬\\n\\n‫‪ — HTML‬بلا أدوات نشر تجا"
+        }
+      ],
+      "broken_word_count": 74,
+      "word_joiner_words": [
+        {
+          "page": 1,
+          "word": "‫تقرير"
+        },
+        {
+          "page": 5,
+          "word": "التي"
+        },
+        {
+          "page": 6,
+          "word": "التي"
+        },
+        {
+          "page": 6,
+          "word": ":‬أكبر"
+        },
+        {
+          "page": 7,
+          "word": "‫ل‬"
+        },
+        {
+          "page": 8,
+          "word": "اكتشفناه"
+        },
+        {
+          "page": 15,
+          "word": "‫البريد"
+        },
+        {
+          "page": 15,
+          "word": "تقرير؟"
+        }
+      ]
+    },
+    {
+      "reader": "pdfminer",
+      "version": "pdfplumber 0.11.10 · pdfminer.six 20260107",
+      "pages": 17,
+      "characters": 9325,
+      "controls": {
+        "LRM": 12,
+        "RLM": 11,
+        "WJ": 8,
+        "ZWSP": 162
+      },
+      "control_total": 193,
+      "controls_in_word": {
+        "RLM": 1,
+        "WJ": 8,
+        "ZWSP": 2
+      },
+      "controls_in_word_total": 11,
+      "controls_between_arabic": {
+        "RLM": 1,
+        "WJ": 8,
+        "ZWSP": 2
+      },
+      "between_arabic_count": 11,
+      "other_invisible": {
+        "TATWEEL": 4
+      },
+      "pages_with_controls": {
+        "1": 5,
+        "2": 16,
+        "3": 3,
+        "4": 1,
+        "5": 14,
+        "6": 16,
+        "7": 1,
+        "8": 14,
+        "9": 6,
+        "10": 78,
+        "11": 11,
+        "12": 12,
+        "13": 4,
+        "14": 2,
+        "15": 8,
+        "16": 1,
+        "17": 1
+      },
+      "broken_words": [
+        {
+          "page": 1,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": "F REPORT · يسدنه ر⁠يرقت\\nبولقملا\\nفرحل"
+        },
+        {
+          "page": 2,
+          "code": "U+200B",
+          "name": "ZWSP",
+          "between_arabic": true,
+          "context": "امت هارت امك خسنُي​و ،ماظنلا طخب موس"
+        },
+        {
+          "page": 5,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": "ي فلملا\\nاهؤرقي يتل⁠ا ةقبطلا يف لب ،م"
+        },
+        {
+          "page": 6,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": " اهبيترتب دوعت يتل⁠ا تاملكلا ةبسن :ف"
+        },
+        {
+          "page": 6,
+          "code": "U+200F",
+          "name": "RLM",
+          "between_arabic": true,
+          "context": " عفدي ام وه ٪٥٩و ا‏هلك اهفورح تناك و"
+        },
+        {
+          "page": 6,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": "ئراقلا دنع بسكم رب⁠كأ :لودجلا أرقن ف"
+        },
+        {
+          "page": 7,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": "سقلا\\nتابثإلاو\\nحالص⁠إلا\\nاهنم يأب قثت "
+        },
+        {
+          "page": 8,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": "لا :سايقلاب هانفشت⁠كا يذلا دحلا\\n​\\n.»"
+        },
+        {
+          "page": 10,
+          "code": "U+200B",
+          "name": "ZWSP",
+          "between_arabic": true,
+          "context": "َو​ اَم​​\\n​\\nٰ​‏ىَل​و​ُأ​ْلٱ َن​ ِم ​"
+        },
+        {
+          "page": 15,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": "ا مسا\\nينورتكلإلا د⁠يربلا\\nفلملا نع ةظ"
+        },
+        {
+          "page": 15,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": "ابتخا ىصقأ هنأل ؟ر⁠يرقت يف جذومن اذا"
+        }
+      ],
+      "broken_word_count": 11,
+      "word_joiner_words": [
+        {
+          "page": 1,
+          "word": "ريرقت"
+        },
+        {
+          "page": 5,
+          "word": "يتلا"
+        },
+        {
+          "page": 6,
+          "word": "يتلا"
+        },
+        {
+          "page": 6,
+          "word": "ربكأ"
+        },
+        {
+          "page": 7,
+          "word": "حالصإلا"
+        },
+        {
+          "page": 8,
+          "word": "هانفشتكا"
+        },
+        {
+          "page": 15,
+          "word": "ديربلا"
+        },
+        {
+          "page": 15,
+          "word": "؟ريرقت"
+        }
+      ]
+    },
+    {
+      "reader": "pdfjs",
+      "version": "6.5.438",
+      "pages": 17,
+      "characters": 8955,
+      "controls": {},
+      "control_total": 0,
+      "controls_in_word": {},
+      "controls_in_word_total": 0,
+      "controls_between_arabic": {},
+      "between_arabic_count": 0,
+      "other_invisible": {
+        "TATWEEL": 4
+      },
+      "pages_with_controls": {},
+      "broken_words": [],
+      "broken_word_count": 0,
+      "word_joiner_words": []
+    }
+  ]
+}

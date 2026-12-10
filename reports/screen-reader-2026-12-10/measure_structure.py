@@ -10,9 +10,11 @@ Measures, per page and for the whole document:
   * /ActualText and /Alt on STRUCTURE elements (not on marked content),
   * /ActualText on marked-content sequences (the mark layer's own copies),
   * adjacent inversions between the depth-first structure order and the content-stream draw order — the
-    metric `draw-order` is defined on,
-  * running headers that are real content: the text of each MCID is decoded with the font's own ToUnicode
-    (the same reader the writer uses) and searched for a heading needle.
+    metric `draw-order` is defined on. A pair with an unpositioned side is NOT an inversion: it is a
+    `missing` entry, so the count cannot stay flat while the damage grows,
+  * running headers that are real content: MCIDs whose text carries both a section needle and the middle
+    dot «·» (the running form). A bare «القسم الأول» is a chapter title — a heading, not a running header —
+    and is reported apart so the two are never added together.
 
 No judgement: a zero here is a reading, not a pass. `at-read` (stage 1) turns the sequence comparison into a
 gate; this script only reports what is there today.
@@ -32,6 +34,7 @@ sys.path.insert(0, PROJ)
 sys.path.insert(0, os.path.join(PROJ, "scripts"))
 
 HEADER_NEEDLES = ("القسم", "الفصل", "الباب")
+RUNNING_SEPARATOR = "\u00b7"          # the middle dot the running header prints between section and title
 
 
 def sha256(path):
@@ -40,6 +43,11 @@ def sha256(path):
         for chunk in iter(lambda: handle.read(1 << 20), b""):
             digest.update(chunk)
     return digest.hexdigest()
+
+
+def repo_state():
+    """The tool that produced the reading, by hash — a number measured by an unnamed build is not reproducible."""
+    return {"tool_sha256": sha256(os.path.abspath(__file__))}
 
 
 def read_pages(pdf):
@@ -60,7 +68,7 @@ def read_pages(pdf):
 
 
 def read_tree(pdf):
-    """Depth-first structure order: [(page, mcid, role, depth)], with the leaf counter and role counter."""
+    """Depth-first structure order: [(page, mcid, role, depth)], with the role counter and the alt/actual text."""
     pages = list(pdf.pages)
     page_index = {page.obj.objgen: i for i, page in enumerate(pages)}
     leaves, roles, actual, alts = [], Counter(), [], []
@@ -92,9 +100,11 @@ def read_tree(pdf):
         if role:
             roles[role] += 1
         if "/ActualText" in node:
-            actual.append({"page": page, "role": role, "text": str(node.ActualText)[:120]})
+            actual.append({"page": (page + 1) if page is not None else None, "role": role,
+                           "text": str(node.ActualText)[:120]})
         if "/Alt" in node:
-            alts.append({"page": page, "role": role, "text": str(node.Alt)[:120]})
+            alts.append({"page": (page + 1) if page is not None else None, "role": role,
+                         "text": str(node.Alt)[:120]})
         if "/MCID" in node:
             leaves.append((page, int(node.MCID), role, depth))
         if "/K" in node:
@@ -120,18 +130,25 @@ def marked_actual_text(pdf):
 
 
 def decode_mcid_text(pdf, page_no):
-    """{mcid: text} for one page, decoded through the font's own ToUnicode with the writer's reader."""
+    """({mcid: text}, [decode errors]) for one page, through the font's own ToUnicode with the writer's reader."""
     from fix_text_layer import FontState
     page = pdf.pages[page_no - 1]
     resources = page.obj.Resources.Font
     states = {}
+    errors = []
 
     def state(name):
         font = resources[name]
         key = font.objgen
         if key not in states:
-            states[key] = FontState(font)
-        return states[key]
+            try:
+                states[key] = FontState(font)
+            except Exception as exc:
+                states[key] = exc
+        cached = states[key]
+        if isinstance(cached, Exception):
+            raise cached
+        return cached
 
     current = None
     stack = [(None, "root")]
@@ -160,7 +177,8 @@ def decode_mcid_text(pdf, page_no):
                 continue
             try:
                 font = state(current)
-            except Exception:
+            except Exception as exc:                   # a dead decoder is reported, never a silent empty page
+                errors.append({"page": page_no, "font": current, "error": "%s: %s" % (type(exc).__name__, exc)})
                 continue
 
             def decode(value):
@@ -174,7 +192,7 @@ def decode_mcid_text(pdf, page_no):
                 for element in operands[0]:
                     if isinstance(element, (bytes, pikepdf.String)):
                         texts[mcid] += decode(element)
-    return dict(texts)
+    return dict(texts), errors
 
 
 def main() -> int:
@@ -183,24 +201,31 @@ def main() -> int:
     parser.add_argument("--json")
     args = parser.parse_args()
     pdf = pikepdf.open(args.pdf)
+    root = pdf.Root.get("/StructTreeRoot")
+    if root is None or "/K" not in root:
+        print("measure_structure: %s has no tagged structure (StructTreeRoot/K): refusing to report a zero"
+              % os.path.basename(args.pdf), file=sys.stderr)
+        return 2
     draw = read_pages(pdf)
     leaves, roles, actual, alts = read_tree(pdf)
 
+    drawn_pairs = Counter((page, mcid) for page, order in draw.items() for mcid in order)
     referenced = Counter((page, mcid) for page, mcid, _role, _depth in leaves)
     missing = []
+    for (page, mcid) in sorted(drawn_pairs, key=lambda pair: (pair[0], pair[1])):
+        if (page, mcid) not in referenced:
+            missing.append({"page": page + 1, "mcid": mcid, "why": "drawn but not referenced"})
+    for (page, mcid) in sorted(referenced, key=lambda pair: (pair[0] is None, pair[0], pair[1])):
+        if (page, mcid) not in drawn_pairs:
+            missing.append({"page": (page + 1) if page is not None else None, "mcid": mcid,
+                            "why": "referenced but not drawn"})
     duplicated = []
-    for page, order in draw.items():
-        for mcid in order:
-            if (page, mcid) not in referenced:
-                missing.append({"page": page + 1, "mcid": mcid})
-        for mcid in set(order):
-            if order.count(mcid) > 1:
-                duplicated.append({"page": page + 1, "mcid": mcid, "shown": order.count(mcid)})
-        for (p, mcid), count in referenced.items():
-            if p == page and mcid not in order:
-                missing.append({"page": page + 1, "mcid": mcid, "why": "referenced but not drawn"})
-            if p == page and count > 1:
-                duplicated.append({"page": page + 1, "mcid": mcid, "references": count})
+    for (page, mcid), count in drawn_pairs.items():
+        if count > 1:
+            duplicated.append({"page": page + 1, "mcid": mcid, "drawn": count})
+    for (page, mcid), count in referenced.items():
+        if count > 1:
+            duplicated.append({"page": (page + 1) if page is not None else None, "mcid": mcid, "referenced": count})
 
     by_page = defaultdict(list)
     for page, mcid, role, _depth in leaves:
@@ -208,33 +233,40 @@ def main() -> int:
             by_page[page].append((mcid, role))
     position = {page: {mcid: i for i, mcid in enumerate(order)} for page, order in draw.items()}
     inversions = []
+    unpositioned_pairs = 0
     for page, sequence in by_page.items():
         for index, (a, b) in enumerate(zip(sequence, sequence[1:])):
-            pa = position.get(page, {}).get(a[0], 10 ** 9)
-            pb = position.get(page, {}).get(b[0], 10 ** 9)
-            if pa > pb:
+            pos_a = position.get(page, {}).get(a[0])
+            pos_b = position.get(page, {}).get(b[0])
+            if pos_a is None or pos_b is None:
+                unpositioned_pairs += 1                # already a `missing` entry; not an order verdict
+                continue
+            if pos_a > pos_b:
                 inversions.append({
                     "page": page + 1,
                     "index": index,
-                    "before": {"mcid": a[0], "role": a[1], "draw": pa},
-                    "after": {"mcid": b[0], "role": b[1], "draw": pb},
+                    "before": {"mcid": a[0], "role": a[1], "draw": pos_a},
+                    "after": {"mcid": b[0], "role": b[1], "draw": pos_b},
                 })
 
-    headers = []
+    running, chapters, decode_errors = [], [], []
     for page_no in range(1, len(pdf.pages) + 1):
-        try:
-            texts = decode_mcid_text(pdf, page_no)
-        except Exception as exc:                       # a font the writer's reader refuses: report, don't guess
-            headers.append({"page": page_no, "error": "%s: %s" % (type(exc).__name__, exc)})
-            continue
+        texts, errors = decode_mcid_text(pdf, page_no)
+        decode_errors += errors
         for mcid, text in texts.items():
             reversed_text = text[::-1]
-            if any(needle in text or needle in reversed_text for needle in HEADER_NEEDLES):
-                headers.append({"page": page_no, "mcid": mcid, "text": text[:80]})
+            if not any(needle in text or needle in reversed_text for needle in HEADER_NEEDLES):
+                continue
+            row = {"page": page_no, "mcid": mcid, "text": text[:80]}
+            if RUNNING_SEPARATOR in text or RUNNING_SEPARATOR in reversed_text:
+                running.append(row)
+            else:
+                chapters.append(row)
 
     result = {
         "pdf": os.path.basename(args.pdf),
         "pdf_sha256": sha256(args.pdf),
+        "repo": repo_state(),
         "pages": len(pdf.pages),
         "mcids_drawn": sum(len(order) for order in draw.values()),
         "mcids_referenced": len(leaves),
@@ -244,21 +276,25 @@ def main() -> int:
         "structure_actualtext": actual,
         "structure_alt": alts,
         "marked_content_actualtext": marked_actual_text(pdf),
+        "decode_errors": decode_errors,
         "inversions": inversions,
         "inversion_count": len(inversions),
-        "headers_as_content": headers,
+        "unpositioned_pairs": unpositioned_pairs,
+        "headers_as_content": running,
+        "chapter_titles_as_content": chapters,
     }
     payload = json.dumps(result, ensure_ascii=False, indent=2)
     if args.json:
         with open(args.json, "w", encoding="utf-8") as handle:
             handle.write(payload + "\n")
-        print("pages=%d mcids=%d referenced=%d missing=%d duplicated=%d inversions=%d"
+        print("pages=%d mcids=%d referenced=%d missing=%d duplicated=%d inversions=%d unpositioned=%d"
               % (result["pages"], result["mcids_drawn"], result["mcids_referenced"], len(missing),
-                 len(duplicated), len(inversions)))
+                 len(duplicated), len(inversions), unpositioned_pairs))
         print("roles:", dict(roles.most_common()))
-        print("structure ActualText=%d Alt=%d; marked-content ActualText=%d"
-              % (len(actual), len(alts), len(result["marked_content_actualtext"])))
-        print("headers as content:", [(h.get("page"), h.get("mcid")) for h in headers if "mcid" in h])
+        print("structure ActualText=%d Alt=%d; marked-content ActualText=%d; decode_errors=%d"
+              % (len(actual), len(alts), len(result["marked_content_actualtext"]), len(decode_errors)))
+        print("running headers as content:", [(h["page"], h["mcid"]) for h in running])
+        print("chapter titles as content:", [(h["page"], h["mcid"]) for h in chapters])
     else:
         print(payload)
     return 0

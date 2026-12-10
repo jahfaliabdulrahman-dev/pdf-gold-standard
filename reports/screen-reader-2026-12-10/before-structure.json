@@ -1,6 +1,9 @@
 {
   "pdf": "guide-v2-ar.pdf",
   "pdf_sha256": "8f7cc0f4e7e7892826a1707311b4465e6d532d6fe12912e761de2ee09953805f",
+  "repo": {
+    "tool_sha256": "0c2ce504b777f56f6104f07d4d6cd077239eae22eb360114116309930f7403ec"
+  },
   "pages": 17,
   "mcids_drawn": 434,
   "mcids_referenced": 434,
@@ -19,22 +22,22 @@
   "structure_actualtext": [],
   "structure_alt": [
     {
-      "page": 15,
+      "page": 16,
       "role": "/Figure",
       "text": "رمز استجابة سريعة — مستودع معيار PDF الذهبي"
     },
     {
-      "page": 15,
+      "page": 16,
       "role": "/Figure",
       "text": "رمز استجابة سريعة — عائلة خطوط IBM Plex"
     },
     {
-      "page": 15,
+      "page": 16,
       "role": "/Figure",
       "text": "رمز استجابة سريعة — أداة veraPDF"
     },
     {
-      "page": 15,
+      "page": 16,
       "role": "/Figure",
       "text": "رمز استجابة سريعة — محرك Chrome Headless"
     }
@@ -145,6 +148,7 @@
       "text": "\t"
     }
   ],
+  "decode_errors": [],
   "inversions": [
     {
       "page": 1,
@@ -1058,12 +1062,8 @@
     }
   ],
   "inversion_count": 65,
+  "unpositioned_pairs": 0,
   "headers_as_content": [
-    {
-      "page": 4,
-      "mcid": 3,
-      "text": "لوألا مسقلا"
-    },
     {
       "page": 5,
       "mcid": 28,
@@ -1080,11 +1080,6 @@
       "text": "ةيوهلاو روذجلا · لوألا مسقلا"
     },
     {
-      "page": 8,
-      "mcid": 3,
-      "text": "يناثلا مسقلا"
-    },
-    {
       "page": 9,
       "mcid": 32,
       "text": "يبرعلا فرحلا ةسدنه · يناثلا مسقلا"
@@ -1093,11 +1088,6 @@
       "page": 10,
       "mcid": 44,
       "text": "يبرعلا فرحلا ةسدنه · يناثلا مسقلا"
-    },
-    {
-      "page": 11,
-      "mcid": 3,
-      "text": "ثلاثلا مسقلا"
     },
     {
       "page": 12,
@@ -1123,6 +1113,23 @@
       "page": 16,
       "mcid": 3,
       "text": "نامضلاو يسسؤملا جاتنإلا · ثلاثلا مسقلا"
+    }
+  ],
+  "chapter_titles_as_content": [
+    {
+      "page": 4,
+      "mcid": 3,
+      "text": "لوألا مسقلا"
+    },
+    {
+      "page": 8,
+      "mcid": 3,
+      "text": "يناثلا مسقلا"
+    },
+    {
+      "page": 11,
+      "mcid": 3,
+      "text": "ثلاثلا مسقلا"
     }
   ]
 }

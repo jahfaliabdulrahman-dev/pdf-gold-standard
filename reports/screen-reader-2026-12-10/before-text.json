@@ -1,11 +1,14 @@
 {
   "pdf": "guide-v2-ar.pdf",
   "pdf_sha256": "8f7cc0f4e7e7892826a1707311b4465e6d532d6fe12912e761de2ee09953805f",
+  "repo": {
+    "tool_sha256": "04eaedd48e071f91933e54d88f37bf264d8d4e057343c8b743c7a4da5cdf4df7"
+  },
   "readers_available": {
     "pdfium": "5.15.2",
     "pdfkit": "PDFKit 27.2.1",
     "mupdf": "2.1",
-    "poppler": "26.07.0",
+    "poppler": "26.12.0",
     "pdfminer": "pdfplumber 0.11.10 · pdfminer.six 20260107",
     "pdfjs": "6.5.438"
   },
@@ -22,6 +25,17 @@
         "WJ": 28
       },
       "control_total": 37,
+      "controls_in_word": {
+        "WJ": 28
+      },
+      "controls_in_word_total": 28,
+      "controls_between_arabic": {
+        "WJ": 28
+      },
+      "between_arabic_count": 28,
+      "other_invisible": {
+        "TATWEEL": 1
+      },
       "pages_with_controls": {
         "2": 2,
         "3": 6,
@@ -41,169 +55,197 @@
           "page": 2,
           "code": "U+2060",
           "name": "WJ",
-          "context": "تنسخ عقلا بغير تشوي⁠ه، وأن\r\\nتؤرشف دهورا"
+          "between_arabic": true,
+          "context": "نسخ عقلا بغير تشوي⁠ه، وأن\r\\nتؤرشف دهو"
         },
         {
           "page": 3,
           "code": "U+2060",
           "name": "WJ",
-          "context": "خري⁠طة الدليل\r\\nجدول الم"
+          "between_arabic": true,
+          "context": "خري⁠طة الدليل\r\\nجدول ا"
         },
         {
           "page": 3,
           "code": "U+2060",
           "name": "WJ",
-          "context": "لدليل\r\\nجدول المحتوي⁠ات\r\\nثماني محطات مرج"
+          "between_arabic": true,
+          "context": "دليل\r\\nجدول المحتوي⁠ات\r\\nثماني محطات م"
         },
         {
           "page": 3,
           "code": "U+2060",
           "name": "WJ",
-          "context": "ص؟ ٥\r\\nالهوية البصري⁠ة وهندسة الخط العرب"
+          "between_arabic": true,
+          "context": "؟ ٥\r\\nالهوية البصري⁠ة وهندسة الخط الع"
         },
         {
           "page": 3,
           "code": "U+2060",
           "name": "WJ",
-          "context": " ١٠\r\\nالفاتورة الضري⁠بية المعتمدة ١٢\r\\nال"
+          "between_arabic": true,
+          "context": "١٠\r\\nالفاتورة الضري⁠بية المعتمدة ١٢\r\\n"
         },
         {
           "page": 3,
           "code": "U+2060",
           "name": "WJ",
-          "context": "\\nفهرس ثلاثي المستوي⁠ات\r\\nالأرشفة والإتاح"
+          "between_arabic": true,
+          "context": "فهرس ثلاثي المستوي⁠ات\r\\nالأرشفة والإت"
         },
         {
           "page": 3,
           "code": "U+2060",
           "name": "WJ",
-          "context": "\r\\nصفر مخالفة معياري⁠ة\r\\nالتوثيق الميداني"
+          "between_arabic": true,
+          "context": "\\nصفر مخالفة معياري⁠ة\r\\nالتوثيق الميدا"
         },
         {
           "page": 4,
           "code": "U+2060",
           "name": "WJ",
-          "context": "لأول\r\\nالجذور والهوي⁠ة\r\\nمن التشريح الجنا"
+          "between_arabic": true,
+          "context": "أول\r\\nالجذور والهوي⁠ة\r\\nمن التشريح الج"
         },
         {
           "page": 5,
           "code": "U+2060",
           "name": "WJ",
-          "context": "أتمتة« الصادر عن أك⁠اديمية طويق — وهو أ"
+          "between_arabic": true,
+          "context": "تمتة« الصادر عن أك⁠اديمية طويق — وهو"
         },
         {
           "page": 6,
           "code": "U+2060",
           "name": "WJ",
-          "context": "الهوي⁠ة البصري⁠ة وهندسة ا"
+          "between_arabic": true,
+          "context": "الهوي⁠ة البصري⁠ة وهندسة"
         },
         {
           "page": 6,
           "code": "U+2060",
           "name": "WJ",
-          "context": "الهوي⁠ة البصري⁠ة وهندسة الخط العرب"
+          "between_arabic": true,
+          "context": "الهوي⁠ة البصري⁠ة وهندسة الخط الع"
         },
         {
           "page": 6,
           "code": "U+2060",
           "name": "WJ",
-          "context": "ي\r\\nEE6FAF#\r\\nحبر داك⁠ن\r\\nB1E161‎#‏\r\\nالميز"
+          "between_arabic": true,
+          "context": "\r\\nEE6FAF#\r\\nحبر داك⁠ن\r\\nB1E161‎#‏\r\\nالم"
         },
         {
           "page": 6,
           "code": "U+2060",
           "name": "WJ",
-          "context": "الكتابة.\r\\nضمان الاك⁠تفاء الذاتي\r\\nتضمن ج"
+          "between_arabic": true,
+          "context": "لكتابة.\r\\nضمان الاك⁠تفاء الذاتي\r\\nتضمن"
         },
         {
           "page": 6,
           "code": "U+2060",
           "name": "WJ",
-          "context": "خرائط كل صفحة للتأك⁠د من عدم\r\\nتسرب أي خ"
+          "between_arabic": true,
+          "context": "رائط كل صفحة للتأك⁠د من عدم\r\\nتسرب أي"
         },
         {
           "page": 7,
           "code": "U+2060",
           "name": "WJ",
-          "context": "دول المحتويات\r\\nالرئ⁠يسي. موضعه ١٣٣\r\\nنقط"
+          "between_arabic": true,
+          "context": "ول المحتويات\r\\nالرئ⁠يسي. موضعه ١٣٣\r\\nن"
         },
         {
           "page": 7,
           "code": "U+2060",
           "name": "WJ",
-          "context": " نفسه يشتق الخط نسخ⁠تين: نسخة شاشة كامل"
+          "between_arabic": true,
+          "context": "نفسه يشتق الخط نسخ⁠تين: نسخة شاشة كا"
         },
         {
           "page": 7,
           "code": "U+2060",
           "name": "WJ",
-          "context": "تجاه القراءة من الي⁠مين إلى اليسار وإظه"
+          "between_arabic": true,
+          "context": "جاه القراءة من الي⁠مين إلى اليسار وإ"
         },
         {
           "page": 9,
           "code": "U+2060",
           "name": "WJ",
-          "context": "الصفحات عند مئة وخم⁠سين نقطة في البوصة "
+          "between_arabic": true,
+          "context": "لصفحات عند مئة وخم⁠سين نقطة في البوص"
         },
         {
           "page": 10,
           "code": "U+2060",
           "name": "WJ",
-          "context": "تدعاء النص والبحث م⁠شترك\r\\nسليم عربيا · "
+          "between_arabic": true,
+          "context": "دعاء النص والبحث م⁠شترك\r\\nسليم عربيا "
         },
         {
           "page": 10,
           "code": "U+2060",
           "name": "WJ",
-          "context": "\\nمضاعفة الترتيب بأك⁠ثر من\r\\nخمسة أضعاف\r\\n"
+          "between_arabic": true,
+          "context": "مضاعفة الترتيب بأك⁠ثر من\r\\nخمسة أضعاف"
         },
         {
           "page": 10,
           "code": "U+2060",
           "name": "WJ",
-          "context": "لى معجم عربي من\r\\nخم⁠سين ألف جذر وكلمة، "
+          "between_arabic": true,
+          "context": "ى معجم عربي من\r\\nخم⁠سين ألف جذر وكلمة"
         },
         {
           "page": 13,
           "code": "U+2060",
           "name": "WJ",
-          "context": "يف حزم الألوان، وتض⁠مين الخطوط كاملة، و"
+          "between_arabic": true,
+          "context": "ف حزم الألوان، وتض⁠مين الخطوط كاملة،"
         },
         {
           "page": 13,
           "code": "U+2060",
           "name": "WJ",
-          "context": "قط البوابة.\r\\nدرس أك⁠روبات\r\\nالتدرّج الذي"
+          "between_arabic": true,
+          "context": "ط البوابة.\r\\nدرس أك⁠روبات\r\\nالتدرّج ال"
         },
         {
           "page": 14,
           "code": "U+2060",
           "name": "WJ",
-          "context": " 593786372‎#‏\r\\nموزي⁠لا فايرفوكس تجاهل ا"
+          "between_arabic": true,
+          "context": "593786372‎#‏\r\\nموزي⁠لا فايرفوكس تجاهل"
         },
         {
           "page": 14,
           "code": "U+2060",
           "name": "WJ",
-          "context": "serVoice ي أدوبي أك⁠روبات الخنجر واللام"
+          "between_arabic": true,
+          "context": "erVoice ي أدوبي أك⁠روبات الخنجر والل"
         },
         {
           "page": 14,
           "code": "U+2060",
           "name": "WJ",
-          "context": "حروف مسبقا تكسر قار⁠ئين آخرين؛ لذا نعال"
+          "between_arabic": true,
+          "context": "روف مسبقا تكسر قار⁠ئين آخرين؛ لذا نع"
         },
         {
           "page": 15,
           "code": "U+2060",
           "name": "WJ",
-          "context": "انسخ ما تكتبه لتتأك⁠د أن الحروف لا تتحو"
+          "between_arabic": true,
+          "context": "نسخ ما تكتبه لتتأك⁠د أن الحروف لا تت"
         },
         {
           "page": 16,
           "code": "U+2060",
           "name": "WJ",
-          "context": "قوم هذا المعيار بأك⁠مله على أدوات مفتوح"
+          "between_arabic": true,
+          "context": "وم هذا المعيار بأك⁠مله على أدوات مفت"
         }
       ],
       "broken_word_count": 28,
@@ -333,6 +375,17 @@
         "WJ": 28
       },
       "control_total": 37,
+      "controls_in_word": {
+        "WJ": 28
+      },
+      "controls_in_word_total": 28,
+      "controls_between_arabic": {
+        "WJ": 28
+      },
+      "between_arabic_count": 28,
+      "other_invisible": {
+        "TATWEEL": 1
+      },
       "pages_with_controls": {
         "2": 2,
         "3": 6,
@@ -352,169 +405,197 @@
           "page": 2,
           "code": "U+2060",
           "name": "WJ",
-          "context": "تنسخ عقلا بغير تشوي⁠ه، وأن\\nتؤرشف دهورا "
+          "between_arabic": true,
+          "context": "نسخ عقلا بغير تشوي⁠ه، وأن\\nتؤرشف دهور"
         },
         {
           "page": 3,
           "code": "U+2060",
           "name": "WJ",
-          "context": "خري⁠طة الدليل\\nجدول المح"
+          "between_arabic": true,
+          "context": "خري⁠طة الدليل\\nجدول ال"
         },
         {
           "page": 3,
           "code": "U+2060",
           "name": "WJ",
-          "context": "الدليل\\nجدول المحتوي⁠ات\\nثماني محطات مرجع"
+          "between_arabic": true,
+          "context": "لدليل\\nجدول المحتوي⁠ات\\nثماني محطات مر"
         },
         {
           "page": 3,
           "code": "U+2060",
           "name": "WJ",
-          "context": "لص؟\\n٥\\nالهوية البصري⁠ة وهندسة الخط العرب"
+          "between_arabic": true,
+          "context": "ص؟\\n٥\\nالهوية البصري⁠ة وهندسة الخط الع"
         },
         {
           "page": 3,
           "code": "U+2060",
           "name": "WJ",
-          "context": "خ\\n١٠\\nالفاتورة الضري⁠بية المعتمدة\\n١٢\\nالم"
+          "between_arabic": true,
+          "context": "\\n١٠\\nالفاتورة الضري⁠بية المعتمدة\\n١٢\\nا"
         },
         {
           "page": 3,
           "code": "U+2060",
           "name": "WJ",
-          "context": "\\nفهرس ثلاثي المستوي⁠ات\\nالأرشفة والإتاحة"
+          "between_arabic": true,
+          "context": "فهرس ثلاثي المستوي⁠ات\\nالأرشفة والإتا"
         },
         {
           "page": 3,
           "code": "U+2060",
           "name": "WJ",
-          "context": "إتاحة\\nمخالفة معياري⁠ة\\nصفر\\nالتوثيق الميد"
+          "between_arabic": true,
+          "context": "تاحة\\nمخالفة معياري⁠ة\\nصفر\\nالتوثيق الم"
         },
         {
           "page": 4,
           "code": "U+2060",
           "name": "WJ",
-          "context": "الأول\\nالجذور والهوي⁠ة\\nمن التشريح الجنائ"
+          "between_arabic": true,
+          "context": "لأول\\nالجذور والهوي⁠ة\\nمن التشريح الجن"
         },
         {
           "page": 5,
           "code": "U+2060",
           "name": "WJ",
-          "context": "أتمتة» الصادر عن أك⁠اديمية طويق — وهو أ"
+          "between_arabic": true,
+          "context": "تمتة» الصادر عن أك⁠اديمية طويق — وهو"
         },
         {
           "page": 6,
           "code": "U+2060",
           "name": "WJ",
-          "context": "الهوي⁠ة البصري⁠ة وهندسة ا"
+          "between_arabic": true,
+          "context": "الهوي⁠ة البصري⁠ة وهندسة"
         },
         {
           "page": 6,
           "code": "U+2060",
           "name": "WJ",
-          "context": "الهوي⁠ة البصري⁠ة وهندسة الخط العرب"
+          "between_arabic": true,
+          "context": "الهوي⁠ة البصري⁠ة وهندسة الخط الع"
         },
         {
           "page": 6,
           "code": "U+2060",
           "name": "WJ",
-          "context": "اجي\\n#FAF6EE\\nحبر داك⁠ن\\n‎161E1B#‏\\nالميزان"
+          "between_arabic": true,
+          "context": "جي\\n#FAF6EE\\nحبر داك⁠ن\\n‎161E1B#‏\\nالميز"
         },
         {
           "page": 6,
           "code": "U+2060",
           "name": "WJ",
-          "context": " الكتابة.\\nضمان الاك⁠تفاء الذاتي\\nتضمن جم"
+          "between_arabic": true,
+          "context": "الكتابة.\\nضمان الاك⁠تفاء الذاتي\\nتضمن "
         },
         {
           "page": 6,
           "code": "U+2060",
           "name": "WJ",
-          "context": "خرائط كل صفحة للتأك⁠د من عدم\\nتسرب أي خط"
+          "between_arabic": true,
+          "context": "رائط كل صفحة للتأك⁠د من عدم\\nتسرب أي "
         },
         {
           "page": 7,
           "code": "U+2060",
           "name": "WJ",
-          "context": "دول المحتويات\\nالرئي⁠سي. موضعه ١٣٣\\nنقطة."
+          "between_arabic": true,
+          "context": "ول المحتويات\\nالرئي⁠سي. موضعه ١٣٣\\nنقط"
         },
         {
           "page": 7,
           "code": "U+2060",
           "name": "WJ",
-          "context": "نفسه يشتق الخط نسخت⁠ين: نسخة شاشة كاملة"
+          "between_arabic": true,
+          "context": "فسه يشتق الخط نسخت⁠ين: نسخة شاشة كام"
         },
         {
           "page": 7,
           "code": "U+2060",
           "name": "WJ",
-          "context": "جاه القراءة من اليم⁠ين إلى اليسار وإظها"
+          "between_arabic": true,
+          "context": "اه القراءة من اليم⁠ين إلى اليسار وإظ"
         },
         {
           "page": 9,
           "code": "U+2060",
           "name": "WJ",
-          "context": "لصفحات عند مئة وخمس⁠ين نقطة في البوصة د"
+          "between_arabic": true,
+          "context": "صفحات عند مئة وخمس⁠ين نقطة في البوصة"
         },
         {
           "page": 10,
           "code": "U+2060",
           "name": "WJ",
-          "context": "دعاء النص والبحث\\nمش⁠ترك\\nسليم عربيا · مو"
+          "between_arabic": true,
+          "context": "عاء النص والبحث\\nمش⁠ترك\\nسليم عربيا · "
         },
         {
           "page": 10,
           "code": "U+2060",
           "name": "WJ",
-          "context": "\\nمضاعفة الترتيب بأك⁠ثر من\\nخمسة أضعاف\\nعا"
+          "between_arabic": true,
+          "context": "مضاعفة الترتيب بأك⁠ثر من\\nخمسة أضعاف\\n"
         },
         {
           "page": 10,
           "code": "U+2060",
           "name": "WJ",
-          "context": "لى معجم عربي من\\nخمس⁠ين ألف جذر وكلمة، م"
+          "between_arabic": true,
+          "context": "ى معجم عربي من\\nخمس⁠ين ألف جذر وكلمة،"
         },
         {
           "page": 13,
           "code": "U+2060",
           "name": "WJ",
-          "context": "ف حزم الألوان، وتضم⁠ين الخطوط كاملة، وإ"
+          "between_arabic": true,
+          "context": " حزم الألوان، وتضم⁠ين الخطوط كاملة، "
         },
         {
           "page": 13,
           "code": "U+2060",
           "name": "WJ",
-          "context": "سقط البوابة.\\nدرس أك⁠روبات\\nالتدرّج الذي "
+          "between_arabic": true,
+          "context": "قط البوابة.\\nدرس أك⁠روبات\\nالتدرّج الذ"
         },
         {
           "page": 14,
           "code": "U+2060",
           "name": "WJ",
-          "context": "ة\\n‎593786372#‏\\nموزي⁠لا فايرفوكس\\nتجاهل ا"
+          "between_arabic": true,
+          "context": "\\n‎593786372#‏\\nموزي⁠لا فايرفوكس\\nتجاهل"
         },
         {
           "page": 14,
           "code": "U+2060",
           "name": "WJ",
-          "context": "FB25878989\\nأدوبي أك⁠روبات\\nلصق في ماك يب"
+          "between_arabic": true,
+          "context": "B25878989\\nأدوبي أك⁠روبات\\nلصق في ماك "
         },
         {
           "page": 14,
           "code": "U+2060",
           "name": "WJ",
-          "context": "روف مسبقا تكسر قارئ⁠ين آخرين؛ لذا نعالج"
+          "between_arabic": true,
+          "context": "وف مسبقا تكسر قارئ⁠ين آخرين؛ لذا نعا"
         },
         {
           "page": 15,
           "code": "U+2060",
           "name": "WJ",
-          "context": "انسخ ما تكتبه لتتأك⁠د أن الحروف لا تتحو"
+          "between_arabic": true,
+          "context": "نسخ ما تكتبه لتتأك⁠د أن الحروف لا تت"
         },
         {
           "page": 16,
           "code": "U+2060",
           "name": "WJ",
-          "context": "قوم هذا المعيار بأك⁠مله على أدوات مفتوح"
+          "between_arabic": true,
+          "context": "وم هذا المعيار بأك⁠مله على أدوات مفت"
         }
       ],
       "broken_word_count": 28,
@@ -644,6 +725,17 @@
         "WJ": 28
       },
       "control_total": 37,
+      "controls_in_word": {
+        "WJ": 25
+      },
+      "controls_in_word_total": 25,
+      "controls_between_arabic": {
+        "WJ": 25
+      },
+      "between_arabic_count": 25,
+      "other_invisible": {
+        "TATWEEL": 1
+      },
       "pages_with_controls": {
         "2": 2,
         "3": 6,
@@ -663,151 +755,176 @@
           "page": 2,
           "code": "U+2060",
           "name": "WJ",
-          "context": "تنسخ عقلا بغير تشوي⁠ه، وأن\\n.تؤرشف دهورا"
+          "between_arabic": true,
+          "context": "نسخ عقلا بغير تشوي⁠ه، وأن\\n.تؤرشف دهو"
         },
         {
           "page": 3,
           "code": "U+2060",
           "name": "WJ",
-          "context": "خري⁠طة الدليل\\nجدول المح"
+          "between_arabic": true,
+          "context": "خري⁠طة الدليل\\nجدول ال"
         },
         {
           "page": 3,
           "code": "U+2060",
           "name": "WJ",
-          "context": "الدليل\\nجدول المحتوي⁠ات\\nثماني محطات مرجع"
+          "between_arabic": true,
+          "context": "لدليل\\nجدول المحتوي⁠ات\\nثماني محطات مر"
         },
         {
           "page": 3,
           "code": "U+2060",
           "name": "WJ",
-          "context": "لص؟\\n٥\\nالهوية البصري⁠ة وهندسة الخط العرب"
+          "between_arabic": true,
+          "context": "ص؟\\n٥\\nالهوية البصري⁠ة وهندسة الخط الع"
         },
         {
           "page": 3,
           "code": "U+2060",
           "name": "WJ",
-          "context": "خ\\n٠١\\nالفاتورة الضري⁠بية المعتمدة\\n٢١\\nالم"
+          "between_arabic": true,
+          "context": "\\n٠١\\nالفاتورة الضري⁠بية المعتمدة\\n٢١\\nا"
         },
         {
           "page": 3,
           "code": "U+2060",
           "name": "WJ",
-          "context": "\\nفهرس ثلاثي المستوي⁠ات\\nالأرشفة والإتاحة"
+          "between_arabic": true,
+          "context": "فهرس ثلاثي المستوي⁠ات\\nالأرشفة والإتا"
         },
         {
           "page": 3,
           "code": "U+2060",
           "name": "WJ",
-          "context": "ة\\nصفر مخالفة معياري⁠ة\\nالتوثيق الميداني\\n"
+          "between_arabic": true,
+          "context": "\\nصفر مخالفة معياري⁠ة\\nالتوثيق الميدان"
         },
         {
           "page": 4,
           "code": "U+2060",
           "name": "WJ",
-          "context": "القسم الأول\\nوالهوي⁠ة الجذور\\nمن التشريح"
+          "between_arabic": true,
+          "context": "القسم الأول\\nوالهوي⁠ة الجذور\\nمن التشر"
         },
         {
           "page": 5,
           "code": "U+2060",
           "name": "WJ",
-          "context": "أتمتة» الصادر عن أك⁠اديمية طويق — وهو أ"
+          "between_arabic": true,
+          "context": "تمتة» الصادر عن أك⁠اديمية طويق — وهو"
         },
         {
           "page": 6,
           "code": "U+2060",
           "name": "WJ",
-          "context": "الهوي⁠ة البصري⁠ة وهندسة ا"
+          "between_arabic": true,
+          "context": "الهوي⁠ة البصري⁠ة وهندسة"
         },
         {
           "page": 6,
           "code": "U+2060",
           "name": "WJ",
-          "context": "الهوي⁠ة البصري⁠ة وهندسة الخط العرب"
+          "between_arabic": true,
+          "context": "الهوي⁠ة البصري⁠ة وهندسة الخط الع"
         },
         {
           "page": 6,
           "code": "U+2060",
           "name": "WJ",
-          "context": "اجي\\n#FAF6EE\\nحبر داك⁠ن\\n‏#‎161E1B\\nالميزان"
+          "between_arabic": true,
+          "context": "جي\\n#FAF6EE\\nحبر داك⁠ن\\n‏#‎161E1B\\nالميز"
         },
         {
           "page": 6,
           "code": "U+2060",
           "name": "WJ",
-          "context": "ل الكتابة\\nضمان الاك⁠تفاء الذاتي\\nتضمن جم"
+          "between_arabic": true,
+          "context": " الكتابة\\nضمان الاك⁠تفاء الذاتي\\nتضمن "
         },
         {
           "page": 6,
           "code": "U+2060",
           "name": "WJ",
-          "context": "خرائط كل صفحة للتأك⁠د من عدم\\n.تسرب أي خ"
+          "between_arabic": true,
+          "context": "رائط كل صفحة للتأك⁠د من عدم\\n.تسرب أي"
         },
         {
           "page": 7,
           "code": "U+2060",
           "name": "WJ",
-          "context": "دول المحتويات\\nالرئي⁠سي. موضعه ٣٣١\\n.نقطة"
+          "between_arabic": true,
+          "context": "ول المحتويات\\nالرئي⁠سي. موضعه ٣٣١\\n.نق"
         },
         {
           "page": 7,
           "code": "U+2060",
           "name": "WJ",
-          "context": "نفسه يشتق الخط نسخت⁠ين: نسخة شاشة كاملة"
+          "between_arabic": true,
+          "context": "فسه يشتق الخط نسخت⁠ين: نسخة شاشة كام"
         },
         {
           "page": 7,
           "code": "U+2060",
           "name": "WJ",
-          "context": "جاه القراءة من اليم⁠ين إلى اليسار وإظها"
+          "between_arabic": true,
+          "context": "اه القراءة من اليم⁠ين إلى اليسار وإظ"
         },
         {
           "page": 10,
           "code": "U+2060",
           "name": "WJ",
-          "context": "\\nمضاعفة الترتيب بأك⁠ثر من\\nخمسة أضعاف\\nPD"
+          "between_arabic": true,
+          "context": "مضاعفة الترتيب بأك⁠ثر من\\nخمسة أضعاف\\n"
         },
         {
           "page": 13,
           "code": "U+2060",
           "name": "WJ",
-          "context": "ف حزم الألوان، وتضم⁠ين الخطوط كاملة، وإ"
+          "between_arabic": true,
+          "context": " حزم الألوان، وتضم⁠ين الخطوط كاملة، "
         },
         {
           "page": 13,
           "code": "U+2060",
           "name": "WJ",
-          "context": "لقديم فتُسقط\\nدرس أك⁠روبات\\n\tالتدرّج\t الذ"
+          "between_arabic": true,
+          "context": "قديم فتُسقط\\nدرس أك⁠روبات\\n\tالتدرّج\t ا"
         },
         {
           "page": 14,
           "code": "U+2060",
           "name": "WJ",
-          "context": "ة\\n‏#‎593786372\\nموزي⁠لا فايرفوكس\\nتجاهل ا"
+          "between_arabic": true,
+          "context": "\\n‏#‎593786372\\nموزي⁠لا فايرفوكس\\nتجاهل"
         },
         {
           "page": 14,
           "code": "U+2060",
           "name": "WJ",
-          "context": "FB25878989\\nأدوبي أك⁠روبات\\nلصق في ماك يب"
+          "between_arabic": true,
+          "context": "B25878989\\nأدوبي أك⁠روبات\\nلصق في ماك "
         },
         {
           "page": 14,
           "code": "U+2060",
           "name": "WJ",
-          "context": "روف مسبقا تكسر قارئ⁠ين آخرين؛ لذا نعالج"
+          "between_arabic": true,
+          "context": "وف مسبقا تكسر قارئ⁠ين آخرين؛ لذا نعا"
         },
         {
           "page": 15,
           "code": "U+2060",
           "name": "WJ",
-          "context": "انسخ ما تكتبه لتتأك⁠د أن الحروف لا تتحو"
+          "between_arabic": true,
+          "context": "نسخ ما تكتبه لتتأك⁠د أن الحروف لا تت"
         },
         {
           "page": 16,
           "code": "U+2060",
           "name": "WJ",
-          "context": "قوم هذا المعيار بأك⁠مله على أدوات مفتوح"
+          "between_arabic": true,
+          "context": "وم هذا المعيار بأك⁠مله على أدوات مفت"
         }
       ],
       "broken_word_count": 25,
@@ -928,7 +1045,7 @@
     },
     {
       "reader": "poppler",
-      "version": "26.07.0",
+      "version": "26.12.0",
       "pages": 17,
       "characters": 16482,
       "controls": {
@@ -940,6 +1057,19 @@
         "WJ": 28
       },
       "control_total": 1495,
+      "controls_in_word": {
+        "LRE": 1,
+        "PDF": 32,
+        "WJ": 23
+      },
+      "controls_in_word_total": 56,
+      "controls_between_arabic": {
+        "WJ": 23
+      },
+      "between_arabic_count": 23,
+      "other_invisible": {
+        "TATWEEL": 1
+      },
       "pages_with_controls": {
         "1": 48,
         "2": 36,
@@ -961,145 +1091,399 @@
       },
       "broken_words": [
         {
+          "page": 1,
+          "code": "U+202C",
+          "name": "PDF",
+          "between_arabic": false,
+          "context": "عليا · معيار ‪ PDF‬الذهبي‬\\n\\n‫معيار ا"
+        },
+        {
+          "page": 1,
+          "code": "U+202C",
+          "name": "PDF",
+          "between_arabic": false,
+          "context": "٠٢٦‬‬\\n\\n‫‪ PDF/A-3b‬و‪PDF/UA-1‬‬\\n\\n‫بو"
+        },
+        {
+          "page": 1,
+          "code": "U+202A",
+          "name": "LRE",
+          "between_arabic": false,
+          "context": "٦‬‬\\n\\n‫‪ PDF/A-3b‬و‪PDF/UA-1‬‬\\n\\n‫بواب"
+        },
+        {
           "page": 2,
           "code": "U+2060",
           "name": "WJ",
-          "context": "تنسخ عقلا بغير تشوي⁠ه‪ ،‬وأن‬\\n‫تؤرشف ده"
+          "between_arabic": true,
+          "context": "نسخ عقلا بغير تشوي⁠ه‪ ،‬وأن‬\\n‫تؤرشف "
         },
         {
           "page": 3,
           "code": "U+2060",
           "name": "WJ",
-          "context": "‫خري⁠طة الدليل‬\\n\\n‫جدول ا"
+          "between_arabic": true,
+          "context": "‫خري⁠طة الدليل‬\\n\\n‫جدول"
         },
         {
           "page": 3,
           "code": "U+2060",
           "name": "WJ",
-          "context": "ليل‬\\n\\n‫جدول المحتوي⁠ات‬\\n‫ثماني محطات مر"
+          "between_arabic": true,
+          "context": "يل‬\\n\\n‫جدول المحتوي⁠ات‬\\n‫ثماني محطات "
         },
         {
           "page": 3,
           "code": "U+2060",
           "name": "WJ",
-          "context": "٥‬‬\\n\\n‫الهوية البصري⁠ة وهندسة الخط العرب"
+          "between_arabic": true,
+          "context": "‬‬\\n\\n‫الهوية البصري⁠ة وهندسة الخط الع"
         },
         {
           "page": 3,
           "code": "U+2060",
           "name": "WJ",
-          "context": "‬‬\\n\\n‫الفاتورة الضري⁠بية المعتمدة‬\\n\\n‫‪١٢"
+          "between_arabic": true,
+          "context": "‬\\n\\n‫الفاتورة الضري⁠بية المعتمدة‬\\n\\n‫‪"
         },
         {
           "page": 3,
           "code": "U+2060",
           "name": "WJ",
-          "context": "‫فهرس ثلاثي المستوي⁠ات‬\\n\\n‫صفر مخالفة مع"
+          "between_arabic": true,
+          "context": "فهرس ثلاثي المستوي⁠ات‬\\n\\n‫صفر مخالفة "
         },
         {
           "page": 3,
           "code": "U+2060",
           "name": "WJ",
-          "context": "\\n‫صفر مخالفة معياري⁠ة‬\\n\\n‫حقول عربية ومر"
+          "between_arabic": true,
+          "context": "‫صفر مخالفة معياري⁠ة‬\\n\\n‫حقول عربية و"
         },
         {
           "page": 4,
           "code": "U+2060",
           "name": "WJ",
-          "context": "ول‬\\n\\n‫الجذور والهوي⁠ة‬\\n‫من التشريح الجن"
+          "between_arabic": true,
+          "context": "ل‬\\n\\n‫الجذور والهوي⁠ة‬\\n‫من التشريح ال"
         },
         {
           "page": 5,
           "code": "U+2060",
           "name": "WJ",
-          "context": "أتمتة» الصادر عن أك⁠اديمية طويق — وهو أ"
+          "between_arabic": true,
+          "context": "تمتة» الصادر عن أك⁠اديمية طويق — وهو"
         },
         {
           "page": 6,
           "code": "U+2060",
           "name": "WJ",
-          "context": "‬\\n\\n‫التالي‬\\n\\n‫الهوي⁠ة البصري⁠ة وهندسة ا"
+          "between_arabic": true,
+          "context": "\\n\\n‫التالي‬\\n\\n‫الهوي⁠ة البصري⁠ة وهندسة"
         },
         {
           "page": 6,
           "code": "U+2060",
           "name": "WJ",
-          "context": "ي‬\\n\\n‫الهوي⁠ة البصري⁠ة وهندسة الخط العرب"
+          "between_arabic": true,
+          "context": "‬\\n\\n‫الهوي⁠ة البصري⁠ة وهندسة الخط الع"
         },
         {
           "page": 6,
           "code": "U+2060",
           "name": "WJ",
-          "context": "ورق عاجي‬\\n\\n‫حبر داك⁠ن‬\\n\\n‫‪#09211B‬‬\\n\\n‫‪"
+          "between_arabic": true,
+          "context": "رق عاجي‬\\n\\n‫حبر داك⁠ن‬\\n\\n‫‪#09211B‬‬\\n\\n"
+        },
+        {
+          "page": 6,
+          "code": "U+202C",
+          "name": "PDF",
+          "between_arabic": false,
+          "context": " أميري عريض · ‪ ٢١‬نقطة‬\\n\\n‫عنوان فرع"
+        },
+        {
+          "page": 6,
+          "code": "U+202C",
+          "name": "PDF",
+          "between_arabic": false,
+          "context": "ميري عريض · ‪ ١٤٫٥‬نقطة‬\\n\\n‫متن مؤسسي"
+        },
+        {
+          "page": 6,
+          "code": "U+202C",
+          "name": "PDF",
+          "between_arabic": false,
+          "context": "بلكس عادي · ‪ ١١٫٢‬نقطة‬\\n\\n‫تذييل هاد"
+        },
+        {
+          "page": 6,
+          "code": "U+202C",
+          "name": "PDF",
+          "between_arabic": false,
+          "context": "إم بلكس خفيف · ‪ ٨‬نقاط‬\\n\\n‫قياس محرك"
         },
         {
           "page": 6,
           "code": "U+2060",
           "name": "WJ",
-          "context": "ابة‪.‬‬\\n\\n‫ضمان الاك⁠تفاء الذاتي‬\\n‫تضمن "
+          "between_arabic": true,
+          "context": "بة‪.‬‬\\n\\n‫ضمان الاك⁠تفاء الذاتي‬\\n‫تضم"
         },
         {
           "page": 6,
           "code": "U+2060",
           "name": "WJ",
-          "context": "خرائط كل صفحة للتأك⁠د من عدم‬\\n‫تسرب أي "
+          "between_arabic": true,
+          "context": "رائط كل صفحة للتأك⁠د من عدم‬\\n‫تسرب أ"
+        },
+        {
+          "page": 7,
+          "code": "U+202C",
+          "name": "PDF",
+          "between_arabic": false,
+          "context": " تفاعلية بحجم ‪ ٢٥‬نقطة ومواضع بكسلي"
         },
         {
           "page": 7,
           "code": "U+2060",
           "name": "WJ",
-          "context": "ة‪ .‬موضعه‬\\n\\n‫الرئي⁠سي‪ .‬موضعه ‪١٣٣‬‬\\n"
+          "between_arabic": true,
+          "context": "‪ .‬موضعه‬\\n\\n‫الرئي⁠سي‪ .‬موضعه ‪١٣٣‬"
+        },
+        {
+          "page": 7,
+          "code": "U+202C",
+          "name": "PDF",
+          "between_arabic": false,
+          "context": "وضعه ‪١٧٠‬‬\\n\\n‫‪ ٥٨‬نقطة‪.‬‬\\n\\n‫‪ ٩٥‬ن"
+        },
+        {
+          "page": 7,
+          "code": "U+202C",
+          "name": "PDF",
+          "between_arabic": false,
+          "context": "٥٨‬نقطة‪.‬‬\\n\\n‫‪ ٩٥‬نقطة‪.‬‬\\n\\n‫نقطة‪."
         },
         {
           "page": 7,
           "code": "U+2060",
           "name": "WJ",
-          "context": "نفسه يشتق الخط نسخت⁠ين‪ :‬نسخة شاشة كام"
+          "between_arabic": true,
+          "context": "فسه يشتق الخط نسخت⁠ين‪ :‬نسخة شاشة ك"
+        },
+        {
+          "page": 9,
+          "code": "U+202C",
+          "name": "PDF",
+          "between_arabic": false,
+          "context": "يل العنوان (‪ ٪١٠٠‬في المعاينة)‬\\n\\n‫ت"
+        },
+        {
+          "page": 9,
+          "code": "U+202C",
+          "name": "PDF",
+          "between_arabic": false,
+          "context": "عاينة ماك من ‪ ٪٦٧‬إلى ‪ ١٩١‬من ‪١٩١"
+        },
+        {
+          "page": 9,
+          "code": "U+202C",
+          "name": "PDF",
+          "between_arabic": false,
+          "context": "من ‪ ٪٦٧‬إلى ‪ ١٩١‬من ‪١٩١‬‬\\n\\n‫المتن"
         },
         {
           "page": 10,
           "code": "U+2060",
           "name": "WJ",
-          "context": "‫مضاعفة الترتيب بأك⁠ثر من‬\\n‫خمسة أضعاف‬"
+          "between_arabic": true,
+          "context": "مضاعفة الترتيب بأك⁠ثر من‬\\n‫خمسة أضعا"
+        },
+        {
+          "page": 12,
+          "code": "U+202C",
+          "name": "PDF",
+          "between_arabic": false,
+          "context": "ة استخراج عبر ‪ ٢٢‬وثيقة في‬\\n\\n‫الرسم"
+        },
+        {
+          "page": 12,
+          "code": "U+202C",
+          "name": "PDF",
+          "between_arabic": false,
+          "context": "م‪ ،‬وترقيم‬\\n\\n‫‪ ٤‬أنواع معتمدة (‪ —"
+        },
+        {
+          "page": 12,
+          "code": "U+202C",
+          "name": "PDF",
+          "between_arabic": false,
+          "context": "٣٨٨ ،٣٨٦ ،٣٨٣ ،٣٨١‬والفوترة الذاتية‪"
+        },
+        {
+          "page": 13,
+          "code": "U+202C",
+          "name": "PDF",
+          "between_arabic": false,
+          "context": " لوني كامل‪ ،‬و‪ ٣‬مرفقات موثقة في ب"
+        },
+        {
+          "page": 13,
+          "code": "U+202C",
+          "name": "PDF",
+          "between_arabic": false,
+          "context": " في بنيته‪ ،‬و‪ ٦٤‬رابطا حيا‪.‬‬\\n\\n‫ا"
+        },
+        {
+          "page": 13,
+          "code": "U+202C",
+          "name": "PDF",
+          "between_arabic": false,
+          "context": "\\n‫أرشفة ‪ PDF/A-3b‬بصفر مخالفة‬\\n\\n‫إت"
+        },
+        {
+          "page": 13,
+          "code": "U+202C",
+          "name": "PDF",
+          "between_arabic": false,
+          "context": "\\n‫إتاحة ‪ PDF/UA-1‬وتغليف الزخارف‬\\n\\n"
+        },
+        {
+          "page": 13,
+          "code": "U+202C",
+          "name": "PDF",
+          "between_arabic": false,
+          "context": "سليم الآلية — ‪ ٤١‬فحصا‪ ،‬ولا ينشر "
+        },
+        {
+          "page": 13,
+          "code": "U+202C",
+          "name": "PDF",
+          "between_arabic": false,
+          "context": "الرفض‪ :‬تزرع ‪ ٦٥‬عطلا متعمدا في كل"
         },
         {
           "page": 13,
           "code": "U+2060",
           "name": "WJ",
-          "context": "ة المقيسة‬\\n\\n‫درس أك⁠روبات‬\\n\\n‫تباين ‪ WC"
+          "between_arabic": true,
+          "context": " المقيسة‬\\n\\n‫درس أك⁠روبات‬\\n\\n‫تباين ‪ "
+        },
+        {
+          "page": 13,
+          "code": "U+202C",
+          "name": "PDF",
+          "between_arabic": false,
+          "context": "باين ‪ WCAG 2.1 AA‬ببوابة ‪axe‬‬\\n\\n‫ا"
+        },
+        {
+          "page": 13,
+          "code": "U+202C",
+          "name": "PDF",
+          "between_arabic": false,
+          "context": "يقاس بعتبة ‪ 4.5:1‬عبر‬\\n\\n‫يطبع ‪ Chr"
+        },
+        {
+          "page": 13,
+          "code": "U+202C",
+          "name": "PDF",
+          "between_arabic": false,
+          "context": "ر‬\\n\\n‫يطبع ‪ Chrome‬التدرّج غير المتج"
+        },
+        {
+          "page": 13,
+          "code": "U+202C",
+          "name": "PDF",
+          "between_arabic": false,
+          "context": "‫‪ axe-core 4.10.2‬في التكامل المستم"
+        },
+        {
+          "page": 13,
+          "code": "U+202C",
+          "name": "PDF",
+          "between_arabic": false,
+          "context": "،‬ويرسمه ‪ Acrobat‬بلا ثبات‪.‬‬\\n\\n‫تب"
+        },
+        {
+          "page": 13,
+          "code": "U+202C",
+          "name": "PDF",
+          "between_arabic": false,
+          "context": "س‬\\n‫‪ tiled-images‬أي عودة بصفر تسام"
+        },
+        {
+          "page": 14,
+          "code": "U+202C",
+          "name": "PDF",
+          "between_arabic": false,
+          "context": "‪ ،‬ونرفع‬\\n‫به ‪ ٨‬بلاغات هندسية مصح"
         },
         {
           "page": 14,
           "code": "U+2060",
           "name": "WJ",
-          "context": "593786372‬‏‬\\n\\n‫موزي⁠لا فايرفوكس‬\\n\\n‫تجاه"
+          "between_arabic": true,
+          "context": "93786372‬‏‬\\n\\n‫موزي⁠لا فايرفوكس‬\\n\\n‫تج"
         },
         {
           "page": 14,
           "code": "U+2060",
           "name": "WJ",
-          "context": "طر عربي‬\\n\\n‫أدوبي أك⁠روبات‬\\n\\n‫لصق في ماك"
+          "between_arabic": true,
+          "context": "ر عربي‬\\n\\n‫أدوبي أك⁠روبات‬\\n\\n‫لصق في م"
         },
         {
           "page": 14,
           "code": "U+2060",
           "name": "WJ",
-          "context": "روف مسبقا تكسر قارئ⁠ين آخرين؛ لذا نعالج"
+          "between_arabic": true,
+          "context": "وف مسبقا تكسر قارئ⁠ين آخرين؛ لذا نعا"
         },
         {
           "page": 15,
           "code": "U+2060",
           "name": "WJ",
-          "context": "انسخ ما تكتبه لتتأك⁠د أن الحروف لا تتحو"
+          "between_arabic": true,
+          "context": "نسخ ما تكتبه لتتأك⁠د أن الحروف لا تت"
         },
         {
           "page": 16,
           "code": "U+2060",
           "name": "WJ",
-          "context": "قوم هذا المعيار بأك⁠مله على أدوات مفتوح"
+          "between_arabic": true,
+          "context": "وم هذا المعيار بأك⁠مله على أدوات مفت"
+        },
+        {
+          "page": 16,
+          "code": "U+202C",
+          "name": "PDF",
+          "between_arabic": false,
+          "context": "مستودع معيار ‪ PDF‬الذهبي على ‪GitHu"
+        },
+        {
+          "page": 16,
+          "code": "U+202C",
+          "name": "PDF",
+          "between_arabic": false,
+          "context": "لة خطوط ‪ IBM Plex‬العربية وأميري‬\\n‫"
+        },
+        {
+          "page": 17,
+          "code": "U+202C",
+          "name": "PDF",
+          "between_arabic": false,
+          "context": "‫معيار ‪ PDF‬الذهبي‬\\n‫الإصدار "
+        },
+        {
+          "page": 17,
+          "code": "U+202C",
+          "name": "PDF",
+          "between_arabic": false,
+          "context": "يسمبر ‪١٤٤٨ · ٢٠٢٦‬هـ‬\\n\\n‫وثيقة حية م"
         }
       ],
-      "broken_word_count": 23,
+      "broken_word_count": 56,
       "word_joiner_words": [
         {
           "page": 2,
@@ -1227,6 +1611,19 @@
         "ZWSP": 22
       },
       "control_total": 63,
+      "controls_in_word": {
+        "WJ": 28,
+        "ZWSP": 4
+      },
+      "controls_in_word_total": 32,
+      "controls_between_arabic": {
+        "WJ": 28,
+        "ZWSP": 4
+      },
+      "between_arabic_count": 32,
+      "other_invisible": {
+        "TATWEEL": 1
+      },
       "pages_with_controls": {
         "2": 16,
         "3": 6,
@@ -1246,193 +1643,225 @@
           "page": 2,
           "code": "U+2060",
           "name": "WJ",
-          "context": "مْس​ ِب​\\n​ ​\\nنأو ،ه⁠يوشت ريغب القع خسنت"
+          "between_arabic": true,
+          "context": "ْس​ ِب​\\n​ ​\\nنأو ،ه⁠يوشت ريغب القع خس"
         },
         {
           "page": 3,
           "code": "U+2060",
           "name": "WJ",
-          "context": "ليلدلا ةط⁠يرخ\\nتا⁠يوتحملا لودج"
+          "between_arabic": true,
+          "context": "ليلدلا ةط⁠يرخ\\nتا⁠يوتحملا لو"
         },
         {
           "page": 3,
           "code": "U+2060",
           "name": "WJ",
-          "context": "ليلدلا ةط⁠يرخ\\nتا⁠يوتحملا لودج\\nكئراقل"
+          "between_arabic": true,
+          "context": "ليلدلا ةط⁠يرخ\\nتا⁠يوتحملا لودج\\nكئرا"
         },
         {
           "page": 3,
           "code": "U+2060",
           "name": "WJ",
-          "context": "برعلا طخلا ةسدنهو ة⁠يرصبلا ةيوهلا\\n٧ مئا"
+          "between_arabic": true,
+          "context": "رعلا طخلا ةسدنهو ة⁠يرصبلا ةيوهلا\\n٧ م"
         },
         {
           "page": 3,
           "code": "U+2060",
           "name": "WJ",
-          "context": "فصم\\n١٢ ةدمتعملا ةيب⁠يرضلا ةروتافلا\\n١٣ م"
+          "between_arabic": true,
+          "context": "صم\\n١٢ ةدمتعملا ةيب⁠يرضلا ةروتافلا\\n١٣"
         },
         {
           "page": 3,
           "code": "U+2060",
           "name": "WJ",
-          "context": "اقفرمو ةيبرع لوقح ة⁠يرايعم ةفلاخم رفص ت"
+          "between_arabic": true,
+          "context": "قفرمو ةيبرع لوقح ة⁠يرايعم ةفلاخم رفص"
         },
         {
           "page": 3,
           "code": "U+2060",
           "name": "WJ",
-          "context": "رايعم ةفلاخم رفص تا⁠يوتسملا يثالث سرهف\\n"
+          "between_arabic": true,
+          "context": "ايعم ةفلاخم رفص تا⁠يوتسملا يثالث سره"
         },
         {
           "page": 4,
           "code": "U+2060",
           "name": "WJ",
-          "context": "الغلا\\nلوألا مسقلا\\nة⁠يوهلاو روذجلا\\nةيبرع"
+          "between_arabic": true,
+          "context": "لغلا\\nلوألا مسقلا\\nة⁠يوهلاو روذجلا\\nةيب"
         },
         {
           "page": 5,
           "code": "U+2060",
           "name": "WJ",
-          "context": "أ وهو — قيوط ةيميدا⁠كأ نع رداصلا »ةتمتأ"
+          "between_arabic": true,
+          "context": " وهو — قيوط ةيميدا⁠كأ نع رداصلا »ةتم"
         },
         {
           "page": 6,
           "code": "U+2060",
           "name": "WJ",
-          "context": "برعلا طخلا ةسدنهو ة⁠يرصبلا ة⁠يوهلا\\nبهذو"
+          "between_arabic": true,
+          "context": "رعلا طخلا ةسدنهو ة⁠يرصبلا ة⁠يوهلا\\nبه"
         },
         {
           "page": 6,
           "code": "U+2060",
           "name": "WJ",
-          "context": "ا ةسدنهو ة⁠يرصبلا ة⁠يوهلا\\nبهذو ،دوقي نك"
+          "between_arabic": true,
+          "context": " ةسدنهو ة⁠يرصبلا ة⁠يوهلا\\nبهذو ،دوقي "
         },
         {
           "page": 6,
           "code": "U+2060",
           "name": "WJ",
-          "context": "لصافملا زيمي قتعم\\nن⁠كاد ربح يجاع قرو ءي"
+          "between_arabic": true,
+          "context": "صافملا زيمي قتعم\\nن⁠كاد ربح يجاع قرو "
         },
         {
           "page": 6,
           "code": "U+2060",
           "name": "WJ",
-          "context": "؛خسنلاو\\nيتاذلا ءافت⁠كالا نامض\\nمدع نم د⁠"
+          "between_arabic": true,
+          "context": "خسنلاو\\nيتاذلا ءافت⁠كالا نامض\\nمدع نم "
         },
         {
           "page": 6,
           "code": "U+2060",
           "name": "WJ",
-          "context": "⁠كالا نامض\\nمدع نم د⁠كأتلل ةحفص لك طئارخ"
+          "between_arabic": true,
+          "context": "كالا نامض\\nمدع نم د⁠كأتلل ةحفص لك طئا"
         },
         {
           "page": 7,
           "code": "U+2060",
           "name": "WJ",
-          "context": "لغلا ١٣٣ هعضوم .يسي⁠ئرلا هعضوم .ةرشابم "
+          "between_arabic": true,
+          "context": "غلا ١٣٣ هعضوم .يسي⁠ئرلا هعضوم .ةرشاب"
         },
         {
           "page": 7,
           "code": "U+2060",
           "name": "WJ",
-          "context": "لماك ةشاش ةخسن :نيت⁠خسن طخلا قتشي هسفن "
+          "between_arabic": true,
+          "context": "ماك ةشاش ةخسن :نيت⁠خسن طخلا قتشي هسف"
         },
         {
           "page": 7,
           "code": "U+2060",
           "name": "WJ",
-          "context": "هظإو راسيلا ىلإ نيم⁠يلا نم ةءارقلا هاجت"
+          "between_arabic": true,
+          "context": "ظإو راسيلا ىلإ نيم⁠يلا نم ةءارقلا ها"
         },
         {
           "page": 9,
           "code": "U+2060",
           "name": "WJ",
-          "context": " ةصوبلا يف ةطقن نيس⁠مخو ةئم دنع تاحفصلا"
+          "between_arabic": true,
+          "context": "ةصوبلا يف ةطقن نيس⁠مخو ةئم دنع تاحفص"
         },
         {
           "page": 10,
           "code": "U+2060",
           "name": "WJ",
-          "context": "م · ايبرع ميلس\\nكرتش⁠م ثحبلاو صنلا ءاعدت"
+          "between_arabic": true,
+          "context": " · ايبرع ميلس\\nكرتش⁠م ثحبلاو صنلا ءاع"
         },
         {
           "page": 10,
           "code": "U+2060",
           "name": "WJ",
-          "context": "ادأ\\nةدعاصتملا\\nنم رث⁠كأب بيترتلا ةفعاضم\\n"
+          "between_arabic": true,
+          "context": "دأ\\nةدعاصتملا\\nنم رث⁠كأب بيترتلا ةفعاض"
         },
         {
           "page": 10,
           "code": "U+2060",
           "name": "WJ",
-          "context": " ،ةملكو رذج فلأ نيس⁠مخ\\n.يلصألا صنلا\\n10 "
+          "between_arabic": true,
+          "context": "،ةملكو رذج فلأ نيس⁠مخ\\n.يلصألا صنلا\\n1"
         },
         {
           "page": 13,
           "code": "U+2060",
           "name": "WJ",
-          "context": "و ،ةلماك طوطخلا نيم⁠ضتو ،ناولألا مزح في"
+          "between_arabic": true,
+          "context": " ،ةلماك طوطخلا نيم⁠ضتو ،ناولألا مزح "
         },
         {
           "page": 13,
           "code": "U+2060",
           "name": "WJ",
-          "context": "الخ دويقلا نم\\nتابور⁠كأ سرد ةسيقملا ةحات"
-        },
-        {
-          "page": 13,
-          "code": "U+200B",
-          "name": "ZWSP",
-          "context": "طمن يهجتملا ريغ جّر​دتلا Chrome عبطي رب"
+          "between_arabic": true,
+          "context": "لخ دويقلا نم\\nتابور⁠كأ سرد ةسيقملا ةح"
         },
         {
           "page": 13,
           "code": "U+200B",
           "name": "ZWSP",
-          "context": "ةروص مورك هعبطي جّر​دت لك كلذل ديعت ةرف"
+          "between_arabic": true,
+          "context": "من يهجتملا ريغ جّر​دتلا Chrome عبطي "
         },
         {
           "page": 13,
           "code": "U+200B",
           "name": "ZWSP",
-          "context": "ا وه .ةباوبلا طقسُت​ف ميدقلا نوللا\\n.حما"
+          "between_arabic": true,
+          "context": "روص مورك هعبطي جّر​دت لك كلذل ديعت ة"
+        },
+        {
+          "page": 13,
+          "code": "U+200B",
+          "name": "ZWSP",
+          "between_arabic": true,
+          "context": " وه .ةباوبلا طقسُت​ف ميدقلا نوللا\\n.ح"
         },
         {
           "page": 14,
           "code": "U+2060",
           "name": "WJ",
-          "context": "ا لهاجت سكوفرياف ال⁠يزوم\\npoppler #1889 "
+          "between_arabic": true,
+          "context": " لهاجت سكوفرياف ال⁠يزوم\\npoppler #188"
         },
         {
           "page": 14,
           "code": "U+200B",
           "name": "ZWSP",
-          "context": "اسماللاو رجنخلا يَز​مرب ةطرشلاو ةفاسملا"
+          "between_arabic": true,
+          "context": "سماللاو رجنخلا يَز​مرب ةطرشلاو ةفاسم"
         },
         {
           "page": 14,
           "code": "U+2060",
           "name": "WJ",
-          "context": "بي كام يف قصل تابور⁠كأ يبودأ\\n؟ايح اطابر"
+          "between_arabic": true,
+          "context": "ي كام يف قصل تابور⁠كأ يبودأ\\n؟ايح اطا"
         },
         {
           "page": 14,
           "code": "U+2060",
           "name": "WJ",
-          "context": "لاعن اذل ؛نيرخآ نيئ⁠راق رسكت اقبسم فورح"
+          "between_arabic": true,
+          "context": "اعن اذل ؛نيرخآ نيئ⁠راق رسكت اقبسم فو"
         },
         {
           "page": 15,
           "code": "U+2060",
           "name": "WJ",
-          "context": "وحتت ال فورحلا نأ د⁠كأتتل هبتكت ام خسنا"
+          "between_arabic": true,
+          "context": "حتت ال فورحلا نأ د⁠كأتتل هبتكت ام خس"
         },
         {
           "page": 16,
           "code": "U+2060",
           "name": "WJ",
-          "context": "حوتفم تاودأ ىلع هلم⁠كأب رايعملا اذه موق"
+          "between_arabic": true,
+          "context": "وتفم تاودأ ىلع هلم⁠كأب رايعملا اذه م"
         }
       ],
       "broken_word_count": 32,
@@ -1558,6 +1987,13 @@
       "characters": 14531,
       "controls": {},
       "control_total": 0,
+      "controls_in_word": {},
+      "controls_in_word_total": 0,
+      "controls_between_arabic": {},
+      "between_arabic_count": 0,
+      "other_invisible": {
+        "TATWEEL": 1
+      },
       "pages_with_controls": {},
       "broken_words": [],
       "broken_word_count": 0,
