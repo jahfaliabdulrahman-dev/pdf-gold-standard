@@ -15,6 +15,16 @@ attributes only: no tag, no CSS, no text. `render_sha --same` is the proof.
 `dom_semantics()` now counts the ARIA roles Chrome maps to the tag tree (measured, not assumed):
 `role=table` → `/Table`, `role=list` → `/L`, `role=listitem` → `/LI`, `role=paragraph` → `/P`.
 
+## Structure completion (postprocess, measured)
+
+`feature_structure_semantics` fills what Chrome leaves implicit, after the features and before `pdfua`:
+
+- `/TH` gets `/Scope /Column`: **4/4** (was 0/4).
+- Every `/LI` gets an `/LBody` wrapper (existing `/Lbl` kept as first child): **53/53** (was 0/53), and the
+  ParentTree entries of the moved MCIDs point at the LBody.
+- veraPDF: 3b **0** · ua1 **0** (was `7.2-20`) · 4f 6 (baseline) — `VERAPDF BASELINE HELD`.
+- `render_sha --same` vs the roles build: **SAME 17/17**.
+
 ## What remains in `roles` (25 + 10)
 
 - **25** text MCIDs: `.div-badge` 10 · `.span` 6 · `.sec-sub` 3 · `.bdi` 2 · `.lbl` 2 · `.ver-tag` 1 · **unmatched 1** (merged MCID, page 9).
@@ -30,6 +40,10 @@ produced real `/Table/TR/TH/TD` and `/L/LI` and `/P` elements, and the pixel has
 Native `<table>/<ul>/<p>` would need CSS surgery for the same tree; this path keeps R4 (zero pixel) intact.
 The `.g-row` ordered-list decision is recorded; it is a list role today, and an `<ol>` conversion can follow
 without touching the text layer if the reviewer wants the ordered semantics in the tree.
+
+**Scope:** this pass is `guide-v2.html` and its print copy (same source). `report-v1.html` / `report-print` are
+**not** converted in this commit — they enter in the next batch with the same role pass; this is a scheduled
+entry, not an exception.
 
 ## Next
 

@@ -396,6 +396,8 @@ jobs:
           python3 scripts/test_measure_guards.py
           python3 scripts/test_lam_alef_separation.py
           python3 scripts/test_no_owner_names.py --self-test
+          # the screen-reader gate's planted defects: every new check must be shown to bite (33 cases)
+          python3 scripts/test_screen_reader.py
           python3 scripts/test_zatca_forensics.py
 
   build-checker-measure:

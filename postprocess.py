@@ -773,6 +773,101 @@ def normalise(pdf) -> None:
     assert "/SourceFile" not in pdf.docinfo and "/SourceSHA256" not in pdf.docinfo
 
 
+def _parent_array(pdf, page):
+    """The page's ParentTree array (StructParents key → [MCID] → structure element), or None."""
+    st = pdf.Root.get("/StructTreeRoot")
+    if st is None or "/ParentTree" not in st:
+        return None
+    sp = page.obj.get("/StructParents")
+    if sp is None:
+        return None
+    nums = st.ParentTree.get("/Nums")
+    if nums is None:
+        return None
+    for index in range(0, len(nums) - 1, 2):
+        if int(nums[index]) == int(sp):
+            return nums[index + 1]
+    return None
+
+
+def _page_index(pdf):
+    return {page.obj.objgen: index for index, page in enumerate(pdf.pages)}
+
+
+def feature_structure_semantics(pdf, spec=None) -> None:
+    """Fill the semantics Chrome's role mapping leaves implicit: /TH needs /Scope, /LI needs /LBody.
+
+    Measured on the role=table/list build: 4/4 TH had no /Scope and 53/53 LI had no /LBody, and veraPDF
+    UA-1 reported 7.2-20. The text and the drawing are untouched; only the structure tree changes.
+    """
+    st = pdf.Root.get("/StructTreeRoot")
+    if st is None or "/K" not in st:
+        return
+    index_of = _page_index(pdf)
+    pages = list(pdf.pages)
+
+    def page_for(node, current=None):
+        if isinstance(node, pikepdf.Dictionary) and "/Pg" in node:
+            try:
+                return index_of.get(node["/Pg"].objgen, current)
+            except Exception:
+                return current
+        return current
+
+    def collect_mcids(node, page, out):
+        if isinstance(node, pikepdf.Array):
+            for child in node:
+                collect_mcids(child, page, out)
+            return
+        if not isinstance(node, pikepdf.Dictionary):
+            return
+        page = page_for(node, page)
+        if "/MCID" in node:
+            out.append((page, int(node.MCID)))
+        if "/K" in node:
+            collect_mcids(node["/K"], page, out)
+
+    def walk(node, page=None):
+        if isinstance(node, pikepdf.Array):
+            for child in node:
+                walk(child, page)
+            return
+        if not isinstance(node, pikepdf.Dictionary):
+            return
+        page = page_for(node, page)
+        role = str(node.get("/S")) if "/S" in node else None
+        if role == "/TH" and "/Scope" not in node:
+            node["/Scope"] = pikepdf.Name("/Column")
+        if role == "/LI":
+            kids = node.get("/K", [])
+            kids = list(kids) if isinstance(kids, pikepdf.Array) else [kids]
+            if not any(isinstance(kid, pikepdf.Dictionary) and str(kid.get("/S")) == "/LBody" for kid in kids):
+                label = next((kid for kid in kids
+                              if isinstance(kid, pikepdf.Dictionary) and str(kid.get("/S")) == "/Lbl"), None)
+                moved = [kid for kid in kids if kid is not label]
+                body = pdf.make_indirect(pikepdf.Dictionary(Type=pikepdf.Name("/StructElem"),
+                                                             S=pikepdf.Name("/LBody"), P=node))
+                if page is not None and page < len(pages):
+                    body["/Pg"] = pages[page].obj
+                body["/K"] = moved[0] if len(moved) == 1 else pikepdf.Array(moved)
+                for child in moved:
+                    if isinstance(child, pikepdf.Dictionary):
+                        child["/P"] = body
+                node["/K"] = pikepdf.Array([label, body]) if label is not None else body
+                mcids = []
+                collect_mcids(body, page, mcids)
+                for mcid_page, mcid in mcids:
+                    if mcid_page is None or mcid_page >= len(pages):
+                        continue
+                    parent_array = _parent_array(pdf, pages[mcid_page])
+                    if parent_array is not None and mcid < len(parent_array):
+                        parent_array[mcid] = body
+        if "/K" in node:
+            walk(node["/K"], page)
+
+    walk(st["/K"])
+
+
 def apply(src: str, dst: str, profile: str = "web", features_path: str = None,
           rendered_sha: str | None = None, chrome_version: str | None = None,
           doc_spec=None) -> list[str]:
@@ -815,6 +910,7 @@ def apply(src: str, dst: str, profile: str = "web", features_path: str = None,
         assert "/SourceFile" not in pdf.docinfo and "/SourceSHA256" not in pdf.docinfo
         normalise(pdf)
         feature_bidi_space(pdf)
+        feature_structure_semantics(pdf, doc_spec)
         feature_pdfua(pdf, doc_spec)
         pdf.save(dst)
     return applied
