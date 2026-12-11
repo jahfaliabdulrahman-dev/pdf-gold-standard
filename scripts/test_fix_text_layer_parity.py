@@ -47,6 +47,12 @@ and there is no U+2060 or hidden copy, so the second pass writes a different lay
 invariant, not the bytes: a SECOND writer pass over the C1 build is idempotent (2nd and 3rd hashes equal),
 and the 2nd pass renders SAME on all 17 pages at 150 dpi. New goldens are the 2nd-pass hashes below;
 najd was not rebuilt and keeps its old golden until it is.
+
+The guide moved again with the roles/tagging fix (2026-12-11): the 14 text MCIDs under NonStruct became
+real source elements (cover chips, TOC header, section h2, figure rows, back-cover version), so the page
+content streams changed. The second pass is idempotent (pass1 = pass2 = d6f418ba…) and renders SAME
+17/17 at 150 dpi; Acrobat reads the same 2541 words, 0 reversed, 0 repeated. The reseat is the content
+change, not the writer: report, report-print and najd were not rebuilt here.
 """
 import hashlib
 import os
@@ -61,7 +67,7 @@ sys.path.insert(0, HERE)
 from layer_sha import layer_hash  # noqa: E402  (the one text-layer hash, shared with the invoice seal)
 
 GOLDEN = {
-    "guide-v2-ar": "6a74ed983ca3ed277b6822626edd9429c361c984df94d43cda35f24607983ac5",
+    "guide-v2-ar": "d6f418bad154431a317d0e9aa54ce756710f2ef6f6ec6c43bc98ddfd686a217b",
     "report": "f8e3dfe3fc8c0303dd91a0b98d7893a9f6d79cd31faf79ecb78eb3b7f0bccddf",
     "najd": "3bf33c1c8df96a140253b6d2b735a9293848e87a02916182fb31947b4f096f00",
     "report-print": "6423d49e6baad4a214cc8487fa6e90b591ab08da14b3ede9f46727390287d013",

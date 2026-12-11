@@ -53,6 +53,10 @@ Chrome لا يترجم HTML ترجمة واحدة: أربع `<p>` متجاورة
 | `test_screen_reader.py` | كل الضوابط PASS، ومنها الجديدة |
 | `gate_selftest.py` | 65/65 طفرة على الجانب الصحيح (قبل تغيير h2؛ لا يمس البنية) |
 
+**بصمات البناء:** `sha256 = 25eeea3a1ce42436faca98b7b4fa054c1e97a0e20b45ddef69889e8a4b0f7779` ·
+`layer_sha = d6f418bad154431a317d0e9aa54ce756710f2ef6f6ec6c43bc98ddfd686a217b` (تحرك عن `6a74ed98`
+لأن الأدوار والوسوم تغيّرت؛ البكسل وAcrobat لم يتغيرا).
+
 ## 5. ما لم يُثبت
 
 - `roles` على `report.partial.pdf` و`report-print.partial.pdf`: **201** نص بلا سلف دلالي — خارج نطاق
