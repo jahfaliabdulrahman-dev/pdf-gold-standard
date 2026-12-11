@@ -232,31 +232,106 @@ def tree_paragraphs(pdf, texts) -> list[tuple[str, ...]]:
     return found
 
 
-def paragraph_text_problems(source_paragraphs, tree_paragraphs):
+def paragraph_text_problems(source_paragraphs, tree_paragraphs, limits=()):
     """The source and the tree must carry the same paragraph word runs.
 
-    Structure order and DOM order are independent, so the comparison is over paragraph identities, not their
-    order. A paragraph that mixes direction (Arabic with Latin or digits) cannot round-trip through a raw
-    reader: the run comes back visually ordered and its Arabic words reversed. For those paragraphs the
-    identity is order-free and treats a word and its reverse as the same word — the WORD SET is still exact,
-    and `at-read` holds the word-order claim. A pure-Arabic paragraph keeps its strict word sequence.
+    Strict: a paragraph is its word sequence; structure order and DOM order are independent, so paragraphs
+    are compared as a multiset of runs, not in document order. A paragraph that mixes direction can come
+    back visually ordered from the raw tool reader (the Arabic word reversed, the Latin runs moved). Those
+    are declared ONE BY ONE in `docs/layers/paragraph-reader-limits.json` with the source and tree runs and
+    the reason — a blanket "any mixed paragraph may differ" would stop the check from guarding 72 of the
+    report's 119 paragraphs. `at-read` holds the word-order claim for the same text.
     """
-    def mixed(run):
-        return any(any(ch.isascii() and ch.isalnum() for ch in word) or any(ch.isdigit() for ch in word)
-                   for word in run)
-
-    def key(run):
-        if mixed(run):
-            return tuple(sorted(min(word, word[::-1]) for word in run))
-        return tuple(run)
-
-    source = Counter(key(run) for run in source_paragraphs)
-    tree = Counter(key(run) for run in tree_paragraphs)
+    source = Counter(tuple(run) for run in source_paragraphs)
+    tree = Counter(tuple(run) for run in tree_paragraphs)
+    missing, extra = source - tree, tree - source
+    for limit in limits:
+        source_run, tree_run = tuple(limit["source"]), tuple(limit["tree"])
+        if missing.get(source_run) and extra.get(tree_run):
+            missing[source_run] -= 1
+            extra[tree_run] -= 1
+            if not missing[source_run]:
+                del missing[source_run]
+            if not extra[tree_run]:
+                del extra[tree_run]
     problems = []
-    for run, count in (source - tree).items():
+    for run, count in missing.items():
         problems.append("paragraph text missing from the tree (%d): %s" % (count, " ".join(run)[:120]))
-    for run, count in (tree - source).items():
+    for run, count in extra.items():
         problems.append("tree paragraph without a source paragraph (%d): %s" % (count, " ".join(run)[:120]))
+    return problems
+
+
+BASELINE_PATH = os.path.join(PROJ, "docs", "layers", "screen-reader-baseline.json")
+PARAGRAPH_LIMITS_PATH = os.path.join(PROJ, "docs", "layers", "paragraph-reader-limits.json")
+
+
+def spec_name() -> str:
+    """The spec the gate is reading — the same name `draw-order` uses for its per-document cap."""
+    return os.environ.get("PDF_SPEC", "nav_spec")
+
+
+def _load_json(path):
+    if not os.path.exists(path):
+        return {}
+    try:
+        with open(path, encoding="utf-8") as handle:
+            return json.load(handle)
+    except Exception:
+        return {}
+
+
+def paragraph_limits(spec=None):
+    return _load_json(PARAGRAPH_LIMITS_PATH).get(spec or spec_name(), [])
+
+
+def document_baseline(spec=None):
+    return _load_json(BASELINE_PATH).get(spec or spec_name(), {})
+
+
+def at_read_baseline_problems(state, expected):
+    """P1-9: the declared broken blocks are the ceiling, by name.
+
+    A new broken block, a different block count, or a changed sequence fails. A fixed block also fails —
+    an improvement is adopted by a deliberate `--write-baseline` after review, never silently. This is the
+    draw-order pattern: the gate is green while only declared defects remain, so a new one cannot hide.
+    """
+    if not expected:
+        return ["no at-read baseline for this document (P1-9): measure it once with --write-baseline, then review"]
+    problems = []
+    if state["blocks"] != expected.get("blocks"):
+        problems.append("at-read block count %d vs baseline %d" % (state["blocks"], expected.get("blocks")))
+    if state["sequence"] != expected.get("sequence"):
+        problems.append("at-read sequence %s vs baseline %s" % (state["sequence"], expected.get("sequence")))
+    if state["controls"] != expected.get("controls"):
+        problems.append("at-read controls-in-word %d vs baseline %d" % (state["controls"], expected.get("controls")))
+    got = Counter((block["page"], block["mcid"], block["why"]) for block in state["bad"])
+    want = Counter((block["page"], block["mcid"], block["why"]) for block in expected.get("bad", []))
+    for (page, mcid, why), _count in sorted((got - want).items()):
+        problems.append("new broken at-read block p%s mc%s: %s" % (page, mcid, why))
+    for (page, mcid, why), _count in sorted((want - got).items()):
+        problems.append("at-read block fixed p%s mc%s: %s — re-measure with --write-baseline" % (page, mcid, why))
+    return problems
+
+
+def no_ctrl_baseline_problems(state, expected):
+    """The per-reader in-word counts are the declared ceiling; any movement needs a deliberate re-seat."""
+    if not expected:
+        return ["no no-ctrl baseline for this document (P1-9): measure it once with --write-baseline, then review"]
+    problems = []
+    want = expected.get("readers", {})
+    for name in REQUIRED_READERS:
+        if name not in state["readers"]:
+            continue
+        got = state["readers"][name]["in_word"]
+        if name not in want:
+            problems.append("baseline has no %s count" % name)
+        elif got != want[name]:
+            direction = "higher" if got > want[name] else "lower"
+            problems.append("%s in-word %d vs baseline %d (%s — re-measure with --write-baseline)"
+                            % (name, got, want[name], direction))
+    if state["at_read"] != expected.get("at_read"):
+        problems.append("at-read controls %d vs baseline %d" % (state["at_read"], expected.get("at_read")))
     return problems
 
 
@@ -482,7 +557,7 @@ def check_actualtext_exact(pdf, markup):
             "data": {"count": len(problems), "problems": problems[:20]}}
 
 
-def check_at_read(pdf, markup):
+def check_at_read(pdf, markup, baseline=None):
     dom = dom_words(markup)
     _draw, _spoken, texts, _artifacts = read_pages(pdf)
     units = struct_units(pdf)
@@ -495,15 +570,25 @@ def check_at_read(pdf, markup):
     sequence = [word for block in blocks for word in block["words"]]
     diffs = _first_diffs(dom, sequence, positions)
     contiguous_failures = len([row for row in bad if "contiguous" in row["why"]])
-    ok = not bad and not controls and sequence == dom and bool(blocks)
+    sequence_text = ("identical" if sequence == dom
+                     else "%.3f" % difflib.SequenceMatcher(None, dom, sequence).ratio())
+    state = {"blocks": len(blocks), "sequence": sequence_text, "controls": len(controls), "bad": bad}
+    if baseline is None:
+        baseline = document_baseline().get("at_read", {})
+    problems = ([] if blocks else ["at-read found no blocks"]) + at_read_baseline_problems(state, baseline)
     detail = ("blocks %d/%d contiguous · sequence %s · controls-in-word %d · structure-actualtext %d"
-              % (len(blocks) - contiguous_failures, len(blocks),
-                 "identical" if sequence == dom else "%.3f" % difflib.SequenceMatcher(None, dom, sequence).ratio(),
+              % (len(blocks) - contiguous_failures, len(blocks), sequence_text,
                  len(controls), len([unit for unit in units if unit["source"] == "structure-actualtext"])))
-    return {"name": "at-read", "ok": ok, "detail": detail,
-            "data": {"blocks": len(blocks), "bad": bad[:20], "controls": controls[:20], "diffs": diffs[:20],
+    if baseline:
+        detail += " · declared broken: %d" % len(baseline.get("bad", []))
+    if problems:
+        detail += " · " + " · ".join(problems[:6])
+    return {"name": "at-read", "ok": not problems, "detail": detail,
+            "data": {"blocks": len(blocks), "bad": bad, "controls": controls[:20], "controls_count": len(controls),
+                     "sequence": sequence_text, "diffs": diffs[:20],
                      "structure_actualtext": len([unit for unit in units if unit["source"] == "structure-actualtext"]),
-                     "figure_alt": len([unit for unit in units if unit["source"] == "figure-alt"])}}
+                     "figure_alt": len([unit for unit in units if unit["source"] == "figure-alt"]),
+                     "baseline_problems": problems}}
 
 
 def _contiguous(block: list[str], dom: list[str]) -> bool:
@@ -532,23 +617,15 @@ def _first_diffs(dom: list[str], sequence: list[str], positions) -> list[dict]:
 REQUIRED_READERS = ("pdfium", "mupdf", "poppler", "pdfjs")
 
 
-def reader_problems(counts, missing, at_read_total):
+def missing_reader_problems(missing):
     """A required reader that could not be loaded is a FAIL by name — silence is not a pass."""
-    problems = []
-    for name in REQUIRED_READERS:
-        if name not in counts:
-            problems.append("required reader unavailable: %s" % name)
-    if at_read_total:
-        problems.append("at-read %d" % at_read_total)
-    for name, row in counts.items():
-        if row["in_word"]:
-            problems.append("%s %d" % (name, row["in_word"]))
-    return problems
+    return ["required reader unavailable: %s" % name for name in REQUIRED_READERS if name in missing]
 
 
-def check_no_ctrl(pdf, texts, file_pdf=None):
+def check_no_ctrl(pdf, texts, file_pdf=None, baseline=None):
     """Zero formatting characters between two Arabic word characters in every REQUIRED reader, and in
-    at-read. A reader that fails to load is a named failure, not 'n/a'."""
+    at-read — compared to the declared per-reader ceiling (P1-9), not to zero: the poppler RLM limit is a
+    declared defect, and a new one must still fail. A reader that fails to load is a named failure."""
     counts, missing = {}, {}
     for name in REQUIRED_READERS:
         try:
@@ -566,14 +643,29 @@ def check_no_ctrl(pdf, texts, file_pdf=None):
     at_read_total = len(blocks_from_units(units, texts)[2]) if units else sum(
         len(ctrl_chars.violations(text, arabic_only=True))
         for page in texts.values() for text in page.values())
-    problems = reader_problems(counts, missing, at_read_total)
+    state = {"readers": {name: {"in_word": row["in_word"], "version": row["version"]}
+                         for name, row in counts.items()},
+             "at_read": at_read_total}
+    if baseline is None:
+        baseline = document_baseline().get("no_ctrl", {})
+    problems = missing_reader_problems(missing)
+    problems += no_ctrl_baseline_problems(state, baseline)
     detail = " · ".join("%s %d" % (name, row["in_word"]) for name, row in counts.items())
     detail += " · at-read %d (override-aware)" % at_read_total
+    if baseline:
+        detail += " · declared: " + " · ".join(
+            "%s %d" % (name, baseline.get("readers", {}).get(name, -1)) for name in REQUIRED_READERS
+            if name in baseline.get("readers", {}))
+    if counts.get("poppler"):
+        detail += " · poppler %s" % counts["poppler"]["version"]
     if missing:
         detail += " · missing: " + ", ".join(missing)
+    if problems:
+        detail += " · " + " · ".join(problems[:6])
     return {"name": "no-ctrl-in-word", "ok": not problems, "detail": detail,
             "data": {"readers": counts, "missing": missing, "at_read": at_read_total,
-                     "required": list(REQUIRED_READERS), "problems": problems}}
+                     "required": list(REQUIRED_READERS), "problems": problems,
+                     "baseline_problems": problems}}
 
 
 def inversions(by_page, position, spoken):
@@ -776,7 +868,7 @@ def _table_shape(node):
     return bool(rows), every_row_has_cell
 
 
-def check_roles(pdf, markup):
+def check_roles(pdf, markup, limits=None):
     roles = Counter()
     table_rows = Counter()
     list_items = Counter()
@@ -813,19 +905,24 @@ def check_roles(pdf, markup):
     _draw, spoken, texts, _artifacts = read_pages(pdf)
     without_semantic = text_without_semantic(pdf, spoken)
     furniture = _furniture_in_tree(pdf, markup)
-    paragraph_mismatches = paragraph_text_problems(dom_paragraphs(markup), tree_paragraphs(pdf, texts))
+    if limits is None:
+        limits = paragraph_limits()
+    paragraph_mismatches = paragraph_text_problems(dom_paragraphs(markup), tree_paragraphs(pdf, texts), limits)
     problems = role_problems(semantic, roles, table_rows, list_items, furniture, len(without_semantic),
                              paragraph_mismatches)
     ok = not problems
     detail = "; ".join(problems) or (
         "every text MCID has a semantic ancestor · p %d vs /P %d · every paragraph's words match the tree · "
         "tables/lists/headings agree" % (semantic["p"], roles["/P"]))
+    if limits:
+        detail += " · declared paragraph reader limits: %d" % len(limits)
     return {"name": "roles", "ok": ok, "detail": detail,
             "data": {"problems": problems, "roles": dict(roles), "semantic": semantic,
                      "table_rows": dict(table_rows), "furniture_in_tree": furniture,
                      "text_without_semantic": len(without_semantic),
                      "text_without_semantic_sample": without_semantic[:10],
-                     "paragraph_mismatches": paragraph_mismatches[:10]}}
+                     "paragraph_mismatches": paragraph_mismatches[:10],
+                     "paragraph_limits": len(limits)}}
 
 
 def _furniture_texts(markup):
@@ -1124,26 +1221,61 @@ def check_header_artifact(pdf, markup):
 
 
 # ------------------------------------------------------------------ CLI
-def evaluate(path):
+def evaluate(path, baseline=True):
     pdf = pikepdf.open(path)
     markup = rendered_markup()
     draw, spoken, texts, artifacts = read_pages(pdf)
-    return [check_at_read(pdf, markup), check_actualtext_exact(pdf, markup), check_no_ctrl(path, texts, pdf),
+    entry = document_baseline() if baseline else None
+    at_baseline = entry.get("at_read", {}) if entry is not None else {}
+    nc_baseline = entry.get("no_ctrl", {}) if entry is not None else {}
+    return [check_at_read(pdf, markup, at_baseline), check_actualtext_exact(pdf, markup),
+            check_no_ctrl(path, texts, pdf, nc_baseline),
             check_draw_order(pdf), check_roles(pdf, markup), check_parent_tree(pdf),
             check_annotation_sharing(pdf), check_header_artifact(pdf, markup)]
+
+
+def write_baseline(pdf_path, results, destination=None):
+    """Seat the measured at-read blocks and no-ctrl counts. Deliberate: run once, then review the file."""
+    rows = {row["name"]: row for row in results}
+    at = rows["at-read"]["data"]
+    nc = rows["no-ctrl-in-word"]["data"]
+    entry = {
+        "document": os.path.basename(pdf_path),
+        "at_read": {"blocks": at["blocks"], "sequence": at["sequence"], "controls": at["controls_count"],
+                    "bad": at["bad"]},
+        "no_ctrl": {"readers": {name: row["in_word"] for name, row in nc["readers"].items()},
+                    "reader_versions": {name: row["version"] for name, row in nc["readers"].items()},
+                    "at_read": nc["at_read"]},
+    }
+    path = destination or BASELINE_PATH
+    data = _load_json(path)
+    data[spec_name()] = entry
+    os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
+    with open(path, "w", encoding="utf-8") as handle:
+        json.dump(data, handle, ensure_ascii=False, indent=1)
+    print("baseline written: %s -> %s · at-read %d block(s), %d declared broken · no-ctrl %s"
+          % (spec_name(), path, at["blocks"], len(at["bad"]),
+             " ".join("%s %d" % (name, nc["readers"][name]["in_word"])
+                      for name in REQUIRED_READERS if name in nc["readers"])))
+    return 0
 
 
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("pdf")
     parser.add_argument("--json")
+    parser.add_argument("--write-baseline", nargs="?", const="", default=None,
+                        help="seat this document's at-read blocks and no-ctrl counts (review afterwards)")
     args = parser.parse_args()
+    write = args.write_baseline is not None
     try:
-        results = evaluate(args.pdf)
+        results = evaluate(args.pdf, baseline=not write)
     except Exception as exc:
         print("screen_reader: cannot judge %s: %s: %s" % (os.path.basename(args.pdf), type(exc).__name__, exc),
               file=sys.stderr)
         return 2
+    if write:
+        return write_baseline(args.pdf, results, args.write_baseline or None)
     for row in results:
         print(("PASS " if row["ok"] else "FAIL ") + row["name"] + " - " + row["detail"])
         for diff in row.get("data", {}).get("diffs", [])[:20]:

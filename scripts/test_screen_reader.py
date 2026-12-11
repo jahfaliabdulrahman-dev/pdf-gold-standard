@@ -51,11 +51,9 @@ check("at-read: vocalised words stay whole",
       sr.words("التدرّج صوراً بِسْمِ ٱللَّهِ") == ["التدرّج", "صوراً", "بِسْمِ", "ٱللَّهِ"])
 
 # ---- no-ctrl-in-word: a required reader that cannot load is a failure, not n/a
-counts_clean = {name: {"version": "x", "in_word": 0} for name in sr.REQUIRED_READERS}
-check("no-ctrl: all required readers clean pass", not sr.reader_problems(counts_clean, {}, 0))
-without_pdfjs = {name: row for name, row in counts_clean.items() if name != "pdfjs"}
+check("no-ctrl: all required readers clean pass", not sr.missing_reader_problems({}))
 check("no-ctrl: a missing required reader fails",
-      any("pdfjs" in problem for problem in sr.reader_problems(without_pdfjs, {"pdfjs": "not installed"}, 0)))
+      any("pdfjs" in problem for problem in sr.missing_reader_problems({"pdfjs": "not installed"})))
 
 # ---- draw-order: a planted swap is an inversion; an unpositioned side is not
 by_page = {0: [(1, "/P"), (2, "/P"), (3, "/P")]}
@@ -130,13 +128,46 @@ check("roles: a paragraph with different text is rejected",
       bool(sr.paragraph_text_problems([("a", "b")], [("a", "c")])))
 check("roles: equal paragraph texts pass",
       not sr.paragraph_text_problems([("a", "b"), ("c",)], [("c",), ("a", "b")]))
-check("roles: a mixed paragraph read reversed and reordered is the same text",
-      not sr.paragraph_text_problems([("٥", "المطابقة", "PDF", "A", "3b", "١٣")],
-                                     [("٥", "PDF", "A", "3b", "ةقباطملا", "١٣")]))
-check("roles: a mixed paragraph with a different word is still rejected",
-      bool(sr.paragraph_text_problems([("٥", "المطابقة", "PDF")], [("٥", "القياس", "PDF")])))
+LIMIT = {"source": ["٥", "المطابقة", "PDF", "A", "3b", "١٣"],
+         "tree": ["٥", "PDF", "A", "3b", "ةقباطملا", "١٣"], "why": "planted"}
+check("roles: a reversed mixed paragraph is rejected without a declared limit",
+      bool(sr.paragraph_text_problems([tuple(LIMIT["source"])], [tuple(LIMIT["tree"])])))
+check("roles: the declared paragraph limit is the only exception",
+      not sr.paragraph_text_problems([tuple(LIMIT["source"])], [tuple(LIMIT["tree"])], [LIMIT]))
+check("roles: a different word is rejected even with the limit in place",
+      bool(sr.paragraph_text_problems([("٥", "المطابقة", "PDF")], [("٥", "القياس", "PDF")], [LIMIT])))
 check("roles: a pure-Arabic paragraph keeps its strict word order",
       bool(sr.paragraph_text_problems([("أ", "ب")], [("ب", "أ")])))
+
+# ---- P1-9: the declared at-read blocks and no-ctrl counts are a ceiling, not a blanket pass
+AT = {"blocks": 10, "sequence": "0.980", "controls": 0,
+      "bad": [{"page": 3, "mcid": 5, "why": "does not round-trip"}]}
+check("at-read baseline: the measured state passes",
+      not sr.at_read_baseline_problems(AT, dict(AT, bad=list(AT["bad"]))))
+check("at-read baseline: a new broken block is rejected",
+      any("new broken" in problem for problem in
+          sr.at_read_baseline_problems(dict(AT, bad=AT["bad"] + [{"page": 9, "mcid": 1, "why": "x"}]), AT)))
+check("at-read baseline: a fixed block stops for a deliberate re-measure",
+      any("fixed" in problem for problem in sr.at_read_baseline_problems(dict(AT, bad=[]), AT)))
+check("at-read baseline: a changed block count is rejected",
+      any("block count" in problem for problem in sr.at_read_baseline_problems(dict(AT, blocks=9), AT)))
+check("at-read baseline: a missing baseline is refused by name",
+      any("no at-read baseline" in problem for problem in sr.at_read_baseline_problems(AT, {})))
+
+NO = {"readers": {name: {"in_word": 0, "version": "x"} for name in sr.REQUIRED_READERS}, "at_read": 0}
+NO["readers"]["poppler"]["in_word"] = 1
+NO_BASE = {"readers": {name: 0 for name in sr.REQUIRED_READERS}, "at_read": 0}
+NO_BASE["readers"]["poppler"] = 1
+check("no-ctrl baseline: the measured counts pass", not sr.no_ctrl_baseline_problems(NO, NO_BASE))
+check("no-ctrl baseline: a higher count is rejected",
+      any("poppler in-word 2" in problem and "higher" in problem
+          for problem in sr.no_ctrl_baseline_problems(
+              {"readers": dict(NO["readers"], poppler={"in_word": 2, "version": "x"}), "at_read": 0}, NO_BASE)))
+check("no-ctrl baseline: a lower count stops for a deliberate re-measure",
+      any("lower" in problem for problem in sr.no_ctrl_baseline_problems(
+          {"readers": dict(NO["readers"], poppler={"in_word": 0, "version": "x"}), "at_read": 0}, NO_BASE)))
+check("no-ctrl baseline: a missing baseline is refused by name",
+      any("no no-ctrl baseline" in problem for problem in sr.no_ctrl_baseline_problems(NO, {})))
 
 semantic_table = dict(semantic, table=1)
 roles_table = Counter({"/P": 18, "/H1": 12, "/H2": 5, "/Table": 1})

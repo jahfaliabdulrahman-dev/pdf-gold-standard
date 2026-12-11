@@ -257,6 +257,9 @@ jobs:
           name: report-print-pdf
           path: .
 
+      - name: The gate's own planted defects — a new block or a higher count must fail
+        run: python3 scripts/test_screen_reader.py
+
       - name: Screen-reader gate — at-read, actualtext-exact, no-ctrl, draw-order, roles, parent-tree
         # Every document is measured even when an earlier one is red: the three rows are the evidence, and
         # `set -e` would hide two of them behind the first. The step fails if any document fails.
