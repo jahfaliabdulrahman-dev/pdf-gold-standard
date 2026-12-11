@@ -843,73 +843,323 @@ def rows_from_lines(lines):
     return rows
 
 
-# A wrapped line in Chrome's PDF has no collapsible space at the line break (Chromium issue 375668842):
-# the browser omits the space that did not draw, and Adobe's word reader joins the last word of the line to
-# the first word of the next one — measured on «من» + «خمسين» (Acrobat reads one token «منخمسين»). A mapped,
-# empty glyph at the visual start of the wrapped line restores the boundary without ink and without moving
-# a glyph. The word is the visual reversal of the logical last word of an RTL run; a one-word run is a
-# heading/cell start, not a wrapped line.
-LINE_END_SPACE_WORDS = frozenset({"من"})
+# --- a space at a wrapped line's logical end (P1-6) ---------------------------------------------------
+#
+# Chromium issue 375668842: a collapsible space that falls at a line wrap is never written to the PDF, and
+# ISO 32000-1 §14.8.2.5 (PDF Reference 1.7 §10.7, «Identifying Word Breaks») asks the producer for exactly
+# the spaces of the equivalent text. Acrobat's word reader then joins the wrapped pair — measured:
+# «من» + «خمسين» read as «منخمسين» on p10 of the guide.
+#
+# The rule is general, not a word list: at EVERY line break that falls INSIDE one text block, where the
+# source carries a space, put one mapped U+0020 at the line's logical end. The block is read from the
+# document's own structure tree (`/StructTreeRoot /ParentTree`): the glyphs of one /P, /TD or /LI are one
+# text flow, so a break between two of its lines is a space the browser collapsed. Chrome numbers the
+# fragments of one wrapped span as SEPARATE MCIDs (measured: the three lines of a guide insight are three
+# MCIDs of one /P), so the MCID value is not the identity — the element the chain ends at is.
+# A break at an ELEMENT boundary is not a space and is skipped: measured on the invoice, six line pairs
+# pass the geometry and all six are cell boundaries (zero insertions, 2026-12-11). So is a break after a
+# character that offers a break opportunity with no space in the source (UAX #14 HY/BA/SY/B2: hyphen, soft
+# hyphen, slash, dash, ZWSP/word joiner). An untagged document gets NO insertion, and the count says so
+# (`line_end_no_structure`): its element identity does not exist, and inventing one from geometry is the
+# rule this change removes.
+#
+# WHERE the glyph goes was measured, not assumed. A space shown FIRST in its text object gets bidi level 0
+# (`pdf_run_BT` resets the level and `guess_bidi_level` gives a space the CURRENT level), so MuPDF does not
+# reverse it with the RTL run: it reads the space at the line's START (measured: every wrapped line), and
+# when the previous text object's baseline is within 0.8 em (`BASE_MAX_DIST`) its mixed-bidi branch keeps
+# the two in ONE line (measured: «اختياري» glued to a neighbouring cell, and the report's «١» row).
+# Appending the space to the END of the PREVIOUS text object instead makes it inherit that object's bidi
+# level and start the new line itself (`fz_add_stext_char_imp`, stext-device.c): the line keeps its order
+# and the space becomes its last logical char. Measured on the guide: MuPDF only trailing spaces, and
+# 0 page changes in PDFium, poppler, PDFKit, pdf.js and PDFMiner.
+#: UAX #14 break opportunities that carry NO space in the source: a break here is inside a token.
+NO_SPACE_AFTER = frozenset("-\u00ad\u2010\u2011\u2012\u2013\u2014\u2015/\\\u2212\u200b\ufeff\u2060")
+
+BDC_TOKEN = re.compile(rb"/([A-Za-z0-9]+)\s*(?:<<(.*?)>>\s*)?(BDC|BMC)|\bEMC\b", re.S)
 
 
-def space_line_end_words(data, fontmap, st_of, stats):
-    """Put a mapped U+0020 before a short word that opens a wrapped RTL run, where Chrome dropped the
-    collapsible space. The glyph is an existing empty CID (no ink, no font rebuild); its text matrix is the
-    line's own, shifted left by the space width, and the original line matrix follows unchanged."""
-    def empty_space_cid(st):
-        for cid in sorted(st.empty):
-            if cid not in st.old and cid not in st.map:
-                return cid
+def _adv(g):
+    """The glyph's advance in the same units as `g[10]` (the /W entry is per mille of the Tm size)."""
+    st = g[3]
+    return st.neww.get(g[11], st.width.get(g[11], st.dw)) / 1000.0 * g[9]
+
+
+def _run_is_rtl(run):
+    """The run's base direction, from the scripts actually in it. A run with no letters (a number) is
+    Arabic-directed in this pipeline: the line's logical end is its visual left, like every Arabic line."""
+    ar = sum(1 for g in run if ("\u0600" <= g[2] <= "\u06ff" or "\u0750" <= g[2] <= "\u077f"
+                                or "\u08a0" <= g[2] <= "\u08ff" or "\ufb50" <= g[2] <= "\ufdff"
+                                or "\ufe70" <= g[2] <= "\ufefc"))
+    la = sum(1 for g in run if g[2].isascii() and g[2].isalpha())
+    return ar >= la
+
+
+def _start_glyph(run, rtl):
+    """The glyph at the line's aligned edge — where Chrome puts the block's MCID."""
+    return run[-1] if rtl else run[0]
+
+
+def _mcid_spans(data):
+    """`[(start, end, mcid)]` — every marked-content region that names an MCID, nesting included.
+
+    A BDC whose dictionary we do not parse (an /ActualText /Span) must still be PUSHED, or its EMC pops the
+    enclosing region and the line loses its element: measured on the raw guide, the first version matched
+    MCID dictionaries only, and every /Span EMC popped one level early.
+    """
+    spans, stack = [], []
+    for m in BDC_TOKEN.finditer(data):
+        if m.group(0) == b"EMC":
+            if stack:
+                start, mcid = stack.pop()
+                if mcid is not None:
+                    spans.append((start, m.end(), mcid))
+        else:
+            mcid = None
+            if m.group(2):
+                mm = re.search(rb"/MCID\s+(\d+)", m.group(2))
+                if mm:
+                    mcid = int(mm.group(1))
+            stack.append((m.start(), mcid))
+    return spans
+
+
+def _mcids_at(spans, pos):
+    return {mcid for s, e, mcid in spans if s <= pos < e}
+
+
+def structure_elements(pdf):
+    """`(page, mcid) -> the structure element that owns the content item`, from the parent tree.
+
+    None when the document carries no parent tree: the caller then falls back to geometry and COUNTS it —
+    an untagged PDF has no element identity to read, and pretending the geometry is one would be a claim
+    the document does not carry.
+    """
+    root = pdf.Root.get("/StructTreeRoot")
+    parent_tree = root.get("/ParentTree") if root is not None else None
+    nums = parent_tree.get("/Nums") if parent_tree is not None else None
+    if nums is None:
+        return None
+    table = {int(nums[i]): nums[i + 1] for i in range(0, len(nums), 2)}
+
+    def element(page, mcid):
+        sp = page.obj.get("/StructParents")
+        if sp is None:
+            return None
+        arr = table.get(int(sp))
+        if arr is None:
+            return None
+        try:
+            item = arr[mcid]
+        except (IndexError, KeyError, TypeError):
+            return None
+        for it in (item if isinstance(item, pikepdf.Array) else [item]):
+            if not isinstance(it, pikepdf.Dictionary):
+                continue
+            if "/S" in it:                      # the element itself: measured in the report's raw, where
+                return it                       # Chrome files /StructElem entries instead of /MCR items
+            p = it.get("/P")                    # an /MCR content item: its owner is /P
+            if isinstance(p, pikepdf.Dictionary):
+                return p
         return None
 
+    return element
+
+
+def _empty_space_cid(st, cache):
+    """One empty CID of this font, mapped to U+0020, reused for every insertion in it.
+
+    An empty glyph carries no ink, and its /W is the width Chrome already wrote for that CID — the same
+    pair the `من` measurement passed PDF/A 6.2.11.5 and veraPDF/UA with. The cache matters: the first
+    version took the next fresh CID per insertion, which on a 17-page document would exhaust a small
+    subset and stop inserting silently.
+    """
+    if st is None:
+        return None
+    cid = cache.get(id(st))
+    if cid is not None:
+        return cid
+    # The NARROWEST empty CID (0 when the font has one): the glyph's own origin is where the space's
+    # position must sit to keep a reader from splitting the last letter off the word, and the pen-to-char
+    # distance MuPDF measures (advance of the last letter + the offset) must stay under its 0.8 em limit.
+    # A wide empty CID pushed the position a quarter em left, and MuPDF broke the line there instead.
+    best = None
+    for c in sorted(st.empty):
+        if c not in st.old and c not in st.map:
+            w = st.width.get(c, st.dw)
+            if best is None or w < best[1]:
+                best = (c, w)
+    if best is not None:
+        st.map[best[0]] = " "
+        cache[id(st)] = best[0]
+        return best[0]
+    return None
+
+
+#: The roles that ARE a text block: one paragraph / cell / list item is one flow.
+TEXT_BLOCK_ROLES = frozenset({"/P", "/TD", "/TH", "/LI", "/LBody", "/Caption",
+                              "/H1", "/H2", "/H3", "/H4", "/H5", "/H6", "/Quote", "/Note", "/BibEntry"})
+#: Elements a line of text INHERITS its block from: an inline run belongs to its parent's flow.
+INLINE_ROLES = frozenset({"/Span", "/Link", "/Figure", "/Form", "/Annot"})
+#: A container's own role: it owns no content item of its own, so a ParentTree entry never names one.
+CONTAINER_ROLES = frozenset({"/Document", "/Artifact", "/Part", "/Sect", "/StructTreeRoot"})
+
+
+def _line_block(g, spans, element, page, cache):
+    """The text block (paragraph, cell, list item) that owns this glyph, from the document's own tree.
+
+    The ParentTree entry is the element that directly owns the content item, but Chrome files a wrapped
+    span's FRAGMENTS as separate /NonStruct elements (measured: one guide insight's three lines are three
+    elements under one /P), and the report's paragraphs are /NonStruct leaves with no /P above them at all.
+    So: climb to the nearest TEXT_BLOCK_ROLE; when there is none, the element itself is the block (a
+    /NonStruct leaf whose /K are MCIDs is a text flow). An inline run inherits its parent's block.
+    """
+    for mcid in sorted(_mcids_at(spans, g[4])):
+        key = (page.obj.objgen, mcid)
+        if key in cache:
+            el = cache[key]
+        else:
+            el = element(page, mcid)
+            first = el
+            for _ in range(32):
+                if not isinstance(el, pikepdf.Dictionary):
+                    el = None
+                    break
+                role = str(el.get("/S"))
+                if role in TEXT_BLOCK_ROLES:
+                    break
+                if role in CONTAINER_ROLES:
+                    el = None
+                    break
+                el = el.get("/P")
+            if el is None and isinstance(first, pikepdf.Dictionary) and str(first.get("/S")) not in INLINE_ROLES:
+                el = first                      # a /NonStruct leaf under no role element: it is the flow
+            cache[key] = el
+        if el is not None:
+            return el
+    return None
+
+def _visual_lines(glyphs):
+    """`[[glyph, ...]]` — one entry per visual line, in page order.
+
+    Glyphs whose baselines differ by less than half an em are ONE line: a margin marker set beside a
+    paragraph (measured: the guide's «١» sits 3 units off its text's baseline) must not become a line of its
+    own, or the marker's line would pair with the next text line and take a space after a figure.
+    """
+    if not glyphs:
+        return []
+    sizes = sorted(g[9] for g in glyphs)
+    med = sizes[len(sizes) // 2] or 1.0
+    ys = sorted({g[0] for g in glyphs})
+    clusters = [[ys[0]]]
+    for y in ys[1:]:
+        if y - clusters[-1][-1] <= 0.5 * med:
+            clusters[-1].append(y)
+        else:
+            clusters.append([y])
+    by_y = {}
+    for g in glyphs:
+        by_y.setdefault(g[0], []).append(g)
+    return [[g for y in c for g in by_y[y]] for c in clusters]
+
+
+def _theme_size(glyphs):
+    sizes = sorted(g[9] for g in glyphs if not g[2].isspace())
+    return sizes[len(sizes) // 2] if sizes else glyphs[0][9]
+
+
+def _space_already_at(glyphs, y, x, size, rtl):
+    """A space glyph already sits at (or just past) this line end — the boundary is present, don't add one."""
+    lo, hi = (x - 1.5 * size, x + 0.5 * size) if rtl else (x - 0.5 * size, x + 1.5 * size)
+    return any(g[0] == y and g[2].isspace() and lo <= g[10] <= hi for g in glyphs)
+
+
+#: Instrumentation hook: a probe sets this list to record every candidate pair and the rule's decision.
+#: None in production, so the writer's behaviour is identical with and without it.
+SITE_LOG = None
+
+
+def space_wrapped_lines(data, fontmap, st_of, stats, page=None, element=None, sites=None):
+    """Put one mapped U+0020 at the logical end of every wrapped line whose source carries a space.
+
+    The rule is the source's: a line break inside ONE text block (see `_line_block`) is where the browser
+    collapsed a space, so the equivalent text carries one. A break between two blocks is not a space and
+    gets none. No ink, and no glyph moves.
+
+    WHERE the glyph goes: before the line's own first show (see the comment at the insertion), at the
+    line's edge and baseline, in the line's own font and size.
+    """
+    if sites is None:
+        sites = SITE_LOG
     glyphs = stream_glyphs(data, fontmap, st_of)
-    rows = rows_from_lines(lines_of(glyphs))
-    inserts = []
-    for _y, row, _text in rows:
-        if not row or row[0][2].isspace():
-            continue
-        runs, current = [], []
-        for glyph in row:
-            if current and glyph[10] - current[-1][10] > 1.5 * max(current[-1][9], glyph[9]):
-                runs.append(current)
-                current = []
-            current.append(glyph)
-        if current:
-            runs.append(current)
-        for run in runs:
-            if not run or run[0][2].isspace():
+    if not glyphs:
+        return data
+    if element is None or page is None:
+        stats["line_end_no_structure"] += 1
+        return data
+    spans = _mcid_spans(data)
+    cache, cid_cache, inserts = {}, {}, []
+
+    by_block = {}
+    for g in glyphs:
+        blk = _line_block(g, spans, element, page, cache)
+        if blk is not None:
+            by_block.setdefault(blk.objgen, []).append(g)
+
+    for _bg, block_glyphs in by_block.items():
+        lines = _visual_lines(block_glyphs)
+        for upper, lower in zip(lines, lines[1:]):
+            y, y2 = upper[0][0], lower[0][0]
+            rtl = _run_is_rtl(upper)
+            size = _theme_size(upper)
+            if not (0.9 * size <= (y2 - y) <= 2.2 * size) or _run_is_rtl(lower) != rtl:
                 continue
-            groups, word = [], []
-            for glyph in run:
-                if glyph[2].isspace():
-                    if word:
-                        groups.append(word)
-                        word = []
-                else:
-                    word.append(glyph)
-            if word:
-                groups.append(word)
-            if len(groups) < 2:
+            # a whole line in a different size is another element, not a wrapped line: measured on the guide
+            # p9, postprocess's repaired tree merged a 14.7 pt heading and a 12.8 pt paragraph into one
+            # /NonStruct, and the second pass took their boundary for a wrap.
+            if abs(_theme_size(lower) - size) > 0.05 * size:
                 continue
-            logical = "".join(glyph[2] for glyph in groups[0])[::-1]
-            if logical not in LINE_END_SPACE_WORDS:
+            end = min(upper, key=lambda g: g[10]) if rtl else max(upper, key=lambda g: g[10] + _adv(g))
+            start = _start_glyph(lower, rtl)
+            last_char, next_first = end[2], start[2]
+            end_x = end[10] if rtl else end[10] + _adv(end)
+            rec = None
+            if sites is not None:                   # instrumentation only: the rule's decision, per pair
+                rec = {"page": list(page.obj.objgen), "y": y, "y2": y2, "size": round(size, 2),
+                       "block": list(_bg), "end": last_char, "next": next_first,
+                       "x": round(end_x, 2), "rtl": rtl, "action": None}
+                sites.append(rec)
+            if last_char in NO_SPACE_AFTER or last_char.isspace() or next_first.isspace():
+                stats["line_end_no_space_in_source"] += 1
+                if rec is not None: rec["action"] = "no_space_in_source"
                 continue
-            first = groups[0][0]
+            if _space_already_at(glyphs, end[0], end_x, size, rtl):
+                stats["line_end_space_present"] += 1
+                if rec is not None: rec["action"] = "space_present"
+                continue
+
+            # The show goes BEFORE the line's own `Tm`, as the first show of the line's text object: the
+            # line is emitted in visual order, so its logical end (the leftmost glyph) is its FIRST show,
+            # and the line's text object is reversed by every RTL reader — a space placed first becomes
+            # the line's last logical character. Measured the other two ways: after the leftmost show's
+            # bytes the space landed BETWEEN the last two letters (MuPDF read «الوثائق» as «الوثائ ق»),
+            # and at the object's ET it belonged to the line drawn before (P2-8: two cells became one line).
+            first = min(upper, key=lambda g: g[4])
+            pre = data[max(0, first[4] - 400):first[4]]
+            tms = list(re.finditer(rb"1 0 0 -1 [\d.]+ [\d.]+ Tm\n", pre))
+            if not tms:
+                stats["line_end_unresolved"] += 1
+                continue
+            at = max(0, first[4] - 400) + tms[-1].start()
             st = first[3]
-            cid = empty_space_cid(st)
+            cid = _empty_space_cid(st, cid_cache)
             if cid is None:
+                stats["line_end_unresolved"] += 1
                 continue
-            st.map[cid] = " "
-            width = st.width.get(cid, st.dw) / 1000 * first[9]
-            pre_start = max(0, first[4] - 400)
-            matches = list(re.finditer(rb"1 0 0 -1 ([\d.]+) ([\d.]+) Tm\n", data[pre_start:first[4]]))
-            if not matches:
-                continue
-            match = matches[-1]
-            x, y = float(match.group(1)), float(match.group(2))
-            at = pre_start + match.start()
-            inserts.append((at, b"1 0 0 -1 %.7f %.7f Tm\n<%04X> Tj\n" % (x - width, y, cid)))
+            width = st.width.get(cid, st.dw) / 1000.0 * first[9]
+            inserts.append((at, b"1 0 0 -1 %.7f %.7f Tm\n<%04X> Tj\n" % (end_x - width, end[0], cid)))
             stats["line_end_space"] += 1
+            if rec is not None: rec["action"] = "inserted"
+
     if not inserts:
         return data
     out, last = [], 0
@@ -1297,6 +1547,7 @@ def process(src, dst, strict_widths=False):
     stats = collections.Counter()
     states = FontStates()
     st_of = states
+    elements = structure_elements(pdf)           # one parent-tree index per document, read once
 
     for page in pdf.pages:
         fontmap = {str(k): v for k, v in page.Resources.get("/Font", {}).items()}
@@ -1568,7 +1819,7 @@ def process(src, dst, strict_widths=False):
                 else:
                     out.append(t.group(0)); pending = 0.0            # ET / Tm reset the line origin
             out.append(new[pos:])
-            cs.write(space_line_end_words(join_lines(direction_marks(close_gaps(hoist_marks(b"".join(out), fontmap, st_of, stats), fontmap, st_of, stats), fontmap, st_of, stats), fontmap, st_of, stats), fontmap, st_of, stats))
+            cs.write(space_wrapped_lines(join_lines(direction_marks(close_gaps(hoist_marks(b"".join(out), fontmap, st_of, stats), fontmap, st_of, stats), fontmap, st_of, stats), fontmap, st_of, stats), fontmap, st_of, stats, page=page, element=elements))
     for st in states.values():
         st.finish(pdf)
     pdf.save(dst)

@@ -56,6 +56,18 @@ U+0020 at that wrap. The second pass is idempotent (pass1 = pass2 = e849d598…)
 150 dpi; Acrobat reads **2542** words (the one corrected boundary, no blank token), 0 reversed, 0 repeated.
 The reseat is the content change, not the writer: this batch rebuilt report and report-print too; both are
 pixel-SAME against the previous CI artifacts, and their second pass is idempotent. najd was not built here.
+
+P1-6 (2026-12-11) makes the line-break space a RULE: every break inside one text block — the element that
+directly owns the content item in /StructTreeRoot /ParentTree, or its nearest TEXT_BLOCK_ROLE — whose source
+carries a space takes a mapped U+0020 at the line's logical end, in the line's own font and size, shown
+before the line's first show (the line is emitted in visual order, so the logical end is its first show and
+every RTL reader reverses it to the line's last character). The word list `{"من"}` is gone. Measured: guide
+111 insertions, report and report-print 44 each, invoice 0 (its six geometric candidates are cell
+boundaries); PDFium, poppler, pdf.js, PDFKit and PDFMiner see 0 changed pages in the guide and only two
+intended word splits in the report/print («بترتيبل» PDFKit, «٢MuPDF» MuPDF); MuPDF reads the spaces at the
+line's start (its bidi guess for a lone space is 0 when the show before it ends LTR) with the word sequence
+unchanged. Pass1 = pass2 on all three (328b7526…, ee49316c…, 9a03bc38…) and SAME 17/17 at 150 dpi;
+Acrobat reads **2542** words, 0 reversed, 0 repeated, 0 broken joins. najd was not built here.
 """
 import hashlib
 import os
@@ -70,10 +82,10 @@ sys.path.insert(0, HERE)
 from layer_sha import layer_hash  # noqa: E402  (the one text-layer hash, shared with the invoice seal)
 
 GOLDEN = {
-    "guide-v2-ar": "e849d598ea92b167f41cd118d8d59f6176a284cd3755357a4fe709654dcf5b63",
-    "report": "ac56b2ae46f91a40fd105e4bc9a0bd8e93f0df6da64020d13c930cf0fdfcf0c7",
+    "guide-v2-ar": "328b75266fb70420a077bb95d4bd2f59e88f8fd72025116d124680806855b202",
+    "report": "ee49316cf7571355799298d6cbee3f966901b2d8488d5b130b9bda5a4137691f",
     "najd": "3bf33c1c8df96a140253b6d2b735a9293848e87a02916182fb31947b4f096f00",
-    "report-print": "60b9d03d3a5c72f8b3c105cfcefb6273d6a45c552e1620d66be8093eeed072c8",
+    "report-print": "9a03bc3887fba14a69c52c1c4692572fc5e0e1986b4ef1d898d11db2b5964f2e",
 }
 
 fails = []

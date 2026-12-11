@@ -247,6 +247,8 @@ jobs:
           # the space repair is decided by a published name, not by counting draws (no engine, two pages)
           python3 scripts/test_bidi_space.py
           python3 scripts/test_fix_text_layer_span.py
+          # the line-break space is keyed on the text block, not on a word list (no engine, font/tree in memory)
+          python3 scripts/test_fix_text_layer_space.py
           # the lam-alef copy is decided by the pen, not the line origin (no engine, font built in memory)
           python3 scripts/test_fix_text_layer_ligature.py
           # FontState is built once per font object, not once per `st_of` call (no engine)
