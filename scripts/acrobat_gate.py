@@ -21,6 +21,11 @@ them cleanly. This gate measures that reader directly and answers three question
                   improvement and a regression both stop the gate, so a change is adopted by a deliberate
                   re-measure, never by drift.
 
+  (f) order moved  the per-page count of structure blocks whose logical text Acrobat does not return in
+                  tag order, plus one for a page where consecutive digit tokens were merged (2.1 -> 21).
+                  The baseline is a pinned known-defect list: an improvement and a regression both stop
+                  the gate, so the 2026-12-11 S1/S3 defects stay visible instead of becoming the baseline.
+
 The command is macOS-only and drives Adobe Acrobat through AppleScript; it is a delivery step, not a CI job
 (Acrobat is not on the runner). It exits 2 with a named reason when Acrobat is unavailable instead of
 pretending the check passed.
@@ -268,6 +273,92 @@ def find_split_joins(pages, dom_words):
     return bad
 
 
+def order_moved(pdf, pages):
+    """Per-page count of structure blocks whose text Acrobat does not return in tag order.
+
+    The unit is the structure block (a paragraph, a cell, a list body) — the same `struct_units` /
+    `blocks_from_units` pair the screen-reader gate reads, so the two gates cannot drift into two
+    definitions of "what the tag tree says". A block is moved when its concatenated letters cannot be
+    found, in order and without skipping, in Acrobat's word stream; the concatenation makes diacritic
+    and spacing splits invisible (they are the declared tashkeel limit), while a swapped line or cell
+    changes the character order and fails. A page adds one more when Acrobat merges consecutive digit
+    tokens of a block (WCAG 2.1 -> 21, 4.10.2 -> 4102): that is the p13 defect the audit named.
+    Figure /Alt text is excluded: Acrobat does not speak an image alternative as page words.
+    """
+    import page_text
+    import screen_reader
+
+    _draw, _spoken, texts, _artifacts = page_text.read_pages(pdf)
+    units = screen_reader.struct_units(pdf)
+    blocks, _bad, _controls = screen_reader.blocks_from_units(units, texts)
+    by_page = {}
+    for block in blocks:
+        if block.get("source") == "figure-alt":
+            continue
+        by_page.setdefault(block["page"], []).append(block)
+
+    def letters(word):
+        word = unicodedata.normalize("NFC", word)
+        word = "".join(c for c in word if unicodedata.category(c) not in ("Mn", "Me", "Cf", "Cc"))
+        return "".join(c for c in word if c.isalpha() or c.isdigit())
+
+    counts, samples, digit_pages = [], {}, []
+    for index, words in enumerate(pages):
+        page_letters = "".join(letters(word) for word in words if letters(word))
+        cursor = 0
+        moved = []
+        for block in by_page.get(index, []):
+            text = "".join(letters(word) for word in block["words"])
+            if len(text) < 4:
+                continue
+            at = page_letters.find(text, cursor)
+            if at >= 0:
+                cursor = at + len(text)
+            else:
+                moved.append({"mcid": block.get("mcid"), "text": " ".join(block["words"])[:90]})
+        # A merged number is a word-boundary loss, not a character-order loss; one per page is the unit
+        # the 2026-12-11 audit named (p13 = 1).
+        page_tokens = {letters(word) for word in words if letters(word)}
+        merged = False
+        for block in by_page.get(index, []):
+            tokens = [letters(word) for word in block["words"]]
+            tokens = [token for token in tokens if token]
+            run = []
+            for token in tokens + [""]:
+                if token.isdigit():
+                    run.append(token)
+                    continue
+                if len(run) >= 2:
+                    joined = "".join(run)
+                    if joined in page_tokens and joined not in set(tokens):
+                        merged = True
+                run = []
+        if merged:
+            moved.append({"mcid": None, "text": "merged digit tokens"})
+            digit_pages.append(index + 1)
+        counts.append(len(moved))
+        if moved:
+            samples[index + 1] = moved[:4]
+    return counts, samples, digit_pages
+
+
+def order_problems(measured, expected, samples=()):
+    """The order counts are a pinned known-defect list: either direction is a decision, not drift."""
+    if expected is None:
+        return ["baseline has no order_moved counts: re-measure with --write-baseline"]
+    if len(measured) != len(expected):
+        return [f"order_moved page count changed: baseline {len(expected)} vs {len(measured)}"]
+    problems = []
+    samples = samples or {}
+    for page, (got, want) in enumerate(zip(measured, expected), 1):
+        if got != want:
+            direction = "improved" if got < want else "regressed"
+            detail = samples.get(page, [])
+            problems.append(f"order_moved page {page} {direction}: {got} vs baseline {want}"
+                            + (f" — {detail}" if detail else ""))
+    return problems
+
+
 def count_problems(counts, expected):
     """The baseline is an exact per-page count: a new word and a vanished word are both defects."""
     problems = []
@@ -304,6 +395,7 @@ def main():
         print("NOT RUN — Acrobat text extraction is macOS-only; a green CI is not this gate", file=sys.stderr)
         return 2
     pages = acrobat_pages(args.pdf)
+    pdf_book = pikepdf.open(args.pdf)
     counts = [len(words) for words in pages]
     if args.dump:
         with open(args.dump, "w", encoding="utf-8") as fh:
@@ -319,12 +411,14 @@ def main():
         destination = args.write_baseline or args.baseline
         os.makedirs(os.path.dirname(destination) or ".", exist_ok=True)
         diacritised = count_diacritised(pages, document_words)
+        order, order_samples, digit_pages = order_moved(pdf_book, pages)
         payload = {"document": os.path.basename(args.pdf), "source_sha256": digest, "pages": counts,
-                   "diacritised": diacritised}
+                   "diacritised": diacritised, "order_moved": order, "order_digit_pages": digit_pages}
         with open(destination, "w", encoding="utf-8") as fh:
             json.dump(payload, fh, ensure_ascii=False, indent=1)
         print(f"baseline written: {len(counts)} page(s), {sum(counts)} word(s), "
-              f"diacritised {diacritised['read_whole']}/{diacritised['words']} whole -> {destination}")
+              f"diacritised {diacritised['read_whole']}/{diacritised['words']} whole, "
+              f"order_moved {sum(order)} block(s) on {len(order) - order.count(0)} page(s) -> {destination}")
         return 0
 
     if not os.path.exists(args.baseline):
@@ -348,11 +442,13 @@ def main():
         problems.append(f"{len(splits)} join word(s) not whole: {splits[:5]}")
     diacritised = count_diacritised(pages, document_words)
     problems.extend(diacritised_problems(diacritised, baseline.get("diacritised")))
+    order, order_samples, _digit_pages = order_moved(pdf_book, pages)
+    problems.extend(order_problems(order, baseline.get("order_moved"), order_samples))
 
     print(f"{'FAIL' if problems else 'PASS'} acrobat-words — {len(counts)} pages · {sum(counts)} words · "
           f"reversed {len(reversals)} · repeated sentences {len(repeats)} · join words broken {len(splits)} · "
           f"diacritised {diacritised['read_whole']}/{diacritised['words']} whole "
-          f"({diacritised['distinct']} distinct)")
+          f"({diacritised['distinct']} distinct) · order-moved {sum(order)} block(s)")
     for problem in problems:
         print(f"   {problem}")
     return 1 if problems else 0

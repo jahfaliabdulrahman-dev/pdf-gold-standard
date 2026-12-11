@@ -79,5 +79,20 @@ check("a baseline entry missing a key is refused",
       len(gate.diacritised_problems({"words": 1, "distinct": 1, "read_whole": 0},
                                     {"words": 1, "read_whole": 0})) == 1)
 
+
+# L-2: the order_moved counter pins the known moved blocks; either direction is a decision.
+BASE_ORDER = [0, 1, 0, 0, 0, 0, 0, 0, 0, 15, 0, 1, 1, 0, 0, 0, 1]
+check("order: the accepted counts are accepted", not gate.order_problems(BASE_ORDER, BASE_ORDER))
+check("order: a vanished block is an improvement and is rejected",
+      any("improved" in problem for problem in gate.order_problems(BASE_ORDER[:1] + [0] + BASE_ORDER[2:],
+                                                                  BASE_ORDER)))
+check("order: an extra moved block is a regression and is rejected",
+      any("regressed" in problem for problem in gate.order_problems(
+          BASE_ORDER[:9] + [BASE_ORDER[9] + 1] + BASE_ORDER[10:], BASE_ORDER)))
+check("order: a changed page count is rejected",
+      any("page count changed" in problem for problem in gate.order_problems(BASE_ORDER[:-1], BASE_ORDER)))
+check("order: a missing baseline is rejected by name",
+      any("no order_moved counts" in problem for problem in gate.order_problems(BASE_ORDER, None)))
+
 print(f"\n{'all acrobat-gate defects were caught' if not FAILS else str(len(FAILS)) + ' failure(s)'}")
 sys.exit(1 if FAILS else 0)

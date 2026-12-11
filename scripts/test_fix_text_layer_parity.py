@@ -69,6 +69,14 @@ line's start (its bidi guess for a lone space is 0 when the show before it ends 
 unchanged. Pass1 = pass2 on all three (328b7526…, ee49316c…, 9a03bc38…) and SAME 17/17 at 150 dpi;
 Acrobat reads **2542** words, 0 reversed, 0 repeated, 0 broken joins. najd was not built here.
 
+
+The guide moved once more with the L-1 band-structure fix (2026-12-11): the nine bands are now
+`h2.band-h` + `p.band-tx` instead of one `div.band[role=paragraph]`, so Chrome's text blocks and the
+line-break-space insertion changed. The second pass is idempotent (pass2 = pass3 = 5627acd4…) and
+renders SAME on all 17 pages at 150 dpi; Acrobat reads the same 2542 words (0 reversed, 0 repeated,
+0 broken joins) and PDFium/poppler see 0 changed pages. The reseat is the content change, not writer
+drift; report and report-print keep their hashes (not rebuilt here).
+
 P2-7 (2026-12-11) re-seats report and report-print: the roles repair in `report-v1.html` gives 205 text MCIDs
 a semantic source element, so `feature_actualtext` no longer creates the 35 synthetic paragraphs and the
 content streams carry fewer `/Span /ActualText` wrappers (40 → 39). The text itself is unchanged — Acrobat
@@ -88,7 +96,7 @@ sys.path.insert(0, HERE)
 from layer_sha import layer_hash  # noqa: E402  (the one text-layer hash, shared with the invoice seal)
 
 GOLDEN = {
-    "guide-v2-ar": "328b75266fb70420a077bb95d4bd2f59e88f8fd72025116d124680806855b202",
+    "guide-v2-ar": "5627acd4ec2896f402dc08a28423115e76f3bf0f7ee009abfc49e2d60ee32d72",
     "report": "55446d2549e483ca7acfeb7a712131a196067c8d2ba0ad8dc7e99f06d12c7ce7",
     "najd": "3bf33c1c8df96a140253b6d2b735a9293848e87a02916182fb31947b4f096f00",
     "report-print": "bb8e0189721430920b38ac5d92a59b3a23cec7ed98c3b99ad67108b7fce365b9",

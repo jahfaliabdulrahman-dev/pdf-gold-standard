@@ -240,6 +240,36 @@ no_semantic = sr.text_without_semantic(structure, {0: {0, 1, 2}})
 check("roles: a NonStruct-only MCID has no semantic ancestor",
       len(no_semantic) == 1 and no_semantic[0]["mcid"] == 2)
 
+# ---- roles: a heading inside a paragraph is the S2 defect (one /P cannot carry a title and a sentence)
+def paragraph_heading_pdf():
+    pdf = pikepdf.new()
+    page = pdf.add_blank_page(page_size=(200, 200))
+    root = pdf.make_indirect(pikepdf.Dictionary(Type=pikepdf.Name("/StructTreeRoot")))
+    doc = pdf.make_indirect(pikepdf.Dictionary(Type=pikepdf.Name("/StructElem"), S=pikepdf.Name("/Document")))
+    paragraph = pdf.make_indirect(pikepdf.Dictionary(Type=pikepdf.Name("/StructElem"), S=pikepdf.Name("/P")))
+    heading = pdf.make_indirect(pikepdf.Dictionary(Type=pikepdf.Name("/StructElem"), S=pikepdf.Name("/H2"), P=paragraph))
+    heading["/K"] = pikepdf.Dictionary(Type=pikepdf.Name("/MCR"), Pg=page.obj, MCID=0)
+    body = pikepdf.Dictionary(Type=pikepdf.Name("/MCR"), Pg=page.obj, MCID=1)
+    paragraph["/K"] = [heading, body]
+    doc["/K"] = paragraph
+    root["/K"] = [doc]
+    pdf.Root.StructTreeRoot = root
+    return pdf, paragraph, body
+
+
+heading_pdf, heading_paragraph, heading_body = paragraph_heading_pdf()
+heading_problems = sr.paragraph_heading_problems(heading_pdf)
+check("roles: a heading inside a /P is rejected",
+      len(heading_problems) == 1 and heading_problems[0]["headings"] == ["/H2"],
+      repr(heading_problems[:1]))
+check("roles: the planted heading is named by the pure rule",
+      any("1 paragraph(s) contain a heading" in problem
+          for problem in sr.role_problems(semantic, roles_ok, Counter(), Counter(), 0,
+                                          paragraph_headings=1)))
+heading_paragraph["/K"] = heading_body
+check("roles: a paragraph without a heading passes", not sr.paragraph_heading_problems(heading_pdf))
+
+
 # ---- parent-tree: moving integers into /LBody must move their ParentTree entries too
 def parent_tree_pdf():
     pdf = pikepdf.new()

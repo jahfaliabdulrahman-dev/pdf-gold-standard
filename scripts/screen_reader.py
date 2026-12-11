@@ -804,8 +804,66 @@ def text_without_semantic(pdf, spoken):
     return bad
 
 
+def paragraph_heading_problems(pdf):
+    """Every /P that has an /H1../H6 descendant. A heading inside a paragraph is a block boundary the
+    tag tree hides: the reader speaks one paragraph, so a visual title and its sentence run together
+    (the 2026-12-11 band defect, S2). The producer now emits the band title as its own /H2; this check
+    refuses a regression that puts it back inside the band's /P."""
+    problems = []
+
+    def headings_below(node):
+        found = []
+        def walk(current):
+            if isinstance(current, pikepdf.Array):
+                for child in current:
+                    walk(child)
+                return
+            if not isinstance(current, pikepdf.Dictionary):
+                return
+            role = str(current.get("/S", "")) if "/S" in current else ""
+            if role in TEXT_ROLES and role.startswith("/H") and len(role) == 3 and role[2].isdigit():
+                found.append(role)
+            if "/K" in current:
+                walk(current["/K"])
+        walk(node)
+        return found
+
+    def first_mcid(node):
+        if isinstance(node, pikepdf.Array):
+            for child in node:
+                value = first_mcid(child)
+                if value is not None:
+                    return value
+        elif isinstance(node, int):
+            return int(node)
+        elif isinstance(node, pikepdf.Dictionary):
+            if "/MCID" in node:
+                return int(node["/MCID"])
+            if "/K" in node:
+                return first_mcid(node["/K"])
+        return None
+
+    def walk(node):
+        if isinstance(node, pikepdf.Array):
+            for child in node:
+                walk(child)
+            return
+        if not isinstance(node, pikepdf.Dictionary):
+            return
+        role = str(node.get("/S", "")) if "/S" in node else ""
+        if role == "/P":
+            headings = headings_below(node.get("/K"))
+            if headings:
+                problems.append({"mcid": first_mcid(node), "headings": sorted(set(headings))})
+        if "/K" in node:
+            walk(node["/K"])
+
+    walk(pdf.Root.StructTreeRoot["/K"])
+    return problems
+
+
 def role_problems(semantic, roles, table_rows, list_items, furniture, without_semantic=0,
-                  paragraph_mismatches=()):
+                  paragraph_mismatches=(), paragraph_headings=0):
     """The rules of `roles`, pure so the selftest can plant a missing role, a div-only table, a paragraph
     with different text, or a text MCID with no semantic ancestor."""
     problems = []
@@ -833,6 +891,8 @@ def role_problems(semantic, roles, table_rows, list_items, furniture, without_se
         problems.append("%d table(s) without TH/TD in every row" % (roles["/Table"] - table_rows["with_cells"]))
     if roles["/L"] and list_items["with_items"] != roles["/L"]:
         problems.append("%d list(s) without LI" % (roles["/L"] - list_items["with_items"]))
+    if paragraph_headings:
+        problems.append("%d paragraph(s) contain a heading" % paragraph_headings)
     if without_semantic:
         problems.append("%d text MCID(s) without a semantic ancestor" % without_semantic)
     for mismatch in paragraph_mismatches:
@@ -908,12 +968,13 @@ def check_roles(pdf, markup, limits=None):
     if limits is None:
         limits = paragraph_limits()
     paragraph_mismatches = paragraph_text_problems(dom_paragraphs(markup), tree_paragraphs(pdf, texts), limits)
+    paragraph_headings = paragraph_heading_problems(pdf)
     problems = role_problems(semantic, roles, table_rows, list_items, furniture, len(without_semantic),
-                             paragraph_mismatches)
+                             paragraph_mismatches, len(paragraph_headings))
     ok = not problems
     detail = "; ".join(problems) or (
         "every text MCID has a semantic ancestor · p %d vs /P %d · every paragraph's words match the tree · "
-        "tables/lists/headings agree" % (semantic["p"], roles["/P"]))
+        "no paragraph contains a heading · tables/lists/headings agree" % (semantic["p"], roles["/P"]))
     if limits:
         detail += " · declared paragraph reader limits: %d" % len(limits)
     return {"name": "roles", "ok": ok, "detail": detail,
@@ -922,6 +983,7 @@ def check_roles(pdf, markup, limits=None):
                      "text_without_semantic": len(without_semantic),
                      "text_without_semantic_sample": without_semantic[:10],
                      "paragraph_mismatches": paragraph_mismatches[:10],
+                     "paragraph_headings": paragraph_headings[:10],
                      "paragraph_limits": len(limits)}}
 
 
