@@ -1,0 +1,10 @@
+PASS mergeable same MCID/y: boundaries=1 expected=1
+PASS blocked other MCID: boundaries=0 expected=0
+PASS blocked Tj between: boundaries=0 expected=0
+PASS blocked q/Q between: boundaries=0 expected=0
+PASS blocked Td second baseline: boundaries=0 expected=0
+PASS blocked T* second line: boundaries=0 expected=0
+PASS mergeable Td x-only: boundaries=1 expected=1
+PASS malformed Tm rejected
+PASS merge_page removes one boundary
+REVERSED-MERGE TESTS PASSED

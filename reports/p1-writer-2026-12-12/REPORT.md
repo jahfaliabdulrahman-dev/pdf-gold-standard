@@ -22,7 +22,7 @@
   - `MCID` من `BDC` المحيط، والمنطقة كلها على خط أساس واحد (`ys` تُحدَّث عند `Tm` و`Td` و`TD` و`T*`)،
   - بين الكتلتين فقط `SAFE_BETWEEN` = `Tf Tm Td TD T* Tr Tc Tw Tz TL Ts` (لا `Tj`، لا `q/Q`، لا `BMC/BDC/EMC`)،
   - `merge_page()` يحذف `EMC` و`/ReversedChars BMC` فقط، من نهاية التدفّق إلى بدايته.
-- `postprocess.merge_reversed_regions()` — يُستدعى **بعد** `feature_pdfua` وقبل `pdf.save`، لأن قياس التجربة جرى على المحتوى النهائي بعد postprocess؛ التطبيق قبل postprocess كان يدمج 143 حدًّا بدل 123. هذا هو موضع «ما بعد كل تحويلات المحتوى» لا داخل `join_lines`، لأن `join_lines` لا يرى أثر postprocess.
+- `postprocess.merge_reversed_regions()` — يُستدعى **بعد** `feature_pdfua` وقبل `pdf.save`، لأن قياس التجربة جرى على المحتوى النهائي بعد postprocess؛ التطبيق قبله لا يرى نفس البايتات. هذا هو موضع «ما بعد كل تحويلات المحتوى» لا داخل `join_lines`، لأن `join_lines` لا يرى أثر postprocess.
 - `scripts/test_reversed_merge.py` — 9 فحوص: دمج صحيح، MCID مختلف، `Tj` بين، `q/Q` بين، `Td`/`T*` متعدد الأسطر، `Td` أفقي، `Tm` تالف، و`merge_page`.
 - `merge_reversed.py` (التجربة) بقي **ضابطًا خارجيًا**: على ناتج الكاتب يجب أن يقول `TOTAL 0 group(s)`، وهو ما يقوله في الثلاثة.
 
