@@ -50,9 +50,11 @@ najd was not rebuilt and keeps its old golden until it is.
 
 The guide moved again with the roles/tagging fix (2026-12-11): the 14 text MCIDs under NonStruct became
 real source elements (cover chips, TOC header, section h2, figure rows, back-cover version), so the page
-content streams changed. The second pass is idempotent (pass1 = pass2 = d6f418ba…) and renders SAME
-17/17 at 150 dpi; Acrobat reads the same 2541 words, 0 reversed, 0 repeated. The reseat is the content
-change, not the writer: report, report-print and najd were not rebuilt here.
+content streams changed. It moved once more with the measured line-break space (P2-5): Chrome drops the
+collapsible space at a wrap, and Acrobat read «من» + «خمسين» as one token; one mapped empty CID now carries
+U+0020 at that wrap. The second pass is idempotent (pass1 = pass2 = e849d598…) and renders SAME 17/17 at
+150 dpi; Acrobat reads **2542** words (the one corrected boundary, no blank token), 0 reversed, 0 repeated.
+The reseat is the content change, not the writer: report, report-print and najd were not rebuilt here.
 """
 import hashlib
 import os
@@ -67,7 +69,7 @@ sys.path.insert(0, HERE)
 from layer_sha import layer_hash  # noqa: E402  (the one text-layer hash, shared with the invoice seal)
 
 GOLDEN = {
-    "guide-v2-ar": "d6f418bad154431a317d0e9aa54ce756710f2ef6f6ec6c43bc98ddfd686a217b",
+    "guide-v2-ar": "e849d598ea92b167f41cd118d8d59f6176a284cd3755357a4fe709654dcf5b63",
     "report": "f8e3dfe3fc8c0303dd91a0b98d7893a9f6d79cd31faf79ecb78eb3b7f0bccddf",
     "najd": "3bf33c1c8df96a140253b6d2b735a9293848e87a02916182fb31947b4f096f00",
     "report-print": "6423d49e6baad4a214cc8487fa6e90b591ab08da14b3ede9f46727390287d013",

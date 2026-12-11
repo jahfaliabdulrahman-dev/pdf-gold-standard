@@ -43,8 +43,17 @@ check("one occurrence of the sentence is not flagged",
 check("a split join word is caught",
       len(gate.find_split_joins([["خمس", "ين"]], ["خمسين", "ألف"])) == 1)
 
-check("a merged join word is accepted",
-      not gate.find_split_joins([["منخمسين", "ألف"]], ["خمسين", "ألف"]))
+check("a merged join word is caught",
+      len(gate.find_split_joins([["منخمسين", "ألف"]], ["خمسين", "ألف"])) == 1)
+check("a whole join word is accepted",
+      not gate.find_split_joins([["خمسين", "ألف"]], ["خمسين", "ألف"]))
+
+check("a word above baseline is caught",
+      len(gate.count_problems([3], [2])) == 1)
+check("a vanished word is caught",
+      len(gate.count_problems([1], [2])) == 1)
+check("equal page counts pass",
+      not gate.count_problems([2, 3], [2, 3]))
 
 check("a missing join word is caught",
       len(gate.find_split_joins([["ألف"]], ["خمسين", "ألف"])) == 1)

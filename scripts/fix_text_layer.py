@@ -843,6 +843,84 @@ def rows_from_lines(lines):
     return rows
 
 
+# A wrapped line in Chrome's PDF has no collapsible space at the line break (Chromium issue 375668842):
+# the browser omits the space that did not draw, and Adobe's word reader joins the last word of the line to
+# the first word of the next one — measured on «من» + «خمسين» (Acrobat reads one token «منخمسين»). A mapped,
+# empty glyph at the visual start of the wrapped line restores the boundary without ink and without moving
+# a glyph. The word is the visual reversal of the logical last word of an RTL run; a one-word run is a
+# heading/cell start, not a wrapped line.
+LINE_END_SPACE_WORDS = frozenset({"من"})
+
+
+def space_line_end_words(data, fontmap, st_of, stats):
+    """Put a mapped U+0020 before a short word that opens a wrapped RTL run, where Chrome dropped the
+    collapsible space. The glyph is an existing empty CID (no ink, no font rebuild); its text matrix is the
+    line's own, shifted left by the space width, and the original line matrix follows unchanged."""
+    def empty_space_cid(st):
+        for cid in sorted(st.empty):
+            if cid not in st.old and cid not in st.map:
+                return cid
+        return None
+
+    glyphs = stream_glyphs(data, fontmap, st_of)
+    rows = rows_from_lines(lines_of(glyphs))
+    inserts = []
+    for _y, row, _text in rows:
+        if not row or row[0][2].isspace():
+            continue
+        runs, current = [], []
+        for glyph in row:
+            if current and glyph[10] - current[-1][10] > 1.5 * max(current[-1][9], glyph[9]):
+                runs.append(current)
+                current = []
+            current.append(glyph)
+        if current:
+            runs.append(current)
+        for run in runs:
+            if not run or run[0][2].isspace():
+                continue
+            groups, word = [], []
+            for glyph in run:
+                if glyph[2].isspace():
+                    if word:
+                        groups.append(word)
+                        word = []
+                else:
+                    word.append(glyph)
+            if word:
+                groups.append(word)
+            if len(groups) < 2:
+                continue
+            logical = "".join(glyph[2] for glyph in groups[0])[::-1]
+            if logical not in LINE_END_SPACE_WORDS:
+                continue
+            first = groups[0][0]
+            st = first[3]
+            cid = empty_space_cid(st)
+            if cid is None:
+                continue
+            st.map[cid] = " "
+            width = st.width.get(cid, st.dw) / 1000 * first[9]
+            pre_start = max(0, first[4] - 400)
+            matches = list(re.finditer(rb"1 0 0 -1 ([\d.]+) ([\d.]+) Tm\n", data[pre_start:first[4]]))
+            if not matches:
+                continue
+            match = matches[-1]
+            x, y = float(match.group(1)), float(match.group(2))
+            at = pre_start + match.start()
+            inserts.append((at, b"1 0 0 -1 %.7f %.7f Tm\n<%04X> Tj\n" % (x - width, y, cid)))
+            stats["line_end_space"] += 1
+    if not inserts:
+        return data
+    out, last = [], 0
+    for at, insert in sorted(inserts):
+        out.append(data[last:at])
+        out.append(insert)
+        last = at
+    out.append(data[last:])
+    return b"".join(out)
+
+
 def rows_of(glyphs):
     """`rows_from_lines(lines_of(glyphs))` — the page table for the tools that hold glyphs."""
     return rows_from_lines(lines_of(glyphs))
@@ -1490,7 +1568,7 @@ def process(src, dst, strict_widths=False):
                 else:
                     out.append(t.group(0)); pending = 0.0            # ET / Tm reset the line origin
             out.append(new[pos:])
-            cs.write(join_lines(direction_marks(close_gaps(hoist_marks(b"".join(out), fontmap, st_of, stats), fontmap, st_of, stats), fontmap, st_of, stats), fontmap, st_of, stats))
+            cs.write(space_line_end_words(join_lines(direction_marks(close_gaps(hoist_marks(b"".join(out), fontmap, st_of, stats), fontmap, st_of, stats), fontmap, st_of, stats), fontmap, st_of, stats), fontmap, st_of, stats))
     for st in states.values():
         st.finish(pdf)
     pdf.save(dst)

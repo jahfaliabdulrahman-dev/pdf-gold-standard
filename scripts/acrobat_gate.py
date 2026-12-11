@@ -173,19 +173,35 @@ def find_repetitions(pages, dom):
 def find_split_joins(pages, dom_words):
     """Each join word must appear at least as often as in the source and must not be split.
 
-    A split leaves the two fragments as separate tokens ("خمس" + "ين"), so counting the word inside a
-    token finds a whole occurrence and misses a split one. A merged neighbour ("منخمسين") still carries the
-    word whole and is accepted: the space defect is a different question from the broken-word one.
+    A split leaves the two fragments as separate tokens ("خمس" + "ين"), so an exact-token count finds a
+    whole occurrence and misses a split one; a merged neighbour ("منخمسين") does NOT carry the word as a
+    whole token, and is the space defect this gate must reject. Counting substrings accepted the merge.
     """
     acrobat = [word_only(w) for words in pages for w in words]
     bad = []
     for word in JOIN_WORDS:
         key = word_only(word)
         want = sum(1 for w in dom_words if word_only(w) == key)
-        got = sum(1 for token in acrobat if key and key in token)
+        got = sum(1 for token in acrobat if key and token == key)
         if got < want:
             bad.append({"word": word, "source": want, "acrobat": got})
     return bad
+
+
+def count_problems(counts, expected):
+    """The baseline is an exact per-page count: a new word and a vanished word are both defects."""
+    problems = []
+    if len(expected) != len(counts):
+        return [f"page count changed: baseline {len(expected)} vs {len(counts)}"]
+    over = [{"page": i, "acrobat": c, "baseline": b}
+            for i, (c, b) in enumerate(zip(counts, expected), 1) if c > b]
+    if over:
+        problems.append(f"{len(over)} page(s) above baseline: {over[:5]}")
+    under = [{"page": i, "acrobat": c, "baseline": b}
+             for i, (c, b) in enumerate(zip(counts, expected), 1) if c < b]
+    if under:
+        problems.append(f"{len(under)} page(s) below baseline (a vanished word is not a pass): {under[:5]}")
+    return problems
 
 
 def source_hash(spec_name="nav_spec"):
@@ -235,11 +251,7 @@ def main():
     if baseline.get("source_sha256") != digest:
         problems.append("baseline was measured against another source (re-measure with --write-baseline)")
     expected = baseline.get("pages", [])
-    if len(expected) != len(counts):
-        problems.append(f"page count changed: baseline {len(expected)} vs {len(counts)}")
-    over = [{"page": i, "acrobat": c, "baseline": b} for i, (c, b) in enumerate(zip(counts, expected), 1) if c > b]
-    if over:
-        problems.append(f"{len(over)} page(s) above baseline: {over[:5]}")
+    problems.extend(count_problems(counts, expected))
 
     reversals = find_reversals(pages, dom_words)
     if reversals:
