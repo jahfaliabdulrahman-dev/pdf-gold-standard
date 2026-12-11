@@ -52,7 +52,9 @@
 | الطبعة | 1760→**1759** | 17→**15** (ص16 5→3) | 0/98 |
 
 - **الترقيم (P3-8):** `acrobat_gate` يستعمل `getPageNthWord` الافتراضي، وهو ينزع الترقيم؛ لذلك `diff_words.py` يطبع الآن `NON-EMPTY STRIPPED TOKENS IDENTICAL` لا `NON-EMPTY TOKENS IDENTICAL`. بالاستخراج الخام، النقطتان تلتحقان بكلمتهما (`الرقمية:`، `آخر:`، `التفاعلية:`) — تحسّن، لا تطابق ترقيم.
-- **الأساسات:** النسخ «قبل» محفوظة في `evidence/acrobat-baseline-*-before.json`، والجديدة في `docs/layers/acrobat-baseline*.json`، والتفريغات في `evidence/acrobat-*-p1-words.txt`. إعادة التثبيت مسموحة بقرار المراجعة.
+- **تحقق البوابة:** `acrobat_gate` في وضع الفحص PASS على الثلاثة بعد إعادة التثبيت (`acrobat-gate-*-check.txt`)؛ التقرير والطبعة يحتاجان `--baseline docs/layers/acrobat-baseline-{report,print}.json` صراحةً، وإلا استُعمل أساس الدليل.
+
+**الأساسات:** النسخ «قبل» محفوظة في `evidence/acrobat-baseline-*-before.json`، والجديدة في `docs/layers/acrobat-baseline*.json`، والتفريغات في `evidence/acrobat-*-p1-words.txt`. إعادة التثبيت مسموحة بقرار المراجعة.
 
 **الفاتورة:** المرشّح لم يجد كتلًا قابلة للدمج: `/ReversedChars` 60→60، و`layer_sha` قبل/بعد **متطابق** `5fce361e3e98…` — أي لم يتغيّر `/Contents`، ولا حاجة إلى إعادة ختم. `test_invoice_layer_seal` PASS، والختم يفشل على طفرة الذيل (1bf9aa8b175c).
 
@@ -76,6 +78,6 @@ CHROME_PATH=…/Google\ Chrome\ for\ Testing PDF_SPEC=report_spec \
   .venv/bin/python build.py report-v1.html report.pdf
 .venv/bin/python scripts/test_reversed_merge.py
 .venv/bin/python experiments/l2-merge/merge_reversed.py report.pdf --report   # 0 groups
-.venv/bin/python scripts/acrobat_gate.py report.pdf --spec report_spec
+.venv/bin/python scripts/acrobat_gate.py report.pdf --spec report_spec --baseline docs/layers/acrobat-baseline-report.json
 .venv/bin/python scripts/render_sha.py --same sr-feat/report.pdf report.pdf
 ```
