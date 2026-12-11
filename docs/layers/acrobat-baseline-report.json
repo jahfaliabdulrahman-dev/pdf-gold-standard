@@ -19,5 +19,10 @@
   96,
   74,
   22
- ]
+ ],
+ "diacritised": {
+  "words": 97,
+  "distinct": 86,
+  "read_whole": 0
+ }
 }

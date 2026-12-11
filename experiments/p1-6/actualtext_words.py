@@ -1,6 +1,13 @@
 #!/usr/bin/env python3
 """P2-6 / (د2) — content-level `/Span <</ActualText>>` around each vocalised word. An EXPERIMENT.
 
+**REJECTED BY MEASUREMENT (2026-12-11) — KEEP AS A NEGATIVE PROBE; DO NOT CALL IT FROM THE PRODUCT.** It reads
+the words whole in Acrobat (89/96 in the report, 6 in the guide) but breaks the same words in PDFium, MuPDF and
+poppler: ActualText is written in reading order while the line is drawn in visual order, so those engines
+reverse the line after the substitution and the replacement word itself flips (PDFium repeats it too). The
+measurement and the source of each example are in `reports/p2-6-vocalised-2026-12-11/REPORT.md` §7; the
+declared limit is in `docs/layers/CONTRACT.md` (L2), and `scripts/acrobat_gate.py` pins the counter.
+
 ISO 32000-1 §14.9.4 gives ActualText two homes: a structure element's dictionary, or "a property list
 attached to the marked-content sequence with a Span tag". This script uses the second one — the mechanism
 of the spec's own EXAMPLE ("Druk-" read as "Drucker") — nested inside the sequence that already carries

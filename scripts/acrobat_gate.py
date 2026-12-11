@@ -12,7 +12,14 @@ them cleanly. This gate measures that reader directly and answers three question
                   Acrobat reading a visual-order run backwards);
   (c) repetition  no source sentence occurs more often in Acrobat's words than in the source itself;
   (d) the join list  each of the 26 words that carried a U+2060 gap reads whole, the same number of times as
-                  the source (the 28 occurrences of the 2026-12-10 report).
+                  the source (the 28 occurrences of the 2026-12-10 report);
+  (e) diacritised  every vocalised source word (one carrying an Arabic combining mark) is returned whole, its
+                  marks in their logical order, by a reader that builds words from positions. The declared
+                  limit of 2026-12-11 is that Acrobat does not: 0/11 occurrences in the guide, 0/97 in the
+                  report and 0/98 in the print copy (P2-9; the print copy adds «تنقّل» to its own sentence
+                  and every text carries the footer word «وُلد»). The baseline pins the measured triple; an
+                  improvement and a regression both stop the gate, so a change is adopted by a deliberate
+                  re-measure, never by drift.
 
 The command is macOS-only and drives Adobe Acrobat through AppleScript; it is a delivery step, not a CI job
 (Acrobat is not on the runner). It exits 2 with a named reason when Acrobat is unavailable instead of
@@ -33,6 +40,7 @@ import re
 import subprocess
 import sys
 import unicodedata
+from collections import Counter
 
 import pikepdf
 
@@ -67,6 +75,18 @@ JS_PAGE = ('(function(d){var p=%d,o=[];for(var n=0;n<d.getPageNumWords(p);n++){'
 JS_COUNTS = ('(function(d){var o=[];for(var i=0;i<d.numPages;i++)o.push(d.getPageNumWords(i));'
              'return o.join(" ");})(this)')
 
+# Closing a document to open ours is safe only when nothing in Acrobat carries unsaved work. The gate asks
+# before it closes; a busy editor must never lose a document to a measurement.
+DOCUMENTS = """
+tell application id "com.adobe.Acrobat.Pro"
+    set out to ""
+    repeat with d in documents
+        set out to out & (name of d) & tab & (modified of d) & linefeed
+    end repeat
+    return out
+end tell
+"""
+
 # The 26 words the 2026-12-10 report measured as split by a U+2060 gap (28 positions). After C1 they read
 # whole in the five engines; Acrobat must read them whole too.
 JOIN_WORDS = [
@@ -77,6 +97,8 @@ JOIN_WORDS = [
 ]
 
 PUNCT = "\u060c\u061b\u061f.,:;!?()[]{}\u00ab\u00bb\u2013\u2014\u2026\u066b\u066c"
+# The project's one mark definition, shared with the writer and the screen-reader gate (`text_contract`).
+ARABIC_MARK = re.compile("[%s]" % text_contract.ARABIC_MARKS)
 
 
 def run_js(pdf, js, timeout=180):
@@ -87,6 +109,20 @@ def run_js(pdf, js, timeout=180):
     return proc.stdout.rstrip("\n")
 
 
+def open_documents():
+    """(name, modified) for every document Acrobat has open — read before the gate closes them."""
+    proc = subprocess.run(["osascript", "-e", DOCUMENTS], capture_output=True, text=True, timeout=60)
+    if proc.returncode != 0:
+        raise RuntimeError(proc.stderr.strip() or proc.stdout.strip())
+    rows = []
+    for line in proc.stdout.splitlines():
+        if not line.strip():
+            continue
+        name, _, modified = line.rpartition("\t")
+        rows.append((name, modified.strip().lower() == "true"))
+    return rows
+
+
 def decode(hexword):
     if not hexword:
         return ""
@@ -94,6 +130,10 @@ def decode(hexword):
 
 
 def acrobat_pages(pdf):
+    modified = [name for name, dirty in open_documents() if dirty]
+    if modified:
+        raise RuntimeError(f"Acrobat has unsaved changes in {modified}; refusing to close them — save or "
+                           f"close the document(s), then re-run")
     expected = os.path.basename(os.path.abspath(pdf))
     actual = run_js(pdf, "this.documentFileName").strip()
     if actual != expected:
@@ -120,17 +160,57 @@ def word_only(text):
     return "".join(c for c in text if c not in PUNCT and not c.isspace())
 
 
+def bare(text):
+    """NFC, punctuation and whitespace removed — marks stay: a mark attached to the neighbour is the defect."""
+    text = unicodedata.normalize("NFC", text)
+    return "".join(c for c in text if c not in PUNCT and not c.isspace())
+
+
+def count_diacritised(pages, dom_words):
+    """P2-9: vocalised words in the document, and how many Acrobat returns whole.
+
+    `words` counts occurrences (a word repeated twice counts twice), `distinct` the unique spellings, and
+    `read_whole` is a multiset match: Acrobat's token must equal the source word (NFC, no punctuation or
+    whitespace; marks kept). A mark attached to the neighbouring letter changes the token, so it fails —
+    which is exactly the defect of 2026-12-11 (`getPageNthWord` builds the word from glyph positions).
+    The population is the document's own text with running furniture: `getPageNthWord` copies artifact text
+    too, so a vocalised footer word is part of the same claim.
+    """
+    wanted = [w for w in (bare(word) for word in dom_words) if ARABIC_MARK.search(w)]
+    got = Counter(bare(word) for words in pages for word in words)
+    matched = Counter()
+    for word in wanted:
+        if got[word] > matched[word]:
+            matched[word] += 1
+    return {"words": len(wanted), "distinct": len(set(wanted)), "read_whole": sum(matched.values())}
+
+
+def diacritised_problems(measured, expected):
+    """A pinned triple, not a ceiling: any movement in either direction is a decision, not a drift."""
+    if not expected:
+        return ["baseline has no diacritised count (P2-9): re-measure with --write-baseline"]
+    problems = []
+    for key, label in (("words", "occurrences"), ("distinct", "distinct words"), ("read_whole", "read whole")):
+        if expected.get(key) is None:
+            return [f"baseline diacritised entry is missing {key!r} (P2-9): re-measure with --write-baseline"]
+        if measured[key] != expected[key]:
+            direction = "improved" if measured[key] > expected[key] else "regressed"
+            problems.append(f"diacritised words {direction}: {label} {measured[key]} vs baseline "
+                            f"{expected[key]} — re-measure with --write-baseline after review")
+    return problems
+
+
 def norm_sentence(text):
     """Letters only, no spaces: a joined or split word compares the same."""
     text = strip_marks(text)
     return "".join(c for c in text if c.isalpha() or c.isdigit())
 
 
-def source_dom(spec_name="nav_spec"):
+def source_dom(spec_name="nav_spec", keep_furniture=False):
     NS = spec_loader.load(spec_name)
     markup = render_markup.rendered_markup(
         NS, open(os.path.join(PROJ, NS.SOURCE_HTML), encoding="utf-8").read(), PROJ)
-    dom = unicodedata.normalize("NFC", text_contract.dom_text(markup))
+    dom = unicodedata.normalize("NFC", text_contract.dom_text(markup, keep_furniture=keep_furniture))
     return dom, text_contract.words(dom)
 
 
@@ -232,15 +312,19 @@ def main():
                 fh.write("\n".join(words) + "\n")
         print(f"words written: {args.dump}")
     dom, dom_words = source_dom(args.spec)
+    document_words = source_dom(args.spec, keep_furniture=True)[1]
     digest = source_hash(args.spec)
 
     if args.write_baseline is not None:
         destination = args.write_baseline or args.baseline
         os.makedirs(os.path.dirname(destination) or ".", exist_ok=True)
-        payload = {"document": os.path.basename(args.pdf), "source_sha256": digest, "pages": counts}
+        diacritised = count_diacritised(pages, document_words)
+        payload = {"document": os.path.basename(args.pdf), "source_sha256": digest, "pages": counts,
+                   "diacritised": diacritised}
         with open(destination, "w", encoding="utf-8") as fh:
             json.dump(payload, fh, ensure_ascii=False, indent=1)
-        print(f"baseline written: {len(counts)} page(s), {sum(counts)} word(s) -> {destination}")
+        print(f"baseline written: {len(counts)} page(s), {sum(counts)} word(s), "
+              f"diacritised {diacritised['read_whole']}/{diacritised['words']} whole -> {destination}")
         return 0
 
     if not os.path.exists(args.baseline):
@@ -262,9 +346,13 @@ def main():
     splits = find_split_joins(pages, dom_words)
     if splits:
         problems.append(f"{len(splits)} join word(s) not whole: {splits[:5]}")
+    diacritised = count_diacritised(pages, document_words)
+    problems.extend(diacritised_problems(diacritised, baseline.get("diacritised")))
 
     print(f"{'FAIL' if problems else 'PASS'} acrobat-words — {len(counts)} pages · {sum(counts)} words · "
-          f"reversed {len(reversals)} · repeated sentences {len(repeats)} · join words broken {len(splits)}")
+          f"reversed {len(reversals)} · repeated sentences {len(repeats)} · join words broken {len(splits)} · "
+          f"diacritised {diacritised['read_whole']}/{diacritised['words']} whole "
+          f"({diacritised['distinct']} distinct)")
     for problem in problems:
         print(f"   {problem}")
     return 1 if problems else 0

@@ -46,3 +46,12 @@
 - Acrobat على ماك المالك فقط؛ لا CI.
 - `getPageNthWord` ليس Read Out Loud؛ الاستماع (Falcon) بند مستقل (المرحلة 3).
 - لا يُعاد قياس ما قيس: كلمات P2-6 الخمس موصولة في الستة منذ C1/P2-5 — العيب الباقي Acrobat.
+
+## 5. ملحق بعد القياس (2026-12-11) — ما أضافه قياس (د2) من مصادر
+
+| المصدر | ما يثبته |
+| :-- | :-- |
+| PDFium [593748671](https://issues.chromium.org/issues/593748671) | تكرار `/ActualText` وعكسه في السطر المختلط — العيب المنسوب إلى المحرك، ويظهر في (د2) نصًّا مقلوبًا ومكررًا. |
+| PDFium [582704055](https://issues.chromium.org/issues/582704055) | `/ActualText` عند بداية مقطع RTL — يُعكس مع السطر بعد الاستبدال. |
+| Microsoft، [Azure AI voices in Arabic — improved pronunciation](https://techcommunity.microsoft.com/blog/azure-ai-foundry-blog/azure-ai-voices-in-arabic-improved-pronunciation/4360306) · [ReadSpeaker، Arabic TTS](https://readspeaker.com/blog/arabic-text-to-speech) | محركات النطق العربية تضيف التشكيل بنفسها (نموذج تشكيل خاص)، فالضرر المسموع المتوقع من تقطيع الكلمة لا من موضع الحركة — ولهذا يحكمه الاستماع (R2) لا `getPageNthWord`. |
+| Abuali وKurdy (2022)، *Full Diacritization of the Arabic Text to Improve Screen Readers for the Visually Impaired*، Advances in Human-Computer Interaction | التشكيل الكامل يحسّن قراءة الشاشة للعربية — يبرّر أن العيب ذو أثر، لا أنه يظهر في Read Out Loud نفسه. |

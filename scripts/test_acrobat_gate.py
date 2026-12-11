@@ -58,5 +58,26 @@ check("equal page counts pass",
 check("a missing join word is caught",
       len(gate.find_split_joins([["ألف"]], ["خمسين", "ألف"])) == 1)
 
+# P2-9: the diacritised counter pins what a positional reader loses, and must move only by decision.
+SOURCE = ["قَلَم", "سليمة", "قَلَم"]
+check("a vocalised word read whole is counted per occurrence",
+      gate.count_diacritised([["قَلَم", "سليمة", "قَلَم"]], SOURCE)
+      == {"words": 2, "distinct": 1, "read_whole": 2})
+check("a mark attached to the neighbour is not the word",
+      gate.count_diacritised([["قلَم", "سليمة"]], SOURCE)["read_whole"] == 0)
+check("one right occurrence of a repeated word is one",
+      gate.count_diacritised([["قَلَم"]], SOURCE)["read_whole"] == 1)
+check("the baseline triple equal to the measurement passes",
+      not gate.diacritised_problems({"words": 1, "distinct": 1, "read_whole": 0},
+                                    {"words": 1, "distinct": 1, "read_whole": 0}))
+check("an improvement stops the gate for a deliberate re-measure",
+      len(gate.diacritised_problems({"words": 1, "distinct": 1, "read_whole": 1},
+                                    {"words": 1, "distinct": 1, "read_whole": 0})) == 1)
+check("a baseline without the counter is refused",
+      len(gate.diacritised_problems({"words": 1, "distinct": 1, "read_whole": 0}, None)) == 1)
+check("a baseline entry missing a key is refused",
+      len(gate.diacritised_problems({"words": 1, "distinct": 1, "read_whole": 0},
+                                    {"words": 1, "read_whole": 0})) == 1)
+
 print(f"\n{'all acrobat-gate defects were caught' if not FAILS else str(len(FAILS)) + ' failure(s)'}")
 sys.exit(1 if FAILS else 0)
