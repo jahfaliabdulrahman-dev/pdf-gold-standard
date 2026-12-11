@@ -828,7 +828,9 @@ def merge_reversed_regions(pdf):
 
     Runs last, after every other content rewrite, so it sees the same bytes the Acrobat experiment
     measured. The rule lives in scripts/reversed_merge.py; the experiment's merge_reversed.py stays
-    the external counter-check and must report zero groups on this output.
+    the external counter-check and must report zero groups on this output. A page whose /Contents is
+    an array of streams is left untouched by name: the experiment refuses that shape, and joining it
+    here would rewrite a stream the experiment never measured.
     """
     import sys
     scripts = os.path.join(PROJ, "scripts")
@@ -837,12 +839,9 @@ def merge_reversed_regions(pdf):
     from reversed_merge import merge_page
     for page in pdf.pages:
         contents = page.obj.get("/Contents")
-        if contents is None:
+        if contents is None or isinstance(contents, pikepdf.Array):
             continue
-        if isinstance(contents, pikepdf.Array):
-            data = b"\n".join(s.read_bytes() for s in contents)
-        else:
-            data = contents.read_bytes()
+        data = contents.read_bytes()
         merged, removed = merge_page(data)
         if removed:
             page.Contents = pdf.make_stream(merged)

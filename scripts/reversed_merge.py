@@ -6,9 +6,10 @@ between it and the next `/ReversedChars` run is in SAFE_BETWEEN (no Tj, no q/Q, 
 marked content).  Only `EMC` and `/ReversedChars BMC` boundaries are removed; every show
 string and every positioning operator stays byte-identical.
 
-`fix_text_layer.process()` calls `merge_page()` once per content stream, after the line
-joins and space wrapping.  `experiments/l2-merge/merge_reversed.py` remains the external
-counter-check: on the writer's output it must report zero groups.
+`postprocess.merge_reversed_regions()` calls `merge_page()` once per page, after every
+content rewriter and before `pdf.save()`.  `experiments/l2-merge/merge_reversed.py` remains
+the external counter-check: `--verify` proves the marker-only edit, and `--report` must say
+zero groups on the writer's output.
 """
 from __future__ import annotations
 
@@ -113,6 +114,23 @@ class Region:
         self.ys = set()
 
 
+def can_merge(prev: Region, nxt: Region, between_ops) -> bool:
+    """The whole rule in one place: same MCID, one baseline each, same y, SAFE_BETWEEN only.
+
+    Kept separate from `analyse()` so each condition can be exercised without fabricating a
+    PDF page, and so deleting one condition breaks a test by name rather than passing silently.
+    """
+    if prev.mcid is None or nxt.mcid != prev.mcid:
+        return False
+    if prev.y is None or nxt.y is None:
+        return False
+    if len(prev.ys) != 1 or len(nxt.ys) != 1:
+        return False
+    if abs(nxt.y - prev.y) > 1e-3:
+        return False
+    return not any(op not in SAFE_BETWEEN for op in between_ops)
+
+
 def analyse(data: bytes):
     """Return (regions, groups); groups are 2+ regions the rule would merge."""
     regions: list[Region] = []
@@ -202,10 +220,10 @@ def analyse(data: bytes):
     for r in regions:
         if r.mcid is None or r.y is None or len(r.ys) != 1:
             continue
-        if groups and groups[-1][-1].mcid == r.mcid:
+        if groups:
             prev = groups[-1][-1]
-            other = [op for op in ops_since_close_between(data, prev.close_end, r.open_start) if op not in SAFE_BETWEEN]
-            if not other and len(prev.ys) == 1 and abs((r.y or 0) - (prev.y or 0)) <= 1e-3:
+            between = ops_since_close_between(data, prev.close_end, r.open_start)
+            if can_merge(prev, r, between):
                 groups[-1].append(r)
                 continue
         groups.append([r])
@@ -216,6 +234,13 @@ def ops_since_close_between(data: bytes, start: int, end: int):
     for tok in tokenize(data[start:end]):
         if tok.kind == "op":
             yield tok.value
+
+
+def _assert_marker_span(data: bytes, start: int, end: int, expected: list[bytes]) -> None:
+    """The cut must cover exactly a marker token, not a byte range that merely ends near it."""
+    values = [tok.value for tok in tokenize(data[start:end])]
+    if values != expected:
+        raise ValueError(f"marker span {start}:{end} tokenizes to {values!r}, expected {expected!r}")
 
 
 def merge_page(data: bytes) -> tuple[bytes, int]:
@@ -231,14 +256,16 @@ def merge_page(data: bytes) -> tuple[bytes, int]:
         if "inline image" in str(exc):
             return data, 0
         raise
-    spans: list[tuple[int, int]] = []
+    spans: list[tuple[int, int, list[bytes]]] = []
     for group in groups:
         for prev, nxt in zip(group, group[1:]):
-            spans.append((prev.close_start, prev.close_end))
-            spans.append((nxt.open_start, nxt.open_end))
+            spans.append((prev.close_start, prev.close_end, [b"EMC"]))
+            spans.append((nxt.open_start, nxt.open_end, [b"ReversedChars", b"BMC"]))
     if not spans:
         return data, 0
+    for start, end, expected in spans:
+        _assert_marker_span(data, start, end, expected)
     out = bytearray(data)
-    for start, end in sorted(spans, reverse=True):
+    for start, end, _expected in sorted(spans, reverse=True):
         out[start:end] = b""
     return bytes(out), len(spans) // 2

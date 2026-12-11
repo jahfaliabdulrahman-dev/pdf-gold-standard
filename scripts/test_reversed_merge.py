@@ -45,6 +45,24 @@ def main() -> int:
         print(f"{'PASS' if ok else 'FAIL'} {name}: boundaries={got} expected={want}")
         bad += not ok
 
+    def region(mcid=1, y=200.0):
+        reg = r.Region()
+        reg.mcid, reg.y, reg.ys = mcid, y, {y}
+        return reg
+
+    RULE_CASES = [
+        ("can_merge same MCID/y", region(), region(), [], True),
+        ("can_merge different MCID", region(1), region(2), [], False),
+        ("can_merge different baseline", region(y=200.0), region(y=212.0), [b"Td"], False),
+        ("can_merge Tj between", region(), region(), [b"Tj"], False),
+        ("can_merge safe operator", region(), region(), [b"Tf", b"Tm"], True),
+    ]
+    for name, prev, nxt, ops, want in RULE_CASES:
+        got = r.can_merge(prev, nxt, ops)
+        ok = got is want
+        print(f"{'PASS' if ok else 'FAIL'} {name}: {got} expected {want}")
+        bad += not ok
+
     try:
         r.analyse(doc(b"/ReversedChars BMC\n1 0 0 1 100 Tm\n<0041> Tj\nEMC\n"))
         ok = False

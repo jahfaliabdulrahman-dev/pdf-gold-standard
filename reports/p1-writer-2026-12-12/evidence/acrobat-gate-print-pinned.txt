@@ -1,0 +1,3 @@
+FAIL acrobat-words — 17 pages · 1759 words · reversed 0 · repeated sentences 0 · join words broken 0 · diacritised 0/98 whole (87 distinct) · order-moved 15 block(s)
+   1 page(s) below baseline (a vanished word is not a pass): [{'page': 16, 'acrobat': 73, 'baseline': 74}]
+   order_moved page 16 improved: 3 vs baseline 5 — [{'mcid': 6, 'text': 'عائلة الخطوط مفتوحة المصدر مدمجة في الملف بخمسة أوزان'}, {'mcid': 14, 'text': 'الحكم في المطابقة PDF A 3b بصفر مخالفة'}, {'mcid': 18, 'text': 'محرك تحويل التصميم إلى PDF بدقة الطباعة'}]

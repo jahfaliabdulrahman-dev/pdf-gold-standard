@@ -1,0 +1,2 @@
+  81 test file(s) · 81 wired · 0 exempt
+CI-WIRING GUARD PASSED — every test file is named by the workflow or excused with a reason
