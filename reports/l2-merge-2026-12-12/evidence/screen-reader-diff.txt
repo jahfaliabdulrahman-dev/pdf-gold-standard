@@ -1,3 +1,4 @@
+# compare screen_reader JSON after dropping the "pdf" path field
 guide IDENTICAL
 report IDENTICAL
 print IDENTICAL

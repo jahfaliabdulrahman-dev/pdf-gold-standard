@@ -183,26 +183,40 @@ def analyse(data: bytes):
                     mc_stack.pop()
                 operands = []
                 continue
-            if op == b"Tm" and len(operands) >= 6:
+            if op == b"Tm":
+                if len(operands) != 6:
+                    raise ValueError(f"malformed Tm at offset {tok.start}: expected 6 operands")
                 try:
-                    vals = [float(x.value) for x in operands[-6:]]
-                except ValueError:
-                    raise ValueError(f"malformed Tm at offset {tok.start}")
+                    vals = [float(x.value) for x in operands]
+                except ValueError as exc:
+                    raise ValueError(f"malformed Tm at offset {tok.start}") from exc
                 tm = tuple(vals)
                 if cur is not None:
                     cur.ys.add(tm[5])
                     if cur.y is None:
                         cur.y = tm[5]
-            elif op in (b"Td", b"TD") and len(operands) >= 2:
+            elif op in (b"Td", b"TD"):
+                if len(operands) != 2:
+                    raise ValueError(f"malformed {op.decode()} at offset {tok.start}: expected 2 operands")
                 try:
-                    tx, ty = float(operands[-2].value), float(operands[-1].value)
-                    a, b, c, d, e, f = tm
-                    tm = (a, b, c, d, e + tx * a + ty * c, f + tx * b + ty * d)
-                except ValueError:
-                    pass
+                    tx, ty = float(operands[0].value), float(operands[1].value)
+                except ValueError as exc:
+                    raise ValueError(f"malformed {op.decode()} at offset {tok.start}") from exc
+                a, b, c, d, e, f = tm
+                tm = (a, b, c, d, e + tx * a + ty * c, f + tx * b + ty * d)
+                if op == b"TD":
+                    tl = -ty
+                if cur is not None:
+                    cur.ys.add(tm[5])
+                    if cur.y is None:
+                        cur.y = tm[5]
             elif op == b"T*":
                 a, b, c, d, e, f = tm
                 tm = (a, b, c, d, e - tl * c, f - tl * d)
+                if cur is not None:
+                    cur.ys.add(tm[5])
+                    if cur.y is None:
+                        cur.y = tm[5]
             elif op == b"TL" and operands:
                 try:
                     tl = float(operands[-1].value)

@@ -1,12 +1,8 @@
-== guide-l2
+== report on candidate (expect 0 groups)
 TOTAL 0 group(s), 0 region(s)
-VERIFY PASSED — 17 page(s), 0 differing, 0 boundary pair(s) / 0 marker token(s) removed
-== report-l2
-TOTAL 0 group(s), 0 region(s)
-VERIFY PASSED — 17 page(s), 0 differing, 0 boundary pair(s) / 0 marker token(s) removed
-== report-print-l2
-TOTAL 0 group(s), 0 region(s)
-VERIFY PASSED — 17 page(s), 0 differing, 0 boundary pair(s) / 0 marker token(s) removed
-guide-l2 layer_sha 23cbefd1f73e37c49a4d13496dd9744b684c4812b2d20b33a1ec8cef4b271535
-report-l2 layer_sha 090a4bc180b5b6c8799333242c32fd77dd131d57f8c74c6d3f0e554e0107da21
-report-print-l2 layer_sha e2218545fe6d6731d6d69d49fe89ebf61b5fdfeb46f49a6ddff6dfa0d2cd3c7e
+== verify candidate against itself (expect 0 boundaries)
+VERIFY PASSED — 17 page(s), 0 differing, 0 boundary pair(s) / 0 marker edit(s) removed
+== layer_sha
+guide-l2.pdf 23cbefd1f73e37c49a4d13496dd9744b684c4812b2d20b33a1ec8cef4b271535
+report-l2.pdf 84b253bf4ac5f4fc23a34794c94790a51b16d5e24132835d81583a3c0dba4985
+report-print-l2.pdf af38e53de323e6471dee085e61a30c0d3747482968b6a5efd17a0346a27d1bc7

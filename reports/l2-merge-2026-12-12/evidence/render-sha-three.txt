@@ -1,3 +1,4 @@
-SAME · 17 vs 17 page(s) at 150 dpi · pages
-SAME · 17 vs 17 page(s) at 150 dpi · pages
-SAME · 17 vs 17 page(s) at 150 dpi · pages
+# command: .venv/bin/python scripts/render_sha.py --same <base> <candidate>  (run per document)
+guide-v2-ar.pdf -> guide-l2.pdf: SAME · 17 vs 17 page(s) at 150 dpi · pages
+report.pdf -> report-l2.pdf: SAME · 17 vs 17 page(s) at 150 dpi · pages
+report-print.pdf -> report-print-l2.pdf: SAME · 17 vs 17 page(s) at 150 dpi · pages

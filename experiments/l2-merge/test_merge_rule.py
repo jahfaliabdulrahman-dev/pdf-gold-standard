@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Synthetic guard for the L-2 merge rule: one mergeable case and four blocked cases.
+"""Synthetic guard for the L-2 merge rule: three mergeable cases and six blocked cases.
 
 Run: .venv/bin/python experiments/l2-merge/test_merge_rule.py
 Exit 1 on the first failed expectation; prints PASS/FAIL per case.
@@ -30,6 +30,15 @@ CASES = [
     ("blocked multi-line region", stream(
         b"/ReversedChars BMC\n/F1 12 Tf\n1 0 0 -1 100 200 Tm\n<0041> Tj\n2 0 0 2 100 210 Tm\n<0042> Tj\nEMC\n"
         + REV2), 0),
+    ("blocked Td two baselines", stream(
+        b"/ReversedChars BMC\n/F1 12 Tf\n1 0 0 -1 100 200 Tm\n<0041> Tj\n0 -12 Td\n<0042> Tj\nEMC\n"
+        + REV2), 0),
+    ("blocked T* second line", stream(
+        b"/ReversedChars BMC\n/F1 12 Tf\n12 TL\n1 0 0 -1 100 200 Tm\n<0041> Tj\nT*\n<0042> Tj\nEMC\n"
+        + REV2), 0),
+    ("mergeable Td x-only", stream(
+        b"/ReversedChars BMC\n/F1 12 Tf\n1 0 0 -1 100 200 Tm\n<0041> Tj\n5 0 Td\n<0042> Tj\nEMC\n"
+        + REV2), 1),
 ]
 
 
@@ -41,6 +50,15 @@ def main():
         ok = got == want
         print(f"{'PASS' if ok else 'FAIL'} {name}: groups={got} expected={want}")
         bad += not ok
+
+    # A malformed Tm must fail by name, not be ignored.
+    try:
+        m.analyse(stream(b"/ReversedChars BMC\n1 0 0 1 100 Tm\n<0041> Tj\nEMC\n"))
+        ok = False
+    except ValueError:
+        ok = True
+    print(f"{'PASS' if ok else 'FAIL'} malformed Tm (5 operands) rejected")
+    bad += not ok
 
     # marker_only_spans: a marker-only deletion passes; a content deletion does not.
     base = b"BT /F1 12 Tf <0041> Tj EMC /ReversedChars BMC <0042> Tj EMC"

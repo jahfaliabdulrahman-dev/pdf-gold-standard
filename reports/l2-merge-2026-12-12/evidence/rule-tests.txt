@@ -4,6 +4,10 @@ PASS blocked outside Tj: groups=0 expected=0
 PASS blocked other MCID: groups=0 expected=0
 PASS blocked other y: groups=0 expected=0
 PASS blocked multi-line region: groups=0 expected=0
+PASS blocked Td two baselines: groups=0 expected=0
+PASS blocked T* second line: groups=0 expected=0
+PASS mergeable Td x-only: groups=1 expected=1
+PASS malformed Tm (5 operands) rejected
 PASS marker_only_spans accepts marker removal ()
 PASS marker_only_spans rejects content removal
 RULE TESTS PASSED
