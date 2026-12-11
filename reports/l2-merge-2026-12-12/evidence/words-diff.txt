@@ -1,7 +1,10 @@
+== guide
 page 2: n 76->75 · empties 5->4 · added {} · removed {}
 page 10: n 233->232 · empties 12->11 · added {} · removed {}
-NON-EMPTY TOKENS IDENTICAL
+NON-EMPTY STRIPPED TOKENS IDENTICAL (Acrobat getPageNthWord default strips punctuation)
+== report
 page 16: n 74->73 · empties 4->3 · added {} · removed {}
-NON-EMPTY TOKENS IDENTICAL
+NON-EMPTY STRIPPED TOKENS IDENTICAL (Acrobat getPageNthWord default strips punctuation)
+== print
 page 16: n 74->73 · empties 4->3 · added {} · removed {}
-NON-EMPTY TOKENS IDENTICAL
+NON-EMPTY STRIPPED TOKENS IDENTICAL (Acrobat getPageNthWord default strips punctuation)

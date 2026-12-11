@@ -34,7 +34,8 @@ def main():
             print(f"page {p}: n {len(a[p])}->{len(b[p])} · empties {ca['']}->{cb['']} "
                   f"· added {added} · removed {removed}")
             bad += bool(added or removed)
-    print("NON-EMPTY TOKENS IDENTICAL" if not bad else "NON-EMPTY TOKEN DELTA — FAIL")
+    print("NON-EMPTY STRIPPED TOKENS IDENTICAL (Acrobat getPageNthWord default strips punctuation)"
+          if not bad else "NON-EMPTY STRIPPED TOKEN DELTA — FAIL")
     return 1 if bad else 0
 
 
