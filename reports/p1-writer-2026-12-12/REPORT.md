@@ -24,7 +24,7 @@
   - `merge_page()` يحذف `EMC` و`/ReversedChars BMC` فقط، من نهاية التدفّق إلى بدايته.
 - `postprocess.merge_reversed_regions()` — يُستدعى **بعد** `feature_pdfua` وقبل `pdf.save`، لأن قياس التجربة جرى على المحتوى النهائي بعد postprocess؛ التطبيق قبله لا يرى نفس البايتات. هذا هو موضع «ما بعد كل تحويلات المحتوى» لا داخل `join_lines`، لأن `join_lines` لا يرى أثر postprocess.
 - `scripts/test_reversed_merge.py` — 9 فحوص: دمج صحيح، MCID مختلف، `Tj` بين، `q/Q` بين، `Td`/`T*` متعدد الأسطر، `Td` أفقي، `Tm` تالف، و`merge_page`.
-- `merge_reversed.py` (التجربة) بقي **ضابطًا خارجيًا**: على ناتج الكاتب يجب أن يقول `TOTAL 0 group(s)`، وهو ما يقوله في الثلاثة.
+- `merge_reversed.py` (التجربة، فرع #77؛ ليس ضمن #75) بقي **ضابطًا خارجيًا**: على ناتج الكاتب يجب أن يقول `TOTAL 0 group(s)`، وهو ما يقوله في الثلاثة.
 
 ## 3. البناء والقياس
 
@@ -77,7 +77,7 @@
 CHROME_PATH=…/Google\ Chrome\ for\ Testing PDF_SPEC=report_spec \
   .venv/bin/python build.py report-v1.html report.pdf
 .venv/bin/python scripts/test_reversed_merge.py
-.venv/bin/python experiments/l2-merge/merge_reversed.py report.pdf --report   # 0 groups
+.venv/bin/python experiments/l2-merge/merge_reversed.py report.pdf --report   # من فرع #77: 0 groups
 .venv/bin/python scripts/acrobat_gate.py report.pdf --spec report_spec --baseline docs/layers/acrobat-baseline-report.json
 .venv/bin/python scripts/render_sha.py --same sr-feat/report.pdf report.pdf
 ```
