@@ -149,6 +149,8 @@ ParentTree الذي يملك content item، أو أقرب `TEXT_BLOCK_ROLE` فو
 المسافة إلى **أول** السطر (تخمينه `guess_bidi_level` لمسافة منفردة) وكلماته بلا تغيير. Acrobat **2542**
 كلمة. كل زوج وقراره في `reports/line-space-rule-2026-12-11/sites.json`، والقياس في RESULT.md معه.
 
+**حدّ مُعلن — دمج `/ReversedChars` (P-1، 2026-12-12):** الكاتب يدمج كتل `/ReversedChars` المتجاورة فقط داخل MCID واحد وعلى خط أساس واحد (`Tm`/`Td`/`TD`/`T*`)، وبينها فقط `SAFE_BETWEEN`؛ يحذف علامتي `EMC` و`/ReversedChars BMC` ولا يمسّ `Tj` أو موضعًا. المصادر: ISO 32000-1 §14.8.2.3.3، و`SkPDFDevice.cpp`/`SkClusterator.cpp` في Skia، وخطّاف fallback في Blink (run لكل خط/نطاق). **الحدّ:** Chrome يكتب السلاسل بترتيب الرسم، فشرط «السلاسل نفسها بترتيب القراءة» غير محقق قبل القاعدة وبعدها؛ القاعدة تغيّر سلوك Acrobat المقاس، لا ترتيب ISO. تُترك تدفّقات الصور المضمّنة (`BI`) بلا مساس بالاسم. الحارس: `scripts/reversed_merge.py`، `scripts/test_reversed_merge.py`، و`merge_reversed.py --report` = 0؛ والقياس في `reports/p1-writer-2026-12-12/REPORT.md`.
+
 ---
 
 ### L3 — شجرة الوسوم والأدوار
