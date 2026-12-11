@@ -10,5 +10,11 @@
     "document": "report.pdf and report-print.pdf",
     "measured": "2026-12-11",
     "note": "Same class as nav_spec; measured on the post-processed report and print builds. The cap may only go down."
+  },
+  "report_print_spec": {
+    "same_line_rtl": 69,
+    "document": "report-print.pdf",
+    "measured": "2026-12-11",
+    "note": "Measured on the print copy itself (69/69): same content as the report, its own spec. The cap may only go down."
   }
 }

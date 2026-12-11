@@ -217,6 +217,65 @@ jobs:
           path: report-print.pdf
           if-no-files-found: error
 
+  build-screen-reader:
+    # P1-4: the screen-reader gate reads the three built documents, not a fixture. It is separate from the
+    # builds so a red gate names itself instead of looking like a build failure — and it runs here even while
+    # a check is red by design: the job's colour is the measured state, not a promise.
+    needs: [changes, build-guide, build-reports, build-report-print]
+    if: needs.changes.outputs.docs_only != 'true'
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - uses: ./.github/actions/setup-mac-env
+        with:
+          chrome-version: ${{ env.CHROME_VERSION }}
+          poppler-version: ${{ env.POPPLER_VERSION }}
+          with-poppler: 'true'
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: pdf.js — the fourth required reader, from the lockfile
+        run: npm ci --prefix conformance/readers --ignore-scripts
+
+      - uses: actions/download-artifact@v5
+        with:
+          name: guide-v2-pdf
+          path: .
+
+      - uses: actions/download-artifact@v5
+        with:
+          name: report-pdf
+          path: .
+
+      - uses: actions/download-artifact@v5
+        with:
+          name: report-print-pdf
+          path: .
+
+      - name: Screen-reader gate — at-read, actualtext-exact, no-ctrl, draw-order, roles, parent-tree
+        # Every document is measured even when an earlier one is red: the three rows are the evidence, and
+        # `set -e` would hide two of them behind the first. The step fails if any document fails.
+        run: |
+          set -uo pipefail
+          status=0
+          PDF_SPEC=nav_spec python3 scripts/screen_reader.py guide-v2-ar.pdf --json screen-guide.json || status=1
+          PDF_SPEC=report_spec python3 scripts/screen_reader.py report.pdf --json screen-report.json || status=1
+          PDF_SPEC=report_print_spec python3 scripts/screen_reader.py report-print.pdf --json screen-print.json || status=1
+          exit "$status"
+
+      - name: Upload the three gate reports (always — a red row must be readable)
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: screen-reader-reports
+          path: screen-*.json
+          if-no-files-found: warn
+
   build-invoice:
     needs: changes
     if: needs.changes.outputs.docs_only != 'true'
