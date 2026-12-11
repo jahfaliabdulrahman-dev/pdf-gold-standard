@@ -376,7 +376,7 @@ def main():
     ap.add_argument("-o", "--out")
     ap.add_argument("--report", action="store_true")
     ap.add_argument("--verify", nargs=2, metavar=("BASE", "CAND"),
-                    help="prove CAND's page streams are BASE's streams with exactly marker tokens removed")
+                    help="prove CAND's page streams are BASE's streams with exactly marker edits removed")
     ap.add_argument("--expect", type=int,
                     help="require exactly N merge groups (or N removed marker pairs with --verify)")
     ap.add_argument("--pages", help="comma-separated 1-based pages to process (default: all)")
@@ -422,7 +422,7 @@ def main():
             print("VERIFY FAILED — no boundary pair was removed (not a vacuous pass)")
             return 1
         print(f"VERIFY {'FAILED' if bad else 'PASSED'} — {checked} page(s), {bad} differing, "
-              f"{total_boundaries} boundary pair(s) / {total_removed} marker token(s) removed")
+              f"{total_boundaries} boundary pair(s) / {total_removed} marker edit(s) removed")
         return 1 if bad else 0
     if not args.pdf:
         raise SystemExit("give a PDF (or --verify BASE CAND)")

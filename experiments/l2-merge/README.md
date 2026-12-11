@@ -14,7 +14,7 @@ stays byte-identical.
 # apply it
 .venv/bin/python experiments/l2-merge/merge_reversed.py guide-v2-ar.pdf -o guide-l2.pdf --expect 57
 
-# prove the candidate stream is the base stream minus exactly marker tokens (independent of analyse)
+# prove the candidate stream is the base stream minus exactly marker edits (independent of analyse)
 .venv/bin/python experiments/l2-merge/merge_reversed.py --verify guide-v2-ar.pdf guide-l2.pdf --expect 123
 
 # pixels (PDFium from render_sha + MuPDF), reader pages/words, ParentTree; exits 1 on a required movement
@@ -24,13 +24,13 @@ stays byte-identical.
 .venv/bin/python experiments/l2-merge/test_merge_rule.py
 ```
 
-`--verify` prints `123 boundary pair(s) / 246 marker token(s)` and refuses a run that removed
+`--verify` prints `123 boundary pair(s) / 246 marker edit(s)` and refuses a run that removed
 nothing; use `--expect 0` only for the explicit idempotence check
 (`--verify guide-l2.pdf guide-l2.pdf --expect 0`).
 
 ## Scope (measured on the p27 builds)
 
-| document | merge groups | regions merged | boundaries removed | marker tokens removed |
+| document | merge groups | regions merged | boundaries removed | marker edits removed |
 | :-- | --: | --: | --: | --: |
 | guide | 57 | 180 | 123 | 246 |
 | report | 87 | 241 | 154 | 308 |
