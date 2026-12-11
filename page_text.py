@@ -16,6 +16,66 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "scripts"))
 
 
+def text_origins(pdf):
+    """{page: {mcid: (x, y, font_size)}} — the page-space origin of each text MCID's first show operation.
+
+    The gate needs glyph positions, not a text search: a search anchor for a common word ("في", "لا") lands
+    on another line and turns a correct RTL line into a false "vertical" inversion. This follows the text
+    matrix and the graphics CTM through the page stream, so the position belongs to the MCID itself.
+    """
+    identity = (1.0, 0.0, 0.0, 1.0, 0.0, 0.0)
+
+    def mul(m, n):
+        a, b, c, d, e, f = m
+        A, B, C, D, E, F = n
+        return (a * A + b * C, a * B + b * D, c * A + d * C, c * B + d * D,
+                e * A + f * C + E, e * B + f * D + F)
+
+    def apply(m, x, y):
+        a, b, c, d, e, f = m
+        return a * x + c * y + e, b * x + d * y + f
+
+    out = {}
+    for pno, page in enumerate(pdf.pages):
+        ctm, stack, tm, size = identity, [], identity, 12.0
+        mc_stack, seen = [], {}
+        for ops, op in pikepdf.parse_content_stream(page):
+            name = str(op)
+            if name == "q":
+                stack.append(ctm)
+            elif name == "Q":
+                ctm = stack.pop() if stack else identity
+            elif name == "cm" and len(ops) >= 6:
+                ctm = mul(tuple(float(v) for v in ops[:6]), ctm)
+            elif name == "BT":
+                tm = identity
+            elif name == "Tm" and len(ops) >= 6:
+                tm = tuple(float(v) for v in ops[:6])
+            elif name in ("Td", "TD") and len(ops) >= 2:
+                tm = mul((1, 0, 0, 1, float(ops[0]), float(ops[1])), tm)
+            elif name == "T*":
+                tm = mul((1, 0, 0, 1, 0, -size), tm)
+            elif name == "Tf" and len(ops) >= 2:
+                size = abs(float(ops[1]))
+            elif name in ("BMC", "BDC"):
+                mcid = None
+                if name == "BDC" and ops:
+                    props = ops[-1]
+                    if isinstance(props, pikepdf.Dictionary) and "/MCID" in props:
+                        mcid = int(props.MCID)
+                mc_stack.append(mcid)
+            elif name == "EMC":
+                if mc_stack:
+                    mc_stack.pop()
+            elif name in ("Tj", "TJ", "'", '"'):
+                current = next((m for m in reversed(mc_stack) if m is not None), None)
+                if current is not None and current not in seen:
+                    x, y = apply(ctm, *apply(tm, 0.0, 0.0))
+                    seen[current] = (x, y, size)
+        out[pno] = seen
+    return out
+
+
 def edge_mcids(draw, spoken, lead: int = 3, trail: int = 2) -> dict:
     """{page: {first `lead` and last `trail` text MCIDs}} — the one page-edge rule for the header producer,
     the header check and the roles detector. Raw draw order includes untagged MCIDs, so filter to text first."""

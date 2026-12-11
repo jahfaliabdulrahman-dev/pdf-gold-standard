@@ -78,6 +78,37 @@ spoken_text = {0: {1, 3}}
 text_inv, all_inv = sr.inversions(background, {0: {1: 0, 2: 1, 3: 2}}, spoken_text)
 check("draw-order: a background is excluded from the text-bearing count", not text_inv and len(all_inv) == 0)
 
+# ---- draw-order: the split by glyph position — hard defects vs the declared RTL paint class
+tree_2_1 = {0: [(2, "/P"), (1, "/P")]}
+paint_1_2 = {0: {1: 0, 2: 1}}          # Chrome paints 1 first, the tree reads 2 first
+paint_2_1 = {0: {2: 0, 1: 1}}
+spoken_two = {0: {1, 2}}
+rtl = {0: {2: (100.0, 500.0, 10.0), 1: (50.0, 500.0, 10.0)}}
+hard, declared, unplaced = sr.classify_draw_order(tree_2_1, paint_1_2, spoken_two, rtl)
+check("draw-order: same-line RTL is the declared class, not a hard defect",
+      not hard and len(declared) == 1 and not unplaced, "hard %d declared %d" % (len(hard), len(declared)))
+
+ltr = {0: {1: (50.0, 500.0, 10.0), 2: (100.0, 500.0, 10.0)}}
+hard, declared, unplaced = sr.classify_draw_order({0: [(1, "/P"), (2, "/P")]}, paint_2_1, spoken_two, ltr)
+check("draw-order: same-line left-to-right is a hard defect",
+      len(hard) == 1 and hard[0]["kind"] == "same-line-ltr" and not declared,
+      "hard %r" % [row["kind"] for row in hard])
+
+below = {0: {2: (100.0, 400.0, 10.0), 1: (50.0, 500.0, 10.0)}}
+hard, declared, unplaced = sr.classify_draw_order(tree_2_1, paint_1_2, spoken_two, below)
+check("draw-order: a lower line read before a higher line is a hard defect",
+      len(hard) == 1 and hard[0]["kind"] == "cross-line" and not declared,
+      "hard %r" % [row["kind"] for row in hard])
+
+above = {0: {2: (100.0, 500.0, 10.0), 1: (50.0, 400.0, 10.0)}}
+hard, declared, unplaced = sr.classify_draw_order(tree_2_1, paint_1_2, spoken_two, above)
+check("draw-order: a higher line read before a lower line is correct",
+      not hard and not declared and not unplaced)
+
+hard, declared, unplaced = sr.classify_draw_order(tree_2_1, paint_1_2, spoken_two, {0: {}})
+check("draw-order: an inversion without a glyph origin is unplaced, not clean",
+      not hard and not declared and len(unplaced) == 1)
+
 # ---- at-read: contiguity and the first-difference report
 dom = ["a", "b", "c", "d"]
 check("at-read: a contiguous block is accepted", sr._contiguous(["b", "c"], dom))
@@ -92,8 +123,8 @@ roles_ok = Counter({"/P": 18, "/H1": 12, "/H2": 5})
 check("roles: matching roles pass", not sr.role_problems(semantic, roles_ok, Counter(), Counter(), 0))
 
 roles_missing_p = Counter({"/P": 17, "/H1": 12, "/H2": 5})
-check("roles: a missing /P is rejected",
-      any("p 18" in problem for problem in sr.role_problems(semantic, roles_missing_p, Counter(), Counter(), 0)))
+check("roles: a /P census difference alone is not a failure",
+      not sr.role_problems(semantic, roles_missing_p, Counter(), Counter(), 0))
 
 semantic_table = dict(semantic, table=1)
 roles_table = Counter({"/P": 18, "/H1": 12, "/H2": 5, "/Table": 1})

@@ -147,7 +147,7 @@
   .cover-chips{
     position:absolute; top:103mm; right:0; left:0; text-align:center; z-index:3;
   }
-  .cover-chips span{
+  .cover-chips p{
     display:inline-block; margin:0 1.4mm; padding:1.2mm 3.8mm 1.5mm;
     border-radius:2mm; background:rgba(15,53,43,.72);
     border:0.3mm solid rgba(217,178,102,.48);
@@ -155,7 +155,7 @@
   }
   .cover-tags{
     position:absolute; bottom:13mm; right:20.46mm; left:20.46mm; z-index:3;
-    display:flex; justify-content:space-between; align-items:center;
+    display:flex; justify-content:space-between; align-items:center; margin:0;
     font-size:8.8pt; color:var(--c-cream);
     border-top:0.25mm solid rgba(217,178,102,.32); padding-top:2.8mm;
   }
@@ -198,7 +198,7 @@
   }
   .toc-h p{ font-size:10pt; color:var(--c-muted); margin:2.5mm 0 0; }
   .toc-cols{
-    position:absolute; top:56.5mm; right:20.46mm; width:150mm;
+    position:absolute; top:56.5mm; right:20.46mm; width:150mm; margin:0;
     display:flex; justify-content:space-between; padding:0 4.5mm;
     font-size:8.5pt; font-weight:600; color:var(--c-muted);
   }
@@ -353,7 +353,7 @@
     border-radius:3mm; padding:4.2mm 4.8mm; margin:2mm 0 4.5mm;
   }
   .fig-cap{ font-size:8.8pt; font-weight:600; color:var(--c-muted); margin-bottom:2.8mm; }
-  .fig-row{ display:flex; align-items:center; gap:3mm; margin-bottom:2.6mm; }
+  .fig-row{ display:flex; align-items:center; gap:3mm; margin:0 0 2.6mm; }
   .fig-row:last-child{ margin-bottom:0; }
   .lbl{ font-size:8.8pt; font-weight:600; color:var(--c-em2); min-width:21mm; }
   .glyphbox{
@@ -437,7 +437,7 @@
   .back-center h2{
     font-family:var(--f-display); font-size:23pt; font-weight:700; margin:0; color:#FFFDF8;
   }
-  .back-center .s1{ font-family:var(--f-display); font-size:12pt; color:var(--c-gold-hi); margin-top:3.5mm; font-weight:700; }
+  .back-center .s1{ font-family:var(--f-display); font-size:12pt; color:var(--c-gold-hi); margin:3.5mm 0 0; font-weight:700; }
   .back-center .s1-date{ font-size:9.6pt; color:var(--c-cream); margin-top:1.4mm; font-weight:500; }
   .back-center .s2{ font-size:9.5pt; color:var(--c-cream); margin-top:3.5mm; line-height:1.85; }
   .back-foot{
@@ -477,13 +477,13 @@
     <p class="sub">من تفكيك أنقى دليل عربي مرجعي صفحة بعد صفحة، إلى منظومة إنتاج مؤسسية حتمية<br>تجمع جمال العربية، وصحة طبقة النص، والفوترة الضريبية، ومطابقة الأرشفة والإتاحة.</p>
   </div>
 
-  <div class="cover-chips"><span>أزرار تنقل دائمة</span><span>طبقة نص عربية صحيحة</span><span><bdi dir="ltr">PDF/A-3b</bdi> و<bdi dir="ltr">PDF/UA-1</bdi></span><span>بوابة تسليم آلية</span></div>
+  <div class="cover-chips"><p>أزرار تنقل دائمة</p><p>طبقة نص عربية صحيحة</p><p><bdi dir="ltr">PDF/A-3b</bdi> و<bdi dir="ltr">PDF/UA-1</bdi></p><p>بوابة تسليم آلية</p></div>
 
-  <div class="cover-tags" role="paragraph">
+  <p class="cover-tags">
     <span class="ver-tag">الإصدار ٣٫٠</span>
     <span>ديسمبر ٢٠٢٦</span>
     <span>إعداد: م. عبدالرحمن جحفلي</span>
-  </div>
+  </p>
 </div>
 
 <!-- ============ 2 · BASMALA & MANIFESTO ============ -->
@@ -515,7 +515,7 @@
     <p>ثماني محطات مرجعية — اضغط أي محطة للانتقال الفوري، أو افتح الفهرس الجانبي لقارئك</p>
   </div>
 
-  <div class="toc-cols"><span>الموضوع</span><span>الصفحة</span></div>
+  <p class="toc-cols"><span>الموضوع</span><span>الصفحة</span></p>
   <div class="toc" role="list">
   <div class="toc-row" role="listitem" style="top:64mm;"><span class="toc-dot" aria-hidden="true"></span><span class="t">لماذا معيار عربي خالص؟</span><span class="p">٥</span></div>
   <div class="toc-row" role="listitem" style="top:80.5mm;"><span class="toc-dot" aria-hidden="true"></span><span class="t">الهوية البصرية وهندسة الخط العربي</span><span class="p">٦</span></div>
@@ -580,7 +580,7 @@
       <div class="card em" role="listitem"><div class="big">٣٨</div><div class="cap">مدخلا في الفهرس الجانبي بثلاثة مستويات هرمية</div></div>
     </div>
 
-    <div class="sec-sub">أركان المنهجية المؤسسية</div>
+    <h2 class="sec-sub">أركان المنهجية المؤسسية</h2>
     <div class="insight" role="paragraph"><span class="b">١</span><span class="x"><b>الأصالة قبل الزخرفة:</b> اتجاه القراءة من اليمين إلى اليسار ليس خيارا شكليا، بل هندسة متكاملة تبدأ من تخطيط الصفحة وترتيب الأزرار وتصل إلى بنية شجرة الوسوم في قلب الملف.</span></div>
     <div class="insight" role="paragraph"><span class="b">٢</span><span class="x"><b>الحقيقة بالقياس لا بالانطباع:</b> لا يقبل ملف لأن شكله جميل في شاشة واحدة؛ كل رقم في هذا المعيار تنتجه أدوات قياس حتمية وتحرسه بوابات ترفض التسليم عند أي انحراف.</span></div>
     <div class="insight" role="paragraph"><span class="b">٣</span><span class="x"><b>مصدر واحد للحقيقة:</b> مواصفات الوثيقة — من حدود الأزرار إلى شجرة الفهرس وألوان رموز الاستجابة — تسكن في ملف مواصفة واحد يقرأ منه البناء وتفحص عليه البوابة.</span></div>
@@ -616,7 +616,7 @@
       <div class="sw" role="paragraph"><div class="cbox" style="background:#161E1B;"></div><div class="cnm">حبر داكن</div><div class="chex">#161E1B</div></div>
     </div>
 
-    <div class="sec-sub">الميزان التايبوغرافي المزدوج</div>
+    <h2 class="sec-sub">الميزان التايبوغرافي المزدوج</h2>
     <div class="ts-table" role="list">
       <div class="ts-row" role="listitem">
         <span style="font-family:var(--f-display);font-size:21pt;font-weight:700;color:var(--c-em2);">عنوان نسخي بروح المخطوط</span>
@@ -753,20 +753,20 @@
 
     <div class="figure">
       <div class="fig-cap">آلية تفكيك عنقود «لام ألف» المدموج عند موضع القلم الفعلي لا أصل السطر:</div>
-      <div class="fig-row">
-        <span class="lbl">الخام المكسور:</span>
+      <p class="fig-row">
+        <span class="lbl" role="paragraph">الخام المكسور:</span>
         <span class="glyphbox" role="paragraph">لأ</span>
         <span class="op" role="paragraph"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;vertical-align:-0.15em" aria-hidden="true"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg> خريطة واحدة لحرفين:</span>
         <span class="glyphbox ghost" role="paragraph">ا + ل</span>
         <span class="op" role="paragraph">تتبدل عند النسخ إلى «أل»</span>
-      </div>
-      <div class="fig-row">
-        <span class="lbl">البناء المعياري:</span>
+      </p>
+      <p class="fig-row">
+        <span class="lbl" role="paragraph">البناء المعياري:</span>
         <span class="glyphbox" role="paragraph">ل</span>
         <span class="op" role="paragraph">+</span>
         <span class="glyphbox ghost" role="paragraph">ا (بوضع القلم)</span>
         <span class="op" role="paragraph"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;vertical-align:-0.15em" aria-hidden="true"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg> الشكل مرسوم بدقة، والنسخ يعود «لأ» سليما</span>
-      </div>
+      </p>
     </div>
 
     <div class="cards2" role="list">
@@ -828,7 +828,7 @@
       <div class="zr" role="row"><div class="zc ok" role="cell">محلل <bdi dir="ltr">PDFMiner</bdi></div><div class="zc" role="cell">التحقق المستقل من البنية</div><div class="zc" role="cell">بايثون</div><div class="zc ok" role="cell">مشارك في هيئة المحلفين</div></div>
     </div>
 
-    <div class="sec-sub">فاحص النسخ العربي الخالي من قيود الترخيص</div>
+    <h2 class="sec-sub">فاحص النسخ العربي الخالي من قيود الترخيص</h2>
     <div class="cards2" role="list">
       <div class="card" role="listitem">
         <div class="ttl">وضع التشخيص الأعمى والشهادة المرجعية</div>
@@ -1074,7 +1074,7 @@
   <div class="back-center">
     <div class="bchip">
       <h2>معيار <bdi dir="ltr">PDF</bdi> الذهبي</h2>
-      <div class="s1">الإصدار ٣٫٠</div>
+      <p class="s1">الإصدار ٣٫٠</p>
       <div class="s1-date" role="paragraph">ديسمبر ٢٠٢٦ · ١٤٤٨هـ</div>
       <svg class="cover-orn" viewBox="0 0 200 14" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" style="margin:4mm auto;">
         <line x1="0" y1="7" x2="82" y2="7" stroke="#D9B266" stroke-width="0.8" stroke-opacity="0.65"/>

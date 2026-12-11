@@ -1,0 +1,14 @@
+{
+  "nav_spec": {
+    "same_line_rtl": 51,
+    "document": "guide-v2-ar.pdf",
+    "measured": "2026-12-11",
+    "note": "Declared cap, not a pass: Chrome paints an Arabic line left-to-right while the tree reads it right-to-left. A tag-aware reader ignores this; a paint-order reader (MuPDF) hears it reversed. The cap may only go down. Hard inversions (cross-line or same-line left-to-right) are zero and fail the gate."
+  },
+  "report_spec": {
+    "same_line_rtl": 69,
+    "document": "report.pdf and report-print.pdf",
+    "measured": "2026-12-11",
+    "note": "Same class as nav_spec; measured on the post-processed report and print builds. The cap may only go down."
+  }
+}

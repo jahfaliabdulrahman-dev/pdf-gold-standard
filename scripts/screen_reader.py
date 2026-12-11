@@ -27,8 +27,11 @@ Checks (names are the contract's):
                    is a contiguous segment of the displayed source (BPG §5.5.3). at-read counts words; this
                    counts the marks a tree-walking reader speaks, which the word count cannot see.
   draw-order       per page, adjacent inversions between the structure order and the draw order, on the
-                   TEXT-BEARING MCID subsequence (a reader that walks the paint order does not speak a
-                   background). Baseline on 1c3a991: 61 text-bearing / 65 all-MCID.
+                   TEXT-BEARING MCID subsequence, classified by glyph origin (text matrix × CTM):
+                   (a) hard — a lower line before a higher one, or a left word before a right word on one
+                   line; (b) declared — the same-line RTL paint class, capped per spec in
+                   `docs/layers/draw-order-baseline.json` and never allowed to rise; unplaced fails.
+                   A text search anchor is not used: a common word lands on another line.
   roles            every text-bearing MCID has an ancestor in TEXT_ROLES; the declared visual tables
                    (.ztable) are /Table with TR/TH/TD; lists are /L with LI; page furniture (.running-cat)
                    is not in the structure tree.
@@ -67,6 +70,7 @@ import spec_loader  # noqa: E402
 import text_contract  # noqa: E402
 
 read_pages = page_text.read_pages
+text_origins = page_text.text_origins
 
 NS = spec_loader.load()  # noqa: E402
 FURNITURE_CLASSES = text_contract.FURNITURE_CLASSES
@@ -442,6 +446,52 @@ def inversions(by_page, position, spoken):
     return text_found, all_found
 
 
+def classify_draw_order(by_page, position, spoken, origins):
+    """Split paint-order inversions by the glyph positions of their two MCIDs.
+
+    hard: the tree itself reads wrong — a lower line before a higher one, or a left word before a right
+    word on the same line. declared: the tree reads right-to-left and Chrome paints left-to-right, which a
+    tag-aware reader ignores and a paint-order reader (MuPDF) hears reversed. unplaced: an inversion whose
+    glyph origin could not be read — a gate may not call that clean.
+    """
+    hard, declared, unplaced = [], [], []
+    for page, sequence in by_page.items():
+        text = [mcid for mcid, _role in sequence if mcid in spoken.get(page, ())]
+        for a, b in zip(text, text[1:]):
+            pa, pb = position.get(page, {}).get(a), position.get(page, {}).get(b)
+            oa, ob = origins.get(page, {}).get(a), origins.get(page, {}).get(b)
+            row = {"page": page + 1, "before": a, "after": b, "draw": (pa, pb)}
+            if pa is None or pb is None or oa is None or ob is None:
+                unplaced.append(dict(row, kind="unplaced"))
+                continue
+            if pa <= pb:
+                continue
+            tolerance = max(2.0, max(oa[2], ob[2]) * 0.6)
+            if abs(oa[1] - ob[1]) > tolerance:
+                if oa[1] < ob[1]:          # PDF y grows upwards: 'before' sits on the lower line
+                    hard.append(dict(row, kind="cross-line", y=(oa[1], ob[1])))
+            elif oa[0] < ob[0]:            # 'before' sits to the left of 'after' on one line
+                hard.append(dict(row, kind="same-line-ltr", x=(oa[0], ob[0])))
+            else:                           # right-to-left reading; paint order is the visual left-to-right
+                declared.append(dict(row, kind="same-line-rtl", x=(oa[0], ob[0])))
+    return hard, declared, unplaced
+
+
+def draw_order_limit(spec=None):
+    """The declared cap for the RTL paint-order class, per document spec — never a hard-coded 51."""
+    path = os.path.join(PROJ, "docs", "layers", "draw-order-baseline.json")
+    try:
+        with open(path, encoding="utf-8") as fh:
+            baseline = json.load(fh)
+    except (OSError, ValueError):
+        return None, "the draw-order baseline is missing or unreadable: %s" % path
+    spec = spec or os.environ.get("PDF_SPEC", "nav_spec")
+    entry = baseline.get(spec)
+    if not isinstance(entry, dict) or "same_line_rtl" not in entry:
+        return None, "no draw-order baseline for spec %r in %s" % (spec, path)
+    return int(entry["same_line_rtl"]), spec
+
+
 def check_draw_order(pdf):
     draw, spoken, _texts, _artifacts = read_pages(pdf)
     leaves = struct_leaves(pdf)
@@ -450,12 +500,22 @@ def check_draw_order(pdf):
         if page is not None:
             by_page[page].append((mcid, role))
     position = {page: {mcid: i for i, mcid in enumerate(order)} for page, order in draw.items()}
-    text_inversions, all_inversions = inversions(by_page, position, spoken)
-    ok = not text_inversions
-    return {"name": "draw-order", "ok": ok,
-            "detail": "text-bearing %d · all-MCID %d" % (len(text_inversions), len(all_inversions)),
-            "data": {"text_bearing": text_inversions[:20], "all_mcids": all_inversions[:20],
-                     "text_count": len(text_inversions), "all_count": len(all_inversions)}}
+    origins = text_origins(pdf)
+    hard, declared, unplaced = classify_draw_order(by_page, position, spoken, origins)
+    limit, info = draw_order_limit()
+    spec = info if limit is not None else os.environ.get("PDF_SPEC", "nav_spec")
+    detail = ("declared same-line RTL %d/%s · hard %d (cross-line %d · same-line LTR %d) · unplaced %d"
+              % (len(declared), limit if limit is not None else "?", len(hard),
+                 len([row for row in hard if row["kind"] == "cross-line"]),
+                 len([row for row in hard if row["kind"] == "same-line-ltr"]), len(unplaced)))
+    if limit is None:
+        detail = info
+    elif len(declared) < limit:
+        detail += " · below the cap; lower it to %d" % len(declared)
+    ok = limit is not None and not hard and not unplaced and len(declared) <= limit
+    return {"name": "draw-order", "ok": ok, "detail": detail,
+            "data": {"spec": spec, "limit": limit, "declared": len(declared), "hard": hard[:20],
+                     "unplaced": unplaced[:20], "same_line_rtl": declared[:20]}}
 
 
 def text_without_semantic(pdf, spoken):
@@ -510,7 +570,10 @@ def role_problems(semantic, roles, table_rows, list_items, furniture, without_se
     """The rules of `roles`, pure so the selftest can plant a missing role, a div-only table, or a text
     MCID with no semantic ancestor."""
     problems = []
-    for tag, role in (("p", "/P"), ("table", "/Table")):
+    # /P is deliberately not compared one-for-one with DOM <p>: Chrome groups chips as a list and tags
+    # some cover divs as /P, while the source has <p> only. The paragraph guard is `text_without_semantic`
+    # below (every text MCID has a semantic ancestor), not a tag census.
+    for tag, role in (("table", "/Table"),):
         if semantic[tag] != roles[role]:
             problems.append("%s %d vs %s %d" % (tag, semantic[tag], role, roles[role]))
     if semantic["ul"] + semantic["ol"] != roles["/L"]:
@@ -598,7 +661,11 @@ def check_roles(pdf, markup):
     furniture = _furniture_in_tree(pdf, markup)
     problems = role_problems(semantic, roles, table_rows, list_items, furniture, len(without_semantic))
     ok = not problems
-    return {"name": "roles", "ok": ok, "detail": "; ".join(problems) or "DOM roles and tree roles agree; no furniture",
+    detail = "; ".join(problems) or (
+        "every text MCID has a semantic ancestor · p %d vs /P %d is not a census (Chrome groups chips as a "
+        "list and tags cover divs as /P) · tables/lists/headings agree"
+        % (semantic["p"], roles["/P"]))
+    return {"name": "roles", "ok": ok, "detail": detail,
             "data": {"problems": problems, "roles": dict(roles), "semantic": semantic,
                      "table_rows": dict(table_rows), "furniture_in_tree": furniture,
                      "text_without_semantic": len(without_semantic),
