@@ -84,7 +84,8 @@ CHROME_PATH=…/Google\ Chrome\ for\ Testing PDF_SPEC=report_spec \
 .venv/bin/python scripts/test_reversed_merge.py
 .venv/bin/python scripts/test_postprocess_reversed.py
 # من فرع #77 (المسار غير موجود في #75):
-cd ../pdf-gold-standard-l2 && .venv/bin/python experiments/l2-merge/merge_reversed.py --verify sr-feat/report.pdf report.pdf
+cd ~/Projects/pdf-gold-standard-l2 && .venv/bin/python experiments/l2-merge/merge_reversed.py --verify \
+  ~/.hermes/cache/scratch/sr-feat/report.pdf ~/.hermes/cache/scratch/p1-build/report.pdf
 .venv/bin/python scripts/acrobat_gate.py report.pdf --spec report_spec --baseline docs/layers/acrobat-baseline-report.json
 .venv/bin/python scripts/render_sha.py --same sr-feat/report.pdf report.pdf
 ```
