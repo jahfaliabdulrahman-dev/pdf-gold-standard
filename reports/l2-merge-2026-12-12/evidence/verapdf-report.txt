@@ -1,0 +1,3 @@
+PASS verapdf-3b - 0 failing rules (baseline 0, as in verapdf-baseline-report.toml)
+PASS verapdf-ua1 - 0 failing rules (baseline 0, as in verapdf-baseline-report.toml)
+VERAPDF BASELINE HELD — 2 flavours, no new rule, no dead exception

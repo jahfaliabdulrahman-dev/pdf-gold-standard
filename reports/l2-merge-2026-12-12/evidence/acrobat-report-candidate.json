@@ -1,0 +1,50 @@
+{
+ "document": "report-l2.pdf",
+ "source_sha256": "c7d0e187d4463e567f736b3826bce659ad4de04bd81c800d5ed24b3077cef7eb",
+ "pages": [
+  49,
+  42,
+  76,
+  10,
+  188,
+  182,
+  11,
+  182,
+  147,
+  122,
+  175,
+  143,
+  134,
+  107,
+  96,
+  73,
+  22
+ ],
+ "diacritised": {
+  "words": 97,
+  "distinct": 86,
+  "read_whole": 0
+ },
+ "order_moved": [
+  3,
+  1,
+  1,
+  1,
+  0,
+  0,
+  1,
+  1,
+  0,
+  0,
+  0,
+  0,
+  0,
+  1,
+  0,
+  3,
+  3
+ ],
+ "order_digit_pages": [
+  8
+ ]
+}
