@@ -1,0 +1,12 @@
+== guide-l2
+TOTAL 0 group(s), 0 region(s)
+VERIFY PASSED — 17 page(s), 0 differing, 0 boundary pair(s) / 0 marker token(s) removed
+== report-l2
+TOTAL 0 group(s), 0 region(s)
+VERIFY PASSED — 17 page(s), 0 differing, 0 boundary pair(s) / 0 marker token(s) removed
+== report-print-l2
+TOTAL 0 group(s), 0 region(s)
+VERIFY PASSED — 17 page(s), 0 differing, 0 boundary pair(s) / 0 marker token(s) removed
+guide-l2 layer_sha 23cbefd1f73e37c49a4d13496dd9744b684c4812b2d20b33a1ec8cef4b271535
+report-l2 layer_sha 090a4bc180b5b6c8799333242c32fd77dd131d57f8c74c6d3f0e554e0107da21
+report-print-l2 layer_sha e2218545fe6d6731d6d69d49fe89ebf61b5fdfeb46f49a6ddff6dfa0d2cd3c7e

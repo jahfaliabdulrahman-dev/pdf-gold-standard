@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import argparse
 import os
+import re
 import sys
 
 import pikepdf
@@ -30,6 +31,7 @@ WS = b"\x00\t\n\x0c\r "
 DELIM = b"()<>[]{}/%"
 SAFE_BETWEEN = {b"Tf", b"Tm", b"Td", b"TD", b"T*", b"Tr", b"Tc", b"Tw", b"Tz", b"TL", b"Ts"}
 NON_OPERATORS = {b"true", b"false", b"null"}
+NUMBER = re.compile(rb"^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$")
 
 
 class Token:
@@ -107,22 +109,25 @@ def tokenize(data: bytes):
             j = i
             while j < n and data[j] not in WS and data[j] not in DELIM:
                 j += 1
+            if j == i:
+                raise ValueError(f"unexpected delimiter {data[i:i + 1]!r} at offset {i}")
             word = data[i:j]
             i = j
             if word == b"BI":
                 raise ValueError("inline image (BI) — this experiment does not tokenize binary streams")
-            kind = "op" if (word.isalpha() or word in (b"'", b'"', b"*")) and word not in NON_OPERATORS else "num"
+            kind = "num" if NUMBER.match(word) or word in NON_OPERATORS else "op"
             yield Token(kind, word, start, i)
 
 
 class Region:
-    __slots__ = ("open_start", "open_end", "close_start", "close_end", "depth", "mcid", "y", "show_chars", "font")
+    __slots__ = ("open_start", "open_end", "close_start", "close_end", "depth", "mcid", "y", "ys", "show_chars", "font")
 
     def __init__(self):
         self.open_start = self.open_end = self.close_start = self.close_end = -1
         self.depth = 0
         self.mcid = None
         self.y = None
+        self.ys = set()
         self.show_chars = 0
         self.font = None
 
@@ -142,7 +147,6 @@ def analyse(data: bytes):
     tm = (1.0, 0.0, 0.0, 1.0, 0.0, 0.0)
     tl = 0.0
     font = None
-    text_show_depth = None
 
     for tok in tokenize(data):
         if tok.kind == "op":
@@ -155,7 +159,7 @@ def analyse(data: bytes):
                         if t.kind == "name" and t.value == b"MCID":
                             if k + 1 < len(operands) and operands[k + 1].kind == "num":
                                 try:
-                                    mcid = int(float(operands[k + 1].value))
+                                    mcid = int(operands[k + 1].value)
                                 except ValueError:
                                     mcid = None
                             break
@@ -179,17 +183,16 @@ def analyse(data: bytes):
                     mc_stack.pop()
                 operands = []
                 continue
-            if cur is not None and op in SAFE_BETWEEN and len(mc_stack) == cur.depth:
-                # text-state operator inside the region
-                pass
             if op == b"Tm" and len(operands) >= 6:
                 try:
                     vals = [float(x.value) for x in operands[-6:]]
-                    tm = tuple(vals)
                 except ValueError:
-                    pass
-                if cur is not None and cur.y is None:
-                    cur.y = tm[5]
+                    raise ValueError(f"malformed Tm at offset {tok.start}")
+                tm = tuple(vals)
+                if cur is not None:
+                    cur.ys.add(tm[5])
+                    if cur.y is None:
+                        cur.y = tm[5]
             elif op in (b"Td", b"TD") and len(operands) >= 2:
                 try:
                     tx, ty = float(operands[-2].value), float(operands[-1].value)
@@ -224,13 +227,12 @@ def analyse(data: bytes):
     # group consecutive regions that the rule lets merge
     groups: list[list[Region]] = []
     for r in regions:
-        if r.mcid is None or r.y is None:
+        if r.mcid is None or r.y is None or len(r.ys) != 1:
             continue
         if groups and groups[-1][-1].mcid == r.mcid:
             prev = groups[-1][-1]
-            between = data[prev.close_end:r.open_start]
             other = [op for op in ops_since_close_between(data, prev.close_end, r.open_start) if op not in SAFE_BETWEEN]
-            if not other and abs((r.y or 0) - (prev.y or 0)) <= 1e-3:
+            if not other and len(prev.ys) == 1 and abs((r.y or 0) - (prev.y or 0)) <= 1e-3:
                 groups[-1].append(r)
                 continue
         groups.append([r])
@@ -245,12 +247,18 @@ def ops_since_close_between(data: bytes, start: int, end: int):
 
 
 def logical_text(data: bytes, group: list[Region], fonts):
-    """Decode the group's glyphs and reverse the concatenation — what the candidate expects Acrobat to read."""
+    """Preview the candidate's hypothesis: reverse the whole concatenation.
+
+    This is what we expect Acrobat to read after the merge, NOT the ISO reading (characters reversed
+    within each show string, strings in natural order).  Unmapped CIDs print as `<font:0xCID>` and are
+    counted, never silently replaced.
+    """
     out = []
+    unmapped = 0
     for r in group:
         seg = data[r.open_end:r.close_start]
         operands = []
-        font = None
+        font = "/" + r.font.decode("latin-1") if r.font else None
         for tok in tokenize(seg):
             if tok.kind == "op":
                 if tok.value == b"Tf" and len(operands) >= 2 and operands[-2].kind == "name":
@@ -263,24 +271,28 @@ def logical_text(data: bytes, group: list[Region], fonts):
                             cid = int(h[k:k + 4], 16)
                         except ValueError:
                             continue
-                        out.append(m.get(cid, "\ufffd"))
+                        ch = m.get(cid)
+                        if ch is None:
+                            unmapped += 1
+                            ch = f"<{font or '?'}:0x{cid:04X}>"
+                        out.append(ch)
                 operands = []
             else:
                 operands.append(tok)
-    return "".join(reversed(out))
+    return "".join(reversed(out)), unmapped
 
 
 def map_page_fonts(page):
     """{/Fname: {cid: str}} from each font's own /ToUnicode (alias CIDs differ per font)."""
+    from conformance.cmap import parse_tu
     fonts = pikepdf.Page(page).resources.get("/Font", {}) if pikepdf.Page(page).resources else {}
     out = {}
     for name, f in fonts.items():
         if "/ToUnicode" in f:
             try:
-                from conformance.cmap import parse_tu
                 out[str(name)] = parse_tu(f["/ToUnicode"].read_bytes().decode("latin-1"))
-            except Exception:
-                out[str(name)] = {}
+            except Exception as exc:
+                raise SystemExit(f"{name}: ToUnicode parse failed: {type(exc).__name__}: {exc}")
     return out
 
 
@@ -312,13 +324,61 @@ def check_cuts(data: bytes, cuts: list[tuple[int, int]]):
         raise SystemExit(f"cut {s}:{e} removes unexpected tokens {inside}")
 
 
+def marker_only_spans(base: list, cand: list):
+    """Return (spans, boundaries, why): CAND is BASE with only `/ReversedChars BMC` / `EMC` tokens removed.
+
+    `spans` are the removed byte ranges (one `EMC` or one `/ReversedChars BMC` pair each);
+    `boundaries` counts the `/ReversedChars BMC` opens (one per merged boundary).
+    Independent of `analyse`: it aligns the two token streams and accepts a mismatch only when the
+    BASE token is exactly a removable marker.  The spans are then cut out of BASE's own bytes and
+    compared byte-for-byte with CAND, so the proof does not reuse the planner.
+    """
+    spans: list[tuple[int, int]] = []
+    boundaries = 0
+    i = j = 0
+
+    def marker_at(tokens, idx):
+        t = tokens[idx]
+        if t.kind == "op" and t.value == b"EMC":
+            return 1
+        if t.kind == "name" and t.value == b"ReversedChars" and idx + 1 < len(tokens) \
+                and tokens[idx + 1].kind == "op" and tokens[idx + 1].value == b"BMC":
+            return 2
+        return 0
+
+    while i < len(base) and j < len(cand):
+        b, c = base[i], cand[j]
+        if (b.kind, b.value) == (c.kind, c.value):
+            i += 1
+            j += 1
+            continue
+        n = marker_at(base, i)
+        if not n:
+            return None, 0, f"base token {b!r} has no candidate match"
+        spans.append((b.start, base[i + n - 1].end))
+        boundaries += n == 2
+        i += n
+    while i < len(base):
+        n = marker_at(base, i)
+        if not n:
+            return None, 0, f"unmatched base token {base[i]!r}"
+        spans.append((base[i].start, base[i + n - 1].end))
+        boundaries += n == 2
+        i += n
+    if j != len(cand):
+        return None, 0, f"candidate has {len(cand) - j} extra token(s)"
+    return spans, boundaries, ""
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("pdf", nargs="?")
     ap.add_argument("-o", "--out")
     ap.add_argument("--report", action="store_true")
     ap.add_argument("--verify", nargs=2, metavar=("BASE", "CAND"),
-                    help="prove CAND's page streams are BASE's streams with exactly the planned marker bytes removed")
+                    help="prove CAND's page streams are BASE's streams with exactly marker tokens removed")
+    ap.add_argument("--expect", type=int,
+                    help="require exactly N merge groups (or N removed marker pairs with --verify)")
     ap.add_argument("--pages", help="comma-separated 1-based pages to process (default: all)")
     args = ap.parse_args()
     pages = ({int(x) for x in args.pages.split(",")} if args.pages else None)
@@ -328,33 +388,50 @@ def main():
         cand = pikepdf.open(args.verify[1])
         if len(base.pages) != len(cand.pages):
             raise SystemExit(f"page count differs: {len(base.pages)} vs {len(cand.pages)}")
+        if pages is not None and (not pages or min(pages) < 1 or max(pages) > len(base.pages)):
+            raise SystemExit(f"--pages out of range 1..{len(base.pages)}: {sorted(pages)}")
         bad = 0
+        total_removed = 0
+        total_boundaries = 0
+        checked = 0
         for pno, (pb, pc) in enumerate(zip(base.pages, cand.pages), 1):
-            data = page_data(pb)
-            _regions, groups = analyse(data)
-            cuts = []
-            for g in groups:
-                for r in g[1:]:
-                    cuts.append((r.open_start, r.open_end))
-                for r in g[:-1]:
-                    cuts.append((r.close_start, r.close_end))
-            cuts.sort()
+            if pages is not None and pno not in pages:
+                continue
+            checked += 1
+            data, got = page_data(pb), page_data(pc)
+            spans, boundaries, why = marker_only_spans(list(tokenize(data)), list(tokenize(got)))
+            if spans is None:
+                bad += 1
+                print(f"page {pno}: DIFFERS — {why}")
+                continue
             expected, pos = [], 0
-            for s, e in cuts:
+            for s, e in spans:
                 expected.append(data[pos:s])
                 pos = e
             expected.append(data[pos:])
             expected = b"".join(expected)
-            got = page_data(pc)
             if got != expected:
                 bad += 1
                 print(f"page {pno}: DIFFERS ({len(got)} vs {len(expected)} bytes)")
-        print(f"VERIFY {'FAILED' if bad else 'PASSED'} — {len(base.pages)} page(s), {bad} differing")
+            total_removed += len(spans)
+            total_boundaries += boundaries
+        if args.expect is not None and total_boundaries != args.expect:
+            print(f"VERIFY FAILED — removed {total_boundaries} boundary pair(s), expected {args.expect}")
+            return 1
+        if args.expect is None and total_boundaries == 0:
+            print("VERIFY FAILED — no boundary pair was removed (not a vacuous pass)")
+            return 1
+        print(f"VERIFY {'FAILED' if bad else 'PASSED'} — {checked} page(s), {bad} differing, "
+              f"{total_boundaries} boundary pair(s) / {total_removed} marker token(s) removed")
         return 1 if bad else 0
     if not args.pdf:
         raise SystemExit("give a PDF (or --verify BASE CAND)")
 
     pdf = pikepdf.open(args.pdf)
+    if pages is not None and (not pages or min(pages) < 1 or max(pages) > len(pdf.pages)):
+        raise SystemExit(f"--pages out of range 1..{len(pdf.pages)}: {sorted(pages)}")
+    if args.out and os.path.abspath(args.out) == os.path.abspath(args.pdf):
+        raise SystemExit("--out must differ from the input")
     total_groups = total_regions = 0
     for pno, page in enumerate(pdf.pages, 1):
         if pages and pno not in pages:
@@ -367,10 +444,13 @@ def main():
             for g in groups:
                 total_groups += 1
                 total_regions += len(g)
-                txt = logical_text(data, g, tu)
+                txt, unmapped = logical_text(data, g, tu)
                 print(f"  MCID {g[0].mcid} y={g[0].y} n={len(g)} chars={sum(r.show_chars for r in g)} "
-                      f"font={[r.font for r in g]} -> {txt[:70]!r}")
+                      f"font={[r.font for r in g]} unmapped={unmapped} -> {txt[:70]!r}")
     print(f"TOTAL {total_groups} group(s), {total_regions} region(s)")
+    if args.expect is not None and total_groups != args.expect:
+        print(f"EXPECTED {args.expect} group(s), found {total_groups}", file=sys.stderr)
+        return 1
     if args.report:
         return 0
     if not args.out:

@@ -1,0 +1,9 @@
+PASS mergeable: groups=1 expected=1
+PASS blocked q/Q: groups=0 expected=0
+PASS blocked outside Tj: groups=0 expected=0
+PASS blocked other MCID: groups=0 expected=0
+PASS blocked other y: groups=0 expected=0
+PASS blocked multi-line region: groups=0 expected=0
+PASS marker_only_spans accepts marker removal ()
+PASS marker_only_spans rejects content removal
+RULE TESTS PASSED

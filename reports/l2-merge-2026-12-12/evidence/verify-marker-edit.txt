@@ -1,3 +1,3 @@
-VERIFY PASSED — 17 page(s), 0 differing
-VERIFY PASSED — 17 page(s), 0 differing
-VERIFY PASSED — 17 page(s), 0 differing
+VERIFY PASSED — 17 page(s), 0 differing, 123 boundary pair(s) / 246 marker token(s) removed
+VERIFY PASSED — 17 page(s), 0 differing, 154 boundary pair(s) / 308 marker token(s) removed
+VERIFY PASSED — 17 page(s), 0 differing, 154 boundary pair(s) / 308 marker token(s) removed
