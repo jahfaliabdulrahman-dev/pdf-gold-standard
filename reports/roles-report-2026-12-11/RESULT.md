@@ -63,7 +63,7 @@
 | veraPDF 3b/ua1/4f | PASS · PASS · 6 قواعد أساس (HELD) | مثله |
 | `gate_selftest` | 65/65 | 57/57 (8 NA) |
 | `claim_probe` | HELD | HELD |
-| CI (run `48848558706` عند `de43601`) | **roles PASS** 123/123 · `draw-order` 69/69 · `actualtext-exact` PASS · **FAIL** `at-read` 310/313 و`no-ctrl` poppler 5 بالاسم فقط | مثله (123/123 · 69/69 · FAIL `at-read` 310/313 وpoppler 5) |
+| CI (run `48855772183` عند `3f70eeb`) | **كل الوظائف success**، و`build-screen-reader` **success**: الثلاثة PASS مع `declared broken: 1/5`، و`roles` 123/123 بحدَّي فقرات معلنَين، وpoppler 26.12.0 = الأعداد المعلنة | مثله (123/123 · PASS) |
 
 ## 4. تصحيحان في الفحص — لا تخفيض عتبة
 
