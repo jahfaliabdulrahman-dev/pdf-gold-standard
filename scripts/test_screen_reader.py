@@ -130,6 +130,13 @@ check("roles: a paragraph with different text is rejected",
       bool(sr.paragraph_text_problems([("a", "b")], [("a", "c")])))
 check("roles: equal paragraph texts pass",
       not sr.paragraph_text_problems([("a", "b"), ("c",)], [("c",), ("a", "b")]))
+check("roles: a mixed paragraph read reversed and reordered is the same text",
+      not sr.paragraph_text_problems([("٥", "المطابقة", "PDF", "A", "3b", "١٣")],
+                                     [("٥", "PDF", "A", "3b", "ةقباطملا", "١٣")]))
+check("roles: a mixed paragraph with a different word is still rejected",
+      bool(sr.paragraph_text_problems([("٥", "المطابقة", "PDF")], [("٥", "القياس", "PDF")])))
+check("roles: a pure-Arabic paragraph keeps its strict word order",
+      bool(sr.paragraph_text_problems([("أ", "ب")], [("ب", "أ")])))
 
 semantic_table = dict(semantic, table=1)
 roles_table = Counter({"/P": 18, "/H1": 12, "/H2": 5, "/Table": 1})
@@ -140,6 +147,9 @@ check("roles: a running header inside the tree is rejected",
       any("running-header" in problem for problem in sr.role_problems(semantic, roles_ok, Counter(), Counter(), 1)))
 check("roles: a div-only visual table is rejected",
       any("visual tables 1" in problem for problem in sr.role_problems(dict(semantic, ztable=1), roles_ok, Counter(), Counter(), 0)))
+check("roles: a table declared by role alone is not a defect",
+      not sr.role_problems(dict(semantic, table=1), Counter({"/P": 18, "/H1": 12, "/H2": 5, "/Table": 1}),
+                           Counter({"with_rows": 1, "with_cells": 1}), Counter(), 0))
 semantic_table = dict(semantic, table=1, ztable=1)
 roles_table = Counter({"/P": 18, "/H1": 12, "/H2": 5, "/Table": 1})
 check("roles: a table without cells is rejected",

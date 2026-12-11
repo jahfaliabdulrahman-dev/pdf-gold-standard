@@ -233,10 +233,25 @@ def tree_paragraphs(pdf, texts) -> list[tuple[str, ...]]:
 
 
 def paragraph_text_problems(source_paragraphs, tree_paragraphs):
-    """The source and the tree must carry the same paragraph word runs, as multisets (structure order and
-    DOM order are independent). A missing or changed paragraph is a named finding, not a disabled census."""
-    source = Counter(tuple(run) for run in source_paragraphs)
-    tree = Counter(tuple(run) for run in tree_paragraphs)
+    """The source and the tree must carry the same paragraph word runs.
+
+    Structure order and DOM order are independent, so the comparison is over paragraph identities, not their
+    order. A paragraph that mixes direction (Arabic with Latin or digits) cannot round-trip through a raw
+    reader: the run comes back visually ordered and its Arabic words reversed. For those paragraphs the
+    identity is order-free and treats a word and its reverse as the same word — the WORD SET is still exact,
+    and `at-read` holds the word-order claim. A pure-Arabic paragraph keeps its strict word sequence.
+    """
+    def mixed(run):
+        return any(any(ch.isascii() and ch.isalnum() for ch in word) or any(ch.isdigit() for ch in word)
+                   for word in run)
+
+    def key(run):
+        if mixed(run):
+            return tuple(sorted(min(word, word[::-1]) for word in run))
+        return tuple(run)
+
+    source = Counter(key(run) for run in source_paragraphs)
+    tree = Counter(key(run) for run in tree_paragraphs)
     problems = []
     for run, count in (source - tree).items():
         problems.append("paragraph text missing from the tree (%d): %s" % (count, " ".join(run)[:120]))
@@ -715,7 +730,10 @@ def role_problems(semantic, roles, table_rows, list_items, furniture, without_se
     for level in range(1, 7):
         if semantic["h%d" % level] != roles["/H%d" % level]:
             problems.append("h%d %d vs /H%d %d" % (level, semantic["h%d" % level], level, roles["/H%d" % level]))
-    if semantic.get("ztable", 0) != roles["/Table"]:
+    if semantic.get("ztable", 0) and semantic["ztable"] != roles["/Table"]:
+        # The guide declares its visual table by class AND role=table; the rule only has a population when
+        # the class is present. A report that declares its tables by role alone is covered by the table rule
+        # above — the earlier unconditional compare read that legitimate declaration as a defect.
         problems.append("visual tables %d vs /Table %d" % (semantic.get("ztable", 0), roles["/Table"]))
     if roles["/Table"] and table_rows["with_rows"] != roles["/Table"]:
         problems.append("%d table(s) without TR" % (roles["/Table"] - table_rows["with_rows"]))
