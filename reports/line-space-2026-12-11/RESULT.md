@@ -12,7 +12,7 @@
 | `scripts/acrobat_gate.py` | `find_split_joins` يطابق التوكن الكامل بدل substring (كان يقبل `منخمسين`). `count_problems` يرفض زيادة العدد **ونقصانه** (كلمة اختفت ليست PASS). |
 | `scripts/test_acrobat_gate.py` | طفرات: كلمة مدمجة تُرفض، كلمة كاملة تُقبل، زيادة/نقص العدد تُرفض. |
 | `docs/layers/acrobat-baseline.json` | أُعيد قياسه بعد الإصلاح: **2542** كلمة (كان 2541 وفيها `منخمسين` مدمجة). |
-| `scripts/test_fix_text_layer_parity.py` | `GOLDEN` الدليل = `e849d598…` (المرور الثاني = الأول، SAME 17/17). |
+| `scripts/test_fix_text_layer_parity.py` | `GOLDEN` الدليل = `e849d598…` · `report` = `ac56b2ae…` · `report-print` = `60b9d03d…` (المرور الثاني = الأول، SAME 17/17 للثلاثة). |
 | `docs/layers/CONTRACT.md` و`reports/roles-2026-12-11/RESULT.md` | تحديث عدد Acrobat 2541→2542، ووصف البوابة. |
 
 ## 2. الأدلة
@@ -25,8 +25,8 @@
 | `verapdf_gate.py` | **3b PASS · ua1 PASS** (0 قاعدة فاشلة) |
 | `gate_selftest.py` | **65/65** |
 | `test_acrobat_gate.py` | كل الطفرات PASS، ومنها الكلمة المدمجة والعدد الناقص |
-| `test_fix_text_layer_parity.py` | **PASS** — `guide-v2-ar:layer-identical` (`e849d598…`) |
-| البكسل | **SAME · 17/17** عند 150 dpi مقابل البناء المقبول `/tmp/guide-fix1.pdf` |
+| `test_fix_text_layer_parity.py` | **PASS** — `guide-v2-ar` و`report` و`report-print`: `layer-identical` بعد إعادة تثبيت البصمات الثلاث (`e849d598…` · `ac56b2ae…` · `60b9d03d…`)؛ المرور الثاني = الأول |
+| البكسل | **SAME · 17/17** عند 150 dpi مقابل البناء المقبول `/tmp/guide-fix1.pdf`؛ و`report`/`report-print` **SAME 17/17** مقابل آرتيفاكتات CI السابقة |
 | **Acrobat 26.003** | **PASS — 17 صفحة · 2542 كلمة · reversed 0 · repeated sentences 0 · join words broken 0**؛ لا `منخمسين`، بل `من` ثم `خمسين` |
 
 **البصمات:** `sha256 = 6990dc38186e3a1d1e603b53d7fa24deef86d5349601b488b59b17bd81b649f2` ·
