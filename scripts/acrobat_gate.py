@@ -94,6 +94,10 @@ def decode(hexword):
 
 
 def acrobat_pages(pdf):
+    expected = os.path.basename(os.path.abspath(pdf))
+    actual = run_js(pdf, "this.documentFileName").strip()
+    if actual != expected:
+        raise RuntimeError(f"Acrobat opened {actual!r}, not {expected!r}; refusing to measure another document")
     counts = [int(x) for x in run_js(pdf, JS_COUNTS).split()]
     pages = []
     for index in range(len(counts)):

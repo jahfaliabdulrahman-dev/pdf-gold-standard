@@ -32,9 +32,10 @@ Checks (names are the contract's):
                    line; (b) declared — the same-line RTL paint class, capped per spec in
                    `docs/layers/draw-order-baseline.json` and never allowed to rise; unplaced fails.
                    A text search anchor is not used: a common word lands on another line.
-  roles            every text-bearing MCID has an ancestor in TEXT_ROLES; the declared visual tables
-                   (.ztable) are /Table with TR/TH/TD; lists are /L with LI; page furniture (.running-cat)
-                   is not in the structure tree.
+  roles            every text-bearing MCID has an ancestor in TEXT_ROLES; source paragraphs (<p> and
+                   role="paragraph") equal the tree's /P in count and in word runs; the declared visual
+                   tables (.ztable) are /Table with TR/TH/TD; lists are /L with LI; page furniture
+                   (.running-cat) is not in the structure tree.
   parent-tree      every MCID and OBJR resolves in /ParentTree to its DIRECT parent (ISO 32000-1 §14.7.4.4).
                    veraPDF does not check this; a green UA-1 file can still point 49/53 entries at /LI.
   annot-shared     no annotation dictionary is referenced from more than one page's /Annots, and every
@@ -54,6 +55,7 @@ import re
 import sys
 import unicodedata
 from collections import Counter, defaultdict
+from html.parser import HTMLParser
 
 import pikepdf
 
@@ -113,7 +115,136 @@ def dom_semantics(markup: str) -> dict:
     return tags
 
 
-# ------------------------------------------------------------------ the PDF side
+def dom_paragraphs(markup: str) -> list[tuple[str, ...]]:
+    """The word runs of every source paragraph: <p> and every role="paragraph" element, in source order.
+
+    A paragraph's text includes nested inline text; a nested paragraph starts its own run, so the invalid
+    `<p><span role="paragraph">…</span></p>` shape is visible instead of silently merging. A tag boundary
+    becomes a space, matching `text_contract.dom_text` (two block elements do not make one word).
+    """
+    class _ParagraphParser(HTMLParser):
+        def __init__(self):
+            super().__init__(convert_charrefs=True)
+            self.elements = []          # [tag, is_paragraph, text_buffer]
+            self.paragraphs = []
+            self.skip = 0               # inside style/script/svg
+
+        def _add(self, value):
+            for _tag, is_paragraph, buffer in reversed(self.elements):
+                if is_paragraph:
+                    buffer.append(value)
+                    return
+
+        def handle_starttag(self, tag, attrs):
+            role = dict(attrs).get("role", "").strip().lower()
+            if tag in ("style", "script", "svg"):
+                self.skip += 1
+            self._add(" ")
+            self.elements.append([tag, tag == "p" or role == "paragraph", []])
+            if self.elements[-1][1]:
+                self.paragraphs.append(self.elements[-1][2])
+
+        def handle_startendtag(self, tag, attrs):
+            self._add(" ")
+
+        def handle_endtag(self, tag):
+            if tag in ("style", "script", "svg"):
+                self.skip = max(0, self.skip - 1)
+            self._add(" ")
+            for index in range(len(self.elements) - 1, -1, -1):
+                if self.elements[index][0] == tag:
+                    del self.elements[index:]
+                    break
+
+        def handle_data(self, data):
+            if not self.skip:
+                self._add(data)
+
+    parser = _ParagraphParser()
+    parser.feed(markup)
+    runs = []
+    for buffer in parser.paragraphs:
+        value = tuple(words(" ".join(buffer)))
+        if value:
+            runs.append(value)
+    return runs
+
+
+def tree_paragraphs(pdf, texts) -> list[tuple[str, ...]]:
+    """The word runs of every /P element in depth-first structure order, read through the same logical-order
+    conversion as at-read. A structure-level /ActualText replaces its descendants, as it does for a reader."""
+    pages = list(pdf.pages)
+    page_index = {page.obj.objgen: index for index, page in enumerate(pages)}
+    found = []
+
+    def collect(node, page, stack):
+        if isinstance(node, pikepdf.Array):
+            for child in node:
+                collect(child, page, stack)
+            return
+        if isinstance(node, int):
+            if stack:
+                raw = texts.get(page, {}).get(int(node), "")
+                if raw.strip():
+                    logical, _why = logical_order.invert_verified(raw)
+                    stack[-1].append(logical if logical is not None else raw)
+            return
+        if not isinstance(node, pikepdf.Dictionary):
+            return
+        if "/Pg" in node:
+            try:
+                page = page_index.get(node["/Pg"].objgen, page)
+            except Exception:
+                pass
+        kind = str(node.get("/Type", ""))
+        if kind == "/OBJR":
+            return
+        if kind == "/MCR":
+            if "/MCID" in node and stack:
+                raw = texts.get(page, {}).get(int(node.MCID), "")
+                if raw.strip():
+                    logical, _why = logical_order.invert_verified(raw)
+                    stack[-1].append(logical if logical is not None else raw)
+            return
+        role = str(node["/S"]) if "/S" in node else None
+        opened = role == "/P"
+        if opened:
+            stack.append([])
+        actual = _text_value(node["/ActualText"]) if "/ActualText" in node else None
+        if actual is not None:
+            if stack:
+                stack[-1].append(actual)
+        else:
+            if "/MCID" in node and stack:
+                raw = texts.get(page, {}).get(int(node.MCID), "")
+                if raw.strip():
+                    logical, _why = logical_order.invert_verified(raw)
+                    stack[-1].append(logical if logical is not None else raw)
+            if "/K" in node:
+                collect(node["/K"], page, stack)
+        if opened:
+            buffer = stack.pop()
+            runs = tuple(words(" ".join(buffer)))
+            if runs:
+                found.append(runs)
+
+    collect(pdf.Root.StructTreeRoot["/K"], None, [])
+    return found
+
+
+def paragraph_text_problems(source_paragraphs, tree_paragraphs):
+    """The source and the tree must carry the same paragraph word runs, as multisets (structure order and
+    DOM order are independent). A missing or changed paragraph is a named finding, not a disabled census."""
+    source = Counter(tuple(run) for run in source_paragraphs)
+    tree = Counter(tuple(run) for run in tree_paragraphs)
+    problems = []
+    for run, count in (source - tree).items():
+        problems.append("paragraph text missing from the tree (%d): %s" % (count, " ".join(run)[:120]))
+    for run, count in (tree - source).items():
+        problems.append("tree paragraph without a source paragraph (%d): %s" % (count, " ".join(run)[:120]))
+    return problems
+
+
 def struct_leaves(pdf):
     """[(page, mcid, role)] in depth-first structure order."""
     pages = list(pdf.pages)
@@ -566,13 +697,16 @@ def text_without_semantic(pdf, spoken):
     return bad
 
 
-def role_problems(semantic, roles, table_rows, list_items, furniture, without_semantic=0):
-    """The rules of `roles`, pure so the selftest can plant a missing role, a div-only table, or a text
-    MCID with no semantic ancestor."""
+def role_problems(semantic, roles, table_rows, list_items, furniture, without_semantic=0,
+                  paragraph_mismatches=()):
+    """The rules of `roles`, pure so the selftest can plant a missing role, a div-only table, a paragraph
+    with different text, or a text MCID with no semantic ancestor."""
     problems = []
-    # /P is deliberately not compared one-for-one with DOM <p>: Chrome groups chips as a list and tags
-    # some cover divs as /P, while the source has <p> only. The paragraph guard is `text_without_semantic`
-    # below (every text MCID has a semantic ancestor), not a tag census.
+    # The source and the tree must agree on paragraphs, and on their text: a nested <p><span
+    # role="paragraph"> used to hide an outer paragraph from Chrome's tagger while the source still counted
+    # it. The count is not a substitute for the text check below; both are required.
+    if semantic["p"] != roles["/P"]:
+        problems.append("p %d vs /P %d" % (semantic["p"], roles["/P"]))
     for tag, role in (("table", "/Table"),):
         if semantic[tag] != roles[role]:
             problems.append("%s %d vs %s %d" % (tag, semantic[tag], role, roles[role]))
@@ -591,6 +725,8 @@ def role_problems(semantic, roles, table_rows, list_items, furniture, without_se
         problems.append("%d list(s) without LI" % (roles["/L"] - list_items["with_items"]))
     if without_semantic:
         problems.append("%d text MCID(s) without a semantic ancestor" % without_semantic)
+    for mismatch in paragraph_mismatches:
+        problems.append(mismatch)
     if furniture:
         problems.append("%d running-header MCID(s) inside the structure tree" % furniture)
     return problems
@@ -656,20 +792,22 @@ def check_roles(pdf, markup):
 
     walk(pdf.Root.StructTreeRoot["/K"])
     semantic = dom_semantics(markup)
-    _draw, spoken, _texts, _artifacts = read_pages(pdf)
+    _draw, spoken, texts, _artifacts = read_pages(pdf)
     without_semantic = text_without_semantic(pdf, spoken)
     furniture = _furniture_in_tree(pdf, markup)
-    problems = role_problems(semantic, roles, table_rows, list_items, furniture, len(without_semantic))
+    paragraph_mismatches = paragraph_text_problems(dom_paragraphs(markup), tree_paragraphs(pdf, texts))
+    problems = role_problems(semantic, roles, table_rows, list_items, furniture, len(without_semantic),
+                             paragraph_mismatches)
     ok = not problems
     detail = "; ".join(problems) or (
-        "every text MCID has a semantic ancestor · p %d vs /P %d is not a census (Chrome groups chips as a "
-        "list and tags cover divs as /P) · tables/lists/headings agree"
-        % (semantic["p"], roles["/P"]))
+        "every text MCID has a semantic ancestor · p %d vs /P %d · every paragraph's words match the tree · "
+        "tables/lists/headings agree" % (semantic["p"], roles["/P"]))
     return {"name": "roles", "ok": ok, "detail": detail,
             "data": {"problems": problems, "roles": dict(roles), "semantic": semantic,
                      "table_rows": dict(table_rows), "furniture_in_tree": furniture,
                      "text_without_semantic": len(without_semantic),
-                     "text_without_semantic_sample": without_semantic[:10]}}
+                     "text_without_semantic_sample": without_semantic[:10],
+                     "paragraph_mismatches": paragraph_mismatches[:10]}}
 
 
 def _furniture_texts(markup):

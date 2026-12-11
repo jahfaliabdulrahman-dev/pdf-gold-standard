@@ -123,8 +123,13 @@ roles_ok = Counter({"/P": 18, "/H1": 12, "/H2": 5})
 check("roles: matching roles pass", not sr.role_problems(semantic, roles_ok, Counter(), Counter(), 0))
 
 roles_missing_p = Counter({"/P": 17, "/H1": 12, "/H2": 5})
-check("roles: a /P census difference alone is not a failure",
-      not sr.role_problems(semantic, roles_missing_p, Counter(), Counter(), 0))
+check("roles: a missing /P is rejected",
+      any("p 18 vs /P 17" in problem
+          for problem in sr.role_problems(semantic, roles_missing_p, Counter(), Counter(), 0)))
+check("roles: a paragraph with different text is rejected",
+      bool(sr.paragraph_text_problems([("a", "b")], [("a", "c")])))
+check("roles: equal paragraph texts pass",
+      not sr.paragraph_text_problems([("a", "b"), ("c",)], [("c",), ("a", "b")]))
 
 semantic_table = dict(semantic, table=1)
 roles_table = Counter({"/P": 18, "/H1": 12, "/H2": 5, "/Table": 1})
