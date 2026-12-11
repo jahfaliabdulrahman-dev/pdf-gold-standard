@@ -823,6 +823,31 @@ def feature_structure_semantics(pdf, spec=None) -> None:
     walk(st["/K"])
 
 
+def merge_reversed_regions(pdf):
+    """Drop the boundary markers of adjacent /ReversedChars runs on one baseline inside one MCID.
+
+    Runs last, after every other content rewrite, so it sees the same bytes the Acrobat experiment
+    measured. The rule lives in scripts/reversed_merge.py; the experiment's merge_reversed.py stays
+    the external counter-check and must report zero groups on this output.
+    """
+    import sys
+    scripts = os.path.join(PROJ, "scripts")
+    if scripts not in sys.path:
+        sys.path.insert(0, scripts)
+    from reversed_merge import merge_page
+    for page in pdf.pages:
+        contents = page.obj.get("/Contents")
+        if contents is None:
+            continue
+        if isinstance(contents, pikepdf.Array):
+            data = b"\n".join(s.read_bytes() for s in contents)
+        else:
+            data = contents.read_bytes()
+        merged, removed = merge_page(data)
+        if removed:
+            page.Contents = pdf.make_stream(merged)
+
+
 def apply(src: str, dst: str, profile: str = "web", features_path: str = None,
           rendered_sha: str | None = None, chrome_version: str | None = None,
           doc_spec=None) -> list[str]:
@@ -877,6 +902,7 @@ def apply(src: str, dst: str, profile: str = "web", features_path: str = None,
         # pdfua, which must judge the structure as it will ship.
         feature_actualtext(pdf, doc_spec)
         feature_pdfua(pdf, doc_spec)
+        merge_reversed_regions(pdf)
         pdf.save(dst)
     return applied
 

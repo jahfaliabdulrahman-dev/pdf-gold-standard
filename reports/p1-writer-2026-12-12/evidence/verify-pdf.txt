@@ -1,0 +1,135 @@
+== guide
+PASS pages [calibrated] - 17 (expected 17)
+PASS single-page [generic] - /SinglePage
+PASS rtl-direction [generic] - << /Direction /R2L /DisplayDocTitle true /Type /ViewerPreferences >>
+PASS nav-buttons [calibrated] - 13 pages x 4 slots
+PASS render [calibrated] - 13 pages x 4 slots: each icon drawn in its own slot (ink 0.14-0.36, shape IoU 0.93-0.99)
+PASS page-images [calibrated] - p1 1 img (100%), p4 1 img (100%), p8 1 img (100%), p11 1 img (100%), p16 4 img (2%), p17 1 img (100%)
+PASS tiled-images [generic] - no tiling pattern paints a raster image (17 pages read)
+PASS page-ink [calibrated] - 17 pages, max |d| 0.0005 (tol 0.02), min cell retention 0.99
+PASS outline [calibrated] - 22 entries (expected 22)
+PASS contents-links [calibrated] - [5, 6, 7, 9, 10, 12, 13, 14] (expected [5, 6, 7, 9, 10, 12, 13, 14])
+PASS contents-numbers [calibrated] - printed [5, 6, 7, 9, 10, 12, 13, 14] vs links/outline [5, 6, 7, 9, 10, 12, 13, 14]
+PASS footer-numbers [calibrated] - 11 pages print their own number, 6 print none
+PASS page-labels [calibrated] - labels ['1', '2', '3']...['16', '17']
+PASS named-destinations [calibrated] - 9 names resolve to their pages
+PASS xmp [calibrated] - 6 fields, language ['ar']
+PASS output-intent [generic] - GTS_PDFA1 sRGB, Trim/Bleed inside MediaBox on 17 pages
+PASS attachments [calibrated] - features.toml (1539 B), manifest.json (279 B), verapdf-baseline.toml (1169 B)
+PASS art-dpi [calibrated] - page art <= 300 dpi, declared pages match
+PASS pdfua [calibrated] - claim {'pdfaid:part': '3', 'pdfaid:conformance': 'B', 'pdfuaid:part': '1'} checked against an empty 3b baseline; ParentTree, Lang, MarkInfo, DisplayDocTitle
+PASS acroform [calibrated] - 3 field(s): Arabic /TU, /DA, embedded font in /DR, /StructParent -> /Form
+PASS link-tagging [calibrated] - 64 links: Arabic /Contents, /StructParent, /Link element
+PASS ref-links [calibrated] - 4 URIs
+PASS fonts [calibrated] - only IBMPlexSansArabic, Amiri* (+ GeezaPro on the basmala page)
+PASS title [calibrated] - معيار PDF الذهبي — دليل المعيار · الإصدار ٣٫٠
+PASS version-consistency [calibrated] - 2 spots print «الإصدار ٣٫٠» (source and PDF)
+PASS provenance [calibrated] - guide-v2.html sha256 ee7f4487df28 · rendered 51b2fa636e94
+PASS chrome-version [generic] - printed by Chrome 157.0.8103.78
+PASS tagged-structure [generic] - no paragraph sits directly under /Document
+PASS no-blank-pages [calibrated] - median 1023 chars; low-text pages excused by image cover: none
+PASS tagged [calibrated] - Lang=ar, Marked, structure tree
+PASS furniture-band [calibrated] - 2 band(s) · {'pagination': 1149}, every show inside
+PASS pdf-model [generic] - 46 form(s) at depth 1 · no text inside · no nesting · no Ts · no rotated artifact text
+PASS private-keys [generic] - no /PL* key in the object graph
+PASS text-layer [generic] - one base code point per glyph
+PASS no-ctrl-in-word [generic] - no formatting character between two Arabic letters (PDFium, MuPDF)
+PASS copy-fidelity [calibrated] - recall 0.988 / sequence 0.949 (min 0.95 / 0.92)
+PASS line-order [calibrated] - MuPDF sequence 0.925 (min 0.904)
+PASS vocalised [calibrated] - basmala exact in PDFium and MuPDF
+PASS page-words [calibrated] - 17 pages within +-2 words (total 2398)
+PASS gate-claims [calibrated] - printed 42 checks / 65 mutations / 64 links / invoice 278 · copy (658, 668) · 22 docs · 8 reports · 4 type codes over 8 rows = actual
+PASS ltr-runs [calibrated] - 24 LTR occurrence(s) across 20 distinct segment(s), each whole on one line
+PASS gate-count [generic] - 42 checks (declared 42); same set
+
+ALL GATES PASSED
+== report
+PASS pages [calibrated] - 17 (expected 17)
+PASS single-page [generic] - /SinglePage
+PASS rtl-direction [generic] - << /Direction /R2L /DisplayDocTitle true /Type /ViewerPreferences >>
+PASS nav-buttons [calibrated] - 13 pages x 4 slots
+PASS render [calibrated] - 13 pages x 4 slots: each icon drawn in its own slot (ink 0.14-0.36, shape IoU 0.93-0.99)
+PASS page-images [calibrated] - p1 1 img (100%), p4 1 img (100%), p7 1 img (100%), p16 4 img (2%), p17 1 img (100%)
+PASS tiled-images [generic] - no tiling pattern paints a raster image (17 pages read)
+PASS page-ink [calibrated] - 17 pages, max |d| 0.0001 (tol 0.02), min cell retention 0.99
+PASS outline [calibrated] - 19 entries (expected 19)
+PASS contents-links [calibrated] - [5, 6, 8, 12, 13, 14, 16] (expected [5, 6, 8, 12, 13, 14, 16])
+PASS contents-numbers [calibrated] - printed [5, 6, 8, 12, 13, 14, 16] vs links/outline [5, 6, 8, 12, 13, 14, 16]
+PASS footer-numbers [calibrated] - 12 pages print their own number, 5 print none
+PASS page-labels [calibrated] - labels ['غ', '1', '2']...['15', '16']
+PASS named-destinations [calibrated] - 8 names resolve to their pages
+PASS xmp [calibrated] - 6 fields, language ['ar']
+PASS output-intent [generic] - GTS_PDFA1 sRGB, Trim/Bleed inside MediaBox on 17 pages
+PASS attachments [calibrated] - features.toml (1539 B), manifest.json (280 B), verapdf-baseline.toml (1321 B)
+PASS art-dpi [calibrated] - page art <= 300 dpi, declared pages match
+PASS pdfua [calibrated] - claim {'pdfaid:part': '3', 'pdfaid:conformance': 'B', 'pdfuaid:part': '1'} checked against an empty 3b baseline; ParentTree, Lang, MarkInfo, DisplayDocTitle
+PASS acroform [calibrated] - 3 field(s): Arabic /TU, /DA, embedded font in /DR, /StructParent -> /Form
+PASS link-tagging [calibrated] - 63 links: Arabic /Contents, /StructParent, /Link element
+PASS ref-links [calibrated] - 4 URIs
+PASS fonts [calibrated] - only IBMPlexSansArabic* (+ GeezaPro on the basmala page)
+PASS title [calibrated] - الحرف المقلوب — تقرير إثبات عن طبقة النص العربية في PDF · الإصدار ١٫٤
+PASS version-consistency [calibrated] - 2 spots print «الإصدار ١٫٤» (source and PDF)
+PASS provenance [calibrated] - report-v1.html sha256 c7d0e187d446 · rendered d96151c25bd2
+PASS chrome-version [generic] - printed by Chrome 157.0.8103.78
+PASS tagged-structure [generic] - no paragraph sits directly under /Document
+PASS no-blank-pages [calibrated] - median 538 chars; low-text pages excused by image cover: p4 100%, p7 100%
+PASS tagged [calibrated] - Lang=ar, Marked, structure tree
+PASS furniture-band [calibrated] - 1 band(s) · {'pagination': 343}, every show inside
+PASS pdf-model [generic] - 40 form(s) at depth 1 · no text inside · no nesting · no Ts · no rotated artifact text
+PASS private-keys [generic] - no /PL* key in the object graph
+PASS text-layer [generic] - one base code point per glyph
+PASS no-ctrl-in-word [generic] - no formatting character between two Arabic letters (PDFium, MuPDF)
+PASS copy-fidelity [calibrated] - recall 0.980 / sequence 0.931 (min 0.95 / 0.92)
+PASS line-order [calibrated] - MuPDF sequence 0.754 (min 0.750)
+PASS vocalised [calibrated] - basmala exact in PDFium and MuPDF
+PASS page-words [calibrated] - 17 pages within +-2 words (total 1570)
+PASS gate-claims [calibrated] - printed 42 checks / 65 mutations / 63 links = actual
+PASS ltr-runs [calibrated] - 0 LTR occurrence(s) across 0 distinct segment(s), each whole on one line
+PASS gate-count [generic] - 42 checks (declared 42); same set
+
+ALL GATES PASSED
+== print
+PASS pages [calibrated] - 17 (expected 17)
+PASS single-page [generic] - /SinglePage
+PASS rtl-direction [generic] - << /Direction /R2L /DisplayDocTitle true /Type /ViewerPreferences >>
+PASS nav-buttons [calibrated] - 0 pages x 4 slots
+PASS render [calibrated] - print copy: 17 pages, no drawing or image inside a strip slot
+PASS page-images [calibrated] - p1 1 img (100%), p4 1 img (100%), p7 1 img (100%), p16 4 img (2%), p17 1 img (100%)
+PASS tiled-images [generic] - no tiling pattern paints a raster image (17 pages read)
+PASS page-ink [calibrated] - 17 pages, max |d| 0.0001 (tol 0.02), min cell retention 0.99
+PASS outline [calibrated] - 19 entries (expected 19)
+PASS contents-links [calibrated] - [5, 6, 8, 12, 13, 14, 16] (expected [5, 6, 8, 12, 13, 14, 16])
+PASS contents-numbers [calibrated] - printed [5, 6, 8, 12, 13, 14, 16] vs links/outline [5, 6, 8, 12, 13, 14, 16]
+PASS footer-numbers [calibrated] - 12 pages print their own number, 5 print none
+PASS page-labels [calibrated] - labels ['غ', '1', '2']...['15', '16']
+PASS named-destinations [calibrated] - 8 names resolve to their pages
+PASS xmp [calibrated] - 6 fields, language ['ar']
+PASS output-intent [generic] - GTS_PDFA1 sRGB, Trim/Bleed inside MediaBox on 17 pages
+PASS attachments [calibrated] - features.toml (1539 B), manifest.json (280 B), verapdf-baseline.toml (1321 B)
+PASS art-dpi [calibrated] - page art <= 300 dpi, declared pages match
+PASS pdfua [calibrated] - claim {'pdfaid:part': '3', 'pdfaid:conformance': 'B', 'pdfuaid:part': '1'} checked against an empty 3b baseline; ParentTree, Lang, MarkInfo, DisplayDocTitle
+PASS acroform [calibrated] - 3 field(s): Arabic /TU, /DA, embedded font in /DR, /StructParent -> /Form
+PASS link-tagging [calibrated] - 11 links: Arabic /Contents, /StructParent, /Link element
+PASS ref-links [calibrated] - 4 URIs
+PASS fonts [calibrated] - only IBMPlexSansArabic* (+ GeezaPro on the basmala page)
+PASS title [calibrated] - الحرف المقلوب — تقرير إثبات عن طبقة النص العربية في PDF · نسخة الطباعة
+PASS version-consistency [calibrated] - 2 spots print «الإصدار ١٫٤» (source and PDF)
+PASS provenance [calibrated] - report-v1.html sha256 c7d0e187d446 · rendered 30e4e9b75d0e
+PASS chrome-version [generic] - printed by Chrome 157.0.8103.78
+PASS tagged-structure [generic] - no paragraph sits directly under /Document
+PASS no-blank-pages [calibrated] - median 538 chars; low-text pages excused by image cover: p4 100%, p7 100%
+PASS tagged [calibrated] - Lang=ar, Marked, structure tree
+PASS furniture-band [calibrated] - 1 band(s) · {'pagination': 343}, every show inside
+PASS pdf-model [generic] - 40 form(s) at depth 1 · no text inside · no nesting · no Ts · no rotated artifact text
+PASS private-keys [generic] - no /PL* key in the object graph
+PASS text-layer [generic] - one base code point per glyph
+PASS no-ctrl-in-word [generic] - no formatting character between two Arabic letters (PDFium, MuPDF)
+PASS copy-fidelity [calibrated] - recall 0.980 / sequence 0.930 (min 0.95 / 0.92)
+PASS line-order [calibrated] - MuPDF sequence 0.751 (min 0.750)
+PASS vocalised [calibrated] - basmala exact in PDFium and MuPDF
+PASS page-words [calibrated] - 17 pages within +-2 words (total 1569)
+PASS gate-claims [calibrated] - printed 42 checks / 57 mutations = actual
+PASS ltr-runs [calibrated] - 0 LTR occurrence(s) across 0 distinct segment(s), each whole on one line
+PASS gate-count [generic] - 42 checks (declared 42); same set
+
+ALL GATES PASSED
