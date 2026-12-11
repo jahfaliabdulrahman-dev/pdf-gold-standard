@@ -144,9 +144,9 @@ cand order  [3,1,1,1,0,0,1,1,0,0,0,0,0,1,0,3,3]   # 15/9
 
 - `experiments/l2-merge/merge_reversed.py` — المرشّح + `--report` + `--verify` المستقل + `--expect`.
 - `experiments/l2-merge/measure_l2.py` — البكسل (PDFium من `render_sha` + MuPDF) والقرّاء وParentTree؛ يفشل عند أي حركة مطلوبة أو اختلاف عدد صفحات أو Form يحمل `/ReversedChars`.
-- `experiments/l2-merge/test_merge_rule.py` — حارس القاعدة (8 حالات مصطنعة).
+- `experiments/l2-merge/test_merge_rule.py` — حارس القاعدة (12 فحصًا مصطنعًا).
 - `experiments/l2-merge/diff_words.py` — مقارنة تفريغات Acrobat (multiset غير الفارغ + التوكِنات الفارغة).
-- `reports/l2-merge-2026-12-12/evidence/` — `measure-three.txt`، `render-sha-three.txt`، `verify-marker-edit.txt`، `idempotence.txt`، `inputs.txt`، `words-diff.txt`، `screen-reader-diff.txt`، `acrobat-gate-*-check.txt`، `acrobat-*-candidate.json`، `screen-reader-*-{base,candidate}.json`، `verapdf-*.txt`، `invoice-seal.txt`.
+- `reports/l2-merge-2026-12-12/evidence/` — `measure-three.txt`، `render-sha-three.txt`، `verify-marker-edit.txt`، `verify-pdf.txt`، `verapdf-three.txt`، `idempotence.txt`، `rule-tests.txt`، `inputs.txt`، `words-diff.txt`، `screen-reader-diff.txt`، `acrobat-gate-*-check.txt`، `acrobat-*-candidate.json`، `screen-reader-*-{base,candidate}.json`، `invoice-seal.txt`.
 
 ## 10. الملاحق — أوامر إعادة القياس
 
