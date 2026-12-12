@@ -5,9 +5,10 @@ A separator is a real text object, never a ``Tj`` outside ``BT``/``ET``:
 ``q BT /F 1 Tf 3 Tr 1 0 0 1 x y Tm <code> Tj ET Q`` (ISO 32000-1 §9.4.1).
 Cells are keyed by ``(page, mcid)``; the target is the cell's last drawn MCID;
 the matrix is the cell's logical end (left of the bottom line, one gap away).
-Cells under a structure ``/Span /ActualText`` are skipped and counted: adding
-text inside the override changes ``actualtext-exact``. The denominator printed
-is the real TH/TD count, not the number of cells this tool happened to touch.
+Cells under a structure ``/Span /ActualText`` get a new MCID whose Span is a
+sibling of the ActualText Span under the TD; the ActualText override itself is
+untouched, so ``actualtext-exact`` still holds. The denominator printed is the
+real TH/TD count, not the number of cells this tool happened to touch.
 
 Usage:
     python experiments/table-separator/add_separator.py in.pdf out.pdf --sep comma
@@ -112,6 +113,7 @@ def page_cells(pdf):
                 cells.setdefault(page, {})[counter] = {
                     "mcids": found,
                     "actual": actual_in(x),
+                    "td": x,
                 }
                 counter += 1
         walk(x.get("/K"), page)
@@ -131,7 +133,7 @@ def font_for(page, sep):
         rev = {v: k for k, v in state.old.items()}
         code = rev.get(sep)
         if code is not None and 0 <= code <= 0xFFFF:
-            return str(name), code
+            return str(name), code, rev.get(" ")
     raise SystemExit(f"no Type0 font maps U+{ord(sep):04X} on this page")
 
 
@@ -185,7 +187,7 @@ def cell_bbox(page, text, spans, origin=None):
             hits = near
     groups = {}
     for x0, y0, x1, y1 in hits:
-        groups.setdefault(round((y0 + y1) / 2, 0), []).append((x0, y0, x1, y1))
+        groups.setdefault(round(y1, 0), []).append((x0, y0, x1, y1))
     line = groups[max(groups)]
     return min(b[0] for b in line), max(b[2] for b in line), max(b[3] for b in line)
 
@@ -212,6 +214,68 @@ def last_shows(page):
     return last
 
 
+def all_mcids(page):
+    out = []
+    for ins in pikepdf.parse_content_stream(page):
+        ops, op = ins.operands, str(ins.operator)
+        if op == "BDC" and len(ops) > 1 and isinstance(ops[1], pikepdf.Dictionary) and "/MCID" in ops[1]:
+            out.append(int(ops[1].MCID))
+    return out
+
+
+def add_actual_span(pdf, page, td, mcid):
+    """A new Span/MCR child of the TD, outside its ActualText Span."""
+    mcr = pdf.make_indirect(pikepdf.Dictionary(
+        Type=pikepdf.Name("/MCR"), Pg=page.obj, MCID=mcid))
+    span = pdf.make_indirect(pikepdf.Dictionary(
+        Type=pikepdf.Name("/StructElem"), S=pikepdf.Name("/Span"),
+        P=td, Pg=page.obj, K=mcr))
+    k = td.get("/K")
+    if isinstance(k, pikepdf.Array):
+        k.append(span)
+    elif k is None:
+        td["/K"] = span
+    else:
+        td["/K"] = pikepdf.Array([k, span])
+
+    root = pdf.Root.StructTreeRoot
+    nums = root.ParentTree.Nums
+    key = int(page.obj.StructParents)
+    arr = None
+    for i in range(0, len(nums), 2):
+        if int(nums[i]) == key:
+            arr = nums[i + 1]
+            break
+    if arr is None:
+        arr = pikepdf.Array()
+        nums.append(key)
+        nums.append(arr)
+    while len(arr) <= mcid:
+        arr.append(None)
+    arr[mcid] = span
+
+
+def separator_object(font, code_bytes, space_bytes=None):
+    body = []
+    if space_bytes:
+        body.append(make([pikepdf.String(space_bytes)], "Tj"))
+    body.append(make([pikepdf.String(code_bytes)], "Tj"))
+    if space_bytes:
+        body.append(make([pikepdf.String(space_bytes)], "Tj"))
+    return [
+        make([], "q"),
+        make([], "BT"),
+        make([font, 1], "Tf"),
+        make([3], "Tr"),
+        make([1, 0, 0, 1, 0, 0], "Tm"),
+        make([pikepdf.Name("/ReversedChars")], "BMC"),
+        *body,
+        make([], "EMC"),
+        make([], "ET"),
+        make([], "Q"),
+    ]
+
+
 def insert(pdf, doc, texts, cells, denominator, sep, origins):
     touched = skipped = 0
     for pno, numbered in cells.items():
@@ -220,23 +284,36 @@ def insert(pdf, doc, texts, cells, denominator, sep, origins):
         spans = trace_spans(mu)
         last = last_shows(page)
         target = {}
+        actual_target = {}
         for key, cell in numbered.items():
-            if cell["actual"]:
-                skipped += 1
-                continue
             drawn = [m for m in cell["mcids"] if m in last]
             if not drawn:
                 skipped += 1
                 continue
-            target[max(drawn, key=lambda m: last[m])] = key
+            chosen = max(drawn, key=lambda m: last[m])
+            target[chosen] = key
+            if cell["actual"]:
+                actual_target[chosen] = key
         if not target:
             continue
-        name, code = font_for(page, sep)
+        name, code, space_code = font_for(page, sep)
         font = pikepdf.Name(name)
         code_bytes = int(code).to_bytes(2, "big")
+        space_bytes = None
+
+        new_for = {}
+        next_mcid = max(all_mcids(page) + [m for c in numbered.values() for m in c["mcids"]], default=-1) + 1
+        for mcid, key in actual_target.items():
+            new_for[mcid] = next_mcid
+            add_actual_span(pdf, page, numbered[key]["td"], next_mcid)
+            next_mcid += 1
+
         out, ctm, gs, mcids = [], (1.0, 0.0, 0.0, 1.0, 0.0, 0.0), [], []
+        show = 0
         for ins in pikepdf.parse_content_stream(page):
             ops, op = ins.operands, str(ins.operator)
+            if op in ("Tj", "TJ", "'", '"'):
+                show += 1
             if op == "q":
                 gs.append(ctm)
                 out.append(ins)
@@ -255,26 +332,31 @@ def insert(pdf, doc, texts, cells, denominator, sep, origins):
                 out.append(ins)
             elif op == "EMC":
                 closed = mcids.pop() if mcids else None
-                if closed in target:
+                if closed in target and show == last.get(closed):
                     cell = numbered[target[closed]]
                     cell_text = " ".join(texts.get(pno, {}).get(m, "") for m in cell["mcids"])
                     bbox = cell_bbox(mu, cell_text, spans, origins.get(pno, {}).get(closed))
                     if bbox is not None:
-                        x0, _x1, y1 = bbox
+                        x0, x1, y1 = bbox
                         px = x0 - GAP
                         py = mu.rect.height - (y1 - 2.0)
                         try:
                             x, y = mat_apply(mat_inv(ctm), px, py)
-                            out += [
-                                make([], "q"),
-                                make([], "BT"),
-                                make([font, 1], "Tf"),
-                                make([3], "Tr"),
-                                make([1, 0, 0, 1, round(x, 4), round(y, 4)], "Tm"),
-                                make([pikepdf.String(code_bytes)], "Tj"),
-                                make([], "ET"),
-                                make([], "Q"),
-                            ]
+                            obj = separator_object(font, code_bytes, space_bytes)
+                            for j, part in enumerate(obj):
+                                if str(part.operator) == "Tm":
+                                    obj[j] = make([1, 0, 0, 1, round(x, 4), round(y, 4)], "Tm")
+                            if closed in actual_target:
+                                new = new_for[closed]
+                                out.append(ins)
+                                # ActualText cells get a new tagged MCID under
+                                # the TD, outside the ActualText Span.
+                                out += [make([pikepdf.Name("/Span"), pikepdf.Dictionary(MCID=new)], "BDC")]
+                                out += obj
+                                out += [make([], "EMC")]
+                                touched += 1
+                                continue
+                            out += obj
                             touched += 1
                         except Exception:
                             skipped += 1

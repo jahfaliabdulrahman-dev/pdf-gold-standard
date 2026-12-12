@@ -1,3 +1,3 @@
-Acrobat clean guide: 2573 words (base 2540); word splits: 8:
-الدور, النسخ, أداة, الأرضية, محرك, عارض, محلل, مشارك -> first letter separated
-order_moved page 10 = 13
+Acrobat getPageNthWord: guide 2438 -> 2438 (0 changed words)
+Acrobat report 1650 -> 1673 (23 changed words, pages 6 and 14)
+No listening files: G-3 report not zero.

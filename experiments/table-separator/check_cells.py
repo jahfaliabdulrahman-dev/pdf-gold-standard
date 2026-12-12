@@ -31,7 +31,7 @@ def trace_with_index(page):
     out = []
     for i, s in enumerate(page.get_texttrace()):
         text = unicodedata.normalize("NFC", A.BIDI.sub("", "".join(chr(c[0]) for c in s["chars"])))
-        out.append((i, text, s["bbox"]))
+        out.append((i, text, s["bbox"], float(s.get("size", 0))))
     return out
 
 
@@ -56,9 +56,6 @@ def main():
         traces = trace_with_index(outdoc[pno])
         last = A.last_shows(pdf.pages[pno])
         for key, cell in numbered.items():
-            if cell["actual"]:
-                skipped += 1
-                continue
             drawn = [m for m in cell["mcids"] if m in last]
             if not drawn:
                 problems.append(f"p{pno + 1} cell {key}: no drawn MCID")
@@ -72,14 +69,14 @@ def main():
             x0, _x1, y1 = bbox
             # The separator must be outside the text bbox, to the left (RTL),
             # and after the cell's last drawn text in trace order.
-            candidates = [(i, b) for i, t, b in traces
-                          if t.strip() == sep
+            candidates = [(i, b) for i, t, b, size in traces
+                          if t.strip() == sep and size < 2.0
                           and abs((b[1] + b[3]) / 2 - (y1 - 4)) <= 12
                           and b[2] <= x0 + 0.6]
             # One separator per cell: the nearest one to the left edge.
             near = [max(candidates, key=lambda ib: ib[1][2])] if candidates else []
-            inside = [(i, b) for i, t, b in traces
-                      if t.strip() == sep
+            inside = [(i, b) for i, t, b, size in traces
+                      if t.strip() == sep and size < 2.0
                       and abs((b[1] + b[3]) / 2 - (y1 - 4)) <= 12
                       and b[0] < x0 - 0.5 and b[2] > x0]
             if not near:
@@ -90,7 +87,7 @@ def main():
                 continue
             # The cell's own text trace indices on the same line; the
             # separator must come after the last drawn one.
-            idx = [i for i, t, b in traces
+            idx = [i for i, t, b, size in traces
                    if t.strip() and t.strip() != sep and b[0] >= x0 - 1
                    and abs((b[1] + b[3]) / 2 - (y1 - 4)) <= 8]
             if idx and min(i for i, _b in near) <= max(idx):
@@ -99,7 +96,7 @@ def main():
             touched += 1
 
     denom = denominator - skipped
-    print(f"{args.separated}: {touched}/{denom} real cell(s) (+{skipped} ActualText skipped)")
+    print(f"{args.separated}: {touched}/{denom} real cell(s) (+{skipped} unresolved)")
     for p in problems[:12]:
         print("FAIL " + p)
     if touched != denom or problems:
