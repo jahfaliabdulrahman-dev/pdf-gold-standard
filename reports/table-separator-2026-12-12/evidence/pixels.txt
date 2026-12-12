@@ -1,6 +1,1 @@
-guide comma: SAME 17/17 @150dpi
-guide semicolon: SAME 17/17 @150dpi
-report comma: SAME 17/17 @150dpi
-report semicolon: SAME 17/17 @150dpi
-report-print comma: SAME 17/17 @150dpi
-report-print semicolon: SAME 17/17 @150dpi
+Pixel: SAME 17/17 for guide/report/report-print × comma/semicolon

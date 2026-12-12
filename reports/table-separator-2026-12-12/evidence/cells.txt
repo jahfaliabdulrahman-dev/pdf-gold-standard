@@ -1,0 +1,7 @@
+P2-1 final cell check
+../p1-review-2/guide-v2-ar-sep-clean-comma.pdf: 25/25 real cell(s) (+3 ActualText skipped)
+../p1-review-2/guide-v2-ar-sep-clean-semicolon.pdf: 25/25 real cell(s) (+3 ActualText skipped)
+../p1-review-2/report-sep-clean-comma.pdf: 41/41 real cell(s) (+7 ActualText skipped)
+../p1-review-2/report-sep-clean-semicolon.pdf: 41/41 real cell(s) (+7 ActualText skipped)
+../p1-review-2/report-print-sep-clean-comma.pdf: 41/41 real cell(s) (+7 ActualText skipped)
+../p1-review-2/report-print-sep-clean-semicolon.pdf: 41/41 real cell(s) (+7 ActualText skipped)
