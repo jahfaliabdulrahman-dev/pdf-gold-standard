@@ -1,0 +1,14 @@
+input guide-v2-ar.pdf: 2325036 B sha256:85f2b01f07758368
+input report.pdf: 1895222 B sha256:5c8969849e02080e
+input najd.pdf: absent (skipped by name)
+input report-print.pdf: 1870118 B sha256:db354c52dc2ecc3d
+PASS guide-v2-ar:writer-exit
+PASS guide-v2-ar:layer-identical
+PASS report:writer-exit
+PASS report:layer-identical
+SKIP najd: the built PDF is absent (najd is not built in CI; measured locally)
+PASS report-print:writer-exit
+PASS report-print:layer-identical
+
+compared 3 document(s)
+FIX TEXT LAYER PARITY PASSED — the text layer is the old one, layer for layer

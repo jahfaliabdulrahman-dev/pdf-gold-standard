@@ -13,8 +13,10 @@ import hashlib
 import json
 import os
 import tomllib
+from collections import Counter, defaultdict
 
 import pikepdf
+
 
 PROJ = os.path.dirname(os.path.abspath(__file__))
 
@@ -65,6 +67,9 @@ def feature_named_destinations(pdf, spec, ctx=None) -> None:
 
 
 from pdfops import PAINT_OPS, TEXT_OPS, MARK_CIDS_KEY, model_boundary, text_shows, outside_bands  # noqa: E402  (one definition, shared with the gate)
+from stream_ops import unparse_hex_text as _unparse_hex_text  # noqa: E402
+from structure_repair import (feature_actualtext, feature_header_artifact, page_index as _page_index,  # noqa: E402
+                              _parent_array, split_shared_annotations)
 
 
 def _wrap_untagged(instructions, bands=None, page_no=0):
@@ -193,38 +198,6 @@ def _tag_orphan_runs(pdf, page, instructions, bands=(), page_no=0):
         raise ValueError(f"page {page_no}: untagged text at y={stray[0][1]:.0f} is outside the declared furniture "
                          f"band {list(bands)} — marking it /Pagination would hide it from a screen reader")
     return out
-
-
-def _unparse_hex_text(instructions) -> bytes:
-    """Serialize content stream instructions, preserving hex strings on Tj/TJ when CIDs resemble ASCII."""
-    chunks, batch = [], []
-
-    def flush() -> None:
-        if batch:
-            chunks.append(pikepdf.unparse_content_stream(batch))
-            batch.clear()
-
-    for ins in instructions:
-        op = str(ins.operator)
-        if (op == "Tj" and len(ins.operands) == 1 and isinstance(ins.operands[0], pikepdf.String)) or (
-            op == "TJ" and len(ins.operands) == 1 and isinstance(ins.operands[0], pikepdf.Array)
-        ):
-            if b"(" in pikepdf.unparse_content_stream([ins]):
-                flush()
-                if op == "Tj":
-                    chunks.append(f"<{bytes(ins.operands[0]).hex()}> Tj".encode())
-                else:
-                    parts = [
-                        f"<{bytes(x).hex()}>".encode()
-                        if isinstance(x, pikepdf.String)
-                        else pikepdf.unparse_content_stream([([x], pikepdf.Operator("x"))])[:-2]
-                        for x in ins.operands[0]
-                    ]
-                    chunks.append(b"[ " + b" ".join(parts) + b" ] TJ")
-                continue
-        batch.append(ins)
-    flush()
-    return b"\n".join(chunks)
 
 
 def feature_pdfua(pdf, spec=None) -> None:
@@ -695,9 +668,10 @@ def feature_link_tagging(pdf, spec, ctx=None) -> None:
     import types
     NS = spec if isinstance(spec, types.ModuleType) else spec_loader.load()
     st = pdf.Root.StructTreeRoot
-    n = int(st.get("/ParentTreeNextKey", 0))
     pt = st["/ParentTree"]
     nums = pt.get("/Nums", pdf.make_indirect(pikepdf.Array()))
+    keys = [int(nums[i]) for i in range(0, len(nums) - 1, 2)]
+    n = max(keys + [int(st.get("/ParentTreeNextKey", 0))]) + 1
     for pi, page in enumerate(pdf.pages):
         h = float(page.obj["/MediaBox"][3])
         links = [a for a in page.obj.get("/Annots", []) if a.get("/Subtype") == pikepdf.Name.Link]
@@ -720,6 +694,9 @@ def feature_link_tagging(pdf, spec, ctx=None) -> None:
             else:
                 label = "رابط"
             annot["/Contents"] = pikepdf.String(label)
+            # ISO 32000-1 §12.5.2 is enforced before this feature (split_shared_annotations): one annotation belongs to
+            # exactly one page, so one /Link element with one OBJR is the correct structure. The /K array
+            # reader in link_tagging_problems stays: it reads any shape the tree actually has.
             elem = pdf.make_indirect(pikepdf.Dictionary(
                 Type=pikepdf.Name.StructElem, S=pikepdf.Name.Link, P=st, Pg=page.obj,
                 K=pikepdf.Dictionary(Type=pikepdf.Name.OBJR, Obj=annot, Pg=page.obj)))
@@ -754,11 +731,14 @@ SUPPORTED_PROFILES = {"web", "print", "archive"}
 def normalise(pdf) -> None:
     """PDF/A hygiene owned by the file, not by a feature. Measured causes, not guesses:
     - 6.9: the OC configuration dictionary must carry /Name and must NOT carry /AS (PDF/A forbids it).
-    - 6.6.4/6.7.3: Info must not carry keys XMP cannot mirror (SourceFile/SourceSHA256)."""
+    - 6.6.4/6.7.3: Info must not carry keys XMP cannot mirror (SourceFile/SourceSHA256).
+    - §12.5.2: every annotation is referenced by exactly one page. /P naming that page is our stronger
+      project rule (ISO Table 164 lists /P as optional)."""
     for page in pdf.pages:                     # 6.3.2: every annotation prints
         for a in page.obj.get("/Annots", []):
             if a.get("/Subtype") in (pikepdf.Name.Link, pikepdf.Name.Widget):
                 a["/F"] = 4
+            a["/P"] = page.obj
     oc = pdf.Root.get("/OCProperties")
     if oc is not None:
         ocgs = list(oc.get("/OCGs", []))
@@ -771,6 +751,100 @@ def normalise(pdf) -> None:
         if k in pdf.docinfo:
             del pdf.docinfo[k]
     assert "/SourceFile" not in pdf.docinfo and "/SourceSHA256" not in pdf.docinfo
+
+
+def feature_structure_semantics(pdf, spec=None) -> None:
+    """Fill the semantics Chrome's role mapping leaves implicit: /TH needs /Scope, /LI needs /LBody.
+
+    Measured on the role=table/list build: 4/4 TH had no /Scope and 53/53 LI had no /LBody, and veraPDF
+    UA-1 reported 7.2-20. The text and the drawing are untouched; only the structure tree changes.
+    """
+    st = pdf.Root.get("/StructTreeRoot")
+    if st is None or "/K" not in st:
+        return
+    index_of = _page_index(pdf)
+    pages = list(pdf.pages)
+
+    def page_for(node, current=None):
+        if isinstance(node, pikepdf.Dictionary) and "/Pg" in node:
+            try:
+                return index_of.get(node["/Pg"].objgen, current)
+            except Exception:
+                return current
+        return current
+
+    def walk(node, page=None):
+        if isinstance(node, pikepdf.Array):
+            for child in node:
+                walk(child, page)
+            return
+        if not isinstance(node, pikepdf.Dictionary):
+            return
+        page = page_for(node, page)
+        role = str(node.get("/S")) if "/S" in node else None
+        if role == "/TH" and "/Scope" not in node:
+            node["/Scope"] = pikepdf.Name("/Column")
+        if role == "/LI":
+            kids = node.get("/K", [])
+            kids = list(kids) if isinstance(kids, pikepdf.Array) else [kids]
+            if not any(isinstance(kid, pikepdf.Dictionary) and str(kid.get("/S")) == "/LBody" for kid in kids):
+                label = next((kid for kid in kids
+                              if isinstance(kid, pikepdf.Dictionary) and str(kid.get("/S")) == "/Lbl"), None)
+                moved = [kid for kid in kids if kid is not label]
+                body = pdf.make_indirect(pikepdf.Dictionary(Type=pikepdf.Name("/StructElem"),
+                                                             S=pikepdf.Name("/LBody"), P=node))
+                if page is not None and page < len(pages):
+                    body["/Pg"] = pages[page].obj
+                body["/K"] = moved[0] if len(moved) == 1 else pikepdf.Array(moved)
+                for child in moved:
+                    if (isinstance(child, pikepdf.Dictionary)
+                            and (str(child.get("/Type", "")) == "/StructElem" or "/S" in child)):
+                        child["/P"] = body
+                node["/K"] = pikepdf.Array([label, body]) if label is not None else body
+                mcids = []
+                # Only the MCIDs whose DIRECT parent is the new LBody move with it. A nested struct element
+                # (/NonStruct, /Figure) keeps its own children: recursing into it corrupted 182 entries.
+                body_kids = body.get("/K", [])
+                body_kids = list(body_kids) if isinstance(body_kids, pikepdf.Array) else [body_kids]
+                for kid in body_kids:
+                    if isinstance(kid, int):
+                        mcids.append((page, int(kid)))
+                    elif isinstance(kid, pikepdf.Dictionary) and "/MCID" in kid:
+                        mcids.append((page_for(kid, page), int(kid.MCID)))
+                for mcid_page, mcid in mcids:
+                    if mcid_page is None or mcid_page >= len(pages):
+                        continue
+                    parent_array = _parent_array(pdf, pages[mcid_page])
+                    if parent_array is not None and mcid < len(parent_array):
+                        parent_array[mcid] = body
+        if "/K" in node:
+            walk(node["/K"], page)
+
+    walk(st["/K"])
+
+
+def merge_reversed_regions(pdf):
+    """Drop the boundary markers of adjacent /ReversedChars runs on one baseline inside one MCID.
+
+    Runs last, after every other content rewrite, so it sees the same bytes the Acrobat experiment
+    measured. The rule lives in scripts/reversed_merge.py; the experiment's merge_reversed.py stays
+    the external counter-check and must report zero groups on this output. A page whose /Contents is
+    an array of streams is left untouched by name: the experiment refuses that shape, and joining it
+    here would rewrite a stream the experiment never measured.
+    """
+    import sys
+    scripts = os.path.join(PROJ, "scripts")
+    if scripts not in sys.path:
+        sys.path.insert(0, scripts)
+    from reversed_merge import merge_page
+    for page in pdf.pages:
+        contents = page.obj.get("/Contents")
+        if contents is None or isinstance(contents, pikepdf.Array):
+            continue
+        data = contents.read_bytes()
+        merged, removed = merge_page(data)
+        if removed:
+            page.Contents = pdf.make_stream(merged)
 
 
 def apply(src: str, dst: str, profile: str = "web", features_path: str = None,
@@ -801,6 +875,9 @@ def apply(src: str, dst: str, profile: str = "web", features_path: str = None,
         if outside:
             raise SystemExit("postprocess: the document is outside the declared model — refused, not interpreted:\n  "
                              + "\n  ".join(outside[:8]))
+        # §12.5.2 BEFORE tagging: the nav links PyMuPDF's garbage=3 save merged into one object per button
+        # become one object per page, so every OBJR has a page of its own. /P is stamped in normalise.
+        split_shared_annotations(pdf)
         for name, f in spec.get("features", {}).items():
             if f.get("stage") != 5 or profile not in f.get("profiles", []):
                 continue
@@ -815,7 +892,16 @@ def apply(src: str, dst: str, profile: str = "web", features_path: str = None,
         assert "/SourceFile" not in pdf.docinfo and "/SourceSHA256" not in pdf.docinfo
         normalise(pdf)
         feature_bidi_space(pdf)
+        feature_structure_semantics(pdf, doc_spec)
+        # The running header is furniture, not content: after the tree is complete (so its owner is known)
+        # and before pdfua (which must not see it as untagged body text).
+        feature_header_artifact(pdf, doc_spec)
+        # Structure-level ActualText for the blocks the visual text layer cannot place in the DOM. It runs
+        # after the header leaves the tree (so the 54 are measured against the final block list) and before
+        # pdfua, which must judge the structure as it will ship.
+        feature_actualtext(pdf, doc_spec)
         feature_pdfua(pdf, doc_spec)
+        merge_reversed_regions(pdf)
         pdf.save(dst)
     return applied
 

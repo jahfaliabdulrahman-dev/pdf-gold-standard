@@ -47,21 +47,17 @@ GAP_SEAT = {"PDFium": 103, "MuPDF": 1}
 
 
 def gap_seam(engine, strict_text, loose_text):
-    """The fill's text AND its seat: ONE U+2060 at the measured index, and nothing else copied differently.
+    """The C1 seam: no invisible filler at all, and the copy is exactly the loose copy.
 
-    A fill that is counted but never read is how a wrong character stays invisible; a fill read but not
-    placed is how a wrong POSITION stays invisible (review P2).
+    The old strict branch put one U+2060 at the seam; C1 draws the same glyph with a font width that
+    matches /W, so the copied text must carry neither U+2060 nor U+200B, and must not otherwise differ.
     """
-    n = strict_text.count("\u2060")
-    if n != 1:
-        return False, f"{n} U+2060 in the copied text (must be exactly 1)"
-    i = strict_text.index("\u2060")
-    want = GAP_SEAT.get(engine)
-    if want is not None and i != want:
-        return False, f"U+2060 at {i}; the measured seat for {engine} is {want} — {strict_text[max(0, i - 8):i + 8]!r}"
+    n = strict_text.count("\u2060") + strict_text.count("\u200b")
+    if n:
+        return False, f"{n} invisible filler(s) in the copied text (must be 0)"
     if norm(strict_text) != norm(loose_text):
-        return False, "the fill changed the copied text beyond the one invisible joiner"
-    return True, f"U+2060 at {i}, the rest of the copy unchanged"
+        return False, "the C1 width alias changed the copied text beyond the seam"
+    return True, "no invisible filler; the copy is unchanged"
 
 
 def r2l(src, dst):
@@ -122,50 +118,60 @@ if __name__ == "__main__":
         diff = sum(a[i].get_pixmap(dpi=150).samples != b[i].get_pixmap(dpi=150).samples for i in range(len(a)))
         print(f"{'PASS' if not diff else 'FAIL'} pixels - {diff} page(s) differ at 150 dpi")
         if diff: failed.append("pixels")
-        # The strict branch itself: a fixture whose glyphs kern 0.15 em apart must be filled, and the same
-        # fixture under strict_widths=False must not fill it — otherwise the test never enters the branch
-        # it claims to cover (a test never seen failing is unverified).
-        gap_src, gap_strict, gap_loose, gap_wrong = (
-            os.path.join(tmp, n) for n in ("gap.pdf", "gap-fixed.pdf", "gap-loose.pdf", "gap-wrong.pdf"))
+        # The C1 branch itself: a fixture whose glyphs kern 0.15 em apart must be closed by a width alias. The
+        # same fixture under strict_widths=False keeps the old width-only alias and must show the /W≠hmtx
+        # mismatch — the negative control that proves C1 is what makes the strict build 0 (a test never seen
+        # failing is unverified).
+        gap_src, gap_strict, gap_loose = (
+            os.path.join(tmp, n) for n in ("gap.pdf", "gap-fixed.pdf", "gap-loose.pdf"))
         with_gap(RAW, gap_src)
         st_strict = fix_text_layer.process(gap_src, gap_strict, strict_widths=True)
         st_loose = fix_text_layer.process(gap_src, gap_loose, strict_widths=False)
-        filled = st_strict.get("gap_filled", 0)
-        ok = filled >= 1
+        filled = st_strict.get("gap_closed_by_width", 0)
+        ok = filled >= 1 and "gap_filled" not in st_strict
         print(f"{'PASS' if ok else 'FAIL'} gap-filled/strict - {filled} gap(s) inside "
-              f"{fix_text_layer.GAP_MIN}–{fix_text_layer.GAP_MAX} em filled by the strict branch")
+              f"{fix_text_layer.GAP_MIN}–{fix_text_layer.GAP_MAX} em closed by the C1 width alias, "
+              f"no hidden copy")
         if not ok: failed.append("gap-filled/strict")
-        ok = st_loose.get("gap_filled", 0) == 0
-        print(f"{'PASS' if ok else 'FAIL'} gap-filled/counter - strict_widths=False fills "
-              f"{st_loose.get('gap_filled', 0)} (must be 0: the fill is the strict branch's alone)")
-        if not ok: failed.append("gap-filled/counter")
-        # What the fill PUT in the text, not only that it ran: one joiner at the seam and no other change.
+        loose_bad = fix_text_layer.drawn_width_mismatches(gap_loose)
+        ok = len(loose_bad) >= 1 and st_loose.get("gap_closed_by_width", 0) == 1
+        print(f"{'PASS' if ok else 'FAIL'} gap-widths/loose - strict_widths=False gives "
+              f"{len(loose_bad)} drawn /W mismatch(es) and {st_loose.get('gap_closed_by_width', 0)} width alias "
+              f"(the negative control for C1)")
+        if not ok: failed.append("gap-widths/loose")
+        # The fixture itself must carry the C1 guarantee, not only the main document.
+        bad_fixture = fix_text_layer.drawn_width_mismatches(gap_strict)
+        ok = not bad_fixture
+        print(f"{'PASS' if ok else 'FAIL'} drawn-widths/C1-fixture - {len(bad_fixture)} drawn glyph(s) whose /W differs from the font program {bad_fixture[:3] if bad_fixture else ''}")
+        if not ok: failed.append("drawn-widths/C1-fixture")
+        src_pdf, fixed_pdf = pymupdf.open(gap_src), pymupdf.open(gap_strict)
+        diff = sum(src_pdf[i].get_pixmap(dpi=150).samples != fixed_pdf[i].get_pixmap(dpi=150).samples
+                   for i in range(len(src_pdf)))
+        ok = diff == 0
+        print(f"{'PASS' if ok else 'FAIL'} pixels/C1-fixture - {diff} page(s) differ at 150 dpi")
+        if not ok: failed.append("pixels/C1-fixture")
+        # What the fill PUT in the text, not only that it ran: no filler and no other change.
         strict_text, loose_text = extract(gap_strict), extract(gap_loose)
         for engine in ("PDFium", "MuPDF"):
             ok, why = gap_seam(engine, strict_text[engine], loose_text[engine])
             print(f"{'PASS' if ok else 'FAIL'} gap-text/{engine} - {why}")
             if not ok: failed.append(f"gap-text/{engine}")
-        # Counter: the same branch filled with another character must be caught (a check never seen failing
-        # is unverified). U+200B is not stripped by norm(), so it also alters the copy — both must show.
-        keep = fix_text_layer.GAP_JOINER
-        try:
-            fix_text_layer.GAP_JOINER = "\u200b"
-            fix_text_layer.process(gap_src, gap_wrong, strict_widths=True)
-        finally:
-            fix_text_layer.GAP_JOINER = keep
-        # Counter on the SEAT: the same joiner, moved to the head of the text, must be refused.
-        moved = {e: ("\u2060" + t.replace("\u2060", "", 1)) for e, t in strict_text.items()}
-        seat_bad = {e: gap_seam(e, moved[e], loose_text[e])[0] for e in moved}
+        # Counters at the measured seat: U+2060 and U+200B must both be refused (a check never seen failing
+        # is unverified).
+        def planted(ch):
+            out = {}
+            for e, t in strict_text.items():
+                i = GAP_SEAT.get(e, 0)
+                out[e] = t[:i] + ch + t[i:]
+            return out
+        seat_bad = {e: gap_seam(e, planted("\u2060")[e], loose_text[e])[0] for e in strict_text}
         ok = not any(seat_bad.values())
-        print(f"{'PASS' if ok else 'FAIL'} gap-text/counter-seat - a U+2060 at the wrong index is refused: {seat_bad}")
-        if not ok: failed.append("gap-text/counter-seat")
-
-        wrong_text = extract(gap_wrong)
-        verdicts = {e: gap_seam(e, wrong_text[e], loose_text[e])[0] for e in wrong_text}
-        ok = not any(verdicts.values())
-        print(f"{'PASS' if ok else 'FAIL'} gap-text/counter - filling with U+200B instead of U+2060 is "
-              f"refused: {verdicts}")
+        print(f"{'PASS' if ok else 'FAIL'} gap-text/counter - a U+2060 at the measured seat is refused: {seat_bad}")
         if not ok: failed.append("gap-text/counter")
+        zwsp_bad = {e: gap_seam(e, planted("\u200b")[e], loose_text[e])[0] for e in strict_text}
+        ok = not any(zwsp_bad.values())
+        print(f"{'PASS' if ok else 'FAIL'} gap-text/counter-zwsp - a U+200B at the measured seat is refused: {zwsp_bad}")
+        if not ok: failed.append("gap-text/counter-zwsp")
     if failed:
         print(f"\nTEST FAILED: {failed}"); raise SystemExit(1)
     print("\nTEST PASSED")

@@ -112,7 +112,7 @@ PDFium · standard-clear     قبل   … Test District | االختبار حي 
 | `test_fix_text_layer_span` | 0 failure |
 | `test_bidi_space` | PASSED |
 | `test_fix_text_layer_parity` | PASSED — الطبقة هي القديمة بايتًا بايتًا |
-| `test_vocalised` | TEST PASSED (U+2060 في موضعه، والموضع الخطأ مرفوض) |
+| `test_vocalised` | TEST PASSED (C1: لا U+2060 عند الفجوة، و`U+2060`/`U+200B` المزروعان يُرفضان) |
 | `test_ci_wiring` | 71 ملفًا موصولًا · 0 معفى |
 | `test_invoice_gates` | 59 PASS |
 

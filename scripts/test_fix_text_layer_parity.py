@@ -41,6 +41,56 @@ the type-code list uses Arabic commas and a no-wrap span, the report rows are ge
 BUG_REPORTS, and the WCAG/Acrobat wording was corrected. The guide's layer hash was re-seated after
 `fix_text_layer.py` on the published file rendered SAME on all 17 pages at 150 dpi; report, report-print
 and najd were not rebuilt here (the build-guide job skips them by name).
+
+C1 (2026-12-10) re-seats guide/report/report-print: the gap letter is a duplicate glyph with hmtx = /W
+and there is no U+2060 or hidden copy, so the second pass writes a different layer. The reseat is the
+invariant, not the bytes: a SECOND writer pass over the C1 build is idempotent (2nd and 3rd hashes equal),
+and the 2nd pass renders SAME on all 17 pages at 150 dpi. New goldens are the 2nd-pass hashes below;
+najd was not rebuilt and keeps its old golden until it is.
+
+The guide moved again with the roles/tagging fix (2026-12-11): the 14 text MCIDs under NonStruct became
+real source elements (cover chips, TOC header, section h2, figure rows, back-cover version), so the page
+content streams changed. It moved once more with the measured line-break space (P2-5): Chrome drops the
+collapsible space at a wrap, and Acrobat read «من» + «خمسين» as one token; one mapped empty CID now carries
+U+0020 at that wrap. The second pass is idempotent (pass1 = pass2 = e849d598…) and renders SAME 17/17 at
+150 dpi; Acrobat reads **2542** words (the one corrected boundary, no blank token), 0 reversed, 0 repeated.
+The reseat is the content change, not the writer: this batch rebuilt report and report-print too; both are
+pixel-SAME against the previous CI artifacts, and their second pass is idempotent. najd was not built here.
+
+P1-6 (2026-12-11) makes the line-break space a RULE: every break inside one text block — the element that
+directly owns the content item in /StructTreeRoot /ParentTree, or its nearest TEXT_BLOCK_ROLE — whose source
+carries a space takes a mapped U+0020 at the line's logical end, in the line's own font and size, shown
+before the line's first show (the line is emitted in visual order, so the logical end is its first show and
+every RTL reader reverses it to the line's last character). The word list `{"من"}` is gone. Measured: guide
+111 insertions, report and report-print 44 each, invoice 0 (its six geometric candidates are cell
+boundaries); PDFium, poppler, pdf.js, PDFKit and PDFMiner see 0 changed pages in the guide and only two
+intended word splits in the report/print («بترتيبل» PDFKit, «٢MuPDF» MuPDF); MuPDF reads the spaces at the
+line's start (its bidi guess for a lone space is 0 when the show before it ends LTR) with the word sequence
+unchanged. Pass1 = pass2 on all three (328b7526…, ee49316c…, 9a03bc38…) and SAME 17/17 at 150 dpi;
+Acrobat reads **2542** words, 0 reversed, 0 repeated, 0 broken joins. najd was not built here.
+
+
+The guide moved once more with the L-1 band-structure fix (2026-12-11): the nine bands are now
+`h2.band-h` + `p.band-tx` instead of one `div.band[role=paragraph]`, so Chrome's text blocks and the
+line-break-space insertion changed. The second pass is idempotent (pass2 = pass3 = 5627acd4…) and
+renders SAME on all 17 pages at 150 dpi; Acrobat reads the same 2542 words (0 reversed, 0 repeated,
+0 broken joins) and PDFium/poppler see 0 changed pages. The reseat is the content change, not writer
+drift; report and report-print keep their hashes (not rebuilt here).
+
+P2-7 (2026-12-11) re-seats report and report-print: the roles repair in `report-v1.html` gives 205 text MCIDs
+a semantic source element, so `feature_actualtext` no longer creates the 35 synthetic paragraphs and the
+content streams carry fewer `/Span /ActualText` wrappers (40 → 39). The text itself is unchanged — Acrobat
+still reads 1760 words with 0/97 and 0/98 diacritised — and the second pass is idempotent (pass 2 and pass 3
+hash equal) and renders SAME on all 17 pages at 150 dpi. The guide and najd were not rebuilt here.
+P1 (2026-12-12) re-seats guide/report/report-print: the writer now merges adjacent `/ReversedChars`
+runs on one baseline, so every page's content stream changed. The second pass is idempotent (the
+pass-3 hash equals the pass-2 hash below) and renders SAME on all 17 pages at 150 dpi; the hashes in
+this block are the second-pass layer of the P-1 build, confirmed by CI run 48905752190. The reseat
+is the content change, not writer drift. najd was not rebuilt and keeps its old golden until it is.
+P2-3 (2026-12-12) re-seats report and report-print only: source U+06ED (ARABIC SMALL LOW MEEM) after
+«خَيْرٌ» is removed at the source and at the fetch boundary, so the content stream and the text layer
+change on page 10 only. Pass 3 equals pass 2 and the second pass renders SAME 17/17. The guide is
+unchanged; najd remains unbuilt.
 """
 import hashlib
 import os
@@ -55,13 +105,14 @@ sys.path.insert(0, HERE)
 from layer_sha import layer_hash  # noqa: E402  (the one text-layer hash, shared with the invoice seal)
 
 GOLDEN = {
-    "guide-v2-ar": "4300b4827da7e9990e2f477e366c42d9a8b4baf72d06b74ed6fc46ea2cdf563a",
-    "report": "4b0931854836958f16ebd4d954c5362fc9c1236508705aa51c0b7156009dc21b",
+    "guide-v2-ar": "23cbefd1f73e37c49a4d13496dd9744b684c4812b2d20b33a1ec8cef4b271535",
+    "report": "5d688deaff73e69d1abd6686856bcf8d8a3912bf7ba33d7798b20d88f179fc5e",
     "najd": "3bf33c1c8df96a140253b6d2b735a9293848e87a02916182fb31947b4f096f00",
-    "report-print": "c178e9f840a8eb624a2be3e28a1421312a71f7a420239ca0ab6547a0236dad38",
+    "report-print": "9f0c827678df35deae8ccd4311fc9593aa0c79b016ad8cdad698a7f0b29e7dad",
 }
 
 fails = []
+compared = 0
 
 
 def report_inputs(paths):
@@ -93,11 +144,15 @@ with tempfile.TemporaryDirectory(prefix="ftl-parity-") as tmp:
                            cwd=REPO, capture_output=True, text=True, timeout=600)
         check(f"{name}:writer-exit", r.returncode == 0, (r.stderr or r.stdout)[-300:])
         if r.returncode == 0:
+            compared += 1
             got = layer_hash(out)
             check(f"{name}:layer-identical", got == golden, f"{got} != {golden}")
 
-print()
+print(f"\ncompared {compared} document(s)")
+if not compared:
+    print("FIX TEXT LAYER PARITY FAILED — no document was compared; a pass here would be empty")
+    raise SystemExit(1)
 if fails:
     print(f"FIX TEXT LAYER PARITY FAILED — {fails}")
     raise SystemExit(1)
-print("FIX TEXT LAYER PARITY PASSED — the text layer is the old one, byte for byte")
+print("FIX TEXT LAYER PARITY PASSED — the text layer is the old one, layer for layer")

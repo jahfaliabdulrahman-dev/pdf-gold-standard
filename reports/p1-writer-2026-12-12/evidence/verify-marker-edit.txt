@@ -1,0 +1,4 @@
+# .venv/bin/python experiments/l2-merge/merge_reversed.py --verify <p1-base> <p1-build>
+guide: VERIFY PASSED — 17 page(s), 0 differing, 123 boundary pair(s) / 246 marker edit(s) removed
+report: VERIFY PASSED — 17 page(s), 0 differing, 142 boundary pair(s) / 284 marker edit(s) removed
+print: VERIFY PASSED — 17 page(s), 0 differing, 142 boundary pair(s) / 284 marker edit(s) removed

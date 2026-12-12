@@ -1,0 +1,4 @@
+# merge_page(base) == p1-build content, and removed counts
+guide-v2-ar removed 123 identical streams 17 / 17
+report removed 142 identical streams 17 / 17
+report-print removed 142 identical streams 17 / 17

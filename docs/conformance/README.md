@@ -84,7 +84,7 @@ installed version — and each one excuses a narrow, named slice:
 | id | reader | excuses | control |
 |---|---|---|---|
 | `mupdf-ar-digit-reversal` | MuPDF | the deficit of a digit run whose exact reverse is present | `controls/mupdf_digits.py` — MuPDF writes the file, MuPDF misreads it, PDFium reads it right |
-| `poppler-bidi-decorations` | poppler | direction controls up to the measured per-line count | `controls/poppler_bidi.py` — a **PyMuPDF**-written file (not our pipeline, not the engine under test), pdftotext adds 4 per line, PDFium adds 0 |
+| `poppler-bidi-decorations` | poppler | direction controls up to the measured per-line count | `controls/poppler_bidi.py` — a **PyMuPDF**-written file (not our pipeline, not the engine under test), pdftotext adds 4 on a simple line and up to 10 on a line with numbers and punctuation, PDFium adds 0 |
 
 A limit with no control script, or whose control no longer reproduces, is **refused by name**
 (`tests/test_limits.py` proves both refusals). `validate` never runs a control: a certificate must be checkable

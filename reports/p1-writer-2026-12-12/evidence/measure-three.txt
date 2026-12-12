@@ -1,0 +1,32 @@
+readers available: mupdf, pdfium, pdfkit, pdfminer, poppler | missing: pdfjs
+== guide-v2-ar.pdf -> guide-v2-ar.pdf
+  diagnostics rev/bmc/emc/ParentTree-raw: (588, 1061, 1682, '7c74e92fd66e05f7') -> (465, 938, 1559, '7c74e92fd66e05f7')
+  pdfium pages 17/17 · moved 0 []
+  mupdf  pages 17/17 · moved 0 []
+  pdfium pages 17/17 · text moved 0 [] · words moved 0 []
+  mupdf  pages 17/17 · text moved 0 [] · words moved 0 []
+  poppler pages 17/17 · text moved 0 [] · words moved 0 []
+  pdfkit pages 17/17 · text moved 0 [] · words moved 0 []
+  pdfminer pages 17/17 · text moved 0 [] · words moved 0 []
+  pdfjs  n/a (RuntimeError: pdfjs-dist is not installed — npm ci --prefix )
+== report.pdf -> report.pdf
+  diagnostics rev/bmc/emc/ParentTree-raw: (552, 903, 1436, 'e61889a30a59951d') -> (410, 761, 1294, 'e61889a30a59951d')
+  pdfium pages 17/17 · moved 0 []
+  mupdf  pages 17/17 · moved 0 []
+  pdfium pages 17/17 · text moved 0 [] · words moved 0 []
+  mupdf  pages 17/17 · text moved 0 [] · words moved 0 []
+  poppler pages 17/17 · text moved 0 [] · words moved 0 []
+  pdfkit pages 17/17 · text moved 0 [] · words moved 0 []
+  pdfminer pages 17/17 · text moved 0 [] · words moved 0 []
+  pdfjs  n/a (RuntimeError: pdfjs-dist is not installed — npm ci --prefix )
+== report-print.pdf -> report-print.pdf
+  diagnostics rev/bmc/emc/ParentTree-raw: (552, 751, 1285, 'ff4e0b66baa7bc55') -> (410, 609, 1143, 'ff4e0b66baa7bc55')
+  pdfium pages 17/17 · moved 0 []
+  mupdf  pages 17/17 · moved 0 []
+  pdfium pages 17/17 · text moved 0 [] · words moved 0 []
+  mupdf  pages 17/17 · text moved 0 [] · words moved 0 []
+  poppler pages 17/17 · text moved 0 [] · words moved 0 []
+  pdfkit pages 17/17 · text moved 0 [] · words moved 0 []
+  pdfminer pages 17/17 · text moved 0 [] · words moved 0 []
+  pdfjs  n/a (RuntimeError: pdfjs-dist is not installed — npm ci --prefix )
+PASS — no required movement

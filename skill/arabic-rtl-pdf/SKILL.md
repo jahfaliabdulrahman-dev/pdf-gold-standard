@@ -309,23 +309,25 @@ words in order — Preview 81%, PDFium 37%, pdf.js 12%.
 
 Fix (house default, last step of `build.py`): `scripts/fix_text_layer.py` — every glyph carries exactly ONE base code
 point (Presentation Forms folded to base letters); a ligature keeps its glyph for its last letter and gets an INVISIBLE
-copy (`3 Tr`) of the same outline for each remaining letter; kerning gaps inside a word get an alias width. Drawing is
+copy (`3 Tr`) of the same outline for each remaining letter; kerning gaps inside a word get a duplicate
+glyph alias with hmtx = /W (C1). Drawing is
 untouched (0 differing pixels at 300 dpi). After: Preview 98% (0.982 with PDFKit, gate metric), PDFium 95%, poppler 95% words in order. The gate checks
 it twice: `text-layer` (no Presentation Forms, no multi-letter glyph) and `copy-fidelity` (PDFium vs the source words).
 Glyph widths (PDF/A 6.2.11.5, PDF/UA 7.21.5: a DRAWN glyph's /W must equal the embedded font program; hidden
 `3 Tr` glyphs are exempt). veraPDF 1.28.2 on the guide: Chrome's own output 0 failures of this rule, the first
-text-layer rebuild 22, now 1 (default) or 0 (`fix_text_layer.py --strict-widths`). What it took: (a) the drawn
+text-layer rebuild 22, now 0 (C1: the drawn glyph is a duplicate with hmtx = /W; the old default was 1). What it took: (a) the drawn
 ligature glyph keeps its full width and carries the second-to-last letter; earlier letters are hidden 0.02 em
 copies just left of it, the last letter a hidden copy 0.12 em short of its right edge (closer, MuPDF drops it as
 fake bold when the next glyph is the same letter — سس، لل); the jump back from the glyph's end to that copy must
 stay under 0.2 em or pdf.js starts a new item (0.32 em cut the line at «لله»); (b) the space redrawn in the word's
-font is a hidden glyph; (c) a kerning gap after a DRAWN glyph is the one case left: widening it (default) keeps
-every reader's text identical; `--strict-widths` moves the letter to a hidden copy of the glyph as wide as the real
-advance, shown at the same place right AFTER the drawn glyph, which keeps the font's width and maps to U+2060 —
-no reader reads a space, but Preview, PDFium, MuPDF and poppler paste that invisible character inside the word
-(4 words of the guide). Dead ends, all measured: a hidden blank filler mapped to U+200B (Preview and pdf.js still
-read the space), the drawn glyph mapped to U+200B (Preview turns an in-line U+200B into a space), the hidden copy
-before the drawn glyph (pixels moved).
+font is a hidden glyph; (c) a kerning gap after a DRAWN glyph: C1 (10 Dec 2026) adds a COPY of the glyph to the
+embedded TrueType program with `hmtx` advance = the real advance, maps an alias CID through `CIDToGIDMap` to it,
+and draws the letter with that CID; `/W` equals the font program (PDF/A 6.2.11.5), the show stays at the same
+absolute position, and no U+2060 or hidden copy exists. Measured: U+2060 = 0 in PDFium, PDFKit, MuPDF, poppler,
+pdfminer and pdf.js on the guide/report/print, pixels SAME 17/17, veraPDF 3b/ua1 = 0. The old U+2060 + hidden
+copy path was removed. Dead ends, all measured: a width-only alias (fails 6.2.11.5), a hidden blank filler
+mapped to U+200B (Preview/pdf.js still read a space), the drawn glyph mapped to U+200B (Preview turns an in-line
+U+200B into a space), the hidden copy before the drawn glyph (pixels moved).
 veraPDF does NOT count every offender: one page of the old build alone gave 27 failures while the whole file gave
 22 — use `fix_text_layer.drawn_width_mismatches()` for the count (60 → 5 → 0 pairs), veraPDF for the verdict.
 Text in PDFium, MuPDF, poppler, pdf.js and Preview: identical to the previous build, 0 pixels changed.

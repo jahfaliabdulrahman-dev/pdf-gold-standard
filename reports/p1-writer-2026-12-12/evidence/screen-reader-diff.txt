@@ -1,0 +1,4 @@
+# compare P-1 screen_reader JSON with the p27 base, after dropping the path field
+guide IDENTICAL
+report IDENTICAL
+print IDENTICAL

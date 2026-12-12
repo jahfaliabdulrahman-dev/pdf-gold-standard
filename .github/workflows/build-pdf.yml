@@ -167,6 +167,8 @@ jobs:
           python3 scripts/constructs.py report.pdf
           # the tool ROADMAP cites for the responsible lines must run at this head (it broke once)
           PDF_SPEC=report_spec python3 scripts/line_order_report.py report.pdf > /dev/null
+          # C1: the report's second-pass layer is pinned here, not only in build-guide (where report.pdf is absent)
+          python3 scripts/test_fix_text_layer_parity.py
 
       - name: Upload report artifact
         uses: actions/upload-artifact@v5
@@ -203,6 +205,8 @@ jobs:
           # the copy declares PDF/A-3b and PDF/UA-1: a claim CI does not measure is a claim that rots
           PDF_SPEC=report_print_spec python3 scripts/verapdf_gate.py report-print.pdf 3b ua1 4f
           PDF_SPEC=report_print_spec python3 scripts/claim_probe.py report-print.pdf --check
+          # C1: this job is the only one that carries report-print.pdf; pin its second-pass layer here.
+          python3 scripts/test_fix_text_layer_parity.py
           PDF_SPEC=report_print_spec python3 scripts/artifact_inventory.py report-print.pdf
           python3 scripts/constructs.py report-print.pdf
 
@@ -212,6 +216,68 @@ jobs:
           name: report-print-pdf
           path: report-print.pdf
           if-no-files-found: error
+
+  build-screen-reader:
+    # P1-4: the screen-reader gate reads the three built documents, not a fixture. It is separate from the
+    # builds so a red gate names itself instead of looking like a build failure — and it runs here even while
+    # a check is red by design: the job's colour is the measured state, not a promise.
+    needs: [changes, build-guide, build-reports, build-report-print]
+    if: needs.changes.outputs.docs_only != 'true'
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - uses: ./.github/actions/setup-mac-env
+        with:
+          chrome-version: ${{ env.CHROME_VERSION }}
+          poppler-version: ${{ env.POPPLER_VERSION }}
+          with-poppler: 'true'
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: pdf.js — the fourth required reader, from the lockfile
+        run: npm ci --prefix conformance/readers --ignore-scripts
+
+      - uses: actions/download-artifact@v5
+        with:
+          name: guide-v2-pdf
+          path: .
+
+      - uses: actions/download-artifact@v5
+        with:
+          name: report-pdf
+          path: .
+
+      - uses: actions/download-artifact@v5
+        with:
+          name: report-print-pdf
+          path: .
+
+      - name: The gate's own planted defects — a new block or a higher count must fail
+        run: python3 scripts/test_screen_reader.py
+
+      - name: Screen-reader gate — at-read, actualtext-exact, no-ctrl, draw-order, roles, parent-tree
+        # Every document is measured even when an earlier one is red: the three rows are the evidence, and
+        # `set -e` would hide two of them behind the first. The step fails if any document fails.
+        run: |
+          set -uo pipefail
+          status=0
+          PDF_SPEC=nav_spec python3 scripts/screen_reader.py guide-v2-ar.pdf --json screen-guide.json || status=1
+          PDF_SPEC=report_spec python3 scripts/screen_reader.py report.pdf --json screen-report.json || status=1
+          PDF_SPEC=report_print_spec python3 scripts/screen_reader.py report-print.pdf --json screen-print.json || status=1
+          exit "$status"
+
+      - name: Upload the three gate reports (always — a red row must be readable)
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: screen-reader-reports
+          path: screen-*.json
+          if-no-files-found: warn
 
   build-invoice:
     needs: changes
@@ -233,11 +299,18 @@ jobs:
         run: |
           # first: every test file in the repository is named by this workflow, or excused with a reason
           python3 scripts/test_ci_wiring.py
+          # the screen-reader gate's planted defects: no built document is needed, so this runs even while
+          # the guide/report builds are red by design (U+2060 stage)
+          python3 scripts/test_screen_reader.py
+          # the Acrobat gate's decision logic (reverse/repeat/split); Acrobat itself is macOS-only, not CI
+          python3 scripts/test_acrobat_gate.py
           python3 scripts/test_ci_docs_only.py
           python3 scripts/test_ci_test_list.py
           # the space repair is decided by a published name, not by counting draws (no engine, two pages)
           python3 scripts/test_bidi_space.py
           python3 scripts/test_fix_text_layer_span.py
+          # the line-break space is keyed on the text block, not on a word list (no engine, font/tree in memory)
+          python3 scripts/test_fix_text_layer_space.py
           # the lam-alef copy is decided by the pen, not the line origin (no engine, font built in memory)
           python3 scripts/test_fix_text_layer_ligature.py
           # FontState is built once per font object, not once per `st_of` call (no engine)
@@ -247,6 +320,11 @@ jobs:
           python3 scripts/test_digit_value.py
           python3 scripts/test_baseline_guard.py
           python3 scripts/test_pdf_model.py
+          # P-1: the reversed-run rule, and the postprocess call site that applies it
+          python3 scripts/test_reversed_merge.py
+          python3 scripts/test_postprocess_reversed.py
+          # P2-3: the source keeps Tanzil's text convention (no U+06ED after the tanween)
+          python3 scripts/test_quran_source.py
           python3 scripts/test_font_intake.py
           # F1 stage A — the invoice contract, its corpus, its source provenance, and its licence
           python3 scripts/test_invoice_parse.py
@@ -398,6 +476,8 @@ jobs:
           python3 scripts/test_measure_guards.py
           python3 scripts/test_lam_alef_separation.py
           python3 scripts/test_no_owner_names.py --self-test
+          # the screen-reader gate's planted defects: every new check must be shown to bite
+          python3 scripts/test_screen_reader.py
           python3 scripts/test_zatca_forensics.py
 
   build-checker-measure:

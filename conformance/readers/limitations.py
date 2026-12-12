@@ -88,15 +88,35 @@ def _reversed_truth_run(truth: str, out: str) -> tuple[int, str]:
     return excused, f"{excused}/{sum(missing.values())} missing run(s) are exact reversals"
 
 
-def _reader_bidi_decorations(truth: str, out: str, control: dict | None = None) -> tuple[int, str]:
+def _reader_bidi_decorations(truth: str, out: str, control: dict | None = None,
+                              floor_bidi: int = 0) -> tuple[int, str]:
     excess = max(0, metrics.bidi_count(out) - metrics.bidi_count(truth))
     per_line = int((control or {}).get("detail", {}).get("per_line", 0) or 0)
-    lines = max(1, len([ln for ln in out.splitlines() if ln.strip()]))
-    allowed = min(excess, per_line * lines)
-    return allowed, f"{allowed}/{excess} control(s) excused at {per_line}/line over {lines} line(s)"
+    counts = [metrics.bidi_count(ln) for ln in out.splitlines() if ln.strip()]
+    lines = max(1, len(counts))
+    # A PER-LINE cap, not a document budget: a line with more than `per_line` decorations is not excused
+    # beyond that line's share, so putting every control on one line cannot unlock the other lines' allowance
+    # (review P1). The truth's own controls are already floored by the file's bidi count (reference.py); they
+    # must not buy a second allowance on another line, so subtract them from the per-line sum (review P2):
+    # truth 10 controls + output 10 on line 1 and 12 on line 2 gives 10 excused, 2 left, not 12.
+    truth_count = metrics.bidi_count(truth)
+    # File-carried controls are floored by reference.py too, so they must not buy an allowance on another
+    # line either. Allocate the carried count to the output lines in order: this is conservative when the
+    # file marks and the reader excess sit on different lines (it under-excuses, never over-excuses).
+    carried = max(truth_count, int(floor_bidi or 0))
+    remaining = carried
+    allowed = 0
+    for c in counts:
+        share = min(c, per_line)
+        used = min(share, remaining)
+        allowed += share - used
+        remaining -= used
+    allowed = min(excess, allowed)
+    return allowed, f"{allowed}/{excess} control(s) excused at {per_line}/line over {lines} line(s); {carried} carried by truth/file"
 
 
-def apply(limit: dict, truth: str, out: str, result: dict, control: dict | None) -> dict:
+def apply(limit: dict, truth: str, out: str, result: dict, control: dict | None,
+          floor_bidi: int = 0) -> dict:
     """Excuse the narrow slice this limit names; return a record for `limitations_applied`."""
     pattern = limit["pattern"]
     if pattern == "reversed_truth_run":
@@ -107,7 +127,7 @@ def apply(limit: dict, truth: str, out: str, result: dict, control: dict | None)
             found = sum((want & Counter(metrics.digit_runs(out))).values())
             result["metrics"]["digit_runs"] = round((found + excused) / sum(want.values()), 6)
     elif pattern == "reader_bidi_decorations":
-        excused, detail = _reader_bidi_decorations(truth, out, control)
+        excused, detail = _reader_bidi_decorations(truth, out, control, floor_bidi)
         if excused:
             result["defects"]["bidi"] = max(0, result["defects"]["bidi"] - excused)
     else:
