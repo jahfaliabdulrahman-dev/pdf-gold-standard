@@ -1,0 +1,18 @@
+== guide comma
+verify: exit 0; PASS 42; FAIL 0
+screen: exit 0; PASS 8; FAIL 0
+== guide semicolon
+verify: exit 0; PASS 42; FAIL 0
+screen: exit 0; PASS 8; FAIL 0
+== report comma
+verify: exit 0; PASS 42; FAIL 0
+screen: exit 0; PASS 8; FAIL 0
+== report semicolon
+verify: exit 0; PASS 42; FAIL 0
+screen: exit 0; PASS 8; FAIL 0
+== report-print comma
+verify: exit 0; PASS 42; FAIL 0
+screen: exit 0; PASS 8; FAIL 0
+== report-print semicolon
+verify: exit 0; PASS 42; FAIL 0
+screen: exit 0; PASS 8; FAIL 0
