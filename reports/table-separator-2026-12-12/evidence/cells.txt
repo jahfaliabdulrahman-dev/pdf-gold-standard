@@ -1,0 +1,4 @@
+G-1/G-2 final cell check (comma)
+/tmp/g13-guide.pdf: 28/28 real cell(s) (+0 unresolved)
+/tmp/g13-report.pdf: 48/48 real cell(s) (+0 unresolved)
+/tmp/g13-report-print.pdf: 48/48 real cell(s) (+0 unresolved)

@@ -76,6 +76,8 @@ jobs:
           verapdf-version: ${{ env.VERAPDF_VERSION }}
           verapdf-sha256: ${{ env.VERAPDF_INSTALLER_SHA256 }}
           with-verapdf: 'true'
+          with-poppler: 'true'
+          poppler-version: ${{ env.POPPLER_VERSION }}
           check-readme: 'true'
 
       - name: Release tag must match the version the guide prints
@@ -127,6 +129,34 @@ jobs:
           path: guide-v2-ar.partial.pdf
           if-no-files-found: ignore
 
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install the pdf.js reader for the separator experiment
+        run: npm ci --prefix conformance/readers --ignore-scripts
+
+      - name: P2-1 separator experiment — comma and semicolon
+        run: |
+          python3 experiments/table-separator/add_separator.py guide-v2-ar.pdf guide-sep-comma.pdf --sep comma
+          python3 experiments/table-separator/add_separator.py guide-v2-ar.pdf guide-sep-semicolon.pdf --sep semicolon
+          python3 scripts/render_sha.py --same guide-v2-ar.pdf guide-sep-comma.pdf
+          python3 scripts/render_sha.py --same guide-v2-ar.pdf guide-sep-semicolon.pdf
+          PDF_SPEC=nav_spec python3 scripts/verify_pdf.py guide-sep-comma.pdf
+          PDF_SPEC=nav_spec python3 scripts/verify_pdf.py guide-sep-semicolon.pdf
+          PDF_SPEC=nav_spec python3 scripts/screen_reader.py guide-sep-comma.pdf
+          PDF_SPEC=nav_spec python3 scripts/screen_reader.py guide-sep-semicolon.pdf
+          python3 experiments/table-separator/check_cells.py guide-v2-ar.pdf guide-sep-comma.pdf --sep comma
+          python3 experiments/table-separator/check_cells.py guide-v2-ar.pdf guide-sep-semicolon.pdf --sep semicolon
+
+      - name: Upload separator experiment artifacts
+        uses: actions/upload-artifact@v5
+        with:
+          name: table-separator-guide
+          path: |
+            guide-sep-comma.pdf
+            guide-sep-semicolon.pdf
+
       - name: Upload artifact
         uses: actions/upload-artifact@v5
         with:
@@ -149,6 +179,8 @@ jobs:
           verapdf-version: ${{ env.VERAPDF_VERSION }}
           verapdf-sha256: ${{ env.VERAPDF_INSTALLER_SHA256 }}
           with-verapdf: 'true'
+          with-poppler: 'true'
+          poppler-version: ${{ env.POPPLER_VERSION }}
 
       - name: Second document — build and gate the report from its own spec
         run: |
@@ -169,6 +201,34 @@ jobs:
           PDF_SPEC=report_spec python3 scripts/line_order_report.py report.pdf > /dev/null
           # C1: the report's second-pass layer is pinned here, not only in build-guide (where report.pdf is absent)
           python3 scripts/test_fix_text_layer_parity.py
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install the pdf.js reader for the separator experiment
+        run: npm ci --prefix conformance/readers --ignore-scripts
+
+      - name: P2-1 separator experiment — comma and semicolon
+        run: |
+          python3 experiments/table-separator/add_separator.py report.pdf report-sep-comma.pdf --sep comma
+          python3 experiments/table-separator/add_separator.py report.pdf report-sep-semicolon.pdf --sep semicolon
+          python3 scripts/render_sha.py --same report.pdf report-sep-comma.pdf
+          python3 scripts/render_sha.py --same report.pdf report-sep-semicolon.pdf
+          PDF_SPEC=report_spec python3 scripts/verify_pdf.py report-sep-comma.pdf
+          PDF_SPEC=report_spec python3 scripts/verify_pdf.py report-sep-semicolon.pdf
+          PDF_SPEC=report_spec python3 scripts/screen_reader.py report-sep-comma.pdf
+          PDF_SPEC=report_spec python3 scripts/screen_reader.py report-sep-semicolon.pdf
+          python3 experiments/table-separator/check_cells.py report.pdf report-sep-comma.pdf --sep comma
+          python3 experiments/table-separator/check_cells.py report.pdf report-sep-semicolon.pdf --sep semicolon
+
+      - name: Upload separator experiment artifacts
+        uses: actions/upload-artifact@v5
+        with:
+          name: table-separator-report
+          path: |
+            report-sep-comma.pdf
+            report-sep-semicolon.pdf
 
       - name: Upload report artifact
         uses: actions/upload-artifact@v5
@@ -192,6 +252,8 @@ jobs:
           verapdf-version: ${{ env.VERAPDF_VERSION }}
           verapdf-sha256: ${{ env.VERAPDF_INSTALLER_SHA256 }}
           with-verapdf: 'true'
+          with-poppler: 'true'
+          poppler-version: ${{ env.POPPLER_VERSION }}
 
       - name: The print copy — the same document without the strip (B10)
         run: |
@@ -209,6 +271,34 @@ jobs:
           python3 scripts/test_fix_text_layer_parity.py
           PDF_SPEC=report_print_spec python3 scripts/artifact_inventory.py report-print.pdf
           python3 scripts/constructs.py report-print.pdf
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install the pdf.js reader for the separator experiment
+        run: npm ci --prefix conformance/readers --ignore-scripts
+
+      - name: P2-1 separator experiment — comma and semicolon
+        run: |
+          python3 experiments/table-separator/add_separator.py report-print.pdf report-print-sep-comma.pdf --sep comma
+          python3 experiments/table-separator/add_separator.py report-print.pdf report-print-sep-semicolon.pdf --sep semicolon
+          python3 scripts/render_sha.py --same report-print.pdf report-print-sep-comma.pdf
+          python3 scripts/render_sha.py --same report-print.pdf report-print-sep-semicolon.pdf
+          PDF_SPEC=report_print_spec python3 scripts/verify_pdf.py report-print-sep-comma.pdf
+          PDF_SPEC=report_print_spec python3 scripts/verify_pdf.py report-print-sep-semicolon.pdf
+          PDF_SPEC=report_print_spec python3 scripts/screen_reader.py report-print-sep-comma.pdf
+          PDF_SPEC=report_print_spec python3 scripts/screen_reader.py report-print-sep-semicolon.pdf
+          python3 experiments/table-separator/check_cells.py report-print.pdf report-print-sep-comma.pdf --sep comma
+          python3 experiments/table-separator/check_cells.py report-print.pdf report-print-sep-semicolon.pdf --sep semicolon
+
+      - name: Upload separator experiment artifacts
+        uses: actions/upload-artifact@v5
+        with:
+          name: table-separator-report-print
+          path: |
+            report-print-sep-comma.pdf
+            report-print-sep-semicolon.pdf
 
       - name: Upload print report artifact
         uses: actions/upload-artifact@v5
