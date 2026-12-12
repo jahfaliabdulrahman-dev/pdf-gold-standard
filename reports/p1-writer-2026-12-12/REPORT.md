@@ -68,7 +68,7 @@
 - **الاستماع البشري (R2)** على بناء P-1: لم يُجرَ. المطلوب: الدليل ص2 وص5 وص10؛ التقرير ص1 وص6 وص10 وص14.
 - **pdf.js** غير مقيس محليًا (الحزمة غير مثبتة)؛ Falcon/Preview/Acrobat Read Out Loud لم تُستمع.
 - **الفاتورة** قيست على `standard-no-crn` فقط؛ بقية corpus الفواتير لم تُبنَ في هذه الجولة.
-- **CI:** الجولة السابقة (`cc55760`) **حمراء فعلًا** (`48901099650`): `split_text_objects` هربت و`layer-identical` لم يُعد تثبيته. جولة الإصلاح: **`48905752190` على `cbe8d39` — success كامل**؛ وتدفقات محتوى ملفات CI مطابقة بايتًا لبناء P-1 17/17 (`evidence/ci-run.txt`).
+- **CI:** الجولة السابقة (`cc55760`) **حمراء فعلًا** (`48901099650`): `split_text_objects` هربت و`layer-identical` لم يُعد تثبيته. جولة الإصلاح: **`48905752190` على `cbe8d39` — success كامل**؛ ثم **`48909042446` على `b30ffaa` — success** (التوائق). تدفقات محتوى ملفات CI مطابقة بايتًا لبناء P-1 17/17 (`evidence/ci-run.txt`).
 - **طفرة `split_text_objects`:** صارت تقسم عند كل `show` داخل `/ReversedChars` مع إعادة `Tm` المطلق؛ لا تعتمد على عدد الكتل. المقيس: CAUGHT على `6ac9bd7` وP-1 للثلاثة (`evidence/mutation-independent.txt`).
 - **parity:** البصمات الجديدة من المرور الثاني: `23cbefd1…`، `84b253bf…`، `af38e53d…`؛ المرور الثالث مطابق (idempotent) والبكسل SAME 17/17 (`evidence/p1-parity.txt`)، و`test_fix_text_layer_parity` PASS على مدخلات P-1 (`evidence/parity-test.txt`). تأكيد CI النهائي في `REPAIR.md`.
 - **البديل المطابق حرفيًا لـISO** (إعادة ترتيب `Tj` مع `Tm` مطلق) لم يُجرَّب.
