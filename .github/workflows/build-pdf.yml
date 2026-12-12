@@ -77,6 +77,7 @@ jobs:
           verapdf-sha256: ${{ env.VERAPDF_INSTALLER_SHA256 }}
           with-verapdf: 'true'
           with-poppler: 'true'
+          poppler-version: ${{ env.POPPLER_VERSION }}
           check-readme: 'true'
 
       - name: Release tag must match the version the guide prints
@@ -177,6 +178,7 @@ jobs:
           verapdf-sha256: ${{ env.VERAPDF_INSTALLER_SHA256 }}
           with-verapdf: 'true'
           with-poppler: 'true'
+          poppler-version: ${{ env.POPPLER_VERSION }}
 
       - name: Second document — build and gate the report from its own spec
         run: |
@@ -247,6 +249,7 @@ jobs:
           verapdf-sha256: ${{ env.VERAPDF_INSTALLER_SHA256 }}
           with-verapdf: 'true'
           with-poppler: 'true'
+          poppler-version: ${{ env.POPPLER_VERSION }}
 
       - name: The print copy — the same document without the strip (B10)
         run: |
