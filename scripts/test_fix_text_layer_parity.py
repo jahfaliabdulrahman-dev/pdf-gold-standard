@@ -82,6 +82,11 @@ a semantic source element, so `feature_actualtext` no longer creates the 35 synt
 content streams carry fewer `/Span /ActualText` wrappers (40 → 39). The text itself is unchanged — Acrobat
 still reads 1760 words with 0/97 and 0/98 diacritised — and the second pass is idempotent (pass 2 and pass 3
 hash equal) and renders SAME on all 17 pages at 150 dpi. The guide and najd were not rebuilt here.
+P1 (2026-12-12) re-seats guide/report/report-print: the writer now merges adjacent `/ReversedChars`
+runs on one baseline, so every page's content stream changed. The second pass is idempotent (the
+pass-3 hash equals the pass-2 hash below) and renders SAME on all 17 pages at 150 dpi; the hashes in
+this block are the second-pass layer of the P-1 build. The reseat is the content change, not writer
+drift. najd was not rebuilt and keeps its old golden until it is.
 """
 import hashlib
 import os
@@ -96,10 +101,10 @@ sys.path.insert(0, HERE)
 from layer_sha import layer_hash  # noqa: E402  (the one text-layer hash, shared with the invoice seal)
 
 GOLDEN = {
-    "guide-v2-ar": "5627acd4ec2896f402dc08a28423115e76f3bf0f7ee009abfc49e2d60ee32d72",
-    "report": "55446d2549e483ca7acfeb7a712131a196067c8d2ba0ad8dc7e99f06d12c7ce7",
+    "guide-v2-ar": "23cbefd1f73e37c49a4d13496dd9744b684c4812b2d20b33a1ec8cef4b271535",
+    "report": "84b253bf4ac5f4fc23a34794c94790a51b16d5e24132835d81583a3c0dba4985",
     "najd": "3bf33c1c8df96a140253b6d2b735a9293848e87a02916182fb31947b4f096f00",
-    "report-print": "bb8e0189721430920b38ac5d92a59b3a23cec7ed98c3b99ad67108b7fce365b9",
+    "report-print": "af38e53de323e6471dee085e61a30c0d3747482968b6a5efd17a0346a27d1bc7",
 }
 
 fails = []

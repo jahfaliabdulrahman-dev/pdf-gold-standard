@@ -1,4 +1,1 @@
-FAIL acrobat-words — 17 pages · 2540 words · reversed 0 · repeated sentences 0 · join words broken 0 · diacritised 0/11 whole (10 distinct) · order-moved 16 block(s)
-   2 page(s) below baseline (a vanished word is not a pass): [{'page': 2, 'acrobat': 75, 'baseline': 76}, {'page': 10, 'acrobat': 232, 'baseline': 233}]
-   order_moved page 2 improved: 0 vs baseline 1
-   order_moved page 10 improved: 13 vs baseline 15 — [{'mcid': 9, 'text': 'لا نصلح قارئا على حساب قارئ آخر كل بناء يمر على مصفوفة من ستة محركات قراءة عالمية محروسة ب'}, {'mcid': 11, 'text': 'الدور في المصفوفة'}, {'mcid': 15, 'text': 'PDFKit'}, {'mcid': 17, 'text': 'النسخ اليومي في نظام ماك'}]
+PASS acrobat-words — 17 pages · 2540 words · reversed 0 · repeated sentences 0 · join words broken 0 · diacritised 0/11 whole (10 distinct) · order-moved 16 block(s)

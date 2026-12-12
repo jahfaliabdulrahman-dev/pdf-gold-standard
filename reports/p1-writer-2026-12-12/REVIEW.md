@@ -8,9 +8,9 @@
 | # | الحكم السابق | الإصلاح في `3a863ce`/`7d3a630` | الدليل |
 | :-- | :-- | :-- | :-- |
 | F1 (P1) | اختبار القاعدة غير موصول بـCI؛ `test_ci_wiring` 79/80 | `test_reversed_merge.py` و`test_postprocess_reversed.py` في `.github/workflows/build-pdf.yml:324-325` | `test_ci_wiring.py`: **81/81** (`evidence/ci-wiring.txt`) |
-| F2 (P2) | اختبار لا يحرس MCID/الأساس | `can_merge()` مفصولة، وخمس حالات مباشرة (MCID، أساس، `Tj`، مشغّل آمن) | `test_reversed_merge.py`: **14/14** (`evidence/test-reversed-merge.txt`) |
+| F2 (P2) | اختبار لا يحرس MCID/الأساس | `can_merge()` مفصولة، وخمس حالات مباشرة (MCID، أساس، `Tj`، مشغّل آمن) | `test_reversed_merge.py`: **15/15** (`evidence/test-reversed-merge.txt`) |
 | F3 (P2) | وثيقة الوحدة تنسب الاستدعاء إلى `fix_text_layer` | الوثيقة تقول `postprocess.merge_reversed_regions`، والوحدة تُقرأ من `postprocess.py:904` | قراءة الكود |
-| F4 (P2) | التقرير يمنح نفسه سلطة إعادة التثبيت | الأساسات المثبّتة **لم تتغيّر** (فرق `6ac9bd7..d63f197` في `docs/layers/acrobat-baseline*.json` = 0)؛ المحسّن في `evidence/proposed/`؛ التقرير يقول «مقترح، بانتظار المالك» | `git diff --stat 6ac9bd7..d63f197 -- docs/layers/acrobat-baseline*.json` |
+| F4 (P2) | التقرير يمنح نفسه سلطة إعادة التثبيت | في الجولة الأولى بقيت الأساسات كما هي؛ ثم **قرار المالك** في مراجعة 2026-12-12 ثبّتها على P-1 (`2540/1759`، `order_moved 16/15`) | `docs/layers/acrobat-baseline*.json`؛ `acrobat_gate` PASS |
 | F5 (P2) | الضابط `--report` مبتذل | `--verify` هو الدليل: **123/142/142** حدًّا، **0 مختلف**؛ `--report 0` مسمّى «نقطة ثبات فقط» | `evidence/verify-marker-edit.txt`، R8 |
 | F6 (P2) | فرع `/Contents` مصفوفة غير مختبر ويخالف التجربة | `postprocess.merge_reversed_regions` يتخطى المصفوفة بالاسم؛ الاختبار يؤكد عدم مساسها | `test_postprocess_reversed.py` 4/4 |
 | F7 (P2) | لا اختبار لموضع الاستدعاء | `apply_merges()` يشغّل `postprocess.apply()` نفسه (مع تعطيل مراحل 5 غير ذات الصلة)؛ حذف موضع الاستدعاء يفشل الفحص | mutation في `7d3a630`؛ `PASS postprocess.apply() itself merges the page` |
@@ -37,4 +37,4 @@
 
 ## الحكم النهائي
 
-`APPROVE WITH FIXES` من المقعد المستقل. الملاحظة المفتوحة الوحيدة **F9-R** عُولجت بتضييق الصياغة إلى ما تقيسه الأدوات فعلًا، و**F7-H** معلوماتي. **لا دمج:** القرار للمالك بعد استماعه (R7).
+`APPROVE WITH FIXES` من المقعد المستقل **للجولة الأولى**. **المراجعة الثانية (Claude، `6ac9bd7..cc55760`) رفضت الجولة** بسبب CI أحمر: طفرة `split_text_objects` هربت بعد تغيير عدد الكتل، و`layer-identical` لم يُعد تثبيته، وتقرير «CI لم يُشغَّل/parity PASS» كان غير صحيح. الإصلاحات ونتائجها في `REPAIR.md`؛ **لا دمج:** القرار للمالك بعد استماعه (R7).

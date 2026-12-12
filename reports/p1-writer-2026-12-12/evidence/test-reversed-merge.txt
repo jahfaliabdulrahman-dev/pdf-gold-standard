@@ -12,4 +12,5 @@ PASS can_merge Tj between: False expected False
 PASS can_merge safe operator: True expected True
 PASS malformed Tm rejected
 PASS merge_page removes one boundary
+PASS tokenizer decodes #XX at the end of a name
 REVERSED-MERGE TESTS PASSED

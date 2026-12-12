@@ -76,6 +76,11 @@ def main() -> int:
     print(f"{'PASS' if ok else 'FAIL'} merge_page removes one boundary")
     bad += not ok
 
+    toks = list(r.tokenize(b"/A#20"))
+    ok = len(toks) == 1 and toks[0].value == b"A "
+    print(f"{'PASS' if ok else 'FAIL'} tokenizer decodes #XX at the end of a name")
+    bad += not ok
+
     print("REVERSED-MERGE TESTS PASSED" if not bad else f"REVERSED-MERGE TESTS FAILED — {bad}")
     return 1 if bad else 0
 

@@ -1,0 +1,15 @@
+== guide-v2-ar (nav_spec)
+/Users/abdurrahmanjahfali/.hermes/cache/scratch/sr-feat/.venv/lib/python3.12/site-packages/fitz/__init__.py:17: FutureWarning: The `fitz` API is deprecated and will be removed in future. Use `import pymupdf` instead.
+  warnings.warn(
+base before 0.9248 after 0.2328 applied True line-order True failed ['line-order', 'vocalised', 'gate-claims']
+p1 before 0.9248 after 0.2436 applied True line-order True failed ['line-order', 'vocalised', 'gate-claims']
+== report (report_spec)
+/Users/abdurrahmanjahfali/.hermes/cache/scratch/sr-feat/.venv/lib/python3.12/site-packages/fitz/__init__.py:17: FutureWarning: The `fitz` API is deprecated and will be removed in future. Use `import pymupdf` instead.
+  warnings.warn(
+base before 0.7536 after 0.2242 applied True line-order True failed ['line-order', 'vocalised']
+p1 before 0.7536 after 0.2242 applied True line-order True failed ['line-order', 'vocalised']
+== report-print (report_print_spec)
+/Users/abdurrahmanjahfali/.hermes/cache/scratch/sr-feat/.venv/lib/python3.12/site-packages/fitz/__init__.py:17: FutureWarning: The `fitz` API is deprecated and will be removed in future. Use `import pymupdf` instead.
+  warnings.warn(
+base before 0.751 after 0.2243 applied True line-order True failed ['line-order', 'vocalised']
+p1 before 0.751 after 0.2243 applied True line-order True failed ['line-order', 'vocalised']
