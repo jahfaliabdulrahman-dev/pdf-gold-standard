@@ -85,8 +85,8 @@ hash equal) and renders SAME on all 17 pages at 150 dpi. The guide and najd were
 P1 (2026-12-12) re-seats guide/report/report-print: the writer now merges adjacent `/ReversedChars`
 runs on one baseline, so every page's content stream changed. The second pass is idempotent (the
 pass-3 hash equals the pass-2 hash below) and renders SAME on all 17 pages at 150 dpi; the hashes in
-this block are the second-pass layer of the P-1 build. The reseat is the content change, not writer
-drift. najd was not rebuilt and keeps its old golden until it is.
+this block are the second-pass layer of the P-1 build, confirmed by CI run 48905752190. The reseat
+is the content change, not writer drift. najd was not rebuilt and keeps its old golden until it is.
 """
 import hashlib
 import os
