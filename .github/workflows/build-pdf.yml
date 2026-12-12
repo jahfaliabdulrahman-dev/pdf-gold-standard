@@ -323,6 +323,8 @@ jobs:
           # P-1: the reversed-run rule, and the postprocess call site that applies it
           python3 scripts/test_reversed_merge.py
           python3 scripts/test_postprocess_reversed.py
+          # P2-3: the source keeps Tanzil's text convention (no U+06ED after the tanween)
+          python3 scripts/test_quran_source.py
           python3 scripts/test_font_intake.py
           # F1 stage A — the invoice contract, its corpus, its source provenance, and its licence
           python3 scripts/test_invoice_parse.py

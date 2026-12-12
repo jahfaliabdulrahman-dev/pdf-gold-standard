@@ -497,8 +497,6 @@ def split_text_objects(doc):
             if count:
                 doc.update_stream(x, new)
                 changed = True
-        if not changed:
-            continue
     if not changed:
         return NA                # no direction-marked run in this document: nothing to split
     _, after = G.copy_fidelity(doc, engine="mupdf")

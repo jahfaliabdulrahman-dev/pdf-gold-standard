@@ -87,6 +87,10 @@ runs on one baseline, so every page's content stream changed. The second pass is
 pass-3 hash equals the pass-2 hash below) and renders SAME on all 17 pages at 150 dpi; the hashes in
 this block are the second-pass layer of the P-1 build, confirmed by CI run 48905752190. The reseat
 is the content change, not writer drift. najd was not rebuilt and keeps its old golden until it is.
+P2-3 (2026-12-12) re-seats report and report-print only: source U+06ED (ARABIC SMALL LOW MEEM) after
+«خَيْرٌ» is removed at the source and at the fetch boundary, so the content stream and the text layer
+change on page 10 only. Pass 3 equals pass 2 and the second pass renders SAME 17/17. The guide is
+unchanged; najd remains unbuilt.
 """
 import hashlib
 import os
@@ -102,9 +106,9 @@ from layer_sha import layer_hash  # noqa: E402  (the one text-layer hash, shared
 
 GOLDEN = {
     "guide-v2-ar": "23cbefd1f73e37c49a4d13496dd9744b684c4812b2d20b33a1ec8cef4b271535",
-    "report": "84b253bf4ac5f4fc23a34794c94790a51b16d5e24132835d81583a3c0dba4985",
+    "report": "5d688deaff73e69d1abd6686856bcf8d8a3912bf7ba33d7798b20d88f179fc5e",
     "najd": "3bf33c1c8df96a140253b6d2b735a9293848e87a02916182fb31947b4f096f00",
-    "report-print": "af38e53de323e6471dee085e61a30c0d3747482968b6a5efd17a0346a27d1bc7",
+    "report-print": "9f0c827678df35deae8ccd4311fc9593aa0c79b016ad8cdad698a7f0b29e7dad",
 }
 
 fails = []

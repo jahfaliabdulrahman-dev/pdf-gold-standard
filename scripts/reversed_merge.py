@@ -50,7 +50,7 @@ def tokenize(data: bytes):
             raw = data[i:j]
             out, k = bytearray(), 0
             while k < len(raw):
-                if raw[k:k + 1] == b"#" and k + 2 <= len(raw):
+                if raw[k:k + 1] == b"#" and k + 2 < len(raw):
                     try:
                         out.append(int(raw[k + 1:k + 3], 16))
                         k += 3
