@@ -8,9 +8,11 @@ The matrix is the cell's logical end: left of the leftmost ink on the cell's
 **visually last line** (the bottom-most baseline of every show the cell owns),
 one ``GAP`` away, and lowered by a named fraction of that line's font size
 (``DESCENT_EM``) so Acrobat's word engine keeps the separator a token of its
-own instead of folding it into the neighbouring word.  The descent is clamped
-to the measured ceiling and to the room actually left inside the drawn row
-boundary; a row with no room gets no descent rather than a crossed border.
+own instead of folding it into the neighbouring word.  The descent is per page
+and all-or-nothing: the full value is used only when every cell on the page
+still leaves ``MIN_ROW_CLEARANCE_PT`` above its drawn row boundary; otherwise
+the page keeps the baseline.  A partial descent is not used because it lands
+in the band where Acrobat splits words.
 
 No filename decides the offset: the same rule runs on every document, and the
 row guard is geometric (font size + drawn boundary), not a per-document table.
@@ -24,9 +26,7 @@ Usage:
     python experiments/table-separator/add_separator.py in.pdf out.pdf --sep comma
 """
 import argparse
-import re
 import sys
-import unicodedata
 from pathlib import Path
 
 import pikepdf
@@ -37,7 +37,15 @@ sys.path.insert(0, str(ROOT / "scripts"))
 from fix_text_layer import FontState  # noqa: E402
 
 SEPARATORS = {"comma": "\u060c", "semicolon": "\u061b"}
-BIDI = re.compile("[\u200e\u200f\u202a-\u202e\u2066-\u2069\u061c]")
+# Geometry tolerances.  Every one is a measurement window, not a layout value:
+# a line is a cluster of show baselines within 0.75 pt; an ink match accepts a
+# char whose origin is within max(0.75, 0.12 em) of the show origin; a thin
+# rule is a drawing at most 2.5 pt high, and a row stripe is 15-120 pt high
+# (or 4 em, whichever is larger) and spans the cell; a boundary must lie
+# 1.0-3.0 em below the baseline, or 1.0-4.0 em for the next drawn element;
+# GAP is the writer's 4.0 pt; the checker's own-gap window is 8.0 pt, while the
+# smallest neighbour gap in the corpus is >20 pt.  Changing any window is a
+# re-measure of the corpus, not a style edit.
 GAP = 4.0  # page points between the cell's leftmost ink and the separator
 
 # The measured descent: 0.55 em was tried and failed on the report's 9.79 pt
@@ -54,7 +62,9 @@ ROW_MARGIN_PT = 0.5
 # only when it still leaves this much clear above the drawn row boundary.
 # Measured: the guide's tightest row leaves 1.94 pt after the full 5.5 pt
 # descent (so the guide keeps the 0 the owner approved by ear), the report's
-# tightest leaves 5.91 pt (so the report gets the 6.0 pt it needs).
+# tightest leaves 5.91 pt (so the report gets the 6.0 pt it needs).  4.0 is the
+# midpoint of that 1.94-5.91 gap, ~2 pt of margin on each side; a page at 3.99
+# gets 0 and at 4.01 the full value, which is the intended all-or-nothing cliff.
 MIN_ROW_CLEARANCE_PT = 4.0
 # Used only when the page paints no comma glyph to measure; a comma's ink is
 # ~0.28-0.30 em below its baseline in the embedded Arabic faces.
@@ -66,15 +76,13 @@ def make(ops, op):
 
 
 # --- affine matrices, PDF convention [a b c d e f] -------------------------
-def mat_mul(a, b):
-    return (
-        a[0] * b[0] + a[2] * b[1],
-        a[1] * b[0] + a[3] * b[1],
-        a[0] * b[2] + a[2] * b[3],
-        a[1] * b[2] + a[3] * b[3],
-        a[0] * b[4] + a[2] * b[5] + a[4],
-        a[1] * b[4] + a[3] * b[5] + a[5],
-    )
+def compose(m, n):
+    """Row-vector product m x n — the page-space convention of MuPDF/PDF."""
+    a, b, c, d, e, f = m
+    big_a, big_b, big_c, big_d, big_e, big_f = n
+    return (a * big_a + b * big_c, a * big_b + b * big_d,
+            c * big_a + d * big_c, c * big_b + d * big_d,
+            e * big_a + f * big_c + big_e, e * big_b + f * big_d + big_f)
 
 
 def mat_inv(m):
@@ -161,47 +169,24 @@ def font_for(page, sep):
         rev = {v: k for k, v in state.old.items()}
         code = rev.get(sep)
         if code is not None and 0 <= code <= 0xFFFF:
-            return str(name), code, rev.get(" ")
+            return str(name), code
     raise SystemExit(f"no Type0 font maps U+{ord(sep):04X} on this page")
 
 
 # --- page text geometry ----------------------------------------------------
-def norm(s):
-    return unicodedata.normalize("NFC", BIDI.sub("", s))
-
-
 def page_show_origins(pdf, pno):
-    """{mcid: [(x, y, size_pt, text), ...]} for every text show, in stream order.
+    """{mcid: [(x, y, size_pt), ...]} for every text show, in stream order.
 
     ``page_text.text_origins`` answers "where does this MCID start" and is right
     for its callers; a cell that wraps needs every show, because the line that
     matters is the last one and the first show names the first line.  Coordinates
-    are PDF page space (y up); ``size_pt`` already carries the CTM scale.
-
-    Composition is the page-space convention used by ``page_text`` (row-vector
-    m x n); ``mat_mul`` in this module is written for the content rewrite and
-    composes in the opposite order, so it is not used here.
+    are PDF page space (y up); ``size_pt`` already carries the CTM scale.  The
+    show text is not decoded: placement needs origins and sizes only.
     """
-    def compose(m, n):
-        a, b, c, d, e, f = m
-        big_a, big_b, big_c, big_d, big_e, big_f = n
-        return (a * big_a + b * big_c, a * big_b + b * big_d,
-                c * big_a + d * big_c, c * big_b + d * big_d,
-                e * big_a + f * big_c + big_e, e * big_b + f * big_d + big_f)
-
     page = pdf.pages[pno]
     identity = (1.0, 0.0, 0.0, 1.0, 0.0, 0.0)
-    ctm, stack, tm, size, current_font = identity, [], identity, 12.0, None
-    mc_stack, out, fonts = [], {}, {}
-
-    def decode(value):
-        if current_font is None:
-            return ""
-        if current_font not in fonts:
-            fonts[current_font] = FontState(page.obj.Resources.Font[current_font])
-        state = fonts[current_font]
-        hexed = bytes(value).hex()
-        return "".join(state.old.get(int(hexed[i:i + 4], 16), "") for i in range(0, len(hexed), 4))
+    ctm, stack, tm, size, leading, rise = identity, [], identity, 12.0, 12.0, 0.0
+    mc_stack, out = [], {}
 
     for ops, op in pikepdf.parse_content_stream(page):
         name = str(op)
@@ -217,11 +202,14 @@ def page_show_origins(pdf, pno):
             tm = tuple(float(v) for v in ops[:6])
         elif name in ("Td", "TD") and len(ops) >= 2:
             tm = compose((1, 0, 0, 1, float(ops[0]), float(ops[1])), tm)
+        elif name == "TL" and len(ops) >= 1:
+            leading = float(ops[0])
+        elif name == "Ts" and len(ops) >= 1:
+            rise = float(ops[0])
         elif name == "T*":
-            tm = compose((1, 0, 0, 1, 0, -size), tm)
+            tm = compose((1, 0, 0, 1, 0, -leading), tm)
         elif name == "Tf" and len(ops) >= 2:
             size = abs(float(ops[1]))
-            current_font = str(ops[0])
         elif name in ("BMC", "BDC"):
             mcid = None
             if name == "BDC" and len(ops) > 1 and isinstance(ops[1], pikepdf.Dictionary) and "/MCID" in ops[1]:
@@ -231,20 +219,14 @@ def page_show_origins(pdf, pno):
             if mc_stack:
                 mc_stack.pop()
         elif name in ("Tj", "TJ", "'", '"'):
+            if name == "'" or name == chr(34):
+                tm = compose((1, 0, 0, 1, 0, -leading), tm)
             mcid = next((m for m in reversed(mc_stack) if m is not None), None)
             if mcid is None:
                 continue
-            x, y = mat_apply(ctm, *mat_apply(tm, 0.0, 0.0))
+            x, y = mat_apply(ctm, *mat_apply(tm, 0.0, rise))
             scale = abs(ctm[0] * ctm[3] - ctm[1] * ctm[2]) ** 0.5 or 1.0
-            text = ""
-            try:
-                if name == "Tj":
-                    text = decode(ops[0])
-                elif name == "TJ":
-                    text = "".join(decode(e) for e in ops[0] if isinstance(e, (bytes, pikepdf.String)))
-            except Exception:
-                pass
-            out.setdefault(mcid, []).append((x, y, size * scale, norm(text)))
+            out.setdefault(mcid, []).append((x, y, size * scale))
     return out
 
 
@@ -272,7 +254,6 @@ def cell_lines(shows, mcids):
             "x_pen": min(item[0] for item in items),
             "x_pen_max": max(item[0] for item in items),
             "size": max(item[2] for item in items),
-            "text": "".join(item[3] for item in items),
             "shows": items,
         })
     lines.sort(key=lambda line: line["y"], reverse=True)
@@ -299,14 +280,14 @@ def ink_left(chars, x, y_td, size):
     return min(hits) if hits else None
 
 
-def glyph_depth_em(chars, size):
+def glyph_depth_em(chars, size, sep):
     """How far the separator glyph's ink sits below its baseline, in ems (measured).
 
-    Same-size commas only, and the median: a heading's comma at another size
-    carries a different bbox and skews a max into a fake 0.5 em.
+    Same-size chars of *this* separator only, and the median: a heading's comma
+    at another size carries a different bbox and skews a max into a fake 0.5 em.
     """
     depths = sorted((bbox_y1 - oy) / sz for _ox, oy, _x0, bbox_y1, sz, code in chars
-                    if code == ord(SEPARATORS["comma"]) and sz > 0
+                    if code == ord(sep) and sz > 0
                     and abs(sz - size) <= 0.15 * size)
     depths = [d for d in depths if d >= 0]
     if not depths:
@@ -424,7 +405,7 @@ def separator_object(font, code_bytes):
     ]
 
 
-def cell_end(mu, chars, shows, cell):
+def cell_end(mu, chars, shows, cell, sep):
     """The cell's last-line end: baseline, left ink, font size, and full descent room."""
     lines = cell_lines(shows, cell["mcids"])
     if not lines:
@@ -433,13 +414,13 @@ def cell_end(mu, chars, shows, cell):
     baseline = mu.rect.height - line["y"]
     em = line["size"]
     x0 = line["x_pen"]
-    for sx, sy, _ssize, _stext in line["shows"]:
+    for sx, sy, _size in line["shows"]:
         ink = ink_left(chars, sx, mu.rect.height - sy, em)
         if ink is not None:
             x0 = min(x0, ink)
     x1 = line["x_pen_max"] + em
     row_b = row_bottom(mu, baseline, x0, x1, em)
-    depth = glyph_depth_em(chars, em)
+    depth = glyph_depth_em(chars, em, sep)
     full = min(DESCENT_EM * em, MAX_DESCENT_PT)
     clear = (row_b - ROW_MARGIN_PT - (baseline + full + depth * em)) if row_b is not None else None
     return {"baseline": baseline, "x0": x0, "full": full, "clear": clear, "descent": 0.0}
@@ -473,7 +454,7 @@ def insert(pdf, doc, cells, denominator, sep):
         # keeps MIN_ROW_CLEARANCE_PT above its drawn row boundary.
         placements = {}
         for key, cell in numbered.items():
-            end = cell_end(mu, chars, shows, cell)
+            end = cell_end(mu, chars, shows, cell, sep)
             if end is not None:
                 placements[key] = end
         allowed = bool(placements) and all(
@@ -482,7 +463,7 @@ def insert(pdf, doc, cells, denominator, sep):
         for end in placements.values():
             end["descent"] = end["full"] if allowed else 0.0
 
-        name, code, _space_code = font_for(page, sep)
+        name, code = font_for(page, sep)
         font = pikepdf.Name(name)
         code_bytes = int(code).to_bytes(2, "big")
 
@@ -507,7 +488,7 @@ def insert(pdf, doc, cells, denominator, sep):
                     ctm = gs.pop()
                 out.append(ins)
             elif op == "cm" and len(ops) == 6:
-                ctm = mat_mul(ctm, tuple(float(v) for v in ops))
+                ctm = compose(tuple(float(v) for v in ops), ctm)
                 out.append(ins)
             elif op in ("BDC", "BMC"):
                 mcid = None

@@ -80,7 +80,7 @@ clear = row_bottom − ROW_MARGIN_PT − (baseline + full + depth_em × em)
 descent = full if clear ≥ MIN_ROW_CLEARANCE_PT else 0    # 4.0 pt, all-or-nothing
 ```
 
-- **`row_bottom`** يُقرأ من رسم الصفحة نفسها: قاعدة أفقية رقيقة تحت الصف (التقرير/الطبعة) أو حافة شريط صف ممتلئ (الدليل)، وإلا فأعلى أقرب عنصر مرسوم تحت خط الأساس (آخر صف بلا قاعدة سفلية). لا رقم صفّي مكتوب يدويًّا.
+- **`row_bottom`** يُقرأ من رسم الصفحة نفسها: قاعدة أفقية رقيقة تحت الصف (التقرير/الطبعة) أو حافة شريط صف ممتلئ (الدليل)، وإلا فأعلى أقرب عنصر مرسوم تحت خط الأساس (آخر صف بلا قاعدة سفلية). هذا الأخير **حدّ أدنى** لا حدّ الصف الدقيق: الخلايا الثماني في التقرير التي بلا قاعدة سفلية يبقى الفاصل فوقه بـ≥24 pt، ويبقى فحص «أعلى الصف التالي» بترتيب `TR` مستقلًّا في الفاحص. لا رقم صفّي مكتوب يدويًّا.
 - **`depth_em`** هو عمق حبر الفاصلة تحت خط أساسها، مقيسًا من فواصل الصفحة نفسها بالحجم نفسه (وسيط، لا أقصى).
 - **الإنزال كلي أو لا شيء:** الإنزال الجزئي (5.39 pt) يقع في النطاق الذي يقطع فيه Acrobat الكلمة؛ لذلك إمّا الإنزال الكامل أو البقاء على خط الأساس.
 
@@ -102,33 +102,32 @@ descent = full if clear ≥ MIN_ROW_CLEARANCE_PT else 0    # 4.0 pt, all-or-noth
 
 ## 3. تقوية `check_cells.py` وطفرة الإثبات
 
-الفحص الجديد يعيد قراءة هندسة الوثيقة **الأساس**، ولا يستعمل `cell_bbox` القديمة:
+الفحص **مستقل تمامًا**: لا يستورد `add_separator` ولا أي دالة هندسة منه. يقرأ شجرة البنية (`TH`/`TD`/`TR`) وتدفّق المحتوى و`get_texttrace()` بنفسه، ويعيد اشتقاق آخر سطر وموضع الحبر وحدّ الصف؛ فانحدار في الكاتب لا يختبئ خلف دالة مشتركة (وهو عيب الجولة الثالثة نفسه).
 
-1. لكل خلية `TH`/`TD`: كل أسطرها من تدفّق المحتوى، وآخر سطر هو الأكبر `y`.
-2. الفاصل يجب أن يكون على هذا السطر: `x1 ≤ x0 + 0.6`، ولا تقاطع مع نص الخانة.
-3. لا فاصل على سطر أسبق (هذا ما يمسك عيب `491e1fc`)، ولا فاصل مشترك بين خليتين، ولا فاصل قبل آخر نص للخلية في ترتيب الرسم.
-4. حبر الفاصل داخل حدّ الصف المرسوم، أو تحت أعلى الصف التالي عند غياب الحدّ.
-5. العدد الصحيح: 28/28، 48/48، 48/48.
+1. لكل خلية: كل أسطرها من عروض MCIDs الخاصة بها، وآخر سطر هو الأكبر `y`.
+2. **فاصل واحد فقط** في فرجة الخلية اليسرى (`x1 ≤ x0 + 0.6`، ونافذة `x0 − 8 pt`): لا مكرر ولا فاصل على سطر أسبق.
+3. لا فاصل **داخل** نص الخانة (`x0 − 0.5 ≤ فاصل.x0 ≤ x1 + 0.5` يفشل).
+4. حبر الفاصل داخل الحدّ المرسوم (قاعدة رقيقة/شريط صف/أعلى عنصر مرسوم تالٍ كحدّ أدنى)، **وتحت أعلى الصف التالي** بترتيب `TR` الحقيقي.
+5. ترتيب الرسم: الفاصل يلي كل عروض **الخلية نفسها** في السطر الأخير (بمطابقة أصول العروض، لا بنافذة x).
+6. العدد: 28/28 · 48/48 · 48/48.
 
 ### الطفرة السلبية (إلزامية)
 
-شُغّل كاتب `491e1fc` نفسه (worktree عند `491e1fc`) على الوثيقتين المبنيّتين عند HEAD، ثم الفحص الجديد:
+شُغّل كاتب `491e1fc` نفسه (worktree عند `491e1fc`) على الوثيقتين المبنيّتين عند HEAD، ثم الفحص المستقل:
 
 ```text
-$ .venv/bin/python experiments/table-separator/add_separator.py guide-v2-ar.pdf /tmp/tsep-proof/guide-491e1fc.pdf --sep comma
-،: 28/28 cell(s) (skipped 0)
 $ .venv/bin/python experiments/table-separator/check_cells.py guide-v2-ar.pdf /tmp/tsep-proof/guide-491e1fc.pdf --sep comma
-/tmp/tsep-proof/guide-491e1fc.pdf: 25/28 real cell(s) (+0 unresolved)
-FAIL p10 cell 7: no separator on the cell's last line at 228.00 (a separator sits 31.8 pt above the last line)
-FAIL p10 cell 11: no separator on the cell's last line at 273.00
-FAIL p10 cell 15: no separator on the cell's last line at 318.00
+/tmp/tsep-proof/guide-491e1fc.pdf: 25/28 real cell(s)
+FAIL p10 cell 7: no separator in the cell's gap at 228.00 (a separator sits 31.8 pt above the last line)
+FAIL p10 cell 11: no separator in the cell's gap at 273.00
+FAIL p10 cell 15: no separator in the cell's gap at 318.00
 [exit 1]
 
 $ .venv/bin/python experiments/table-separator/check_cells.py report.pdf /tmp/tsep-proof/report-491e1fc.pdf --sep comma
-/tmp/tsep-proof/report-491e1fc.pdf: 45/48 real cell(s) (+0 unresolved)
-FAIL p6 cell 19: no separator on the cell's last line at 356.25
-FAIL p14 cell 28: no separator on the cell's last line at 257.25
-FAIL p14 cell 32: no separator on the cell's last line at 314.25
+/tmp/tsep-proof/report-491e1fc.pdf: 45/48 real cell(s)
+FAIL p6 cell 19: no separator in the cell's gap at 356.25
+FAIL p14 cell 28: no separator in the cell's gap at 257.25
+FAIL p14 cell 32: no separator in the cell's gap at 314.25
 [exit 1]
 ```
 
@@ -136,12 +135,29 @@ FAIL p14 cell 32: no separator on the cell's last line at 314.25
 
 ```text
 $ .venv/bin/python experiments/table-separator/check_cells.py guide-v2-ar.pdf /tmp/tsep-proof/guide-table-comma.pdf --sep comma
-/tmp/tsep-proof/guide-table-comma.pdf: 28/28 real cell(s) (+0 unresolved)   [exit 0]
+/tmp/tsep-proof/guide-table-comma.pdf: 28/28 real cell(s)   [exit 0]
 $ .venv/bin/python experiments/table-separator/check_cells.py report.pdf /tmp/tsep-proof/report-table-comma.pdf --sep comma
-/tmp/tsep-proof/report-table-comma.pdf: 48/48 real cell(s) (+0 unresolved)  [exit 0]
+/tmp/tsep-proof/report-table-comma.pdf: 48/48 real cell(s)  [exit 0]
 $ .venv/bin/python experiments/table-separator/check_cells.py report-print.pdf /tmp/tsep-proof/report-print-table-comma.pdf --sep comma
-/tmp/tsep-proof/report-print-table-comma.pdf: 48/48 real cell(s) (+0 unresolved)  [exit 0]
+/tmp/tsep-proof/report-print-table-comma.pdf: 48/48 real cell(s)  [exit 0]
 ```
+
+### ضوابط القواعد الأربع (4/4)
+
+`test_check_cells_mutations.py` يبني نسخة منفصلة لكل قاعدة ويرفض أن يمرّ الفحص:
+
+```text
+$ .venv/bin/python experiments/table-separator/test_check_cells_mutations.py report.pdf /tmp/tsep-proof/report-table-comma.pdf --sep comma
+PASS overlap: exit 1 · FAIL p6 cell 0: separator inside the cell's text
+PASS duplicate: exit 1 · FAIL p6 cell 0: 2 separators in the cell's gap (one expected)
+PASS row: exit 1 · FAIL p6 cell 0: separator ink 208.17 crosses the thin rule 205.75
+PASS order: exit 1 · FAIL p6 cell 0: separator precedes the cell's last line
+mutations: 4/4 caught
+```
+
+- **overlap** يغيّر `GAP` إلى 0 فيضع الفاصل داخل النص؛ **duplicate** يضيف `Tj` ثانيًا بإزاحة `Td` داخل الفرجة؛ **row** يرسم قاعدة رقيقة عند `baseline + 4 pt` تحت حبر الفاصل؛ **order** ينقل كتلة الفاصل قبل أول `Tj` للخلية.
+- **earlier-line** يغطيه مخرج `491e1fc` أعلاه (6 خلايا).
+- **shared** (فاصل واحد لخليتين) غير قابل للوقوع في هذا المدوّنة: نافذة الفرجة 8 pt وأقرب خليتين متجاورتين تفصلهما >20 pt؛ بقي كحارس دفاع-في-العمق ومعلن كحدّ.
 
 ---
 
@@ -150,7 +166,8 @@ $ .venv/bin/python experiments/table-separator/check_cells.py report-print.pdf /
 | البند | النتيجة |
 | :-- | :-- |
 | البكسل (`render_sha.py --same`) | **SAME 17/17** ×3 (الدليل، التقرير، الطبعة) |
-| `check_cells.py` | **28/28 · 48/48 · 48/48** + الطفرة السلبية (6 FAIL على `491e1fc`) |
+| `check_cells.py` | **28/28 · 48/48 · 48/48** + الطفرة السلبية (6 خلايا FAIL على `491e1fc`) |
+| ضوابط القواعد الأربع | **4/4** (`overlap` · `duplicate` · `row` · `order`) + `earlier-line` من `491e1fc` |
 | `verify_pdf.py` | **PASS ×3** — 42 فحصًا، بلا خفض عتبة |
 | `screen_reader.py` | **PASS ×3** — `actualtext-exact` · `parent-tree` · `roles` · `draw-order` · `annot-shared` · `header-artifact` |
 | veraPDF 3b | **0 قاعدة فاشلة** ×3 |
@@ -181,3 +198,6 @@ $ .venv/bin/python experiments/table-separator/check_cells.py report-print.pdf /
 1. **سلوك @Voice على ملفي هذه الجولة** — يُغلق بالاستماع إلى `guide-table-comma-<sha>.pdf` و`report-table-comma-<sha>.pdf`؛ إن رفض السمعُ الدليل عند 0 مع الموضع الجديد، فالثاني تعثّر في العيب نفسه ويُبلَّغ بالأرقام.
 2. **CI الأخير** — يُغلق بتشغيل `{{CI_RUN}}` أعلاه (success) وبمطابقة مخرجات الالتزام.
 3. **النطاق 0.57–0.60em** مقيس على هذه الوثائق الثلاث فقط؛ خطّ آخر بحجم مختلف يحتاج إعادة قياس، والحراسة تبقى صريحة.
+4. **ميزات غير موجودة في المدوّنة** ولم تُختبر: `TJ` بتعديلات رقمية، `T*`/`'`/`"`/`TL`/`Ts`، نص داخل Form XObject، صفحات rotated أو CropBox، خلايا `TH`/`TD` فارغة، و`ParentTree` على شكل `Kids` (المدوّنة كلها `Tj` و`Num`). الكاتب يقرأ `Tj` فقط ويعلنها حدودًا، لا ادعاء تغطية.
+5. **حدّ الصف في 8 خلايا** من التقرير بلا قاعدة سفلية هو أعلى عنصر مرسوم تالٍ (حدّ أدنى) لا صندوق الصف الدقيق؛ «عدم التخطي إلى الصف التالي» مقيس بترتيب `TR`، أما «داخل الصندوق الدقيق» لتلك الثماني فغير مقيس.
+6. **shared** (فاصل واحد لخليتين) حارس دفاع-في-العمق وغير قابل للوقوع في هذه المدوّنة: نافذة الفرجة 8 pt وأقرب خليتين متجاورتين تفصلهما >20 pt.
