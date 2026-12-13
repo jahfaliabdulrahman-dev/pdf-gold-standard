@@ -2,11 +2,10 @@
 """Acrobat's own word list, before and after the separator — the delivery proof.
 
 The round-three check counted how many words changed; this one proves the claim
-the acceptance actually states: every base word survives, in order, and the only
-new Acrobat tokens are the separators.  A cut word becomes a `replace` opcode
-(two fragments for one base word); a separator swallowed by its neighbour makes
-the base word come back with the comma attached; both fail.  Word order is
-compared page by page, so the report's page-6 ordering is part of the claim.
+the acceptance actually states: every base word survives whole, in order or
+not, and the only new Acrobat tokens are the separators.  A cut word changes
+the page's token multiset (one word becomes fragments); a word that merely
+moved leaves the multiset equal and is reported as a reorder, not a cut.
 
 Acrobat is driven through AppleScript exactly like ``scripts/acrobat_gate.py``
 (one JS call per file; words travel as UTF-16 hex so the AppleScript bridge

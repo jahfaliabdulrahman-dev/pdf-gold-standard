@@ -1,0 +1,31 @@
+# Every number below was produced by the committed descent_probe.py on this
+# branch (macOS Acrobat; the probe exits 2 elsewhere).  Commands, from the
+# repository root:
+#
+#   .venv/bin/python experiments/table-separator/descent_probe.py report.pdf --mode emscale --value 0.55 --expect 48 --label report
+#   .venv/bin/python experiments/table-separator/descent_probe.py report.pdf --mode emscale --value 0.57 --expect 48 --label report
+#   .venv/bin/python experiments/table-separator/descent_probe.py report.pdf --mode emscale --value 0.58 --expect 48 --label report
+#   .venv/bin/python experiments/table-separator/descent_probe.py report.pdf --mode emscale --value 0.60 --expect 48 --label report
+#   .venv/bin/python experiments/table-separator/descent_probe.py guide-v2-ar.pdf --mode fixed --value 0 --expect 28 --label guide
+#   .venv/bin/python experiments/table-separator/descent_probe.py guide-v2-ar.pdf --mode emscale --value 0.60 --expect 28 --label guide
+
+report emscale 0.55: Acrobat 1759 -> 1815 words · inserted 56 · 24 broken word(s) · reordered page(s) 0
+   page 6: missing [('القارئ', 1), ('قبل', 1), ('بعد', 1), ('الموضع', 1)] · extra [('ا', 2), ('لقارئ', 1), ('ق', 1), ('بل', 1)]
+   page 14: missing [('الحد', 1), ('الأثر', 1), ('الرقم', 1), ('الحالة', 1)] · extra [('ا', 4), ('لحد', 1), ('لأثر', 1), ('لرقم', 1)]
+FAIL report: inserted 56, expected 48
+[exit 1]
+
+report emscale 0.57: Acrobat 1759 -> 1807 words · inserted 48 · 0 broken word(s) · reordered page(s) [6]
+[exit 0]
+
+report emscale 0.58: Acrobat 1759 -> 1807 words · inserted 48 · 0 broken word(s) · reordered page(s) [6]
+[exit 0]
+
+report emscale 0.6: Acrobat 1759 -> 1807 words · inserted 48 · 0 broken word(s) · reordered page(s) [6]
+[exit 0]
+
+guide fixed 0.0: Acrobat 2540 -> 2568 words · inserted 28 · 0 broken word(s) · reordered page(s) 0
+[exit 0]
+
+guide emscale 0.6: Acrobat 2540 -> 2568 words · inserted 28 · 0 broken word(s) · reordered page(s) 0
+[exit 0]

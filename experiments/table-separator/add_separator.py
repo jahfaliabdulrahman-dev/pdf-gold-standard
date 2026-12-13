@@ -2,7 +2,7 @@
 """Invisible, valid separator after every tagged table cell (P2-1 experiment).
 
 A separator is a real text object, never a ``Tj`` outside ``BT``/``ET``:
-``q BT /F 1 Tf 3 Tr 1 0 0 1 x y Tm <code> Tj E T Q`` (ISO 32000-1 §9.4.1, §9.3.6).
+``q BT /F 1 Tf 3 Tr 1 0 0 1 x y Tm <code> Tj ET Q`` (ISO 32000-1 §9.4.1, §9.3.6).
 Cells are keyed by ``(page, mcid)``; the target is the cell's last drawn MCID.
 The matrix is the cell's logical end: left of the leftmost ink on the cell's
 **visually last line** (the bottom-most baseline of every show the cell owns),
@@ -49,6 +49,13 @@ GAP = 4.0  # page points between the cell's leftmost ink and the separator
 DESCENT_EM = 0.60
 MAX_DESCENT_PT = 6.0
 ROW_MARGIN_PT = 0.5
+# The descent is all-or-nothing: a partial descent lands in the band Acrobat
+# splits words in (0.55 em = 5.39 pt split «القارئ»), so the full value is used
+# only when it still leaves this much clear above the drawn row boundary.
+# Measured: the guide's tightest row leaves 1.94 pt after the full 5.5 pt
+# descent (so the guide keeps the 0 the owner approved by ear), the report's
+# tightest leaves 5.91 pt (so the report gets the 6.0 pt it needs).
+MIN_ROW_CLEARANCE_PT = 4.0
 # Used only when the page paints no comma glyph to measure; a comma's ink is
 # ~0.28-0.30 em below its baseline in the embedded Arabic faces.
 FALLBACK_SEP_DEPTH_EM = 0.30
@@ -339,14 +346,6 @@ def row_bottom(page, baseline_td, x0, x1, em):
     return best if best is not None else nearest_drawing
 
 
-def descent_for(em, row_bottom_td, baseline_td, depth_em):
-    """The named descent, clamped to the ear-approved ceiling and the row's room."""
-    if row_bottom_td is None:
-        return 0.0
-    room = row_bottom_td - ROW_MARGIN_PT - (baseline_td + depth_em * em)
-    return max(0.0, min(DESCENT_EM * em, MAX_DESCENT_PT, room))
-
-
 # --- content stream --------------------------------------------------------
 def last_shows(page):
     """{mcid: index of its last text-show} in content-stream order."""
@@ -425,6 +424,27 @@ def separator_object(font, code_bytes):
     ]
 
 
+def cell_end(mu, chars, shows, cell):
+    """The cell's last-line end: baseline, left ink, font size, and full descent room."""
+    lines = cell_lines(shows, cell["mcids"])
+    if not lines:
+        return None
+    line = lines[-1]  # bottom-most baseline: the visual last line
+    baseline = mu.rect.height - line["y"]
+    em = line["size"]
+    x0 = line["x_pen"]
+    for sx, sy, _ssize, _stext in line["shows"]:
+        ink = ink_left(chars, sx, mu.rect.height - sy, em)
+        if ink is not None:
+            x0 = min(x0, ink)
+    x1 = line["x_pen_max"] + em
+    row_b = row_bottom(mu, baseline, x0, x1, em)
+    depth = glyph_depth_em(chars, em)
+    full = min(DESCENT_EM * em, MAX_DESCENT_PT)
+    clear = (row_b - ROW_MARGIN_PT - (baseline + full + depth * em)) if row_b is not None else None
+    return {"baseline": baseline, "x0": x0, "full": full, "clear": clear, "descent": 0.0}
+
+
 def insert(pdf, doc, cells, denominator, sep):
     touched = skipped = 0
     descents = []
@@ -447,6 +467,21 @@ def insert(pdf, doc, cells, denominator, sep):
                 actual_target[chosen] = key
         if not target:
             continue
+
+        # One geometry per page, so a single page never mixes two separator
+        # heights: the full descent is used only if EVERY cell's last line
+        # keeps MIN_ROW_CLEARANCE_PT above its drawn row boundary.
+        placements = {}
+        for key, cell in numbered.items():
+            end = cell_end(mu, chars, shows, cell)
+            if end is not None:
+                placements[key] = end
+        allowed = bool(placements) and all(
+            end["clear"] is not None and end["clear"] >= MIN_ROW_CLEARANCE_PT
+            for end in placements.values())
+        for end in placements.values():
+            end["descent"] = end["full"] if allowed else 0.0
+
         name, code, _space_code = font_for(page, sep)
         font = pikepdf.Name(name)
         code_bytes = int(code).to_bytes(2, "big")
@@ -483,22 +518,11 @@ def insert(pdf, doc, cells, denominator, sep):
             elif op == "EMC":
                 closed = mcids.pop() if mcids else None
                 if closed in target and show == last.get(closed):
-                    cell = numbered[target[closed]]
-                    lines = cell_lines(shows, cell["mcids"])
-                    if lines:
-                        line = lines[-1]  # bottom-most baseline: the visual last line
-                        baseline_td = mu.rect.height - line["y"]
-                        em = line["size"]
-                        x0 = line["x_pen"]
-                        for sx, sy, _ssize, _stext in line["shows"]:
-                            ink = ink_left(chars, sx, mu.rect.height - sy, em)
-                            if ink is not None:
-                                x0 = min(x0, ink)
-                        x1 = line["x_pen_max"] + em
-                        row_b = row_bottom(mu, baseline_td, x0, x1, em)
-                        descent = descent_for(em, row_b, baseline_td, glyph_depth_em(chars, em))
-                        px = x0 - GAP
-                        py = mu.rect.height - (baseline_td + descent)
+                    end = placements.get(target[closed])
+                    if end is not None:
+                        descent = end["descent"]
+                        px = end["x0"] - GAP
+                        py = mu.rect.height - (end["baseline"] + descent)
                         try:
                             x, y = mat_apply(mat_inv(ctm), px, py)
                             obj = separator_object(font, code_bytes)

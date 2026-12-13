@@ -1,0 +1,119 @@
+== check_cells on the new writer ==
+$ .venv/bin/python experiments/table-separator/check_cells.py guide-v2-ar.pdf /tmp/tsep-proof/guide-table-comma.pdf --sep comma
+/tmp/tsep-proof/guide-table-comma.pdf: 28/28 real cell(s) (+0 unresolved)
+[exit 0]
+
+$ .venv/bin/python experiments/table-separator/check_cells.py report.pdf /tmp/tsep-proof/report-table-comma.pdf --sep comma
+/tmp/tsep-proof/report-table-comma.pdf: 48/48 real cell(s) (+0 unresolved)
+[exit 0]
+
+$ .venv/bin/python experiments/table-separator/check_cells.py report-print.pdf /tmp/tsep-proof/report-print-table-comma.pdf --sep comma
+/tmp/tsep-proof/report-print-table-comma.pdf: 48/48 real cell(s) (+0 unresolved)
+[exit 0]
+
+== check_cells on the 491e1fc writer (negative mutation) ==
+$ .venv/bin/python experiments/table-separator/check_cells.py guide-v2-ar.pdf /tmp/tsep-proof/guide-491e1fc.pdf --sep comma
+/tmp/tsep-proof/guide-491e1fc.pdf: 25/28 real cell(s) (+0 unresolved)
+FAIL p10 cell 7: no separator on the cell's last line at 228.00 (a separator sits 31.8 pt above the last line)
+FAIL p10 cell 11: no separator on the cell's last line at 273.00
+FAIL p10 cell 15: no separator on the cell's last line at 318.00
+[exit 1]
+
+$ .venv/bin/python experiments/table-separator/check_cells.py report.pdf /tmp/tsep-proof/report-491e1fc.pdf --sep comma
+/tmp/tsep-proof/report-491e1fc.pdf: 45/48 real cell(s) (+0 unresolved)
+FAIL p6 cell 19: no separator on the cell's last line at 356.25
+FAIL p14 cell 28: no separator on the cell's last line at 257.25
+FAIL p14 cell 32: no separator on the cell's last line at 314.25
+[exit 1]
+
+== pixels ==
+$ .venv/bin/python scripts/render_sha.py --same guide-v2-ar.pdf /tmp/tsep-proof/guide-table-comma.pdf
+SAME · 17 vs 17 page(s) at 150 dpi · pages 
+[exit 0]
+
+$ .venv/bin/python scripts/render_sha.py --same report.pdf /tmp/tsep-proof/report-table-comma.pdf
+SAME · 17 vs 17 page(s) at 150 dpi · pages 
+[exit 0]
+
+$ .venv/bin/python scripts/render_sha.py --same report-print.pdf /tmp/tsep-proof/report-print-table-comma.pdf
+SAME · 17 vs 17 page(s) at 150 dpi · pages 
+[exit 0]
+
+== verify_pdf (tail) ==
+$ PDF_SPEC=nav_spec .venv/bin/python scripts/verify_pdf.py /tmp/tsep-proof/guide-table-comma.pdf
+
+ALL GATES PASSED
+[exit 0]
+
+$ PDF_SPEC=report_spec .venv/bin/python scripts/verify_pdf.py /tmp/tsep-proof/report-table-comma.pdf
+
+ALL GATES PASSED
+[exit 0]
+
+$ PDF_SPEC=report_print_spec .venv/bin/python scripts/verify_pdf.py /tmp/tsep-proof/report-print-table-comma.pdf
+
+ALL GATES PASSED
+[exit 0]
+
+== screen_reader (named gates) ==
+$ PDF_SPEC=nav_spec .venv/bin/python scripts/screen_reader.py /tmp/tsep-proof/guide-table-comma.pdf
+PASS actualtext-exact - every ActualText matches its glyphs' punctuation and a contiguous DOM segment (65)
+PASS draw-order - declared same-line RTL 51/51 · hard 0 (cross-line 0 · same-line LTR 0) · unplaced 0
+PASS roles - every text MCID has a semantic ancestor · p 74 vs /P 74 · every paragraph's words match the tree · no paragraph contains a heading · tables/lists/headings agree
+PASS parent-tree - ParentTree and /P point at the direct parent for every MCID, OBJR and StructElem
+[exit 0]
+
+$ PDF_SPEC=report_spec .venv/bin/python scripts/screen_reader.py /tmp/tsep-proof/report-table-comma.pdf
+PASS actualtext-exact - every ActualText matches its glyphs' punctuation and a contiguous DOM segment (39)
+PASS draw-order - declared same-line RTL 69/69 · hard 0 (cross-line 0 · same-line LTR 0) · unplaced 0
+PASS roles - every text MCID has a semantic ancestor · p 123 vs /P 123 · every paragraph's words match the tree · no paragraph contains a heading · tables/lists/headings agree · declared paragraph reader limits: 2
+PASS parent-tree - ParentTree and /P point at the direct parent for every MCID, OBJR and StructElem
+[exit 0]
+
+$ PDF_SPEC=report_print_spec .venv/bin/python scripts/screen_reader.py /tmp/tsep-proof/report-print-table-comma.pdf
+PASS actualtext-exact - every ActualText matches its glyphs' punctuation and a contiguous DOM segment (39)
+PASS draw-order - declared same-line RTL 69/69 · hard 0 (cross-line 0 · same-line LTR 0) · unplaced 0
+PASS roles - every text MCID has a semantic ancestor · p 123 vs /P 123 · every paragraph's words match the tree · no paragraph contains a heading · tables/lists/headings agree · declared paragraph reader limits: 2
+PASS parent-tree - ParentTree and /P point at the direct parent for every MCID, OBJR and StructElem
+[exit 0]
+
+== veraPDF ==
+$ PDF_SPEC=nav_spec .venv/bin/python scripts/verapdf_gate.py /tmp/tsep-proof/guide-table-comma.pdf 3b ua1 4f
+PASS verapdf-3b - 0 failing rules (baseline 0, as in verapdf-baseline.toml)
+PASS verapdf-ua1 - 0 failing rules (baseline 0, as in verapdf-baseline.toml)
+PASS verapdf-4f - 6 failing rules (baseline 6, as in verapdf-baseline.toml)
+VERAPDF BASELINE HELD — 3 flavours, no new rule, no dead exception
+[exit 0]
+
+$ PDF_SPEC=report_spec .venv/bin/python scripts/verapdf_gate.py /tmp/tsep-proof/report-table-comma.pdf 3b ua1 4f
+PASS verapdf-3b - 0 failing rules (baseline 0, as in verapdf-baseline-report.toml)
+PASS verapdf-ua1 - 0 failing rules (baseline 0, as in verapdf-baseline-report.toml)
+PASS verapdf-4f - 6 failing rules (baseline 6, as in verapdf-baseline-report.toml)
+VERAPDF BASELINE HELD — 3 flavours, no new rule, no dead exception
+[exit 0]
+
+$ PDF_SPEC=report_print_spec .venv/bin/python scripts/verapdf_gate.py /tmp/tsep-proof/report-print-table-comma.pdf 3b ua1 4f
+PASS verapdf-3b - 0 failing rules (baseline 0, as in verapdf-baseline-report.toml)
+PASS verapdf-ua1 - 0 failing rules (baseline 0, as in verapdf-baseline-report.toml)
+PASS verapdf-4f - 6 failing rules (baseline 6, as in verapdf-baseline-report.toml)
+VERAPDF BASELINE HELD — 3 flavours, no new rule, no dead exception
+[exit 0]
+
+== Acrobat getPageNthWord ==
+$ .venv/bin/python experiments/table-separator/acrobat_words.py guide-v2-ar.pdf /tmp/tsep-proof/guide-table-comma.pdf --expect 28 --label guide
+guide: Acrobat 2540 -> 2568 words · inserted 28 token(s) (comma 0, empty 28) · 0 broken word(s) · reordered page(s) 0
+[exit 0]
+
+$ .venv/bin/python experiments/table-separator/acrobat_words.py report.pdf /tmp/tsep-proof/report-table-comma.pdf --expect 48 --label report
+report: Acrobat 1759 -> 1807 words · inserted 48 token(s) (comma 0, empty 48) · 0 broken word(s) · reordered page(s) [6]
+[exit 0]
+
+$ .venv/bin/python experiments/table-separator/acrobat_words.py report-print.pdf /tmp/tsep-proof/report-print-table-comma.pdf --expect 48 --label report-print
+report-print: Acrobat 1759 -> 1807 words · inserted 48 token(s) (comma 0, empty 48) · 0 broken word(s) · reordered page(s) [6]
+[exit 0]
+
+
+== verify_pdf gate counts ==
+guide-v2-ar: PASS gate-count [generic] - 42 checks (declared 42); same set
+report: PASS gate-count [generic] - 42 checks (declared 42); same set
+report-print: PASS gate-count [generic] - 42 checks (declared 42); same set
