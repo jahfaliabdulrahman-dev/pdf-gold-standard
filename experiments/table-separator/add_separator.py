@@ -2,9 +2,19 @@
 """Invisible, valid separator after every tagged table cell (P2-1 experiment).
 
 A separator is a real text object, never a ``Tj`` outside ``BT``/``ET``:
-``q BT /F 1 Tf 3 Tr 1 0 0 1 x y Tm <code> Tj ET Q`` (ISO 32000-1 §9.4.1).
-Cells are keyed by ``(page, mcid)``; the target is the cell's last drawn MCID;
-the matrix is the cell's logical end (left of the bottom line, one gap away).
+``q BT /F 1 Tf 3 Tr 1 0 0 1 x y Tm <code> Tj E T Q`` (ISO 32000-1 §9.4.1, §9.3.6).
+Cells are keyed by ``(page, mcid)``; the target is the cell's last drawn MCID.
+The matrix is the cell's logical end: left of the leftmost ink on the cell's
+**visually last line** (the bottom-most baseline of every show the cell owns),
+one ``GAP`` away, and lowered by a named fraction of that line's font size
+(``DESCENT_EM``) so Acrobat's word engine keeps the separator a token of its
+own instead of folding it into the neighbouring word.  The descent is clamped
+to the measured ceiling and to the room actually left inside the drawn row
+boundary; a row with no room gets no descent rather than a crossed border.
+
+No filename decides the offset: the same rule runs on every document, and the
+row guard is geometric (font size + drawn boundary), not a per-document table.
+
 Cells under a structure ``/Span /ActualText`` get a new MCID whose Span is a
 sibling of the ActualText Span under the TD; the ActualText override itself is
 untouched, so ``actualtext-exact`` still holds. The denominator printed is the
@@ -12,7 +22,6 @@ real TH/TD count, not the number of cells this tool happened to touch.
 
 Usage:
     python experiments/table-separator/add_separator.py in.pdf out.pdf --sep comma
-    python experiments/table-separator/add_separator.py in.pdf out.pdf --sep semicolon
 """
 import argparse
 import re
@@ -26,11 +35,23 @@ import pymupdf
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts"))
 from fix_text_layer import FontState  # noqa: E402
-import page_text  # noqa: E402
 
-SEPARATORS = {"comma": "،", "semicolon": "؛"}
+SEPARATORS = {"comma": "\u060c", "semicolon": "\u061b"}
 BIDI = re.compile("[\u200e\u200f\u202a-\u202e\u2066-\u2069\u061c]")
-GAP = 4.0  # page points between the last cell glyph and the separator
+GAP = 4.0  # page points between the cell's leftmost ink and the separator
+
+# The measured descent: 0.55 em was tried and failed on the report's 9.79 pt
+# cells (5.39 pt: Acrobat split «القارئ» into «ا» + «لقارئ» + «ق»), while the
+# same 0.55 em passed on the 10.8 pt cells and on the guide's 9.19 pt cells.
+# The clean band starts at 0.57 em (5.58 pt on 9.79) and 0.60 is chosen with
+# margin.  The 6.0 pt ceiling is the ear-approved one: +10 text-space units
+# (7.5 pt on the report) also cut nothing but the owner rejected it in @Voice.
+DESCENT_EM = 0.60
+MAX_DESCENT_PT = 6.0
+ROW_MARGIN_PT = 0.5
+# Used only when the page paints no comma glyph to measure; a comma's ink is
+# ~0.28-0.30 em below its baseline in the embedded Arabic faces.
+FALLBACK_SEP_DEPTH_EM = 0.30
 
 
 def make(ops, op):
@@ -69,7 +90,7 @@ def mat_apply(m, x, y):
 
 # --- structure tree --------------------------------------------------------
 def page_cells(pdf):
-    """({page: {cell_key: {mcids, actual}}}, denominator)."""
+    """({page: {cell_key: {mcids, actual, td}}, denominator})."""
     cells = {}
     counter = 0
 
@@ -142,54 +163,188 @@ def norm(s):
     return unicodedata.normalize("NFC", BIDI.sub("", s))
 
 
-def trace_spans(page):
-    out = []
-    for s in page.get_texttrace():
-        text = norm("".join(chr(c[0]) for c in s["chars"]))
-        if text.strip():
-            out.append((text, s["bbox"]))
+def page_show_origins(pdf, pno):
+    """{mcid: [(x, y, size_pt, text), ...]} for every text show, in stream order.
+
+    ``page_text.text_origins`` answers "where does this MCID start" and is right
+    for its callers; a cell that wraps needs every show, because the line that
+    matters is the last one and the first show names the first line.  Coordinates
+    are PDF page space (y up); ``size_pt`` already carries the CTM scale.
+
+    Composition is the page-space convention used by ``page_text`` (row-vector
+    m x n); ``mat_mul`` in this module is written for the content rewrite and
+    composes in the opposite order, so it is not used here.
+    """
+    def compose(m, n):
+        a, b, c, d, e, f = m
+        big_a, big_b, big_c, big_d, big_e, big_f = n
+        return (a * big_a + b * big_c, a * big_b + b * big_d,
+                c * big_a + d * big_c, c * big_b + d * big_d,
+                e * big_a + f * big_c + big_e, e * big_b + f * big_d + big_f)
+
+    page = pdf.pages[pno]
+    identity = (1.0, 0.0, 0.0, 1.0, 0.0, 0.0)
+    ctm, stack, tm, size, current_font = identity, [], identity, 12.0, None
+    mc_stack, out, fonts = [], {}, {}
+
+    def decode(value):
+        if current_font is None:
+            return ""
+        if current_font not in fonts:
+            fonts[current_font] = FontState(page.obj.Resources.Font[current_font])
+        state = fonts[current_font]
+        hexed = bytes(value).hex()
+        return "".join(state.old.get(int(hexed[i:i + 4], 16), "") for i in range(0, len(hexed), 4))
+
+    for ops, op in pikepdf.parse_content_stream(page):
+        name = str(op)
+        if name == "q":
+            stack.append(ctm)
+        elif name == "Q":
+            ctm = stack.pop() if stack else identity
+        elif name == "cm" and len(ops) >= 6:
+            ctm = compose(tuple(float(v) for v in ops[:6]), ctm)
+        elif name == "BT":
+            tm = identity
+        elif name == "Tm" and len(ops) >= 6:
+            tm = tuple(float(v) for v in ops[:6])
+        elif name in ("Td", "TD") and len(ops) >= 2:
+            tm = compose((1, 0, 0, 1, float(ops[0]), float(ops[1])), tm)
+        elif name == "T*":
+            tm = compose((1, 0, 0, 1, 0, -size), tm)
+        elif name == "Tf" and len(ops) >= 2:
+            size = abs(float(ops[1]))
+            current_font = str(ops[0])
+        elif name in ("BMC", "BDC"):
+            mcid = None
+            if name == "BDC" and len(ops) > 1 and isinstance(ops[1], pikepdf.Dictionary) and "/MCID" in ops[1]:
+                mcid = int(ops[1].MCID)
+            mc_stack.append(mcid)
+        elif name == "EMC":
+            if mc_stack:
+                mc_stack.pop()
+        elif name in ("Tj", "TJ", "'", '"'):
+            mcid = next((m for m in reversed(mc_stack) if m is not None), None)
+            if mcid is None:
+                continue
+            x, y = mat_apply(ctm, *mat_apply(tm, 0.0, 0.0))
+            scale = abs(ctm[0] * ctm[3] - ctm[1] * ctm[2]) ** 0.5 or 1.0
+            text = ""
+            try:
+                if name == "Tj":
+                    text = decode(ops[0])
+                elif name == "TJ":
+                    text = "".join(decode(e) for e in ops[0] if isinstance(e, (bytes, pikepdf.String)))
+            except Exception:
+                pass
+            out.setdefault(mcid, []).append((x, y, size * scale, norm(text)))
     return out
 
 
-def cell_bbox(page, text, spans, origin=None):
-    """(left, right, bottom) of one cell's last line, MuPDF page coordinates."""
-    tokens = [norm(t) for t in re.findall(r"\S+", text) if norm(t)]
-    if not tokens:
-        return None
-    hits = []
-    for token in tokens:
-        found = [bbox for s, bbox in spans if s == token]
-        if not found:
-            found = [bbox for s, bbox in spans if token in s]
-        if not found:
-            for rect in page.search_for(token):
-                found.append((rect.x0, rect.y0, rect.x1, rect.y1))
-        if not found:
-            for rect in page.search_for(token[::-1]):
-                found.append((rect.x0, rect.y0, rect.x1, rect.y1))
-        if not found:
-            # One cell token can be split into trace spans (`٪` + `٥٩`).
-            for s, bbox in spans:
-                if s and all(ch in token for ch in s):
-                    found.append(bbox)
-        hits.extend(found)
-    if not hits:
-        return None
-    # The target MCID's origin names the row; the x window keeps a repeated
-    # word in the adjacent cell from widening this cell's bbox.
-    if origin is not None:
-        oy = page.rect.height - float(origin[1])
-        ox = float(origin[0])
-        near = [b for b in hits
-                if abs((b[1] + b[3]) / 2 - oy) <= 12
-                and abs((b[0] + b[2]) / 2 - ox) <= 60]
-        if near:
-            hits = near
-    groups = {}
-    for x0, y0, x1, y1 in hits:
-        groups.setdefault(round(y1, 0), []).append((x0, y0, x1, y1))
-    line = groups[max(groups)]
-    return min(b[0] for b in line), max(b[2] for b in line), max(b[3] for b in line)
+def cell_lines(shows, mcids):
+    """The cell's visual lines, top first; each line carries its bottom-most baseline.
+
+    A cell may own several MCIDs (Chrome splits runs); every show of every MCID
+    is a candidate, so a wrapped cell is no longer cropped to its first line.
+    ``y`` is PDF page space (y up), so the visual last line is ``lines[-1]``.
+    """
+    picked = [show for mcid in mcids for show in shows.get(mcid, ())]
+    if not picked:
+        return []
+    picked.sort(key=lambda s: s[1], reverse=True)
+    groups = []
+    for show in picked:
+        if groups and abs(show[1] - groups[-1][0]) <= 0.75:
+            groups[-1][1].append(show)
+        else:
+            groups.append([show[1], [show]])
+    lines = []
+    for y, items in groups:
+        lines.append({
+            "y": min(item[1] for item in items),
+            "x_pen": min(item[0] for item in items),
+            "x_pen_max": max(item[0] for item in items),
+            "size": max(item[2] for item in items),
+            "text": "".join(item[3] for item in items),
+            "shows": items,
+        })
+    lines.sort(key=lambda line: line["y"], reverse=True)
+    return lines
+
+
+def trace_chars(page):
+    """[(origin_x, origin_y, bbox_x0, bbox_y1, size, unicode), ...] for every painted char."""
+    out = []
+    for span in page.get_texttrace():
+        size = float(span.get("size", 0))
+        for ch in span["chars"]:
+            origin, bbox = ch[2], ch[3]
+            out.append((float(origin[0]), float(origin[1]), float(bbox[0]),
+                        float(bbox[3]), size, int(ch[0])))
+    return out
+
+
+def ink_left(chars, x, y_td, size):
+    """Ink x0 of the show whose pen sits at (x, y_td); None when the show paints nothing."""
+    tol = max(0.75, 0.12 * size)
+    hits = [bbox_x0 for ox, oy, bbox_x0, _bbox_y1, _size, _code in chars
+            if abs(ox - x) <= tol and abs(oy - y_td) <= tol]
+    return min(hits) if hits else None
+
+
+def glyph_depth_em(chars, size):
+    """How far the separator glyph's ink sits below its baseline, in ems (measured).
+
+    Same-size commas only, and the median: a heading's comma at another size
+    carries a different bbox and skews a max into a fake 0.5 em.
+    """
+    depths = sorted((bbox_y1 - oy) / sz for _ox, oy, _x0, bbox_y1, sz, code in chars
+                    if code == ord(SEPARATORS["comma"]) and sz > 0
+                    and abs(sz - size) <= 0.15 * size)
+    depths = [d for d in depths if d >= 0]
+    if not depths:
+        return FALLBACK_SEP_DEPTH_EM
+    return depths[len(depths) // 2]
+
+
+def row_bottom(page, baseline_td, x0, x1, em):
+    """The drawn row boundary just below this cell's last line, or None.
+
+    Two shapes exist in the corpus: a thin horizontal rule under the row
+    (report/print) and a filled row stripe whose bottom edge is the boundary
+    (guide).  Both are read from the page's own drawings, so the guard is the
+    page's geometry, not a per-document constant.
+    """
+    best = None
+    span = max(30.0, (x1 - x0) * 0.5)
+    nearest_drawing = None
+    for drawing in page.get_drawings():
+        rect = drawing["rect"]
+        if rect.x1 <= x0 + 1 or rect.x0 >= x1 - 1:
+            continue
+        if rect.height <= 2.5 and rect.width >= span:
+            y = float(rect.y0)
+            if baseline_td + 1.0 < y <= baseline_td + 3.0 * em:
+                best = y if best is None else min(best, y)
+        elif 15.0 <= rect.height <= max(120.0, 4.0 * em) and rect.width >= (x1 - x0):
+            if float(rect.y0) <= baseline_td <= float(rect.y1):
+                y = float(rect.y1)
+                if baseline_td + 1.0 < y <= baseline_td + 3.0 * em:
+                    best = y if best is None else min(best, y)
+        # A last row may carry no bottom rule; the next drawn element's top is
+        # then the boundary that keeps the separator out of what follows.
+        top = float(rect.y0)
+        if baseline_td + 1.0 < top <= baseline_td + 4.0 * em:
+            nearest_drawing = top if nearest_drawing is None else min(nearest_drawing, top)
+    return best if best is not None else nearest_drawing
+
+
+def descent_for(em, row_bottom_td, baseline_td, depth_em):
+    """The named descent, clamped to the ear-approved ceiling and the row's room."""
+    if row_bottom_td is None:
+        return 0.0
+    room = row_bottom_td - ROW_MARGIN_PT - (baseline_td + depth_em * em)
+    return max(0.0, min(DESCENT_EM * em, MAX_DESCENT_PT, room))
 
 
 # --- content stream --------------------------------------------------------
@@ -206,7 +361,7 @@ def last_shows(page):
         elif op == "EMC":
             if stack:
                 stack.pop()
-        elif op in ("Tj", "TJ", "'", '"'):
+        elif op in ("Tj", "TJ", "'", '\"'):
             show += 1
             active = next((m for m in reversed(stack) if m is not None), None)
             if active is not None:
@@ -255,13 +410,7 @@ def add_actual_span(pdf, page, td, mcid):
     arr[mcid] = span
 
 
-def separator_object(font, code_bytes, space_bytes=None):
-    body = []
-    if space_bytes:
-        body.append(make([pikepdf.String(space_bytes)], "Tj"))
-    body.append(make([pikepdf.String(code_bytes)], "Tj"))
-    if space_bytes:
-        body.append(make([pikepdf.String(space_bytes)], "Tj"))
+def separator_object(font, code_bytes):
     return [
         make([], "q"),
         make([], "BT"),
@@ -269,19 +418,21 @@ def separator_object(font, code_bytes, space_bytes=None):
         make([3], "Tr"),
         make([1, 0, 0, 1, 0, 0], "Tm"),
         make([pikepdf.Name("/ReversedChars")], "BMC"),
-        *body,
+        make([pikepdf.String(code_bytes)], "Tj"),
         make([], "EMC"),
         make([], "ET"),
         make([], "Q"),
     ]
 
 
-def insert(pdf, doc, texts, cells, denominator, sep, origins):
+def insert(pdf, doc, cells, denominator, sep):
     touched = skipped = 0
+    descents = []
     for pno, numbered in cells.items():
         page = pdf.pages[pno]
         mu = doc[pno]
-        spans = trace_spans(mu)
+        shows = page_show_origins(pdf, pno)
+        chars = trace_chars(mu)
         last = last_shows(page)
         target = {}
         actual_target = {}
@@ -296,10 +447,9 @@ def insert(pdf, doc, texts, cells, denominator, sep, origins):
                 actual_target[chosen] = key
         if not target:
             continue
-        name, code, space_code = font_for(page, sep)
+        name, code, _space_code = font_for(page, sep)
         font = pikepdf.Name(name)
         code_bytes = int(code).to_bytes(2, "big")
-        space_bytes = None
 
         new_for = {}
         next_mcid = max(all_mcids(page) + [m for c in numbered.values() for m in c["mcids"]], default=-1) + 1
@@ -312,7 +462,7 @@ def insert(pdf, doc, texts, cells, denominator, sep, origins):
         show = 0
         for ins in pikepdf.parse_content_stream(page):
             ops, op = ins.operands, str(ins.operator)
-            if op in ("Tj", "TJ", "'", '"'):
+            if op in ("Tj", "TJ", "'", '\"'):
                 show += 1
             if op == "q":
                 gs.append(ctm)
@@ -334,37 +484,47 @@ def insert(pdf, doc, texts, cells, denominator, sep, origins):
                 closed = mcids.pop() if mcids else None
                 if closed in target and show == last.get(closed):
                     cell = numbered[target[closed]]
-                    cell_text = " ".join(texts.get(pno, {}).get(m, "") for m in cell["mcids"])
-                    bbox = cell_bbox(mu, cell_text, spans, origins.get(pno, {}).get(closed))
-                    if bbox is not None:
-                        x0, x1, y1 = bbox
+                    lines = cell_lines(shows, cell["mcids"])
+                    if lines:
+                        line = lines[-1]  # bottom-most baseline: the visual last line
+                        baseline_td = mu.rect.height - line["y"]
+                        em = line["size"]
+                        x0 = line["x_pen"]
+                        for sx, sy, _ssize, _stext in line["shows"]:
+                            ink = ink_left(chars, sx, mu.rect.height - sy, em)
+                            if ink is not None:
+                                x0 = min(x0, ink)
+                        x1 = line["x_pen_max"] + em
+                        row_b = row_bottom(mu, baseline_td, x0, x1, em)
+                        descent = descent_for(em, row_b, baseline_td, glyph_depth_em(chars, em))
                         px = x0 - GAP
-                        py = mu.rect.height - (y1 - 2.0)
+                        py = mu.rect.height - (baseline_td + descent)
                         try:
                             x, y = mat_apply(mat_inv(ctm), px, py)
-                            obj = separator_object(font, code_bytes, space_bytes)
+                            obj = separator_object(font, code_bytes)
                             for j, part in enumerate(obj):
                                 if str(part.operator) == "Tm":
                                     obj[j] = make([1, 0, 0, 1, round(x, 4), round(y, 4)], "Tm")
                             if closed in actual_target:
                                 new = new_for[closed]
                                 out.append(ins)
-                                # ActualText cells get a new tagged MCID under
-                                # the TD, outside the ActualText Span.
                                 out += [make([pikepdf.Name("/Span"), pikepdf.Dictionary(MCID=new)], "BDC")]
                                 out += obj
                                 out += [make([], "EMC")]
                                 touched += 1
+                                descents.append(descent)
                                 continue
                             out += obj
                             touched += 1
+                            descents.append(descent)
                         except Exception:
                             skipped += 1
                 out.append(ins)
             else:
                 out.append(ins)
         page.obj.Contents = pdf.make_stream(pikepdf.unparse_content_stream(out))
-    print(f"{sep}: {touched}/{denominator} cell(s) (skipped {skipped})")
+    spread = f", descent {min(descents):.2f}-{max(descents):.2f} pt" if descents else ""
+    print(f"{sep}: {touched}/{denominator} cell(s) (skipped {skipped}{spread})")
     return touched, skipped
 
 
@@ -377,9 +537,7 @@ def main():
     pdf = pikepdf.open(args.input)
     doc = pymupdf.open(args.input)
     cells, denominator = page_cells(pdf)
-    texts = page_text.read_pages(pdf)[2]
-    origins = page_text.text_origins(pdf)
-    insert(pdf, doc, texts, cells, denominator, SEPARATORS[args.sep], origins)
+    insert(pdf, doc, cells, denominator, SEPARATORS[args.sep])
     pdf.save(args.output)
     print(f"wrote {args.output}")
 
