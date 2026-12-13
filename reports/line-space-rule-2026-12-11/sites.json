@@ -1,0 +1,3257 @@
+{
+ "rule": "one mapped U+0020 at the logical end of every wrapped line whose break is inside one text block (the ParentTree element that owns the content item) and whose source carries a space",
+ "documents": [
+  {
+   "document": "guide-v2-ar.raw.pdf",
+   "stats": {
+    "ligature_split": 455,
+    "single": 7529,
+    "space_refont": 1847,
+    "lines_joined": 373,
+    "rtl_runs_joined": 1643,
+    "line_end_space": 111,
+    "cluster_marks_on_baseline": 17,
+    "cluster_split": 1,
+    "marks_hoisted": 20,
+    "rlm_line_start": 1,
+    "gap_closed_by_width": 28,
+    "dir_marks": 12,
+    "line_end_no_space_in_source": 1
+   },
+   "sites": [
+    {
+     "page": 1,
+     "y": 166.0,
+     "y2": 225.0,
+     "size": 48.0,
+     "block": [
+      154,
+      0
+     ],
+     "end": "ق",
+     "next": "ا",
+     "x": 304.22,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 1,
+     "y": 307.0,
+     "y2": 336.0,
+     "size": 15.33,
+     "block": [
+      157,
+      0
+     ],
+     "end": "ة",
+     "next": "ت",
+     "x": 155.41,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 2,
+     "y": 1545.0,
+     "y2": 1579.0,
+     "size": 17.33,
+     "block": [
+      181,
+      0
+     ],
+     "end": "ن",
+     "next": "ت",
+     "x": 170.09,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 2,
+     "y": 1628.0,
+     "y2": 1652.0,
+     "size": 13.33,
+     "block": [
+      183,
+      0
+     ],
+     "end": "»",
+     "next": "ل",
+     "x": 162.95,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 2,
+     "y": 1652.0,
+     "y2": 1677.0,
+     "size": 13.33,
+     "block": [
+      183,
+      0
+     ],
+     "end": "ة",
+     "next": "ا",
+     "x": 169.25,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 4,
+     "y": 3690.0,
+     "y2": 3718.0,
+     "size": 15.33,
+     "block": [
+      245,
+      0
+     ],
+     "end": "ة",
+     "next": "أ",
+     "x": 315.17,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 5,
+     "y": 4670.0,
+     "y2": 4698.0,
+     "size": 14.93,
+     "block": [
+      253,
+      0
+     ],
+     "end": "خ",
+     "next": "م",
+     "x": 93.23,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 5,
+     "y": 4698.0,
+     "y2": 4725.0,
+     "size": 14.93,
+     "block": [
+      253,
+      0
+     ],
+     "end": "ي",
+     "next": "—",
+     "x": 85.16,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 5,
+     "y": 4836.0,
+     "y2": 4856.0,
+     "size": 12.4,
+     "block": [
+      256,
+      0
+     ],
+     "end": "ي",
+     "next": "ح",
+     "x": 548.66,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 5,
+     "y": 4836.0,
+     "y2": 4856.0,
+     "size": 12.4,
+     "block": [
+      261,
+      0
+     ],
+     "end": "ا",
+     "next": "و",
+     "x": 323.33,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 5,
+     "y": 4836.0,
+     "y2": 4856.0,
+     "size": 12.4,
+     "block": [
+      266,
+      0
+     ],
+     "end": "ة",
+     "next": "م",
+     "x": 122.91,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 5,
+     "y": 4965.0,
+     "y2": 4989.0,
+     "size": 13.73,
+     "block": [
+      273,
+      0
+     ],
+     "end": "ة",
+     "next": "و",
+     "x": 87.83,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 5,
+     "y": 5031.0,
+     "y2": 5055.0,
+     "size": 13.73,
+     "block": [
+      277,
+      0
+     ],
+     "end": "س",
+     "next": "ح",
+     "x": 84.8,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 5,
+     "y": 5097.0,
+     "y2": 5121.0,
+     "size": 13.73,
+     "block": [
+      281,
+      0
+     ],
+     "end": "ف",
+     "next": "م",
+     "x": 93.28,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 5,
+     "y": 5163.0,
+     "y2": 5187.0,
+     "size": 13.73,
+     "block": [
+      285,
+      0
+     ],
+     "end": "ا",
+     "next": "د",
+     "x": 81.28,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 5,
+     "y": 5246.0,
+     "y2": 5272.0,
+     "size": 13.6,
+     "block": [
+      289,
+      0
+     ],
+     "end": "ر",
+     "next": "ك",
+     "x": 572.83,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 5,
+     "y": 5272.0,
+     "y2": 5296.0,
+     "size": 13.33,
+     "block": [
+      289,
+      0
+     ],
+     "end": "ل",
+     "next": "س",
+     "x": 100.05,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 6,
+     "y": 5793.0,
+     "y2": 5821.0,
+     "size": 14.93,
+     "block": [
+      300,
+      0
+     ],
+     "end": "ب",
+     "next": "م",
+     "x": 96.72,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 6,
+     "y": 6346.0,
+     "y2": 6368.0,
+     "size": 12.8,
+     "block": [
+      348,
+      0
+     ],
+     "end": "م",
+     "next": "م",
+     "x": 426.42,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 6,
+     "y": 6368.0,
+     "y2": 6390.0,
+     "size": 12.8,
+     "block": [
+      348,
+      0
+     ],
+     "end": "ث",
+     "next": "و",
+     "x": 424.12,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 6,
+     "y": 6346.0,
+     "y2": 6368.0,
+     "size": 12.8,
+     "block": [
+      355,
+      0
+     ],
+     "end": "ل",
+     "next": "ا",
+     "x": 114.03,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 6,
+     "y": 6368.0,
+     "y2": 6390.0,
+     "size": 12.8,
+     "block": [
+      355,
+      0
+     ],
+     "end": "ف",
+     "next": "ف",
+     "x": 102.25,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 6,
+     "y": 6468.0,
+     "y2": 6494.0,
+     "size": 13.6,
+     "block": [
+      362,
+      0
+     ],
+     "end": "ي",
+     "next": "ت",
+     "x": 588.33,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 6,
+     "y": 6494.0,
+     "y2": 6518.0,
+     "size": 13.33,
+     "block": [
+      362,
+      0
+     ],
+     "end": "م",
+     "next": "ت",
+     "x": 129.55,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 7,
+     "y": 6916.0,
+     "y2": 6944.0,
+     "size": 14.93,
+     "block": [
+      373,
+      0
+     ],
+     "end": "ا",
+     "next": "ب",
+     "x": 100.47,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 7,
+     "y": 6944.0,
+     "y2": 6971.0,
+     "size": 14.93,
+     "block": [
+      373,
+      0
+     ],
+     "end": "ر",
+     "next": "ز",
+     "x": 106.44,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 7,
+     "y": 7067.0,
+     "y2": 7089.0,
+     "size": 12.8,
+     "block": [
+      376,
+      0
+     ],
+     "end": "ى",
+     "next": "ا",
+     "x": 613.23,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 7,
+     "y": 7089.0,
+     "y2": 7111.0,
+     "size": 12.8,
+     "block": [
+      376,
+      0
+     ],
+     "end": "ة",
+     "next": "ب",
+     "x": 608.61,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 7,
+     "y": 7111.0,
+     "y2": 7133.0,
+     "size": 12.8,
+     "block": [
+      376,
+      0
+     ],
+     "end": "ه",
+     "next": "٨",
+     "x": 586.52,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 7,
+     "y": 7067.0,
+     "y2": 7089.0,
+     "size": 12.8,
+     "block": [
+      381,
+      0
+     ],
+     "end": "ى",
+     "next": "ا",
+     "x": 454.61,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 7,
+     "y": 7089.0,
+     "y2": 7111.0,
+     "size": 12.8,
+     "block": [
+      381,
+      0
+     ],
+     "end": "ة",
+     "next": "ب",
+     "x": 440.34,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 7,
+     "y": 7111.0,
+     "y2": 7133.0,
+     "size": 12.8,
+     "block": [
+      381,
+      0
+     ],
+     "end": "ه",
+     "next": "٥",
+     "x": 429.73,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 7,
+     "y": 7067.0,
+     "y2": 7089.0,
+     "size": 12.8,
+     "block": [
+      386,
+      0
+     ],
+     "end": "ة",
+     "next": "إ",
+     "x": 264.8,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 7,
+     "y": 7089.0,
+     "y2": 7111.0,
+     "size": 12.8,
+     "block": [
+      386,
+      0
+     ],
+     "end": "ت",
+     "next": "ا",
+     "x": 275.86,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 7,
+     "y": 7111.0,
+     "y2": 7133.0,
+     "size": 12.8,
+     "block": [
+      386,
+      0
+     ],
+     "end": "١",
+     "next": "ن",
+     "x": 272.88,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 7,
+     "y": 7067.0,
+     "y2": 7089.0,
+     "size": 12.8,
+     "block": [
+      391,
+      0
+     ],
+     "end": "ة",
+     "next": "و",
+     "x": 119.06,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 7,
+     "y": 7089.0,
+     "y2": 7111.0,
+     "size": 12.8,
+     "block": [
+      391,
+      0
+     ],
+     "end": "ة",
+     "next": "ا",
+     "x": 129.91,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 7,
+     "y": 7111.0,
+     "y2": 7133.0,
+     "size": 12.8,
+     "block": [
+      391,
+      0
+     ],
+     "end": "١",
+     "next": "ن",
+     "x": 119.05,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 7,
+     "y": 7239.0,
+     "y2": 7261.0,
+     "size": 12.8,
+     "block": [
+      397,
+      0
+     ],
+     "end": "ة",
+     "next": "م",
+     "x": 432.41,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 7,
+     "y": 7261.0,
+     "y2": 7283.0,
+     "size": 12.8,
+     "block": [
+      397,
+      0
+     ],
+     "end": "ت",
+     "next": "ص",
+     "x": 424.23,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 7,
+     "y": 7283.0,
+     "y2": 7305.0,
+     "size": 12.8,
+     "block": [
+      397,
+      0
+     ],
+     "end": "ل",
+     "next": "ر",
+     "x": 433.05,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 7,
+     "y": 7239.0,
+     "y2": 7261.0,
+     "size": 12.8,
+     "block": [
+      402,
+      0
+     ],
+     "end": "ة",
+     "next": "ا",
+     "x": 96.02,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 7,
+     "y": 7261.0,
+     "y2": 7283.0,
+     "size": 12.8,
+     "block": [
+      402,
+      0
+     ],
+     "end": "ل",
+     "next": "ا",
+     "x": 105.16,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 7,
+     "y": 7283.0,
+     "y2": 7305.0,
+     "size": 12.8,
+     "block": [
+      402,
+      0
+     ],
+     "end": "ى",
+     "next": "ا",
+     "x": 102.33,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 7,
+     "y": 7381.0,
+     "y2": 7401.0,
+     "size": 12.4,
+     "block": [
+      407,
+      0
+     ],
+     "end": "ة",
+     "next": "ا",
+     "x": 110.62,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 7,
+     "y": 7507.0,
+     "y2": 7533.0,
+     "size": 13.6,
+     "block": [
+      409,
+      0
+     ],
+     "end": "ئ",
+     "next": "ي",
+     "x": 556.61,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 7,
+     "y": 7533.0,
+     "y2": 7557.0,
+     "size": 13.33,
+     "block": [
+      409,
+      0
+     ],
+     "end": "ط",
+     "next": "ا",
+     "x": 141.33,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 8,
+     "y": 8182.0,
+     "y2": 8210.0,
+     "size": 15.33,
+     "block": [
+      423,
+      0
+     ],
+     "end": "ى",
+     "next": "ا",
+     "x": 313.25,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 9,
+     "y": 9162.0,
+     "y2": 9190.0,
+     "size": 14.93,
+     "block": [
+      431,
+      0
+     ],
+     "end": "ت",
+     "next": "ل",
+     "x": 79.02,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 9,
+     "y": 9190.0,
+     "y2": 9217.0,
+     "size": 14.93,
+     "block": [
+      431,
+      0
+     ],
+     "end": "ة",
+     "next": "ا",
+     "x": 109.84,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 9,
+     "y": 9501.0,
+     "y2": 9523.0,
+     "size": 12.8,
+     "block": [
+      456,
+      0
+     ],
+     "end": "ل",
+     "next": "ك",
+     "x": 423.73,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 9,
+     "y": 9523.0,
+     "y2": 9545.0,
+     "size": 12.8,
+     "block": [
+      456,
+      0
+     ],
+     "end": "ي",
+     "next": "ر",
+     "x": 432.47,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 9,
+     "y": 9501.0,
+     "y2": 9523.0,
+     "size": 12.8,
+     "block": [
+      463,
+      0
+     ],
+     "end": "ل",
+     "next": "ا",
+     "x": 97.48,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 9,
+     "y": 9523.0,
+     "y2": 9545.0,
+     "size": 12.8,
+     "block": [
+      463,
+      0
+     ],
+     "end": "ا",
+     "next": "ك",
+     "x": 129.23,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 9,
+     "y": 9677.0,
+     "y2": 9699.0,
+     "size": 12.8,
+     "block": [
+      470,
+      0
+     ],
+     "end": "ز",
+     "next": "ت",
+     "x": 447.45,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 9,
+     "y": 9699.0,
+     "y2": 9721.0,
+     "size": 12.8,
+     "block": [
+      470,
+      0
+     ],
+     "end": "ر",
+     "next": "ا",
+     "x": 454.27,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 9,
+     "y": 9677.0,
+     "y2": 9699.0,
+     "size": 12.8,
+     "block": [
+      477,
+      0
+     ],
+     "end": "ت",
+     "next": "د",
+     "x": 97.84,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 9,
+     "y": 9699.0,
+     "y2": 9721.0,
+     "size": 12.8,
+     "block": [
+      477,
+      0
+     ],
+     "end": "١",
+     "next": "ح",
+     "x": 114.7,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 9,
+     "y": 9799.0,
+     "y2": 9825.0,
+     "size": 13.6,
+     "block": [
+      484,
+      0
+     ],
+     "end": "ة",
+     "next": "ق",
+     "x": 544.95,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 9,
+     "y": 9825.0,
+     "y2": 9849.0,
+     "size": 13.33,
+     "block": [
+      484,
+      0
+     ],
+     "end": "ة",
+     "next": "ب",
+     "x": 118.52,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 10,
+     "y": 10285.0,
+     "y2": 10313.0,
+     "size": 14.93,
+     "block": [
+      495,
+      0
+     ],
+     "end": "ة",
+     "next": "م",
+     "x": 88.75,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 10,
+     "y": 10452.0,
+     "y2": 10471.0,
+     "size": 12.26,
+     "block": [
+      527,
+      0
+     ],
+     "end": "ر",
+     "next": "ا",
+     "x": 109.42,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 10,
+     "y": 10512.0,
+     "y2": 10531.0,
+     "size": 12.26,
+     "block": [
+      537,
+      0
+     ],
+     "end": "ب",
+     "next": "ا",
+     "x": 136.39,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 10,
+     "y": 10572.0,
+     "y2": 10590.0,
+     "size": 12.26,
+     "block": [
+      547,
+      0
+     ],
+     "end": "ن",
+     "next": "خ",
+     "x": 111.88,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 10,
+     "y": 10815.0,
+     "y2": 10837.0,
+     "size": 12.8,
+     "block": [
+      572,
+      0
+     ],
+     "end": "ل",
+     "next": "«",
+     "x": 425.59,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 10,
+     "y": 10837.0,
+     "y2": 10859.0,
+     "size": 12.8,
+     "block": [
+      572,
+      0
+     ],
+     "end": "ع",
+     "next": "د",
+     "x": 444.2,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 10,
+     "y": 10859.0,
+     "y2": 10881.0,
+     "size": 12.8,
+     "block": [
+      572,
+      0
+     ],
+     "end": "ن",
+     "next": "خ",
+     "x": 428.48,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 10,
+     "y": 10881.0,
+     "y2": 10903.0,
+     "size": 12.8,
+     "block": [
+      572,
+      0
+     ],
+     "end": "ر",
+     "next": "ا",
+     "x": 434.73,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 10,
+     "y": 10815.0,
+     "y2": 10837.0,
+     "size": 12.8,
+     "block": [
+      577,
+      0
+     ],
+     "end": "ص",
+     "next": "م",
+     "x": 101.64,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 10,
+     "y": 10837.0,
+     "y2": 10859.0,
+     "size": 12.8,
+     "block": [
+      577,
+      0
+     ],
+     "end": "؛",
+     "next": "و",
+     "x": 112.84,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 10,
+     "y": 10859.0,
+     "y2": 10881.0,
+     "size": 12.8,
+     "block": [
+      577,
+      0
+     ],
+     "end": "ت",
+     "next": "ع",
+     "x": 106.28,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 11,
+     "y": 11551.0,
+     "y2": 11579.0,
+     "size": 15.33,
+     "block": [
+      590,
+      0
+     ],
+     "end": "ة",
+     "next": "ا",
+     "x": 280.03,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 12,
+     "y": 12531.0,
+     "y2": 12559.0,
+     "size": 14.93,
+     "block": [
+      598,
+      0
+     ],
+     "end": "،",
+     "next": "ث",
+     "x": 92.84,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 12,
+     "y": 12669.0,
+     "y2": 12690.0,
+     "size": 12.4,
+     "block": [
+      601,
+      0
+     ],
+     "end": "ة",
+     "next": "ا",
+     "x": 559.78,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 12,
+     "y": 12669.0,
+     "y2": 12690.0,
+     "size": 12.4,
+     "block": [
+      606,
+      0
+     ],
+     "end": "ة",
+     "next": "ب",
+     "x": 323.58,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 12,
+     "y": 12669.0,
+     "y2": 12690.0,
+     "size": 12.4,
+     "block": [
+      611,
+      0
+     ],
+     "end": "ي",
+     "next": "م",
+     "x": 117.97,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 12,
+     "y": 12827.0,
+     "y2": 12849.0,
+     "size": 12.8,
+     "block": [
+      617,
+      0
+     ],
+     "end": "ة",
+     "next": "ا",
+     "x": 455.97,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 12,
+     "y": 12849.0,
+     "y2": 12871.0,
+     "size": 12.8,
+     "block": [
+      617,
+      0
+     ],
+     "end": "—",
+     "next": "٤",
+     "x": 527.62,
+     "rtl": true,
+     "action": "no_space_in_source"
+    },
+    {
+     "page": 12,
+     "y": 12871.0,
+     "y2": 12893.0,
+     "size": 12.8,
+     "block": [
+      617,
+      0
+     ],
+     "end": "،",
+     "next": "م",
+     "x": 424.78,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 12,
+     "y": 12893.0,
+     "y2": 12915.0,
+     "size": 12.8,
+     "block": [
+      617,
+      0
+     ],
+     "end": "ت",
+     "next": "غ",
+     "x": 426.95,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 12,
+     "y": 12827.0,
+     "y2": 12849.0,
+     "size": 12.8,
+     "block": [
+      626,
+      0
+     ],
+     "end": "ة",
+     "next": "ا",
+     "x": 112.67,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 12,
+     "y": 12849.0,
+     "y2": 12871.0,
+     "size": 12.8,
+     "block": [
+      626,
+      0
+     ],
+     "end": "م",
+     "next": "ا",
+     "x": 130.42,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 12,
+     "y": 12871.0,
+     "y2": 12893.0,
+     "size": 12.8,
+     "block": [
+      626,
+      0
+     ],
+     "end": "ي",
+     "next": "ا",
+     "x": 106.72,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 12,
+     "y": 12993.0,
+     "y2": 13020.0,
+     "size": 13.6,
+     "block": [
+      633,
+      0
+     ],
+     "end": "ق",
+     "next": "م",
+     "x": 461.34,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 12,
+     "y": 13020.0,
+     "y2": 13044.0,
+     "size": 13.33,
+     "block": [
+      633,
+      0
+     ],
+     "end": "ج",
+     "next": "ك",
+     "x": 100.59,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 13,
+     "y": 13654.0,
+     "y2": 13682.0,
+     "size": 14.93,
+     "block": [
+      644,
+      0
+     ],
+     "end": "ة",
+     "next": "ط",
+     "x": 90.88,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 13,
+     "y": 13806.0,
+     "y2": 13828.0,
+     "size": 12.8,
+     "block": [
+      647,
+      0
+     ],
+     "end": "ي",
+     "next": "م",
+     "x": 452.36,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 13,
+     "y": 13828.0,
+     "y2": 13850.0,
+     "size": 12.8,
+     "block": [
+      647,
+      0
+     ],
+     "end": "ت",
+     "next": "ا",
+     "x": 455.89,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 13,
+     "y": 13806.0,
+     "y2": 13828.0,
+     "size": 12.8,
+     "block": [
+      656,
+      0
+     ],
+     "end": "ة",
+     "next": "ح",
+     "x": 100.92,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 13,
+     "y": 13828.0,
+     "y2": 13850.0,
+     "size": 12.8,
+     "block": [
+      656,
+      0
+     ],
+     "end": "ل",
+     "next": "ب",
+     "x": 121.97,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 13,
+     "y": 13974.0,
+     "y2": 13996.0,
+     "size": 12.8,
+     "block": [
+      668,
+      0
+     ],
+     "end": "ة",
+     "next": "ا",
+     "x": 130.17,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 13,
+     "y": 14028.0,
+     "y2": 14050.0,
+     "size": 12.8,
+     "block": [
+      672,
+      0
+     ],
+     "end": "(",
+     "next": "و",
+     "x": 125.52,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 13,
+     "y": 14082.0,
+     "y2": 14104.0,
+     "size": 12.8,
+     "block": [
+      676,
+      0
+     ],
+     "end": "ة",
+     "next": "م",
+     "x": 112.58,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 13,
+     "y": 14229.0,
+     "y2": 14251.0,
+     "size": 12.8,
+     "block": [
+      681,
+      0
+     ],
+     "end": "ر",
+     "next": "2",
+     "x": 474.16,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 13,
+     "y": 14251.0,
+     "y2": 14273.0,
+     "size": 12.8,
+     "block": [
+      681,
+      0
+     ],
+     "end": "ة",
+     "next": "ت",
+     "x": 452.02,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 13,
+     "y": 14273.0,
+     "y2": 14291.7,
+     "size": 12.8,
+     "block": [
+      681,
+      0
+     ],
+     "end": "د",
+     "next": "ا",
+     "x": 433.23,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 13,
+     "y": 14229.0,
+     "y2": 14251.0,
+     "size": 12.8,
+     "block": [
+      695,
+      0
+     ],
+     "end": "ة",
+     "next": "ن",
+     "x": 103.14,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 13,
+     "y": 14251.0,
+     "y2": 14273.0,
+     "size": 12.8,
+     "block": [
+      695,
+      0
+     ],
+     "end": ".",
+     "next": "ل",
+     "x": 102.19,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 13,
+     "y": 14273.0,
+     "y2": 14295.0,
+     "size": 12.8,
+     "block": [
+      695,
+      0
+     ],
+     "end": "ا",
+     "next": "ه",
+     "x": 97.23,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 13,
+     "y": 14295.0,
+     "y2": 14317.0,
+     "size": 12.8,
+     "block": [
+      695,
+      0
+     ],
+     "end": "س",
+     "next": "s",
+     "x": 143.09,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 14,
+     "y": 14777.0,
+     "y2": 14805.0,
+     "size": 14.93,
+     "block": [
+      714,
+      0
+     ],
+     "end": "ع",
+     "next": "ب",
+     "x": 78.38,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 14,
+     "y": 15286.0,
+     "y2": 15312.0,
+     "size": 13.6,
+     "block": [
+      773,
+      0
+     ],
+     "end": "؟",
+     "next": "ل",
+     "x": 510.94,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 14,
+     "y": 15312.0,
+     "y2": 15336.0,
+     "size": 13.33,
+     "block": [
+      773,
+      0
+     ],
+     "end": "ع",
+     "next": "ا",
+     "x": 102.95,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 14,
+     "y": 15406.0,
+     "y2": 15433.0,
+     "size": 13.6,
+     "block": [
+      778,
+      0
+     ],
+     "end": "ن",
+     "next": "ا",
+     "x": 494.86,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 14,
+     "y": 15433.0,
+     "y2": 15457.0,
+     "size": 13.33,
+     "block": [
+      778,
+      0
+     ],
+     "end": "ح",
+     "next": "ا",
+     "x": 100.16,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 15,
+     "y": 15900.0,
+     "y2": 15928.0,
+     "size": 14.93,
+     "block": [
+      789,
+      0
+     ],
+     "end": "ة",
+     "next": "ف",
+     "x": 79.27,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 15,
+     "y": 16516.0,
+     "y2": 16542.0,
+     "size": 13.6,
+     "block": [
+      801,
+      0
+     ],
+     "end": "؟",
+     "next": "ل",
+     "x": 442.59,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 15,
+     "y": 16542.0,
+     "y2": 16566.0,
+     "size": 13.33,
+     "block": [
+      801,
+      0
+     ],
+     "end": "ل",
+     "next": "ع",
+     "x": 129.62,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 16,
+     "y": 17023.0,
+     "y2": 17051.0,
+     "size": 14.93,
+     "block": [
+      812,
+      0
+     ],
+     "end": "ي",
+     "next": "ص",
+     "x": 94.11,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 16,
+     "y": 17563.0,
+     "y2": 17590.0,
+     "size": 13.6,
+     "block": [
+      847,
+      0
+     ],
+     "end": "ح",
+     "next": "ك",
+     "x": 565.5,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 16,
+     "y": 17590.0,
+     "y2": 17614.0,
+     "size": 13.33,
+     "block": [
+      847,
+      0
+     ],
+     "end": "ط",
+     "next": "أ",
+     "x": 130.56,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 17,
+     "y": 18364.0,
+     "y2": 18387.0,
+     "size": 12.66,
+     "block": [
+      866,
+      0
+     ],
+     "end": "ي",
+     "next": "ا",
+     "x": 187.56,
+     "rtl": true,
+     "action": "inserted"
+    }
+   ],
+   "counts": {
+    "inserted": 111,
+    "no_space_in_source": 1
+   }
+  },
+  {
+   "document": "report.raw.pdf",
+   "stats": {
+    "ligature_split": 274,
+    "single": 4161,
+    "cluster_split": 12,
+    "cluster_marks_on_baseline": 134,
+    "marks_hoisted": 150,
+    "gap_closed_by_width": 8,
+    "space_refont": 1051,
+    "lines_joined": 244,
+    "rtl_runs_joined": 770,
+    "line_end_space": 44,
+    "rlm_line_start": 10,
+    "dir_marks": 13,
+    "line_end_no_space_in_source": 6
+   },
+   "sites": [
+    {
+     "page": 1,
+     "y": 236.0,
+     "y2": 264.0,
+     "size": 15.33,
+     "block": [
+      146,
+      0
+     ],
+     "end": "،",
+     "next": "و",
+     "x": 217.05,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 2,
+     "y": 1552.0,
+     "y2": 1578.7,
+     "size": 14.66,
+     "block": [
+      161,
+      0
+     ],
+     "end": "ص",
+     "next": "ي",
+     "x": 154.64,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 5,
+     "y": 4651.0,
+     "y2": 4684.0,
+     "size": 17.33,
+     "block": [
+      211,
+      0
+     ],
+     "end": "،",
+     "next": "أ",
+     "x": 84.19,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 5,
+     "y": 4684.0,
+     "y2": 4717.0,
+     "size": 17.33,
+     "block": [
+      211,
+      0
+     ],
+     "end": "ا",
+     "next": "ا",
+     "x": 100.58,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 5,
+     "y": 4856.0,
+     "y2": 4880.0,
+     "size": 14.0,
+     "block": [
+      218,
+      0
+     ],
+     "end": "ل",
+     "next": "ا",
+     "x": 546.78,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 5,
+     "y": 4856.0,
+     "y2": 4880.0,
+     "size": 14.0,
+     "block": [
+      222,
+      0
+     ],
+     "end": "C",
+     "next": "ب",
+     "x": 352.16,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 5,
+     "y": 4856.0,
+     "y2": 4880.0,
+     "size": 14.0,
+     "block": [
+      226,
+      0
+     ],
+     "end": "ل",
+     "next": "ا",
+     "x": 118.39,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 5,
+     "y": 4977.0,
+     "y2": 5003.5,
+     "size": 16.0,
+     "block": [
+      229,
+      0
+     ],
+     "end": "ى",
+     "next": "ا",
+     "x": 86.55,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 5,
+     "y": 5003.5,
+     "y2": 5037.0,
+     "size": 16.0,
+     "block": [
+      229,
+      0
+     ],
+     "end": "ب",
+     "next": "ا",
+     "x": 104.02,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 5,
+     "y": 5100.0,
+     "y2": 5128.5,
+     "size": 16.0,
+     "block": [
+      232,
+      0
+     ],
+     "end": "ك",
+     "next": "ص",
+     "x": 84.28,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 6,
+     "y": 5774.0,
+     "y2": 5807.0,
+     "size": 17.33,
+     "block": [
+      242,
+      0
+     ],
+     "end": "ع",
+     "next": "ت",
+     "x": 118.88,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 6,
+     "y": 6287.7,
+     "y2": 6307.6,
+     "size": 14.66,
+     "block": [
+      297,
+      0
+     ],
+     "end": "ة",
+     "next": "ا",
+     "x": 434.72,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 6,
+     "y": 6259.7,
+     "y2": 6289.0,
+     "size": 14.66,
+     "block": [
+      301,
+      0
+     ],
+     "end": "و",
+     "next": "س",
+     "x": 105.84,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 6,
+     "y": 6289.0,
+     "y2": 6310.5,
+     "size": 14.66,
+     "block": [
+      301,
+      0
+     ],
+     "end": "٪",
+     "next": "و",
+     "x": 108.11,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 6,
+     "y": 6458.0,
+     "y2": 6480.3,
+     "size": 14.93,
+     "block": [
+      304,
+      0
+     ],
+     "end": "P",
+     "next": "ل",
+     "x": 106.11,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 8,
+     "y": 8067.1,
+     "y2": 8086.0,
+     "size": 17.33,
+     "block": [
+      316,
+      0
+     ],
+     "end": "​",
+     "next": "ن",
+     "x": 394.57,
+     "rtl": true,
+     "action": "no_space_in_source"
+    },
+    {
+     "page": 8,
+     "y": 8198.0,
+     "y2": 8224.0,
+     "size": 13.06,
+     "block": [
+      322,
+      0
+     ],
+     "end": ":",
+     "next": " ",
+     "x": 295.76,
+     "rtl": false,
+     "action": "no_space_in_source"
+    },
+    {
+     "page": 8,
+     "y": 8224.0,
+     "y2": 8249.0,
+     "size": 13.06,
+     "block": [
+      322,
+      0
+     ],
+     "end": ":",
+     "next": " ",
+     "x": 227.42,
+     "rtl": false,
+     "action": "no_space_in_source"
+    },
+    {
+     "page": 8,
+     "y": 8274.0,
+     "y2": 8300.0,
+     "size": 13.06,
+     "block": [
+      324,
+      0
+     ],
+     "end": ":",
+     "next": " ",
+     "x": 299.03,
+     "rtl": false,
+     "action": "no_space_in_source"
+    },
+    {
+     "page": 8,
+     "y": 8325.0,
+     "y2": 8351.0,
+     "size": 13.06,
+     "block": [
+      326,
+      0
+     ],
+     "end": ":",
+     "next": " ",
+     "x": 144.49,
+     "rtl": false,
+     "action": "no_space_in_source"
+    },
+    {
+     "page": 8,
+     "y": 8483.0,
+     "y2": 8514.0,
+     "size": 16.0,
+     "block": [
+      334,
+      0
+     ],
+     "end": "ا",
+     "next": "ا",
+     "x": 83.81,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 8,
+     "y": 8601.0,
+     "y2": 8622.8,
+     "size": 14.93,
+     "block": [
+      337,
+      0
+     ],
+     "end": "ة",
+     "next": "ا",
+     "x": 103.31,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 9,
+     "y": 9135.2,
+     "y2": 9170.6,
+     "size": 17.33,
+     "block": [
+      341,
+      0
+     ],
+     "end": "ب",
+     "next": "م",
+     "x": 81.44,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 9,
+     "y": 9380.0,
+     "y2": 9402.0,
+     "size": 14.66,
+     "block": [
+      354,
+      0
+     ],
+     "end": "ب",
+     "next": "ا",
+     "x": 117.45,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 9,
+     "y": 9494.0,
+     "y2": 9525.0,
+     "size": 16.0,
+     "block": [
+      357,
+      0
+     ],
+     "end": "ن",
+     "next": "ا",
+     "x": 106.95,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 9,
+     "y": 9587.0,
+     "y2": 9608.8,
+     "size": 16.0,
+     "block": [
+      360,
+      0
+     ],
+     "end": ".",
+     "next": "​",
+     "x": 104.56,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 10,
+     "y": 10580.6,
+     "y2": 10612.3,
+     "size": 17.33,
+     "block": [
+      375,
+      0
+     ],
+     "end": "ة",
+     "next": "م",
+     "x": 93.69,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 10,
+     "y": 10791.0,
+     "y2": 10813.7,
+     "size": 14.0,
+     "block": [
+      388,
+      0
+     ],
+     "end": "م",
+     "next": "ي",
+     "x": 124.69,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 11,
+     "y": 11389.0,
+     "y2": 11422.0,
+     "size": 17.33,
+     "block": [
+      395,
+      0
+     ],
+     "end": "M",
+     "next": "ي",
+     "x": 100.31,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 11,
+     "y": 11422.0,
+     "y2": 11451.6,
+     "size": 17.33,
+     "block": [
+      395,
+      0
+     ],
+     "end": "ا",
+     "next": "ف",
+     "x": 77.67,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 11,
+     "y": 11580.0,
+     "y2": 11607.0,
+     "size": 14.66,
+     "block": [
+      404,
+      0
+     ],
+     "end": "ة",
+     "next": "ب",
+     "x": 459.19,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 11,
+     "y": 11607.0,
+     "y2": 11634.0,
+     "size": 14.66,
+     "block": [
+      404,
+      0
+     ],
+     "end": "ف",
+     "next": "ت",
+     "x": 457.27,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 11,
+     "y": 11634.0,
+     "y2": 11661.0,
+     "size": 14.66,
+     "block": [
+      404,
+      0
+     ],
+     "end": "ة",
+     "next": "ع",
+     "x": 436.55,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 11,
+     "y": 11580.0,
+     "y2": 11607.0,
+     "size": 14.66,
+     "block": [
+      408,
+      0
+     ],
+     "end": "ى",
+     "next": "٩",
+     "x": 116.0,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 11,
+     "y": 11607.0,
+     "y2": 11627.4,
+     "size": 14.66,
+     "block": [
+      408,
+      0
+     ],
+     "end": "ن",
+     "next": "ا",
+     "x": 116.3,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 11,
+     "y": 11752.0,
+     "y2": 11782.0,
+     "size": 16.0,
+     "block": [
+      411,
+      0
+     ],
+     "end": "ل",
+     "next": "w",
+     "x": 84.55,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 11,
+     "y": 11845.0,
+     "y2": 11871.8,
+     "size": 16.0,
+     "block": [
+      414,
+      0
+     ],
+     "end": "M",
+     "next": "ي",
+     "x": 95.38,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 12,
+     "y": 12512.0,
+     "y2": 12544.3,
+     "size": 17.33,
+     "block": [
+      418,
+      0
+     ],
+     "end": "د",
+     "next": "ا",
+     "x": 100.12,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 12,
+     "y": 12759.5,
+     "y2": 12791.0,
+     "size": 14.66,
+     "block": [
+      432,
+      0
+     ],
+     "end": "—",
+     "next": "ف",
+     "x": 149.66,
+     "rtl": true,
+     "action": "no_space_in_source"
+    },
+    {
+     "page": 12,
+     "y": 12930.3,
+     "y2": 12959.3,
+     "size": 14.93,
+     "block": [
+      438,
+      0
+     ],
+     "end": "ة",
+     "next": "ل",
+     "x": 109.25,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 13,
+     "y": 13635.0,
+     "y2": 13664.6,
+     "size": 17.33,
+     "block": [
+      442,
+      0
+     ],
+     "end": "ر",
+     "next": "م",
+     "x": 122.03,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 13,
+     "y": 13807.0,
+     "y2": 13831.0,
+     "size": 14.0,
+     "block": [
+      457,
+      0
+     ],
+     "end": "ف",
+     "next": "ن",
+     "x": 337.45,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 13,
+     "y": 13807.0,
+     "y2": 13831.0,
+     "size": 14.0,
+     "block": [
+      461,
+      0
+     ],
+     "end": "ت",
+     "next": "و",
+     "x": 125.23,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 13,
+     "y": 13928.0,
+     "y2": 13958.0,
+     "size": 16.0,
+     "block": [
+      468,
+      0
+     ],
+     "end": "،",
+     "next": "و",
+     "x": 123.69,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 13,
+     "y": 14021.0,
+     "y2": 14047.8,
+     "size": 16.0,
+     "block": [
+      475,
+      0
+     ],
+     "end": "ا",
+     "next": "ا",
+     "x": 96.33,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 13,
+     "y": 14112.1,
+     "y2": 14144.0,
+     "size": 16.0,
+     "block": [
+      478,
+      0
+     ],
+     "end": "ن",
+     "next": "ا",
+     "x": 109.78,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 14,
+     "y": 15257.6,
+     "y2": 15289.0,
+     "size": 14.93,
+     "block": [
+      534,
+      0
+     ],
+     "end": "س",
+     "next": "ا",
+     "x": 128.17,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 15,
+     "y": 15879.6,
+     "y2": 15914.0,
+     "size": 17.33,
+     "block": [
+      538,
+      0
+     ],
+     "end": "،",
+     "next": "ل",
+     "x": 83.52,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 15,
+     "y": 15914.0,
+     "y2": 15940.4,
+     "size": 17.33,
+     "block": [
+      538,
+      0
+     ],
+     "end": "ف",
+     "next": "ت",
+     "x": 79.77,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 15,
+     "y": 16560.0,
+     "y2": 16587.8,
+     "size": 14.93,
+     "block": [
+      561,
+      0
+     ],
+     "end": "،",
+     "next": "و",
+     "x": 103.81,
+     "rtl": true,
+     "action": "inserted"
+    }
+   ],
+   "counts": {
+    "inserted": 44,
+    "no_space_in_source": 6
+   }
+  },
+  {
+   "document": "report-print.raw.pdf",
+   "stats": {
+    "ligature_split": 275,
+    "single": 4159,
+    "cluster_split": 12,
+    "cluster_marks_on_baseline": 135,
+    "marks_hoisted": 151,
+    "gap_closed_by_width": 8,
+    "space_refont": 1051,
+    "lines_joined": 244,
+    "rtl_runs_joined": 771,
+    "line_end_space": 44,
+    "rlm_line_start": 10,
+    "dir_marks": 13,
+    "line_end_no_space_in_source": 6
+   },
+   "sites": [
+    {
+     "page": 1,
+     "y": 236.0,
+     "y2": 264.0,
+     "size": 15.33,
+     "block": [
+      145,
+      0
+     ],
+     "end": "،",
+     "next": "و",
+     "x": 217.05,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 2,
+     "y": 1552.0,
+     "y2": 1578.7,
+     "size": 14.66,
+     "block": [
+      160,
+      0
+     ],
+     "end": "ص",
+     "next": "ي",
+     "x": 154.64,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 5,
+     "y": 4651.0,
+     "y2": 4684.0,
+     "size": 17.33,
+     "block": [
+      210,
+      0
+     ],
+     "end": "،",
+     "next": "أ",
+     "x": 84.19,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 5,
+     "y": 4684.0,
+     "y2": 4717.0,
+     "size": 17.33,
+     "block": [
+      210,
+      0
+     ],
+     "end": "ا",
+     "next": "ا",
+     "x": 100.58,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 5,
+     "y": 4856.0,
+     "y2": 4880.0,
+     "size": 14.0,
+     "block": [
+      217,
+      0
+     ],
+     "end": "ل",
+     "next": "ا",
+     "x": 546.78,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 5,
+     "y": 4856.0,
+     "y2": 4880.0,
+     "size": 14.0,
+     "block": [
+      221,
+      0
+     ],
+     "end": "C",
+     "next": "ب",
+     "x": 352.16,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 5,
+     "y": 4856.0,
+     "y2": 4880.0,
+     "size": 14.0,
+     "block": [
+      225,
+      0
+     ],
+     "end": "ل",
+     "next": "ا",
+     "x": 118.39,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 5,
+     "y": 4977.0,
+     "y2": 5003.5,
+     "size": 16.0,
+     "block": [
+      228,
+      0
+     ],
+     "end": "ى",
+     "next": "ا",
+     "x": 86.55,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 5,
+     "y": 5003.5,
+     "y2": 5037.0,
+     "size": 16.0,
+     "block": [
+      228,
+      0
+     ],
+     "end": "ب",
+     "next": "ا",
+     "x": 104.02,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 5,
+     "y": 5100.0,
+     "y2": 5128.5,
+     "size": 16.0,
+     "block": [
+      231,
+      0
+     ],
+     "end": "ك",
+     "next": "ص",
+     "x": 84.28,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 6,
+     "y": 5774.0,
+     "y2": 5807.0,
+     "size": 17.33,
+     "block": [
+      241,
+      0
+     ],
+     "end": "ع",
+     "next": "ت",
+     "x": 118.88,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 6,
+     "y": 6287.7,
+     "y2": 6307.6,
+     "size": 14.66,
+     "block": [
+      296,
+      0
+     ],
+     "end": "ة",
+     "next": "ا",
+     "x": 434.72,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 6,
+     "y": 6259.7,
+     "y2": 6289.0,
+     "size": 14.66,
+     "block": [
+      300,
+      0
+     ],
+     "end": "و",
+     "next": "س",
+     "x": 105.84,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 6,
+     "y": 6289.0,
+     "y2": 6310.5,
+     "size": 14.66,
+     "block": [
+      300,
+      0
+     ],
+     "end": "٪",
+     "next": "و",
+     "x": 108.11,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 6,
+     "y": 6458.0,
+     "y2": 6480.3,
+     "size": 14.93,
+     "block": [
+      303,
+      0
+     ],
+     "end": "P",
+     "next": "ل",
+     "x": 106.11,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 8,
+     "y": 8067.1,
+     "y2": 8086.0,
+     "size": 17.33,
+     "block": [
+      315,
+      0
+     ],
+     "end": "​",
+     "next": "ن",
+     "x": 394.57,
+     "rtl": true,
+     "action": "no_space_in_source"
+    },
+    {
+     "page": 8,
+     "y": 8198.0,
+     "y2": 8224.0,
+     "size": 13.06,
+     "block": [
+      321,
+      0
+     ],
+     "end": ":",
+     "next": " ",
+     "x": 295.76,
+     "rtl": false,
+     "action": "no_space_in_source"
+    },
+    {
+     "page": 8,
+     "y": 8224.0,
+     "y2": 8249.0,
+     "size": 13.06,
+     "block": [
+      321,
+      0
+     ],
+     "end": ":",
+     "next": " ",
+     "x": 227.42,
+     "rtl": false,
+     "action": "no_space_in_source"
+    },
+    {
+     "page": 8,
+     "y": 8274.0,
+     "y2": 8300.0,
+     "size": 13.06,
+     "block": [
+      323,
+      0
+     ],
+     "end": ":",
+     "next": " ",
+     "x": 299.03,
+     "rtl": false,
+     "action": "no_space_in_source"
+    },
+    {
+     "page": 8,
+     "y": 8325.0,
+     "y2": 8351.0,
+     "size": 13.06,
+     "block": [
+      325,
+      0
+     ],
+     "end": ":",
+     "next": " ",
+     "x": 144.49,
+     "rtl": false,
+     "action": "no_space_in_source"
+    },
+    {
+     "page": 8,
+     "y": 8483.0,
+     "y2": 8514.0,
+     "size": 16.0,
+     "block": [
+      333,
+      0
+     ],
+     "end": "ا",
+     "next": "ا",
+     "x": 83.81,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 8,
+     "y": 8601.0,
+     "y2": 8622.8,
+     "size": 14.93,
+     "block": [
+      336,
+      0
+     ],
+     "end": "ة",
+     "next": "ا",
+     "x": 103.31,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 9,
+     "y": 9135.2,
+     "y2": 9170.6,
+     "size": 17.33,
+     "block": [
+      340,
+      0
+     ],
+     "end": "ب",
+     "next": "م",
+     "x": 81.44,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 9,
+     "y": 9380.0,
+     "y2": 9402.0,
+     "size": 14.66,
+     "block": [
+      353,
+      0
+     ],
+     "end": "ب",
+     "next": "ا",
+     "x": 117.45,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 9,
+     "y": 9494.0,
+     "y2": 9525.0,
+     "size": 16.0,
+     "block": [
+      356,
+      0
+     ],
+     "end": "ن",
+     "next": "ا",
+     "x": 106.95,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 9,
+     "y": 9587.0,
+     "y2": 9608.8,
+     "size": 16.0,
+     "block": [
+      359,
+      0
+     ],
+     "end": ".",
+     "next": "​",
+     "x": 104.56,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 10,
+     "y": 10580.6,
+     "y2": 10612.3,
+     "size": 17.33,
+     "block": [
+      374,
+      0
+     ],
+     "end": "ة",
+     "next": "م",
+     "x": 93.69,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 10,
+     "y": 10791.0,
+     "y2": 10813.7,
+     "size": 14.0,
+     "block": [
+      387,
+      0
+     ],
+     "end": "م",
+     "next": "ي",
+     "x": 124.69,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 11,
+     "y": 11389.0,
+     "y2": 11422.0,
+     "size": 17.33,
+     "block": [
+      394,
+      0
+     ],
+     "end": "M",
+     "next": "ي",
+     "x": 100.31,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 11,
+     "y": 11422.0,
+     "y2": 11451.6,
+     "size": 17.33,
+     "block": [
+      394,
+      0
+     ],
+     "end": "ا",
+     "next": "ف",
+     "x": 77.67,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 11,
+     "y": 11580.0,
+     "y2": 11607.0,
+     "size": 14.66,
+     "block": [
+      403,
+      0
+     ],
+     "end": "ة",
+     "next": "ب",
+     "x": 459.19,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 11,
+     "y": 11607.0,
+     "y2": 11634.0,
+     "size": 14.66,
+     "block": [
+      403,
+      0
+     ],
+     "end": "ف",
+     "next": "ت",
+     "x": 457.27,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 11,
+     "y": 11634.0,
+     "y2": 11661.0,
+     "size": 14.66,
+     "block": [
+      403,
+      0
+     ],
+     "end": "ة",
+     "next": "ع",
+     "x": 436.55,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 11,
+     "y": 11580.0,
+     "y2": 11607.0,
+     "size": 14.66,
+     "block": [
+      407,
+      0
+     ],
+     "end": "ى",
+     "next": "٩",
+     "x": 116.0,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 11,
+     "y": 11607.0,
+     "y2": 11627.4,
+     "size": 14.66,
+     "block": [
+      407,
+      0
+     ],
+     "end": "ن",
+     "next": "ا",
+     "x": 116.3,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 11,
+     "y": 11752.0,
+     "y2": 11782.0,
+     "size": 16.0,
+     "block": [
+      410,
+      0
+     ],
+     "end": "ل",
+     "next": "w",
+     "x": 84.55,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 11,
+     "y": 11845.0,
+     "y2": 11871.8,
+     "size": 16.0,
+     "block": [
+      413,
+      0
+     ],
+     "end": "M",
+     "next": "ي",
+     "x": 95.38,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 12,
+     "y": 12512.0,
+     "y2": 12544.3,
+     "size": 17.33,
+     "block": [
+      417,
+      0
+     ],
+     "end": "د",
+     "next": "ا",
+     "x": 100.12,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 12,
+     "y": 12759.5,
+     "y2": 12791.0,
+     "size": 14.66,
+     "block": [
+      431,
+      0
+     ],
+     "end": "—",
+     "next": "ف",
+     "x": 149.66,
+     "rtl": true,
+     "action": "no_space_in_source"
+    },
+    {
+     "page": 12,
+     "y": 12930.3,
+     "y2": 12959.3,
+     "size": 14.93,
+     "block": [
+      437,
+      0
+     ],
+     "end": "ة",
+     "next": "ل",
+     "x": 108.84,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 13,
+     "y": 13635.0,
+     "y2": 13664.6,
+     "size": 17.33,
+     "block": [
+      441,
+      0
+     ],
+     "end": "ر",
+     "next": "م",
+     "x": 122.03,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 13,
+     "y": 13807.0,
+     "y2": 13831.0,
+     "size": 14.0,
+     "block": [
+      456,
+      0
+     ],
+     "end": "ف",
+     "next": "ن",
+     "x": 337.45,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 13,
+     "y": 13807.0,
+     "y2": 13831.0,
+     "size": 14.0,
+     "block": [
+      460,
+      0
+     ],
+     "end": "ت",
+     "next": "و",
+     "x": 125.23,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 13,
+     "y": 13928.0,
+     "y2": 13958.0,
+     "size": 16.0,
+     "block": [
+      467,
+      0
+     ],
+     "end": "،",
+     "next": "و",
+     "x": 123.69,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 13,
+     "y": 14021.0,
+     "y2": 14047.8,
+     "size": 16.0,
+     "block": [
+      474,
+      0
+     ],
+     "end": "ا",
+     "next": "ا",
+     "x": 96.33,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 13,
+     "y": 14112.1,
+     "y2": 14144.0,
+     "size": 16.0,
+     "block": [
+      477,
+      0
+     ],
+     "end": "ن",
+     "next": "ا",
+     "x": 109.78,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 14,
+     "y": 15257.6,
+     "y2": 15289.0,
+     "size": 14.93,
+     "block": [
+      533,
+      0
+     ],
+     "end": "س",
+     "next": "ا",
+     "x": 128.17,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 15,
+     "y": 15879.6,
+     "y2": 15914.0,
+     "size": 17.33,
+     "block": [
+      537,
+      0
+     ],
+     "end": "،",
+     "next": "ل",
+     "x": 83.52,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 15,
+     "y": 15914.0,
+     "y2": 15940.4,
+     "size": 17.33,
+     "block": [
+      537,
+      0
+     ],
+     "end": "ف",
+     "next": "ت",
+     "x": 79.77,
+     "rtl": true,
+     "action": "inserted"
+    },
+    {
+     "page": 15,
+     "y": 16560.0,
+     "y2": 16587.8,
+     "size": 14.93,
+     "block": [
+      560,
+      0
+     ],
+     "end": "،",
+     "next": "و",
+     "x": 103.81,
+     "rtl": true,
+     "action": "inserted"
+    }
+   ],
+   "counts": {
+    "inserted": 44,
+    "no_space_in_source": 6
+   }
+  }
+ ]
+}

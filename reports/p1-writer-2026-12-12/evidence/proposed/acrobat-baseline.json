@@ -1,0 +1,50 @@
+{
+ "document": "guide-v2-ar.pdf",
+ "source_sha256": "ee7f4487df288266721815d4b7a0445cdf1aa1fef25ee87f0cd220365ea0fded",
+ "pages": [
+  61,
+  75,
+  90,
+  30,
+  240,
+  222,
+  238,
+  34,
+  256,
+  232,
+  25,
+  206,
+  304,
+  243,
+  96,
+  128,
+  60
+ ],
+ "diacritised": {
+  "words": 11,
+  "distinct": 10,
+  "read_whole": 0
+ },
+ "order_moved": [
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  13,
+  0,
+  1,
+  1,
+  0,
+  0,
+  0,
+  1
+ ],
+ "order_digit_pages": [
+  13
+ ]
+}

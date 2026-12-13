@@ -64,7 +64,7 @@ CHECK_NAMES = frozenset({
     "contents-links", "contents-numbers", "copy-fidelity", "fonts",
     "footer-numbers", "furniture-band", "gate-claims", "gate-count",
     "line-order", "link-tagging", "named-destinations", "nav-buttons",
-    "no-blank-pages", "outline", "output-intent", "page-images",
+    "no-blank-pages", "no-ctrl-in-word", "outline", "output-intent", "page-images",
     "page-ink", "page-labels", "page-words", "pages",
     "pdf-model", "pdfua", "private-keys", "provenance", "ref-links",
     "render", "rtl-direction", "single-page", "tagged",

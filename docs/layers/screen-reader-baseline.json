@@ -1,0 +1,132 @@
+{
+ "nav_spec": {
+  "document": "guide-v2-ar.pdf",
+  "at_read": {
+   "blocks": 335,
+   "sequence": "0.983",
+   "controls": 0,
+   "bad": [
+    {
+     "page": 17,
+     "mcid": 8,
+     "why": "block words are not contiguous in the DOM"
+    }
+   ]
+  },
+  "no_ctrl": {
+   "readers": {
+    "pdfium": 0,
+    "mupdf": 0,
+    "poppler": 1,
+    "pdfjs": 0
+   },
+   "reader_versions": {
+    "pdfium": "5.15.2",
+    "mupdf": "2.1",
+    "poppler": "26.07.0",
+    "pdfjs": "6.5.438"
+   },
+   "at_read": 0
+  }
+ },
+ "report_spec": {
+  "document": "report.pdf",
+  "at_read": {
+   "blocks": 313,
+   "sequence": "0.991",
+   "controls": 0,
+   "bad": [
+    {
+     "page": 3,
+     "mcid": 21,
+     "why": "does not round-trip"
+    },
+    {
+     "page": 13,
+     "mcid": 1,
+     "why": "does not round-trip"
+    },
+    {
+     "page": 17,
+     "mcid": 4,
+     "why": "block words are not contiguous in the DOM"
+    },
+    {
+     "page": 17,
+     "mcid": 7,
+     "why": "block words are not contiguous in the DOM"
+    },
+    {
+     "page": 17,
+     "mcid": 3,
+     "why": "block words are not contiguous in the DOM"
+    }
+   ]
+  },
+  "no_ctrl": {
+   "readers": {
+    "pdfium": 0,
+    "mupdf": 0,
+    "poppler": 5,
+    "pdfjs": 0
+   },
+   "reader_versions": {
+    "pdfium": "5.15.2",
+    "mupdf": "2.1",
+    "poppler": "26.07.0",
+    "pdfjs": "6.5.438"
+   },
+   "at_read": 0
+  }
+ },
+ "report_print_spec": {
+  "document": "report-print.pdf",
+  "at_read": {
+   "blocks": 313,
+   "sequence": "0.991",
+   "controls": 0,
+   "bad": [
+    {
+     "page": 3,
+     "mcid": 21,
+     "why": "does not round-trip"
+    },
+    {
+     "page": 13,
+     "mcid": 1,
+     "why": "does not round-trip"
+    },
+    {
+     "page": 17,
+     "mcid": 4,
+     "why": "block words are not contiguous in the DOM"
+    },
+    {
+     "page": 17,
+     "mcid": 7,
+     "why": "block words are not contiguous in the DOM"
+    },
+    {
+     "page": 17,
+     "mcid": 3,
+     "why": "block words are not contiguous in the DOM"
+    }
+   ]
+  },
+  "no_ctrl": {
+   "readers": {
+    "pdfium": 0,
+    "mupdf": 0,
+    "poppler": 5,
+    "pdfjs": 0
+   },
+   "reader_versions": {
+    "pdfium": "5.15.2",
+    "mupdf": "2.1",
+    "poppler": "26.07.0",
+    "pdfjs": "6.5.438"
+   },
+   "at_read": 0
+  }
+ }
+}

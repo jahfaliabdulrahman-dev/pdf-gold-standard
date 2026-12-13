@@ -18,6 +18,7 @@ import statistics
 import sys
 from collections import Counter
 from html import unescape
+from html.parser import HTMLParser
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 import pymupdf as fitz  # noqa: E402
@@ -26,6 +27,7 @@ import pikepdf  # noqa: E402
 import spec_base  # noqa: E402
 import spec_loader  # noqa: E402
 import render_markup  # noqa: E402
+import ctrl_chars  # noqa: E402
 
 NS = spec_loader.load()  # noqa: E402
 
@@ -34,7 +36,7 @@ PROJ = os.path.join(HERE, "..")
 
 # Same tokeniser as copy-fidelity: NFC, bidi controls and tatweel dropped, tashkeel dropped; Arabic letters,
 # Arabic-Indic digits and Latin words are tokens. Latin footer digits are not — footer-numbers owns them.
-BIDI = re.compile("[\u200e\u200f\u202a-\u202e\u2066-\u2069\u061c\u0640\u2060]")  # U+2060: invisible intended joiner
+BIDI = re.compile("[\u200e\u200f\u202a-\u202e\u2066-\u2069\u061c\u0640]")  # U+2060 is NOT dropped: a word broken at it must count as two tokens
 MARKS = re.compile("[\u064b-\u0652\u0653-\u0655\u0670]")
 WORD = re.compile(r"[\u0621-\u064a\u0671]+|[\u0660-\u0669]+|[A-Za-z][A-Za-z0-9.]*")
 
@@ -60,6 +62,7 @@ CHECK_KIND = {
     "version-consistency": "calibrated", "provenance": "calibrated", "chrome-version": "generic",
     "tagged-structure": "generic", "no-blank-pages": "calibrated", "tagged": "calibrated",
     "furniture-band": "calibrated", "pdf-model": "generic", "text-layer": "generic",
+    "no-ctrl-in-word": "generic",
     "copy-fidelity": "calibrated", "line-order": "calibrated", "vocalised": "calibrated",
     "page-words": "calibrated", "gate-claims": "calibrated", "ltr-runs": "calibrated",
 }
@@ -993,9 +996,11 @@ def link_tagging_problems(pdf) -> list[str]:
                 if getattr(e, "get", lambda k, d=None: None)("/S") != pikepdf.Name.Link:
                     continue
                 objr = e.get("/K")
-                obj = objr.get("/Obj") if hasattr(objr, "get") else None
-                if obj is not None and obj.objgen == a.objgen:
-                    ok = True
+                candidates = list(objr) if isinstance(objr, pikepdf.Array) else [objr]
+                for candidate in candidates:
+                    obj = candidate.get("/Obj") if hasattr(candidate, "get") else None
+                    if obj is not None and obj.objgen == a.objgen:
+                        ok = True
             if not ok:
                 bad.append(f"p{i+1} link /StructParent {sp} does not resolve to a /Link element holding this annot")
     if count != NS.EXPECTED_LINKS:
@@ -1013,6 +1018,143 @@ def link_tagging_problems(pdf) -> list[str]:
         if got != list(want):
             bad.append(f"p{pi+1} link names {got[:2]}... != spec {list(want)[:2]}...")
     return bad
+
+
+# --- outline: the source, not the spec list ---------------------------------
+# WCAG 2.2 Technique PDF2: the bookmarks are built from the tagged headings, and its second test step is that
+# they link to the CORRECT sections.  ISO 32000-1 §12.3.3: every outline item carries its own destination.
+# The old check compared the document's outline with the same hand-written list it was built from
+# (`toc == NS.TOC`), so a fabricated title or a child pointing at its parent's destination passed.  The
+# title source here is the producer's own page headings — the same rendered markup the claim checks use — not
+# the outline list.  A /H1../H6 title is matched on its page; the level-1 section titles may combine the page's
+# divider label with the next page's first heading (the «القسم الأول — …» / «النموذج والمراجع» pattern).
+class _PageHeadings(HTMLParser):
+    """Collect each page div's h1/h2/h3 and its divider label (div-badge / eyebrow), in source order."""
+
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.pages = []
+        self.page = None
+        self.depth = 0
+        self.capture = None
+        self.buf = []
+
+    def handle_starttag(self, tag, attrs):
+        classes = dict(attrs).get("class", "").split()
+        if tag == "div":
+            if self.page is None and "page" in classes:
+                self.page = {"headings": [], "labels": []}
+                self.pages.append(self.page)
+                self.depth = 1
+            elif self.page is not None:
+                self.depth += 1
+        if self.page is not None and tag in ("h1", "h2", "h3"):
+            self.capture = ("head", tag)
+            self.buf = []
+        elif self.page is not None and tag == "div" and ("div-badge" in classes or "eyebrow" in classes):
+            self.capture = ("label", tag)
+            self.buf = []
+        if self.capture and tag == "br":
+            self.buf.append(" ")
+
+    def handle_endtag(self, tag):
+        if self.capture and tag == self.capture[1]:
+            text = " ".join(part for part in self.buf if part).strip()
+            if text and self.page is not None:
+                bucket = "headings" if self.capture[0] == "head" else "labels"
+                self.page[bucket].append(text)
+            self.capture = None
+            self.buf = []
+        if tag == "div" and self.page is not None:
+            self.depth -= 1
+            if self.depth <= 0:
+                self.page = None
+                self.depth = 0
+
+    def handle_data(self, data):
+        if self.capture:
+            self.buf.append(data)
+
+
+def _source_page_headings(markup: str) -> list[dict]:
+    parser = _PageHeadings()
+    parser.feed(markup)
+    parser.close()
+    return parser.pages
+
+
+def _fold_words(text: str) -> tuple[str, ...]:
+    """Words of a title/heading with Arabic-Indic digit runs folded.
+
+    The text layer may return a number reversed (٤٢ → ٢٤) even though the page prints it left-to-right; the
+    outline title is logical.  Sorting the digits of a numeral-only token compares the printed VALUE without
+    accepting a different number (the old «أربعة وثلاثون» remains words, not ٤٢).
+    """
+    out = []
+    for token in source_words(text):
+        if token and all(ch in "٠١٢٣٤٥٦٧٨٩" for ch in token):
+            token = "".join(sorted(token))
+        out.append(token)
+    return tuple(out)
+
+
+def _title_matches(title: str, page: int, pages: list[dict], level: int) -> bool:
+    """Is the title a word-subsequence of its page's real headings (level 1 may include the next page)?"""
+    if not (0 < page <= len(pages)):
+        return False
+    needle = list(_fold_words(title))
+    hay = []
+    for text in pages[page - 1]["labels"] + pages[page - 1]["headings"]:
+        hay.extend(_fold_words(text))
+    if level == 1 and page < len(pages):
+        for text in pages[page]["headings"]:
+            hay.extend(_fold_words(text))
+    i = 0
+    for token in hay:
+        if i < len(needle) and (token == needle[i] or (needle[i].startswith("و") and token == needle[i][1:])):
+            i += 1
+    return i == len(needle)
+
+
+def outline_problems(doc, spec=None) -> list[str]:
+    """Why the outline is not the document: the spec list, the real headings, and the parent destinations."""
+    spec = NS if spec is None else spec
+    problems = []
+    toc = doc.get_toc(simple=True)
+    if toc != list(spec.TOC):
+        problems.append(f"{len(toc)} entries (expected {len(spec.TOC)})")
+    try:
+        pages = _source_page_headings(source_markup())
+    except Exception as exc:                    # a gate that cannot read its source fails, never passes
+        problems.append(f"outline source unreadable: {type(exc).__name__}: {exc}")
+        return problems
+    if len(pages) != spec.PAGES:
+        problems.append(f"source has {len(pages)} pages (expected {spec.PAGES})")
+    deep = doc.get_toc(simple=False)
+    stack = []
+    for entry in deep:
+        level, title, page = int(entry[0]), str(entry[1]), int(entry[2])
+        dest = entry[3] if len(entry) > 3 and isinstance(entry[3], dict) else {}
+        while stack and stack[-1][0] >= level:
+            stack.pop()
+        parent = stack[-1] if stack else None
+        stack.append((level, title, dest))
+        # The cover, the basmala page and the back cover are named destinations, not headings (PDF2 allows the
+        # reading system to build the outline from the tagged content; these three carry no title heading).
+        if page == spec.COVER + 1 or page == spec.PAGES:
+            continue
+        if page == spec.BASMALA + 1 and title.startswith("البسملة"):
+            continue
+        if not _title_matches(title, page, pages, level):
+            problems.append(f"{title!r} p{page} is not a heading in that page's source")
+        if parent is not None:
+            pdest = parent[2]
+            if (dest.get("page") == pdest.get("page")
+                    and dest.get("to") is not None and pdest.get("to") is not None
+                    and abs(float(dest["to"].x) - float(pdest["to"].x)) < 0.5
+                    and abs(float(dest["to"].y) - float(pdest["to"].y)) < 0.5):
+                problems.append(f"{title!r} p{page} shares its parent's destination ({parent[1]!r})")
+    return problems
 
 
 def gate(doc) -> list[str]:
@@ -1169,9 +1311,11 @@ def gate(doc) -> list[str]:
     check("page-ink", not ink_bad, "; ".join(ink_bad[:4]) or
           f"{NS.PAGES} pages, max |d| {worst:.4f} (tol {NS.PAGE_INK_TOL}), min cell retention {retention:.2f}")
 
-    # 4. outline = spec (titles, levels, pages)
+    # 4. outline = the document's own headings and destinations, not the spec list alone (PDF2; ISO 32000-1 §12.3.3)
     toc = doc.get_toc()
-    check("outline", toc == NS.TOC, f"{len(toc)} entries (expected {len(NS.TOC)})")
+    outline_bad = outline_problems(doc, NS)
+    check("outline", not outline_bad, "; ".join(outline_bad[:3]) or
+          f"{len(toc)} entries: every title is a heading on its page, every child has its own destination")
 
     # 5. contents page: clickable rows top-to-bottom -> spec targets, and printed page numbers equal them
     rows = sorted(goto_links(doc[NS.CONTENTS]), key=lambda l: l["from"].y0)
@@ -1460,6 +1604,23 @@ def gate(doc) -> list[str]:
     bad_tu = text_layer_violations(doc)
     check("text-layer", not bad_tu, "; ".join(bad_tu[:3]) or "one base code point per glyph")
 
+    # 10b. no formatting character inside an Arabic word: a reader that cuts at it says two words.
+    #      Measured on the raw text, before any normalisation — this is the check the old source_words hid.
+    bad_ctrl = []
+    if texts is None:
+        bad_ctrl = ["could not read the text with PDFium"]
+    else:
+        for i, text in enumerate(texts):
+            n = len(ctrl_chars.violations(text, arabic_only=True))
+            if n:
+                bad_ctrl.append(f"PDFium p{i+1} {n}")
+        for i, page in enumerate(doc):
+            n = len(ctrl_chars.violations(page.get_text(), arabic_only=True))
+            if n:
+                bad_ctrl.append(f"MuPDF p{i+1} {n}")
+    check("no-ctrl-in-word", not bad_ctrl,
+          "; ".join(bad_ctrl[:4]) or "no formatting character between two Arabic letters (PDFium, MuPDF)")
+
     # 11. copy fidelity, measured with PDFium (Chrome/Edge's engine) against the words of the source HTML
     plain = "\n".join(texts) if texts else None
     rec, seq = copy_fidelity(doc, text=plain)
@@ -1481,7 +1642,7 @@ def gate(doc) -> list[str]:
 
     # 13. vocalised text: the basmala must copy exactly, marks on their letters (PDFium and MuPDF)
     import unicodedata as _ud
-    ctrl = re.compile("[\u2060\u200b\u200e\u200f\u202a-\u202e\u2066-\u2069]")
+    ctrl = re.compile("[\u200e\u200f\u202a-\u202e\u2066-\u2069]")
     norm = lambda t: _ud.normalize("NFC", ctrl.sub("", t))
     claimed = getattr(NS, "VOCALISED_CLAIM", True)
     want_v = _ud.normalize("NFC", NS.VOCALISED) if claimed else None

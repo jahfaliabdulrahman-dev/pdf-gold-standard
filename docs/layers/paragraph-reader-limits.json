@@ -1,0 +1,26 @@
+{
+ "report_spec": [
+  {
+   "source": ["٥", "المطابقة", "PDF", "A", "3b", "١٣"],
+   "tree": ["٥", "PDF", "A", "3b", "ةقباطملا", "١٣"],
+   "why": "the tool's raw reader returns the mixed TOC row visually (the Arabic word reversed); PDFium, MuPDF and poppler read the row in source order — a reader limit, not a paragraph difference"
+  },
+  {
+   "source": ["وُلد", "بهذه", "السلسلة", "HTML", "Chrome", "PyMuPDF", "بلا", "أدوات", "نشر", "تجارية"],
+   "tree": ["HTML", "وُلد", "بهذه", "السلسلة", "Chrome", "بلا", "أدوات", "نشر", "تجارية", "PyMuPDF"],
+   "why": "the Latin runs of the mixed footer line are re-ordered by the raw reader; the words themselves are the same, and the four required readers return the line in source order"
+  }
+ ],
+ "report_print_spec": [
+  {
+   "source": ["٥", "المطابقة", "PDF", "A", "3b", "١٣"],
+   "tree": ["٥", "PDF", "A", "3b", "ةقباطملا", "١٣"],
+   "why": "same shared source as report_spec (the print copy); measured on report-print.pdf"
+  },
+  {
+   "source": ["وُلد", "بهذه", "السلسلة", "HTML", "Chrome", "PyMuPDF", "بلا", "أدوات", "نشر", "تجارية"],
+   "tree": ["HTML", "وُلد", "بهذه", "السلسلة", "Chrome", "بلا", "أدوات", "نشر", "تجارية", "PyMuPDF"],
+   "why": "same shared source as report_spec (the print copy); measured on report-print.pdf"
+  }
+ ]
+}

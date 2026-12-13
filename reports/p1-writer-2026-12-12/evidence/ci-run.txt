@@ -1,0 +1,9 @@
+# CI run 48905752190 (cbe8d39)
+# content streams: p1-build vs CI artifact
+guide-v2-ar content-identical 17 / 17
+report content-identical 17 / 17
+report-print content-identical 17 / 17
+# second-pass layer hashes of the CI artifacts
+guide-v2-ar 23cbefd1f73e37c49a4d13496dd9744b684c4812b2d20b33a1ec8cef4b271535
+report 84b253bf4ac5f4fc23a34794c94790a51b16d5e24132835d81583a3c0dba4985
+report-print af38e53de323e6471dee085e61a30c0d3747482968b6a5efd17a0346a27d1bc7

@@ -1,0 +1,16 @@
+PASS mergeable same MCID/y: boundaries=1 expected=1
+PASS blocked other MCID: boundaries=0 expected=0
+PASS blocked Tj between: boundaries=0 expected=0
+PASS blocked q/Q between: boundaries=0 expected=0
+PASS blocked Td second baseline: boundaries=0 expected=0
+PASS blocked T* second line: boundaries=0 expected=0
+PASS mergeable Td x-only: boundaries=1 expected=1
+PASS can_merge same MCID/y: True expected True
+PASS can_merge different MCID: False expected False
+PASS can_merge different baseline: False expected False
+PASS can_merge Tj between: False expected False
+PASS can_merge safe operator: True expected True
+PASS malformed Tm rejected
+PASS merge_page removes one boundary
+PASS tokenizer decodes #XX at the end of a name
+REVERSED-MERGE TESTS PASSED

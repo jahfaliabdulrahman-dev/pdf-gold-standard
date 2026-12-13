@@ -31,6 +31,7 @@ except ModuleNotFoundError as _exc:                      # a producer tool, not 
 import pikepdf  # noqa: E402
 
 import pdfops  # noqa: E402  (the key name the producer writes and this mutation must plant)
+import reversed_merge  # noqa: E402  (the one PDF content tokenizer; P-1's rule module)
 
 import spec_loader  # noqa: E402
 
@@ -482,16 +483,20 @@ def swapped_letters(doc):
 
 
 def split_text_objects(doc):
-    # back to one text object per word: MuPDF forgets the direction at each BT and returns the words reversed
+    # Back to one text object per show: MuPDF loses the bidi context at every BT, so a line whose
+    # shows are split reads word-by-word in draw order. The split points are the shows themselves,
+    # not the /ReversedChars markers: the marker count is what P-1 changed (588→465), and a mutation
+    # tied to it silently weakened as the product improved. A split is emitted only where the preceding
+    # positioning operator makes the text-line matrix known, so the glyphs do not move.
     _, before = G.copy_fidelity(doc, engine="mupdf")
     changed = False
     for page in doc:
         for x in page.get_contents():
             s = doc.xref_stream(x)
-            if b"/ReversedChars BMC" not in s:
-                continue
-            doc.update_stream(x, s.replace(b"/ReversedChars BMC", b"ET\nBT\n/ReversedChars BMC"))
-            changed = True
+            new, count = _split_shows(s)
+            if count:
+                doc.update_stream(x, new)
+                changed = True
     if not changed:
         return NA                # no direction-marked run in this document: nothing to split
     _, after = G.copy_fidelity(doc, engine="mupdf")
@@ -500,6 +505,97 @@ def split_text_objects(doc):
     # is declared not applicable instead.
     if before is None or after is None or before - after < 0.01:
         return NA
+
+
+_IDENTITY = (1.0, 0.0, 0.0, 1.0, 0.0, 0.0)
+
+
+def _matrix_mul(m, n):
+    a, b, c, d, e, f = m
+    A, B, C, D, E, F = n
+    return (a * A + b * C, a * B + b * D, c * A + d * C, c * B + d * D,
+            e * A + f * C + E, e * B + f * D + F)
+
+
+def _fmt(value):
+    return (f"{value:.6f}").rstrip("0").rstrip(".") or "0"
+
+
+def _split_shows(data):
+    """One text object per show inside a /ReversedChars run, preserving the line matrix.
+
+    PDF text objects reset the text matrix to identity at BT; re-emitting the tracked line matrix as
+    `Tm` keeps every glyph at its original position. A show with no positioning operator since the
+    previous show is left alone: its text matrix has advanced by glyph widths, which this probe cannot
+    reconstruct without a font. Chrome's writer positions every glyph with `Tm`/`Td`, so the coverage
+    is the measured writer's, not a hypothetical one.
+    """
+    insertions = []
+    operands = []
+    in_text = False
+    reversed_depth = 0
+    line = _IDENTITY
+    font = None
+    render = None
+    leading = 0.0
+    positioned = False
+    for tok in reversed_merge.tokenize(data):
+        if tok.kind in ("num", "name", "string", "hex", "dict_start", "dict_end", "delim"):
+            operands.append(tok)
+            continue
+        op = tok.value
+        if op == b"BT":
+            in_text, line, positioned = True, _IDENTITY, False
+        elif op == b"ET":
+            in_text = False
+        elif op == b"Tm" and len(operands) >= 6:
+            try:
+                line = tuple(float(o.value) for o in operands[-6:])
+                positioned = True
+            except ValueError:
+                pass
+        elif op in (b"Td", b"TD") and len(operands) >= 2:
+            try:
+                tx, ty = float(operands[-2].value), float(operands[-1].value)
+                if op == b"TD":
+                    leading = -ty
+                line, positioned = _matrix_mul((1, 0, 0, 1, tx, ty), line), True
+            except ValueError:
+                pass
+        elif op == b"T*":
+            line, positioned = _matrix_mul((1, 0, 0, 1, 0, -leading), line), True
+        elif op == b"TL" and operands:
+            try:
+                leading = float(operands[-1].value)
+            except ValueError:
+                pass
+        elif op == b"Tf" and len(operands) >= 2:
+            font = data[operands[-2].start:tok.end]
+        elif op == b"Tr" and operands:
+            render = data[operands[-1].start:tok.end]
+        elif op == b"BMC" and operands and operands[-1].value == b"ReversedChars":
+            reversed_depth += 1
+        elif op == b"EMC" and reversed_depth:
+            reversed_depth -= 1
+        elif op in (b"Tj", b"TJ", b"'", b'"'):
+            if in_text and reversed_depth > 0 and positioned and font is not None and operands:
+                first = operands[0]
+                prefix = b"ET\nBT\n" + font + b"\n" + (render or b"0 Tr") + b"\n"
+                matrix = b" ".join(_fmt(v).encode() for v in line) + b" Tm\n"
+                insertions.append((first.start, prefix + matrix))
+            positioned = False
+        operands = []
+    if not insertions:
+        return data, 0
+    out, pos = bytearray(), 0
+    for at, payload in insertions:
+        if at < pos:
+            continue
+        out += data[pos:at]
+        out += payload
+        pos = at
+    out += data[pos:]
+    return bytes(out), len(insertions)
 
 
 def pagination_body_text(doc):

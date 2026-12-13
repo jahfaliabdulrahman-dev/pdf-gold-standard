@@ -1,0 +1,8 @@
+# P2-2 — running category position
+HTML: .running-cat is before .content (line 748 vs 751) but CSS position:absolute
+MuPDF pages with header in the second half: 5 6 7 9 10 12 13 14 (8); report 0
+MuPDF page 10 header index before: 1222 / 1331
+MuPDF page 10 header index after DOM-move candidate A: 1222 / 1331 (no effect)
+candidate B (z-index:-1): header hidden; render MOVED pages 5 6 7 9 10 12 13 14 15 16
+candidate C (z-index:0 + content z-index:1): header index 0 / 1331; build FAIL copy-fidelity 0.918, line-order 0.899
+No candidate passed R4 + gates; no source change applied.

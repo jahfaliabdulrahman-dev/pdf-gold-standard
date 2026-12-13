@@ -52,14 +52,14 @@ def measure_readings(scan: dict, readings: dict, truth_text: str) -> dict:
         raise TypeError("measure_readings needs the truth text (str); measuring without it is not a comparison")
     from .readers import limitations, load
 
+    floor_bidi = metrics.bidi_count("\n".join(scan["text"].values()))
     block = {}
     for name, reading in readings.items():
         mod = load(name)
         version = mod.version()
         limits, refused, controls = limitations.usable(name, version, mode="live")
-        result = metrics.measure(reading, truth_text,
-                                 metrics.bidi_count("\n".join(scan["text"].values())))
-        applied = [limitations.apply(lim, truth_text, reading, result, control)
+        result = metrics.measure(reading, truth_text, floor_bidi)
+        applied = [limitations.apply(lim, truth_text, reading, result, control, floor_bidi)
                    for lim, control in zip(limits, controls)]
         block[name] = {
             "version": version,

@@ -1,0 +1,553 @@
+{
+  "pdf": "guide-nojoin.pdf",
+  "pdf_sha256": "5e15906dee2d1f115080791dc6dc5cc6d907c2e0f0805245323d7f9a3dbb720b",
+  "repo": {
+    "tool_sha256": "51f84c4988e72243977dc670d4977385e717906235d32678e9c3ab4df042c928"
+  },
+  "readers_available": {
+    "pdfium": "5.15.2",
+    "pdfkit": "PDFKit 27.2.1",
+    "mupdf": "2.1",
+    "poppler": "26.12.0",
+    "pdfminer": "pdfplumber 0.11.10 · pdfminer.six 20260107",
+    "pdfjs": "6.5.438"
+  },
+  "readers_missing": {},
+  "readings": [
+    {
+      "reader": "pdfium",
+      "version": "5.15.2",
+      "pages": 17,
+      "characters": 14933,
+      "controls": {
+        "LRM": 4,
+        "RLM": 5
+      },
+      "control_total": 9,
+      "controls_in_word": {},
+      "controls_in_word_total": 0,
+      "controls_between_arabic": {},
+      "between_arabic_count": 0,
+      "other_invisible": {
+        "TATWEEL": 1
+      },
+      "pages_with_controls": {
+        "1": 0,
+        "2": 1,
+        "3": 0,
+        "4": 0,
+        "5": 0,
+        "6": 2,
+        "7": 0,
+        "8": 0,
+        "9": 0,
+        "10": 0,
+        "11": 0,
+        "12": 0,
+        "13": 0,
+        "14": 6,
+        "15": 0,
+        "16": 0,
+        "17": 0
+      },
+      "broken_words": [],
+      "broken_word_count": 0,
+      "word_joiner_words": []
+    },
+    {
+      "reader": "pdfkit",
+      "version": "PDFKit 27.2.1",
+      "pages": 17,
+      "characters": 14619,
+      "controls": {
+        "LRM": 4,
+        "RLM": 5
+      },
+      "control_total": 9,
+      "controls_in_word": {},
+      "controls_in_word_total": 0,
+      "controls_between_arabic": {},
+      "between_arabic_count": 0,
+      "other_invisible": {
+        "TATWEEL": 1
+      },
+      "pages_with_controls": {
+        "1": 0,
+        "2": 1,
+        "3": 0,
+        "4": 0,
+        "5": 0,
+        "6": 2,
+        "7": 0,
+        "8": 0,
+        "9": 0,
+        "10": 0,
+        "11": 0,
+        "12": 0,
+        "13": 0,
+        "14": 6,
+        "15": 0,
+        "16": 0,
+        "17": 0
+      },
+      "broken_words": [],
+      "broken_word_count": 0,
+      "word_joiner_words": []
+    },
+    {
+      "reader": "mupdf",
+      "version": "2.1",
+      "pages": 17,
+      "characters": 14626,
+      "controls": {
+        "LRM": 4,
+        "RLM": 5
+      },
+      "control_total": 9,
+      "controls_in_word": {},
+      "controls_in_word_total": 0,
+      "controls_between_arabic": {},
+      "between_arabic_count": 0,
+      "other_invisible": {
+        "TATWEEL": 1
+      },
+      "pages_with_controls": {
+        "1": 0,
+        "2": 1,
+        "3": 0,
+        "4": 0,
+        "5": 0,
+        "6": 2,
+        "7": 0,
+        "8": 0,
+        "9": 0,
+        "10": 0,
+        "11": 0,
+        "12": 0,
+        "13": 0,
+        "14": 6,
+        "15": 0,
+        "16": 0,
+        "17": 0
+      },
+      "broken_words": [],
+      "broken_word_count": 0,
+      "word_joiner_words": []
+    },
+    {
+      "reader": "poppler",
+      "version": "26.12.0",
+      "pages": 17,
+      "characters": 16439,
+      "controls": {
+        "LRE": 267,
+        "LRM": 4,
+        "PDF": 724,
+        "RLE": 457,
+        "RLM": 5
+      },
+      "control_total": 1457,
+      "controls_in_word": {
+        "LRE": 1,
+        "PDF": 32,
+        "RLM": 1
+      },
+      "controls_in_word_total": 34,
+      "controls_between_arabic": {
+        "RLM": 1
+      },
+      "between_arabic_count": 1,
+      "other_invisible": {
+        "TATWEEL": 1
+      },
+      "pages_with_controls": {
+        "1": 48,
+        "2": 35,
+        "3": 76,
+        "4": 18,
+        "5": 122,
+        "6": 130,
+        "7": 146,
+        "8": 20,
+        "9": 154,
+        "10": 144,
+        "11": 18,
+        "12": 110,
+        "13": 172,
+        "14": 128,
+        "15": 40,
+        "16": 66,
+        "17": 30
+      },
+      "broken_words": [
+        {
+          "page": 1,
+          "code": "U+202C",
+          "name": "PDF",
+          "between_arabic": false,
+          "context": "عليا · معيار ‪ PDF‬الذهبي‬\\n\\n‫معيار ا"
+        },
+        {
+          "page": 1,
+          "code": "U+202C",
+          "name": "PDF",
+          "between_arabic": false,
+          "context": "٠٢٦‬‬\\n\\n‫‪ PDF/A-3b‬و‪PDF/UA-1‬‬\\n\\n‫بو"
+        },
+        {
+          "page": 1,
+          "code": "U+202A",
+          "name": "LRE",
+          "between_arabic": false,
+          "context": "٦‬‬\\n\\n‫‪ PDF/A-3b‬و‪PDF/UA-1‬‬\\n\\n‫بواب"
+        },
+        {
+          "page": 2,
+          "code": "U+200F",
+          "name": "RLM",
+          "between_arabic": true,
+          "context": "ّحْمَٰنِ ٱلرَّحِيم‏ِ‬\\n‫للعربية حقها "
+        },
+        {
+          "page": 6,
+          "code": "U+202C",
+          "name": "PDF",
+          "between_arabic": false,
+          "context": " أميري عريض · ‪ ٢١‬نقطة‬\\n\\n‫عنوان فرع"
+        },
+        {
+          "page": 6,
+          "code": "U+202C",
+          "name": "PDF",
+          "between_arabic": false,
+          "context": "ميري عريض · ‪ ١٤٫٥‬نقطة‬\\n\\n‫متن مؤسسي"
+        },
+        {
+          "page": 6,
+          "code": "U+202C",
+          "name": "PDF",
+          "between_arabic": false,
+          "context": "بلكس عادي · ‪ ١١٫٢‬نقطة‬\\n\\n‫تذييل هاد"
+        },
+        {
+          "page": 6,
+          "code": "U+202C",
+          "name": "PDF",
+          "between_arabic": false,
+          "context": "إم بلكس خفيف · ‪ ٨‬نقاط‬\\n\\n‫قياس محرك"
+        },
+        {
+          "page": 7,
+          "code": "U+202C",
+          "name": "PDF",
+          "between_arabic": false,
+          "context": " تفاعلية بحجم ‪ ٢٥‬نقطة ومواضع بكسلي"
+        },
+        {
+          "page": 7,
+          "code": "U+202C",
+          "name": "PDF",
+          "between_arabic": false,
+          "context": "وضعه ‪١٧٠‬‬\\n\\n‫‪ ٥٨‬نقطة‪.‬‬\\n\\n‫‪ ٩٥‬ن"
+        },
+        {
+          "page": 7,
+          "code": "U+202C",
+          "name": "PDF",
+          "between_arabic": false,
+          "context": "٥٨‬نقطة‪.‬‬\\n\\n‫‪ ٩٥‬نقطة‪.‬‬\\n\\n‫نقطة‪."
+        },
+        {
+          "page": 9,
+          "code": "U+202C",
+          "name": "PDF",
+          "between_arabic": false,
+          "context": "يل العنوان (‪ ٪١٠٠‬في المعاينة)‬\\n\\n‫ت"
+        },
+        {
+          "page": 9,
+          "code": "U+202C",
+          "name": "PDF",
+          "between_arabic": false,
+          "context": "عاينة ماك من ‪ ٪٦٧‬إلى ‪ ١٩١‬من ‪١٩١"
+        },
+        {
+          "page": 9,
+          "code": "U+202C",
+          "name": "PDF",
+          "between_arabic": false,
+          "context": "من ‪ ٪٦٧‬إلى ‪ ١٩١‬من ‪١٩١‬‬\\n\\n‫المتن"
+        },
+        {
+          "page": 12,
+          "code": "U+202C",
+          "name": "PDF",
+          "between_arabic": false,
+          "context": "ة استخراج عبر ‪ ٢٢‬وثيقة في‬\\n\\n‫الرسم"
+        },
+        {
+          "page": 12,
+          "code": "U+202C",
+          "name": "PDF",
+          "between_arabic": false,
+          "context": "م‪ ،‬وترقيم‬\\n\\n‫‪ ٤‬أنواع معتمدة (‪ —"
+        },
+        {
+          "page": 12,
+          "code": "U+202C",
+          "name": "PDF",
+          "between_arabic": false,
+          "context": "٣٨٨ ،٣٨٦ ،٣٨٣ ،٣٨١‬والفوترة الذاتية‪"
+        },
+        {
+          "page": 13,
+          "code": "U+202C",
+          "name": "PDF",
+          "between_arabic": false,
+          "context": " لوني كامل‪ ،‬و‪ ٣‬مرفقات موثقة في ب"
+        },
+        {
+          "page": 13,
+          "code": "U+202C",
+          "name": "PDF",
+          "between_arabic": false,
+          "context": " في بنيته‪ ،‬و‪ ٦٤‬رابطا حيا‪.‬‬\\n\\n‫ا"
+        },
+        {
+          "page": 13,
+          "code": "U+202C",
+          "name": "PDF",
+          "between_arabic": false,
+          "context": "\\n‫أرشفة ‪ PDF/A-3b‬بصفر مخالفة‬\\n\\n‫إت"
+        },
+        {
+          "page": 13,
+          "code": "U+202C",
+          "name": "PDF",
+          "between_arabic": false,
+          "context": "\\n‫إتاحة ‪ PDF/UA-1‬وتغليف الزخارف‬\\n\\n"
+        },
+        {
+          "page": 13,
+          "code": "U+202C",
+          "name": "PDF",
+          "between_arabic": false,
+          "context": "سليم الآلية — ‪ ٤٢‬فحصا‪ ،‬ولا ينشر "
+        },
+        {
+          "page": 13,
+          "code": "U+202C",
+          "name": "PDF",
+          "between_arabic": false,
+          "context": "الرفض‪ :‬تزرع ‪ ٦٥‬عطلا متعمدا في كل"
+        },
+        {
+          "page": 13,
+          "code": "U+202C",
+          "name": "PDF",
+          "between_arabic": false,
+          "context": "باين ‪ WCAG 2.1 AA‬ببوابة ‪axe‬‬\\n\\n‫ا"
+        },
+        {
+          "page": 13,
+          "code": "U+202C",
+          "name": "PDF",
+          "between_arabic": false,
+          "context": "يقاس بعتبة ‪ 4.5:1‬عبر‬\\n\\n‫يطبع ‪ Chr"
+        },
+        {
+          "page": 13,
+          "code": "U+202C",
+          "name": "PDF",
+          "between_arabic": false,
+          "context": "ر‬\\n\\n‫يطبع ‪ Chrome‬التدرّج غير المتج"
+        },
+        {
+          "page": 13,
+          "code": "U+202C",
+          "name": "PDF",
+          "between_arabic": false,
+          "context": "‫‪ axe-core 4.10.2‬في التكامل المستم"
+        },
+        {
+          "page": 13,
+          "code": "U+202C",
+          "name": "PDF",
+          "between_arabic": false,
+          "context": "،‬ويرسمه ‪ Acrobat‬بلا ثبات‪.‬‬\\n\\n‫تب"
+        },
+        {
+          "page": 13,
+          "code": "U+202C",
+          "name": "PDF",
+          "between_arabic": false,
+          "context": "س‬\\n‫‪ tiled-images‬أي عودة بصفر تسام"
+        },
+        {
+          "page": 14,
+          "code": "U+202C",
+          "name": "PDF",
+          "between_arabic": false,
+          "context": "‪ ،‬ونرفع‬\\n‫به ‪ ٨‬بلاغات هندسية مصح"
+        },
+        {
+          "page": 16,
+          "code": "U+202C",
+          "name": "PDF",
+          "between_arabic": false,
+          "context": "مستودع معيار ‪ PDF‬الذهبي على ‪GitHu"
+        },
+        {
+          "page": 16,
+          "code": "U+202C",
+          "name": "PDF",
+          "between_arabic": false,
+          "context": "لة خطوط ‪ IBM Plex‬العربية وأميري‬\\n‫"
+        },
+        {
+          "page": 17,
+          "code": "U+202C",
+          "name": "PDF",
+          "between_arabic": false,
+          "context": "‫معيار ‪ PDF‬الذهبي‬\\n‫الإصدار "
+        },
+        {
+          "page": 17,
+          "code": "U+202C",
+          "name": "PDF",
+          "between_arabic": false,
+          "context": "يسمبر ‪١٤٤٨ · ٢٠٢٦‬هـ‬\\n\\n‫وثيقة حية م"
+        }
+      ],
+      "broken_word_count": 34,
+      "word_joiner_words": []
+    },
+    {
+      "reader": "pdfminer",
+      "version": "pdfplumber 0.11.10 · pdfminer.six 20260107",
+      "pages": 17,
+      "characters": 14650,
+      "controls": {
+        "LRM": 8,
+        "RLM": 5,
+        "ZWSP": 22
+      },
+      "control_total": 35,
+      "controls_in_word": {
+        "RLM": 1,
+        "ZWSP": 5
+      },
+      "controls_in_word_total": 6,
+      "controls_between_arabic": {
+        "RLM": 1,
+        "ZWSP": 5
+      },
+      "between_arabic_count": 6,
+      "other_invisible": {
+        "TATWEEL": 1
+      },
+      "pages_with_controls": {
+        "1": 0,
+        "2": 15,
+        "3": 0,
+        "4": 0,
+        "5": 0,
+        "6": 2,
+        "7": 0,
+        "8": 0,
+        "9": 0,
+        "10": 4,
+        "11": 0,
+        "12": 0,
+        "13": 6,
+        "14": 8,
+        "15": 0,
+        "16": 0,
+        "17": 0
+      },
+      "broken_words": [
+        {
+          "page": 2,
+          "code": "U+200F",
+          "name": "RLM",
+          "between_arabic": true,
+          "context": "​\\n​ ​\\n​ِ‏ميِحَّرلٱ ِنَٰم​\\n"
+        },
+        {
+          "page": 13,
+          "code": "U+200B",
+          "name": "ZWSP",
+          "between_arabic": true,
+          "context": "من يهجتملا ريغ جّر​دتلا Chrome عبطي "
+        },
+        {
+          "page": 13,
+          "code": "U+200B",
+          "name": "ZWSP",
+          "between_arabic": true,
+          "context": "روص مورك هعبطي جّر​دت لك كلذل ديعت ة"
+        },
+        {
+          "page": 13,
+          "code": "U+200B",
+          "name": "ZWSP",
+          "between_arabic": true,
+          "context": " وه .ةباوبلا طقسُت​ف ميدقلا نوللا\\n.ح"
+        },
+        {
+          "page": 14,
+          "code": "U+200B",
+          "name": "ZWSP",
+          "between_arabic": true,
+          "context": "سماللاو رجنخلا يَز​مرب ةطرشلاو ةفاسم"
+        },
+        {
+          "page": 14,
+          "code": "U+200B",
+          "name": "ZWSP",
+          "between_arabic": true,
+          "context": "دحلا نالعإ لبق ةبّ​رجملا\\n14 تاغالبلا"
+        }
+      ],
+      "broken_word_count": 6,
+      "word_joiner_words": []
+    },
+    {
+      "reader": "pdfjs",
+      "version": "6.5.438",
+      "pages": 17,
+      "characters": 14531,
+      "controls": {},
+      "control_total": 0,
+      "controls_in_word": {},
+      "controls_in_word_total": 0,
+      "controls_between_arabic": {},
+      "between_arabic_count": 0,
+      "other_invisible": {
+        "TATWEEL": 1
+      },
+      "pages_with_controls": {
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "4": 0,
+        "5": 0,
+        "6": 0,
+        "7": 0,
+        "8": 0,
+        "9": 0,
+        "10": 0,
+        "11": 0,
+        "12": 0,
+        "13": 0,
+        "14": 0,
+        "15": 0,
+        "16": 0,
+        "17": 0
+      },
+      "broken_words": [],
+      "broken_word_count": 0,
+      "word_joiner_words": []
+    }
+  ]
+}

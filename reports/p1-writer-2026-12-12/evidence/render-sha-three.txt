@@ -1,0 +1,4 @@
+# command: .venv/bin/python scripts/render_sha.py --same <base> <candidate>
+guide: SAME · 17 vs 17 page(s) at 150 dpi · pages
+report: SAME · 17 vs 17 page(s) at 150 dpi · pages
+print: SAME · 17 vs 17 page(s) at 150 dpi · pages

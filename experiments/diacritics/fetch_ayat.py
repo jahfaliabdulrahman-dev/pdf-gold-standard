@@ -17,6 +17,23 @@ SURAHS = (93, 94, 95)
 URL = "https://api.alquran.cloud/v1/surah/{n}/quran-uthmani"
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "ayat.json")
 
+# Tanzil's Uthmani text encodes the following tanween with a normal tanween (the
+# standard text has no codepoint for it); api.alquran.cloud's `quran-uthmani`
+# additionally emits U+06ED ARABIC SMALL LOW MEEM after it.  See
+# https://tanzil.net/docs/uthmani and the Unicode Arabic Extended-A block
+# (U+06ED is ARABIC SMALL LOW MEEM).  The document uses Tanzil's convention:
+# drop only that extra mark, never a letter or the tanween itself.
+U06ED = "\u06ed"
+
+
+def normalize_uthmani(text: str) -> str:
+    """Return the Uthmani text in the convention the documents use.
+
+    Kept here, at the fetch boundary, so a future fetch cannot silently put the
+    mark back into the source.  It is deliberately narrow: only U+06ED.
+    """
+    return text.replace(U06ED, "")
+
 
 def main() -> int:
     payload = {"source": URL.format(n="{n}"), "edition": "quran-uthmani", "surahs": []}
@@ -30,7 +47,7 @@ def main() -> int:
         payload["surahs"].append({
             "number": d["number"],
             "name": d["name"],
-            "ayahs": [{"numberInSurah": a["numberInSurah"], "text": a["text"]} for a in d["ayahs"]],
+            "ayahs": [{"numberInSurah": a["numberInSurah"], "text": normalize_uthmani(a["text"])} for a in d["ayahs"]],
         })
         print(f"surah {d['number']}: {len(d['ayahs'])} ayahs")
     tmp = OUT + ".tmp"

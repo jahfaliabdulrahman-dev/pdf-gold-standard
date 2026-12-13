@@ -147,7 +147,7 @@
   .cover-chips{
     position:absolute; top:103mm; right:0; left:0; text-align:center; z-index:3;
   }
-  .cover-chips span{
+  .cover-chips p{
     display:inline-block; margin:0 1.4mm; padding:1.2mm 3.8mm 1.5mm;
     border-radius:2mm; background:rgba(15,53,43,.72);
     border:0.3mm solid rgba(217,178,102,.48);
@@ -155,7 +155,7 @@
   }
   .cover-tags{
     position:absolute; bottom:13mm; right:20.46mm; left:20.46mm; z-index:3;
-    display:flex; justify-content:space-between; align-items:center;
+    display:flex; justify-content:space-between; align-items:center; margin:0;
     font-size:8.8pt; color:var(--c-cream);
     border-top:0.25mm solid rgba(217,178,102,.32); padding-top:2.8mm;
   }
@@ -198,7 +198,7 @@
   }
   .toc-h p{ font-size:10pt; color:var(--c-muted); margin:2.5mm 0 0; }
   .toc-cols{
-    position:absolute; top:56.5mm; right:20.46mm; width:150mm;
+    position:absolute; top:56.5mm; right:20.46mm; width:150mm; margin:0;
     display:flex; justify-content:space-between; padding:0 4.5mm;
     font-size:8.5pt; font-weight:600; color:var(--c-muted);
   }
@@ -295,7 +295,8 @@
     border-radius:3mm; padding:4mm 5.2mm; font-size:10pt; line-height:1.8;
   }
   .band b{ color:var(--c-em2); }
-  .band-h{ font-weight:700; color:var(--c-em2); margin-bottom:0.8mm; font-size:10.2pt; }
+  .band-h{ font-weight:700; color:var(--c-em2); margin:0 0 0.8mm; font-size:10.2pt; }
+  .band-tx{ margin:0; }
 
   /* Swatches & Type Scale */
   .sw-row{ display:grid; grid-template-columns:repeat(6, 1fr); gap:3.5mm; margin:2mm 0 5.5mm; }
@@ -437,7 +438,7 @@
   .back-center h2{
     font-family:var(--f-display); font-size:23pt; font-weight:700; margin:0; color:#FFFDF8;
   }
-  .back-center .s1{ font-family:var(--f-display); font-size:12pt; color:var(--c-gold-hi); margin-top:3.5mm; font-weight:700; }
+  .back-center .s1{ font-family:var(--f-display); font-size:12pt; color:var(--c-gold-hi); margin:3.5mm 0 0; font-weight:700; }
   .back-center .s1-date{ font-size:9.6pt; color:var(--c-cream); margin-top:1.4mm; font-weight:500; }
   .back-center .s2{ font-size:9.5pt; color:var(--c-cream); margin-top:3.5mm; line-height:1.85; }
   .back-foot{
@@ -465,7 +466,7 @@
   <div class="corner tr"></div><div class="corner tl"></div><div class="corner br"></div><div class="corner bl"></div>
 
   <div class="cover-t">
-    <div class="cover-eyebrow">الوثيقة المرجعية العليا · معيار <bdi dir="ltr">PDF</bdi> الذهبي</div>
+    <div class="cover-eyebrow" role="paragraph">الوثيقة المرجعية العليا · معيار <bdi dir="ltr">PDF</bdi> الذهبي</div>
     <h1>معيار الوثائق<br><span class="gold">العربية</span></h1>
     <svg class="cover-orn" viewBox="0 0 220 18" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
       <line x1="0" y1="9" x2="88" y2="9" stroke="#D9B266" stroke-width="0.9" stroke-opacity="0.7"/>
@@ -477,13 +478,13 @@
     <p class="sub">من تفكيك أنقى دليل عربي مرجعي صفحة بعد صفحة، إلى منظومة إنتاج مؤسسية حتمية<br>تجمع جمال العربية، وصحة طبقة النص، والفوترة الضريبية، ومطابقة الأرشفة والإتاحة.</p>
   </div>
 
-  <div class="cover-chips"><span>أزرار تنقل دائمة</span><span>طبقة نص عربية صحيحة</span><span><bdi dir="ltr">PDF/A-3b</bdi> و<bdi dir="ltr">PDF/UA-1</bdi></span><span>بوابة تسليم آلية</span></div>
+  <div class="cover-chips"><p>أزرار تنقل دائمة</p><p>طبقة نص عربية صحيحة</p><p><bdi dir="ltr">PDF/A-3b</bdi> و<bdi dir="ltr">PDF/UA-1</bdi></p><p>بوابة تسليم آلية</p></div>
 
-  <div class="cover-tags">
+  <p class="cover-tags">
     <span class="ver-tag">الإصدار ٣٫٠</span>
     <span>ديسمبر ٢٠٢٦</span>
     <span>إعداد: م. عبدالرحمن جحفلي</span>
-  </div>
+  </p>
 </div>
 
 <!-- ============ 2 · BASMALA & MANIFESTO ============ -->
@@ -491,7 +492,7 @@
   <div class="corner tr"></div><div class="corner tl"></div>
   <div class="basmala-wrap">
     <div class="basmala-frame">
-      <div class="b-t">بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</div>
+      <div class="b-t" role="paragraph">بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</div>
       <svg class="orn-svg" viewBox="0 0 240 20" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
         <line x1="0" y1="10" x2="96" y2="10" stroke="#B8893A" stroke-width="0.9" stroke-opacity="0.65"/>
         <rect x="114" y="4.5" width="11" height="11" rx="1.8" transform="rotate(45 119.5 10)" fill="none" stroke="#0F352B" stroke-width="1.3"/>
@@ -510,27 +511,29 @@
 <div class="page">
   <div class="corner tr"></div><div class="corner tl"></div>
   <div class="toc-h">
-    <div class="eyebrow">خريطة الدليل</div>
+    <div class="eyebrow" role="paragraph">خريطة الدليل</div>
     <h1>جدول المحتويات</h1>
     <p>ثماني محطات مرجعية — اضغط أي محطة للانتقال الفوري، أو افتح الفهرس الجانبي لقارئك</p>
   </div>
 
-  <div class="toc-cols"><span>الموضوع</span><span>الصفحة</span></div>
-  <div class="toc-row" style="top:64mm;"><span class="toc-dot" aria-hidden="true"></span><span class="t">لماذا معيار عربي خالص؟</span><span class="p">٥</span></div>
-  <div class="toc-row" style="top:80.5mm;"><span class="toc-dot" aria-hidden="true"></span><span class="t">الهوية البصرية وهندسة الخط العربي</span><span class="p">٦</span></div>
-  <div class="toc-row" style="top:97mm;"><span class="toc-dot" aria-hidden="true"></span><span class="t">التفاعل الأصيل ونظام التنقل الدائم</span><span class="p">٧</span></div>
-  <div class="toc-row" style="top:113.5mm;"><span class="toc-dot" aria-hidden="true"></span><span class="t">طبقة النص العربية وإعادة بنائها</span><span class="p">٩</span></div>
-  <div class="toc-row" style="top:130mm;"><span class="toc-dot" aria-hidden="true"></span><span class="t">مصفوفة القراء الستة وفاحص النسخ</span><span class="p">١٠</span></div>
-  <div class="toc-row" style="top:146.5mm;"><span class="toc-dot" aria-hidden="true"></span><span class="t">الفاتورة الضريبية المعتمدة</span><span class="p">١٢</span></div>
-  <div class="toc-row" style="top:163mm;"><span class="toc-dot" aria-hidden="true"></span><span class="t">المطابقة والأرشفة وبوابة التسليم</span><span class="p">١٣</span></div>
-  <div class="toc-row" style="top:179.5mm;"><span class="toc-dot" aria-hidden="true"></span><span class="t">شهادة الصدق والبلاغات الرسمية للمحركات</span><span class="p">١٤</span></div>
+  <p class="toc-cols"><span>الموضوع</span><span>الصفحة</span></p>
+  <div class="toc" role="list">
+  <div class="toc-row" role="listitem" style="top:64mm;"><span class="toc-dot" aria-hidden="true"></span><span class="t">لماذا معيار عربي خالص؟</span><span class="p">٥</span></div>
+  <div class="toc-row" role="listitem" style="top:80.5mm;"><span class="toc-dot" aria-hidden="true"></span><span class="t">الهوية البصرية وهندسة الخط العربي</span><span class="p">٦</span></div>
+  <div class="toc-row" role="listitem" style="top:97mm;"><span class="toc-dot" aria-hidden="true"></span><span class="t">التفاعل الأصيل ونظام التنقل الدائم</span><span class="p">٧</span></div>
+  <div class="toc-row" role="listitem" style="top:113.5mm;"><span class="toc-dot" aria-hidden="true"></span><span class="t">طبقة النص العربية وإعادة بنائها</span><span class="p">٩</span></div>
+  <div class="toc-row" role="listitem" style="top:130mm;"><span class="toc-dot" aria-hidden="true"></span><span class="t">مصفوفة القراء الستة وفاحص النسخ</span><span class="p">١٠</span></div>
+  <div class="toc-row" role="listitem" style="top:146.5mm;"><span class="toc-dot" aria-hidden="true"></span><span class="t">الفاتورة الضريبية المعتمدة</span><span class="p">١٢</span></div>
+  <div class="toc-row" role="listitem" style="top:163mm;"><span class="toc-dot" aria-hidden="true"></span><span class="t">المطابقة والأرشفة وبوابة التسليم</span><span class="p">١٣</span></div>
+  <div class="toc-row" role="listitem" style="top:179.5mm;"><span class="toc-dot" aria-hidden="true"></span><span class="t">شهادة الصدق والبلاغات الرسمية للمحركات</span><span class="p">١٤</span></div>
+  </div>
 
   <div class="toc-summary">
-    <div><div class="ts-lbl">الطبقة التفاعلية</div><div class="ts-val">فهرس ثلاثي المستويات</div></div>
-    <div><div class="ts-lbl">الأرشفة والإتاحة</div><div class="ts-val">صفر مخالفة معيارية</div></div>
-    <div><div class="ts-lbl">التوثيق الميداني</div><div class="ts-val">حقول عربية ومرفقات</div></div>
+    <div><div class="ts-lbl" role="paragraph">الطبقة التفاعلية</div><div class="ts-val" role="paragraph">فهرس ثلاثي المستويات</div></div>
+    <div><div class="ts-lbl" role="paragraph">الأرشفة والإتاحة</div><div class="ts-val" role="paragraph">صفر مخالفة معيارية</div></div>
+    <div><div class="ts-lbl" role="paragraph">التوثيق الميداني</div><div class="ts-val" role="paragraph">حقول عربية ومرفقات</div></div>
   </div>
-  <div class="toc-hint">تشمل المحطات التالية بطاقة مراجعة تفاعلية، والمراجع والأدوات برموز الاستجابة السريعة</div>
+  <div class="toc-hint" role="paragraph">تشمل المحطات التالية بطاقة مراجعة تفاعلية، والمراجع والأدوات برموز الاستجابة السريعة</div>
 </div>
 
 <!-- ============ 4 · DIVIDER I ============ -->
@@ -545,7 +548,7 @@
   </div>
   <div class="nav-lbls" aria-hidden="true"><span>التالي</span><span>السابق</span><span>الفهرس</span><span>الغلاف</span></div>
   <div class="div-title">
-    <div class="div-badge">القسم الأول</div>
+    <div class="div-badge" role="paragraph">القسم الأول</div>
     <h2>الجذور <span class="gold">والهوية</span></h2>
     <svg class="div-orn" viewBox="0 0 180 14" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
       <line x1="0" y1="7" x2="146" y2="7" stroke="#D9B266" stroke-width="1" stroke-opacity="0.75"/>
@@ -572,19 +575,19 @@
     <h1 class="page-t">لماذا معيار عربي خالص؟</h1>
     <p class="lead">كثيرا ما تعامل الوثائق العربية كأنها نسخ مترجمة على عجل من قوالب غربية: أزرار تسير عكس اتجاه العين، ونص ينسخ مقلوبا، وفهارس صماء. بدأنا بتفكيك دليل «الأتمتة» الصادر عن أكاديمية طويق — وهو أنقى ما فحصناه في النشر العربي — لنصنع فوق دروسه معيارا مفتوح المصدر وبلا أدوات تجارية.</p>
 
-    <div class="cards3">
-      <div class="card em"><div class="big">٣٦</div><div class="cap">صفحة في الدليل المرجعي الأصلي حللت صفحة بعد صفحة</div></div>
-      <div class="card em"><div class="big">١٥٥</div><div class="cap">رابطا حيا فككت مواضعها ووجهاتها وبكسلها</div></div>
-      <div class="card em"><div class="big">٣٨</div><div class="cap">مدخلا في الفهرس الجانبي بثلاثة مستويات هرمية</div></div>
+    <div class="cards3" role="list">
+      <div class="card em" role="listitem"><div class="big">٣٦</div><div class="cap">صفحة في الدليل المرجعي الأصلي حللت صفحة بعد صفحة</div></div>
+      <div class="card em" role="listitem"><div class="big">١٥٥</div><div class="cap">رابطا حيا فككت مواضعها ووجهاتها وبكسلها</div></div>
+      <div class="card em" role="listitem"><div class="big">٣٨</div><div class="cap">مدخلا في الفهرس الجانبي بثلاثة مستويات هرمية</div></div>
     </div>
 
-    <div class="sec-sub">أركان المنهجية المؤسسية</div>
-    <div class="insight"><span class="b">١</span><span class="x"><b>الأصالة قبل الزخرفة:</b> اتجاه القراءة من اليمين إلى اليسار ليس خيارا شكليا، بل هندسة متكاملة تبدأ من تخطيط الصفحة وترتيب الأزرار وتصل إلى بنية شجرة الوسوم في قلب الملف.</span></div>
-    <div class="insight"><span class="b">٢</span><span class="x"><b>الحقيقة بالقياس لا بالانطباع:</b> لا يقبل ملف لأن شكله جميل في شاشة واحدة؛ كل رقم في هذا المعيار تنتجه أدوات قياس حتمية وتحرسه بوابات ترفض التسليم عند أي انحراف.</span></div>
-    <div class="insight"><span class="b">٣</span><span class="x"><b>مصدر واحد للحقيقة:</b> مواصفات الوثيقة — من حدود الأزرار إلى شجرة الفهرس وألوان رموز الاستجابة — تسكن في ملف مواصفة واحد يقرأ منه البناء وتفحص عليه البوابة.</span></div>
-    <div class="insight"><span class="b">٤</span><span class="x"><b>محرك مثبت ونتائج حتمية:</b> يرفض البناء أي إصدار غير مثبت من محرك الطباعة، ويضمن الخطوط والألوان والصور محليا دون الحاجة إلى اتصال بالشبكة.</span></div>
+    <h2 class="sec-sub">أركان المنهجية المؤسسية</h2>
+    <div class="insight" role="paragraph"><span class="b">١</span><span class="x"><b>الأصالة قبل الزخرفة:</b> اتجاه القراءة من اليمين إلى اليسار ليس خيارا شكليا، بل هندسة متكاملة تبدأ من تخطيط الصفحة وترتيب الأزرار وتصل إلى بنية شجرة الوسوم في قلب الملف.</span></div>
+    <div class="insight" role="paragraph"><span class="b">٢</span><span class="x"><b>الحقيقة بالقياس لا بالانطباع:</b> لا يقبل ملف لأن شكله جميل في شاشة واحدة؛ كل رقم في هذا المعيار تنتجه أدوات قياس حتمية وتحرسه بوابات ترفض التسليم عند أي انحراف.</span></div>
+    <div class="insight" role="paragraph"><span class="b">٣</span><span class="x"><b>مصدر واحد للحقيقة:</b> مواصفات الوثيقة — من حدود الأزرار إلى شجرة الفهرس وألوان رموز الاستجابة — تسكن في ملف مواصفة واحد يقرأ منه البناء وتفحص عليه البوابة.</span></div>
+    <div class="insight" role="paragraph"><span class="b">٤</span><span class="x"><b>محرك مثبت ونتائج حتمية:</b> يرفض البناء أي إصدار غير مثبت من محرك الطباعة، ويضمن الخطوط والألوان والصور محليا دون الحاجة إلى اتصال بالشبكة.</span></div>
 
-    <div class="band"><div class="band-h">القاعدة الذهبية للمعيار</div><div>كل ميزة يبشر بها هذا الدليل منفذة فعليا داخل ملفه النهائي؛ لا فصل بين النظرية والتطبيق، ولا تنازل عن جمال العرض مقابل سلامة النص والأرشفة.</div></div>
+    <div class="band"><h2 class="band-h">القاعدة الذهبية للمعيار</h2><p class="band-tx">كل ميزة يبشر بها هذا الدليل منفذة فعليا داخل ملفه النهائي؛ لا فصل بين النظرية والتطبيق، ولا تنازل عن جمال العرض مقابل سلامة النص والأرشفة.</p></div>
   </div>
   <div class="foot" aria-hidden="true"><span>معيار الوثائق الذهبي — لماذا هذا المعيار؟</span><span class="num">5</span></div>
 </div>
@@ -606,48 +609,48 @@
     <p class="lead">هوية مستلهمة من وقار المخطوطات العربية المذهبة ومن صرامة النشر المؤسسي الحديث: زمرد داكن يقود، وذهب معتق يميز المفاصل، وورق عاجي هادئ يريح العين في القراءة الطويلة.</p>
 
     <div class="sw-row">
-      <div class="sw"><div class="cbox" style="background:#09211B;"></div><div class="cnm">ليل الزمرد</div><div class="chex">#09211B</div></div>
-      <div class="sw"><div class="cbox" style="background:#0F352B;"></div><div class="cnm">زمرد ملكي</div><div class="chex">#0F352B</div></div>
-      <div class="sw"><div class="cbox" style="background:#B8893A;"></div><div class="cnm">ذهب معتق</div><div class="chex">#B8893A</div></div>
-      <div class="sw"><div class="cbox" style="background:#D9B266;"></div><div class="cnm">ذهب مضيء</div><div class="chex">#D9B266</div></div>
-      <div class="sw"><div class="cbox" style="background:#FAF6EE;"></div><div class="cnm">ورق عاجي</div><div class="chex">#FAF6EE</div></div>
-      <div class="sw"><div class="cbox" style="background:#161E1B;"></div><div class="cnm">حبر داكن</div><div class="chex">#161E1B</div></div>
+      <div class="sw" role="paragraph"><div class="cbox" style="background:#09211B;"></div><div class="cnm">ليل الزمرد</div><div class="chex">#09211B</div></div>
+      <div class="sw" role="paragraph"><div class="cbox" style="background:#0F352B;"></div><div class="cnm">زمرد ملكي</div><div class="chex">#0F352B</div></div>
+      <div class="sw" role="paragraph"><div class="cbox" style="background:#B8893A;"></div><div class="cnm">ذهب معتق</div><div class="chex">#B8893A</div></div>
+      <div class="sw" role="paragraph"><div class="cbox" style="background:#D9B266;"></div><div class="cnm">ذهب مضيء</div><div class="chex">#D9B266</div></div>
+      <div class="sw" role="paragraph"><div class="cbox" style="background:#FAF6EE;"></div><div class="cnm">ورق عاجي</div><div class="chex">#FAF6EE</div></div>
+      <div class="sw" role="paragraph"><div class="cbox" style="background:#161E1B;"></div><div class="cnm">حبر داكن</div><div class="chex">#161E1B</div></div>
     </div>
 
-    <div class="sec-sub">الميزان التايبوغرافي المزدوج</div>
-    <div class="ts-table">
-      <div class="ts-row">
+    <h2 class="sec-sub">الميزان التايبوغرافي المزدوج</h2>
+    <div class="ts-table" role="list">
+      <div class="ts-row" role="listitem">
         <span style="font-family:var(--f-display);font-size:21pt;font-weight:700;color:var(--c-em2);">عنوان نسخي بروح المخطوط</span>
         <span class="spec">خط أميري عريض · ٢١ نقطة</span>
       </div>
-      <div class="ts-row">
+      <div class="ts-row" role="listitem">
         <span style="font-family:var(--f-display);font-size:14.5pt;font-weight:700;color:var(--c-gold-ink);">عنوان فرعي يوازن الإيقاع</span>
         <span class="spec">خط أميري عريض · ١٤٫٥ نقطة</span>
       </div>
-      <div class="ts-row">
+      <div class="ts-row" role="listitem">
         <span style="font-size:11.2pt;font-weight:400;">متن مؤسسي صاف يسهل تتبعه في الفقرات والجداول والأرقام</span>
         <span class="spec">آي بي إم بلكس عادي · ١١٫٢ نقطة</span>
       </div>
-      <div class="ts-row">
+      <div class="ts-row" role="listitem">
         <span style="font-size:8.2pt;font-weight:400;color:var(--c-muted);">تذييل هادئ يبين عنوان المحطة ورقم الصفحة دون مزاحمة المتن</span>
         <span class="spec">آي بي إم بلكس خفيف · ٨ نقاط</span>
       </div>
     </div>
 
-    <div class="cards2">
-      <div class="card">
+    <div class="cards2" role="list">
+      <div class="card" role="listitem">
         <div class="tag">قياس محرك الطباعة</div>
         <div class="ttl">أوزان ثابتة لا خط متغير</div>
         <div class="tx">أثبت القياس أن المحرك يطبع الخط المتغير كإجراءات رسوم متفرقة، بينما يضمن كل وزن ثابت كخط حقيقي قابل للبحث والنسخ؛ لذلك تدمج أوزاننا الخمسة ثابتة ومكتملة.</div>
       </div>
-      <div class="card">
+      <div class="card" role="listitem">
         <div class="tag">بوابة قبول الخط</div>
         <div class="ttl">فحص الجداول العربية قبل الاعتماد</div>
         <div class="tx">تتحقق بوابة قبول الخط تلقائيا من وجود جداول الوصل العربي والتشكيل والترخيص المفتوح ومنع اقتطاع المحارف في حقول الكتابة.</div>
       </div>
     </div>
 
-    <div class="band"><div class="band-h">ضمان الاكتفاء الذاتي</div><div>تضمن جميع الأوزان محليا داخل البناء دون اعتماد على خطوط جهاز القارئ، وتفحص خرائط كل صفحة للتأكد من عدم تسرب أي خط أجنبي خارج المواصفة.</div></div>
+    <div class="band"><h2 class="band-h">ضمان الاكتفاء الذاتي</h2><p class="band-tx">تضمن جميع الأوزان محليا داخل البناء دون اعتماد على خطوط جهاز القارئ، وتفحص خرائط كل صفحة للتأكد من عدم تسرب أي خط أجنبي خارج المواصفة.</p></div>
   </div>
   <div class="foot" aria-hidden="true"><span>معيار الوثائق الذهبي — الهوية البصرية والتايبوغرافي</span><span class="num">6</span></div>
 </div>
@@ -668,31 +671,31 @@
     <h1 class="page-t">التفاعل الأصيل ونظام التنقل الدائم</h1>
     <p class="lead">في أعلى كل صفحة متن وفاصل تسكن أربعة أزرار تفاعلية بحجم ٢٥ نقطة ومواضع بكسلية صارمة، يقترن كل رمز فيها بتسميته العربية الواضحة (التالي · السابق · الفهرس · الغلاف) وتتلون بذهب مضيء على الصفحات الداكنة وبأخضر زمردي على الورق العاجي.</p>
 
-    <div class="cards4">
-      <div class="card">
+    <div class="cards4" role="list">
+      <div class="card" role="listitem">
         <div class="ttl"><svg viewBox="0 0 24 24" fill="none" stroke="#0F352B" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;vertical-align:-0.15em" aria-hidden="true"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg> · التالي</div>
         <div class="tx">ينتقل بالصفحة إلى الأمام خطوة واحدة بتسمية صريحة. موضعه ٥٨ نقطة.</div>
       </div>
-      <div class="card">
+      <div class="card" role="listitem">
         <div class="ttl"><svg viewBox="0 0 24 24" fill="none" stroke="#0F352B" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;vertical-align:-0.15em" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5l7 7-7 7"/></svg> · السابق</div>
         <div class="tx">يعود بالصفحة إلى الخلف خطوة واحدة بجواره مباشرة. موضعه ٩٥ نقطة.</div>
       </div>
-      <div class="card">
+      <div class="card" role="listitem">
         <div class="ttl"><svg viewBox="0 0 24 24" fill="none" stroke="#0F352B" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;vertical-align:-0.15em" aria-hidden="true"><path d="M4 7h16"/><path d="M4 13h9"/></svg> · الفهرس</div>
         <div class="tx">يقفز فورا من أي صفحة إلى جدول المحتويات الرئيسي. موضعه ١٣٣ نقطة.</div>
       </div>
-      <div class="card">
+      <div class="card" role="listitem">
         <div class="ttl"><svg viewBox="0 0 24 24" fill="none" stroke="#0F352B" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;vertical-align:-0.15em" aria-hidden="true"><path d="M3 11l9-7 9 7v10h-6v-6h-6v6H3z"/></svg> · الغلاف</div>
         <div class="tx">يعيد القارئ بضغطة واحدة إلى صفحة الغلاف. موضعه ١٧٠ نقطة.</div>
       </div>
     </div>
 
-    <div class="cards2">
-      <div class="card">
+    <div class="cards2" role="list">
+      <div class="card" role="listitem">
         <div class="ttl">فهرس جانبي ووجهات مسماة</div>
         <div class="tx">فوق أزرار الصفحة يحمل الملف شجرة فهرس جانبية بثلاثة مستويات، ووجهات مسماة لا تنكسر بتغير الترقيم، وتسميات صفحات متطابقة مع الترقيم المطبوع، مع وسم نصي لكل رابط يقرأه قارئ الشاشة.</div>
       </div>
-      <div class="card">
+      <div class="card" role="listitem">
         <div class="ttl">نسخة شاشة ونسخة طباعة من مصدر واحد</div>
         <div class="tx">من المصدر نفسه يشتق الخط نسختين: نسخة شاشة كاملة التفاعل، ونسخة طباعة تحذف شريط الأزرار من الترميز قبل الطباعة وتحدث أعدادها تلقائيا دون أن تترك حبرا زائدا على الورق.</div>
       </div>
@@ -705,7 +708,7 @@
       </div>
     </div>
 
-    <div class="band"><div class="band-h">انضباط العرض في كل قارئ</div><div>يفتح المستند على وضع الصفحة المفردة مع تفعيل اتجاه القراءة من اليمين إلى اليسار وإظهار عنوان الوثيقة في شريط العارض.</div></div>
+    <div class="band"><h2 class="band-h">انضباط العرض في كل قارئ</h2><p class="band-tx">يفتح المستند على وضع الصفحة المفردة مع تفعيل اتجاه القراءة من اليمين إلى اليسار وإظهار عنوان الوثيقة في شريط العارض.</p></div>
   </div>
   <div class="foot" aria-hidden="true"><span>معيار الوثائق الذهبي — نظام التنقل الدائم</span><span class="num">7</span></div>
 </div>
@@ -722,7 +725,7 @@
   </div>
   <div class="nav-lbls" aria-hidden="true"><span>التالي</span><span>السابق</span><span>الفهرس</span><span>الغلاف</span></div>
   <div class="div-title">
-    <div class="div-badge">القسم الثاني</div>
+    <div class="div-badge" role="paragraph">القسم الثاني</div>
     <h2>هندسة <span class="gold">الحرف</span> العربي</h2>
     <svg class="div-orn" viewBox="0 0 180 14" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
       <line x1="0" y1="7" x2="146" y2="7" stroke="#D9B266" stroke-width="1" stroke-opacity="0.75"/>
@@ -750,47 +753,47 @@
     <p class="lead">تخرج ملفات العربية من المتصفحات بطبقة نص مضطربة: حروف بصور مظهرية، ودمج بين حرفين في رمز واحد، وتفتيت لترتيب السطر، وغياب للمسافة. يعيد خط المعالجة بناء طبقة النص وحدها دون أن يتحرك بكسل واحد في الصورة المرسومة.</p>
 
     <div class="figure">
-      <div class="fig-cap">آلية تفكيك عنقود «لام ألف» المدموج عند موضع القلم الفعلي لا أصل السطر:</div>
+      <div class="fig-cap" role="paragraph">آلية تفكيك عنقود «لام ألف» المدموج عند موضع القلم الفعلي لا أصل السطر:</div>
       <div class="fig-row">
-        <span class="lbl">الخام المكسور:</span>
-        <span class="glyphbox">لأ</span>
-        <span class="op"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;vertical-align:-0.15em" aria-hidden="true"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg> خريطة واحدة لحرفين:</span>
-        <span class="glyphbox ghost">ا + ل</span>
-        <span class="op">تتبدل عند النسخ إلى «أل»</span>
+        <span class="lbl" role="paragraph">الخام المكسور:</span>
+        <span class="glyphbox" role="paragraph">لأ</span>
+        <span class="op" role="paragraph"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;vertical-align:-0.15em" aria-hidden="true"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg> خريطة واحدة لحرفين:</span>
+        <span class="glyphbox ghost" role="paragraph">ا + ل</span>
+        <span class="op" role="paragraph">تتبدل عند النسخ إلى «أل»</span>
       </div>
       <div class="fig-row">
-        <span class="lbl">البناء المعياري:</span>
-        <span class="glyphbox">ل</span>
-        <span class="op">+</span>
-        <span class="glyphbox ghost">ا (بوضع القلم)</span>
-        <span class="op"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;vertical-align:-0.15em" aria-hidden="true"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg> الشكل مرسوم بدقة، والنسخ يعود «لأ» سليما</span>
+        <span class="lbl" role="paragraph">البناء المعياري:</span>
+        <span class="glyphbox" role="paragraph">ل</span>
+        <span class="op" role="paragraph">+</span>
+        <span class="glyphbox ghost" role="paragraph">ا (بوضع القلم)</span>
+        <span class="op" role="paragraph"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em;vertical-align:-0.15em" aria-hidden="true"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg> الشكل مرسوم بدقة، والنسخ يعود «لأ» سليما</span>
       </div>
     </div>
 
-    <div class="cards2">
-      <div class="card">
+    <div class="cards2" role="list">
+      <div class="card" role="listitem">
         <div class="tag">الإصلاح ١</div>
         <div class="ttl">حرف قياسي واحد لكل شكل</div>
         <div class="tx">فك الارتباط بين صور العرض والحروف الأصلية بحيث يحمل كل رسم رمزه القياسي الوحيد، ولا يبقى في خريطة الخط أي رمز مركب أو شكلي.</div>
       </div>
-      <div class="card">
+      <div class="card" role="listitem">
         <div class="tag">الإصلاح ٢</div>
         <div class="ttl">تفكيك «لام ألف» عند القلم</div>
         <div class="tx">توزيع النسخ المخفية على إحداثيات القلم الفعلية بدل أصل السطر، مع حفظ إشارة العملة والمسافة التي تسبقها كوحدة واحدة.</div>
       </div>
-      <div class="card">
+      <div class="card" role="listitem">
         <div class="tag">الإصلاح ٣</div>
         <div class="ttl">إعادة المسافة وحماية السطر</div>
         <div class="tx">تصحيح خرائط المسافات ذات العرض الموجب من رمز تحكم صامت إلى مسافة حقيقية، وضم كائنات السطر المتناثرة ليعود ترتيب القراءة صحيحا.</div>
       </div>
-      <div class="card">
+      <div class="card" role="listitem">
         <div class="tag">الإصلاح ٤</div>
         <div class="ttl">اختراق ذيل العنوان (١٠٠٪ في المعاينة)</div>
         <div class="tx">زرع علامة اتجاه يمينية عند طرفي ذيل العنوان الثلاثي، فقفزت دقة النسخ في محرك معاينة ماك من ٦٧٪ إلى ١٩١ من ١٩١ حالة مطابقة كاملة.</div>
       </div>
     </div>
 
-    <div class="band"><div class="band-h">ثبات الرسم بنسبة مئة بالمئة</div><div>قبل إعادة بناء طبقة النص وبعدها، تتطابق البصمة الرقمية لصور الصفحات عند مئة وخمسين نقطة في البوصة دون حركة بكسل واحد.</div></div>
+    <div class="band"><h2 class="band-h">ثبات الرسم بنسبة مئة بالمئة</h2><p class="band-tx">قبل إعادة بناء طبقة النص وبعدها، تتطابق البصمة الرقمية لصور الصفحات عند مئة وخمسين نقطة في البوصة دون حركة بكسل واحد.</p></div>
   </div>
   <div class="foot" aria-hidden="true"><span>معيار الوثائق الذهبي — طبقة النص العربية</span><span class="num">9</span></div>
 </div>
@@ -811,28 +814,28 @@
     <h1 class="page-t">مصفوفة القراء الستة وفاحص النسخ</h1>
     <p class="lead">لا نصلح قارئا على حساب قارئ آخر: كل بناء يمر على مصفوفة من ستة محركات قراءة عالمية، محروسة بأرضية مطابقة متصاعدة لا تنخفض أبدا دون موافقة صريحة ومبررة.</p>
 
-    <div class="ztable">
-      <div class="zr h">
-        <div class="zc">المحرك / القارئ</div>
-        <div class="zc">الدور في المصفوفة</div>
-        <div class="zc">البيئة</div>
-        <div class="zc">الحالة المقاسة</div>
+    <div class="ztable" role="table" aria-label="مصفوفة القراء الستة">
+      <div class="zr h" role="row">
+        <div class="zc" role="columnheader">المحرك / القارئ</div>
+        <div class="zc" role="columnheader">الدور في المصفوفة</div>
+        <div class="zc" role="columnheader">البيئة</div>
+        <div class="zc" role="columnheader">الحالة المقاسة</div>
       </div>
-      <div class="zr"><div class="zc ok">معاينة أبل (<bdi dir="ltr">PDFKit</bdi>)</div><div class="zc">النسخ اليومي في نظام ماك</div><div class="zc">ماك</div><div class="zc ok">مطابقة كاملة للفواتير المفردة</div></div>
-      <div class="zr"><div class="zc ok">كروم وإيدج (<bdi dir="ltr">PDFium</bdi>)</div><div class="zc">بوابة استدعاء النص والبحث</div><div class="zc">مشترك</div><div class="zc gold">سليم عربيا · موثق للسطر المختلط</div></div>
-      <div class="zr"><div class="zc ok">أداة <bdi dir="ltr">Poppler</bdi></div><div class="zc">الأرضية الصارمة في التكامل المستمر</div><div class="zc">مثبت</div><div class="zc ok">اجتياز أرضية الترتيب المتصاعدة</div></div>
-      <div class="zr"><div class="zc ok">محرك <bdi dir="ltr">MuPDF</bdi></div><div class="zc">ترتيب السطر وأدوات الاستخلاص</div><div class="zc">اختياري</div><div class="zc ok">مضاعفة الترتيب بأكثر من خمسة أضعاف</div></div>
-      <div class="zr"><div class="zc ok">عارض <bdi dir="ltr">PDF.js</bdi></div><div class="zc">قراءة المتصفحات المستقلة</div><div class="zc">نود</div><div class="zc ok">مقارن آليا بنسخ فايرفوكس</div></div>
-      <div class="zr"><div class="zc ok">محلل <bdi dir="ltr">PDFMiner</bdi></div><div class="zc">التحقق المستقل من البنية</div><div class="zc">بايثون</div><div class="zc ok">مشارك في هيئة المحلفين</div></div>
+      <div class="zr" role="row"><div class="zc ok" role="cell">معاينة أبل (<bdi dir="ltr">PDFKit</bdi>)</div><div class="zc" role="cell">النسخ اليومي في نظام ماك</div><div class="zc" role="cell">ماك</div><div class="zc ok" role="cell">مطابقة كاملة للفواتير المفردة</div></div>
+      <div class="zr" role="row"><div class="zc ok" role="cell">كروم وإيدج (<bdi dir="ltr">PDFium</bdi>)</div><div class="zc" role="cell">بوابة استدعاء النص والبحث</div><div class="zc" role="cell">مشترك</div><div class="zc gold" role="cell">سليم عربيا · موثق للسطر المختلط</div></div>
+      <div class="zr" role="row"><div class="zc ok" role="cell">أداة <bdi dir="ltr">Poppler</bdi></div><div class="zc" role="cell">الأرضية الصارمة في التكامل المستمر</div><div class="zc" role="cell">مثبت</div><div class="zc ok" role="cell">اجتياز أرضية الترتيب المتصاعدة</div></div>
+      <div class="zr" role="row"><div class="zc ok" role="cell">محرك <bdi dir="ltr">MuPDF</bdi></div><div class="zc" role="cell">ترتيب السطر وأدوات الاستخلاص</div><div class="zc" role="cell">اختياري</div><div class="zc ok" role="cell">مضاعفة الترتيب بأكثر من خمسة أضعاف</div></div>
+      <div class="zr" role="row"><div class="zc ok" role="cell">عارض <bdi dir="ltr">PDF.js</bdi></div><div class="zc" role="cell">قراءة المتصفحات المستقلة</div><div class="zc" role="cell">نود</div><div class="zc ok" role="cell">مقارن آليا بنسخ فايرفوكس</div></div>
+      <div class="zr" role="row"><div class="zc ok" role="cell">محلل <bdi dir="ltr">PDFMiner</bdi></div><div class="zc" role="cell">التحقق المستقل من البنية</div><div class="zc" role="cell">بايثون</div><div class="zc ok" role="cell">مشارك في هيئة المحلفين</div></div>
     </div>
 
-    <div class="sec-sub">فاحص النسخ العربي الخالي من قيود الترخيص</div>
-    <div class="cards2">
-      <div class="card">
+    <h2 class="sec-sub">فاحص النسخ العربي الخالي من قيود الترخيص</h2>
+    <div class="cards2" role="list">
+      <div class="card" role="listitem">
         <div class="ttl">وضع التشخيص الأعمى والشهادة المرجعية</div>
         <div class="tx">يستطيع فاحص النسخ كشف تشوه الكلمات العربية، وتبدل «لام ألف»، والفجوات في خرائط الترميز، وترتيب المقاطع دون الحاجة إلى نص مرجعي، بالاعتماد على معجم عربي من خمسين ألف جذر وكلمة، مع وضع شهادة دقيقة عند توفر النص الأصلي.</div>
       </div>
-      <div class="card">
+      <div class="card" role="listitem">
         <div class="ttl">حزمة نظيفة خالية من الرخص المقيدة</div>
         <div class="tx">تعمل حزمة العميل الأساسية دون أي مكتبات ذات ترخيص مقيد، وتختبر في بيئة معزولة بالكامل في التكامل المستمر؛ وإن غاب قارئ اختياري أعلنت الأداة ذلك صراحة وامتنعت عن إصدار حكم مضلل.</div>
       </div>
@@ -853,7 +856,7 @@
   </div>
   <div class="nav-lbls" aria-hidden="true"><span>التالي</span><span>السابق</span><span>الفهرس</span><span>الغلاف</span></div>
   <div class="div-title">
-    <div class="div-badge">القسم الثالث</div>
+    <div class="div-badge" role="paragraph">القسم الثالث</div>
     <h2>الإنتاج المؤسسي <span class="gold">والضمان</span></h2>
     <svg class="div-orn" viewBox="0 0 180 14" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
       <line x1="0" y1="7" x2="146" y2="7" stroke="#D9B266" stroke-width="1" stroke-opacity="0.75"/>
@@ -880,26 +883,26 @@
     <h1 class="page-t">الفاتورة الضريبية المعتمدة</h1>
     <p class="lead">بني مسار الفوترة الإلكترونية على المعمارية نفسها: قراءة ملف البيانات المهيكل كنصوص حرفية دون أي تقريب رقمي، ثم تحويله إلى مستند بصري ثنائي اللغة يحمل الملف الأصلي في مرفقاته مطابقا بايتا ببايت مع أرشفة طويلة الأمد.</p>
 
-    <div class="cards3">
-      <div class="card em"><div class="big">١٩/١٩</div><div class="cap">قبول كامل لجميع عينات الهيئة الرسمية دون عيب واحد</div></div>
-      <div class="card em"><div class="big">{{INVOICE_CHECK_CLAIM}}</div><div class="cap">فحص بوابة آلي يجتازه مسار الفوترة بنجاح كامل</div></div>
-      <div class="card em"><div class="big">{{COPY_FRACTION_CLAIM}}</div><div class="cap">مطابقة استخراج عبر {{COPY_DOCS_CLAIM}} وثيقة في معاينة أبل</div></div>
+    <div class="cards3" role="list">
+      <div class="card em" role="listitem"><div class="big">١٩/١٩</div><div class="cap">قبول كامل لجميع عينات الهيئة الرسمية دون عيب واحد</div></div>
+      <div class="card em" role="listitem"><div class="big">{{INVOICE_CHECK_CLAIM}}</div><div class="cap">فحص بوابة آلي يجتازه مسار الفوترة بنجاح كامل</div></div>
+      <div class="card em" role="listitem"><div class="big">{{COPY_FRACTION_CLAIM}}</div><div class="cap">مطابقة استخراج عبر {{COPY_DOCS_CLAIM}} وثيقة في معاينة أبل</div></div>
     </div>
 
-    <div class="cards2">
-      <div class="card">
+    <div class="cards2" role="list">
+      <div class="card" role="listitem">
         <div class="tag">التغطية</div>
         <div class="ttl">الفواتير وإشعارات الدائن والمدين</div>
         <div class="tx">دعم كامل للفواتير الضريبية والمبسطة وفواتير الدفعة المقدمة وإشعارات الدائن والمدين — <span class="nw">{{INVOICE_TYPES_CLAIM}}</span> — والفوترة الذاتية، مع التحقق من قاموس الحقول قبل الرسم ورفض الملفات غير المختومة قبل وصولها إلى محرك الطباعة.</div>
       </div>
-      <div class="card">
+      <div class="card" role="listitem">
         <div class="tag">التمدد</div>
         <div class="ttl">مستندات متعددة الصفحات بلا سقف</div>
         <div class="tx">تتمدد الفواتير والإشعارات الطويلة تلقائيا مع تكرار ترويسة الجدول، وحماية صفوف البنود من الانقسام، وترقيم الصفحات للمتعدد فقط دون المساس بتطابق البكسل في الصفحات المفردة.</div>
       </div>
     </div>
 
-    <div class="band"><div class="band-h">بوابات الفاتورة إحدى عشرة طبقة من التحقق</div><div>مطابقة أرشيفية وإتاحية كاملة، وتطابق الملف المدمج بايتا ببايت، وقراءة رمز الاستجابة السريعة في الصفحة الأخيرة، واستخراج كل مبلغ من طبقة النص نفسها، واجتياز حزمة فحص الهيئة الرسمية بنتيجة نجاح شاملة.</div></div>
+    <div class="band"><h2 class="band-h">بوابات الفاتورة إحدى عشرة طبقة من التحقق</h2><p class="band-tx">مطابقة أرشيفية وإتاحية كاملة، وتطابق الملف المدمج بايتا ببايت، وقراءة رمز الاستجابة السريعة في الصفحة الأخيرة، واستخراج كل مبلغ من طبقة النص نفسها، واجتياز حزمة فحص الهيئة الرسمية بنتيجة نجاح شاملة.</p></div>
   </div>
   <div class="foot" aria-hidden="true"><span>معيار الوثائق الذهبي — الفاتورة الضريبية الإلكترونية</span><span class="num">12</span></div>
 </div>
@@ -920,13 +923,13 @@
     <h1 class="page-t">المطابقة والأرشفة وبوابة التسليم</h1>
     <p class="lead">لا يعلن هذا الدليل عن معيار إلا بعد أن تثبته أدوات الفحص بصفر مخالفات؛ إذ يحمل هذا الملف نفسه معايير الأرشفة طويلة الأمد وإتاحة ذوي الإعاقة مع ملف تعريف لوني كامل، و{{ATTACHMENTS_CLAIM}} مرفقات موثقة في بنيته، {{LINKS_CLAIM}}.</p>
 
-    <div class="cards2">
-      <div class="card">
+    <div class="cards2" role="list">
+      <div class="card" role="listitem">
         <div class="tag">الأرشفة</div>
         <div class="ttl">أرشفة <bdi dir="ltr">PDF/A-3b</bdi> بصفر مخالفة</div>
         <div class="tx">تغليف حزم الألوان، وتضمين الخطوط كاملة، وإزالة أي مفاتيح خاصة، ووصف مخطط الامتدادات في البيانات الوصفية لتقرأه أدوات الأرشفة والبحث.</div>
       </div>
-      <div class="card">
+      <div class="card" role="listitem">
         <div class="tag">الإتاحة</div>
         <div class="ttl">إتاحة <bdi dir="ltr">PDF/UA-1</bdi> وتغليف الزخارف</div>
         <div class="tx">تغلف جميع الخلفيات والأشرطة والزخارف كعناصر غير نصية حتى لا يتشتت قارئ الشاشة، وتربط كل الأزرار والحقول بشجرة البنية بوصف عربي واضح.</div>
@@ -935,18 +938,20 @@
 
     <div class="gate">
       <h2>بوابة التسليم الآلية — {{CHECKS_CLAIM}} فحصا، ولا ينشر الملف عند فشل واحد</h2>
-      <div class="g-row"><span class="g-n">١</span><span class="g-t"><b>فحص الحبر والنص والمصدر:</b> تقاس نسبة الحبر في ست عشرة خلية بكل صفحة، وعدد الكلمات، ومطابقة البصمة الرقمية للترميز الذي طبع فعليا أمام بصمة البيان المرفق.</span></div>
-      <div class="g-row"><span class="g-n">٢</span><span class="g-t"><b>اختبار ذاتي يثبت القدرة على الرفض:</b> تزرع {{MUTATIONS_CLAIM}} عطلا متعمدا في كل بناء (من قلب اتجاه القراءة إلى تعطيل وسم رابط) ويجب أن تكتشفها البوابة جميعا بالاسم الصريح.</span></div>
-      <div class="g-row"><span class="g-n">٣</span><span class="g-t"><b>تكامل مستمر متواز:</b> إحدى عشرة مرحلة متوازية على نظامي ماك ولينكس تختبر البناء والمطابقة وحزمة العميل الخالية من القيود خلال تسع عشرة دقيقة.</span></div>
+      <div class="glist" role="list">
+      <div class="g-row" role="listitem"><span class="g-n">١</span><span class="g-t"><b>فحص الحبر والنص والمصدر:</b> تقاس نسبة الحبر في ست عشرة خلية بكل صفحة، وعدد الكلمات، ومطابقة البصمة الرقمية للترميز الذي طبع فعليا أمام بصمة البيان المرفق.</span></div>
+      <div class="g-row" role="listitem"><span class="g-n">٢</span><span class="g-t"><b>اختبار ذاتي يثبت القدرة على الرفض:</b> تزرع {{MUTATIONS_CLAIM}} عطلا متعمدا في كل بناء (من قلب اتجاه القراءة إلى تعطيل وسم رابط) ويجب أن تكتشفها البوابة جميعا بالاسم الصريح.</span></div>
+      <div class="g-row" role="listitem"><span class="g-n">٣</span><span class="g-t"><b>تكامل مستمر متواز:</b> إحدى عشرة مرحلة متوازية على نظامي ماك ولينكس تختبر البناء والمطابقة وحزمة العميل الخالية من القيود خلال تسع عشرة دقيقة.</span></div>
+      </div>
     </div>
 
-    <div class="cards2">
-      <div class="card">
+    <div class="cards2" role="list">
+      <div class="card" role="listitem">
         <div class="tag">الإتاحة المقيسة</div>
         <div class="ttl">تباين <bdi dir="ltr">WCAG 2.1 AA</bdi> ببوابة <bdi dir="ltr">axe</bdi></div>
         <div class="tx">كل نص على خلفية فاتحة يقاس بعتبة <bdi dir="ltr">4.5:1</bdi> عبر <bdi dir="ltr">axe-core 4.10.2</bdi> في التكامل المستمر: صفر مخالفة تباين، وكل عقدة غير محسومة تطبع بسببها، والطفرة تعيد اللون القديم فتُسقط البوابة.</div>
       </div>
-      <div class="card">
+      <div class="card" role="listitem">
         <div class="tag">درس أكروبات</div>
         <div class="ttl">التدرّج الذي يطبعه كروم صورًا</div>
         <div class="tx">يطبع <bdi dir="ltr">Chrome</bdi> التدرّج غير المتجهي نمط تكرار يحمل صورة نقطية داخل مجموعة شفافية، ويرسمه <bdi dir="ltr">Acrobat</bdi> بلا ثبات. لذلك كل تدرّج يطبعه كروم صورة تحت نص صار لونا مصمتا هو اللون الأوسط المقيس لخليته، ويرفض حارس <bdi dir="ltr">tiled-images</bdi> أي عودة بصفر تسامح.</div>
@@ -972,13 +977,13 @@
     <h1 class="page-t">شهادة الصدق والبلاغات الرسمية</h1>
     <p class="lead">يقوم معيارنا على قاعدة أخلاقية وهندسية صارمة: كل حد لم نستطع حله دون كسر قارئ آخر نعلنه صراحة بمكانه، ونرفع به {{REPORTS_CLAIM}} بلاغات هندسية مصحوبة بملف إعادة مصغر؛ فإذا شفي الحد رفضت البوابة بقاء الإعلان المتقادم.</p>
 
-    <div class="blist">
+    <div class="blist" role="list">
       {{BUG_REPORT_ROWS}}
     </div>
 
-    <div class="band"><div class="band-h">لماذا تبقى هذه البلاغات رباطا حيا؟</div><div>لأننا أثبتنا في تجاربنا المعزولة أن محاولة خداع القارئ بعكس الحروف مسبقا تكسر قارئين آخرين؛ لذا نعالج ما يثبت على جميع القراء، ونعلن الحدود الباقية بشفافية تامة.</div></div>
+    <div class="band"><h2 class="band-h">لماذا تبقى هذه البلاغات رباطا حيا؟</h2><p class="band-tx">لأننا أثبتنا في تجاربنا المعزولة أن محاولة خداع القارئ بعكس الحروف مسبقا تكسر قارئين آخرين؛ لذا نعالج ما يثبت على جميع القراء، ونعلن الحدود الباقية بشفافية تامة.</p></div>
 
-    <div class="band"><div class="band-h">الحد المعلن: التشكيل الكامل في المتن</div><div>التشكيل الكامل داخل المتن يكسر النسخ في معاينة ماك؛ لذلك يبقى في كتل مستقلة كالبسملة، وقد سقطت كل طرق الإصلاح المجرّبة قبل إعلان الحد بدل إخفائه.</div></div>
+    <div class="band"><h2 class="band-h">الحد المعلن: التشكيل الكامل في المتن</h2><p class="band-tx">التشكيل الكامل داخل المتن يكسر النسخ في معاينة ماك؛ لذلك يبقى في كتل مستقلة كالبسملة، وقد سقطت كل طرق الإصلاح المجرّبة قبل إعلان الحد بدل إخفائه.</p></div>
   </div>
   <div class="foot" aria-hidden="true"><span>معيار الوثائق الذهبي — شهادة الصدق والبلاغات</span><span class="num">14</span></div>
 </div>
@@ -1000,17 +1005,17 @@
     <p class="lead">الحقول الثلاثة أدناه حقول كتابة حقيقية مدمج معها خط عربي كامل غير مقتطع وخريطة ترميز كاملة؛ جرب الكتابة بالعربية فيها الآن وانسخ ما تكتبه لتتأكد أن الحروف لا تتحول إلى مربعات فارغة.</p>
   </div>
 
-  <div class="flabel" style="top:67.5mm;">اسم القارئ أو المراجع</div>
+  <div class="flabel" role="paragraph" style="top:67.5mm;">اسم القارئ أو المراجع</div>
   <div class="fline" style="top:74mm;"></div>
 
-  <div class="flabel" style="top:99.5mm;">الجهة أو المؤسسة</div>
+  <div class="flabel" role="paragraph" style="top:99.5mm;">الجهة أو المؤسسة</div>
   <div class="fline" style="top:106mm;"></div>
 
-  <div class="flabel" style="top:133.5mm;">ملاحظات المراجعة والاعتماد</div>
+  <div class="flabel" role="paragraph" style="top:133.5mm;">ملاحظات المراجعة والاعتماد</div>
   <div class="fbox" style="top:140mm;"></div>
 
   <div class="form-note">
-    <div class="band"><div class="band-h">لماذا تكتب هذه الحقول كل حرف عربي بسلاسة؟</div><div>لأن محرك الطباعة يقتطع خطوط الصفحة على حروف النص المرسوم فقط، أما خط الحقول عندنا فيحقن كاملا بجدول عروضه وخريطة حروفه ويرتبط بشجرة الإتاحة.</div></div>
+    <div class="band"><h2 class="band-h">لماذا تكتب هذه الحقول كل حرف عربي بسلاسة؟</h2><p class="band-tx">لأن محرك الطباعة يقتطع خطوط الصفحة على حروف النص المرسوم فقط، أما خط الحقول عندنا فيحقن كاملا بجدول عروضه وخريطة حروفه ويرتبط بشجرة الإتاحة.</p></div>
   </div>
   <div class="foot" aria-hidden="true"><span>معيار الوثائق الذهبي — بطاقة المراجعة التفاعلية</span><span class="num">15</span></div>
 </div>
@@ -1032,29 +1037,32 @@
     <p class="lead">يقوم هذا المعيار بأكمله على أدوات مفتوحة المصدر وقابلة لإعادة الإنتاج دون أي برمجيات نشر احتكارية — اضغط أي صف أو امسح رمز الاستجابة السريعة:</p>
   </div>
 
-  <div class="ref-row" style="top:66mm;">
+  <div class="refs" role="list">
+  <div class="ref-row" role="listitem" style="top:66mm;">
     <img class="qr" src="{{QR_1}}" alt="رمز استجابة سريعة — مستودع معيار PDF الذهبي">
     <div class="meta"><div class="nm">مستودع معيار <bdi dir="ltr">PDF</bdi> الذهبي على <bdi dir="ltr">GitHub</bdi></div><div class="sb">الشيفرة الكاملة، المواصفات، البوابات، ومهارة الوكيل التشغيلية</div></div>
     <span class="go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em" aria-hidden="true"><path d="M7 17L17 7"/><path d="M8 7h9v9"/></svg></span>
   </div>
-  <div class="ref-row" style="top:92mm;">
+  <div class="ref-row" role="listitem" style="top:92mm;">
     <img class="qr" src="{{QR_2}}" alt="رمز استجابة سريعة — عائلة خطوط IBM Plex">
     <div class="meta"><div class="nm">عائلة خطوط <bdi dir="ltr">IBM Plex</bdi> العربية وأميري</div><div class="sb">خطوط مفتوحة المصدر مدمجة محليا لضمان ثبات العرض</div></div>
     <span class="go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em" aria-hidden="true"><path d="M7 17L17 7"/><path d="M8 7h9v9"/></svg></span>
   </div>
-  <div class="ref-row" style="top:118mm;">
+  <div class="ref-row" role="listitem" style="top:118mm;">
     <img class="qr" src="{{QR_3}}" alt="رمز استجابة سريعة — أداة veraPDF">
     <div class="meta"><div class="nm">أداة المطابقة القياسية <bdi dir="ltr">veraPDF</bdi></div><div class="sb">فحص معايير الأرشفة طويلة الأمد وإتاحة ذوي الإعاقة</div></div>
     <span class="go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em" aria-hidden="true"><path d="M7 17L17 7"/><path d="M8 7h9v9"/></svg></span>
   </div>
-  <div class="ref-row" style="top:144mm;">
+  <div class="ref-row" role="listitem" style="top:144mm;">
     <img class="qr" src="{{QR_4}}" alt="رمز استجابة سريعة — محرك Chrome Headless">
     <div class="meta"><div class="nm">محرك الطباعة المثبت <bdi dir="ltr">Chrome for Testing</bdi></div><div class="sb">محول التصميم إلى مستند ثابت الدقة بإصدار مثبت لا ينجرف</div></div>
     <span class="go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="width:1em;height:1em" aria-hidden="true"><path d="M7 17L17 7"/><path d="M8 7h9v9"/></svg></span>
   </div>
 
+  </div>
+
   <div class="ref-bottom">
-    <div class="band"><div class="band-h">بناء محلي حتمي ومفتوح</div><div>كل رابط في هذه الصفحة حي وموسوم لقراء الشاشة، ويحمل هذا الملف بيان بصمته الرقمية وملف ميزات إنتاجه وخط أساس المطابقة في مرفقاته الداخلية.</div></div>
+    <div class="band"><h2 class="band-h">بناء محلي حتمي ومفتوح</h2><p class="band-tx">كل رابط في هذه الصفحة حي وموسوم لقراء الشاشة، ويحمل هذا الملف بيان بصمته الرقمية وملف ميزات إنتاجه وخط أساس المطابقة في مرفقاته الداخلية.</p></div>
   </div>
   <div class="foot" aria-hidden="true"><span>معيار الوثائق الذهبي — المراجع والأدوات</span><span class="num">16</span></div>
 </div>
@@ -1067,18 +1075,18 @@
   <div class="back-center">
     <div class="bchip">
       <h2>معيار <bdi dir="ltr">PDF</bdi> الذهبي</h2>
-      <div class="s1">الإصدار ٣٫٠</div>
-      <div class="s1-date">ديسمبر ٢٠٢٦ · ١٤٤٨هـ</div>
+      <p class="s1">الإصدار ٣٫٠</p>
+      <div class="s1-date" role="paragraph">ديسمبر ٢٠٢٦ · ١٤٤٨هـ</div>
       <svg class="cover-orn" viewBox="0 0 200 14" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" style="margin:4mm auto;">
         <line x1="0" y1="7" x2="82" y2="7" stroke="#D9B266" stroke-width="0.8" stroke-opacity="0.65"/>
         <rect x="96" y="3" width="8" height="8" rx="1.2" transform="rotate(45 100 7)" fill="none" stroke="#D9B266" stroke-width="1.2"/>
         <line x1="118" y1="7" x2="200" y2="7" stroke="#D9B266" stroke-width="0.8" stroke-opacity="0.65"/>
       </svg>
-      <div class="s2">وثيقة حية مبنية ومفحوصة آليا وفق أعلى معايير الجودة العربية: أزرار تنقل دائمة، فهرس ثلاثي المستويات، طبقة نص عربية صحيحة، حقول عربية كاملة، وأرشفة وإتاحة بصفر مخالفة.</div>
+      <div class="s2" role="paragraph">وثيقة حية مبنية ومفحوصة آليا وفق أعلى معايير الجودة العربية: أزرار تنقل دائمة، فهرس ثلاثي المستويات، طبقة نص عربية صحيحة، حقول عربية كاملة، وأرشفة وإتاحة بصفر مخالفة.</div>
     </div>
   </div>
 
-  <div class="back-foot">صنع بهذه السلسلة الحتمية المفتوحة — تصميم عربي أصيل · محرك طباعة مثبت · إعادة بناء طبقة النص · بوابة تسليم آلية</div>
+  <div class="back-foot" role="paragraph">صنع بهذه السلسلة الحتمية المفتوحة — تصميم عربي أصيل · محرك طباعة مثبت · إعادة بناء طبقة النص · بوابة تسليم آلية</div>
 </div>
 
 </body>

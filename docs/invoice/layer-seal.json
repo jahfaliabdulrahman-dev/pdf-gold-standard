@@ -1,5 +1,5 @@
 {
  "case": "standard-no-crn.xml",
- "sha256": "1f569fd92eb510b138ebeec76ba59674f41471b8cfa58830159b553dd4160c35",
- "because": "P-1 review: pin standard-no-crn.xml — the only accepted corpus invoice whose layer MOVES when the tail pass runs after the ins allocation (measured 1f569fd9 -> 54ea7e88); the earlier reversed-ins mutation did not test the tail stage"
+ "sha256": "5fce361e3e98c982e7e8908f1cf83c3f212430c5a0306462be32ac5d57298c9b",
+ "because": "C1 (2026-12-10): the tailed invoice's layer moved from 1f569fd9 to 5fce361e because the gap letter is now a duplicate glyph with hmtx = /W and there is no U+2060/hidden copy. The second writer pass adds nothing and does not move the layer, and the tail-after-ins mutation still moves it (the seal can fail). Previous pin: P-1 review of standard-no-crn.xml, the only accepted corpus invoice whose layer MOVES when the tail pass runs after the ins allocation (1f569fd9 -> 54ea7e88)."
 }

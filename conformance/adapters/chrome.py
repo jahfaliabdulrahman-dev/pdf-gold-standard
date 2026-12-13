@@ -111,7 +111,6 @@ def render_case(case: dict, out_pdf: str, engine: str = "chrome") -> dict:
             import fix_text_layer as _ftl
             with contextlib.ExitStack() as stack:
                 stack.enter_context(_patch(_ftl, "WJ", ""))
-                stack.enter_context(_patch(_ftl, "GAP_JOINER", ""))
                 fix_text_layer(raw, fixed, strict_widths=True)
         else:
             fix_text_layer(raw, fixed, strict_widths=True)

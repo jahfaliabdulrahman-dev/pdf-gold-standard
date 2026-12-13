@@ -1,0 +1,10 @@
+Update to pdf:Producer will be overwritten because metadata was opened with set_pikepdf_as_editor=True
+Update to pdf:Producer will be overwritten because metadata was opened with set_pikepdf_as_editor=True
+      pdfua: wrapped 2 untagged run(s) as artifacts
+PASS the sealed invoice carries an address tail
+PASS the tailed invoice's text layer is the sealed one
+PASS a second writer pass adds nothing and does not move the layer
+      pdfua: wrapped 2 untagged run(s) as artifacts
+PASS the mutation moves the layer (the seal can fail)
+
+INVOICE LAYER SEAL PASSED — standard-no-crn.xml 5fce361e3e98 pinned · tail_marks:4 · the tail-after-ins mutation moves it (1bf9aa8b175c)

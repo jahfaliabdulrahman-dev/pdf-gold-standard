@@ -9,6 +9,11 @@ and the reader it was measured on. This file carries no claim of its own.
 """
 
 import spec_base as _gate_base   # the gate's own contract: CHECK_NAMES, MUTATION_SUITE_SIZE
+from render_markup import arabic_digits
+# The printed gate count is derived once, before the outline is written: the outline title must repeat the
+# exact text the page prints, not a hand-typed number (the old outline said «أربعة وثلاثون» while the page
+# printed the derived ٤٢).  The gate count itself is unchanged.
+GATE_CHECKS = len(_gate_base.CHECK_NAMES)
 from spec_base import (  # what every document shares — B12
     ART_MAX_DPI, BLANK_EXEMPT_IMAGE_COVER, COPY_MIN_RECALL,
     COPY_MIN_SEQUENCE, COVER, DOC_AUTHOR,
@@ -47,12 +52,10 @@ TOC = [
     [2, "القياس: خمسة قرّاء", 6],
     [1, "القسم الثاني — الإصلاح والإثبات", 7],
     [2, "إصلاح ١ — شكل واحد = حرف واحد", 8],
-    [3, "النسخ المخفية وعرض الشكل", 8],
     [2, "إصلاح ٢ — الأشكال المدموجة", 9],
-    [3, "اثنان وعشرون شكلًا، مئة وتسعة وثلاثون موضعًا", 9],
     [2, "إصلاح ٣ — التشكيل", 10],
     [2, "إصلاح ٤ — ترتيب السطر واللاتينية", 11],
-    [2, "البوابة: أربعة وثلاثون فحصًا", 12],
+    [2, f"البوابة: {arabic_digits(GATE_CHECKS)} فحصا", 12],
     [2, "المطابقة: PDF/A-3b", 13],
     [2, "ما لا يفعله هذا الملف", 14],
     [1, "النموذج والمراجع", 15],
@@ -170,7 +173,6 @@ ART_FILES = [
 PRINTS_LINK_COUNT = True     # page 12 prints «٦٣ رابطا»; the gate parses and compares it
 LINKS_CLAIM = "و٦٣ رابطا حيا"   # injected into {{LINKS_CLAIM}}; the print variant states its own truth
 GATE_NA = {}                                   # every mutation applies to this document
-GATE_CHECKS = len(_gate_base.CHECK_NAMES)           # derived, not typed: the gate publishes its own contract
 GATE_MUTATIONS = _gate_base.MUTATION_SUITE_SIZE - len(GATE_NA)
 # Measured 2026-11-17 by scripts/claim_probe.py on this build: zero rules remain under either claim.
 CLAIM_EXPECTED = {"3b": set(), "ua1": set()}

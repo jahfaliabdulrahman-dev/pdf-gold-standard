@@ -1,0 +1,10 @@
+# P2-3 — U+06ED removal (report/report-print)
+source: report-v1.html
+U+06ED in source: 0
+keeps the tanween: True
+ءَاخِرة untouched: True
+old pdfium U+06ED 1 mupdf U+06ED 1
+new pdfium U+06ED 0 mupdf U+06ED 0
+poppler report.pdf U+06ED 1
+poppler report-06ed.pdf U+06ED 0
+build: report 1570 words, report-print 1569 words — both PASS

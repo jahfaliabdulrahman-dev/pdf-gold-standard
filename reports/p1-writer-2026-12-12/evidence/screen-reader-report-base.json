@@ -1,0 +1,518 @@
+{
+  "pdf": "report.pdf",
+  "results": [
+    {
+      "name": "at-read",
+      "ok": true,
+      "detail": "blocks 310/313 contiguous · sequence 0.991 · controls-in-word 0 · structure-actualtext 39 · declared broken: 5",
+      "data": {
+        "blocks": 313,
+        "bad": [
+          {
+            "page": 3,
+            "mcid": 21,
+            "why": "does not round-trip"
+          },
+          {
+            "page": 13,
+            "mcid": 1,
+            "why": "does not round-trip"
+          },
+          {
+            "page": 17,
+            "mcid": 4,
+            "why": "block words are not contiguous in the DOM"
+          },
+          {
+            "page": 17,
+            "mcid": 7,
+            "why": "block words are not contiguous in the DOM"
+          },
+          {
+            "page": 17,
+            "mcid": 3,
+            "why": "block words are not contiguous in the DOM"
+          }
+        ],
+        "controls": [],
+        "controls_count": 0,
+        "sequence": "0.991",
+        "diffs": [
+          {
+            "kind": "delete",
+            "dom": [
+              "الحرف",
+              "المقلوب",
+              "تقرير",
+              "إثبات",
+              "عن",
+              "طبقة"
+            ],
+            "pdf": [],
+            "page": 1,
+            "mcid": 3
+          },
+          {
+            "kind": "delete",
+            "dom": [
+              "المطابقة",
+              "PDF",
+              "A",
+              "3b"
+            ],
+            "pdf": [],
+            "page": 3,
+            "mcid": 22
+          },
+          {
+            "kind": "delete",
+            "dom": [
+              "المطابقة",
+              "PDF",
+              "A",
+              "3b"
+            ],
+            "pdf": [],
+            "page": 13,
+            "mcid": 7
+          },
+          {
+            "kind": "insert",
+            "dom": [],
+            "pdf": [
+              "HTML",
+              "وُلد",
+              "بهذه",
+              "السلسلة",
+              "Chrome",
+              "بلا"
+            ],
+            "page": 17,
+            "mcid": 4
+          }
+        ],
+        "structure_actualtext": 39,
+        "figure_alt": 4,
+        "baseline_problems": []
+      }
+    },
+    {
+      "name": "actualtext-exact",
+      "ok": true,
+      "detail": "every ActualText matches its glyphs' punctuation and a contiguous DOM segment (39)",
+      "data": {
+        "count": 0,
+        "problems": []
+      }
+    },
+    {
+      "name": "no-ctrl-in-word",
+      "ok": false,
+      "detail": "pdfium 0 · mupdf 0 · poppler 5 · at-read 0 (override-aware) · declared: pdfium 0 · mupdf 0 · poppler 5 · pdfjs 0 · poppler 26.07.0 · missing: pdfjs · required reader unavailable: pdfjs",
+      "data": {
+        "readers": {
+          "pdfium": {
+            "version": "5.15.2",
+            "in_word": 0
+          },
+          "mupdf": {
+            "version": "2.1",
+            "in_word": 0
+          },
+          "poppler": {
+            "version": "26.07.0",
+            "in_word": 5
+          }
+        },
+        "missing": {
+          "pdfjs": "RuntimeError: pdfjs-dist is not installed — npm ci --prefix conformance/readers"
+        },
+        "at_read": 0,
+        "required": [
+          "pdfium",
+          "mupdf",
+          "poppler",
+          "pdfjs"
+        ],
+        "problems": [
+          "required reader unavailable: pdfjs"
+        ],
+        "baseline_problems": [
+          "required reader unavailable: pdfjs"
+        ]
+      }
+    },
+    {
+      "name": "draw-order",
+      "ok": true,
+      "detail": "declared same-line RTL 69/69 · hard 0 (cross-line 0 · same-line LTR 0) · unplaced 0",
+      "data": {
+        "spec": "report_spec",
+        "limit": 69,
+        "declared": 69,
+        "hard": [],
+        "unplaced": [],
+        "same_line_rtl": [
+          {
+            "page": 1,
+            "before": 3,
+            "after": 2,
+            "draw": [
+              3,
+              2
+            ],
+            "kind": "same-line-rtl",
+            "x": [
+              306.1288934934289,
+              229.49999418629983
+            ]
+          },
+          {
+            "page": 1,
+            "before": 7,
+            "after": 6,
+            "draw": [
+              7,
+              6
+            ],
+            "kind": "same-line-rtl",
+            "x": [
+              340.66405205446387,
+              319.54686543434667
+            ]
+          },
+          {
+            "page": 1,
+            "before": 6,
+            "after": 5,
+            "draw": [
+              6,
+              5
+            ],
+            "kind": "same-line-rtl",
+            "x": [
+              319.54686543434667,
+              162.5624969753623
+            ]
+          },
+          {
+            "page": 1,
+            "before": 12,
+            "after": 11,
+            "draw": [
+              12,
+              11
+            ],
+            "kind": "same-line-rtl",
+            "x": [
+              366.6356849473125,
+              276.7427787178504
+            ]
+          },
+          {
+            "page": 1,
+            "before": 11,
+            "after": 10,
+            "draw": [
+              11,
+              10
+            ],
+            "kind": "same-line-rtl",
+            "x": [
+              276.7427787178504,
+              195.70312059450293
+            ]
+          },
+          {
+            "page": 5,
+            "before": 5,
+            "after": 4,
+            "draw": [
+              5,
+              4
+            ],
+            "kind": "same-line-rtl",
+            "x": [
+              166.19530932399513,
+              75.21093436501094
+            ]
+          },
+          {
+            "page": 5,
+            "before": 7,
+            "after": 6,
+            "draw": [
+              7,
+              6
+            ],
+            "kind": "same-line-rtl",
+            "x": [
+              490.8281082976279,
+              487.28904594508884
+            ]
+          },
+          {
+            "page": 5,
+            "before": 17,
+            "after": 16,
+            "draw": [
+              17,
+              16
+            ],
+            "kind": "same-line-rtl",
+            "x": [
+              395.46092477126075,
+              64.6874973034875
+            ]
+          },
+          {
+            "page": 5,
+            "before": 22,
+            "after": 21,
+            "draw": [
+              22,
+              21
+            ],
+            "kind": "same-line-rtl",
+            "x": [
+              387.4218626062217,
+              62.98827862428828
+            ]
+          },
+          {
+            "page": 5,
+            "before": 27,
+            "after": 26,
+            "draw": [
+              27,
+              26
+            ],
+            "kind": "same-line-rtl",
+            "x": [
+              423.29295111159297,
+              61.6289036809289
+            ]
+          },
+          {
+            "page": 5,
+            "before": 30,
+            "after": 29,
+            "draw": [
+              30,
+              29
+            ],
+            "kind": "same-line-rtl",
+            "x": [
+              416.1796739079795,
+              97.33593344313594
+            ]
+          },
+          {
+            "page": 6,
+            "before": 12,
+            "after": 11,
+            "draw": [
+              12,
+              11
+            ],
+            "kind": "same-line-rtl",
+            "x": [
+              407.21482678151483,
+              210.78514746608514
+            ]
+          },
+          {
+            "page": 6,
+            "before": 11,
+            "after": 10,
+            "draw": [
+              11,
+              10
+            ],
+            "kind": "same-line-rtl",
+            "x": [
+              210.78514746608514,
+              88.9335900432336
+            ]
+          },
+          {
+            "page": 6,
+            "before": 43,
+            "after": 42,
+            "draw": [
+              43,
+              42
+            ],
+            "kind": "same-line-rtl",
+            "x": [
+              440.7890478825889,
+              79.35937169215939
+            ]
+          },
+          {
+            "page": 8,
+            "before": 6,
+            "after": 5,
+            "draw": [
+              6,
+              5
+            ],
+            "kind": "same-line-rtl",
+            "x": [
+              399.1288896184289,
+              203.34374527614358
+            ]
+          },
+          {
+            "page": 8,
+            "before": 5,
+            "after": 4,
+            "draw": [
+              5,
+              4
+            ],
+            "kind": "same-line-rtl",
+            "x": [
+              203.34374527614358,
+              60.70312246950312
+            ]
+          },
+          {
+            "page": 8,
+            "before": 19,
+            "after": 18,
+            "draw": [
+              19,
+              18
+            ],
+            "kind": "same-line-rtl",
+            "x": [
+              435.0468606218467,
+              218.41405714821389
+            ]
+          },
+          {
+            "page": 8,
+            "before": 18,
+            "after": 17,
+            "draw": [
+              18,
+              17
+            ],
+            "kind": "same-line-rtl",
+            "x": [
+              218.41405714821389,
+              129.082025870382
+            ]
+          },
+          {
+            "page": 8,
+            "before": 17,
+            "after": 16,
+            "draw": [
+              17,
+              16
+            ],
+            "kind": "same-line-rtl",
+            "x": [
+              129.082025870382,
+              66.96093470876094
+            ]
+          },
+          {
+            "page": 8,
+            "before": 23,
+            "after": 22,
+            "draw": [
+              23,
+              22
+            ],
+            "kind": "same-line-rtl",
+            "x": [
+              356.27342640407323,
+              62.63671613893671
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "roles",
+      "ok": true,
+      "detail": "every text MCID has a semantic ancestor · p 123 vs /P 123 · every paragraph's words match the tree · no paragraph contains a heading · tables/lists/headings agree · declared paragraph reader limits: 2",
+      "data": {
+        "problems": [],
+        "roles": {
+          "/Document": 1,
+          "/NonStruct": 281,
+          "/P": 123,
+          "/H1": 13,
+          "/Span": 78,
+          "/H2": 4,
+          "/Table": 2,
+          "/TR": 12,
+          "/TH": 8,
+          "/TD": 40,
+          "/Figure": 4,
+          "/Link": 63,
+          "/Form": 3
+        },
+        "semantic": {
+          "p": 123,
+          "h1": 13,
+          "h2": 4,
+          "h3": 0,
+          "h4": 0,
+          "h5": 0,
+          "h6": 0,
+          "table": 2,
+          "ul": 0,
+          "ol": 0,
+          "ztable": 0
+        },
+        "table_rows": {
+          "tables": 2,
+          "with_rows": 2,
+          "with_cells": 2
+        },
+        "furniture_in_tree": 0,
+        "text_without_semantic": 0,
+        "text_without_semantic_sample": [],
+        "paragraph_mismatches": [],
+        "paragraph_headings": [],
+        "paragraph_limits": 2
+      }
+    },
+    {
+      "name": "parent-tree",
+      "ok": true,
+      "detail": "ParentTree and /P point at the direct parent for every MCID, OBJR and StructElem",
+      "data": {
+        "count": 0,
+        "mismatches": [],
+        "links": []
+      }
+    },
+    {
+      "name": "annot-shared",
+      "ok": true,
+      "detail": "every annotation belongs to one page and /P names it",
+      "data": {
+        "count": 0,
+        "shared": 0,
+        "unowned": 0,
+        "problems": []
+      }
+    },
+    {
+      "name": "header-artifact",
+      "ok": true,
+      "detail": "0 running header(s): /Artifact /Pagination /Subtype /Header, none in the tree",
+      "data": {
+        "dom_headers": 0,
+        "count": 0,
+        "problems": []
+      }
+    }
+  ]
+}

@@ -78,6 +78,22 @@ _qr_datauri = functools.lru_cache(maxsize=64)(_qr_datauri)
 _art_for_print = functools.lru_cache(maxsize=16)(_art_for_print)
 
 
+def furniture_texts(markup: str) -> list[str]:
+    """The text of every `.running-cat` block, whitespace-collapsed — one definition for the producer
+    (which turns those blocks into `/Artifact /Pagination /Subtype /Header`) and the screen-reader gate
+    (which checks that they are not in the structure tree)."""
+    import html as _html
+
+    out = []
+    for match in re.finditer(r'<div[^>]*class="[^"]*\brunning-cat\b[^"]*"[^>]*>(.*?)</div>', markup,
+                             flags=re.S | re.I):
+        text = _html.unescape(re.sub(r"<[^>]+>", " ", match.group(1)))
+        text = " ".join(text.split())
+        if text:
+            out.append(text)
+    return out
+
+
 def bug_report_rows(spec) -> str:
     """The report table, generated from the spec's one list — never typed into the HTML.
 
@@ -90,7 +106,7 @@ def bug_report_rows(spec) -> str:
         raise ValueError("the source prints {{BUG_REPORT_ROWS}} but the spec declares no BUG_REPORTS")
     out = []
     for engine, issue, rid in rows:
-        out.append('<div class="brow"><div class="beng">' + escape(engine, quote=False) +
+        out.append('<div class="brow" role="listitem"><div class="beng">' + escape(engine, quote=False) +
                    '</div><div class="bissue">' + escape(issue, quote=False) +
                    '</div><div class="bid">' + escape(rid, quote=False) + "</div></div>")
     return "".join(out)

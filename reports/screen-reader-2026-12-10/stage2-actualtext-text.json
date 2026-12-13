@@ -1,0 +1,2066 @@
+{
+  "pdf": "guide-actualtext.pdf",
+  "pdf_sha256": "9868e84acd8b555e2f4a717ca976b190d0e30c5600a0ab6efe28a1ba269ac03e",
+  "repo": {
+    "tool_sha256": "51f84c4988e72243977dc670d4977385e717906235d32678e9c3ab4df042c928"
+  },
+  "readers_available": {
+    "pdfium": "5.15.2",
+    "pdfkit": "PDFKit 27.2.1",
+    "mupdf": "2.1",
+    "poppler": "26.12.0",
+    "pdfminer": "pdfplumber 0.11.10 · pdfminer.six 20260107",
+    "pdfjs": "6.5.438"
+  },
+  "readers_missing": {},
+  "readings": [
+    {
+      "reader": "pdfium",
+      "version": "5.15.2",
+      "pages": 17,
+      "characters": 14961,
+      "controls": {
+        "LRM": 4,
+        "RLM": 5,
+        "WJ": 28
+      },
+      "control_total": 37,
+      "controls_in_word": {
+        "WJ": 28
+      },
+      "controls_in_word_total": 28,
+      "controls_between_arabic": {
+        "WJ": 28
+      },
+      "between_arabic_count": 28,
+      "other_invisible": {
+        "TATWEEL": 1
+      },
+      "pages_with_controls": {
+        "1": 0,
+        "2": 2,
+        "3": 6,
+        "4": 1,
+        "5": 1,
+        "6": 7,
+        "7": 3,
+        "8": 0,
+        "9": 1,
+        "10": 3,
+        "11": 0,
+        "12": 0,
+        "13": 2,
+        "14": 9,
+        "15": 1,
+        "16": 1,
+        "17": 0
+      },
+      "broken_words": [
+        {
+          "page": 2,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": "نسخ عقلا بغير تشوي⁠ه، وأن\r\\nتؤرشف دهو"
+        },
+        {
+          "page": 3,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": "خري⁠طة الدليل\r\\nجدول ا"
+        },
+        {
+          "page": 3,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": "دليل\r\\nجدول المحتوي⁠ات\r\\nثماني محطات م"
+        },
+        {
+          "page": 3,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": "؟ ٥\r\\nالهوية البصري⁠ة وهندسة الخط الع"
+        },
+        {
+          "page": 3,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": "١٠\r\\nالفاتورة الضري⁠بية المعتمدة ١٢\r\\n"
+        },
+        {
+          "page": 3,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": "فهرس ثلاثي المستوي⁠ات\r\\nالأرشفة والإت"
+        },
+        {
+          "page": 3,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": "\\nصفر مخالفة معياري⁠ة\r\\nالتوثيق الميدا"
+        },
+        {
+          "page": 4,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": "أول\r\\nالجذور والهوي⁠ة\r\\nمن التشريح الج"
+        },
+        {
+          "page": 5,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": "تمتة« الصادر عن أك⁠اديمية طويق — وهو"
+        },
+        {
+          "page": 6,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": "الهوي⁠ة البصري⁠ة وهندسة"
+        },
+        {
+          "page": 6,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": "الهوي⁠ة البصري⁠ة وهندسة الخط الع"
+        },
+        {
+          "page": 6,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": "\r\\nEE6FAF#\r\\nحبر داك⁠ن\r\\nB1E161‎#‏\r\\nالم"
+        },
+        {
+          "page": 6,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": "لكتابة.\r\\nضمان الاك⁠تفاء الذاتي\r\\nتضمن"
+        },
+        {
+          "page": 6,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": "رائط كل صفحة للتأك⁠د من عدم\r\\nتسرب أي"
+        },
+        {
+          "page": 7,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": "ول المحتويات\r\\nالرئ⁠يسي. موضعه ١٣٣\r\\nن"
+        },
+        {
+          "page": 7,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": "نفسه يشتق الخط نسخ⁠تين: نسخة شاشة كا"
+        },
+        {
+          "page": 7,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": "جاه القراءة من الي⁠مين إلى اليسار وإ"
+        },
+        {
+          "page": 9,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": "لصفحات عند مئة وخم⁠سين نقطة في البوص"
+        },
+        {
+          "page": 10,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": "دعاء النص والبحث م⁠شترك\r\\nسليم عربيا "
+        },
+        {
+          "page": 10,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": "مضاعفة الترتيب بأك⁠ثر من\r\\nخمسة أضعاف"
+        },
+        {
+          "page": 10,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": "ى معجم عربي من\r\\nخم⁠سين ألف جذر وكلمة"
+        },
+        {
+          "page": 13,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": "ف حزم الألوان، وتض⁠مين الخطوط كاملة،"
+        },
+        {
+          "page": 13,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": "ط البوابة.\r\\nدرس أك⁠روبات\r\\nالتدرّج ال"
+        },
+        {
+          "page": 14,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": "593786372‎#‏\r\\nموزي⁠لا فايرفوكس تجاهل"
+        },
+        {
+          "page": 14,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": "erVoice ي أدوبي أك⁠روبات الخنجر والل"
+        },
+        {
+          "page": 14,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": "روف مسبقا تكسر قار⁠ئين آخرين؛ لذا نع"
+        },
+        {
+          "page": 15,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": "نسخ ما تكتبه لتتأك⁠د أن الحروف لا تت"
+        },
+        {
+          "page": 16,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": "وم هذا المعيار بأك⁠مله على أدوات مفت"
+        }
+      ],
+      "broken_word_count": 28,
+      "word_joiner_words": [
+        {
+          "page": 2,
+          "word": "تشويه،"
+        },
+        {
+          "page": 3,
+          "word": "خريطة"
+        },
+        {
+          "page": 3,
+          "word": "المحتويات"
+        },
+        {
+          "page": 3,
+          "word": "البصرية"
+        },
+        {
+          "page": 3,
+          "word": "الضريبية"
+        },
+        {
+          "page": 3,
+          "word": "المستويات"
+        },
+        {
+          "page": 3,
+          "word": "معيارية"
+        },
+        {
+          "page": 4,
+          "word": "والهوية"
+        },
+        {
+          "page": 5,
+          "word": "أكاديمية"
+        },
+        {
+          "page": 6,
+          "word": "الهوية"
+        },
+        {
+          "page": 6,
+          "word": "البصرية"
+        },
+        {
+          "page": 6,
+          "word": "داكن"
+        },
+        {
+          "page": 6,
+          "word": "الاكتفاء"
+        },
+        {
+          "page": 6,
+          "word": "للتأكد"
+        },
+        {
+          "page": 7,
+          "word": "الرئيسي."
+        },
+        {
+          "page": 7,
+          "word": "نسختين:"
+        },
+        {
+          "page": 7,
+          "word": "اليمين"
+        },
+        {
+          "page": 9,
+          "word": "وخمسين"
+        },
+        {
+          "page": 10,
+          "word": "مشترك"
+        },
+        {
+          "page": 10,
+          "word": "بأكثر"
+        },
+        {
+          "page": 10,
+          "word": "خمسين"
+        },
+        {
+          "page": 13,
+          "word": "وتضمين"
+        },
+        {
+          "page": 13,
+          "word": "أكروبات"
+        },
+        {
+          "page": 14,
+          "word": "موزيلا"
+        },
+        {
+          "page": 14,
+          "word": "أكروبات"
+        },
+        {
+          "page": 14,
+          "word": "قارئين"
+        },
+        {
+          "page": 15,
+          "word": "لتتأكد"
+        },
+        {
+          "page": 16,
+          "word": "بأكمله"
+        }
+      ]
+    },
+    {
+      "reader": "pdfkit",
+      "version": "PDFKit 27.2.1",
+      "pages": 17,
+      "characters": 14647,
+      "controls": {
+        "LRM": 4,
+        "RLM": 5,
+        "WJ": 28
+      },
+      "control_total": 37,
+      "controls_in_word": {
+        "WJ": 28
+      },
+      "controls_in_word_total": 28,
+      "controls_between_arabic": {
+        "WJ": 28
+      },
+      "between_arabic_count": 28,
+      "other_invisible": {
+        "TATWEEL": 1
+      },
+      "pages_with_controls": {
+        "1": 0,
+        "2": 2,
+        "3": 6,
+        "4": 1,
+        "5": 1,
+        "6": 7,
+        "7": 3,
+        "8": 0,
+        "9": 1,
+        "10": 3,
+        "11": 0,
+        "12": 0,
+        "13": 2,
+        "14": 9,
+        "15": 1,
+        "16": 1,
+        "17": 0
+      },
+      "broken_words": [
+        {
+          "page": 2,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": "نسخ عقلا بغير تشوي⁠ه، وأن\\nتؤرشف دهور"
+        },
+        {
+          "page": 3,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": "خري⁠طة الدليل\\nجدول ال"
+        },
+        {
+          "page": 3,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": "لدليل\\nجدول المحتوي⁠ات\\nثماني محطات مر"
+        },
+        {
+          "page": 3,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": "ص؟\\n٥\\nالهوية البصري⁠ة وهندسة الخط الع"
+        },
+        {
+          "page": 3,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": "\\n١٠\\nالفاتورة الضري⁠بية المعتمدة\\n١٢\\nا"
+        },
+        {
+          "page": 3,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": "فهرس ثلاثي المستوي⁠ات\\nالأرشفة والإتا"
+        },
+        {
+          "page": 3,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": "تاحة\\nمخالفة معياري⁠ة\\nصفر\\nالتوثيق الم"
+        },
+        {
+          "page": 4,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": "لأول\\nالجذور والهوي⁠ة\\nمن التشريح الجن"
+        },
+        {
+          "page": 5,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": "تمتة» الصادر عن أك⁠اديمية طويق — وهو"
+        },
+        {
+          "page": 6,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": "الهوي⁠ة البصري⁠ة وهندسة"
+        },
+        {
+          "page": 6,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": "الهوي⁠ة البصري⁠ة وهندسة الخط الع"
+        },
+        {
+          "page": 6,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": "جي\\n#FAF6EE\\nحبر داك⁠ن\\n‎161E1B#‏\\nالميز"
+        },
+        {
+          "page": 6,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": "الكتابة.\\nضمان الاك⁠تفاء الذاتي\\nتضمن "
+        },
+        {
+          "page": 6,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": "رائط كل صفحة للتأك⁠د من عدم\\nتسرب أي "
+        },
+        {
+          "page": 7,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": "ول المحتويات\\nالرئي⁠سي. موضعه ١٣٣\\nنقط"
+        },
+        {
+          "page": 7,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": "فسه يشتق الخط نسخت⁠ين: نسخة شاشة كام"
+        },
+        {
+          "page": 7,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": "اه القراءة من اليم⁠ين إلى اليسار وإظ"
+        },
+        {
+          "page": 9,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": "صفحات عند مئة وخمس⁠ين نقطة في البوصة"
+        },
+        {
+          "page": 10,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": "عاء النص والبحث\\nمش⁠ترك\\nسليم عربيا · "
+        },
+        {
+          "page": 10,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": "مضاعفة الترتيب بأك⁠ثر من\\nخمسة أضعاف\\n"
+        },
+        {
+          "page": 10,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": "ى معجم عربي من\\nخمس⁠ين ألف جذر وكلمة،"
+        },
+        {
+          "page": 13,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": " حزم الألوان، وتضم⁠ين الخطوط كاملة، "
+        },
+        {
+          "page": 13,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": "قط البوابة.\\nدرس أك⁠روبات\\nالتدرّج الذ"
+        },
+        {
+          "page": 14,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": "\\n‎593786372#‏\\nموزي⁠لا فايرفوكس\\nتجاهل"
+        },
+        {
+          "page": 14,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": "B25878989\\nأدوبي أك⁠روبات\\nلصق في ماك "
+        },
+        {
+          "page": 14,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": "وف مسبقا تكسر قارئ⁠ين آخرين؛ لذا نعا"
+        },
+        {
+          "page": 15,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": "نسخ ما تكتبه لتتأك⁠د أن الحروف لا تت"
+        },
+        {
+          "page": 16,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": "وم هذا المعيار بأك⁠مله على أدوات مفت"
+        }
+      ],
+      "broken_word_count": 28,
+      "word_joiner_words": [
+        {
+          "page": 2,
+          "word": "تشويه،"
+        },
+        {
+          "page": 3,
+          "word": "خريطة"
+        },
+        {
+          "page": 3,
+          "word": "المحتويات"
+        },
+        {
+          "page": 3,
+          "word": "البصرية"
+        },
+        {
+          "page": 3,
+          "word": "الضريبية"
+        },
+        {
+          "page": 3,
+          "word": "المستويات"
+        },
+        {
+          "page": 3,
+          "word": "معيارية"
+        },
+        {
+          "page": 4,
+          "word": "والهوية"
+        },
+        {
+          "page": 5,
+          "word": "أكاديمية"
+        },
+        {
+          "page": 6,
+          "word": "الهوية"
+        },
+        {
+          "page": 6,
+          "word": "البصرية"
+        },
+        {
+          "page": 6,
+          "word": "داكن"
+        },
+        {
+          "page": 6,
+          "word": "الاكتفاء"
+        },
+        {
+          "page": 6,
+          "word": "للتأكد"
+        },
+        {
+          "page": 7,
+          "word": "الرئيسي."
+        },
+        {
+          "page": 7,
+          "word": "نسختين:"
+        },
+        {
+          "page": 7,
+          "word": "اليمين"
+        },
+        {
+          "page": 9,
+          "word": "وخمسين"
+        },
+        {
+          "page": 10,
+          "word": "مشترك"
+        },
+        {
+          "page": 10,
+          "word": "بأكثر"
+        },
+        {
+          "page": 10,
+          "word": "خمسين"
+        },
+        {
+          "page": 13,
+          "word": "وتضمين"
+        },
+        {
+          "page": 13,
+          "word": "أكروبات"
+        },
+        {
+          "page": 14,
+          "word": "موزيلا"
+        },
+        {
+          "page": 14,
+          "word": "أكروبات"
+        },
+        {
+          "page": 14,
+          "word": "قارئين"
+        },
+        {
+          "page": 15,
+          "word": "لتتأكد"
+        },
+        {
+          "page": 16,
+          "word": "بأكمله"
+        }
+      ]
+    },
+    {
+      "reader": "mupdf",
+      "version": "2.1",
+      "pages": 17,
+      "characters": 14657,
+      "controls": {
+        "LRM": 4,
+        "RLM": 5,
+        "WJ": 28
+      },
+      "control_total": 37,
+      "controls_in_word": {
+        "WJ": 25
+      },
+      "controls_in_word_total": 25,
+      "controls_between_arabic": {
+        "WJ": 25
+      },
+      "between_arabic_count": 25,
+      "other_invisible": {
+        "TATWEEL": 1
+      },
+      "pages_with_controls": {
+        "1": 0,
+        "2": 2,
+        "3": 6,
+        "4": 1,
+        "5": 1,
+        "6": 7,
+        "7": 3,
+        "8": 0,
+        "9": 1,
+        "10": 3,
+        "11": 0,
+        "12": 0,
+        "13": 2,
+        "14": 9,
+        "15": 1,
+        "16": 1,
+        "17": 0
+      },
+      "broken_words": [
+        {
+          "page": 2,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": "نسخ عقلا بغير تشوي⁠ه، وأن\\n.تؤرشف دهو"
+        },
+        {
+          "page": 3,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": "خري⁠طة الدليل\\nجدول ال"
+        },
+        {
+          "page": 3,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": "لدليل\\nجدول المحتوي⁠ات\\nثماني محطات مر"
+        },
+        {
+          "page": 3,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": "ص؟\\n٥\\nالهوية البصري⁠ة وهندسة الخط الع"
+        },
+        {
+          "page": 3,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": "\\n٠١\\nالفاتورة الضري⁠بية المعتمدة\\n٢١\\nا"
+        },
+        {
+          "page": 3,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": "فهرس ثلاثي المستوي⁠ات\\nالأرشفة والإتا"
+        },
+        {
+          "page": 3,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": "\\nصفر مخالفة معياري⁠ة\\nالتوثيق الميدان"
+        },
+        {
+          "page": 4,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": "القسم الأول\\nوالهوي⁠ة الجذور\\nمن التشر"
+        },
+        {
+          "page": 5,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": "تمتة» الصادر عن أك⁠اديمية طويق — وهو"
+        },
+        {
+          "page": 6,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": "الهوي⁠ة البصري⁠ة وهندسة"
+        },
+        {
+          "page": 6,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": "الهوي⁠ة البصري⁠ة وهندسة الخط الع"
+        },
+        {
+          "page": 6,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": "جي\\n#FAF6EE\\nحبر داك⁠ن\\n‏#‎161E1B\\nالميز"
+        },
+        {
+          "page": 6,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": " الكتابة\\nضمان الاك⁠تفاء الذاتي\\nتضمن "
+        },
+        {
+          "page": 6,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": "رائط كل صفحة للتأك⁠د من عدم\\n.تسرب أي"
+        },
+        {
+          "page": 7,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": "ول المحتويات\\nالرئي⁠سي. موضعه ٣٣١\\n.نق"
+        },
+        {
+          "page": 7,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": "فسه يشتق الخط نسخت⁠ين: نسخة شاشة كام"
+        },
+        {
+          "page": 7,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": "اه القراءة من اليم⁠ين إلى اليسار وإظ"
+        },
+        {
+          "page": 10,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": "مضاعفة الترتيب بأك⁠ثر من\\nخمسة أضعاف\\n"
+        },
+        {
+          "page": 13,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": " حزم الألوان، وتضم⁠ين الخطوط كاملة، "
+        },
+        {
+          "page": 13,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": "قديم فتُسقط\\nدرس أك⁠روبات\\n\tالتدرّج\t ا"
+        },
+        {
+          "page": 14,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": "\\n‏#‎593786372\\nموزي⁠لا فايرفوكس\\nتجاهل"
+        },
+        {
+          "page": 14,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": "B25878989\\nأدوبي أك⁠روبات\\nلصق في ماك "
+        },
+        {
+          "page": 14,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": "وف مسبقا تكسر قارئ⁠ين آخرين؛ لذا نعا"
+        },
+        {
+          "page": 15,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": "نسخ ما تكتبه لتتأك⁠د أن الحروف لا تت"
+        },
+        {
+          "page": 16,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": "وم هذا المعيار بأك⁠مله على أدوات مفت"
+        }
+      ],
+      "broken_word_count": 25,
+      "word_joiner_words": [
+        {
+          "page": 2,
+          "word": "تشويه،"
+        },
+        {
+          "page": 3,
+          "word": "خريطة"
+        },
+        {
+          "page": 3,
+          "word": "المحتويات"
+        },
+        {
+          "page": 3,
+          "word": "البصرية"
+        },
+        {
+          "page": 3,
+          "word": "الضريبية"
+        },
+        {
+          "page": 3,
+          "word": "المستويات"
+        },
+        {
+          "page": 3,
+          "word": "معيارية"
+        },
+        {
+          "page": 4,
+          "word": "والهوية"
+        },
+        {
+          "page": 5,
+          "word": "أكاديمية"
+        },
+        {
+          "page": 6,
+          "word": "الهوية"
+        },
+        {
+          "page": 6,
+          "word": "البصرية"
+        },
+        {
+          "page": 6,
+          "word": "داكن"
+        },
+        {
+          "page": 6,
+          "word": "الاكتفاء"
+        },
+        {
+          "page": 6,
+          "word": "للتأكد"
+        },
+        {
+          "page": 7,
+          "word": "الرئيسي."
+        },
+        {
+          "page": 7,
+          "word": "نسختين:"
+        },
+        {
+          "page": 7,
+          "word": "اليمين"
+        },
+        {
+          "page": 9,
+          "word": "ين"
+        },
+        {
+          "page": 10,
+          "word": "ترك"
+        },
+        {
+          "page": 10,
+          "word": "بأكثر"
+        },
+        {
+          "page": 10,
+          "word": "ين"
+        },
+        {
+          "page": 13,
+          "word": "وتضمين"
+        },
+        {
+          "page": 13,
+          "word": "أكروبات"
+        },
+        {
+          "page": 14,
+          "word": "موزيلا"
+        },
+        {
+          "page": 14,
+          "word": "أكروبات"
+        },
+        {
+          "page": 14,
+          "word": "قارئين"
+        },
+        {
+          "page": 15,
+          "word": "لتتأكد"
+        },
+        {
+          "page": 16,
+          "word": "بأكمله"
+        }
+      ]
+    },
+    {
+      "reader": "poppler",
+      "version": "26.12.0",
+      "pages": 17,
+      "characters": 16482,
+      "controls": {
+        "LRE": 267,
+        "LRM": 4,
+        "PDF": 729,
+        "RLE": 462,
+        "RLM": 5,
+        "WJ": 28
+      },
+      "control_total": 1495,
+      "controls_in_word": {
+        "LRE": 1,
+        "PDF": 32,
+        "RLM": 1,
+        "WJ": 23
+      },
+      "controls_in_word_total": 57,
+      "controls_between_arabic": {
+        "RLM": 1,
+        "WJ": 23
+      },
+      "between_arabic_count": 24,
+      "other_invisible": {
+        "TATWEEL": 1
+      },
+      "pages_with_controls": {
+        "1": 48,
+        "2": 36,
+        "3": 82,
+        "4": 19,
+        "5": 123,
+        "6": 135,
+        "7": 151,
+        "8": 20,
+        "9": 157,
+        "10": 151,
+        "11": 18,
+        "12": 110,
+        "13": 176,
+        "14": 131,
+        "15": 41,
+        "16": 67,
+        "17": 30
+      },
+      "broken_words": [
+        {
+          "page": 1,
+          "code": "U+202C",
+          "name": "PDF",
+          "between_arabic": false,
+          "context": "عليا · معيار ‪ PDF‬الذهبي‬\\n\\n‫معيار ا"
+        },
+        {
+          "page": 1,
+          "code": "U+202C",
+          "name": "PDF",
+          "between_arabic": false,
+          "context": "٠٢٦‬‬\\n\\n‫‪ PDF/A-3b‬و‪PDF/UA-1‬‬\\n\\n‫بو"
+        },
+        {
+          "page": 1,
+          "code": "U+202A",
+          "name": "LRE",
+          "between_arabic": false,
+          "context": "٦‬‬\\n\\n‫‪ PDF/A-3b‬و‪PDF/UA-1‬‬\\n\\n‫بواب"
+        },
+        {
+          "page": 2,
+          "code": "U+200F",
+          "name": "RLM",
+          "between_arabic": true,
+          "context": "ّحْمَٰنِ ٱلرَّحِيم‏ِ‬\\n‫للعربية حقها "
+        },
+        {
+          "page": 2,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": "نسخ عقلا بغير تشوي⁠ه‪ ،‬وأن‬\\n‫تؤرشف "
+        },
+        {
+          "page": 3,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": "‫خري⁠طة الدليل‬\\n\\n‫جدول"
+        },
+        {
+          "page": 3,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": "يل‬\\n\\n‫جدول المحتوي⁠ات‬\\n‫ثماني محطات "
+        },
+        {
+          "page": 3,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": "‬‬\\n\\n‫الهوية البصري⁠ة وهندسة الخط الع"
+        },
+        {
+          "page": 3,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": "‬\\n\\n‫الفاتورة الضري⁠بية المعتمدة‬\\n\\n‫‪"
+        },
+        {
+          "page": 3,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": "فهرس ثلاثي المستوي⁠ات‬\\n\\n‫صفر مخالفة "
+        },
+        {
+          "page": 3,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": "‫صفر مخالفة معياري⁠ة‬\\n\\n‫حقول عربية و"
+        },
+        {
+          "page": 4,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": "ل‬\\n\\n‫الجذور والهوي⁠ة‬\\n‫من التشريح ال"
+        },
+        {
+          "page": 5,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": "تمتة» الصادر عن أك⁠اديمية طويق — وهو"
+        },
+        {
+          "page": 6,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": "\\n\\n‫التالي‬\\n\\n‫الهوي⁠ة البصري⁠ة وهندسة"
+        },
+        {
+          "page": 6,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": "‬\\n\\n‫الهوي⁠ة البصري⁠ة وهندسة الخط الع"
+        },
+        {
+          "page": 6,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": "رق عاجي‬\\n\\n‫حبر داك⁠ن‬\\n\\n‫‪#09211B‬‬\\n\\n"
+        },
+        {
+          "page": 6,
+          "code": "U+202C",
+          "name": "PDF",
+          "between_arabic": false,
+          "context": " أميري عريض · ‪ ٢١‬نقطة‬\\n\\n‫عنوان فرع"
+        },
+        {
+          "page": 6,
+          "code": "U+202C",
+          "name": "PDF",
+          "between_arabic": false,
+          "context": "ميري عريض · ‪ ١٤٫٥‬نقطة‬\\n\\n‫متن مؤسسي"
+        },
+        {
+          "page": 6,
+          "code": "U+202C",
+          "name": "PDF",
+          "between_arabic": false,
+          "context": "بلكس عادي · ‪ ١١٫٢‬نقطة‬\\n\\n‫تذييل هاد"
+        },
+        {
+          "page": 6,
+          "code": "U+202C",
+          "name": "PDF",
+          "between_arabic": false,
+          "context": "إم بلكس خفيف · ‪ ٨‬نقاط‬\\n\\n‫قياس محرك"
+        },
+        {
+          "page": 6,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": "بة‪.‬‬\\n\\n‫ضمان الاك⁠تفاء الذاتي‬\\n‫تضم"
+        },
+        {
+          "page": 6,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": "رائط كل صفحة للتأك⁠د من عدم‬\\n‫تسرب أ"
+        },
+        {
+          "page": 7,
+          "code": "U+202C",
+          "name": "PDF",
+          "between_arabic": false,
+          "context": " تفاعلية بحجم ‪ ٢٥‬نقطة ومواضع بكسلي"
+        },
+        {
+          "page": 7,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": "‪ .‬موضعه‬\\n\\n‫الرئي⁠سي‪ .‬موضعه ‪١٣٣‬"
+        },
+        {
+          "page": 7,
+          "code": "U+202C",
+          "name": "PDF",
+          "between_arabic": false,
+          "context": "وضعه ‪١٧٠‬‬\\n\\n‫‪ ٥٨‬نقطة‪.‬‬\\n\\n‫‪ ٩٥‬ن"
+        },
+        {
+          "page": 7,
+          "code": "U+202C",
+          "name": "PDF",
+          "between_arabic": false,
+          "context": "٥٨‬نقطة‪.‬‬\\n\\n‫‪ ٩٥‬نقطة‪.‬‬\\n\\n‫نقطة‪."
+        },
+        {
+          "page": 7,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": "فسه يشتق الخط نسخت⁠ين‪ :‬نسخة شاشة ك"
+        },
+        {
+          "page": 9,
+          "code": "U+202C",
+          "name": "PDF",
+          "between_arabic": false,
+          "context": "يل العنوان (‪ ٪١٠٠‬في المعاينة)‬\\n\\n‫ت"
+        },
+        {
+          "page": 9,
+          "code": "U+202C",
+          "name": "PDF",
+          "between_arabic": false,
+          "context": "عاينة ماك من ‪ ٪٦٧‬إلى ‪ ١٩١‬من ‪١٩١"
+        },
+        {
+          "page": 9,
+          "code": "U+202C",
+          "name": "PDF",
+          "between_arabic": false,
+          "context": "من ‪ ٪٦٧‬إلى ‪ ١٩١‬من ‪١٩١‬‬\\n\\n‫المتن"
+        },
+        {
+          "page": 10,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": "مضاعفة الترتيب بأك⁠ثر من‬\\n‫خمسة أضعا"
+        },
+        {
+          "page": 12,
+          "code": "U+202C",
+          "name": "PDF",
+          "between_arabic": false,
+          "context": "ة استخراج عبر ‪ ٢٢‬وثيقة في‬\\n\\n‫الرسم"
+        },
+        {
+          "page": 12,
+          "code": "U+202C",
+          "name": "PDF",
+          "between_arabic": false,
+          "context": "م‪ ،‬وترقيم‬\\n\\n‫‪ ٤‬أنواع معتمدة (‪ —"
+        },
+        {
+          "page": 12,
+          "code": "U+202C",
+          "name": "PDF",
+          "between_arabic": false,
+          "context": "٣٨٨ ،٣٨٦ ،٣٨٣ ،٣٨١‬والفوترة الذاتية‪"
+        },
+        {
+          "page": 13,
+          "code": "U+202C",
+          "name": "PDF",
+          "between_arabic": false,
+          "context": " لوني كامل‪ ،‬و‪ ٣‬مرفقات موثقة في ب"
+        },
+        {
+          "page": 13,
+          "code": "U+202C",
+          "name": "PDF",
+          "between_arabic": false,
+          "context": " في بنيته‪ ،‬و‪ ٦٤‬رابطا حيا‪.‬‬\\n\\n‫ا"
+        },
+        {
+          "page": 13,
+          "code": "U+202C",
+          "name": "PDF",
+          "between_arabic": false,
+          "context": "\\n‫أرشفة ‪ PDF/A-3b‬بصفر مخالفة‬\\n\\n‫إت"
+        },
+        {
+          "page": 13,
+          "code": "U+202C",
+          "name": "PDF",
+          "between_arabic": false,
+          "context": "\\n‫إتاحة ‪ PDF/UA-1‬وتغليف الزخارف‬\\n\\n"
+        },
+        {
+          "page": 13,
+          "code": "U+202C",
+          "name": "PDF",
+          "between_arabic": false,
+          "context": "سليم الآلية — ‪ ٤١‬فحصا‪ ،‬ولا ينشر "
+        },
+        {
+          "page": 13,
+          "code": "U+202C",
+          "name": "PDF",
+          "between_arabic": false,
+          "context": "الرفض‪ :‬تزرع ‪ ٦٥‬عطلا متعمدا في كل"
+        },
+        {
+          "page": 13,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": " المقيسة‬\\n\\n‫درس أك⁠روبات‬\\n\\n‫تباين ‪ "
+        },
+        {
+          "page": 13,
+          "code": "U+202C",
+          "name": "PDF",
+          "between_arabic": false,
+          "context": "باين ‪ WCAG 2.1 AA‬ببوابة ‪axe‬‬\\n\\n‫ا"
+        },
+        {
+          "page": 13,
+          "code": "U+202C",
+          "name": "PDF",
+          "between_arabic": false,
+          "context": "يقاس بعتبة ‪ 4.5:1‬عبر‬\\n\\n‫يطبع ‪ Chr"
+        },
+        {
+          "page": 13,
+          "code": "U+202C",
+          "name": "PDF",
+          "between_arabic": false,
+          "context": "ر‬\\n\\n‫يطبع ‪ Chrome‬التدرّج غير المتج"
+        },
+        {
+          "page": 13,
+          "code": "U+202C",
+          "name": "PDF",
+          "between_arabic": false,
+          "context": "‫‪ axe-core 4.10.2‬في التكامل المستم"
+        },
+        {
+          "page": 13,
+          "code": "U+202C",
+          "name": "PDF",
+          "between_arabic": false,
+          "context": "،‬ويرسمه ‪ Acrobat‬بلا ثبات‪.‬‬\\n\\n‫تب"
+        },
+        {
+          "page": 13,
+          "code": "U+202C",
+          "name": "PDF",
+          "between_arabic": false,
+          "context": "س‬\\n‫‪ tiled-images‬أي عودة بصفر تسام"
+        },
+        {
+          "page": 14,
+          "code": "U+202C",
+          "name": "PDF",
+          "between_arabic": false,
+          "context": "‪ ،‬ونرفع‬\\n‫به ‪ ٨‬بلاغات هندسية مصح"
+        },
+        {
+          "page": 14,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": "93786372‬‏‬\\n\\n‫موزي⁠لا فايرفوكس‬\\n\\n‫تج"
+        },
+        {
+          "page": 14,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": "ر عربي‬\\n\\n‫أدوبي أك⁠روبات‬\\n\\n‫لصق في م"
+        },
+        {
+          "page": 14,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": "وف مسبقا تكسر قارئ⁠ين آخرين؛ لذا نعا"
+        },
+        {
+          "page": 15,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": "نسخ ما تكتبه لتتأك⁠د أن الحروف لا تت"
+        },
+        {
+          "page": 16,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": "وم هذا المعيار بأك⁠مله على أدوات مفت"
+        },
+        {
+          "page": 16,
+          "code": "U+202C",
+          "name": "PDF",
+          "between_arabic": false,
+          "context": "مستودع معيار ‪ PDF‬الذهبي على ‪GitHu"
+        },
+        {
+          "page": 16,
+          "code": "U+202C",
+          "name": "PDF",
+          "between_arabic": false,
+          "context": "لة خطوط ‪ IBM Plex‬العربية وأميري‬\\n‫"
+        },
+        {
+          "page": 17,
+          "code": "U+202C",
+          "name": "PDF",
+          "between_arabic": false,
+          "context": "‫معيار ‪ PDF‬الذهبي‬\\n‫الإصدار "
+        },
+        {
+          "page": 17,
+          "code": "U+202C",
+          "name": "PDF",
+          "between_arabic": false,
+          "context": "يسمبر ‪١٤٤٨ · ٢٠٢٦‬هـ‬\\n\\n‫وثيقة حية م"
+        }
+      ],
+      "broken_word_count": 57,
+      "word_joiner_words": [
+        {
+          "page": 2,
+          "word": "تشويه‪"
+        },
+        {
+          "page": 3,
+          "word": "‫خريطة"
+        },
+        {
+          "page": 3,
+          "word": "المحتويات‬"
+        },
+        {
+          "page": 3,
+          "word": "البصرية"
+        },
+        {
+          "page": 3,
+          "word": "الضريبية"
+        },
+        {
+          "page": 3,
+          "word": "المستويات‬"
+        },
+        {
+          "page": 3,
+          "word": "معيارية‬"
+        },
+        {
+          "page": 4,
+          "word": "والهوية‬"
+        },
+        {
+          "page": 5,
+          "word": "أكاديمية"
+        },
+        {
+          "page": 6,
+          "word": "‫الهوية"
+        },
+        {
+          "page": 6,
+          "word": "البصرية"
+        },
+        {
+          "page": 6,
+          "word": "داكن‬"
+        },
+        {
+          "page": 6,
+          "word": "الاكتفاء"
+        },
+        {
+          "page": 6,
+          "word": "للتأكد"
+        },
+        {
+          "page": 7,
+          "word": "‫الرئيسي‪"
+        },
+        {
+          "page": 7,
+          "word": "نسختين‪"
+        },
+        {
+          "page": 7,
+          "word": "‫ين"
+        },
+        {
+          "page": 9,
+          "word": "‫ين"
+        },
+        {
+          "page": 10,
+          "word": "‫ترك‬"
+        },
+        {
+          "page": 10,
+          "word": "بأكثر"
+        },
+        {
+          "page": 10,
+          "word": "‫ين"
+        },
+        {
+          "page": 13,
+          "word": "‫ين"
+        },
+        {
+          "page": 13,
+          "word": "أكروبات‬"
+        },
+        {
+          "page": 14,
+          "word": "‫موزيلا"
+        },
+        {
+          "page": 14,
+          "word": "أكروبات‬"
+        },
+        {
+          "page": 14,
+          "word": "قارئين"
+        },
+        {
+          "page": 15,
+          "word": "لتتأكد"
+        },
+        {
+          "page": 16,
+          "word": "بأكمله"
+        }
+      ]
+    },
+    {
+      "reader": "pdfminer",
+      "version": "pdfplumber 0.11.10 · pdfminer.six 20260107",
+      "pages": 17,
+      "characters": 14678,
+      "controls": {
+        "LRM": 8,
+        "RLM": 5,
+        "WJ": 28,
+        "ZWSP": 22
+      },
+      "control_total": 63,
+      "controls_in_word": {
+        "RLM": 1,
+        "WJ": 28,
+        "ZWSP": 5
+      },
+      "controls_in_word_total": 34,
+      "controls_between_arabic": {
+        "RLM": 1,
+        "WJ": 28,
+        "ZWSP": 5
+      },
+      "between_arabic_count": 34,
+      "other_invisible": {
+        "TATWEEL": 1
+      },
+      "pages_with_controls": {
+        "1": 0,
+        "2": 16,
+        "3": 6,
+        "4": 1,
+        "5": 1,
+        "6": 7,
+        "7": 3,
+        "8": 0,
+        "9": 1,
+        "10": 7,
+        "11": 0,
+        "12": 0,
+        "13": 8,
+        "14": 11,
+        "15": 1,
+        "16": 1,
+        "17": 0
+      },
+      "broken_words": [
+        {
+          "page": 2,
+          "code": "U+200F",
+          "name": "RLM",
+          "between_arabic": true,
+          "context": "​\\n​ ​\\n​ِ‏ميِحَّرلٱ ِنَٰم​\\n"
+        },
+        {
+          "page": 2,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": "ْس​ ِب​\\n​ ​\\nنأو ،ه⁠يوشت ريغب القع خس"
+        },
+        {
+          "page": 3,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": "ليلدلا ةط⁠يرخ\\nتا⁠يوتحملا لو"
+        },
+        {
+          "page": 3,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": "ليلدلا ةط⁠يرخ\\nتا⁠يوتحملا لودج\\nكئرا"
+        },
+        {
+          "page": 3,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": "رعلا طخلا ةسدنهو ة⁠يرصبلا ةيوهلا\\n٧ م"
+        },
+        {
+          "page": 3,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": "صم\\n١٢ ةدمتعملا ةيب⁠يرضلا ةروتافلا\\n١٣"
+        },
+        {
+          "page": 3,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": "قفرمو ةيبرع لوقح ة⁠يرايعم ةفلاخم رفص"
+        },
+        {
+          "page": 3,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": "ايعم ةفلاخم رفص تا⁠يوتسملا يثالث سره"
+        },
+        {
+          "page": 4,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": "لغلا\\nلوألا مسقلا\\nة⁠يوهلاو روذجلا\\nةيب"
+        },
+        {
+          "page": 5,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": " وهو — قيوط ةيميدا⁠كأ نع رداصلا »ةتم"
+        },
+        {
+          "page": 6,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": "رعلا طخلا ةسدنهو ة⁠يرصبلا ة⁠يوهلا\\nبه"
+        },
+        {
+          "page": 6,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": " ةسدنهو ة⁠يرصبلا ة⁠يوهلا\\nبهذو ،دوقي "
+        },
+        {
+          "page": 6,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": "صافملا زيمي قتعم\\nن⁠كاد ربح يجاع قرو "
+        },
+        {
+          "page": 6,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": "خسنلاو\\nيتاذلا ءافت⁠كالا نامض\\nمدع نم "
+        },
+        {
+          "page": 6,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": "كالا نامض\\nمدع نم د⁠كأتلل ةحفص لك طئا"
+        },
+        {
+          "page": 7,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": "غلا ١٣٣ هعضوم .يسي⁠ئرلا هعضوم .ةرشاب"
+        },
+        {
+          "page": 7,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": "ماك ةشاش ةخسن :نيت⁠خسن طخلا قتشي هسف"
+        },
+        {
+          "page": 7,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": "ظإو راسيلا ىلإ نيم⁠يلا نم ةءارقلا ها"
+        },
+        {
+          "page": 9,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": "ةصوبلا يف ةطقن نيس⁠مخو ةئم دنع تاحفص"
+        },
+        {
+          "page": 10,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": " · ايبرع ميلس\\nكرتش⁠م ثحبلاو صنلا ءاع"
+        },
+        {
+          "page": 10,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": "دأ\\nةدعاصتملا\\nنم رث⁠كأب بيترتلا ةفعاض"
+        },
+        {
+          "page": 10,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": "،ةملكو رذج فلأ نيس⁠مخ\\n.يلصألا صنلا\\n1"
+        },
+        {
+          "page": 13,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": " ،ةلماك طوطخلا نيم⁠ضتو ،ناولألا مزح "
+        },
+        {
+          "page": 13,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": "لخ دويقلا نم\\nتابور⁠كأ سرد ةسيقملا ةح"
+        },
+        {
+          "page": 13,
+          "code": "U+200B",
+          "name": "ZWSP",
+          "between_arabic": true,
+          "context": "من يهجتملا ريغ جّر​دتلا Chrome عبطي "
+        },
+        {
+          "page": 13,
+          "code": "U+200B",
+          "name": "ZWSP",
+          "between_arabic": true,
+          "context": "روص مورك هعبطي جّر​دت لك كلذل ديعت ة"
+        },
+        {
+          "page": 13,
+          "code": "U+200B",
+          "name": "ZWSP",
+          "between_arabic": true,
+          "context": " وه .ةباوبلا طقسُت​ف ميدقلا نوللا\\n.ح"
+        },
+        {
+          "page": 14,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": " لهاجت سكوفرياف ال⁠يزوم\\npoppler #188"
+        },
+        {
+          "page": 14,
+          "code": "U+200B",
+          "name": "ZWSP",
+          "between_arabic": true,
+          "context": "سماللاو رجنخلا يَز​مرب ةطرشلاو ةفاسم"
+        },
+        {
+          "page": 14,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": "ي كام يف قصل تابور⁠كأ يبودأ\\n؟ايح اطا"
+        },
+        {
+          "page": 14,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": "اعن اذل ؛نيرخآ نيئ⁠راق رسكت اقبسم فو"
+        },
+        {
+          "page": 14,
+          "code": "U+200B",
+          "name": "ZWSP",
+          "between_arabic": true,
+          "context": "دحلا نالعإ لبق ةبّ​رجملا\\n14 تاغالبلا"
+        },
+        {
+          "page": 15,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": "حتت ال فورحلا نأ د⁠كأتتل هبتكت ام خس"
+        },
+        {
+          "page": 16,
+          "code": "U+2060",
+          "name": "WJ",
+          "between_arabic": true,
+          "context": "وتفم تاودأ ىلع هلم⁠كأب رايعملا اذه م"
+        }
+      ],
+      "broken_word_count": 34,
+      "word_joiner_words": [
+        {
+          "page": 2,
+          "word": "،هيوشت"
+        },
+        {
+          "page": 3,
+          "word": "ةطيرخ"
+        },
+        {
+          "page": 3,
+          "word": "تايوتحملا"
+        },
+        {
+          "page": 3,
+          "word": "ةيرصبلا"
+        },
+        {
+          "page": 3,
+          "word": "ةيبيرضلا"
+        },
+        {
+          "page": 3,
+          "word": "ةيرايعم"
+        },
+        {
+          "page": 3,
+          "word": "تايوتسملا"
+        },
+        {
+          "page": 4,
+          "word": "ةيوهلاو"
+        },
+        {
+          "page": 5,
+          "word": "ةيميداكأ"
+        },
+        {
+          "page": 6,
+          "word": "ةيرصبلا"
+        },
+        {
+          "page": 6,
+          "word": "ةيوهلا"
+        },
+        {
+          "page": 6,
+          "word": "نكاد"
+        },
+        {
+          "page": 6,
+          "word": "ءافتكالا"
+        },
+        {
+          "page": 6,
+          "word": "دكأتلل"
+        },
+        {
+          "page": 7,
+          "word": ".يسيئرلا"
+        },
+        {
+          "page": 7,
+          "word": ":نيتخسن"
+        },
+        {
+          "page": 7,
+          "word": "نيميلا"
+        },
+        {
+          "page": 9,
+          "word": "نيسمخو"
+        },
+        {
+          "page": 10,
+          "word": "كرتشم"
+        },
+        {
+          "page": 10,
+          "word": "رثكأب"
+        },
+        {
+          "page": 10,
+          "word": "نيسمخ"
+        },
+        {
+          "page": 13,
+          "word": "نيمضتو"
+        },
+        {
+          "page": 13,
+          "word": "تابوركأ"
+        },
+        {
+          "page": 14,
+          "word": "اليزوم"
+        },
+        {
+          "page": 14,
+          "word": "تابوركأ"
+        },
+        {
+          "page": 14,
+          "word": "نيئراق"
+        },
+        {
+          "page": 15,
+          "word": "دكأتتل"
+        },
+        {
+          "page": 16,
+          "word": "هلمكأب"
+        }
+      ]
+    },
+    {
+      "reader": "pdfjs",
+      "version": "6.5.438",
+      "pages": 17,
+      "characters": 14531,
+      "controls": {},
+      "control_total": 0,
+      "controls_in_word": {},
+      "controls_in_word_total": 0,
+      "controls_between_arabic": {},
+      "between_arabic_count": 0,
+      "other_invisible": {
+        "TATWEEL": 1
+      },
+      "pages_with_controls": {
+        "1": 0,
+        "2": 0,
+        "3": 0,
+        "4": 0,
+        "5": 0,
+        "6": 0,
+        "7": 0,
+        "8": 0,
+        "9": 0,
+        "10": 0,
+        "11": 0,
+        "12": 0,
+        "13": 0,
+        "14": 0,
+        "15": 0,
+        "16": 0,
+        "17": 0
+      },
+      "broken_words": [],
+      "broken_word_count": 0,
+      "word_joiner_words": []
+    }
+  ]
+}
