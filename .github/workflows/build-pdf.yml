@@ -102,6 +102,9 @@ jobs:
       - name: Gate — verify against nav_spec (explicit, same script build.py ran)
         run: python3 scripts/verify_pdf.py guide-v2-ar.pdf
 
+      - name: Outline gate — source titles, distinct destinations, negative proof
+        run: python3 scripts/test_outline_gate.py guide-v2-ar.pdf
+
       - name: Derived printed claims — guide mutations must drop gate-claims (and ltr-runs)
         run: python3 scripts/test_guide_claims.py guide-v2-ar.pdf
 
@@ -183,6 +186,9 @@ jobs:
       - name: F-5 table separator — mutation controls (report)
         run: python3 scripts/test_table_separator.py /tmp/report-table-base.pdf report.pdf --sep comma
 
+      - name: Outline gate — source titles, distinct destinations, negative proof
+        run: PDF_SPEC=report_spec python3 scripts/test_outline_gate.py report.pdf
+
       - name: Upload report artifact
         uses: actions/upload-artifact@v5
         with:
@@ -227,6 +233,9 @@ jobs:
         run: |
           PDF_SPEC=report_print_spec python3 build.py report-v1.html /tmp/report-print-table-base.pdf --no-table-separator
           python3 scripts/check_table_separators.py /tmp/report-print-table-base.pdf report-print.pdf --sep comma
+
+      - name: Outline gate — source titles, distinct destinations, negative proof
+        run: PDF_SPEC=report_print_spec python3 scripts/test_outline_gate.py report-print.pdf
 
       - name: Upload print report artifact
         uses: actions/upload-artifact@v5
