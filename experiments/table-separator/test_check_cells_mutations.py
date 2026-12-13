@@ -2,21 +2,24 @@
 """Mutation controls for check_cells.py: each rule must be able to fail.
 
 The round-four review asked for end-to-end controls, not only the 491e1fc
-earlier-line case.  This script builds four variants of one separated PDF and
-requires the checker to exit 1 for each:
+earlier-line case.  This script builds nine variants and requires the checker
+to exit 1 with the intended FAIL line for each:
 
-  * overlap    — the separator is painted inside the cell's text (GAP negated);
-  * duplicate  — two separators are painted in the same cell gap;
-  * row        — a thin rule is drawn just below the separator, so the ink
-                 crosses the row boundary (the writer's guard prevents this in
-                 production; the control proves the checker sees it);
-  * order      — the separator block is moved before the cell's first text, so
-                 the trace order is wrong.
+  * overlap      — the separator is painted inside the cell's text (GAP 0);
+  * duplicate    — two separators are painted in the same cell gap;
+  * gap          — every separator is pushed 7.5 pt left of the cell (GAP 7.5);
+  * descent      — every separator is painted 6.7 pt below the baseline;
+  * row          — a thin rule at baseline + 4 pt is crossed by the ink;
+  * order        — the separator block is moved before the cell's own BDC;
+  * earlier      — a second separator is painted on a two-line cell's first line;
+  * missing-mcid — the first cell's MCID is removed from the structure tree.
 
-The earlier-line control is the 491e1fc writer output, run separately.
+Run it on the report (the guide's 0 pt descent makes the row control
+unreachable: its 1 pt ink is only 0.48 pt below the baseline, above any rule
+at +1 pt).  The earlier-line control also runs on the 491e1fc writer output.
 
     python experiments/table-separator/test_check_cells_mutations.py \
-        guide-v2-ar.pdf guide-table-comma.pdf --sep comma
+        report.pdf report-table-comma.pdf --sep comma
 """
 import argparse
 import os
@@ -49,17 +52,18 @@ def generate_writer_variant(base, out, sep_name, mutate):
     doc = pymupdf.open(base)
     cells, denominator = A.page_cells(pdf)
     original = A.separator_object
+    constants = (A.GAP, A.DESCENT_EM, A.MAX_DESCENT_PT, A.MIN_ROW_CLEARANCE_PT)
     try:
         mutate()
         A.insert(pdf, doc, cells, denominator, A.SEPARATORS[sep_name])
     finally:
         A.separator_object = original
-        A.GAP = 4.0
+        A.GAP, A.DESCENT_EM, A.MAX_DESCENT_PT, A.MIN_ROW_CLEARANCE_PT = constants
     pdf.save(out)
 
 
 def first_cell(base_pdf, separated_pdf, sep):
-    """(page, last baseline, x0, x1) of the first cell with a separator."""
+    """(page, key, last baseline, x0, x1, first MCID) of the first cell with a separator."""
     pdf = pikepdf.open(base_pdf)
     doc = pymupdf.open(base_pdf)
     outdoc = pymupdf.open(separated_pdf)
@@ -84,18 +88,18 @@ def first_cell(base_pdf, separated_pdf, sep):
             x1 = line["x_pen_max"] + em
             band = []
             for tr in traces:
-                if tr["size"] >= 2.0:
+                if tr.get("type") != 3 or tr["size"] >= 2.0:
                     continue
                 for code, _ox, oy, bbox in tr["chars"]:
                     if code == ord(sep):
                         band.append({"bbox": bbox, "baseline": oy})
             if any(tr["bbox"][2] <= x0 + 0.6 and tr["bbox"][2] >= x0 - C.OWN_WINDOW_PT for tr in band):
-                return pno, baseline, x0, x1
+                return pno, key, baseline, x0, x1, info["mcids"][0]
     raise SystemExit("no cell with a separator found")
 
 
 def add_row_rule(base_pdf, separated_pdf, out, sep):
-    pno, baseline, x0, x1 = first_cell(base_pdf, separated_pdf, sep)
+    pno, _key, baseline, x0, x1, _first = first_cell(base_pdf, separated_pdf, sep)
     doc = pymupdf.open(separated_pdf)
     page = doc[pno]
     page.draw_line(pymupdf.Point(x0 - 10, baseline + 4.0),
@@ -104,7 +108,7 @@ def add_row_rule(base_pdf, separated_pdf, out, sep):
 
 
 def move_separator_before_text(base_pdf, separated_pdf, out, sep):
-    pno, _baseline, _x0, _x1 = first_cell(base_pdf, separated_pdf, sep)
+    pno, _key, _baseline, _x0, _x1, first_mcid = first_cell(base_pdf, separated_pdf, sep)
     pdf = pikepdf.open(separated_pdf)
     page = pdf.pages[pno]
     instructions = list(pikepdf.parse_content_stream(page))
@@ -120,21 +124,91 @@ def move_separator_before_text(base_pdf, separated_pdf, out, sep):
     else:
         raise SystemExit("separator block not found")
     rest = instructions[:start] + instructions[start + 10:]
-    # Find the first show after the first/original cell's BDC, and insert there.
     target = None
     for index, ins in enumerate(rest):
-        if str(ins.operator) == "BDC" and len(ins.operands) > 1 and isinstance(ins.operands[1], pikepdf.Dictionary) \
-                and "/MCID" in ins.operands[1]:
+        if str(ins.operator) == "BDC" and len(ins.operands) > 1 \
+                and isinstance(ins.operands[1], pikepdf.Dictionary) \
+                and int(ins.operands[1].get("/MCID", -1)) == first_mcid:
             target = index
             break
     if target is None:
-        raise SystemExit("cell BDC not found")
-    for index in range(target + 1, len(rest)):
-        if str(rest[index].operator) in ("Tj", "TJ"):
-            rest[index:index] = block
-            break
+        raise SystemExit(f"cell BDC for MCID {first_mcid} not found")
+    rest[target:target] = block
     page.obj.Contents = pdf.make_stream(pikepdf.unparse_content_stream(rest))
     pdf.save(out)
+
+
+def add_earlier_stray(base_pdf, separated_pdf, out, sep):
+    """Paint one extra 1 pt invisible separator on a multi-line cell's first line."""
+    base = pikepdf.open(base_pdf)
+    doc = pymupdf.open(base_pdf)
+    pdf = pikepdf.open(separated_pdf)
+    outdoc = pymupdf.open(separated_pdf)
+    cells, _denominator = C.page_cells(base)
+    for pno, numbered in cells.items():
+        shows = C.show_origins(base, pno)
+        height = outdoc[pno].rect.height
+        for key, info in numbered.items():
+            lines = C.cell_lines(shows, info["mcids"])
+            if len(lines) < 2:
+                continue
+            first = lines[0]
+            px = first["x_pen"]
+            py = first["y"]
+            page = pdf.pages[pno]
+            ctm = (1.0, 0.0, 0.0, 1.0, 0.0, 0.0)
+            stack = []
+            for ops, op in pikepdf.parse_content_stream(page):
+                name = str(op)
+                if name == "q":
+                    stack.append(ctm)
+                elif name == "Q":
+                    ctm = stack.pop() if stack else (1.0, 0.0, 0.0, 1.0, 0.0, 0.0)
+                elif name == "cm" and len(ops) >= 6:
+                    ctm = A.compose(tuple(float(v) for v in ops[:6]), ctm)
+            ux, uy = A.mat_apply(A.mat_inv(ctm), px, py)
+            font, code = A.font_for(page, sep)
+            obj = A.separator_object(pikepdf.Name(font), int(code).to_bytes(2, "big"))
+            for index, part in enumerate(obj):
+                if str(part.operator) == "Tm":
+                    obj[index] = A.make([1, 0, 0, 1, round(ux, 4), round(uy, 4)], "Tm")
+            instructions = list(pikepdf.parse_content_stream(page)) + obj
+            page.obj.Contents = pdf.make_stream(pikepdf.unparse_content_stream(instructions))
+            pdf.save(out)
+            print(f"earlier-stray: p{pno + 1} cell {key} at ({px:.2f}, {py:.2f})")
+            return
+    raise SystemExit("no multi-line cell found")
+
+
+def strip_first_mcid(base, out):
+    """Remove the first TH/TD's MCID from the structure tree (base copy)."""
+    pdf = pikepdf.open(base)
+    cells, _denominator = C.page_cells(pdf)
+    first = next(iter(next(iter(cells.values())).values()))
+    mcids = set(first["mcids"])
+
+    def walk(node):
+        changed = False
+        if isinstance(node, pikepdf.Dictionary):
+            if "/MCID" in node and int(node.MCID) in mcids:
+                del node["/MCID"]
+                changed = True
+            child = node.get("/K")
+            if isinstance(child, (int, float)) and int(child) in mcids:
+                del node["/K"]
+                changed = True
+            elif child is not None and walk(child):
+                changed = True
+        elif isinstance(node, pikepdf.Array):
+            for child in node:
+                if walk(child):
+                    changed = True
+        return changed
+
+    if not walk(pdf.Root.StructTreeRoot["/K"]):
+        raise SystemExit(f"MCIDs {sorted(mcids)} not found in the structure tree")
+    pdf.save(out)
+    return mcids
 
 
 def main():
@@ -147,10 +221,11 @@ def main():
     tmp = tempfile.mkdtemp(prefix="tsep-mutations-")
     failures = []
 
-    def check(name, variant, expect_reason):
-        code, output = run_checker(args.base, variant, args.sep)
+    def check(name, variant, expect_reason, expect_cell=None, base=None):
+        code, output = run_checker(base or args.base, variant, args.sep)
         reason = next((line for line in output.splitlines() if line.startswith("FAIL ")), "")
-        ok = code != 0 and (not expect_reason or expect_reason in output)
+        ok = (code == 1 and reason.startswith("FAIL ") and expect_reason in reason
+              and (expect_cell is None or expect_cell in reason))
         print(f"{'PASS' if ok else 'MISSED'} {name}: exit {code} · {reason or '(no FAIL line)'}")
         if not ok:
             failures.append(name)
@@ -159,7 +234,7 @@ def main():
     def overlap():
         A.GAP = 0.0
     generate_writer_variant(args.base, variant, args.sep, overlap)
-    check("overlap", variant, "inside")
+    check("overlap", variant, "inside the cell's text", "p6 cell 0")
 
     variant = os.path.join(tmp, "duplicate.pdf")
     def duplicate():
@@ -175,17 +250,45 @@ def main():
             return out
         A.separator_object = twice
     generate_writer_variant(args.base, variant, args.sep, duplicate)
-    check("duplicate", variant, "separators in the cell's gap")
+    check("duplicate", variant, "separators in the cell's gap", "p6 cell 0")
+
+    variant = os.path.join(tmp, "gap.pdf")
+    def gap():
+        A.GAP = 7.5
+    generate_writer_variant(args.base, variant, args.sep, gap)
+    check("gap", variant, "more than 5.0 pt left", "p6 cell 0")
+
+    variant = os.path.join(tmp, "descent.pdf")
+    def descent():
+        A.DESCENT_EM = 1.0
+        A.MAX_DESCENT_PT = 6.7
+        A.MIN_ROW_CLEARANCE_PT = -100.0
+    generate_writer_variant(args.base, variant, args.sep, descent)
+    check("descent", variant, "no separator in the cell's gap", "p6 cell 0")
 
     variant = os.path.join(tmp, "row.pdf")
     add_row_rule(args.base, args.separated, variant, sep)
-    check("row", variant, "crosses the thin rule")
+    check("row", variant, "crosses the thin rule", "p6 cell 0")
 
     variant = os.path.join(tmp, "order.pdf")
     move_separator_before_text(args.base, args.separated, variant, sep)
-    check("order", variant, "precedes the cell's last line")
+    check("order", variant, "precedes the cell's last line", "p6 cell 0")
 
-    print(f"mutations: {4 - len(failures)}/4 caught · {tmp}")
+    variant = os.path.join(tmp, "earlier.pdf")
+    cell = add_earlier_stray(args.base, args.separated, variant, sep)
+    check("earlier", variant, "above the last line", cell)
+
+    variant_base = os.path.join(tmp, "missing-base.pdf")
+    variant = os.path.join(tmp, "missing.pdf")
+    strip_first_mcid(args.base, variant_base)
+    pdf = pikepdf.open(variant_base)
+    doc = pymupdf.open(variant_base)
+    cells, denominator = A.page_cells(pdf)
+    A.insert(pdf, doc, cells, denominator, A.SEPARATORS[args.sep])
+    pdf.save(variant)
+    check("missing-mcid", variant, "no drawn text or MCID", base=variant_base)
+
+    print(f"mutations: {8 - len(failures)}/8 caught · {tmp}")
     return 1 if failures else 0
 
 

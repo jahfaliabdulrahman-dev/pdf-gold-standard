@@ -60,9 +60,13 @@ ROW_MARGIN_PT = 0.5
 # The descent is all-or-nothing: a partial descent lands in the band Acrobat
 # splits words in (0.55 em = 5.39 pt split «القارئ»), so the full value is used
 # only when it still leaves this much clear above the drawn row boundary.
-# Measured: the guide's tightest row leaves 1.94 pt after the full 5.5 pt
-# descent (so the guide keeps the 0 the owner approved by ear), the report's
-# tightest leaves 5.91 pt (so the report gets the 6.0 pt it needs).  4.0 is the
+# Measured with the conservative depth model (a base-text comma at the cell's
+# size, 2.5-2.7 pt): the guide's tightest row leaves 1.94 pt after the full
+# 5.5 pt descent (so the guide keeps the 0 the owner approved by ear), the
+# report's tightest leaves 5.91 pt (so the report gets the 6.0 pt it needs).
+# The painted 1 pt separator's actual ink is only 0.48-0.54 pt, so the real
+# clearances are larger; the model is deliberately conservative to preserve
+# the owner-approved guide geometry, and is not a measurement of the ink.  4.0 is the
 # midpoint of that 1.94-5.91 gap, ~2 pt of margin on each side; a page at 3.99
 # gets 0 and at 4.01 the full value, which is the intended all-or-nothing cliff.
 MIN_ROW_CLEARANCE_PT = 4.0
@@ -185,7 +189,7 @@ def page_show_origins(pdf, pno):
     """
     page = pdf.pages[pno]
     identity = (1.0, 0.0, 0.0, 1.0, 0.0, 0.0)
-    ctm, stack, tm, size, leading, rise = identity, [], identity, 12.0, 12.0, 0.0
+    ctm, stack, tm, size, leading, rise = identity, [], identity, 12.0, 0.0, 0.0
     mc_stack, out = [], {}
 
     for ops, op in pikepdf.parse_content_stream(page):
@@ -201,7 +205,10 @@ def page_show_origins(pdf, pno):
         elif name == "Tm" and len(ops) >= 6:
             tm = tuple(float(v) for v in ops[:6])
         elif name in ("Td", "TD") and len(ops) >= 2:
-            tm = compose((1, 0, 0, 1, float(ops[0]), float(ops[1])), tm)
+            ty = float(ops[1])
+            tm = compose((1, 0, 0, 1, float(ops[0]), ty), tm)
+            if name == "TD":
+                leading = -ty
         elif name == "TL" and len(ops) >= 1:
             leading = float(ops[0])
         elif name == "Ts" and len(ops) >= 1:

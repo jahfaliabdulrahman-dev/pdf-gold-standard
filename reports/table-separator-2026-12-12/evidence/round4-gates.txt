@@ -1,29 +1,29 @@
 == check_cells on the new writer ==
 $ .venv/bin/python experiments/table-separator/check_cells.py guide-v2-ar.pdf /tmp/tsep-proof/guide-table-comma.pdf --sep comma
-/tmp/tsep-proof/guide-table-comma.pdf: 28/28 real cell(s) (+0 unresolved)
+/tmp/tsep-proof/guide-table-comma.pdf: 28/28 real cell(s)
 [exit 0]
 
 $ .venv/bin/python experiments/table-separator/check_cells.py report.pdf /tmp/tsep-proof/report-table-comma.pdf --sep comma
-/tmp/tsep-proof/report-table-comma.pdf: 48/48 real cell(s) (+0 unresolved)
+/tmp/tsep-proof/report-table-comma.pdf: 48/48 real cell(s)
 [exit 0]
 
 $ .venv/bin/python experiments/table-separator/check_cells.py report-print.pdf /tmp/tsep-proof/report-print-table-comma.pdf --sep comma
-/tmp/tsep-proof/report-print-table-comma.pdf: 48/48 real cell(s) (+0 unresolved)
+/tmp/tsep-proof/report-print-table-comma.pdf: 48/48 real cell(s)
 [exit 0]
 
 == check_cells on the 491e1fc writer (negative mutation) ==
 $ .venv/bin/python experiments/table-separator/check_cells.py guide-v2-ar.pdf /tmp/tsep-proof/guide-491e1fc.pdf --sep comma
-/tmp/tsep-proof/guide-491e1fc.pdf: 25/28 real cell(s) (+0 unresolved)
-FAIL p10 cell 7: no separator on the cell's last line at 228.00 (a separator sits 31.8 pt above the last line)
-FAIL p10 cell 11: no separator on the cell's last line at 273.00
-FAIL p10 cell 15: no separator on the cell's last line at 318.00
+/tmp/tsep-proof/guide-491e1fc.pdf: 25/28 real cell(s)
+FAIL p10 cell 7: no separator in the cell's gap at 228.00
+FAIL p10 cell 11: no separator in the cell's gap at 273.00
+FAIL p10 cell 15: no separator in the cell's gap at 318.00
 [exit 1]
 
 $ .venv/bin/python experiments/table-separator/check_cells.py report.pdf /tmp/tsep-proof/report-491e1fc.pdf --sep comma
-/tmp/tsep-proof/report-491e1fc.pdf: 45/48 real cell(s) (+0 unresolved)
-FAIL p6 cell 19: no separator on the cell's last line at 356.25
-FAIL p14 cell 28: no separator on the cell's last line at 257.25
-FAIL p14 cell 32: no separator on the cell's last line at 314.25
+/tmp/tsep-proof/report-491e1fc.pdf: 45/48 real cell(s)
+FAIL p6 cell 19: no separator in the cell's gap at 356.25
+FAIL p14 cell 28: no separator in the cell's gap at 257.25
+FAIL p14 cell 32: a separator sits 17.0 pt above the last line
 [exit 1]
 
 == pixels ==
@@ -99,6 +99,25 @@ PASS verapdf-4f - 6 failing rules (baseline 6, as in verapdf-baseline-report.tom
 VERAPDF BASELINE HELD — 3 flavours, no new rule, no dead exception
 [exit 0]
 
+== check_cells mutation controls ==
+$ .venv/bin/python experiments/table-separator/test_check_cells_mutations.py report.pdf /tmp/tsep-proof/report-table-comma.pdf --sep comma
+،: 48/48 cell(s) (skipped 0, descent 5.88-6.00 pt)
+PASS overlap: exit 1 · FAIL p6 cell 0: separator inside the cell's text
+،: 48/48 cell(s) (skipped 0, descent 5.88-6.00 pt)
+PASS duplicate: exit 1 · FAIL p6 cell 0: 2 separators in the cell's gap (one expected)
+،: 48/48 cell(s) (skipped 0, descent 5.88-6.00 pt)
+PASS gap: exit 1 · FAIL p6 cell 0: separator is more than 5.0 pt left of the cell
+،: 48/48 cell(s) (skipped 0, descent 6.70-6.70 pt)
+PASS descent: exit 1 · FAIL p6 cell 0: no separator in the cell's gap at 201.75
+PASS row: exit 1 · FAIL p6 cell 0: separator ink 208.17 crosses the thin rule 205.75
+PASS order: exit 1 · FAIL p6 cell 0: separator precedes the cell's last line
+earlier-stray: p14 cell 28 at (435.77, 602.67)
+PASS earlier: exit 1 · FAIL p14 cell 28: a separator sits 18.0 pt above the last line
+،: 46/46 cell(s) (skipped 0, descent 5.88-6.00 pt)
+PASS missing-mcid: exit 1 · FAIL p6 cell 0: no drawn text or MCID
+mutations: 8/8 caught · /var/folders/jf/2jjdkdv97p95nhwgnn9k0tp80000gn/T/tsep-mutations-ya3qeh2_
+[exit 0]
+
 == Acrobat getPageNthWord ==
 $ .venv/bin/python experiments/table-separator/acrobat_words.py guide-v2-ar.pdf /tmp/tsep-proof/guide-table-comma.pdf --expect 28 --label guide
 guide: Acrobat 2540 -> 2568 words · inserted 28 token(s) (comma 0, empty 28) · 0 broken word(s) · reordered page(s) 0
@@ -112,8 +131,3 @@ $ .venv/bin/python experiments/table-separator/acrobat_words.py report-print.pdf
 report-print: Acrobat 1759 -> 1807 words · inserted 48 token(s) (comma 0, empty 48) · 0 broken word(s) · reordered page(s) [6]
 [exit 0]
 
-
-== verify_pdf gate counts ==
-guide-v2-ar: PASS gate-count [generic] - 42 checks (declared 42); same set
-report: PASS gate-count [generic] - 42 checks (declared 42); same set
-report-print: PASS gate-count [generic] - 42 checks (declared 42); same set

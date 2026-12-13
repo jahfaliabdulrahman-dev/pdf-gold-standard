@@ -72,9 +72,8 @@ def page_cells(pdf):
                     found.append(int(child))
 
             collect(node.get("/K"))
-            if found:
-                cells.setdefault(page, {})[counter] = {"mcids": found, "row": row}
-                counter += 1
+            cells.setdefault(page, {})[counter] = {"mcids": found, "row": row}
+            counter += 1
         walk(node.get("/K"), page, row)
 
     walk(pdf.Root.StructTreeRoot["/K"])
@@ -95,7 +94,7 @@ def show_origins(pdf, pno):
     """{mcid: [(x, y, size_pt), ...]} for every text show, in stream order."""
     page = pdf.pages[pno]
     identity = (1.0, 0.0, 0.0, 1.0, 0.0, 0.0)
-    ctm, stack, tm, size, leading, rise = identity, [], identity, 12.0, 12.0, 0.0
+    ctm, stack, tm, size, leading, rise = identity, [], identity, 12.0, 0.0, 0.0
     mc_stack, out = [], {}
 
     def apply(matrix, x, y):
@@ -114,7 +113,10 @@ def show_origins(pdf, pno):
         elif op == "Tm" and len(ops) >= 6:
             tm = tuple(float(v) for v in ops[:6])
         elif op in ("Td", "TD") and len(ops) >= 2:
-            tm = compose((1, 0, 0, 1, float(ops[0]), float(ops[1])), tm)
+            ty = float(ops[1])
+            tm = compose((1, 0, 0, 1, float(ops[0]), ty), tm)
+            if op == "TD":
+                leading = -ty
         elif op == "TL" and len(ops) >= 1:
             leading = float(ops[0])
         elif op == "Ts" and len(ops) >= 1:
@@ -177,6 +179,7 @@ def trace_spans(page):
             "i": index,
             "bbox": span["bbox"],
             "size": float(span.get("size", 0)),
+            "type": span.get("type"),
             "baseline": float(chars[0][2][1]) if chars else None,
             "chars": [(int(char[0]), float(char[2][0]), float(char[2][1]),
                        (float(char[3][0]), float(char[3][1]), float(char[3][2]), float(char[3][3])))
@@ -261,7 +264,7 @@ def main():
         traces = trace_spans(outdoc[pno])
         sep_glyphs = []
         for tr in traces:
-            if tr["size"] >= 2.0:
+            if tr.get("type") != 3 or tr["size"] >= 2.0:
                 continue
             for code, _ox, oy, bbox in tr["chars"]:
                 if code == ord(sep):
@@ -283,7 +286,7 @@ def main():
             mcids = info["mcids"]
             lines = cell_lines(shows, mcids)
             if not lines:
-                problems.append(f"p{pno + 1} cell {key}: no drawn text")
+                problems.append(f"p{pno + 1} cell {key}: no drawn text or MCID")
                 continue
             line = lines[-1]
             baseline = height - line["y"]
@@ -294,28 +297,40 @@ def main():
                 if ink is not None:
                     x0 = min(x0, ink)
             x1 = line["x_pen_max"] + em
+            cell_left = min(other["x_pen"] for other in lines)
+            cell_right = max(other["x_pen_max"] + em for other in lines)
+
+            first_baseline = height - lines[0]["y"]
+            earlier = ([glyph for glyph in sep_glyphs
+                        if glyph["baseline"] is not None
+                        and first_baseline - LINE_BAND <= glyph["baseline"] < baseline - LINE_BAND
+                        and glyph["bbox"][0] <= cell_right and glyph["bbox"][2] >= cell_left]
+                       if len(lines) > 1 else [])
+            if earlier:
+                problems.append(f"p{pno + 1} cell {key}: a separator sits "
+                                f"{baseline - earlier[0]['baseline']:.1f} pt above the last line")
+                continue
 
             band = [glyph for glyph in sep_glyphs
                     if glyph["baseline"] is not None
-                    and baseline - LINE_BAND <= glyph["baseline"] <= baseline + MAX_DESCENT_PT + 0.75]
-            own = [glyph for glyph in band
-                   if glyph["bbox"][2] <= x0 + 0.6
-                   and glyph["bbox"][2] >= x0 - max(OWN_WINDOW_PT, GAP + 3.0)]
-            if not own:
-                earlier = [glyph for glyph in sep_glyphs
-                           if glyph["baseline"] is not None
-                           and baseline - 4.0 * em <= glyph["baseline"] < baseline - LINE_BAND
-                           and glyph["bbox"][0] <= x1 and glyph["bbox"][2] >= x0]
-                detail = (f" (a separator sits {baseline - earlier[0]['baseline']:.1f} pt above "
-                          f"the last line)" if earlier else "")
-                problems.append(f"p{pno + 1} cell {key}: no separator in the cell's gap at "
-                                f"{baseline:.2f}{detail}")
+                    and baseline - LINE_BAND <= glyph["baseline"] <= baseline + MAX_DESCENT_PT + 0.1]
+            nearby = [glyph for glyph in band
+                      if glyph["bbox"][2] <= x0 + 0.6
+                      and glyph["bbox"][2] >= x0 - OWN_WINDOW_PT]
+            contract = [glyph for glyph in nearby if glyph["bbox"][2] >= x0 - GAP - 1.0]
+            if not contract:
+                if nearby:
+                    problems.append(f"p{pno + 1} cell {key}: separator is more than "
+                                    f"{GAP + 1.0:.1f} pt left of the cell")
+                else:
+                    problems.append(f"p{pno + 1} cell {key}: no separator in the cell's gap at "
+                                    f"{baseline:.2f}")
                 continue
-            if len(own) != 1:
-                problems.append(f"p{pno + 1} cell {key}: {len(own)} separators in the cell's gap "
+            if len(nearby) != 1:
+                problems.append(f"p{pno + 1} cell {key}: {len(nearby)} separators in the cell's gap "
                                 f"(one expected)")
                 continue
-            near = own[0]
+            near = contract[0]
             if near["i"] in used:
                 problems.append(f"p{pno + 1} cell {key}: separator already used by cell {used[near['i']]}")
                 continue
@@ -336,7 +351,11 @@ def main():
             next_top = None
             if index is not None and index + 1 < len(row_order):
                 top, next_size = row_order[index + 1][1]
-                next_top = top - 0.9 * next_size
+                next_tops = [tr["bbox"][1] for tr in traces
+                             if tr.get("type") != 3 and tr["baseline"] is not None
+                             and abs(tr["baseline"] - top) <= 0.75
+                             and tr["size"] >= 0.5 * next_size]
+                next_top = min(next_tops) if next_tops else top - 0.9 * next_size
             if next_top is not None and near["bbox"][3] > next_top - 0.1:
                 problems.append(f"p{pno + 1} cell {key}: separator ink {near['bbox'][3]:.2f} "
                                 f"reaches the next row's text top {next_top:.2f}")
@@ -344,7 +363,10 @@ def main():
 
             cell_spans = [span_index_at(traces, sx, height - sy, em) for sx, sy, _size in line["shows"]]
             cell_spans = [index for index in cell_spans if index is not None]
-            if cell_spans and near["i"] <= max(cell_spans):
+            if not cell_spans:
+                problems.append(f"p{pno + 1} cell {key}: cell text not found in trace (order rule)")
+                continue
+            if near["i"] <= max(cell_spans):
                 problems.append(f"p{pno + 1} cell {key}: separator precedes the cell's last line")
                 continue
             touched += 1
