@@ -85,6 +85,11 @@ jobs:
       - name: Build — designed HTML -> Chrome headless -> PyMuPDF -> gate -> publish
         run: python3 build.py guide-v2.html guide-v2-ar.pdf
 
+      - name: F-5 table separator — independent checker (guide)
+        run: |
+          python3 build.py guide-v2.html /tmp/guide-table-base.pdf --no-table-separator
+          python3 scripts/check_table_separators.py /tmp/guide-table-base.pdf guide-v2-ar.pdf --sep comma
+
       - name: WCAG contrast — axe-core on the source HTML (zero serious/critical)
         run: |
           PDF_SPEC=nav_spec python3 scripts/axe_gate.py --json axe-guide.json
@@ -170,6 +175,14 @@ jobs:
           # C1: the report's second-pass layer is pinned here, not only in build-guide (where report.pdf is absent)
           python3 scripts/test_fix_text_layer_parity.py
 
+      - name: F-5 table separator — independent checker (report)
+        run: |
+          PDF_SPEC=report_spec python3 build.py report-v1.html /tmp/report-table-base.pdf --no-table-separator
+          python3 scripts/check_table_separators.py /tmp/report-table-base.pdf report.pdf --sep comma
+
+      - name: F-5 table separator — mutation controls (report)
+        run: python3 scripts/test_table_separator.py /tmp/report-table-base.pdf report.pdf --sep comma
+
       - name: Upload report artifact
         uses: actions/upload-artifact@v5
         with:
@@ -209,6 +222,11 @@ jobs:
           python3 scripts/test_fix_text_layer_parity.py
           PDF_SPEC=report_print_spec python3 scripts/artifact_inventory.py report-print.pdf
           python3 scripts/constructs.py report-print.pdf
+
+      - name: F-5 table separator — independent checker (print copy)
+        run: |
+          PDF_SPEC=report_print_spec python3 build.py report-v1.html /tmp/report-print-table-base.pdf --no-table-separator
+          python3 scripts/check_table_separators.py /tmp/report-print-table-base.pdf report-print.pdf --sep comma
 
       - name: Upload print report artifact
         uses: actions/upload-artifact@v5

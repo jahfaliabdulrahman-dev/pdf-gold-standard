@@ -65,7 +65,7 @@ on run argv
     tell application id "com.adobe.Acrobat.Pro"
         close every document saving no
         open POSIX file target
-        delay 1.5
+        delay 3.0
         set res to do script js
         return res
     end tell
@@ -107,7 +107,12 @@ ARABIC_MARK = re.compile("[%s]" % text_contract.ARABIC_MARKS)
 
 
 def run_js(pdf, js, timeout=180):
-    proc = subprocess.run(["osascript", "-e", APPLESCRIPT, os.path.abspath(pdf), js],
+    # `open POSIX file target` with a value from argv silently does not open the document on this Acrobat
+    # (26.003): the following `do script` then fails with -1708.  A literal POSIX path in the script works, so
+    # the target is interpolated (its only quote is escaped) while the JS still travels through argv.
+    target = os.path.abspath(pdf).replace("\\", "\\\\").replace('"', '\\"')
+    script = APPLESCRIPT.replace("open POSIX file target", f'open POSIX file "{target}"')
+    proc = subprocess.run(["osascript", "-e", script, os.path.abspath(pdf), js],
                           capture_output=True, text=True, timeout=timeout)
     if proc.returncode != 0:
         raise RuntimeError(proc.stderr.strip() or proc.stdout.strip())
@@ -381,15 +386,26 @@ def source_hash(spec_name="nav_spec"):
         return hashlib.sha256(fh.read()).hexdigest()
 
 
+BASELINE_BY_SPEC = {
+    "nav_spec": "acrobat-baseline.json",
+    "report_spec": "acrobat-baseline-report.json",
+    "report_print_spec": "acrobat-baseline-print.json",
+}
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("pdf")
-    ap.add_argument("--baseline", default=os.path.join(PROJ, "docs", "layers", "acrobat-baseline.json"))
+    ap.add_argument("--baseline", default=None,
+                    help="baseline JSON (default: docs/layers/acrobat-baseline*.json for the spec)")
     ap.add_argument("--write-baseline", nargs="?", const="", default=None,
                     help="write the baseline (optionally to this path) instead of checking")
     ap.add_argument("--dump", help="write Acrobat's per-page words to this file (the evidence attached to a report)")
     ap.add_argument("--spec", default="nav_spec", help="the source spec this PDF was built from (default: nav_spec)")
     args = ap.parse_args()
+    if args.baseline is None:
+        args.baseline = os.path.join(PROJ, "docs", "layers",
+                                     BASELINE_BY_SPEC.get(args.spec, "acrobat-baseline.json"))
 
     if sys.platform != "darwin":
         print("NOT RUN — Acrobat text extraction is macOS-only; a green CI is not this gate", file=sys.stderr)

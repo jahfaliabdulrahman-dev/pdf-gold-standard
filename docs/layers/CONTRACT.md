@@ -237,6 +237,29 @@ PDFium وMuPDF وpoppler يقرآن النص نفسه صحيحًا. لا است�
 
 ---
 
+### L4b — فاصل الجدول الخفي (`F-5`)
+
+| | |
+| :-- | :-- |
+| **السلطة** | ISO 32000-1 §9.3.6 (`3 Tr` غير المرئي) · §9.4.1–§9.4.2 (`BT … ET` و`Tm`) · §14.7.4.4 (`ParentTree`) · §14.8.2.3.3 (`/ReversedChars`)؛ PDF Association — Tagged PDF Best Practice Guide: Syntax v1.0.1 (2023) §5.5؛ Adobe PDF Library — Working with Words. |
+| **المنتج** | `scripts/table_separator.py` خطوة `[4d]` في `build.py` بعد `postprocess` وقبل `verify_pdf.gate` (وتعمل في `--fast`): كائن نص مستقل `q BT /F 1 Tf 3 Tr … Tm /ReversedChars BMC <U+060C> Tj EMC ET Q` بعد آخر سطر مرئي لكل خلية `TH`/`TD`، يسار أقصى حبر في السطر بـ`GAP = 4.0 pt`، على خط أساس السطر الأخير. لخلايا `/Span /ActualText` يُضاف `MCID` جديد و`Span` شقيق تحت `TD` مع مدخل في `ParentTree`؛ لا يُمسّ `/ActualText` الأصلي. |
+| **الإنزال المسمّى** | `DESCENT_EM = 0.60` · سقف `MAX_DESCENT_PT = 6.0` · شرط الهامش كلي أو لا شيء `MIN_ROW_CLEARANCE_PT = 4.0`. القياس المعتمد: الدليل **0.00 pt**، والتقرير والطبعة **5.88–6.00 pt**. لا تفريع باسم الملف؛ القاعدة هندسية (حجم الخط + حدود الصف المرسومة). النموذج متحفظ (عمق فاصلة النص الأساسي 2.5–2.7 pt، والحبر الفعلي 0.48–0.54 pt) ليبقي الدليل عند 0 كما أقرّه المالك. |
+| **الثابت المقيس** | **28/28 · 48/48 · 48/48** خلية (الدليل/التقرير/الطبعة)؛ Acrobat: **2540 → 2568** (+28) و**1759 → 1807** (+48)، **0 كلمة مقطوعة**؛ البكسل `SAME 17/17 × 3`؛ التدفقات المتغيّرة: الدليل `[10]`، التقرير والطبعة `[6, 14]`. |
+| **الحراس** | `scripts/table_separator.py` (المنتج) · `scripts/check_table_separators.py` (فاحص مستقل لا يستورد المنتج) · `scripts/test_table_separator.py` (8/8 ضوابط، كل واحدة `exit == 1` + رسالة FAIL المقصودة) · `render_sha.py --same` · `scripts/acrobat_gate.py` والأساسات `docs/layers/acrobat-baseline*.json` · CI: خطوات في `build-guide`/`build-reports`/`build-report-print` تبني نسخة **بلا** الفاصل (`build.py --no-table-separator`) للفاحص. |
+| **الحالة** | `محروس` للفاصل والهندسة والنسخ؛ `F-5` حدّ مقصود لا عيب (أدناه). |
+
+**الحدّ المعلن (`F-5`، قرار المالك 2026-12-13):** النص المنسوخ من خلايا الجدول في المحركات
+(`PDFium` · `PDFKit` · `MuPDF` · `poppler` · `pdf.js`) يضيف `،` (`U+060C`) غير مرئية بعد كل خلية،
+فلا يطابق النص المنسوخُ النصَّ المرئيَ حرفيًا داخل الجداول. أُقرّ هذا الحدّ بقرار المالك (2026-12-13)
+بعد الاستماع في `@Voice` مقابل ضمان الوقفة الواضحة بين الخانات. **لا يُعالج بإزالة الفاصل**؛ أي تغيير
+في تعريف النسخ قرار مالك جديد، و`CONTRACT` لا يخفيه.
+
+**المصدر المقتبس:** «When the glyphs are not visible, the text can still be selected and copied» —
+ISO 32000-1 §9.3.6 (النمط 3)؛ وBP §5.5: «a `<Span>` structure element be added inside» لـ`TD/TH`
+عند الحاجة إلى ActualText؛ فالـ`MCID` الجديد للفاصل شقيق للـ`Span` تحت `TD`، لا ابن له.
+
+---
+
 ### L5 — ترتيب الرسم
 
 | | |
@@ -379,6 +402,7 @@ Out Loud يُفتح (ج) جراحة الخط **بندًا P1، بعد بحث ا�
 | `header-artifact` | الترويسة الجارية `/Artifact /Pagination /Subtype /Header` وخارج الشجرة | L6 | **قائم — `scripts/screen_reader.py` (2e، 10/10)** |
 | `annot-shared` | لا تعليق مشترك بين صفحتين و`/P` يسمّي صفحته (ISO 32000-1 §12.5.2؛ و`/P` قاعدة مشروع أقوى) | L3 | **قائم — `scripts/screen_reader.py` (2e)** |
 | `acrobat-words` | `getPageNthWord` في Acrobat نفسه (macOS) | L2/L4 (نسخ Acrobat) | **قائم يدويًا — `scripts/acrobat_gate.py`؛ ليس في CI، يُشغَّل قبل كل تسليم؛ ومعه عدّاد الكلمات المشكَّلة P2-9: 0/11 · 0/97 · 0/98 مثبّت في الأساس** |
+| `table-separator` (`F-5`) | فاصل جدول غير مرئي (`3 Tr`) + الهندسة والإنزال | L3/L4b (النسخ والبنية) | **قائم — `scripts/check_table_separators.py` (28/28 · 48/48 · 48/48) · `scripts/test_table_separator.py` (8/8) · `render_sha.py --same` · `scripts/acrobat_gate.py`؛ `F-5` حدّ معلن لا عيب** |
 
 **أسباب الكتل المعلنة بالاسم:** في التقرير والطبعة ص3 mc21 (صف الفهرس «المطابقة: PDF/A-3b») وص13 mc1
 (كتلة PDF/A المختلطة) لا تعودان منطقيًا من القارئ الخام (اتجاه مختلط)؛ وp17 mc3/4/7 هي سطر التذييل المختلط

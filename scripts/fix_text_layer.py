@@ -469,6 +469,16 @@ def close_gaps(data, fontmap, st_of, stats):
 
 
 POS = re.compile(rb"""(/F\w+)\s+([\d.]+)\s+Tf|1 0 0 -1(?:\.0+)? (-?[\d.]+) (-?[\d.]+) Tm|(-?[\d.]+) (-?[\d.]+) Td|<([0-9A-Fa-f]+)> Tj|\bET\b|\bBT\b|(?:[-+]?[\d.]+\s+){6}Tm|(?:[-+]?[\d.]+\s+){6}cm|\bTD\b|\bT\*|\bTJ\b|\([^)]*\)\s*Tj|'|"|\bDo\b""")
+# F-5: the table separator is a real but invisible text object (3 Tr, 1 pt, one U+060C) emitted by
+# scripts/table_separator.py.  It is NOT part of the visible text layer this writer rebuilds, so it is
+# masked out of the visible-glyph table and left byte-for-byte in the content stream.  Without this, the
+# reader refuses the object (a literal-string Tj on the guide, a non-Chrome Tm on the report) and the second
+# pass cannot run at all.  Masking with spaces keeps every other glyph's byte offset unchanged.
+F5_SEPARATOR = re.compile(rb"q\s+BT\s+/F[^\s]+\s+1(?:\.0+)?\s+Tf\s+3\s+Tr\b.*?\bQ\b", re.S)
+
+
+def mask_f5_separators(data):
+    return F5_SEPARATOR.sub(lambda m: b" " * len(m.group(0)), data)
 LRM, RLM = "\u200e", "\u200f"
 MARK_W = 20.0          # width (1/1000 em) of an invisible on-baseline mark copy
 DUP_W = 120            # 1/1000 em between a ligature's last hidden letter and the glyph's right edge (see letters_plan)
@@ -750,6 +760,7 @@ def stream_glyphs(data, fontmap, st_of):
     none is reproducible by a command in this repository, and a number without a producer is a claim.
     """
     glyphs = []
+    data = mask_f5_separators(data)
     # `st` is the Type0 state of the CURRENT font; `placed` says this TEXT OBJECT has set its origin. Both are
     # per object: a `BT` starts a new one, and a show that inherits the previous object's matrix would be
     # placed at an origin the document never gave it.
@@ -1556,7 +1567,7 @@ def process(src, dst, strict_widths=False):
             data = cs.read_bytes()
             tfs = [(m.start(), m.group(1).decode(), float(m.group(2))) for m in TF.finditer(data)]
             unmodelled = stats.get("pen_unmodelled", 0)
-            pen = pen_offsets(data, fontmap, st_of, stats)   # per show: pen − line origin (see PEN_TOK)
+            pen = pen_offsets(mask_f5_separators(data), fontmap, st_of, stats)   # per show: pen − line origin (see PEN_TOK)
             modes = [(m.start(), int(m.group(1))) for m in TR_MODE.finditer(data)]
             # 0 is the line drawing normally; 3 is a stream that is already a text layer of this module's own
             # making (the parity test re-runs the writer over a shipped file). Anything else — 2 is Chrome's fake

@@ -2,8 +2,12 @@
 """PDF Gold Standard — build pipeline.
 HTML (designed pages) -> Chrome headless print -> PyMuPDF interactivity layer.
 
-Usage:  python3 build.py [source.html] [output.pdf] [--fast]
+Usage:  python3 build.py [source.html] [output.pdf] [--fast] [--no-table-separator]
 Defaults: guide-v2.html -> ./out.pdf
+
+--no-table-separator builds a copy WITHOUT the F-5 table separator.  It exists
+only so the independent checker and the mutation controls can be handed the
+pre-separator base; a normal build always applies the separator at step [4d].
 """
 import atexit
 import hashlib
@@ -22,8 +26,9 @@ from render_markup import rendered_markup, markup_sha256
 NS = spec_loader.load()
 
 PROJ = os.path.dirname(os.path.abspath(__file__))
-_CLI_ARGS = [a for a in sys.argv[1:] if a != "--fast"]
+_CLI_ARGS = [a for a in sys.argv[1:] if a not in ("--fast", "--no-table-separator")]
 FAST = "--fast" in sys.argv[1:]
+SKIP_TABLE_SEPARATOR = "--no-table-separator" in sys.argv[1:]
 SRC = _CLI_ARGS[0] if len(_CLI_ARGS) > 0 else os.path.join(PROJ, NS.SOURCE_HTML)
 OUT = _CLI_ARGS[1] if len(_CLI_ARGS) > 1 else os.path.join(os.getcwd(), "out.pdf")
 # Build into a sibling .partial.pdf; only a gate PASS replaces OUT (a failed run never clobbers the last good file).
@@ -163,6 +168,11 @@ if __name__ == "__main__":
     post = PARTIAL[:-4] + ".post.pdf"
     print("[4c] postprocess:", ", ".join(postprocess(PARTIAL, post, prof, rendered_sha=rendered_sha, chrome_version=CHROME_VERSION)) or "none")
     os.replace(post, PARTIAL)
+    # stage 4d: the F-5 table separator, after postprocess and before the gate (and before --fast).
+    # The same rule runs for every document; a document with no TH/TD returns 0 and is left untouched.
+    if not SKIP_TABLE_SEPARATOR:
+        from table_separator import apply as apply_table_separators
+        print("[4d] table separators:", apply_table_separators(PARTIAL, PARTIAL), "cell(s)")
     if FAST:
         os.replace(PARTIAL, OUT)
         print(f"[5/5] FAST PREVIEW (--fast) — delivery gate skipped (run without --fast before shipping): {OUT}")
