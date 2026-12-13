@@ -39,6 +39,8 @@
 | `test_fix_text_layer_parity.py` | **PASSED ×3** (pass2 = pass3، والفواصل 28/48/48 بمواضعها نفسها بعد التمريرة الثانية) |
 | `verify_pdf.py` | PASS ×3 (42 فحصًا، بلا خفض عتبة) |
 | `screen_reader.py` | PASS في `at-read` (334/335 · 310/313) · `actualtext-exact` (65 · 39 · 39) · `roles` (0 بلا سلف، 74/123) · `parent-tree` · `draw-order` (51/51 · 69/69) — بلا تغيير أساس؛ محليًا يبقى `no-ctrl-in-word` أحمر بسبب غياب `pdfjs` فقط (CI يشغّله) |
+| `test_ci_test_list.py` | PASSED محليًا — أمر `test_table_separator` في `build-reports` ملتقط؛ CI `build-checker-tests` success |
+| `conformance` | `RATCHET HELD` — CI `build-conformance` success |
 | veraPDF | CI: `3b/UA-1` = 0 قاعدة فاشلة؛ `4f` = `BASELINE HELD` |
 | Acrobat (`scripts/acrobat_gate.py`، Mac) | **PASS ×3** — الدليل **2540 → 2568** (+28 في ص10) · التقرير/الطبعة **1759 → 1807** (+24 ص6 و+24 ص14) · **0** مقلوبة · **0** جملة مكررة · **0** كلمة وصل مكسورة · `order_moved` 16/15 كما هو |
 | CI | **49148099953** على **fe68a3e** — **success** (12/12؛ `release` skipped) |
