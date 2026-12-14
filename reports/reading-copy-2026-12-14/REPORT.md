@@ -1,7 +1,8 @@
 # نسخة القراءة — EPUB 3.3 + إتاحة 1.1 + كاشف القراءة المعايَر
 
 - **التاريخ:** 2026-12-14 · **الفرع:** `feat/reading-copy-epub` · **الأساس:** `origin/main = 3de7e7a` (تحقق: `git rev-parse origin/main`؛ الفرع أُنشئ في worktree مستقل فلا يُمَس عمل `perf/fontstate-cache`).
-- **الحالة:** المكوّنات الأربعة مبنية ومقيسة محليًا؛ ‏EPUBCheck 5.4.0 وAce 1.4.6 يعملان على ماك المالك (Java 26 وNode 22 مثبتان فعلًا، خلافًا لملاحظة التكليف). CI لم يُشغَّل بعد على الفرع؛ رقم التشغيل يُضاف بعد الدفع.
+- **PR:** [#79](https://github.com/jahfaliabdulrahman-dev/pdf-gold-standard/pull/79) (مسودة، لا دمج).
+- **الحالة:** المكوّنات الأربعة مبنية ومقيسة؛ ‏EPUBCheck 5.4.0 وAce 1.4.6 يعملان على ماك المالك وفي CI. **CI: تشغيل `49210652249` على `99a4406` — success (13/13 وظيفة؛ `release` skipped).** ملفات الاستماع من مخرجات هذا التشغيل محفوظة محليًا.
 - **لم يُدمج شيء.** ولا تعديل على `build.py` أو `postprocess.py` أو مواصفات المستندات أو HTML/CSS.
 
 ## 1. الخلاصة التنفيذية
@@ -15,9 +16,15 @@
 | `test_reading_copy.py` (الطفرات السلبية) | **19/19 controls held** | 14 طفرة EPUB + 4 طفرات قراءة + فحص EPUBCheck النظيف |
 | `reading_audit.py` | **الشواهد الحقيقية كلها اصطيدت** | الدليل: 0/2/0/13/6/0/0 · التقرير: 0/0/3/0/0/0/0 · y10: 44 فاصلة وحيدة |
 | البوابات القائمة + `test_ci_test_list.py` | **PASS** | `verify_pdf` 42/42 عبر `build.py` للثلاثة؛ `test_ci_wiring` 85/85؛ `test_ci_test_list` PASSED |
-| CI | **pending** | يُدفع الفرع ويُسجَّل رقم التشغيل هنا بعد النجاح |
+| CI | **success** | تشغيل `49210652249` على `99a4406`: 13/13 وظيفة ناجحة (`release` skipped) — ومنها `reading-copy`, `checker-linux`, `build-checker-tests`, `build-checker-measure` |
 
-> **قاعدة الوسم:** كل رقم أعلاه `مُثبت` بأمر في §5. ما لم أُشغّله بنفسي (CI على GitHub) موسوم `مجهول` حتى يعود.
+> **قاعدة الوسم:** كل رقم أعلاه `مُثبت` بأمر محلي أو بمخرجات CI `49210652249`. ما لم أُشغّله بنفسي موسوم `مجهول` حتى يُقاس.
+
+### 1.1 التسليم
+
+- **PR:** [#79](https://github.com/jahfaliabdulrahman-dev/pdf-gold-standard/pull/79) — مسودة، بلا دمج.
+- **ملفات الاستماع (مخرجات CI):** `guide-reading-copy-81c0143.epub` · `report-reading-copy-81c0143.epub` · `report-print-reading-copy-81c0143.epub` (هذه أسماء الملفات داخل أرتيفاكت `reading-copy-81c0143…`؛ نُسخت إلى مجلد التقارير المحلي `reading-copy-2026-12-14/`).
+- **التشغيل:** `49210652249` · الفرع `feat/reading-copy-epub` · الرأس `99a4406` · 13/13 وظيفة success.
 
 ## 2. ما بُني
 
@@ -58,8 +65,8 @@
 | **DPUB-ARIA 1.1** §doc-cover ([#doc-cover](https://www.w3.org/TR/dpub-aria-1.1/#doc-cover)) | «An image that sets the mood…»؛ المثال `<img role="doc-cover">` | لا `doc-cover` على قسم نصّي |
 | **ALReq** §4.3 Cursive text و§4.3.7 ([#cursive-text](https://www.w3.org/TR/alreq/#cursive-text)) | الاتصال بين الحروف يمنع معاملة الحروف كأشكال منفصلة؛ التنسيق لا يكسر الكلمة | لا `letter-spacing`؛ لا `<span>` يقطع كلمة عربية؛ اللاتيني `<bdi dir="ltr">` |
 | **ALReq** §7.1 Line breaking و§7.4 Baselines/line height ([#line-breaking](https://www.w3.org/TR/alreq/#line-breaking)) | `hyphens: none`، وارتفاع سطر يحمي التشكيل | `hyphens:none`، `line-height:1.7` (وبدون `background-color` صلب على `body/p`) |
-| **EPUBCheck** 5.4.0 | أداة W3C المرجعية | `sha256 33350c61038e71dfb3d45a76aed04bf5481e6d5500cb780f6e98db8bbd15a28c` |
-| **Ace by DAISY** 1.4.6 | مدقّق إتاحة | `npx @daisy/ace@1.4.6`؛ `earl:result = pass` |
+| **EPUBCheck 5.4.0** × 3 | **0 fatal / 0 error / 0 warning** | محليًا وعلى مخرجات CI؛ `sha256 33350c61038e71dfb3d45a76aed04bf5481e6d5500cb780f6e98db8bbd15a28c` |
+| **Ace by DAISY** 1.4.6 × 3 | **pass · 20/20 · 0 violations** | `earl:result = pass`؛ 60/60 assertion محليًا وفي CI |
 
 ## 4. البنية التي ينتجها المولّد
 
@@ -175,8 +182,8 @@ READING_COPY_PDF=... READING_COPY_REPORT_PDF=... EPUBCHECK_JAR=... \
 
 ## 7. ما لم يُثبت (قائمة عمل، ولكل سطر شرط إغلاق)
 
-1. **استماع المالك في `@Voice` وApple Books** لملفات `guide-reading-copy-<sha>.epub` و`report-reading-copy-<sha>.epub` و`report-print-reading-copy-<sha>.epub` — يُغلق بالاستماع الفعلي؛ لا أستطيع سماع الصوت.
-2. **CI على GitHub** — رقم التشغيل والحالة يُضافان بعد الدفع؛ يُغلق بتشغيل `reading-copy` أخضر (أو بتقرير الفشل وأسبابه).
+1. **استماع المالك في `@Voice` وApple Books** لملفات `guide-reading-copy-81c0143.epub` و`report-reading-copy-81c0143.epub` و`report-print-reading-copy-81c0143.epub` (مخرجات CI، محفوظة في مجلد التقارير) — يُغلق بالاستماع الفعلي؛ لا أستطيع سماع الصوت.
+2. **CI** — **أُغلق:** تشغيل `49210652249` على `99a4406` = success، 13/13 وظيفة (ومنها `reading-copy` و`checker-linux` و`build-checker-tests`)، و`release` skipped. رقم `81c0143` في أسماء الملفات هو merge SHA الذي أنشأه GitHub لهذا التشغيل، لا SHA الرأس `99a4406`.
 3. **دقة معايرة التقرير** — 192 مقابل 138: فرق +54 على صفحات الجداول/الكود؛ يُغلق بنموذج `autoRegions`/`sepWordsFntChg` إن قرر المالك أن الدقة الحالية غير كافية.
 4. **`orphan-fragment=2`** — هل يعتبر المالك «المختلط» عيبًا حقيقيًا أم حدّ معايرة؟ يُغلق بقراره بعد قراءة الصفحة 10.
 5. **`late-heading=13`** — هل التعريف الصحيح هو الترويسة أم مجرد العنوان؟ يُغلق بقرار المالك؛ القياسات الثلاثة (13/4/10) موثقة.
@@ -214,6 +221,6 @@ EPUBCHECK_JAR=/tmp/epubcheck-5.4.0/epubcheck.jar READING_COPY_PDF=build/guide.pd
 
 ---
 
-**{المدخلات}** ثلاثة PDFs مبنية من `origin/main=3de7e7a` + تصديرا `@Voice` محليان + `y10` → **{الإثبات}** SAME 17/17×3 · EPUBCheck 0/0/0×3 · Ace 60/60 · 19/19 طفرة · 14 حارسًا ×3 · تدقيق 0/2/0/13/6/0/0 (الدليل) و0/0/3/0/0/0/0 (التقرير) → **{الحالة النهائية}** فرع `feat/reading-copy-epub` جاهز للدفع، وثلاثة EPUBs للاستماع؛ CI والاستماع هما البندان المفتوحان.
+**{المدخلات}** ثلاثة PDFs مبنية من `origin/main=3de7e7a` + تصديرا `@Voice` محليان + `y10` → **{الإثبات}** SAME 17/17×3 · EPUBCheck 0/0/0×3 · Ace 60/60 · 19/19 طفرة · 14 حارسًا ×3 · تدقيق 0/2/0/13/6/0/0 (الدليل) و0/0/3/0/0/0/0 (التقرير) · CI `49210652249` success → **{الحالة النهائية}** PR #79 مسودة بثلاثة EPUBs للاستماع؛ الاستماع هو البند المفتوح الوحيد للقبول.
 
-**ما لم يُثبت:** تشغيل CI على GitHub (رقمه وحالته)، واستماع المالك، ودقة معايرة التقرير (+54)، وقرار المالك في «المختلط» وتعريف `late-heading` وحدّ `doc-cover` — شروط إغلاقها أعلاه.
+**ما لم يُثبت:** استماع المالك، ودقة معايرة التقرير (+54)، وقراره في «المختلط» وتعريف `late-heading` وحدّ `doc-cover` — شروط إغلاقها أعلاه. **CI أُغلق بالتشغيل `49210652249`.**
