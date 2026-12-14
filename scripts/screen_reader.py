@@ -29,11 +29,10 @@ Checks (names are the contract's):
   draw-order       per page, adjacent inversions between the structure order and the draw order, on the
                    TEXT-BEARING MCID subsequence, classified by glyph origin (text matrix × CTM):
                    (a) hard — a lower line before a higher one, or a left word before a right word on one
-                   line; (b) declared — the same-line RTL paint class, capped per spec in
-                   `docs/layers/draw-order-baseline.json` and bound to SOURCE_HTML's sha256: for a fixed
-                   source the cap may only go down, and a rise is accepted only when the bound source
-                   hash changed and the baseline records the previous (hash, cap) it superseded. unplaced
-                   fails.
+                   line; (b) declared — the same-line RTL paint class, pinned per spec in
+                   `docs/layers/draw-order-baseline.json` and bound to SOURCE_HTML's sha256: the cap must
+                   equal the measured count, the baseline carries its `history` and `previous` seats, and
+                   it may not rise between two seats on the same source. unplaced fails.
                    A text search anchor is not used: a common word lands on another line.
   roles            every text-bearing MCID has an ancestor in TEXT_ROLES; source paragraphs (<p> and
                    role="paragraph") equal the tree's /P in count and in word runs; the declared visual
@@ -719,37 +718,71 @@ def classify_draw_order(by_page, position, spoken, origins):
     return hard, declared, unplaced
 
 
-def current_source_sha256():
+def current_source_sha256(spec=None):
     """SHA-256 of the spec's SOURCE_HTML — the content identity a draw-order baseline is bound to."""
-    with open(os.path.join(PROJ, NS.SOURCE_HTML), "rb") as fh:
+    ns = spec_loader.load(spec) if spec else NS
+    with open(os.path.join(PROJ, ns.SOURCE_HTML), "rb") as fh:
         return hashlib.sha256(fh.read()).hexdigest()
 
 
+HEX64 = re.compile(r"^[0-9a-f]{64}$")
+
+
+def _valid_seat(item):
+    return (isinstance(item, dict) and isinstance(item.get("source_sha256"), str)
+            and bool(HEX64.match(item["source_sha256"]))
+            and isinstance(item.get("same_line_rtl"), int) and item["same_line_rtl"] >= 0)
+
+
 def draw_order_baseline_problems(entry, current_sha=None):
-    """Mechanical rules for a baseline entry: the bound source hash must match, and the cap may not rise
-    on an unchanged source. A re-seat after real content growth records the previous (hash, cap) it
-    superseded; a rise against that same hash is refused."""
+    """Mechanical rules for a baseline entry: the bound source hash must match, the cap must equal the
+    last recorded seat for that hash, and it may not rise between two seats on the same source. A content
+    re-seat (source hash changed) records the previous seat and appends to `history`; a cap edit that
+    leaves the history record behind is refused before any PDF is measured."""
     problems = []
     if not isinstance(entry, dict) or "same_line_rtl" not in entry:
         return ["baseline entry is not an object with same_line_rtl"]
+    cap = entry["same_line_rtl"]
+    if not isinstance(cap, int) or cap < 0:
+        problems.append("same_line_rtl is not a non-negative integer")
     sha = current_sha if current_sha is not None else current_source_sha256()
     bound = entry.get("source_sha256")
-    if not bound:
-        problems.append("baseline has no source_sha256 — bind the cap to SOURCE_HTML")
+    if not isinstance(bound, str) or not HEX64.match(bound):
+        problems.append("baseline has no valid source_sha256 — bind the cap to SOURCE_HTML")
     elif bound != sha:
         problems.append("baseline source_sha256 %s does not match current %s — re-measure the build"
                         % (bound[:12], sha[:12]))
     previous = entry.get("previous")
-    if isinstance(previous, dict) and previous.get("source_sha256") == sha:
-        old_cap = int(previous.get("same_line_rtl", -1))
-        if int(entry["same_line_rtl"]) > old_cap:
-            problems.append("cap rises %d -> %d on unchanged source_sha256 %s — the cap may only go down "
-                            "for the same source" % (old_cap, int(entry["same_line_rtl"]), sha[:12]))
+    if not _valid_seat(previous):
+        problems.append("baseline has no valid previous seat (source_sha256 + same_line_rtl)")
+        previous = None
+    history = entry.get("history")
+    if not isinstance(history, list) or not history or not all(_valid_seat(item) for item in history):
+        problems.append("baseline has no valid history of seats (source_sha256 + same_line_rtl)")
+        history = []
+    if history and isinstance(cap, int):
+        last = history[-1]
+        if last["source_sha256"] != bound or last["same_line_rtl"] != cap:
+            problems.append("entry does not match the last history seat (cap or source hash edited without a seat)")
+        for before, after in zip(history, history[1:]):
+            if before["source_sha256"] == after["source_sha256"] and after["same_line_rtl"] > before["same_line_rtl"]:
+                problems.append("cap rises %d -> %d on unchanged source_sha256 %s — the cap may only go down "
+                                "for the same source" % (before["same_line_rtl"], after["same_line_rtl"],
+                                                         after["source_sha256"][:12]))
+        expected = history[-2] if len(history) >= 2 else history[-1]
+        if previous is not None and (previous["source_sha256"], previous["same_line_rtl"]) != (
+                expected["source_sha256"], expected["same_line_rtl"]):
+            problems.append("previous seat does not match the recorded history")
+    if previous is not None and isinstance(bound, str) and previous["source_sha256"] == bound:
+        if isinstance(cap, int) and cap > previous["same_line_rtl"]:
+            if not any("cap rises" in p for p in problems):
+                problems.append("cap rises %d -> %d on unchanged source_sha256 %s — the cap may only go down "
+                                "for the same source" % (previous["same_line_rtl"], cap, bound[:12]))
     return problems
 
 
 def draw_order_limit(spec=None):
-    """The declared cap for the RTL paint-order class, per document spec, bound to SOURCE_HTML's hash."""
+    """The declared cap for the RTL paint-order class, per document spec, bound to its SOURCE_HTML's hash."""
     path = os.path.join(PROJ, "docs", "layers", "draw-order-baseline.json")
     try:
         with open(path, encoding="utf-8") as fh:
@@ -760,7 +793,8 @@ def draw_order_limit(spec=None):
     entry = baseline.get(spec)
     if not isinstance(entry, dict) or "same_line_rtl" not in entry:
         return None, "no draw-order baseline for spec %r in %s" % (spec, path), []
-    return int(entry["same_line_rtl"]), spec, draw_order_baseline_problems(entry)
+    sha = current_source_sha256(spec)
+    return int(entry["same_line_rtl"]), spec, draw_order_baseline_problems(entry, current_sha=sha)
 
 
 def check_draw_order(pdf):
@@ -782,11 +816,15 @@ def check_draw_order(pdf):
                  len([row for row in hard if row["kind"] == "same-line-ltr"]), len(unplaced)))
     if limit is None:
         detail = info
-    elif len(declared) < limit:
-        detail += " · below the cap; lower it to %d" % len(declared)
     if baseline_problems:
         detail += " · " + " · ".join(baseline_problems)
-    ok = (limit is not None and not hard and not unplaced and len(declared) <= limit
+    if limit is not None and not hard and not unplaced and len(declared) < limit:
+        detail += " · cap above measured; lower it to %d" % len(declared)
+    if limit is not None and (len(declared) > limit or len(declared) < limit):
+        baseline_problems = list(baseline_problems) + [
+            "declared %d does not equal the pinned cap %d — re-measure and lower or re-seat with a new source hash"
+            % (len(declared), limit)]
+    ok = (limit is not None and not hard and not unplaced and len(declared) == limit
           and not baseline_problems)
     return {"name": "draw-order", "ok": ok, "detail": detail,
             "data": {"spec": spec, "limit": limit, "declared": len(declared), "hard": hard[:20],

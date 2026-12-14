@@ -8,7 +8,19 @@
       "source_sha256": "ee7f4487df288266721815d4b7a0445cdf1aa1fef25ee87f0cd220365ea0fded",
       "same_line_rtl": 51
     },
-    "note": "Declared cap, not a pass: Chrome paints an Arabic line left-to-right while the tree reads it right-to-left. A tag-aware reader ignores this; a paint-order reader (MuPDF) hears it reversed. Hard inversions (cross-line or same-line left-to-right) are zero and fail the gate. The 2026-12-11 rule stands: for a fixed source the cap may only go down, and the gate refuses a rise when source_sha256 equals previous.source_sha256. Re-seated 51 -> 78 for the v3.1.0 content sync bound to guide-v3.html sha256 623208159f70 (previous ee7f4487df28 at 51): the new inline LTR segments in the three-output card, the two gate rows and the skills row add structure MCIDs on existing lines (p7 0->8, p13 18->33, p16 7->11). Re-measure was instructed in the 2026-12-14 v3.1.0 brief; the draft PR awaits the owner's approval before merge."
+    "history": [
+      {
+        "source_sha256": "ee7f4487df288266721815d4b7a0445cdf1aa1fef25ee87f0cd220365ea0fded",
+        "same_line_rtl": 51,
+        "date": "2026-12-11"
+      },
+      {
+        "source_sha256": "623208159f703bac4f13c9538cb8cba0bc200c30cc6d50cf6eb36cdf0f575053",
+        "same_line_rtl": 78,
+        "date": "2026-12-14"
+      }
+    ],
+    "note": "Declared cap, not a pass: Chrome paints an Arabic line left-to-right while the tree reads it right-to-left. A tag-aware reader ignores this; a paint-order reader (MuPDF) hears it reversed. Hard inversions (cross-line or same-line left-to-right) are zero and fail the gate. The 2026-12-11 rule stands: for a fixed source the cap may only go down; the gate pins the cap to the measured count, requires the last history seat to match, and refuses a rise between two seats on the same source. Re-seated 51 -> 78 for the v3.1.0 content sync bound to guide-v3.html sha256 623208159f70 (previous ee7f4487df28 at 51): the new inline LTR segments in the three-output card, the two gate rows and the skills row add structure MCIDs on existing lines (p7 0->8, p13 18->33, p16 7->11). Re-measure was instructed in the 2026-12-14 v3.1.0 brief; the draft PR awaits the owner's approval before merge."
   },
   "report_spec": {
     "same_line_rtl": 69,
@@ -19,7 +31,14 @@
       "source_sha256": "b25a57d8263783df9e49ec95fd70cd884b5829e9c8168770b29aecda63a1a749",
       "same_line_rtl": 69
     },
-    "note": "Same class as nav_spec; measured on the post-processed report and print builds. For a fixed source the cap may only go down."
+    "history": [
+      {
+        "source_sha256": "b25a57d8263783df9e49ec95fd70cd884b5829e9c8168770b29aecda63a1a749",
+        "same_line_rtl": 69,
+        "date": "2026-12-11"
+      }
+    ],
+    "note": "Same class as nav_spec; measured on the post-processed report and print builds. For a fixed source the cap may only go down; the cap is pinned to the measured count."
   },
   "report_print_spec": {
     "same_line_rtl": 69,
@@ -30,6 +49,13 @@
       "source_sha256": "b25a57d8263783df9e49ec95fd70cd884b5829e9c8168770b29aecda63a1a749",
       "same_line_rtl": 69
     },
-    "note": "Measured on the print copy itself (69/69): same content as the report, its own spec. For a fixed source the cap may only go down."
+    "history": [
+      {
+        "source_sha256": "b25a57d8263783df9e49ec95fd70cd884b5829e9c8168770b29aecda63a1a749",
+        "same_line_rtl": 69,
+        "date": "2026-12-11"
+      }
+    ],
+    "note": "Measured on the print copy itself (69/69): same content as the report, its own spec. For a fixed source the cap may only go down; the cap is pinned to the measured count."
   }
 }

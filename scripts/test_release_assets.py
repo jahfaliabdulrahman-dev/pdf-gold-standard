@@ -7,12 +7,16 @@ reads the `release` job out of `.github/workflows/build-pdf.yml` and asserts the
 
   * the three artifacts it downloads: `guide-v3-pdf`, `report-pdf`, `reading-copy-${{ github.sha }}`,
     with the reading-copy artifact extracted into `dist`;
+  * the producing jobs upload those same three names and paths (`build-guide` → `guide-v3-pdf` /
+    `guide-v3-ar.pdf`, `build-reports` → `report-pdf` / `report.pdf`, `reading-copy` →
+    `reading-copy-${{ github.sha }}` with `dist/*.epub` and `dist/guide.epub` + `dist/report.epub` written);
   * the two reading-copy copies (as executable shell, not a spelling list): `dist/guide.epub` →
     `guide-reading-copy.epub`, `dist/report.epub` → `report-reading-copy.epub`;
-  * a real `test -s` guard over the four literal names before publishing — proven by running the
-    collect step itself on a zero-byte input (it must fail) and on a commented-out copy (it must fail);
-  * `gh release upload` / `gh release create` publishing exactly `$ASSETS`, whose assignment holds the
-    four literal names and nothing else; an extra asset or a literal file on a `gh release` line fails.
+  * Collect runs before Publish and a real `test -s` guard covers the four literal names — proven by
+    running the collect step itself on a zero-byte input (it must fail) and on a commented-out copy;
+  * `gh release upload` / `gh release create` publishing exactly `$ASSETS`, whose assignment occurs once
+    and holds the four literal names and nothing else; an extra asset, a reassignment/append, or a
+    literal file on a `gh release` line fails.
 
 Controls mutate the workflow text and require the same checker (and, for the collect step, the real shell
 execution) to name the defect — a guard that cannot fail is decoration.
@@ -31,6 +35,11 @@ import ci_test_list  # noqa: E402
 
 ASSETS = ["guide-v3-ar.pdf", "guide-reading-copy.epub", "report.pdf", "report-reading-copy.epub"]
 ARTIFACTS = ["guide-v3-pdf", "report-pdf", "reading-copy-${{ github.sha }}"]
+PRODUCERS = [
+    ("build-guide", "guide-v3-pdf", "guide-v3-ar.pdf"),
+    ("build-reports", "report-pdf", "report.pdf"),
+    ("reading-copy", "reading-copy-${{ github.sha }}", "dist/*.epub"),
+]
 COPIES = [
     ("dist/guide.epub", "guide-reading-copy.epub"),
     ("dist/report.epub", "report-reading-copy.epub"),
@@ -109,6 +118,73 @@ def artifact_problems(job_text: str):
     return out
 
 
+def artifact_uploads(job_text: str):
+    """(name, path) of every `actions/upload-artifact` step in a job block; multiline `path: |` joined."""
+    lines = job_text.splitlines()
+    specs = []
+    i = 0
+    while i < len(lines):
+        if "uses: actions/upload-artifact" not in lines[i]:
+            i += 1
+            continue
+        base = _indent(lines[i])
+        name = None
+        path = None
+        j = i + 1
+        while j < len(lines):
+            line = lines[j]
+            if line.strip() and _indent(line) < base:
+                break
+            m = re.match(r"^\s*name:\s*(.+?)\s*$", line)
+            if m and name is None:
+                name = m.group(1)
+            m = re.match(r"^\s*path:\s*(.*?)\s*$", line)
+            if m and path is None:
+                val = m.group(1)
+                if val in ("|", ">", "|-", ">-"):
+                    parts = []
+                    k = j + 1
+                    pindent = _indent(line)
+                    while k < len(lines):
+                        nxt = lines[k]
+                        if nxt.strip() and _indent(nxt) <= pindent:
+                            break
+                        if nxt.strip():
+                            parts.append(nxt.strip())
+                        k += 1
+                    path = "\n".join(parts)
+                    j = k
+                    continue
+                path = val
+            j += 1
+        specs.append((name, path))
+        i = j
+    return specs
+
+
+def producer_problems(workflow_text: str):
+    """The producer half of the artifact contract: the uploads the release job downloads must exist."""
+    out = []
+    for job_name, artifact, path_expected in PRODUCERS:
+        block = "\n".join(ci_test_list.job_block(workflow_text, job_name))
+        if not block.strip():
+            out.append(f"producer job {job_name!r} is missing")
+            continue
+        uploads = artifact_uploads(block)
+        if artifact.startswith("reading-copy-"):
+            ok = any(name == artifact and "dist/*.epub" in (path or "").splitlines()
+                     for name, path in uploads)
+            for produced in ("dist/guide.epub", "dist/report.epub"):
+                if produced not in block:
+                    out.append(f"producer job {job_name!r} does not write {produced}")
+        else:
+            ok = any(name == artifact and (path or "").strip() == path_expected
+                     for name, path in uploads)
+        if not ok:
+            out.append(f"producer job {job_name!r} does not upload {artifact!r} from {path_expected!r}")
+    return out
+
+
 def publish_problems(job_text: str):
     out = []
     collect = step_run(job_text, COLLECT_STEP)
@@ -128,10 +204,13 @@ def publish_problems(job_text: str):
     if publish is None:
         out.append(f"missing step: {PUBLISH_STEP}")
         return out
+    if job_text.find(COLLECT_STEP) < 0 or job_text.find(PUBLISH_STEP) < job_text.find(COLLECT_STEP):
+        out.append("Publish release runs before Collect the four release files")
     clean = shell_lines(publish)
     wanted_assets = 'ASSETS="' + " ".join(ASSETS) + '"'
-    if wanted_assets not in clean:
-        out.append("ASSETS does not hold exactly the four literal names")
+    assignments = [line for line in clean if re.match(r"^(?:export\s+)?ASSETS\+?=", line)]
+    if assignments != [wanted_assets]:
+        out.append(f"ASSETS must be assigned exactly once with the four literal names; saw {assignments!r}")
     seen = {"upload": 0, "create": 0}
     for line in clean:
         try:
@@ -198,6 +277,9 @@ def main() -> int:
     bad = problems(job)
     check("the release job satisfies the four-asset contract", not bad, "; ".join(bad))
 
+    prod_bad = producer_problems(text)
+    check("the producing jobs upload the three artifacts the release job downloads", not prod_bad, "; ".join(prod_bad))
+
     collect = step_run(job, COLLECT_STEP)
     check("collect step script is extractable", bool(collect and collect.strip()))
     if collect:
@@ -232,6 +314,14 @@ def main() -> int:
          job.replace('gh release upload "$TAG" $ASSETS --clobber && exit 0',
                      'gh release upload "$TAG" $ASSETS --clobber && exit 0\n'
                      '              gh release upload "$TAG" report-print.pdf --clobber')),
+        ("ASSETS reassigned",
+         job.replace('ASSETS="guide-v3-ar.pdf guide-reading-copy.epub report.pdf report-reading-copy.epub"',
+                     'ASSETS="guide-v3-ar.pdf guide-reading-copy.epub report.pdf report-reading-copy.epub"\n'
+                     '          ASSETS="$ASSETS report-print.pdf"')),
+        ("publish step reordered before collect",
+         job.replace("    steps:\n",
+                     "    steps:\n      - name: Publish release\n        run: |\n"
+                     "          gh release upload \"$TAG\" $ASSETS --clobber\n", 1)),
     ]
     for name, mutated in controls:
         if mutated == job:
@@ -239,6 +329,17 @@ def main() -> int:
             continue
         found = problems(mutated)
         check(f"control bites: {name}", bool(found), "no problem reported")
+        if name == "publish step reordered before collect":
+            check("reorder control hits the step-order rule",
+                  any("before Collect" in p for p in found), f"no order problem: {found!r}")
+
+    mutated_producer = text.replace(
+        "          name: guide-v3-pdf\n          path: guide-v3-ar.pdf",
+        "          name: guide-v3-file\n          path: guide-v3-ar.pdf")
+    check("producer rename control applies", mutated_producer != text)
+    if mutated_producer != text:
+        check("control bites: producer upload artifact renamed",
+              bool(producer_problems(mutated_producer)), "no problem reported")
 
     # A disabled test -s line must also be caught by execution on the zero-byte fixture.
     if collect:

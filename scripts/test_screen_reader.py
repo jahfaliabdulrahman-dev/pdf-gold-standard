@@ -107,25 +107,47 @@ hard, declared, unplaced = sr.classify_draw_order(tree_2_1, paint_1_2, spoken_tw
 check("draw-order: an inversion without a glyph origin is unplaced, not clean",
       not hard and not declared and len(unplaced) == 1)
 
-# ---- draw-order baseline: the cap is bound to SOURCE_HTML's hash and may not rise on a fixed source
-bound = {"same_line_rtl": 78, "source_sha256": "a" * 64,
-         "previous": {"source_sha256": "b" * 64, "same_line_rtl": 51}}
-check("draw-order baseline: matching source hash accepts the re-seat",
-      not sr.draw_order_baseline_problems(bound, current_sha="a" * 64))
+# ---- draw-order baseline: the cap is pinned to the source hash and its seat history
+OLD, CUR = "b" * 64, "a" * 64
+bound = {"same_line_rtl": 78, "source_sha256": CUR,
+         "previous": {"source_sha256": OLD, "same_line_rtl": 51},
+         "history": [{"source_sha256": OLD, "same_line_rtl": 51},
+                     {"source_sha256": CUR, "same_line_rtl": 78}]}
+check("draw-order baseline: matching source hash and history accepts the re-seat",
+      not sr.draw_order_baseline_problems(bound, current_sha=CUR))
 check("draw-order baseline: a missing source_sha256 fails",
-      any("source_sha256" in p and "no source_sha256" in p
-          for p in sr.draw_order_baseline_problems({"same_line_rtl": 78}, current_sha="a" * 64)))
+      any("no valid source_sha256" in p
+          for p in sr.draw_order_baseline_problems({"same_line_rtl": 78}, current_sha=CUR)))
 check("draw-order baseline: a stale source_sha256 fails",
       any("does not match current" in p
           for p in sr.draw_order_baseline_problems(bound, current_sha="c" * 64)))
-same_source = {"same_line_rtl": 78, "source_sha256": "a" * 64,
-               "previous": {"source_sha256": "a" * 64, "same_line_rtl": 51}}
+check("draw-order baseline: a missing previous fails",
+      any("no valid previous" in p
+          for p in sr.draw_order_baseline_problems(dict(bound, previous=None), current_sha=CUR)))
+check("draw-order baseline: a non-dict previous fails",
+      any("no valid previous" in p
+          for p in sr.draw_order_baseline_problems(dict(bound, previous="ee7f"), current_sha=CUR)))
+check("draw-order baseline: a fabricated previous fails",
+      any("previous seat does not match" in p
+          for p in sr.draw_order_baseline_problems(
+              dict(bound, previous={"source_sha256": "d" * 64, "same_line_rtl": 1}), current_sha=CUR)))
+check("draw-order baseline: a cap edited without a history seat fails",
+      any("does not match the last history seat" in p
+          for p in sr.draw_order_baseline_problems(dict(bound, same_line_rtl=999), current_sha=CUR)))
+same_source_rise = {"same_line_rtl": 78, "source_sha256": CUR,
+                    "previous": {"source_sha256": CUR, "same_line_rtl": 51},
+                    "history": [{"source_sha256": CUR, "same_line_rtl": 51},
+                                {"source_sha256": CUR, "same_line_rtl": 78}]}
 check("draw-order baseline: a cap rise on an unchanged source hash fails",
-      any("cap rises" in p for p in sr.draw_order_baseline_problems(same_source, current_sha="a" * 64)))
+      any("cap rises" in p for p in sr.draw_order_baseline_problems(same_source_rise, current_sha=CUR)))
+lowered = {"same_line_rtl": 50, "source_sha256": CUR,
+           "previous": {"source_sha256": CUR, "same_line_rtl": 51},
+           "history": [{"source_sha256": CUR, "same_line_rtl": 51},
+                       {"source_sha256": CUR, "same_line_rtl": 50}]}
 check("draw-order baseline: lowering the cap on the same source is allowed",
-      not sr.draw_order_baseline_problems({"same_line_rtl": 50, "source_sha256": "a" * 64,
-                                           "previous": {"source_sha256": "a" * 64, "same_line_rtl": 51}},
-                                          current_sha="a" * 64))
+      not sr.draw_order_baseline_problems(lowered, current_sha=CUR))
+check("draw-order baseline: report_spec hashes report-v1.html even under nav_spec",
+      sr.draw_order_limit("report_spec")[2] == [])
 
 # ---- at-read: contiguity and the first-difference report
 dom = ["a", "b", "c", "d"]
