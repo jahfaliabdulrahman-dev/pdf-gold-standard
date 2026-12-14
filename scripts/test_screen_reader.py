@@ -177,16 +177,26 @@ check("draw-order baseline: the committed entry passes against the anchor",
 _lockstep = json.loads(json.dumps(_committed))
 _lockstep["same_line_rtl"] += 1
 _lockstep["history"][-1]["same_line_rtl"] += 1
-check("draw-order baseline: a new-source seat without the measured count fails",
-      any("new-source seat must be verified" in p
-          for p in sr.draw_order_baseline_problems(_lockstep, current_sha=_nav_sha, base=_base)))
-check("draw-order baseline: a lockstep cap+history edit is refused by the measured pin",
-      any(f"declared {_nav_cap} does not equal" in p
-          for p in sr.draw_order_baseline_problems(_lockstep, current_sha=_nav_sha, base=_base,
-                                                   declared=_nav_cap)))
 _merged_base = {"source_sha256": _committed["source_sha256"], "same_line_rtl": _nav_cap,
                 "history": [{"source_sha256": item["source_sha256"],
                              "same_line_rtl": item["same_line_rtl"]} for item in _committed["history"]]}
+_future_sha = "f" * 64
+_future_seat = {
+    "same_line_rtl": _nav_cap + 1,
+    "source_sha256": _future_sha,
+    "previous": {"source_sha256": _committed["source_sha256"], "same_line_rtl": _nav_cap},
+    "history": _merged_base["history"] + [{"source_sha256": _future_sha, "same_line_rtl": _nav_cap + 1}],
+}
+check("draw-order baseline: a new-source seat without the measured count fails",
+      any("new-source seat must be verified" in p
+          for p in sr.draw_order_baseline_problems(_future_seat, current_sha=_future_sha, base=_merged_base)))
+check("draw-order baseline: a new-source seat with the matching measured count passes",
+      not sr.draw_order_baseline_problems(_future_seat, current_sha=_future_sha, base=_merged_base,
+                                          declared=_nav_cap + 1))
+check("draw-order baseline: a lockstep cap+history edit is refused by the measured pin",
+      any(f"declared {_nav_cap} does not equal" in p
+          for p in sr.draw_order_baseline_problems(_lockstep, current_sha=_nav_sha, base=_merged_base,
+                                                   declared=_nav_cap)))
 check("draw-order baseline: a lockstep cap edit against a same-source committed seat fails",
       any("cap rises" in p
           for p in sr.draw_order_baseline_problems(_lockstep, current_sha=_nav_sha, base=_merged_base)))
