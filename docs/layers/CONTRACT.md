@@ -404,7 +404,7 @@ Out Loud يُفتح (ج) جراحة الخط **بندًا P1، بعد بحث ا�
 | `at-read` | شجرة الوسوم بالترتيب مقابل DOM | L3/L4/L5 | **قائم — `scripts/screen_reader.py` (المرحلة 1)** |
 | `actualtext-exact` | ترقيم ActualText = ترقيم رسوم Span، ومقطع متصل من المصدر | L3/L4 | **قائم — `scripts/screen_reader.py` (2f، 71/39/39 PASS)** |
 | `no-ctrl-in-word` | 4 محركات مطلوبة + at-read | L7 | **قائم — `verify_pdf.py` (PDFium/MuPDF) + `screen_reader.py` (4 مطلوبة + at-read)** |
-| `draw-order` | ترتيب الرسم مقابل ترتيب الوسوم | L5 | **قائم — `scripts/screen_reader.py`؛ مقسوم: (أ) إلزامي 0 انقلاب بين سطرين/سطر LTR، (ب) 78 سطرًا واحدًا RTL كحدّ مُعلن في `docs/layers/draw-order-baseline.json`؛ FAIL إن تجاوز السقف أو وُجد hard/unplaced** |
+| `draw-order` | ترتيب الرسم مقابل ترتيب الوسوم | L5 | **قائم — `scripts/screen_reader.py`؛ مقسوم: (أ) إلزامي 0 انقلاب بين سطرين/سطر LTR، (ب) 78 سطرًا واحدًا RTL كحدّ مُعلن مثبّت على المقيس في `docs/layers/draw-order-baseline.json`؛ FAIL إن خالف المقيس المثبّت (فوقًا أو تحتًا) أو وُجد hard/unplaced أو مشكلة أساس** |
 | `roles` | الجداول/القوائم/الفقرات/الترويسة | L3/L6 | **قائم — `scripts/screen_reader.py`؛ 0 نص بلا سلف دلالي في الثلاثة (كان 301 في الدليل و205 في التقرير/الطبعة)، و`p` 74 = `/P` 74 (الدليل) و123 = 123 (التقرير/الطبعة) مع تطابق نص كل فقرة** |
 | `header-artifact` | الترويسة الجارية `/Artifact /Pagination /Subtype /Header` وخارج الشجرة | L6 | **قائم — `scripts/screen_reader.py` (2e، 10/10)** |
 | `annot-shared` | لا تعليق مشترك بين صفحتين و`/P` يسمّي صفحته (ISO 32000-1 §12.5.2؛ و`/P` قاعدة مشروع أقوى) | L3 | **قائم — `scripts/screen_reader.py` (2e)** |
@@ -450,7 +450,7 @@ poppler 26.07.0، وCI 26.12.0 أعطى الأعداد نفسها). الوظيف
 | `/Alt` بنيوي | 4 (Figure) | `measure_structure.py` | `pdfua` + `at-read` — محروس |
 | `/ActualText` على MCID | 41 (الدليل v3.1.0؛ كان 26 على v3.0) | `measure_structure.py` | `at-read` — محروس |
 | انقلابات الرسم | **78** بعد P0-1 على v3.1.0 (51 على v3.0): كلها سطر واحد RTL · 0 بين سطرين · 0 LTR · 0 بلا موضع (الأساس 61 نصّي / 65 كل) — مربوط ببصمة `guide-v3.html` | `screen_reader.py` + `page_text.text_origins` | `draw-order` — (أ) إلزامي، (ب) سقف مُعلن 78 مربوط ببصمة المصدر |
-| ترويسة جارية كمحتوى | 10 صفحات (5–7، 9–10، 12–16) | `measure_structure.py` | `roles` — محروس بالقياس (10 خارج الشجرة، `/Artifact /Pagination /Subtype /Header`) |
+| ترويسات جارية (Artifact) | 10 صفحات (5–7، 9–10، 12–16) | `measure_structure.py` | `roles` — محروس بالقياس (10 خارج الشجرة، `/Artifact /Pagination /Subtype /Header`) |
 | عناوين فصول كمحتوى | 3 (4، 8، 11) | `measure_structure.py` | مشروع (`H1`)، لا حارس مطلوب |
 | `U+2060` بين محرفَي كلمة عربية | **0** بعد C1 (2026-12-10)؛ كان 28 في 12 صفحة — pdfminer 34 مع `U+200B` | `measure_text.py` + `experiments/c1-gap/word_probe.py` | `no-ctrl-in-word` — محروس؛ RLM متبقٍّ منفصل |
 | `U+200B` بين محرفَي كلمة عربية | 6 (pdfminer) / 22 إجمالًا | `measure_text.py` | `no-ctrl-in-word` — محروس |

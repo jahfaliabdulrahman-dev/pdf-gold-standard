@@ -197,16 +197,34 @@ def producer_problems(workflow_text: str):
 
 def publish_problems(job_text: str):
     out = []
+    if not re.search(r"^\s*needs:\s*\[build\]\s*$", job_text, re.M):
+        out.append("the release job no longer needs [build]")
+    if "if: startsWith(github.ref, 'refs/tags/v')" not in job_text:
+        out.append("the release job is not gated to v* tags")
     collect = step_run(job_text, COLLECT_STEP)
     if collect is None:
         out.append(f"missing step: {COLLECT_STEP}")
     else:
         clean = shell_lines(collect)
+        copies = set()
+        loops = []
+        for line in clean:
+            try:
+                tokens = shlex.split(line, comments=True)
+            except ValueError:
+                tokens = []
+            if tokens[:1] == ["cp"] and len(tokens) == 3:
+                copies.add((tokens[1], tokens[2]))
+            m = re.search(r"\bfor\s+f\s+in\s+(.+?);\s*do\b", line)
+            if m:
+                try:
+                    loops.append(shlex.split(m.group(1)))
+                except ValueError:
+                    loops.append([])
         for src, dst in COPIES:
-            if f"cp {src} {dst}" not in clean:
+            if (src, dst) not in copies:
                 out.append(f"missing executable copy {src} -> {dst}")
-        wanted_loop = "for f in " + " ".join(ASSETS) + "; do"
-        if wanted_loop not in clean:
+        if not any(names == ASSETS for names in loops):
             out.append("the test -s loop does not enumerate the four literal names")
         if 'test -s "$f"' not in clean:
             out.append('missing executable test -s "$f" guard')
@@ -230,7 +248,11 @@ def publish_problems(job_text: str):
         except ValueError as exc:
             out.append(f"unparseable shell line: {line!r} ({exc})")
             continue
+        mentions_release = re.search(r"\bgh\s+release\s+(?:upload|create)\b", line) is not None
+        if not mentions_release:
+            continue
         if tokens[:2] != ["gh", "release"] or len(tokens) < 4:
+            out.append(f"gh release invocation is not a direct command the guard can verify: {line!r}")
             continue
         sub = tokens[2]
         if sub not in seen:
