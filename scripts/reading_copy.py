@@ -212,8 +212,11 @@ def render_table(el, ctx):
             rows = [c for c in el if isinstance(c.tag, str) and c.tag == "tr"]
     if not rows:
         return ""
-    caption = el.get("aria-label") or ctx.title
-    out = ['<div class="table-wrap" dir="rtl">', "<table>", f"<caption>{esc(caption)}</caption>"]
+    label = (el.get("aria-label") or "").strip()
+    generated = not label
+    caption = label or ctx.title
+    caption_attr = ' data-generated="true"' if generated else f' data-source="{attr(label)}"'
+    out = ['<div class="table-wrap" dir="rtl">', "<table>", f"<caption{caption_attr}>{esc(caption)}</caption>"]
     header = rows[0]
     header_cells = [c for c in header if isinstance(c.tag, str) and c.tag in ("div", "td", "th")]
     is_header = "h" in (header.get("class") or "").split() or any(

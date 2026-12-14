@@ -34,10 +34,13 @@ import unicodedata
 import zipfile
 from collections import Counter
 from html.parser import HTMLParser
+import hashlib
 import xml.etree.ElementTree as ET
 
+import pikepdf
 import pypdfium2 as pdfium
 import pypdfium2.raw as raw
+from uuid import NAMESPACE_URL, uuid5
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if ROOT not in sys.path:
@@ -218,6 +221,9 @@ class PageTextParser(HTMLParser):
         spaced = tag in self.BLOCK or tag == "span"
         if spaced:
             self.parts.append(" ")
+        label = (values.get("aria-label") or "").strip()
+        if label and (tag == "table" or classes & {"ztable", "mtable"} or values.get("role") == "table"):
+            self.parts.append(f" {label} ")
         if tag not in self.VOID:
             self.space_stack.append(spaced)
 
@@ -286,7 +292,8 @@ def page_text(root, skip_generated=False):
     def walk(node):
         tag = node.tag.rsplit("}", 1)[-1] if isinstance(node.tag, str) else ""
         classes = set((node.get("class") or "").split()) if isinstance(node.tag, str) else set()
-        if skip_generated and ((tag == "h1" and classes & generated) or tag == "caption"):
+        if skip_generated and ((tag == "h1" and classes & generated) or
+                               (tag == "caption" and node.get("data-generated") == "true")):
             return
         is_block = tag in block
         if is_block:
@@ -371,6 +378,23 @@ def check_wellformed(files, result):
         result.passed("xhtml5-wellformed", f"{sum(1 for n in files if n.endswith('.xhtml'))} files")
 
 
+def pdf_binding(pdf_path, spec):
+    """Read the PDF's own attachment and compute the identifier the producer must have written."""
+    with pikepdf.open(pdf_path) as pdf:
+        if "manifest.json" not in pdf.attachments:
+            raise ValueError("no manifest.json attachment")
+        manifest = json.loads(pdf.attachments["manifest.json"].get_file().read_bytes())
+        page_count = len(pdf.pages)
+    rendered = str(manifest.get("rendered_sha256") or "")
+    if not rendered:
+        raise ValueError("manifest rendered_sha256 is empty")
+    if manifest.get("pages") not in (None, page_count):
+        raise ValueError(f"manifest pages {manifest.get('pages')} != PDF pages {page_count}")
+    digest = hashlib.sha256(open(pdf_path, "rb").read()).hexdigest()
+    expected = f"urn:uuid:{uuid5(NAMESPACE_URL, f'pdf-gold-standard:{spec.DOC_TITLE}:{digest}')}"
+    return expected, rendered, page_count
+
+
 def check_opf(files, result, spec=None, source_pdf=None):
     if "EPUB/package.opf" not in files:
         result.fail("a11y-opf-metadata", "EPUB/package.opf is missing")
@@ -390,6 +414,18 @@ def check_opf(files, result, spec=None, source_pdf=None):
     if not identifier.startswith("urn:uuid:"):
         result.fail("a11y-opf-metadata", f"dc:identifier is not a urn:uuid: {identifier!r}")
         return
+    if source_pdf:
+        try:
+            expected, _rendered, page_count = pdf_binding(source_pdf, spec)
+        except Exception as exc:
+            result.fail("a11y-opf-metadata", f"PDF binding could not be read: {exc}")
+            return
+        if identifier != expected:
+            result.fail("a11y-opf-metadata", f"dc:identifier {identifier!r} != digest-derived {expected!r}")
+            return
+        if int(getattr(spec, "PAGES", 0)) != page_count:
+            result.fail("a11y-opf-metadata", f"spec.PAGES {getattr(spec, 'PAGES', '?')} != PDF pages {page_count}")
+            return
     meta = {}
     for node in root.iter():
         prop = node.get("property")
@@ -583,8 +619,15 @@ def check_tables(files, result):
         parents = {child: parent for parent in root.iter() for child in parent}
         for table in root.iter(f"{XHTML}table"):
             tables += 1
-            if table.find(f"{XHTML}caption") is None:
+            caption = table.find(f"{XHTML}caption")
+            if caption is None:
                 result.fail("semantic-tables", f"{name}: table without <caption>")
+                return
+            if caption.get("data-source") and text_of(caption).strip() != caption.get("data-source").strip():
+                result.fail("semantic-tables", f"{name}: caption differs from its aria-label source")
+                return
+            if caption.get("data-generated") == "true" and not text_of(caption).strip():
+                result.fail("semantic-tables", f"{name}: generated caption is empty")
                 return
             if table.find(f"{XHTML}thead") is None:
                 result.fail("semantic-tables", f"{name}: table without <thead>")
