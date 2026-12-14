@@ -1,0 +1,86 @@
+[
+  {
+    "check": "ocf-mimetype",
+    "ok": true,
+    "detail": "",
+    "skipped": false
+  },
+  {
+    "check": "ocf-container",
+    "ok": true,
+    "detail": "EPUB/package.opf",
+    "skipped": false
+  },
+  {
+    "check": "ascii-filenames",
+    "ok": true,
+    "detail": "22 paths",
+    "skipped": false
+  },
+  {
+    "check": "xhtml5-wellformed",
+    "ok": true,
+    "detail": "18 files",
+    "skipped": false
+  },
+  {
+    "check": "a11y-opf-metadata",
+    "ok": true,
+    "detail": "",
+    "skipped": false
+  },
+  {
+    "check": "nav-tripartite-links",
+    "ok": true,
+    "detail": "toc=17 page-list=17",
+    "skipped": false
+  },
+  {
+    "check": "dpub-aria-pairing",
+    "ok": true,
+    "detail": "",
+    "skipped": false
+  },
+  {
+    "check": "heading-hierarchy",
+    "ok": true,
+    "detail": "18 headings",
+    "skipped": false
+  },
+  {
+    "check": "semantic-tables",
+    "ok": true,
+    "detail": "2 tables",
+    "skipped": false
+  },
+  {
+    "check": "rtl-lang-spine",
+    "ok": true,
+    "detail": "",
+    "skipped": false
+  },
+  {
+    "check": "arabic-css-hygiene",
+    "ok": true,
+    "detail": "",
+    "skipped": false
+  },
+  {
+    "check": "text-integrity",
+    "ok": true,
+    "detail": "17 pages match the source",
+    "skipped": false
+  },
+  {
+    "check": "epubcheck-official",
+    "ok": true,
+    "detail": "0 fatals / 0 errors / 0 warnings / 0 usage",
+    "skipped": false
+  },
+  {
+    "check": "ace-by-daisy",
+    "ok": true,
+    "detail": "20/20 assertions pass",
+    "skipped": false
+  }
+]

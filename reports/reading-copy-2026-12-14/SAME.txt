@@ -1,0 +1,10 @@
+# SAME 17/17 x 3 — measured 2026-12-14T13:57:07Z on 85af65d
+
+$ .venv/bin/python scripts/render_sha.py --same build/guide-v2-ar.pdf ci/guide/guide-v2-ar.pdf
+SAME · 17 vs 17 page(s) at 150 dpi · pages 
+
+$ .venv/bin/python scripts/render_sha.py --same build/report.pdf ci/report/report.pdf
+SAME · 17 vs 17 page(s) at 150 dpi · pages 
+
+$ .venv/bin/python scripts/render_sha.py --same build/report-print.pdf ci/report-print/report-print.pdf
+SAME · 17 vs 17 page(s) at 150 dpi · pages 

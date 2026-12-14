@@ -1,0 +1,200 @@
+{
+  "document": "guide-v2-ar.pdf",
+  "pages": 17,
+  "findings": {
+    "lone-punctuation": [],
+    "orphan-fragment": [
+      {
+        "page": 10,
+        "text": "المختلط",
+        "predecessor": "سليم عربيا · موثق للسطر",
+        "gap_units": 14.25,
+        "visible_comma": false
+      },
+      {
+        "page": 10,
+        "text": "المتصاعدة",
+        "predecessor": "اجتياز أرضية الترتيب",
+        "gap_units": 14.25,
+        "visible_comma": false
+      }
+    ],
+    "rotated-text-drop-risk": [],
+    "late-heading": [
+      {
+        "page": 3,
+        "kind": "heading-h1",
+        "level": "1",
+        "heading_index": 14,
+        "body_index": 0
+      },
+      {
+        "page": 4,
+        "kind": "running-header",
+        "header_index": 160,
+        "body_index": 0
+      },
+      {
+        "page": 5,
+        "kind": "running-header",
+        "header_index": 1278,
+        "body_index": 0
+      },
+      {
+        "page": 6,
+        "kind": "running-header",
+        "header_index": 1159,
+        "body_index": 0
+      },
+      {
+        "page": 7,
+        "kind": "running-header",
+        "header_index": 1304,
+        "body_index": 0
+      },
+      {
+        "page": 8,
+        "kind": "running-header",
+        "header_index": 169,
+        "body_index": 0
+      },
+      {
+        "page": 9,
+        "kind": "running-header",
+        "header_index": 1288,
+        "body_index": 0
+      },
+      {
+        "page": 10,
+        "kind": "running-header",
+        "header_index": 1295,
+        "body_index": 0
+      },
+      {
+        "page": 11,
+        "kind": "running-header",
+        "header_index": 169,
+        "body_index": 0
+      },
+      {
+        "page": 12,
+        "kind": "running-header",
+        "header_index": 1146,
+        "body_index": 0
+      },
+      {
+        "page": 13,
+        "kind": "running-header",
+        "header_index": 1609,
+        "body_index": 0
+      },
+      {
+        "page": 14,
+        "kind": "running-header",
+        "header_index": 1298,
+        "body_index": 0
+      },
+      {
+        "page": 15,
+        "kind": "running-header",
+        "header_index": 219,
+        "body_index": 0
+      },
+      {
+        "page": 16,
+        "kind": "running-header",
+        "header_index": 171,
+        "body_index": 0
+      }
+    ],
+    "sibling-split-risk": [
+      {
+        "page": 6,
+        "label": "حبر داكن",
+        "hex": "#161E1B",
+        "gap_units": 12.75,
+        "merged_by_simulation": true,
+        "atvoice_split": false
+      },
+      {
+        "page": 6,
+        "label": "ورق عاجي",
+        "hex": "#FAF6EE",
+        "gap_units": 12.75,
+        "merged_by_simulation": true,
+        "atvoice_split": false
+      },
+      {
+        "page": 6,
+        "label": "ذهب مضيء",
+        "hex": "#D9B266",
+        "gap_units": 12.75,
+        "merged_by_simulation": true,
+        "atvoice_split": false
+      },
+      {
+        "page": 6,
+        "label": "ذهب معتق",
+        "hex": "#B8893A",
+        "gap_units": 12.75,
+        "merged_by_simulation": true,
+        "atvoice_split": false
+      },
+      {
+        "page": 6,
+        "label": "زمرد ملكي",
+        "hex": "#0F352B",
+        "gap_units": 12.75,
+        "merged_by_simulation": true,
+        "atvoice_split": false
+      },
+      {
+        "page": 6,
+        "label": "ليل الزمرد",
+        "hex": "#09211B",
+        "gap_units": 12.75,
+        "merged_by_simulation": true,
+        "atvoice_split": false
+      }
+    ],
+    "weird-char": [],
+    "missing-source-text": []
+  },
+  "simulated_paragraphs": {
+    "1": 7,
+    "2": 6,
+    "3": 14,
+    "4": 4,
+    "5": 19,
+    "6": 17,
+    "7": 19,
+    "8": 4,
+    "9": 21,
+    "10": 22,
+    "11": 4,
+    "12": 16,
+    "13": 22,
+    "14": 17,
+    "15": 9,
+    "16": 14,
+    "17": 6
+  },
+  "calibration": null,
+  "late_heading_baseline": [
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16
+  ],
+  "late_heading_regressions": []
+}

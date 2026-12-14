@@ -244,6 +244,121 @@ jobs:
           path: report-print.pdf
           if-no-files-found: error
 
+  reading-copy:
+    # The reading copy is built from the rendered HTML source (the same markup the PDF was printed from) and
+    # cryptographically bound to the built PDFs: manifest rendered_sha256, page counts, and PDF metadata. The PDFs
+    # are inputs for the binding and the audit, not for text extraction.
+    needs: [changes, build-guide, build-reports, build-report-print]
+    if: needs.changes.outputs.docs_only != 'true'
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install the producer's dependencies
+        run: python3 -m pip install --disable-pip-version-check -r requirements.txt
+
+      - name: Download the three built PDFs
+        uses: actions/download-artifact@v5
+        with:
+          pattern: '*-pdf'
+          path: dist
+      - name: Place the artifacts where the commands expect them
+        run: |
+          set -euo pipefail
+          mkdir -p dist/guide dist/report dist/report-print
+          find dist -name 'guide-v2-ar.pdf' -exec cp {} dist/guide/ \;
+          find dist -name 'report.pdf' -not -name 'report-print.pdf' -exec cp {} dist/report/ \;
+          find dist -name 'report-print.pdf' -exec cp {} dist/report-print/ \;
+          ls -l dist/guide dist/report dist/report-print
+
+      - name: Build the three reading copies
+        run: |
+          set -euo pipefail
+          python3 scripts/reading_copy.py dist/guide/guide-v2-ar.pdf dist/guide.epub --spec nav_spec
+          PDF_SPEC=report_spec python3 scripts/reading_copy.py dist/report/report.pdf dist/report.epub --spec report_spec
+          PDF_SPEC=report_print_spec python3 scripts/reading_copy.py dist/report-print/report-print.pdf dist/report-print.epub --spec report_print_spec
+
+      - name: EPUBCheck 5.4.0 (pinned by SHA-256)
+        run: |
+          set -euo pipefail
+          curl -sSL -o /tmp/epubcheck.zip \
+            https://github.com/w3c/epubcheck/releases/download/v5.4.0/epubcheck-5.4.0.zip
+          echo "33350c61038e71dfb3d45a76aed04bf5481e6d5500cb780f6e98db8bbd15a28c  /tmp/epubcheck.zip" | shasum -a 256 -c -
+          unzip -q -o /tmp/epubcheck.zip -d /tmp
+
+      - name: Independent EPUB checker — 14 guards, EPUBCheck and Ace inside the same record
+        run: |
+          set -euo pipefail
+          python3 scripts/check_reading_copy.py dist/guide.epub --source-pdf dist/guide/guide-v2-ar.pdf --spec nav_spec \
+            --epubcheck /tmp/epubcheck-5.4.0/epubcheck.jar --ace "npx --yes @daisy/ace@1.4.6" --json dist/check-guide.json
+          python3 scripts/check_reading_copy.py dist/report.epub --source-pdf dist/report/report.pdf --spec report_spec \
+            --epubcheck /tmp/epubcheck-5.4.0/epubcheck.jar --ace "npx --yes @daisy/ace@1.4.6" --json dist/check-report.json
+          python3 scripts/check_reading_copy.py dist/report-print.epub --source-pdf dist/report-print/report-print.pdf --spec report_print_spec \
+            --epubcheck /tmp/epubcheck-5.4.0/epubcheck.jar --ace "npx --yes @daisy/ace@1.4.6" --json dist/check-report-print.json
+
+      - name: Reading-copy purity — zero forbidden witnesses and zero lost source words
+        run: |
+          set -euo pipefail
+          python3 scripts/check_reading_purity.py dist/guide.epub --spec nav_spec
+          python3 scripts/check_reading_purity.py dist/report.epub --spec report_spec
+          python3 scripts/check_reading_purity.py dist/report-print.epub --spec report_print_spec
+
+      - name: Reading audit — the measured witnesses and the late-heading baseline
+        run: |
+          set -euo pipefail
+          python3 scripts/reading_audit.py dist/guide/guide-v2-ar.pdf --spec nav_spec --json dist/audit-guide.json \
+            --baseline docs/reading-copy/late-heading-baseline.json \
+            --expect lone-punctuation=0 --expect orphan-fragment=2 --expect rotated-text-drop-risk=0 --expect late-heading=14 \
+            --expect sibling-split-risk=6 --expect weird-char=0 --expect missing-source-text=0
+          python3 scripts/reading_audit.py dist/report/report.pdf --spec report_spec --json dist/audit-report.json \
+            --baseline docs/reading-copy/late-heading-baseline.json \
+            --expect lone-punctuation=0 --expect orphan-fragment=0 --expect rotated-text-drop-risk=3 --expect late-heading=0 \
+            --expect sibling-split-risk=0 --expect weird-char=0 --expect missing-source-text=0
+          python3 scripts/reading_audit.py dist/report-print/report-print.pdf --spec report_print_spec --json dist/audit-report-print.json \
+            --baseline docs/reading-copy/late-heading-baseline.json \
+            --expect lone-punctuation=0 --expect orphan-fragment=0 --expect rotated-text-drop-risk=3 --expect late-heading=0 \
+            --expect sibling-split-risk=0 --expect weird-char=0 --expect missing-source-text=0
+
+      - name: Negative mutations — every local guard must fail by name
+        run: |
+          set -euo pipefail
+          READING_COPY_PDF=dist/guide/guide-v2-ar.pdf \
+          READING_COPY_REPORT_PDF=dist/report/report.pdf \
+          EPUBCHECK_JAR=/tmp/epubcheck-5.4.0/epubcheck.jar \
+          ACE_CMD="npx --yes @daisy/ace@1.4.6" \
+          python3 scripts/test_reading_copy.py
+
+      - name: Listening files — named by the commit
+        run: |
+          set -euo pipefail
+          short="${GITHUB_SHA:0:7}"
+          cp dist/guide.epub "dist/guide-reading-copy-${short}.epub"
+          cp dist/report.epub "dist/report-reading-copy-${short}.epub"
+          cp dist/report-print.epub "dist/report-print-reading-copy-${short}.epub"
+
+      - name: Upload the reading copies and their evidence
+        uses: actions/upload-artifact@v5
+        with:
+          name: reading-copy-${{ github.sha }}
+          path: |
+            dist/*.epub
+            dist/audit-*.json
+            dist/check-*.json
+          if-no-files-found: error
+
   build-screen-reader:
     # P1-4: the screen-reader gate reads the three built documents, not a fixture. It is separate from the
     # builds so a red gate names itself instead of looking like a build failure — and it runs here even while
@@ -365,6 +480,9 @@ jobs:
           python3 scripts/test_invoice_layer_seal.py
           # the nineteen official samples are the owner's; in CI this prints NOT RUN and exits 0
           python3 scripts/invoice_samples.py
+          # the isolated code-review report is a judge too: its gate must bite, and the delivered report must pass it
+          python3 scripts/check_review_report.py --self-test
+          python3 scripts/check_review_report.py reports/reading-copy-2026-12-14/REVIEW.md
 
   build-conformance:
     needs: changes
@@ -866,6 +984,7 @@ jobs:
       - build-guide
       - build-reports
       - build-report-print
+      - reading-copy
       - build-invoice
       - build-conformance
       - build-checker-tests
@@ -881,6 +1000,7 @@ jobs:
           GUIDE_RESULT: ${{ needs.build-guide.result }}
           REPORTS_RESULT: ${{ needs.build-reports.result }}
           PRINT_RESULT: ${{ needs.build-report-print.result }}
+          READING_COPY_RESULT: ${{ needs.reading-copy.result }}
           INVOICE_RESULT: ${{ needs.build-invoice.result }}
           CONFORMANCE_RESULT: ${{ needs.build-conformance.result }}
           CHECKER_TESTS_RESULT: ${{ needs.build-checker-tests.result }}
@@ -900,6 +1020,7 @@ jobs:
             "build-guide=$GUIDE_RESULT" \
             "build-reports=$REPORTS_RESULT" \
             "build-report-print=$PRINT_RESULT" \
+            "reading-copy=$READING_COPY_RESULT" \
             "build-invoice=$INVOICE_RESULT" \
             "build-conformance=$CONFORMANCE_RESULT" \
             "build-checker-tests=$CHECKER_TESTS_RESULT" \

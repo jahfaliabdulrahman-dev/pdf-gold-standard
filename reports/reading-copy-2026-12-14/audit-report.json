@@ -1,0 +1,51 @@
+{
+  "document": "report.pdf",
+  "pages": 17,
+  "findings": {
+    "lone-punctuation": [],
+    "orphan-fragment": [],
+    "rotated-text-drop-risk": [
+      {
+        "page": 1,
+        "text": "المقلوب",
+        "angle": 6.0
+      },
+      {
+        "page": 4,
+        "text": "التشخيص",
+        "angle": 6.0
+      },
+      {
+        "page": 7,
+        "text": "الإصلاحوالإثبات",
+        "angle": 6.0
+      }
+    ],
+    "late-heading": [],
+    "sibling-split-risk": [],
+    "weird-char": [],
+    "missing-source-text": []
+  },
+  "simulated_paragraphs": {
+    "1": 7,
+    "2": 3,
+    "3": 16,
+    "4": 3,
+    "5": 16,
+    "6": 21,
+    "7": 4,
+    "8": 17,
+    "9": 16,
+    "10": 13,
+    "11": 13,
+    "12": 11,
+    "13": 12,
+    "14": 17,
+    "15": 9,
+    "16": 11,
+    "17": 3
+  },
+  "calibration": null,
+  "late_heading_baseline": [],
+  "late_heading_regressions": []
+}
