@@ -150,9 +150,19 @@ lowered = {"same_line_rtl": 50, "source_sha256": CUR,
                        {"source_sha256": CUR, "same_line_rtl": 50}]}
 check("draw-order baseline: lowering the cap on the same source is allowed",
       not _prob(lowered, current_sha=CUR))
-check("draw-order baseline: report_spec hashes report-v1.html even under nav_spec",
-      sr.draw_order_limit("report_spec")[2] == [])
 check("draw-order baseline: missing anchor spec fails closed", bool(sr.committed_draw_order_base("no_such_spec")[1]))
+for _env_spec, _target, _cap in (("nav_spec", "report_spec", 69), ("report_spec", "nav_spec", 78)):
+    _old_env = os.environ.get("PDF_SPEC")
+    os.environ["PDF_SPEC"] = _env_spec
+    try:
+        _problems = sr.draw_order_limit(_target, declared=_cap)[2]
+    finally:
+        if _old_env is None:
+            os.environ.pop("PDF_SPEC", None)
+        else:
+            os.environ["PDF_SPEC"] = _old_env
+    check(f"draw-order baseline: {_target} ignores ambient PDF_SPEC={_env_spec}", not _problems,
+          repr(_problems[:2]))
 
 # The committed nav baseline is anchored through origin/main (history prefix + source binding).
 _committed_path = os.path.join(os.path.dirname(sr.__file__), "..", "docs", "layers", "draw-order-baseline.json")

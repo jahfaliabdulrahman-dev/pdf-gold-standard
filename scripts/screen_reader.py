@@ -726,13 +726,15 @@ def current_source_sha256(spec=None):
         return hashlib.sha256(fh.read()).hexdigest()
 
 
-HEX64 = re.compile(r"^[0-9a-f]{64}$")
+HEX64 = re.compile(r"^[0-9a-f]{64}\Z")
 
 
 def _valid_seat(item):
     return (isinstance(item, dict) and isinstance(item.get("source_sha256"), str)
             and bool(HEX64.match(item["source_sha256"]))
-            and isinstance(item.get("same_line_rtl"), int) and item["same_line_rtl"] >= 0)
+            and isinstance(item.get("same_line_rtl"), int)
+            and not isinstance(item.get("same_line_rtl"), bool)
+            and item["same_line_rtl"] >= 0)
 
 
 def _git_show_bytes(refpath):
@@ -850,11 +852,6 @@ def draw_order_baseline_problems(entry, current_sha=None, base=_AUTO_BASE, decla
                             "source_sha256 %s" % (int(anchor["same_line_rtl"]), cap, bound[:12]))
         if bound != anchor.get("source_sha256") and declared is None:
             problems.append("a new-source seat must be verified against the measured count (declared=)")
-    elif previous is not None and isinstance(bound, str) and previous["source_sha256"] == bound:
-        if isinstance(cap, int) and cap > previous["same_line_rtl"]:
-            if not any("cap rises" in p for p in problems):
-                problems.append("cap rises %d -> %d on unchanged source_sha256 %s — the cap may only go down "
-                                "for the same source" % (previous["same_line_rtl"], cap, bound[:12]))
     return problems
 
 

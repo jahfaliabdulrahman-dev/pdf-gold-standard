@@ -107,9 +107,22 @@ def step_run(job_text: str, step_name: str):
 
 
 def shell_lines(script: str):
-    """Non-comment shell lines of a script (full-line `#` comments dropped)."""
-    return [line.strip() for line in script.splitlines()
-            if line.strip() and not line.lstrip().startswith("#")]
+    """Non-comment logical shell lines: backslash continuations are joined before matching."""
+    out, buf = [], ""
+    for raw in script.splitlines():
+        line = raw.rstrip()
+        if not buf and (not line.strip() or line.lstrip().startswith("#")):
+            continue
+        if line.endswith("\\"):
+            buf += line[:-1].rstrip() + " "
+            continue
+        line = (buf + line).strip() if buf else line.strip()
+        buf = ""
+        if line and not line.lstrip().startswith("#"):
+            out.append(line)
+    if buf.strip():
+        out.append(buf.strip())
+    return out
 
 
 def artifact_problems(job_text: str):
@@ -241,19 +254,27 @@ def publish_problems(job_text: str):
     assignments = [line for line in clean if re.match(r"^(?:export\s+)?ASSETS\+?=", line)]
     if assignments != [wanted_assets]:
         out.append(f"ASSETS must be assigned exactly once with the four literal names; saw {assignments!r}")
+    assign_pos = next((i for i, line in enumerate(clean)
+                       if line == wanted_assets or re.match(r"^(?:export\s+)?ASSETS\+?=", line)), None)
     seen = {"upload": 0, "create": 0}
-    for line in clean:
+    first_release_pos = None
+    for idx, line in enumerate(clean):
         try:
             tokens = shlex.split(line, posix=False, comments=True)
         except ValueError as exc:
             out.append(f"unparseable shell line: {line!r} ({exc})")
             continue
         mentions_release = re.search(r"\bgh\s+release\s+(?:upload|create)\b", line) is not None
-        if not mentions_release:
+        mentions_indirect = re.search(r"\brelease\s+(?:upload|create)\b", line) is not None
+        if not mentions_release and not mentions_indirect:
             continue
-        if tokens[:2] != ["gh", "release"] or len(tokens) < 4:
+        if first_release_pos is None:
+            first_release_pos = idx
+        if not mentions_release or tokens[:2] != ["gh", "release"] or len(tokens) < 4:
             out.append(f"gh release invocation is not a direct command the guard can verify: {line!r}")
             continue
+        if tokens[3] != '"$TAG"':
+            out.append(f"gh release {tokens[2]} uses tag token {tokens[3]!r}, not the literal \"$TAG\"")
         sub = tokens[2]
         if sub not in seen:
             continue
@@ -266,9 +287,11 @@ def publish_problems(job_text: str):
         asset_args = [tok for tok in args if not tok.startswith("-")]
         if asset_args != ["$ASSETS"]:
             out.append(f"gh release {sub} publishes {asset_args!r}, not the unquoted $ASSETS token")
+    if assign_pos is not None and first_release_pos is not None and first_release_pos < assign_pos:
+        out.append("ASSETS is assigned after the first gh release command")
     for sub in ("upload", "create"):
-        if not seen[sub]:
-            out.append(f"gh release {sub} command is missing")
+        if seen[sub] != 1:
+            out.append(f"gh release {sub} must appear exactly once (saw {seen[sub]})")
     if OLD_GUIDE in job_text:
         out.append(f"old {OLD_GUIDE} name remains in the release job")
     return out
@@ -384,6 +407,22 @@ def main() -> int:
                      '          ASSETS="$ASSETS report-print.pdf"')),
         ("publish step reordered before collect",
          reordered),
+        ("continuation hides extra asset",
+         job.replace('gh release upload "$TAG" $ASSETS --clobber && exit 0',
+                     'gh release upload "$TAG" $ASSETS --clobber && exit 0\n'
+                     '              gh release \\\n'
+                     '                upload "$TAG" report-print.pdf --clobber')),
+        ("hardcoded tag token",
+         job.replace('gh release upload "$TAG" $ASSETS --clobber',
+                     'gh release upload "v9.9.9" $ASSETS --clobber')),
+        ("duplicate upload",
+         job.replace('gh release upload "$TAG" $ASSETS --clobber && exit 0',
+                     'gh release upload "$TAG" $ASSETS --clobber && exit 0\n'
+                     '              gh release upload "$TAG" $ASSETS --clobber')),
+        ("indirect gh release invocation",
+         job.replace('gh release upload "$TAG" $ASSETS --clobber && exit 0',
+                     'gh release upload "$TAG" $ASSETS --clobber && exit 0\n'
+                     '              GH=gh; $GH release upload "$TAG" report-print.pdf --clobber')),
     ]
     for name, mutated in controls:
         if mutated == job:
