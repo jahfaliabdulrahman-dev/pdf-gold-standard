@@ -44,7 +44,7 @@
 هذا المستودع هو المرجع الوحيد لمهارتَي `arabic-rtl-pdf` و`arabic-rtl-epub`. أي تعديل يتم هنا أولاً، ويمر على البوابة واختبارها الذاتي في CI.
 
 - **Hermes:** أضف مجلد `skill/` من نسخة المستودع المحلية إلى `skills.external_dirs` في `~/.hermes/config.yaml`، واحذف أي نسخة بنفس الاسم من `~/.hermes/skills/` (النسخة المحلية تتقدم على المجلد الخارجي).
-- **Gemini CLI:** وجّه الوكيل إلى مجلدي `skill/arabic-rtl-pdf/` و`skill/arabic-rtl-epub/` في نسخة المستودع، أو اربط كلاً منهما باسمه داخل `~/.gemini/skills/` بدل نسخ منفصلة (`ln -sfn <repo>/skill/arabic-rtl-pdf ~/.gemini/skills/arabic-rtl-pdf`).
+- **Gemini CLI:** وجّه الوكيل إلى مجلدي `skill/arabic-rtl-pdf/` و`skill/arabic-rtl-epub/` في نسخة المستودع، أو اربط كلاً منهما باسمه داخل `~/.gemini/config/skills/` بدل نسخ منفصلة (`ln -sfn <repo>/skill/arabic-rtl-pdf ~/.gemini/config/skills/arabic-rtl-pdf`).
 - **Claude:** تُحدَّث نسختا المهارتين في الحساب من هذين المجلدين بعد كل تغيير.
 - **التحقق:** `diff -r skill/arabic-rtl-pdf <نسخة الوكيل>` و`diff -r skill/arabic-rtl-epub <نسخة الوكيل>` لا يُظهران فرقاً.
 
@@ -142,7 +142,7 @@ table separator are documented in `docs/layers/CONTRACT.md` and gated by `script
 `scripts/table_separator.py` and the macOS `scripts/acrobat_gate.py` (zero broken/reversed/repeated
 words). The forensic standard behind it: `docs/PDF-Gold-Standard.md`.
 Both unified operating skills live under `skill/arabic-rtl-pdf/` and `skill/arabic-rtl-epub/` — point
-your agent at those directories (Hermes: `skills.external_dirs`; Gemini CLI: `~/.gemini/skills/`) instead
+your agent at those directories (Hermes: `skills.external_dirs`; Gemini CLI: `~/.gemini/config/skills/`) instead
 of copying them, so there is one source.
 
 MIT © 2026 Abdulrahman Jahfali

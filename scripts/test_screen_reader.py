@@ -151,7 +151,10 @@ lowered = {"same_line_rtl": 50, "source_sha256": CUR,
 check("draw-order baseline: lowering the cap on the same source is allowed",
       not _prob(lowered, current_sha=CUR))
 check("draw-order baseline: missing anchor spec fails closed", bool(sr.committed_draw_order_base("no_such_spec")[1]))
-for _env_spec, _target, _cap in (("nav_spec", "report_spec", 69), ("report_spec", "nav_spec", 78)):
+_committed_path = os.path.join(os.path.dirname(sr.__file__), "..", "docs", "layers", "draw-order-baseline.json")
+_committed = json.load(open(_committed_path, encoding="utf-8"))["nav_spec"]
+_nav_cap = _committed["same_line_rtl"]
+for _env_spec, _target, _cap in (("nav_spec", "report_spec", 69), ("report_spec", "nav_spec", _nav_cap)):
     _old_env = os.environ.get("PDF_SPEC")
     os.environ["PDF_SPEC"] = _env_spec
     try:
@@ -165,14 +168,12 @@ for _env_spec, _target, _cap in (("nav_spec", "report_spec", 69), ("report_spec"
           repr(_problems[:2]))
 
 # The committed nav baseline is anchored through origin/main (history prefix + source binding).
-_committed_path = os.path.join(os.path.dirname(sr.__file__), "..", "docs", "layers", "draw-order-baseline.json")
-_committed = json.load(open(_committed_path, encoding="utf-8"))["nav_spec"]
 _nav_sha = sr.current_source_sha256("nav_spec")
 _base, _base_err = sr.committed_draw_order_base("nav_spec")
 check("draw-order baseline: origin/main anchor is bound", _base is not None and not _base_err,
       str(_base_err))
 check("draw-order baseline: the committed entry passes against the anchor",
-      not sr.draw_order_baseline_problems(_committed, current_sha=_nav_sha, base=_base, declared=78))
+      not sr.draw_order_baseline_problems(_committed, current_sha=_nav_sha, base=_base, declared=_nav_cap))
 _lockstep = json.loads(json.dumps(_committed))
 _lockstep["same_line_rtl"] += 1
 _lockstep["history"][-1]["same_line_rtl"] += 1
@@ -180,18 +181,18 @@ check("draw-order baseline: a new-source seat without the measured count fails",
       any("new-source seat must be verified" in p
           for p in sr.draw_order_baseline_problems(_lockstep, current_sha=_nav_sha, base=_base)))
 check("draw-order baseline: a lockstep cap+history edit is refused by the measured pin",
-      any("declared 78 does not equal" in p
+      any(f"declared {_nav_cap} does not equal" in p
           for p in sr.draw_order_baseline_problems(_lockstep, current_sha=_nav_sha, base=_base,
-                                                   declared=78)))
-_merged_base = {"source_sha256": _committed["source_sha256"], "same_line_rtl": 78,
+                                                   declared=_nav_cap)))
+_merged_base = {"source_sha256": _committed["source_sha256"], "same_line_rtl": _nav_cap,
                 "history": [{"source_sha256": item["source_sha256"],
                              "same_line_rtl": item["same_line_rtl"]} for item in _committed["history"]]}
 check("draw-order baseline: a lockstep cap edit against a same-source committed seat fails",
       any("cap rises" in p
           for p in sr.draw_order_baseline_problems(_lockstep, current_sha=_nav_sha, base=_merged_base)))
 _erased = json.loads(json.dumps(_committed))
-_erased["history"] = [{"source_sha256": _committed["source_sha256"], "same_line_rtl": 78}]
-_erased["previous"] = {"source_sha256": _committed["source_sha256"], "same_line_rtl": 78}
+_erased["history"] = [{"source_sha256": _committed["source_sha256"], "same_line_rtl": _nav_cap}]
+_erased["previous"] = {"source_sha256": _committed["source_sha256"], "same_line_rtl": _nav_cap}
 check("draw-order baseline: erasing the old seat fails the origin/main history prefix",
       any("prefix" in p
           for p in sr.draw_order_baseline_problems(_erased, current_sha=_nav_sha, base=_merged_base)))
