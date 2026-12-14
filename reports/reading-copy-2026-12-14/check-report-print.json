@@ -74,7 +74,7 @@
   {
     "check": "epubcheck-official",
     "ok": true,
-    "detail": "0 fatals / 0 errors / 0 warnings",
+    "detail": "0 fatals / 0 errors / 0 warnings / 0 usage",
     "skipped": false
   },
   {
