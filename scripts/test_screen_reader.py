@@ -107,6 +107,26 @@ hard, declared, unplaced = sr.classify_draw_order(tree_2_1, paint_1_2, spoken_tw
 check("draw-order: an inversion without a glyph origin is unplaced, not clean",
       not hard and not declared and len(unplaced) == 1)
 
+# ---- draw-order baseline: the cap is bound to SOURCE_HTML's hash and may not rise on a fixed source
+bound = {"same_line_rtl": 78, "source_sha256": "a" * 64,
+         "previous": {"source_sha256": "b" * 64, "same_line_rtl": 51}}
+check("draw-order baseline: matching source hash accepts the re-seat",
+      not sr.draw_order_baseline_problems(bound, current_sha="a" * 64))
+check("draw-order baseline: a missing source_sha256 fails",
+      any("source_sha256" in p and "no source_sha256" in p
+          for p in sr.draw_order_baseline_problems({"same_line_rtl": 78}, current_sha="a" * 64)))
+check("draw-order baseline: a stale source_sha256 fails",
+      any("does not match current" in p
+          for p in sr.draw_order_baseline_problems(bound, current_sha="c" * 64)))
+same_source = {"same_line_rtl": 78, "source_sha256": "a" * 64,
+               "previous": {"source_sha256": "a" * 64, "same_line_rtl": 51}}
+check("draw-order baseline: a cap rise on an unchanged source hash fails",
+      any("cap rises" in p for p in sr.draw_order_baseline_problems(same_source, current_sha="a" * 64)))
+check("draw-order baseline: lowering the cap on the same source is allowed",
+      not sr.draw_order_baseline_problems({"same_line_rtl": 50, "source_sha256": "a" * 64,
+                                           "previous": {"source_sha256": "a" * 64, "same_line_rtl": 51}},
+                                          current_sha="a" * 64))
+
 # ---- at-read: contiguity and the first-difference report
 dom = ["a", "b", "c", "d"]
 check("at-read: a contiguous block is accepted", sr._contiguous(["b", "c"], dom))

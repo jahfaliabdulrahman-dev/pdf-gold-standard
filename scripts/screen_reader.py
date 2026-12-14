@@ -30,7 +30,10 @@ Checks (names are the contract's):
                    TEXT-BEARING MCID subsequence, classified by glyph origin (text matrix × CTM):
                    (a) hard — a lower line before a higher one, or a left word before a right word on one
                    line; (b) declared — the same-line RTL paint class, capped per spec in
-                   `docs/layers/draw-order-baseline.json` and never allowed to rise; unplaced fails.
+                   `docs/layers/draw-order-baseline.json` and bound to SOURCE_HTML's sha256: for a fixed
+                   source the cap may only go down, and a rise is accepted only when the bound source
+                   hash changed and the baseline records the previous (hash, cap) it superseded. unplaced
+                   fails.
                    A text search anchor is not used: a common word lands on another line.
   roles            every text-bearing MCID has an ancestor in TEXT_ROLES; source paragraphs (<p> and
                    role="paragraph") equal the tree's /P in count and in word runs; the declared visual
@@ -49,6 +52,7 @@ Exit 0 only when every check passes. A check that cannot read its input FAILS by
 """
 import argparse
 import difflib
+import hashlib
 import json
 import os
 import re
@@ -715,19 +719,48 @@ def classify_draw_order(by_page, position, spoken, origins):
     return hard, declared, unplaced
 
 
+def current_source_sha256():
+    """SHA-256 of the spec's SOURCE_HTML — the content identity a draw-order baseline is bound to."""
+    with open(os.path.join(PROJ, NS.SOURCE_HTML), "rb") as fh:
+        return hashlib.sha256(fh.read()).hexdigest()
+
+
+def draw_order_baseline_problems(entry, current_sha=None):
+    """Mechanical rules for a baseline entry: the bound source hash must match, and the cap may not rise
+    on an unchanged source. A re-seat after real content growth records the previous (hash, cap) it
+    superseded; a rise against that same hash is refused."""
+    problems = []
+    if not isinstance(entry, dict) or "same_line_rtl" not in entry:
+        return ["baseline entry is not an object with same_line_rtl"]
+    sha = current_sha if current_sha is not None else current_source_sha256()
+    bound = entry.get("source_sha256")
+    if not bound:
+        problems.append("baseline has no source_sha256 — bind the cap to SOURCE_HTML")
+    elif bound != sha:
+        problems.append("baseline source_sha256 %s does not match current %s — re-measure the build"
+                        % (bound[:12], sha[:12]))
+    previous = entry.get("previous")
+    if isinstance(previous, dict) and previous.get("source_sha256") == sha:
+        old_cap = int(previous.get("same_line_rtl", -1))
+        if int(entry["same_line_rtl"]) > old_cap:
+            problems.append("cap rises %d -> %d on unchanged source_sha256 %s — the cap may only go down "
+                            "for the same source" % (old_cap, int(entry["same_line_rtl"]), sha[:12]))
+    return problems
+
+
 def draw_order_limit(spec=None):
-    """The declared cap for the RTL paint-order class, per document spec — never a hard-coded 51."""
+    """The declared cap for the RTL paint-order class, per document spec, bound to SOURCE_HTML's hash."""
     path = os.path.join(PROJ, "docs", "layers", "draw-order-baseline.json")
     try:
         with open(path, encoding="utf-8") as fh:
             baseline = json.load(fh)
     except (OSError, ValueError):
-        return None, "the draw-order baseline is missing or unreadable: %s" % path
+        return None, "the draw-order baseline is missing or unreadable: %s" % path, []
     spec = spec or os.environ.get("PDF_SPEC", "nav_spec")
     entry = baseline.get(spec)
     if not isinstance(entry, dict) or "same_line_rtl" not in entry:
-        return None, "no draw-order baseline for spec %r in %s" % (spec, path)
-    return int(entry["same_line_rtl"]), spec
+        return None, "no draw-order baseline for spec %r in %s" % (spec, path), []
+    return int(entry["same_line_rtl"]), spec, draw_order_baseline_problems(entry)
 
 
 def check_draw_order(pdf):
@@ -740,20 +773,25 @@ def check_draw_order(pdf):
     position = {page: {mcid: i for i, mcid in enumerate(order)} for page, order in draw.items()}
     origins = text_origins(pdf)
     hard, declared, unplaced = classify_draw_order(by_page, position, spoken, origins)
-    limit, info = draw_order_limit()
+    limit, info, baseline_problems = draw_order_limit()
     spec = info if limit is not None else os.environ.get("PDF_SPEC", "nav_spec")
     detail = ("declared same-line RTL %d/%s · hard %d (cross-line %d · same-line LTR %d) · unplaced %d"
-              % (len(declared), limit if limit is not None else "?", len(hard),
+              % (len(declared), limit if limit is not None else "?",
+                 len(hard),
                  len([row for row in hard if row["kind"] == "cross-line"]),
                  len([row for row in hard if row["kind"] == "same-line-ltr"]), len(unplaced)))
     if limit is None:
         detail = info
     elif len(declared) < limit:
         detail += " · below the cap; lower it to %d" % len(declared)
-    ok = limit is not None and not hard and not unplaced and len(declared) <= limit
+    if baseline_problems:
+        detail += " · " + " · ".join(baseline_problems)
+    ok = (limit is not None and not hard and not unplaced and len(declared) <= limit
+          and not baseline_problems)
     return {"name": "draw-order", "ok": ok, "detail": detail,
             "data": {"spec": spec, "limit": limit, "declared": len(declared), "hard": hard[:20],
-                     "unplaced": unplaced[:20], "same_line_rtl": declared[:20]}}
+                     "unplaced": unplaced[:20], "same_line_rtl": declared[:20],
+                     "baseline_problems": baseline_problems}}
 
 
 def text_without_semantic(pdf, spoken):

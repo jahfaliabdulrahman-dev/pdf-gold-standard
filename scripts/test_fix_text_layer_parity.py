@@ -98,13 +98,8 @@ positions identical (28/48/48, 0 moved), pass 3 equals pass 2 on all three, and 
 SAME 17/17. The goldens below are the second-pass hashes of the F-5 build; the visible text layer is
 unchanged. najd remains unbuilt and keeps its golden.
 
-v3.1.0 housekeeping (2026-12-14) re-seats the guide only (`guide-v3.html` / `guide-v3-ar.pdf`; the old
-Edition-3.0 file names are gone from the active tree): the Edition 3.1 content sync changes pages 1, 3, 7, 12,
-13, 14, 16 and 17 — 751/761 over 25 documents, ten bug reports, the three-output card, thirteen CI stages,
-the screen-reader layer/F-5 and EPUB 3.3 reading-copy rows, the two-level 17-entry index, and the two
-unified skills — while the other nine pages render pixel-SAME against the v3.0.0 build at 150 dpi. The
-second pass over the new guide (pass 2) is idempotent (pass 3 hash equals pass 2), renders SAME 17/17
-against pass 1, and reports the unchanged `report`/`report-print` goldens byte-for-byte below.
+v3.1.0 housekeeping (2026-12-14) re-seats the guide golden only (`guide-v3.html` / `guide-v3-ar.pdf`,
+Edition 3.1 content sync); the `report` and `report-print` goldens are unchanged byte-for-byte.
 """
 import hashlib
 import os
