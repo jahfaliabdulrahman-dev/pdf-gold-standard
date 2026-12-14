@@ -23,7 +23,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from conformance.certificate import pipeline_commit                           # noqa: E402
 import pr8_measure as M                                                        # noqa: E402
 
-HOUSE = ("report.pdf", "report-print.pdf", "najd.pdf", "guide-v2-ar.pdf")
+HOUSE = ("report.pdf", "report-print.pdf", "najd.pdf", "guide-v3-ar.pdf")
 
 
 def main() -> int:

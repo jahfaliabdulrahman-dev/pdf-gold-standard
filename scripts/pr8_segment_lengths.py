@@ -23,7 +23,7 @@ lengths = {}
 for path in (sorted(glob.glob(os.path.expanduser("~/.cache/zatca-sdk/**/Data/Samples/PDF-A3/*.pdf"),
                              recursive=True))
              + [p for p in glob.glob(os.path.join(REPO, "owner-tmp", "*.pdf")) if "qoyod" in os.path.basename(p)]
-             + [os.path.join(REPO, "report.pdf"), os.path.join(REPO, "guide-v2-ar.pdf")]):
+             + [os.path.join(REPO, "report.pdf"), os.path.join(REPO, "guide-v3-ar.pdf")]):
     try:
         ref = segment_order.reference_pages(isolate.boxes(GEOMETRY_READER, path))
         texts = {n: text_many(n, [path])[0] for n in ok}

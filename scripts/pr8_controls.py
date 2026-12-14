@@ -19,7 +19,7 @@ ok, _ = available()
 vocab = lexical.lexicon()
 targets = (sorted(glob.glob(os.path.expanduser("~/.cache/zatca-sdk/**/Data/Samples/PDF-A3/*.pdf"),
                            recursive=True))[:3]
-           + [os.path.join(REPO, "report.pdf"), os.path.join(REPO, "guide-v2-ar.pdf")]
+           + [os.path.join(REPO, "report.pdf"), os.path.join(REPO, "guide-v3-ar.pdf")]
            + [p for p in glob.glob(os.path.join(REPO, "owner-tmp", "*.pdf")) if "qoyod" in os.path.basename(p)]
            + [os.path.join(REPO, "case-corpus", "mix-numbers-ltr.pdf")])
 total = with_control = 0

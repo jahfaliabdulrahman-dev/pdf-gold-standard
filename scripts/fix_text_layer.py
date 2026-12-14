@@ -1212,8 +1212,8 @@ def direction_marks(data, fontmap, st_of, stats):
     marks = []                                             # (byte position, whole instruction) — a mark with its own Tm
     # THE `ins`/`objs` PASS WALKS THE LINES IN FLOW ORDER — `lines_of`, NOT `rows`.
     # `FontState.mark_cid` hands out the next CID on the first use of a mark text, so this visit order is
-    # written into `/ToUnicode`: visiting `rows` (descending page y) allocated LRM before RLM on guide-v2-ar and
-    # swapped 0x8B/0x8C against the golden layer (89ede771…), while main's flow order gives 0x8B=RLM,
+    # written into `/ToUnicode`: visiting `rows` (descending page y) allocated LRM before RLM on the earlier
+    # guide build and swapped 0x8B/0x8C against the golden layer (89ede771…), while main's flow order gives 0x8B=RLM,
     # 0x8C=LRM. The tail pass below needs `rows` for its neighbours; the two orders are not interchangeable.
     for line in lines.values():
         line = sorted(line, key=line_x)                  # left-to-right: lines_of groups, it does not order

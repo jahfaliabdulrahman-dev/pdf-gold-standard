@@ -88,7 +88,7 @@ def main() -> int:
     built = checker_fixtures.build_all(a.fixtures_dir or os.path.join(os.path.dirname(a.out), "fixtures"))
     files: list[tuple[str, str]] = [("base:clean-chrome", built["clean"])]
     files += [(f"planted:{k}", v) for k, v in sorted(built["planted"].items())]
-    for doc in ("guide-v2-ar.pdf", "report.pdf", "najd.pdf", "report-print.pdf"):
+    for doc in ("guide-v3-ar.pdf", "report.pdf", "najd.pdf", "report-print.pdf"):
         p = os.path.join(REPO, doc)
         if os.path.isfile(p):
             files.append((f"doc:{doc}", p))

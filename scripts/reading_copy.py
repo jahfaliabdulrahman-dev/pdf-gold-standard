@@ -974,7 +974,7 @@ def build(pdf_path, out_path, spec_name):
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("pdf", help="the built PDF (guide-v2-ar.pdf, report.pdf, report-print.pdf)")
+    parser.add_argument("pdf", help="the built PDF (guide-v3-ar.pdf, report.pdf, report-print.pdf)")
     parser.add_argument("out", help="output .epub")
     parser.add_argument("--spec", default=os.environ.get("PDF_SPEC", "nav_spec"),
                         help="document specification module (default: $PDF_SPEC or nav_spec)")

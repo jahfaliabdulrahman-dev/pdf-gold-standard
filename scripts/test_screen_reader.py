@@ -7,6 +7,7 @@ Each case below is a defect the corresponding check must reject, plus the matchi
 pass. This is the stage-1 counterpart of `gate_selftest.py` for the five new checks: it needs no built
 document, so it can run while the base is red by design.
 """
+import json
 import os
 import sys
 from collections import Counter
@@ -106,6 +107,101 @@ check("draw-order: a higher line read before a lower line is correct",
 hard, declared, unplaced = sr.classify_draw_order(tree_2_1, paint_1_2, spoken_two, {0: {}})
 check("draw-order: an inversion without a glyph origin is unplaced, not clean",
       not hard and not declared and len(unplaced) == 1)
+
+# ---- draw-order baseline: the cap is pinned to the source hash and its seat history
+OLD, CUR = "b" * 64, "a" * 64
+def _prob(entry, **kwargs):
+    return sr.draw_order_baseline_problems(entry, base=None, **kwargs)
+
+bound = {"same_line_rtl": 78, "source_sha256": CUR,
+         "previous": {"source_sha256": OLD, "same_line_rtl": 51},
+         "history": [{"source_sha256": OLD, "same_line_rtl": 51},
+                     {"source_sha256": CUR, "same_line_rtl": 78}]}
+check("draw-order baseline: matching source hash and history accepts the re-seat",
+      not _prob(bound, current_sha=CUR))
+check("draw-order baseline: a missing source_sha256 fails",
+      any("no valid source_sha256" in p
+          for p in _prob({"same_line_rtl": 78}, current_sha=CUR)))
+check("draw-order baseline: a stale source_sha256 fails",
+      any("does not match current" in p for p in _prob(bound, current_sha="c" * 64)))
+check("draw-order baseline: a missing previous fails",
+      any("no valid previous" in p for p in _prob(dict(bound, previous=None), current_sha=CUR)))
+check("draw-order baseline: a non-dict previous fails",
+      any("no valid previous" in p for p in _prob(dict(bound, previous="ee7f"), current_sha=CUR)))
+check("draw-order baseline: a fabricated previous fails",
+      any("previous seat does not match" in p
+          for p in _prob(dict(bound, previous={"source_sha256": "d" * 64, "same_line_rtl": 1}),
+                         current_sha=CUR)))
+check("draw-order baseline: a cap edited without a history seat fails",
+      any("does not match the last history seat" in p
+          for p in _prob(dict(bound, same_line_rtl=999), current_sha=CUR)))
+check("draw-order baseline: a declared count different from the cap fails",
+      any("declared 78 does not equal" in p for p in _prob(dict(bound, same_line_rtl=79),
+                                                           current_sha=CUR, declared=78)))
+same_source_rise = {"same_line_rtl": 78, "source_sha256": CUR,
+                    "previous": {"source_sha256": CUR, "same_line_rtl": 51},
+                    "history": [{"source_sha256": CUR, "same_line_rtl": 51},
+                                {"source_sha256": CUR, "same_line_rtl": 78}]}
+check("draw-order baseline: a cap rise on an unchanged source hash fails",
+      any("cap rises" in p for p in _prob(same_source_rise, current_sha=CUR)))
+lowered = {"same_line_rtl": 50, "source_sha256": CUR,
+           "previous": {"source_sha256": CUR, "same_line_rtl": 51},
+           "history": [{"source_sha256": CUR, "same_line_rtl": 51},
+                       {"source_sha256": CUR, "same_line_rtl": 50}]}
+check("draw-order baseline: lowering the cap on the same source is allowed",
+      not _prob(lowered, current_sha=CUR))
+check("draw-order baseline: missing anchor spec fails closed", bool(sr.committed_draw_order_base("no_such_spec")[1]))
+_committed_path = os.path.join(os.path.dirname(sr.__file__), "..", "docs", "layers", "draw-order-baseline.json")
+_committed = json.load(open(_committed_path, encoding="utf-8"))["nav_spec"]
+_nav_cap = _committed["same_line_rtl"]
+for _env_spec, _target, _cap in (("nav_spec", "report_spec", 69), ("report_spec", "nav_spec", _nav_cap)):
+    _old_env = os.environ.get("PDF_SPEC")
+    os.environ["PDF_SPEC"] = _env_spec
+    try:
+        _problems = sr.draw_order_limit(_target, declared=_cap)[2]
+    finally:
+        if _old_env is None:
+            os.environ.pop("PDF_SPEC", None)
+        else:
+            os.environ["PDF_SPEC"] = _old_env
+    check(f"draw-order baseline: {_target} ignores ambient PDF_SPEC={_env_spec}", not _problems,
+          repr(_problems[:2]))
+
+# The committed nav baseline is anchored through origin/main (history prefix + source binding).
+_nav_sha = sr.current_source_sha256("nav_spec")
+_base, _base_err = sr.committed_draw_order_base("nav_spec")
+check("draw-order baseline: origin/main anchor is bound", _base is not None and not _base_err,
+      str(_base_err))
+check("draw-order baseline: the committed entry passes against the anchor",
+      not sr.draw_order_baseline_problems(_committed, current_sha=_nav_sha, base=_base, declared=_nav_cap))
+_lockstep = json.loads(json.dumps(_committed))
+_lockstep["same_line_rtl"] += 1
+_lockstep["history"][-1]["same_line_rtl"] += 1
+check("draw-order baseline: a new-source seat without the measured count fails",
+      any("new-source seat must be verified" in p
+          for p in sr.draw_order_baseline_problems(_lockstep, current_sha=_nav_sha, base=_base)))
+check("draw-order baseline: a lockstep cap+history edit is refused by the measured pin",
+      any(f"declared {_nav_cap} does not equal" in p
+          for p in sr.draw_order_baseline_problems(_lockstep, current_sha=_nav_sha, base=_base,
+                                                   declared=_nav_cap)))
+_merged_base = {"source_sha256": _committed["source_sha256"], "same_line_rtl": _nav_cap,
+                "history": [{"source_sha256": item["source_sha256"],
+                             "same_line_rtl": item["same_line_rtl"]} for item in _committed["history"]]}
+check("draw-order baseline: a lockstep cap edit against a same-source committed seat fails",
+      any("cap rises" in p
+          for p in sr.draw_order_baseline_problems(_lockstep, current_sha=_nav_sha, base=_merged_base)))
+_erased = json.loads(json.dumps(_committed))
+_erased["history"] = [{"source_sha256": _committed["source_sha256"], "same_line_rtl": _nav_cap}]
+_erased["previous"] = {"source_sha256": _committed["source_sha256"], "same_line_rtl": _nav_cap}
+check("draw-order baseline: erasing the old seat fails the origin/main history prefix",
+      any("prefix" in p
+          for p in sr.draw_order_baseline_problems(_erased, current_sha=_nav_sha, base=_merged_base)))
+_new_seat = {"same_line_rtl": 200, "source_sha256": "e" * 64,
+             "previous": {"source_sha256": "e" * 64, "same_line_rtl": 200},
+             "history": [{"source_sha256": "e" * 64, "same_line_rtl": 200}]}
+check("draw-order baseline: a new-source seat that drops the old history fails the prefix",
+      any("prefix" in p
+          for p in sr.draw_order_baseline_problems(_new_seat, current_sha="e" * 64, base=_merged_base)))
 
 # ---- at-read: contiguity and the first-difference report
 dom = ["a", "b", "c", "d"]

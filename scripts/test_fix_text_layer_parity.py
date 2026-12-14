@@ -16,7 +16,7 @@ documents is identical page for page before and after the second pass (`render_s
 `najd.pdf` is built locally with a font that CI does not ship; the test skips it by name when absent and the
 delivery report carries its local measurement.
 
-`guide-v2-ar` moved once more with the Edition 3.0 17-page redesign (emerald/gold layout, Amiri display
+The guide moved once more with the Edition 3.0 17-page redesign (emerald/gold layout, Amiri display
 pairing, full F1–F3b scope); `report`, `report-print`, and `najd` remain unchanged byte-for-byte.
 
 The four moved again with the Acrobat tiled-gradient fix (2026-12-09): the documents now print
@@ -97,6 +97,12 @@ walks and leaves them byte-for-byte in the output; measured after the second pas
 positions identical (28/48/48, 0 moved), pass 3 equals pass 2 on all three, and the second pass renders
 SAME 17/17. The goldens below are the second-pass hashes of the F-5 build; the visible text layer is
 unchanged. najd remains unbuilt and keeps its golden.
+
+v3.1.0 housekeeping (2026-12-14) re-seats the guide golden only (`guide-v3.html` / `guide-v3-ar.pdf`,
+Edition 3.1 content sync); the `report` and `report-print` goldens are unchanged byte-for-byte.
+The p13 correction (2026-12-14) re-seats the guide golden again (`guide-v3.html` typo «يحرس» and
+Arabic-Indic «١٤ حارسا» replacing the bdi-wrapped 14): pass 3 equals pass 2 and the second pass renders
+SAME 17/17 at 150 dpi; report and report-print are untouched and keep their goldens.
 """
 import hashlib
 import os
@@ -111,7 +117,7 @@ sys.path.insert(0, HERE)
 from layer_sha import layer_hash  # noqa: E402  (the one text-layer hash, shared with the invoice seal)
 
 GOLDEN = {
-    "guide-v2-ar": "387f7f1ddb7cb46d067e7c85109cea57f879579b325f8ac5554c449906d4addc",
+    "guide-v3-ar": "704c68512f0dd770c1b2f0f1cbb7819491a9dbd52b06c66cf2148336420908d9",
     "report": "1a31f21dbe7463afda05f6d4fd349b3e5b787144131b7199609d517b533f8999",
     "najd": "3bf33c1c8df96a140253b6d2b735a9293848e87a02916182fb31947b4f096f00",
     "report-print": "36488fb84fbe8859535025fb397b9f8eb31c2a3737978377ae2f0596aa07cdd2",

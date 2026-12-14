@@ -49,7 +49,7 @@ CORPUS_388 = ("standard-clear", "simplified", "standard-doc-allowance", "standar
 NOTE_CASES = ("standard-credit-note", "standard-debit-note", "simplified-credit-note",
               "simplified-debit-note", "standard-credit-note-latin")
 #: label, filename, PDF_SPEC, source HTML — each tree's own entry point for the four large documents.
-BIG = (("guide", "guide.pdf", "nav_spec", "guide-v2.html"),
+BIG = (("guide", "guide.pdf", "nav_spec", "guide-v3.html"),
        ("report", "report.pdf", "report_spec", "report-v1.html"),
        ("report-print", "report-print.pdf", "report_print_spec", "report-v1.html"),
        ("najd", "najd.pdf", "najd_spec", "najd.html"))

@@ -16,7 +16,7 @@ Two kinds of case:
     source token is broken (`Chrome` inside `Chrome for Testing`). `ltr-runs` must fail in both: a clean
     copy — or a prefix of a longer token — cannot certify a broken copy.
 
-Usage: python3 scripts/test_guide_claims.py guide-v2-ar.pdf
+Usage: python3 scripts/test_guide_claims.py guide-v3-ar.pdf
 """
 import contextlib
 import io
@@ -93,7 +93,7 @@ def _extra_type_code(src: str) -> str:
 
 
 def _extra_report_row(src: str) -> str:
-    """A ninth row typed beside the generated eight: gate-claims must count rows, not ids alone."""
+    """An extra row typed beside the generated ten: gate-claims must count rows, not ids alone."""
     extra = ('<div class="brow"><div class="beng">محرك اختبار</div>'
              '<div class="bissue">صف زائد يجب أن تكشفه البوابة بالاسم</div>'
              '<div class="bid">TEST-999</div></div>')
@@ -101,7 +101,7 @@ def _extra_report_row(src: str) -> str:
 
 
 def _dropped_report_row(src: str) -> str:
-    """The Adobe row deleted from the ink while BUG_REPORTS still declares eight."""
+    """The 2026-12-08 Adobe row (#51965133) deleted from the ink while BUG_REPORTS still declares ten."""
     kept = "".join(row for row in _row_parts(_rows()) if "UserVoice #51965133" not in row)
     return src.replace("{{BUG_REPORT_ROWS}}", kept)
 
@@ -344,5 +344,5 @@ def run(pdf: str) -> int:
 
 if __name__ == "__main__":
     if len(sys.argv) != 2:
-        raise SystemExit("usage: python3 scripts/test_guide_claims.py guide-v2-ar.pdf")
+        raise SystemExit("usage: python3 scripts/test_guide_claims.py guide-v3-ar.pdf")
     raise SystemExit(run(sys.argv[1]))

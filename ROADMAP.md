@@ -1,6 +1,32 @@
 # خارطة الطريق · ROADMAP
 
-آخر تحديث: ٨ ديسمبر ٢٠٢٦ · `main = 14a43e5` (بعد دمج PR #67 لتسريع البناء والبوابات) · آخر وسم إصدار منشور: [`v3.0.0`](https://github.com/jahfaliabdulrahman-dev/pdf-gold-standard/releases/tag/v3.0.0) (`e09a7dc`، ٨ ديسمبر ٢٠٢٦) — يشمل الإصدار `v2.3.7` + `F3c` + الدليل المرجعي (الإصدار الثالث)
+آخر تحديث: ١٤ ديسمبر ٢٠٢٦ · `main = 2f53235` (تمهيدًا لوسم `v3.1.0`) · آخر وسم إصدار منشور: [`v3.0.2`](https://github.com/jahfaliabdulrahman-dev/pdf-gold-standard/releases/tag/v3.0.2) (`341a3c2`، ٩ ديسمبر ٢٠٢٦) — يشمل `v3.0.1` (`98ea7ff`) و`v3.0.0` (`e09a7dc`) والإصدارات `v2.3.7` + `F3c` + الدليل المرجعي (الإصدار الثالث)
+
+## جولة التهيئة وإعداد الإصدار `v3.1.0` (Housekeeping) — ١٤ ديسمبر ٢٠٢٦
+
+- **الأساس والحالة:** `origin/main = 2f53235` (بعد دمج PR #79 ونجاح CI [`49323591362`](https://github.com/jahfaliabdulrahman-dev/pdf-gold-standard/actions/runs/49323591362) بنتيجة `13/13 SUCCESS` مع `release` متخطّى). الجولة على فرع `chore/housekeeping-v3.1.0` في شجرة عمل معزولة، **DRAFT PR فقط** — لا دمج ولا وسم `v3.1.0` قبل مراجعة المالك.
+- **ما بعد `v3.0.0` حتى `2f53235`:** PR #68 `chore/p3-hardening` · PR #69 `fix/diacritic-selection-boxes` · PR #70 `fix/acrobat-tiled-gradients` (`v3.0.1`) · PR #71 `fix/gold-ink-contrast` · PR #72 `docs/guide-sync-v3.0.2` (`v3.0.2`) · PR #73 و#74 (`PDFKit 15.8.3` و`poppler 26.12.0`) · PR #76 (`FontState` cache).
+- **PR #75 (`feat/screen-reader-layers` ← `main = 3de7e7a`، 2026-12-13):** عقد الطبقات الست `docs/layers/CONTRACT.md` + فاصل الجداول `F-5` (`scripts/table_separator.py`، تجربة `#78`) + تنظيف الفهرس الجانبي وإغلاق `7` فروع وهمية.
+- **PR #79 (`feat/reading-copy-epub` ← `main = 2f53235`، 2026-12-14):** أداة نسخة القراءة `EPUB 3.3 + Accessibility 1.1`، وفاحص الـ١٤ حارسًا + `EPUBCheck 5.4.0` (`0/0/0/0 usage`) + `Ace 1.4.6` (`20/20` ×3 = `60/60`)، ومعايرة `@Voice`، وتوحيد `skill/arabic-rtl-epub/`؛ `51` صفحة XHTML مفحوصة (17×3)، `57/57` ضابطًا سلبيًا، `SAME 17/17 ×3`، وCI تشغيل `49299223234` (`13/13 SUCCESS` على `85af65d`).
+- **تجربتان مغلقتان بلا دمج (سجل قياس):** `#77 experiment/l2-merge` و`#78 experiment/table-separator`.
+- **تحرير `v3.1.0`:** تحديث الدليل المرجعي فقط (17 صفحة) وإعادة تسمية `guide-v2` ← `guide-v3` في الملفات النشطة، ورفع البلاغين التاسع والعاشر، وبوابة نسخ القراءة `EPUB 3.3` وفاصل `F-5` في صفحة 13، ونشر أربعة ملفات إصدار — مع إبقاء `report.pdf` و`report-print.pdf` مطابقَين بكسلًا (`SAME 17/17 ×2`) وبايتًا في طبقة النص.
+- **جدول البلاغات الرسمية العشرة (`10/10`):**
+
+| الجهة / المحرك | العيب المرفوع | البلاغ الرسمي |
+|---|---|---|
+| Chromium / PDFium | خلط العربي واللاتيني في السطر الواحد + برهان الأقواس RTL مقابل LTR | [#593531962](https://issues.chromium.org/issues/593531962) |
+| Chromium / PDFium | تكرار وتشويه ActualText مع ReversedChars وعكس السطر المختلط | [#593748671](https://issues.chromium.org/issues/593748671) |
+| Chromium Blink / Skia | ترك عناصر الخلفية الزخرفية بلا وسم Artifact | [#593786372](https://issues.chromium.org/issues/593786372) |
+| Mozilla PDF.js | تجاهل ActualText والعودة إلى الحروف المكسورة | [mozilla/pdf.js#22695](https://github.com/mozilla/pdf.js/issues/22695) |
+| Poppler (pdftotext) | تجاهل ActualText في البنية النظيفة | [poppler#1889](https://gitlab.freedesktop.org/poppler/poppler/-/work_items/1889) |
+| MuPDF (PyMuPDF / mutool) | اختفاء النصف العربي حول BT..ET | [ghostscript#710184](https://bugs.ghostscript.com/show_bug.cgi?id=710184) |
+| Apple PDFKit 27.2.1 | عكس المعرفات المفصولة بشرطة داخل سطر عربي | FB25878989 |
+| Adobe Acrobat | لصق في ماك يبدل المسافة والشرطة برمزَي الخنجر واللامساواة | UserVoice #51965133 |
+| Chromium / PDFium | مرآة الأقواس RTL/LTR في السطر المختلط (مرفوع 2026-12-10) | [#595259336](https://issues.chromium.org/issues/595259336) |
+| Adobe Acrobat | تقطيع الكلمات المشكّلة بالحركات والشدة (مرفوع 2026-12-11) | [UserVoice #51973031](https://acrobat.uservoice.com/forums/590923-acrobat-for-windows-and-mac/suggestions/51973031-arabic-every-word-with-diacritics-harakat-shadd) |
+
+- **المحطة التالية:** إطلاق `v3.1.0` بعد مراجعة المالك ودمج المسودة، ثم **استئناف هدية خط «نجد»** على الأساس الجديد.
+- **ملاحظة سجل:** المسميات التاريخية `guide-v2-*` في سطور إصدارات ٣٫٠ أدناه سجلٌّ تاريخي لا مسارات بناء نشطة.
 
 ## دورة الفاتورة الضريبية ZATCA (F1 · F2a/F2b · F2c · F2d · F3)
 

@@ -1,4 +1,4 @@
-"""Single source of truth for the Gold Standard Guide (Edition 3.0).
+"""Single source of truth for the Gold Standard Guide (Edition 3.1).
 
 build.py injects links FROM these numbers and scripts/verify_pdf.py checks the PDF AGAINST them,
 so a geometry or target change happens in one place (house rule: CSS, rects and gate share one set
@@ -28,7 +28,7 @@ PAGE_H_MM = 296.8
 
 # The version printed on the cover, the back cover and in the PDF title. A release tag vX.Y.Z must start with it
 # (CI checks the tag, the gate checks the title and the cover).
-GUIDE_VERSION = "3.0"
+GUIDE_VERSION = "3.1"
 # Metadata is part of the document, not of the pipeline (build.py reads these).
 DOC_TITLE = "معيار PDF الذهبي — دليل المعيار"
 DOC_SUBJECT = "المعيار المرجعي الشامل لإنتاج مستندات PDF العربية التفاعلية والمطابقة للأرشفة والإتاحة"
@@ -113,7 +113,7 @@ FURNITURE_BANDS = [(0, 60), (765, 815)]
 HOUSE_FONT_PREFIX = ("IBMPlexSansArabic", "Amiri")
 BASMALA_FACES = {"GeezaPro"}
 
-SOURCE_HTML = "guide-v2.html"
+SOURCE_HTML = "guide-v3.html"
 
 # Text on light paper uses the dark on-hue ink; --c-gold stays for ornament only (measured 2026-12-09).
 # scripts/axe_gate.py refuses any `color:var(--c-gold)` left in the source and the mutation reverts the value.
@@ -141,28 +141,28 @@ EXPECTED = {
 PAGE_INK_MIN_RETENTION, PAGE_INK_CELL_FLOOR = 0.60, 0.005
 # >>> CALIBRATED PAGE_INK
 PAGE_INK = {
-    0: (0.0497, (0.0, 0.0456, 0.0392, 0.0, 0.0086, 0.0933, 0.0937, 0.0095, 0.0113, 0.1595, 0.1884, 0.0133, 0.0059, 0.0744, 0.0466, 0.0049)),
+    0: (0.0497, (0.0, 0.0456, 0.0392, 0.0, 0.0086, 0.0933, 0.0937, 0.0095, 0.0113, 0.1595, 0.1884, 0.0133, 0.0059, 0.0744, 0.0466, 0.005)),
     1: (0.0097, (0.0, 0.0029, 0.0042, 0.0, 0.0057, 0.0643, 0.0646, 0.0073, 0.0, 0.0, 0.0, 0.0, 0.0005, 0.0, 0.0007, 0.0048)),
-    2: (0.017, (0.0034, 0.025, 0.0268, 0.0121, 0.0016, 0.0, 0.049, 0.0354, 0.0085, 0.0112, 0.0451, 0.0352, 0.0, 0.0094, 0.0097, 0.0)),
+    2: (0.0175, (0.0035, 0.0257, 0.0276, 0.0121, 0.0022, 0.0, 0.049, 0.0354, 0.0094, 0.0112, 0.0454, 0.0347, 0.0, 0.0094, 0.0122, 0.0024)),
     3: (0.0268, (0.0088, 0.0079, 0.0153, 0.0283, 0.0037, 0.0404, 0.0333, 0.0179, 0.1199, 0.0133, 0.125, 0.0, 0.0038, 0.0042, 0.0072, 0.0)),
     4: (0.1104, (0.0497, 0.0732, 0.093, 0.0692, 0.2491, 0.377, 0.4013, 0.2714, 0.0211, 0.0386, 0.0632, 0.05, 0.0005, 0.0, 0.0016, 0.005)),
     5: (0.0559, (0.0812, 0.0928, 0.1726, 0.1104, 0.0378, 0.0331, 0.086, 0.063, 0.0192, 0.0481, 0.0415, 0.0377, 0.0048, 0.0139, 0.0233, 0.0285)),
-    6: (0.0348, (0.0219, 0.0388, 0.0527, 0.0475, 0.0405, 0.0721, 0.0589, 0.0512, 0.0082, 0.047, 0.0547, 0.0565, 0.0004, 0.0, 0.0019, 0.005)),
+    6: (0.0372, (0.0219, 0.0388, 0.0529, 0.0491, 0.0348, 0.0716, 0.056, 0.051, 0.0152, 0.0616, 0.0455, 0.048, 0.0045, 0.0138, 0.0159, 0.0147)),
     7: (0.0232, (0.0088, 0.0079, 0.029, 0.026, 0.0, 0.0102, 0.0243, 0.0163, 0.011, 0.0893, 0.1195, 0.0128, 0.0, 0.0056, 0.0111, 0.0)),
     8: (0.0307, (0.0241, 0.0342, 0.0506, 0.0382, 0.0112, 0.0573, 0.0576, 0.0441, 0.0186, 0.054, 0.0415, 0.0439, 0.0015, 0.0014, 0.0029, 0.0094)),
     9: (0.0309, (0.0209, 0.031, 0.0543, 0.0432, 0.0349, 0.0248, 0.0403, 0.0346, 0.0244, 0.0544, 0.0703, 0.0529, 0.0009, 0.0, 0.0031, 0.0051)),
     10: (0.0391, (0.0091, 0.0115, 0.036, 0.0326, 0.0102, 0.0114, 0.0349, 0.0189, 0.0219, 0.0922, 0.336, 0.0028, 0.0, 0.002, 0.0033, 0.0028)),
-    11: (0.1067, (0.1086, 0.1646, 0.1763, 0.1272, 0.1925, 0.3121, 0.303, 0.2159, 0.0072, 0.0208, 0.0411, 0.0265, 0.001, 0.0, 0.0037, 0.0052)),
-    12: (0.0375, (0.0186, 0.0362, 0.0537, 0.0441, 0.0209, 0.0733, 0.077, 0.0519, 0.0239, 0.0805, 0.0601, 0.05, 0.0011, 0.0009, 0.0025, 0.0053)),
-    13: (0.0319, (0.0246, 0.0434, 0.0608, 0.0459, 0.0277, 0.0329, 0.0382, 0.0342, 0.0248, 0.0413, 0.0656, 0.0505, 0.001, 0.0, 0.0077, 0.012)),
+    11: (0.1067, (0.1086, 0.1646, 0.1763, 0.1272, 0.1923, 0.3121, 0.303, 0.2159, 0.0072, 0.0208, 0.0411, 0.0265, 0.001, 0.0, 0.0037, 0.0052)),
+    12: (0.0468, (0.0186, 0.0362, 0.0537, 0.0441, 0.0209, 0.0733, 0.0773, 0.0519, 0.0262, 0.0602, 0.0837, 0.0404, 0.0198, 0.0673, 0.0363, 0.0385)),
+    13: (0.0354, (0.0246, 0.0429, 0.0608, 0.046, 0.0277, 0.0329, 0.0382, 0.0342, 0.0294, 0.0435, 0.06, 0.0482, 0.0078, 0.0129, 0.0297, 0.0277)),
     14: (0.0168, (0.0175, 0.0262, 0.0541, 0.0494, 0.0036, 0.0047, 0.0059, 0.0197, 0.008, 0.0133, 0.0306, 0.019, 0.001, 0.0, 0.0067, 0.0092)),
-    15: (0.03, (0.0165, 0.0233, 0.041, 0.0502, 0.0024, 0.008, 0.0791, 0.1164, 0.0057, 0.0191, 0.0475, 0.0634, 0.001, 0.0, 0.0017, 0.005)),
-    16: (0.0353, (0.0, 0.0136, 0.0124, 0.0, 0.0007, 0.0268, 0.0279, 0.0009, 0.0, 0.1876, 0.0825, 0.0, 0.0027, 0.1161, 0.0896, 0.0038)),
+    15: (0.0304, (0.0165, 0.0233, 0.0423, 0.0525, 0.0024, 0.0109, 0.0786, 0.1164, 0.0057, 0.0191, 0.0475, 0.0634, 0.001, 0.0, 0.0017, 0.005)),
+    16: (0.0355, (0.0, 0.0136, 0.0124, 0.0, 0.001, 0.0282, 0.0284, 0.0014, 0.0, 0.1876, 0.0825, 0.0, 0.0027, 0.1161, 0.0896, 0.0038)),
 }
 # <<< CALIBRATED PAGE_INK
 
 # >>> CALIBRATED PAGE_WORDS
-PAGE_WORDS = {0: 59, 1: 70, 2: 89, 3: 30, 4: 232, 5: 209, 6: 224, 7: 34, 8: 240, 9: 215, 10: 25, 11: 193, 12: 288, 13: 220, 14: 92, 15: 123, 16: 55}
+PAGE_WORDS = {0: 59, 1: 70, 2: 91, 3: 30, 4: 232, 5: 209, 6: 241, 7: 34, 8: 240, 9: 215, 10: 25, 11: 193, 12: 356, 13: 243, 14: 92, 15: 126, 16: 57}
 # <<< CALIBRATED PAGE_WORDS
 
 # >>> CALIBRATED IMAGE_PAGES
@@ -205,11 +205,13 @@ INVOICE_TYPES_CLAIM = (
     f"({'، '.join(_ar(c) for c in INVOICE_TYPE_CODES)})"
 )
 
-# The eight upstream reports, in the order the page prints their rows: (engine, issue, id). The HTML
+# The ten upstream reports, in the order the page prints their rows: (engine, issue, id). The HTML
 # carries {{BUG_REPORT_ROWS}} and the rows are generated from this one list, so the page and the count
-# cannot describe different sets. The count on page 14 is len(). The Adobe row is the 2026-12-08
-# UserVoice report: pasting in macOS turns a space into † and a hyphen into ≠. The gate also checks
-# that every id below is present on the page.
+# cannot describe different sets. The count on page 14 is len(). The 2026-12-08 Adobe row (#51965133)
+# records pasting in macOS that turns a space into † and a hyphen into ≠. The ninth report is the
+# 2026-12-10 Chromium/PDFium bracket-mirror defect on a mixed RTL/LTR line (#595259336), and the tenth
+# is the 2026-12-11 Adobe Acrobat report that splits Arabic words carrying harakat and shadda
+# (UserVoice #51973031). The gate also checks that every id below is present on the page.
 BUG_REPORTS = (
     ("كروميوم / بي دي إف يوم", "اضطراب ترتيب السطر عند تداخل مقطعين لاتينيين والأقواس", "#593531962"),
     ("كروميوم / بي دي إف يوم", "تشويه النص البديل الفعلي وعكسه في السطر المختلط", "#593748671"),
@@ -219,11 +221,13 @@ BUG_REPORTS = (
     ("محرك ميو بي دي إف", "اختفاء النصف العربي عند تغليف النص البديل الفعلي", "ghostscript #710184"),
     ("أبل بي دي إف كيت", "عكس المعرفات المفصولة بشرطة داخل سطر عربي", "FB25878989"),
     ("أدوبي أكروبات", "لصق في ماك يبدل المسافة والشرطة برمزَي الخنجر واللامساواة", "UserVoice #51965133"),
+    ("كروميوم / بي دي إف يوم", "انعكاس الأقواس بين اتجاهي العربية واللاتينية في السطر المختلط", "#595259336"),
+    ("أدوبي أكروبات", "تقطيع الكلمات العربية المشكّلة بالحركات والشدة", "UserVoice #51973031"),
 )
 
-# F3b measurement (`docs/invoice/f3b/after.json`, 22 authored documents, PDFKit 27.2.1): 658/668 cells
+# F3c measurement (`docs/invoice/f3c/after.json`, 25 authored documents, PDFKit 27.2.1): 751/761 cells
 # exact. Both sides of the fraction, and the document count, are read from that file.
-with open(os.path.join(_ROOT, "docs", "invoice", "f3b", "after.json"), encoding="utf-8") as _fh:
+with open(os.path.join(_ROOT, "docs", "invoice", "f3c", "after.json"), encoding="utf-8") as _fh:
     _copy_rows = json.load(_fh)
 _copy_pdfkit = [r for r in _copy_rows if r["reader"] == "pdfkit"]
 COPY_EXACT = sum(1 for r in _copy_pdfkit if r["status"] == "exact")

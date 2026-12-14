@@ -3,7 +3,7 @@
 HTML (designed pages) -> Chrome headless print -> PyMuPDF interactivity layer.
 
 Usage:  python3 build.py [source.html] [output.pdf] [--fast] [--no-table-separator]
-Defaults: guide-v2.html -> ./out.pdf
+Defaults: guide-v3.html -> ./out.pdf
 
 --no-table-separator builds a copy WITHOUT the F-5 table separator.  It exists
 only so the independent checker and the mutation controls can be handed the

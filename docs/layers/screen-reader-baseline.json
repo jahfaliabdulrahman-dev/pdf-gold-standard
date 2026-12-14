@@ -1,9 +1,9 @@
 {
  "nav_spec": {
-  "document": "guide-v2-ar.pdf",
+  "document": "guide-v3-ar.pdf",
   "at_read": {
-   "blocks": 335,
-   "sequence": "0.983",
+   "blocks": 374,
+   "sequence": "0.984",
    "controls": 0,
    "bad": [
     {

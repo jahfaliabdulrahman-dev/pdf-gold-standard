@@ -1,20 +1,66 @@
 {
   "nav_spec": {
-    "same_line_rtl": 51,
-    "document": "guide-v2-ar.pdf",
-    "measured": "2026-12-11",
-    "note": "Declared cap, not a pass: Chrome paints an Arabic line left-to-right while the tree reads it right-to-left. A tag-aware reader ignores this; a paint-order reader (MuPDF) hears it reversed. The cap may only go down. Hard inversions (cross-line or same-line left-to-right) are zero and fail the gate."
+    "same_line_rtl": 76,
+    "document": "guide-v3-ar.pdf",
+    "measured": "2026-12-14",
+    "source_sha256": "ee2b11d53d48d7ca72e45fdcdaa0edf8bcf267896f8d507ec3e885eb175dfe33",
+    "previous": {
+      "source_sha256": "623208159f703bac4f13c9538cb8cba0bc200c30cc6d50cf6eb36cdf0f575053",
+      "same_line_rtl": 78
+    },
+    "history": [
+      {
+        "source_sha256": "ee7f4487df288266721815d4b7a0445cdf1aa1fef25ee87f0cd220365ea0fded",
+        "same_line_rtl": 51,
+        "date": "2026-12-11"
+      },
+      {
+        "source_sha256": "623208159f703bac4f13c9538cb8cba0bc200c30cc6d50cf6eb36cdf0f575053",
+        "same_line_rtl": 78,
+        "date": "2026-12-14"
+      },
+      {
+        "source_sha256": "ee2b11d53d48d7ca72e45fdcdaa0edf8bcf267896f8d507ec3e885eb175dfe33",
+        "same_line_rtl": 76,
+        "date": "2026-12-14"
+      }
+    ],
+    "note": "Declared cap, not a pass: Chrome paints an Arabic line left-to-right while the tree reads it right-to-left. A tag-aware reader ignores this; a paint-order reader (MuPDF) hears it reversed. Hard inversions (cross-line or same-line left-to-right) are zero and fail the gate. The 2026-12-11 rule stands: for a fixed source the cap may only go down; the gate pins the cap to the measured count, requires the last history seat to match, and refuses a rise between two seats on the same source. Re-seated 51 -> 78 for the v3.1.0 content sync bound to guide-v3.html sha256 623208159f70 (previous ee7f4487df28 at 51), then 78 -> 76 for the p13 text correction (Arabic-Indic ١٤ replacing the bdi-wrapped 14 and the \"يحرس\" typo) bound to guide-v3.html sha256 ee2b11d53d48 (previous 623208159f70 at 78). The owner approved the source-bound re-seat principle; the new seat is recorded for the owner's final sign-off on the draft PR."
   },
   "report_spec": {
     "same_line_rtl": 69,
     "document": "report.pdf and report-print.pdf",
     "measured": "2026-12-11",
-    "note": "Same class as nav_spec; measured on the post-processed report and print builds. The cap may only go down."
+    "source_sha256": "b25a57d8263783df9e49ec95fd70cd884b5829e9c8168770b29aecda63a1a749",
+    "previous": {
+      "source_sha256": "b25a57d8263783df9e49ec95fd70cd884b5829e9c8168770b29aecda63a1a749",
+      "same_line_rtl": 69
+    },
+    "history": [
+      {
+        "source_sha256": "b25a57d8263783df9e49ec95fd70cd884b5829e9c8168770b29aecda63a1a749",
+        "same_line_rtl": 69,
+        "date": "2026-12-11"
+      }
+    ],
+    "note": "Same class as nav_spec; measured on the post-processed report and print builds. For a fixed source the cap may only go down; the cap is pinned to the measured count."
   },
   "report_print_spec": {
     "same_line_rtl": 69,
     "document": "report-print.pdf",
     "measured": "2026-12-11",
-    "note": "Measured on the print copy itself (69/69): same content as the report, its own spec. The cap may only go down."
+    "source_sha256": "b25a57d8263783df9e49ec95fd70cd884b5829e9c8168770b29aecda63a1a749",
+    "previous": {
+      "source_sha256": "b25a57d8263783df9e49ec95fd70cd884b5829e9c8168770b29aecda63a1a749",
+      "same_line_rtl": 69
+    },
+    "history": [
+      {
+        "source_sha256": "b25a57d8263783df9e49ec95fd70cd884b5829e9c8168770b29aecda63a1a749",
+        "same_line_rtl": 69,
+        "date": "2026-12-11"
+      }
+    ],
+    "note": "Measured on the print copy itself (69/69): same content as the report, its own spec. For a fixed source the cap may only go down; the cap is pinned to the measured count."
   }
 }
