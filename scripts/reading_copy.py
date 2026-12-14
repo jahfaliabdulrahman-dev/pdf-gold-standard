@@ -402,7 +402,14 @@ def modified_from_pdf(pdf_path):
     if not match:
         return "2026-12-14T00:00:00Z"
     year, month, day, hour, minute, second = match.groups()
-    return f"{year}-{month}-{day}T{hour or '00'}:{minute or '00'}:{second or '00'}Z"
+    try:
+        values = [int(year), int(month), int(day), int(hour or 0), int(minute or 0), int(second or 0)]
+    except ValueError:
+        return "2026-12-14T00:00:00Z"
+    if not (1 <= values[1] <= 12 and 1 <= values[2] <= 31 and values[3] <= 23
+            and values[4] <= 59 and values[5] <= 59):
+        return "2026-12-14T00:00:00Z"
+    return f"{values[0]:04d}-{values[1]:02d}-{values[2]:02d}T{values[3]:02d}:{values[4]:02d}:{values[5]:02d}Z"
 
 
 def write_epub(out_path, files, modified):

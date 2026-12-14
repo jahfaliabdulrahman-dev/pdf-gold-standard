@@ -169,6 +169,7 @@ def reference_paragraphs_by_page(path):
 
 def audit(pdf_path, spec, reference=None, baseline=None):
     pages = reading_pdf.read_pages(pdf_path)
+    tree, _ = reading_pdf.structure(pdf_path)
     furniture = tuple(getattr(spec, "FURNITURE_BANDS", ()))
     findings = {"lone-punctuation": [], "orphan-fragment": [], "rotated-text-drop-risk": [],
                 "late-heading": [], "sibling-split-risk": [], "weird-char": [], "missing-source-text": []}
@@ -282,7 +283,7 @@ def audit(pdf_path, spec, reference=None, baseline=None):
         page_words = set(re.findall(r"[\w\u0600-\u06FF]{3,}", reading_pdf.assemble_text(
             [c for c in group_chars if not any(low <= c["y"] <= high for low, high in bands)])))
         tagged_words = set()
-        for block in reading_pdf.page_blocks(_tree, pno):
+        for block in reading_pdf.page_blocks(tree, pno):
             tagged_words |= set(re.findall(r"[\w\u0600-\u06FF]{3,}", reading_pdf.assemble_text(
                 reading_pdf.element_chars(block, page["chars"]), drop_separators=True)))
         missing = sorted(word for word in page_words if word not in tagged_words and word[::-1] not in tagged_words)
@@ -332,11 +333,7 @@ def audit(pdf_path, spec, reference=None, baseline=None):
     return pages, findings, simulated
 
 
-_tree = []
-
-
 def main() -> int:
-    global _tree
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("pdf")
     parser.add_argument("--spec", default=os.environ.get("PDF_SPEC", "nav_spec"))
@@ -348,8 +345,8 @@ def main() -> int:
     args = parser.parse_args()
 
     spec = load_spec(args.spec)
-    _tree, page_count = reading_pdf.structure(args.pdf)
     pages, findings, simulated = audit(args.pdf, spec, args.reference_epub, args.baseline)
+    page_count = len(pages)
 
     calibration = None
     if args.reference_epub:
