@@ -748,6 +748,12 @@ def build(pdf_path, out_path, spec_name):
             if block:
                 blocks.append(block)
         body = "\n".join(blocks)
+        if "<h1" in body:
+            lines = body.splitlines()
+            first = next((i for i, line in enumerate(lines) if line.lstrip().startswith("<h1")), 0)
+            if first > 0:
+                lines.insert(0, lines.pop(first))
+                body = "\n".join(lines)
         if "<h1" not in body:
             body = f'<h1 class="page-title">{esc(toc[number][1])}</h1>\n{body}'
         if not re.sub(r"<[^>]+>", " ", body).strip():

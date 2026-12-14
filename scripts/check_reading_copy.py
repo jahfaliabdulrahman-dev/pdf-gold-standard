@@ -415,9 +415,13 @@ def pdf_binding(pdf_path, spec):
     if source_path:
         if not os.path.isabs(source_path):
             source_path = os.path.join(ROOT, source_path)
-        source_sha = hashlib.sha256(open(source_path, "rb").read()).hexdigest()
+        raw = open(source_path, encoding="utf-8").read()
+        source_sha = hashlib.sha256(raw.encode("utf-8")).hexdigest()
         if manifest.get("source_sha256") != source_sha:
             raise ValueError("manifest source_sha256 does not match spec.SOURCE_HTML")
+        markup = render_markup.rendered_markup(spec, raw)
+        if manifest.get("rendered_sha256") != render_markup.markup_sha256(markup):
+            raise ValueError("manifest rendered_sha256 does not match the rendered source")
     if manifest.get("pages") not in (None, page_count):
         raise ValueError(f"manifest pages {manifest.get('pages')} != PDF pages {page_count}")
     digest = hashlib.sha256(open(pdf_path, "rb").read()).hexdigest()
@@ -629,6 +633,11 @@ def check_headings(files, result):
                 page_levels.append(int(tag[1]))
         if not page_levels:
             result.fail("heading-hierarchy", f"{name}: no heading; a content page must start with h1")
+            return
+        main = root.find(f".//{XHTML}main")
+        first = next((child for child in main if isinstance(child.tag, str)), None) if main is not None else None
+        if first is None or first.tag != f"{XHTML}h1":
+            result.fail("heading-hierarchy", f"{name}: first body element is not h1")
             return
         if page_levels[0] != 1:
             result.fail("heading-hierarchy", f"{name}: starts with h{page_levels[0]}, expected h1")
