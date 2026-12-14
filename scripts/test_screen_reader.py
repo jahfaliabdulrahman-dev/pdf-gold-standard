@@ -195,7 +195,7 @@ check("draw-order baseline: a new-source seat with the matching measured count p
                                           declared=_nav_cap + 1))
 check("draw-order baseline: a lockstep cap+history edit is refused by the measured pin",
       any(f"declared {_nav_cap} does not equal" in p
-          for p in sr.draw_order_baseline_problems(_lockstep, current_sha=_nav_sha, base=_base,
+          for p in sr.draw_order_baseline_problems(_lockstep, current_sha=_nav_sha, base=_merged_base,
                                                    declared=_nav_cap)))
 check("draw-order baseline: a lockstep cap edit against a same-source committed seat fails",
       any("cap rises" in p
