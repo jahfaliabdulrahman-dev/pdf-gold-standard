@@ -190,7 +190,7 @@ READING_COPY_PDF=... READING_COPY_REPORT_PDF=... EPUBCHECK_JAR=... \
 git worktree add ../pdf-gold-standard-reading -b feat/reading-copy-epub origin/main
 
 # الثلاثة (SAME):
-CHROME_PATH="…/Google Chrome for Testing" .venv/bin/python build.py guide-v2.html build/guide.pdf
+CHROME_PATH="$CHROME_PATH" .venv/bin/python build.py guide-v2.html build/guide.pdf
 PDF_SPEC=report_spec .venv/bin/python build.py report-v1.html build/report.pdf
 PDF_SPEC=report_print_spec .venv/bin/python build.py report-v1.html build/report-print.pdf
 .venv/bin/python scripts/render_sha.py --same ref/guide-pr75-aae54b0.pdf build/guide.pdf
@@ -208,7 +208,7 @@ python3 scripts/reading_audit.py ref/report-table-comma-y10.pdf --spec report_sp
 # الخارجي + الطفرات:
 java -jar epubcheck-5.4.0/epubcheck.jar build/guide.epub
 npx --yes @daisy/ace@1.4.6 build/guide.epub --outdir ace-guide
-EPUBCHECK_JAR=…/epubcheck.jar READING_COPY_PDF=build/guide.pdf READING_COPY_REPORT_PDF=build/report.pdf \
+EPUBCHECK_JAR=/tmp/epubcheck-5.4.0/epubcheck.jar READING_COPY_PDF=build/guide.pdf READING_COPY_REPORT_PDF=build/report.pdf \
   python3 scripts/test_reading_copy.py
 ```
 
