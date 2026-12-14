@@ -378,6 +378,28 @@ def check_wellformed(files, result):
         result.passed("xhtml5-wellformed", f"{sum(1 for n in files if n.endswith('.xhtml'))} files")
 
 
+def _pdf_modified(pdf):
+    raw = str(pdf.docinfo.get("/ModDate", "") or "")
+    if not raw and "/Metadata" in pdf.Root:
+        xmp = pdf.Root.Metadata.read_bytes().decode("utf-8", "replace")
+        found = re.search(r"<xmp:MetadataDate[^>]*>([^<]+)</xmp:MetadataDate>", xmp)
+        if found:
+            value = found.group(1).strip().replace("Z", "+00:00")
+            try:
+                from datetime import datetime, timezone
+                parsed = datetime.fromisoformat(value)
+                if parsed.tzinfo is None:
+                    parsed = parsed.replace(tzinfo=timezone.utc)
+                return parsed.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+            except ValueError:
+                raw = ""
+    match = re.match(r"D:(\d{4})(\d{2})(\d{2})(\d{2})?(\d{2})?(\d{2})?", raw)
+    if not match:
+        raise ValueError("no usable /ModDate or xmp:MetadataDate")
+    year, month, day, hour, minute, second = match.groups()
+    return f"{year}-{month}-{day}T{hour or '00'}:{minute or '00'}:{second or '00'}Z"
+
+
 def pdf_binding(pdf_path, spec):
     """Read the PDF's own attachment and compute the identifier the producer must have written."""
     with pikepdf.open(pdf_path) as pdf:
@@ -385,14 +407,22 @@ def pdf_binding(pdf_path, spec):
             raise ValueError("no manifest.json attachment")
         manifest = json.loads(pdf.attachments["manifest.json"].get_file().read_bytes())
         page_count = len(pdf.pages)
+        modified = _pdf_modified(pdf)
     rendered = str(manifest.get("rendered_sha256") or "")
     if not rendered:
         raise ValueError("manifest rendered_sha256 is empty")
+    source_path = getattr(spec, "SOURCE_HTML", "")
+    if source_path:
+        if not os.path.isabs(source_path):
+            source_path = os.path.join(ROOT, source_path)
+        source_sha = hashlib.sha256(open(source_path, "rb").read()).hexdigest()
+        if manifest.get("source_sha256") != source_sha:
+            raise ValueError("manifest source_sha256 does not match spec.SOURCE_HTML")
     if manifest.get("pages") not in (None, page_count):
         raise ValueError(f"manifest pages {manifest.get('pages')} != PDF pages {page_count}")
     digest = hashlib.sha256(open(pdf_path, "rb").read()).hexdigest()
     expected = f"urn:uuid:{uuid5(NAMESPACE_URL, f'pdf-gold-standard:{spec.DOC_TITLE}:{digest}')}"
-    return expected, rendered, page_count
+    return expected, page_count, modified
 
 
 def check_opf(files, result, spec=None, source_pdf=None):
@@ -416,7 +446,7 @@ def check_opf(files, result, spec=None, source_pdf=None):
         return
     if source_pdf:
         try:
-            expected, _rendered, page_count = pdf_binding(source_pdf, spec)
+            expected, page_count, pdf_modified = pdf_binding(source_pdf, spec)
         except Exception as exc:
             result.fail("a11y-opf-metadata", f"PDF binding could not be read: {exc}")
             return
@@ -468,6 +498,9 @@ def check_opf(files, result, spec=None, source_pdf=None):
                                                     meta["dcterms:modified"][0]):
         result.fail("a11y-opf-metadata", f"dcterms:modified is not YYYY-MM-DDThh:mm:ssZ: "
                                         f"{meta['dcterms:modified'][0]!r}")
+        return
+    if source_pdf and meta["dcterms:modified"][0] != pdf_modified:
+        result.fail("a11y-opf-metadata", f"dcterms:modified {meta['dcterms:modified'][0]!r} != PDF {pdf_modified!r}")
         return
     result.passed("a11y-opf-metadata")
 

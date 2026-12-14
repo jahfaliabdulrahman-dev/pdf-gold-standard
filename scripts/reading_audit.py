@@ -249,7 +249,7 @@ def audit(pdf_path, spec, reference=None):
         # 4 — late heading / running header (draw order). Two kinds: a running header in the band, and a real
         # H1/H2 block whose first glyph is painted after the page's body text starts.
         body = [c for c in page["chars"] if not any(low <= c["y"] <= high for low, high in bands)]
-        header_bands = tuple(bands) + ((765, 815),) if not any(low >= 700 for low, _ in bands) else tuple(bands)
+        header_bands = () if not bands else (tuple(bands) + ((765, 815),) if not any(low >= 700 for low, _ in bands) else tuple(bands))
         header = [c for c in page["chars"] if any(low <= c["y"] <= high for low, high in header_bands) and c["y"] > 765]
         if body and header:
             header_index = min(c["index"] for c in header)
