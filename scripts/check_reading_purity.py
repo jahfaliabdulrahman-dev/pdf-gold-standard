@@ -90,7 +90,7 @@ def main() -> int:
                 if witness not in page:
                     continue
                 correct_pairs = "«الأتمتة»" in page and "«األتمتة»" in page
-                if number != 5 or not correct_pairs:
+                if "nav" in args.spec or number != 5 or not correct_pairs:
                     hits.append(f"{witness} (page {number})")
         elif any(witness in page for page in epub):
             hits.append(witness)

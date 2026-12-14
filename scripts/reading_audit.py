@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Find the reading defects @Voice exposes in a built PDF — and prove the detector bites.
 
-THE SIX CATEGORIES (each is a measured geometry rule, not a vocabulary guess)
+THE SEVEN CATEGORIES (each is a measured geometry rule, not a vocabulary guess)
   1. lone-punctuation      a VISIBLE row that is punctuation only. The F-5 separators are `3 Tr` (invisible), so
                            the shipped guide/report must score 0; a build that paints them visibly
                            (`report-table-comma-y10.pdf`) score 48.
@@ -15,7 +15,8 @@ THE SIX CATEGORIES (each is a measured geometry rule, not a vocabulary guess)
                            The baseline is measured per document; only a NEW late page is a regression.
   5. sibling-split-risk    two short sibling rows (a colour name and its hex value) sit within the merge gap, so
                            the paragraph simulator merges them although @Voice split one of the six cards.
-  6. weird-char & missing-source-text  U+FFFD / PUA / C0-C1, and any word the structure-tagged reading drops.
+  6. weird-char            U+FFFD / PUA / C0-C1 control characters in the PDF text.
+  7. missing-source-text   any word the structure-tagged reading drops.
 
 CALIBRATION
 `--reference-epub` reads the owner's private @Voice exports (never committed) and prints the paragraph counts
@@ -29,12 +30,10 @@ USAGE
 """
 import argparse
 import json
-import math
 import re
 import sys
 import zipfile
 import html
-import xml.etree.ElementTree as ET
 import os
 
 HERE = os.path.dirname(os.path.abspath(__file__))

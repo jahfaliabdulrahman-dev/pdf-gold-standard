@@ -12,10 +12,12 @@ PDF is refused by name — never mapped by guess.
 
 WHAT IS KEPT
 Every reading element: headings, paragraphs, lists, tables, code, cover/divider/back text, the printed TOC rows,
-bug-report rows, reference cards, and form labels. Decoration is dropped by the same class list the print source
-uses (`.nav`, `.nav-lbls`, `.running-cat`, `.foot`, `.corner`, `.light-rule`, `.artbg`, `.cover-veil`,
-`.div-veil`, `.orn*`, `.tail`, `<svg>`, `aria-hidden="true"`). Invisible `glyphbox.ghost` copies in the merged-
-shape figure are dropped; the visible glyph, its label and its explanation remain.
+bug-report rows, reference cards, live reference links, real form controls, and figure rows. Decoration is
+dropped by the same class list the print source uses (`.nav`, `.nav-lbls`, `.running-cat`, `.foot`, `.corner`,
+`.light-rule`, `.artbg`, `.cover-veil`, `.div-veil`, `.orn*`, `.tail`, `<svg>`, `aria-hidden="true"`).
+`glyphbox` parts — including the dashed `.glyphbox.ghost` boxes, which are visible explanatory content, not
+duplicates — are kept and delimited in parentheses; a dropped operation arrow becomes the text `←`, so a
+merged-shape figure row is not read as a raw letter run.
 """
 from __future__ import annotations
 
@@ -76,8 +78,12 @@ def attr(text):
     return html_lib.escape(text or "", quote=True)
 
 
-def xml_escape(text):
-    return esc(text)
+def is_skipped(el):
+    """One predicate for decoration: skipped tag, skipped class, or aria-hidden."""
+    if not isinstance(el.tag, str):
+        return True
+    classes = set((el.get("class") or "").split())
+    return el.tag in SKIP_TAGS or bool(classes & SKIP_CLASSES) or el.get("aria-hidden") == "true"
 
 
 # One token: a word/identifier/number, allowing internal connectors only when an alphanumeric follows
@@ -159,7 +165,7 @@ def inline(node, code=False, isolate=True):
                 add_text(child.tail)
             continue
         classes = set((child.get("class") or "").split())
-        if tag in SKIP_TAGS or classes & SKIP_CLASSES or child.get("aria-hidden") == "true":
+        if is_skipped(child):
             tail = child.tail or ""
             if tail:
                 before = visible_so_far()
@@ -274,42 +280,66 @@ def render_heading(el, ctx):
 def render_children(el, ctx):
     """Render block children; consecutive sibling rows of one list kind become ONE list.
 
-    `toc-row`, `ref-row` and `ts-row` appear as sibling divs in the source (page 3/16 of the report, the
-    type-scale on page 6 of the guide). Leaving each row its own `<ul>`/`<dl>` made a screen reader read
-    seven one-item lists instead of one TOC (WCAG 1.3.1) — the run is collected here, in source order.
+    `toc-row`, `ref-row` and `ts-row` appear either directly on the page or inside `.toc`/`.refs`/`.ts-table`
+    containers; both routes go through this one collector, so a row kind has one owner (WCAG 1.3.1) — seven
+    one-item `<ul>`s on the report TOC become one list, and the type-scale rows become one `<dl>`.
+    A `.flabel` pairs with the following `.fline`/`.fbox` as a real labelled form control, and reference rows
+    receive their live URL from `spec.REF_URLS` in row order.
     """
     parts = []
     run_kind = None
     run_items = []
+    wrappers = {"toc-row": ("ul", "toc"), "ref-row": ("ul", "refs"), "ts-row": ("dl", "ts-table")}
 
     def flush_run():
         nonlocal run_kind, run_items
         if run_kind and run_items:
-            if run_kind == "toc-row":
-                parts.append('<ul class="toc">\n' + "\n".join(run_items) + "\n</ul>")
-            elif run_kind == "ref-row":
-                parts.append('<ul class="refs">\n' + "\n".join(run_items) + "\n</ul>")
-            elif run_kind == "ts-row":
-                parts.append('<dl class="ts-table">\n' + "\n".join(run_items) + "\n</dl>")
+            tag, class_name = wrappers[run_kind]
+            parts.append(f'<{tag} class="{class_name}">\n' + "\n".join(run_items) + f"\n</{tag}>")
         run_kind, run_items = None, []
 
+    pending_label = None
     for child in el:
         kind = None
         if isinstance(child.tag, str) and child.tag == "div":
             classes = set((child.get("class") or "").split())
-            for candidate in ("toc-row", "ref-row", "ts-row"):
-                if candidate in classes:
-                    kind = candidate
-                    break
+            kind = next((candidate for candidate in wrappers if candidate in classes), None)
         if kind:
-            renderer = {"toc-row": render_toc_row, "ref-row": render_ref_item, "ts-row": render_ts_row}[kind]
-            item = renderer(child)
+            if run_kind != kind:
+                flush_run()
+                run_kind = kind
+            if kind == "ref-row":
+                urls = list(getattr(ctx.spec, "REF_URLS", []) or [])
+                url = urls[len(run_items)] if len(run_items) < len(urls) else None
+                item = render_ref_item(child, url)
+            elif kind == "toc-row":
+                item = render_toc_row(child)
+            else:
+                item = render_ts_row(child)
             if item:
-                if run_kind != kind:
-                    flush_run()
-                    run_kind = kind
                 run_items.append(item)
+            pending_label = None
             continue
+        classes = set((child.get("class") or "").split()) if isinstance(child.tag, str) else set()
+        if "flabel" in classes:
+            flush_run()
+            content = collapse(inline(child))
+            if content:
+                parts.append(f'<p class="field-label">{content}</p>')
+                pending_label = content
+            else:
+                pending_label = None
+            continue
+        if classes & {"fline", "fbox"}:
+            flush_run()
+            if pending_label:
+                if "fline" in classes:
+                    parts.append(f'<input type="text" aria-label="{attr(pending_label)}"/>')
+                else:
+                    parts.append(f'<textarea aria-label="{attr(pending_label)}" rows="4"></textarea>')
+            pending_label = None
+            continue
+        pending_label = None
         flush_run()
         block = render_block(child, ctx)
         if block:
@@ -376,13 +406,6 @@ def render_toc_row(row):
     return f'<li>{num}<span class="toc-title">{title}</span>{page_span}</li>'
 
 
-def render_toc(el):
-    rows = [r for r in el if isinstance(r.tag, str) and "toc-row" in (r.get("class") or "").split()]
-    items = [render_toc_row(r) for r in rows]
-    items = [item for item in items if item]
-    return '<ul class="toc">\n' + "\n".join(items) + "\n</ul>" if items else ""
-
-
 def render_bug_list(el):
     rows = el.xpath('.//*[contains(concat(" ",normalize-space(@class)," ")," brow ")]')
     items = []
@@ -398,20 +421,16 @@ def render_bug_list(el):
     return '<ul class="bug-list">\n' + "\n".join(items) + "\n</ul>" if items else ""
 
 
-def render_refs(el):
-    rows = [r for r in el if isinstance(r.tag, str) and "ref-row" in (r.get("class") or "").split()]
-    items = [render_ref_item(r) for r in rows]
-    items = [item for item in items if item]
-    return '<ul class="refs">\n' + "\n".join(items) + "\n</ul>" if items else ""
-
-
-def render_ref_item(row):
+def render_ref_item(row, url=None):
     fields = []
     for name, cls in (("nm", "ref-title"), ("sb", "ref-sub")):
         found = row.xpath(f'.//*[contains(concat(" ",normalize-space(@class)," ")," {name} ")]')
         value = collapse(inline(found[0])) if found else ""
         if value:
-            fields.append(f'<p class="{cls}">{value}</p>')
+            if cls == "ref-title" and url:
+                fields.append(f'<p class="{cls}"><a href="{attr(url)}">{value}</a></p>')
+            else:
+                fields.append(f'<p class="{cls}">{value}</p>')
     return "<li>" + "".join(fields) + "</li>" if fields else ""
 
 
@@ -423,16 +442,14 @@ def render_ts_row(row):
     """
     spec = next((c for c in row if isinstance(c.tag, str) and "spec" in (c.get("class") or "").split()), None)
     if spec is None:
-        content = collapse(inline(row))
-        return f"<dt>{content}</dt>" if content else ""
+        raise ReadingCopyError("ts-row has no .spec; refusing to guess the description")
     pieces = []
     if row.text and row.text.strip():
         pieces.append(collapse(isolate_latin(row.text)))
     for child in row:
         if child is spec or not isinstance(child.tag, str):
             continue
-        classes = set((child.get("class") or "").split())
-        if child.tag in SKIP_TAGS or classes & SKIP_CLASSES or child.get("aria-hidden") == "true":
+        if is_skipped(child):
             continue
         value = collapse(inline(child))
         if value:
@@ -444,13 +461,6 @@ def render_ts_row(row):
     return f"<dt>{name}</dt>\n<dd>{description}</dd>"
 
 
-def render_ts_table(el):
-    rows = [render_ts_row(r) for r in el
-            if isinstance(r.tag, str) and "ts-row" in (r.get("class") or "").split()]
-    rows = [r for r in rows if r]
-    return '<dl class="ts-table">\n' + "\n".join(rows) + "\n</dl>" if rows else ""
-
-
 def render_figure(el):
     caption = el.xpath('.//*[contains(concat(" ",normalize-space(@class)," ")," fig-cap ")]')
     rows = [r for r in el if isinstance(r.tag, str) and "fig-row" in (r.get("class") or "").split()]
@@ -459,17 +469,28 @@ def render_figure(el):
         parts.append(f"<figcaption>{collapse(inline(caption[0]))}</figcaption>")
     for row in rows:
         pieces = []
-        if row.text:
+        if row.text and row.text.strip():
             pieces.append(collapse(isolate_latin(row.text)))
         for child in row:
-            if not isinstance(child.tag, str):
+            if is_skipped(child):
                 continue
             classes = set((child.get("class") or "").split())
-            if child.tag in SKIP_TAGS or classes & SKIP_CLASSES or child.get("aria-hidden") == "true":
+            if "glyphbox" in classes:
+                value = collapse(inline(child))
+                if value:
+                    pieces.append(f'<span class="glyphbox">({value})</span>')
                 continue
-            value = collapse(child.text_content())
+            if "op" in classes:
+                has_arrow = any(isinstance(d.tag, str) and d.tag == "svg" for d in child.iter())
+                value = collapse(inline(child))
+                if has_arrow:
+                    value = f"← {value}".strip()
+                if value:
+                    pieces.append(f'<span class="op">{value}</span>')
+                continue
+            value = collapse(inline(child))
             if value:
-                pieces.append(collapse(isolate_latin(value)))
+                pieces.append(value)
         content = " ".join(piece for piece in pieces if piece)
         if content:
             parts.append(f'<p class="fig-row">{content}</p>')
@@ -501,8 +522,7 @@ def render_joined(el, cls):
     for child in el:
         if not isinstance(child.tag, str):
             continue
-        classes = set((child.get("class") or "").split())
-        if child.tag in SKIP_TAGS or classes & SKIP_CLASSES or child.get("aria-hidden") == "true":
+        if is_skipped(child):
             continue
         value = collapse(inline(child))
         if value:
@@ -520,7 +540,7 @@ def render_block(el, ctx):
         return ""
     tag = el.tag
     classes = set((el.get("class") or "").split())
-    if tag in SKIP_TAGS or classes & SKIP_CLASSES or el.get("aria-hidden") == "true":
+    if is_skipped(el):
         return ""
     if tag in HEADINGS:
         return render_heading(el, ctx)
@@ -551,8 +571,8 @@ def render_block(el, ctx):
     if tag == "blockquote":
         content = render_children(el, ctx)
         return f"<blockquote>{content}</blockquote>" if content else ""
-    if "toc" in classes and tag == "div":
-        return render_toc(el)
+    if tag == "div" and classes & {"toc", "refs", "ts-table"}:
+        return render_children(el, ctx)
     if "ztable" in classes or "mtable" in classes:
         return render_table(el, ctx)
     if "code" in classes:
@@ -561,19 +581,10 @@ def render_block(el, ctx):
         return render_figure(el)
     if "blist" in classes:
         return render_bug_list(el)
-    if "refs" in classes:
-        return render_refs(el)
-    if "ts-table" in classes and tag == "div":
-        return render_ts_table(el)
     if "cover-chips" in classes:
         return render_cover_chips(el)
     if "cover-tags" in classes:
         return render_cover_tags(el)
-    if "flabel" in classes:
-        content = collapse(inline(el))
-        return f'<p class="field-label">{content}</p>' if content else ""
-    if "fline" in classes or "fbox" in classes:
-        return ""
     if "brow" in classes:
         return ""
     if classes & WRAPPERS:

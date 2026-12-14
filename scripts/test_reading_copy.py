@@ -183,9 +183,9 @@ def main() -> int:
             cases.append((mutation, target, bool(ok), kind))
             print(("PASS " if ok else "FAIL ") + f"{mutation} -> {target}")
 
-        def expect(mutation, target, epub=clean, source=None, spec="nav_spec", kind="negative"):
+        def expect(mutation, target, epub=clean, source=None, spec="nav_spec", kind="negative", require=None):
             code, failed, output = run_checker(epub, source or args.pdf, spec)
-            ok = code != 0 and target in failed
+            ok = code != 0 and target in failed and (require is None or require in output)
             record(mutation, target, ok, kind)
 
         # mimetype must be first AND stored: rebuild the zip with mimetype deflated.
@@ -235,66 +235,94 @@ def main() -> int:
         expect("mut-css-direction", "arabic-css-hygiene", mutate_named(clean, "direction",
             edit_text(lambda name, text: text + "\np { direction: rtl; }\n" if name.endswith(".css") else text)))
         expect("mut-f5-comma-leak", "text-integrity", mutate_named(clean, "comma",
-            edit_text(lambda name, text: text.replace("</td>", "\u060c</td>", 1) if name.endswith("page-10.xhtml") else text)))
+            edit_text(lambda name, text: text.replace("</td>", "\u060c</td>", 1) if name.endswith("page-10.xhtml") else text)),
+            require="F-5 separator")
         expect("mut-weird-char", "text-integrity", mutate_named(clean, "weird",
-            edit_text(lambda name, text: text.replace("<body>", "<body>\ufffd", 1) if name.endswith("page-02.xhtml") else text)))
+            edit_text(lambda name, text: text.replace("<body>", "<body>\ufffd", 1) if name.endswith("page-02.xhtml") else text)),
+            require="U+FFFD")
         expect("mut-arabic-span-split", "text-integrity", mutate_named(clean, "span",
             edit_text(lambda name, text: text.replace("<main>", "<main>\n<p><span>المل</span>ف</p>", 1)
-                      if name.endswith("page-02.xhtml") else text)))
+                      if name.endswith("page-02.xhtml") else text)),
+            require="splits an Arabic word")
         expect("mut-split-ltr-bdi", "text-integrity", mutate_named(clean, "splitbdi",
             edit_text(lambda name, text: text.replace(
                 '<bdi dir="ltr" lang="en" xml:lang="en">WCAG 2.1 AA</bdi>',
                 '<bdi dir="ltr" lang="en" xml:lang="en">WCAG 2.1</bdi> '
                 '<bdi dir="ltr" lang="en" xml:lang="en">AA</bdi>', 1)
-                if name.endswith("page-13.xhtml") else text)))
+                if name.endswith("page-13.xhtml") else text)),
+            require="adjacent <bdi")
         expect("mut-swapped-order", "text-integrity", mutate_named(clean, "order",
             edit_text(lambda name, text: text.replace(
                 '<p class="eyebrow">خريطة الدليل</p>\n<h1>جدول المحتويات</h1>',
                 '<h1>جدول المحتويات</h1>\n<p class="eyebrow">خريطة الدليل</p>', 1)
-                if name.endswith("page-03.xhtml") else text)))
+                if name.endswith("page-03.xhtml") else text)),
+            require="reading order differs")
         expect("mut-empty-inline-tag", "text-integrity", mutate_named(clean, "emptyinline",
             edit_text(lambda name, text: text.replace("</p>", "<i></i></p>", 1)
-                      if name.endswith("page-02.xhtml") else text)))
+                      if name.endswith("page-02.xhtml") else text)),
+            require="empty inline")
         expect("mut-orphan-separator", "text-integrity", mutate_named(clean, "dot",
             edit_text(lambda name, text: text.replace('<p class="ttl">التالي</p>',
                                                       '<p class="ttl">· التالي</p>', 1)
-                      if name.endswith("page-07.xhtml") else text)))
+                      if name.endswith("page-07.xhtml") else text)),
+            require="dangling separator")
         expect("mut-split-lists", "text-integrity", mutate_named(clean, "splitlist",
             edit_text(lambda name, text: text.replace("</li>\n<li>",
                 '</li>\n</ul>\n<ul class="bug-list">\n<li>', 1)
-                if name.endswith("page-14.xhtml") else text)))
+                if name.endswith("page-14.xhtml") else text)),
+            require="consecutive sibling <ul>/<ol>")
         expect("mut-backcover-as-cover", "dpub-aria-pairing", mutate_named(clean, "backcover",
             edit_text(lambda name, text: text.replace('<section epub:type="backcover">',
-                '<section epub:type="cover">', 1) if name.endswith("page-17.xhtml") else text)))
+                '<section epub:type="cover">', 1) if name.endswith("page-17.xhtml") else text)),
+            require='no epub:type="backcover"')
+        expect("mut-dropped-field", "text-integrity", mutate_named(clean, "field",
+            edit_text(lambda name, text: text.replace(
+                '<input type="text" aria-label="اسم القارئ أو المراجع"/>', '', 1)
+                if name.endswith("page-15.xhtml") else text)),
+            require="field labels and controls differ")
+        expect("mut-pagebreak-source", "a11y-opf-metadata", mutate_named(clean, "source",
+            edit_text(lambda name, text: re.sub(r'(<meta property="pageBreakSource">)[^<]+',
+                                                r'\1wrong.pdf', text, count=1)
+                      if name.endswith("package.opf") else text)),
+            require="pageBreakSource")
         if report_ok:
             expect("mut-unbalanced-paren", "text-integrity",
                    epub=mutate_named(clean_report, "paren",
                        edit_text(lambda name, text: text.replace("في)", "في", 1)
                                  if name.endswith("page-05.xhtml") else text)),
-                   source=args.report_pdf, spec="report_spec")
+                   source=args.report_pdf, spec="report_spec", require="unbalanced parentheses")
             expect("mut-dropped-title", "text-integrity",
                    epub=mutate_named(clean_report, "title",
                        edit_text(lambda name, text: text.replace("المقلوب", ""))),
-                   source=args.report_pdf, spec="report_spec")
+                   source=args.report_pdf, spec="report_spec", require="words missing")
             expect("mut-reversed-latin", "text-integrity",
                    epub=mutate_named(clean_report, "latin",
                        edit_text(lambda name, text: text.replace("pdf.js", "js.pdf", 1)
                                  if name.endswith("page-05.xhtml") else text)),
-                   source=args.report_pdf, spec="report_spec")
-            expect("mut-pagebreak-source", "a11y-opf-metadata",
-                   epub=mutate_named(clean, "source",
-                       edit_text(lambda name, text: re.sub(r'(<meta property="pageBreakSource">)[^<]+',
-                                                           r'\1wrong.pdf', text, count=1)
-                                 if name.endswith("package.opf") else text)))
+                   source=args.report_pdf, spec="report_spec", require="Latin terms")
             expect("mut-dropped-number", "text-integrity",
                    epub=mutate_named(clean, "number",
                        edit_text(lambda name, text: text.replace("٢٧٨", "", 1)
-                                 if name.endswith("page-12.xhtml") else text)))
+                                 if name.endswith("page-12.xhtml") else text)),
+                   require="words missing")
             expect("mut-dropped-single-digit", "text-integrity",
                    epub=mutate_named(clean_report, "singledigit",
                        edit_text(lambda name, text: text.replace('<p class="big">٠</p>', '<p class="big"></p>', 1)
                                  if name.endswith("page-13.xhtml") else text)),
-                   source=args.report_pdf, spec="report_spec")
+                   source=args.report_pdf, spec="report_spec", require="words missing")
+            expect("mut-glyphbox-undelimited", "text-integrity",
+                   epub=mutate_named(clean_report, "glyphbox",
+                       edit_text(lambda name, text: text.replace('<span class="glyphbox">(ل)</span>',
+                                                                  '<span class="glyphbox">ل</span>', 1)
+                                 if name.endswith("page-09.xhtml") else text)),
+                   source=args.report_pdf, spec="report_spec", require="glyph box is not delimited")
+            expect("mut-dropped-ref-link", "text-integrity",
+                   epub=mutate_named(clean_report, "reflink",
+                       edit_text(lambda name, text: re.sub(
+                           r'<p class="ref-title"><a href="[^"]+">(.*?)</a></p>',
+                           r'<p class="ref-title">\1</p>', text, count=1)
+                           if name.endswith("page-16.xhtml") else text)),
+                   source=args.report_pdf, spec="report_spec", require="reference title has no live link")
             code, failed, output = run_checker(clean_report, args.report_pdf, "report_spec")
             if code != 0:
                 print("CLEAN REPORT EPUB FAILED THE CHECKER\n" + output)
@@ -305,17 +333,19 @@ def main() -> int:
         expect("mut-forged-identifier", "a11y-opf-metadata", mutate_named(clean, "identifier",
             edit_text(lambda name, text: re.sub(r'(<dc:identifier id="bookid">urn:uuid:)([0-9a-f])',
                 lambda m: m.group(1) + ("0" if m.group(2) != "0" else "1"), text, count=1)
-                if name.endswith("package.opf") else text)))
+                if name.endswith("package.opf") else text)), require="dc:identifier")
         expect("mut-forged-modified", "a11y-opf-metadata", mutate_named(clean, "modified",
             edit_text(lambda name, text: re.sub(r'(<meta property="dcterms:modified">)[^<]+',
                 r'\g<1>1999-01-01T00:00:00Z', text, count=1)
-                if name.endswith("package.opf") else text)))
+                if name.endswith("package.opf") else text)), require="dcterms:modified")
         forged_source = os.path.join(work, "mut-forged-source.pdf")
         mutate_pdf_manifest(args.pdf, forged_source, lambda man: flip_hash(man, "source_sha256"))
-        expect("mut-forged-source-sha", "a11y-opf-metadata", clean, source=forged_source)
+        expect("mut-forged-source-sha", "a11y-opf-metadata", clean, source=forged_source,
+               require="manifest source_sha256 does not match")
         forged_render = os.path.join(work, "mut-forged-render.pdf")
         mutate_pdf_manifest(args.pdf, forged_render, lambda man: flip_hash(man, "rendered_sha256"))
-        expect("mut-forged-rendered-sha", "a11y-opf-metadata", clean, source=forged_render)
+        expect("mut-forged-rendered-sha", "a11y-opf-metadata", clean, source=forged_render,
+               require="manifest rendered_sha256 does not match")
         code, failed, output = run_checker(clean, args.pdf, "nav_spec", allow_skip=False)
         record("mut-no-allow-skip", "checker refuses a run with skipped external guards",
                code != 0 and "REFUSED" in output)

@@ -17,9 +17,11 @@ WHAT THE PDF ACTUALLY CONTAINS (measured on `guide-pr75-aae54b0.pdf` and `report
   · PDFium returns pure-Arabic text in logical order and pure-Latin words correctly, but a token that mixes
     digits and Latin punctuation (`#09211B`) comes back reversed (`B#09211`). Within one tagged element the
     glyph order is therefore kept for Arabic runs and re-sorted left-to-right for runs with no Arabic letter.
-  · The F-5 table separator is a real `3 Tr` text object with its own MCID whose whole text is U+060C. It is
-    hidden from the reading copy by dropping exactly those MCIDs — not by dropping every invisible run, because
-    the text-layer repair also paints hidden copies of ligature letters that carry real content.
+  · The F-5 table separator is a real `3 Tr` text object with its own MCID whose whole text is U+060C. The
+    reading copy no longer reads PDF glyphs at all (it is built from the rendered HTML), so the separator is
+    never imported there; this module still reports the separator's geometry so the audit can prove the
+    shipped PDF keeps it invisible instead of painting it — and the text-layer repair still keeps the hidden
+    copies of ligature letters that carry real content.
   · A rotated run (`الحرف المقلوب`, `التشخيص`, `الإصلاح والإثبات`) is reported by `FPDFText_GetMatrix` with a
     6° angle. Ignoring that matrix is how a reader loses the word; the read below keeps it.
 

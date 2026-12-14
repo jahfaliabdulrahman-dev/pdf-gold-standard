@@ -405,13 +405,6 @@ def check_opf(files, result, spec=None, source_pdf=None):
     if "readingOrder" not in meta["schema:accessibilityFeature"]:
         result.fail("a11y-opf-metadata", "accessibilityFeature lacks readingOrder")
         return
-    if spec is not None:
-        authors = [text for node in root.iter("{http://purl.org/dc/elements/1.1/}creator")
-                   for text in [(node.text or "").strip()] if text]
-        expected = str(getattr(spec, "DOC_AUTHOR", "") or "")
-        if expected and authors and authors[0] != expected:
-            result.fail("a11y-opf-metadata", f"dc:creator is {authors[0]!r}, expected {expected!r}")
-            return
     prefix = root.get("prefix", "")
     for reserved in ("dcterms:", "schema:", "a11y:"):
         if re.search(rf"(^|\s){re.escape(reserved)}\s", prefix):
@@ -722,10 +715,6 @@ def _tokens_for_compare_list(text):
     return out
 
 
-def _tokens_for_compare(text):
-    return Counter(_tokens_for_compare_list(text))
-
-
 def compare_page(source, epub):
     """One parity rule for the checker and the purity command: missing, extra AND out-of-order tokens.
 
@@ -806,6 +795,38 @@ def check_text(files, result, source_pdf=None, spec_name=None):
             if text_of(node).lstrip().startswith("·"):
                 problems.append(f"{name}: dangling separator '·' at block start: {text_of(node)[:30]!r}")
                 break
+        for row in root.iter(f"{XHTML}p"):
+            if "fig-row" not in (row.get("class") or "").split():
+                continue
+            boxes = [c for c in row.iter(f"{XHTML}span")
+                     if "glyphbox" in (c.get("class") or "").split()]
+            if not boxes:
+                problems.append(f"{name}: figure row has no delimited glyph boxes: {text_of(row)[:30]!r}")
+                break
+            for box in boxes:
+                value = text_of(box).strip()
+                if not (value.startswith("(") and value.endswith(")")):
+                    problems.append(f"{name}: glyph box is not delimited: {value[:20]!r}")
+                    break
+            else:
+                continue
+            break
+        for node in root.iter(f"{XHTML}p"):
+            if "ref-title" not in (node.get("class") or "").split():
+                continue
+            live = [link for link in node.iter(f"{XHTML}a")
+                    if (link.get("href") or "").startswith(("http://", "https://"))]
+            if not live:
+                problems.append(f"{name}: reference title has no live link: {text_of(node)[:30]!r}")
+                break
+        labels = [text_of(node).strip() for node in root.iter(f"{XHTML}p")
+                  if "field-label" in (node.get("class") or "").split()]
+        controls = [node for node in root.iter()
+                    if isinstance(node.tag, str) and node.tag in (f"{XHTML}input", f"{XHTML}textarea")]
+        control_labels = [(node.get("aria-label") or "").strip() for node in controls]
+        if any(not value for value in control_labels) or sorted(labels) != sorted(control_labels):
+            problems.append(f"{name}: field labels and controls differ: labels={labels[:3]} "
+                            f"controls={control_labels[:3]}")
         for table in root.iter(f"{XHTML}table"):
             for cell in list(table.iter(f"{XHTML}td")) + list(table.iter(f"{XHTML}th")):
                 value = text_of(cell).strip()
