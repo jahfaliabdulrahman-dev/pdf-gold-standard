@@ -3,7 +3,7 @@
 - **التاريخ:** 2026-12-14 · **الفرع:** `feat/reading-copy-epub` · **الأساس:** `origin/main = 3de7e7a`.
 - **PR:** [#79](https://github.com/jahfaliabdulrahman-dev/pdf-gold-standard/pull/79) — **مسودة، لا دمج** حتى يستمع المالك للملفات النهائية.
 - **التزام الكود النهائي:** `7b19f0e` (20 التزامًا بعد `3de7e7a`) · **merge build SHA:** `e4bd48c` · **CI:** تشغيل `49277353822` — **success 13/13** (`release` skipped).
-- **ملفات الاستماع النهائية (من مخرجات CI):** `guide-reading-copy-e4bd48c.epub` · `report-reading-copy-e4bd48c.epub` · `report-print-reading-copy-e4bd48c.epub` — منسوخة إلى `/Users/abdurrahmanjahfali/Projects/pdf-gold-standard-reports/reading-copy-2026-12-14/` (الملفات نفسها غير مدخلة المستودع).
+- **ملفات الاستماع النهائية (من مخرجات CI):** `guide-reading-copy-e4bd48c.epub` · `report-reading-copy-e4bd48c.epub` · `report-print-reading-copy-e4bd48c.epub` — منسوخة إلى مجلد الحزم الخارجي `pdf-gold-standard-reports/reading-copy-2026-12-14/` (الملفات نفسها غير مدخلة المستودع).
 - **لم يُعدَّل** `build.py` ولا `postprocess.py` ولا `guide-v2.html` ولا `report-v1.html` ولا CSS ولا مخرجات PDF. `git diff --name-only 3de7e7a...7b19f0e` لا يمسّ أيًّا منها.
 
 ## 1. الخلاصة التنفيذية
