@@ -85,6 +85,37 @@ def clean_text(text):
     # A Latin token followed by a colon/comma/comma-like mark is one unit; the assembly's script-boundary space
     # must not turn «PDF:» into «PDF :». Arabic commas already carry their own spacing in the source.
     text = re.sub(r"\s+([:،؛.!?])", r"\1", text)
+    # The assembly joins a Latin parenthetical to the Arabic word it follows when the boxes touch; the source has
+    # a space. Two measured repairs keep the reading copy from printing «أبل(PDFKit)» or «معلنة:لا».
+    text = re.sub(r"([\u0600-\u06FF])\((?=[A-Za-z])", r"\1 (", text)
+    text = re.sub(r":(?=[\u0600-\u06FF])", ": ", text)
+    return text
+
+
+def toc_repair(text, toc_title):
+    """Use the document's own outline to restore spaces the PDF lost inside a heading.
+
+    Measured: the rotated report heading is extracted as «الإصلاحوالإثبات» while the outline declares
+    «القسم الثاني — الإصلاح والإثبات». When the heading (spaces removed) is a substring of the outline title
+    (spaces removed), the outline's exact span — with its spaces — is the better text, and it comes from the
+    document's own metadata rather than a hand-written exception.
+    """
+    if not text or not toc_title:
+        return text
+    target = re.sub(r"\s+", "", text)
+    outline = re.sub(r"\s+", "", toc_title)
+    if not target or target not in outline:
+        return text
+    start = outline.index(target)
+    count = 0
+    for index, char in enumerate(toc_title):
+        if not char.isspace():
+            if count == start:
+                begin = index
+            count += 1
+            if count == start + len(target):
+                end = index + 1
+                return toc_title[begin:end]
     return text
 
 
@@ -201,6 +232,7 @@ def render_element(element, chars, spec, state):
         text = clean_text(reading_pdf.assemble_text(own, drop_separators=True))
         if not text:
             return ""
+        text = toc_repair(text, state.get("toc_title", ""))
         level = heading_level(role, state)
         state["last_heading"] = text
         state["headings"].append((level, text))
@@ -445,6 +477,7 @@ def build(pdf_path, out_path, spec_name):
     page_words = 0
     for page in range(page_count):
         state["cover"] = page_kind(page + 1, toc, page_count) == "cover"
+        state["toc_title"] = toc.get(page + 1, (0, ""))[1]
         blocks = reading_pdf.page_blocks(tree, page)
         rendered = [render_element(block, pages[page]["chars"], spec, state) for block in blocks]
         body = "\n  ".join(part for part in rendered if part)
