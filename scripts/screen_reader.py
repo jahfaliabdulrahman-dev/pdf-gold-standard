@@ -55,6 +55,7 @@ import hashlib
 import json
 import os
 import re
+import subprocess
 import sys
 import unicodedata
 from collections import Counter, defaultdict
@@ -734,11 +735,29 @@ def _valid_seat(item):
             and isinstance(item.get("same_line_rtl"), int) and item["same_line_rtl"] >= 0)
 
 
-def draw_order_baseline_problems(entry, current_sha=None):
+def committed_draw_order_entries(spec=None):
+    """The committed baseline entry for `spec` at HEAD and origin/main, when git can read it."""
+    spec = spec or os.environ.get("PDF_SPEC", "nav_spec")
+    rel = "docs/layers/draw-order-baseline.json"
+    out = []
+    for ref in ("HEAD", "origin/main"):
+        try:
+            raw = subprocess.run(["git", "-C", PROJ, "show", f"{ref}:{rel}"],
+                                 capture_output=True, text=True, check=True, timeout=15).stdout
+            entry = json.loads(raw).get(spec)
+            if isinstance(entry, dict):
+                out.append((ref, entry))
+        except (OSError, subprocess.SubprocessError, ValueError, AttributeError):
+            continue
+    return out
+
+
+def draw_order_baseline_problems(entry, current_sha=None, base_entries=None):
     """Mechanical rules for a baseline entry: the bound source hash must match, the cap must equal the
-    last recorded seat for that hash, and it may not rise between two seats on the same source. A content
-    re-seat (source hash changed) records the previous seat and appends to `history`; a cap edit that
-    leaves the history record behind is refused before any PDF is measured."""
+    last recorded seat for that hash, and it may not rise between two seats on the same source or
+    against a committed baseline for that same source. A content re-seat (source hash changed) records
+    the previous seat and appends to `history`; a cap edit that leaves the history record behind is
+    refused before any PDF is measured."""
     problems = []
     if not isinstance(entry, dict) or "same_line_rtl" not in entry:
         return ["baseline entry is not an object with same_line_rtl"]
@@ -778,6 +797,13 @@ def draw_order_baseline_problems(entry, current_sha=None):
             if not any("cap rises" in p for p in problems):
                 problems.append("cap rises %d -> %d on unchanged source_sha256 %s — the cap may only go down "
                                 "for the same source" % (previous["same_line_rtl"], cap, bound[:12]))
+    refs = committed_draw_order_entries() if base_entries is None else base_entries
+    for ref, base in refs:
+        if not _valid_seat(base) or base["source_sha256"] != bound:
+            continue
+        if isinstance(cap, int) and cap > base["same_line_rtl"]:
+            problems.append("cap rises %d -> %d against committed baseline %s on unchanged source_sha256 %s"
+                            % (base["same_line_rtl"], cap, ref, bound[:12]))
     return problems
 
 
@@ -794,7 +820,9 @@ def draw_order_limit(spec=None):
     if not isinstance(entry, dict) or "same_line_rtl" not in entry:
         return None, "no draw-order baseline for spec %r in %s" % (spec, path), []
     sha = current_source_sha256(spec)
-    return int(entry["same_line_rtl"]), spec, draw_order_baseline_problems(entry, current_sha=sha)
+    return (int(entry["same_line_rtl"]), spec,
+            draw_order_baseline_problems(entry, current_sha=sha,
+                                        base_entries=committed_draw_order_entries(spec)))
 
 
 def check_draw_order(pdf):

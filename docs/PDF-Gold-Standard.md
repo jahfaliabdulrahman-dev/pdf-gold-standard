@@ -7,7 +7,7 @@
 > غلاف 4K (بـ433DPI) + فاصلان + غلاف خلفي من عائلة فنية واحدة وُلدت عبر OpenRouter
 > (`gemini-3-pro-image`، بمرجع أسلوب موحّد وبلا نصوص دخيلة)، مدموجة في خط الإنتاج بنمط
 > `{{ART_*}}` → base64 محلّي. ١٢ صفحة · ٤٢ رابطاً · الفهرس سليماً · الحجم 2.5MB.
-> الوصفة: `arabic-rtl-pdf/references/generated-art-layer.md` — المصدر: `guide-v2.html`.
+> الوصفة: `arabic-rtl-pdf/references/generated-art-layer.md` — المصدر: `guide-v3.html`.
 
 > الفحص الجنائي: 13 سبتمبر 2026 · المصدر: ملف `Automation.pdf` (36 صفحة، A4، 18.4MB)
 > هذا المعيار هو مرجع إنتاج كل ملفات PDF الاحترافية لدينا — تُقاس عليها كل مخرجاتنا.

@@ -7,6 +7,7 @@ Each case below is a defect the corresponding check must reject, plus the matchi
 pass. This is the stage-1 counterpart of `gate_selftest.py` for the five new checks: it needs no built
 document, so it can run while the base is red by design.
 """
+import json
 import os
 import sys
 from collections import Counter
@@ -148,6 +149,16 @@ check("draw-order baseline: lowering the cap on the same source is allowed",
       not sr.draw_order_baseline_problems(lowered, current_sha=CUR))
 check("draw-order baseline: report_spec hashes report-v1.html even under nav_spec",
       sr.draw_order_limit("report_spec")[2] == [])
+# The committed nav baseline is anchored through git: a lockstep cap+history edit on the same source fails.
+_committed_path = os.path.join(os.path.dirname(sr.__file__), "..", "docs", "layers", "draw-order-baseline.json")
+_committed = json.load(open(_committed_path, encoding="utf-8"))["nav_spec"]
+_lockstep = json.loads(json.dumps(_committed))
+_lockstep["same_line_rtl"] += 1
+_lockstep["history"][-1]["same_line_rtl"] += 1
+check("draw-order baseline: a lockstep cap+history edit against the committed entry fails",
+      any("committed baseline" in p for p in sr.draw_order_baseline_problems(_lockstep)))
+check("draw-order baseline: the committed entry itself passes",
+      not sr.draw_order_baseline_problems(_committed))
 
 # ---- at-read: contiguity and the first-difference report
 dom = ["a", "b", "c", "d"]

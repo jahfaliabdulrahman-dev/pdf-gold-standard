@@ -46,6 +46,7 @@ COPIES = [
 ]
 COLLECT_STEP = "Collect the four release files under their literal names"
 PUBLISH_STEP = "Publish release"
+OLD_GUIDE = "guide-" + "v2"  # built, not spelled: the stale name must be rejected without keeping it in the tree
 FAILS = []
 
 
@@ -57,6 +58,15 @@ def check(name: str, ok: bool, detail: str = "") -> None:
 
 def _indent(line: str) -> int:
     return len(line) - len(line.lstrip())
+
+
+def step_line_index(job_text: str, step_name: str) -> int:
+    """Line index of the actual `- name: <step_name>` header, ignoring comments that repeat the name."""
+    pattern = re.compile(r"^\s*-\s+name:\s*" + re.escape(step_name) + r"\s*$")
+    for i, line in enumerate(job_text.splitlines()):
+        if pattern.match(line):
+            return i
+    return -1
 
 
 def step_run(job_text: str, step_name: str):
@@ -204,7 +214,9 @@ def publish_problems(job_text: str):
     if publish is None:
         out.append(f"missing step: {PUBLISH_STEP}")
         return out
-    if job_text.find(COLLECT_STEP) < 0 or job_text.find(PUBLISH_STEP) < job_text.find(COLLECT_STEP):
+    collect_line = step_line_index(job_text, COLLECT_STEP)
+    publish_line = step_line_index(job_text, PUBLISH_STEP)
+    if collect_line < 0 or publish_line < collect_line:
         out.append("Publish release runs before Collect the four release files")
     clean = shell_lines(publish)
     wanted_assets = 'ASSETS="' + " ".join(ASSETS) + '"'
@@ -214,7 +226,7 @@ def publish_problems(job_text: str):
     seen = {"upload": 0, "create": 0}
     for line in clean:
         try:
-            tokens = shlex.split(line, comments=True)
+            tokens = shlex.split(line, posix=False, comments=True)
         except ValueError as exc:
             out.append(f"unparseable shell line: {line!r} ({exc})")
             continue
@@ -231,12 +243,12 @@ def publish_problems(job_text: str):
             args.append(tok)
         asset_args = [tok for tok in args if not tok.startswith("-")]
         if asset_args != ["$ASSETS"]:
-            out.append(f"gh release {sub} publishes {asset_args!r}, not only $ASSETS")
+            out.append(f"gh release {sub} publishes {asset_args!r}, not the unquoted $ASSETS token")
     for sub in ("upload", "create"):
         if not seen[sub]:
             out.append(f"gh release {sub} command is missing")
-    if "guide-v2" in job_text:
-        out.append("old guide-v2 name remains in the release job")
+    if OLD_GUIDE in job_text:
+        out.append(f"old {OLD_GUIDE} name remains in the release job")
     return out
 
 
@@ -301,27 +313,55 @@ def main() -> int:
               "exit 0 on zero-byte report.pdf")
 
     # Negative controls: each mutation must be reported by the same checker.
+    def swap_step_blocks(text: str, first: str, second: str) -> str:
+        lines = text.splitlines(keepends=True)
+
+        def bounds(name):
+            start = step_line_index("\n".join(line.rstrip("\n") for line in lines), name)
+            if start < 0:
+                return None
+            base = _indent(lines[start])
+            end = start + 1
+            while end < len(lines):
+                if (lines[end].strip() and _indent(lines[end]) == base
+                        and re.match(r"^\s*-\s+", lines[end])):
+                    break
+                end += 1
+            return start, end
+
+        a, b = bounds(first), bounds(second)
+        if not a or not b or a[0] > b[0]:
+            return text
+        s1, e1 = a
+        s2, e2 = b
+        return "".join(lines[:s1] + lines[s2:e2] + lines[e1:s2] + lines[s1:e1] + lines[e2:])
+
+    reordered = swap_step_blocks(job, COLLECT_STEP, PUBLISH_STEP)
+    reordered = reordered.replace(
+        "    steps:\n",
+        "    steps:\n      # Collect the four release files under their literal names\n", 1)
     controls = [
-        ("artifact renamed", job.replace("name: guide-v3-pdf", "name: guide-v2-pdf")),
+        ("artifact renamed", job.replace("name: guide-v3-pdf", f"name: {OLD_GUIDE}-pdf")),
         ("reading-copy artifact renamed", job.replace("reading-copy-${{ github.sha }}", "reading-copy-old")),
         ("asset renamed", job.replace("guide-reading-copy.epub", "guide.epub")),
         ("copy source changed",
          job.replace("cp dist/report.epub report-reading-copy.epub", "cp dist/other.epub report-reading-copy.epub")),
         ("copy commented out",
          job.replace("cp dist/guide.epub guide-reading-copy.epub", "# cp dist/guide.epub guide-reading-copy.epub")),
-        ("stale guide-v2 name", job + "\n# guide-v2\n"),
+        ("stale old guide name", job + f"\n# {OLD_GUIDE}\n"),
         ("extra asset on gh release upload",
          job.replace('gh release upload "$TAG" $ASSETS --clobber && exit 0',
                      'gh release upload "$TAG" $ASSETS --clobber && exit 0\n'
                      '              gh release upload "$TAG" report-print.pdf --clobber')),
+        ("quoted ASSETS token",
+         job.replace('gh release upload "$TAG" $ASSETS --clobber',
+                     'gh release upload "$TAG" "$ASSETS" --clobber')),
         ("ASSETS reassigned",
          job.replace('ASSETS="guide-v3-ar.pdf guide-reading-copy.epub report.pdf report-reading-copy.epub"',
                      'ASSETS="guide-v3-ar.pdf guide-reading-copy.epub report.pdf report-reading-copy.epub"\n'
                      '          ASSETS="$ASSETS report-print.pdf"')),
         ("publish step reordered before collect",
-         job.replace("    steps:\n",
-                     "    steps:\n      - name: Publish release\n        run: |\n"
-                     "          gh release upload \"$TAG\" $ASSETS --clobber\n", 1)),
+         reordered),
     ]
     for name, mutated in controls:
         if mutated == job:
