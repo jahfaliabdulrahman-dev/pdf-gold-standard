@@ -1,6 +1,6 @@
 # Code Review — reading-copy (round-2 final)
 
-**Target:** `3de7e7a...7b19f0e` (three-dot diff; 20 commits after the fixed point; reviewed HEAD `7b19f0e`, merge build SHA `e4bd48c`; `git rev-list --count 3de7e7a..7b19f0e` = 20; after the docs-only delivery commit `git rev-list --count 3de7e7a..HEAD` = 21).
+**Target:** `3de7e7a...7b19f0e` (three-dot diff; reviewed range commit count `git rev-list --count 3de7e7a..7b19f0e` = 20 code commits; reviewed HEAD `7b19f0e`, merge build SHA `e4bd48c`; delivery HEAD adds docs-only commits on top, so `git rev-list --count 3de7e7a..HEAD` at delivery = 20 + the docs-only delivery commits).
 **Scope note:** the working tree had no uncommitted code when the final seats ran; `git diff 3de7e7a...7b19f0e` is the reviewed range and the 51 extracted XHTML pages of the CI-built EPUBs (`final-e4bd48c-pages/`) were read page by page. The only later changes are this review, the delivery report, `SAME.txt` and the CI `check-*.json` copies.
 **Context:** the branch builds an Arabic EPUB 3.3 + Accessibility 1.1 reading copy from the rendered HTML markup that produced the PDF, binds it to the built PDF (manifest source/render hashes, page count, digest-derived UUID, modified date), uses an independent byte-level checker (14 guards, real EPUBCheck 5.4.0 with `-u` 0 usage and Ace 1.4.6 with `-E` + report.json), a PDF-glyph audit with a calibrated late-heading baseline, and a 55-negative-control mutation suite. No PDF, HTML or CSS output changed.
 
