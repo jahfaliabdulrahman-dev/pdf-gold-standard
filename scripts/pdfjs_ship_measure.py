@@ -417,7 +417,7 @@ def phase_lamalef(args, built, foreign_dir) -> int:
 
 def phase_timing(args, built, foreign_dir) -> int:
     th = thresholds()
-    target = args.timing_file or os.path.join(REPO, "guide-v2-ar.pdf")
+    target = args.timing_file or os.path.join(REPO, "guide-v3-ar.pdf")
     if not os.path.exists(target):
         target = built["clean"]
     out = {"file": os.path.basename(target), "runs": args.runs, "sides": {}}

@@ -1,28 +1,28 @@
 {
- "document": "guide-v2-ar.pdf",
- "source_sha256": "ee7f4487df288266721815d4b7a0445cdf1aa1fef25ee87f0cd220365ea0fded",
+ "document": "guide-v3-ar.pdf",
+ "source_sha256": "623208159f703bac4f13c9538cb8cba0bc200c30cc6d50cf6eb36cdf0f575053",
  "pages": [
   61,
   75,
-  90,
+  94,
   30,
   240,
   222,
-  238,
+  262,
   34,
   256,
   260,
   25,
   206,
-  304,
-  243,
+  384,
+  272,
   96,
-  128,
-  60
+  133,
+  64
  ],
  "diacritised": {
-  "words": 11,
-  "distinct": 10,
+  "words": 16,
+  "distinct": 13,
   "read_whole": 0
  },
  "order_moved": [
@@ -32,19 +32,20 @@
   0,
   0,
   0,
-  0,
+  2,
   0,
   0,
   13,
   0,
   1,
-  1,
+  2,
   0,
   0,
   0,
   1
  ],
  "order_digit_pages": [
+  7,
   13
  ]
 }

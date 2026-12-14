@@ -69,7 +69,7 @@ def compare(path: str, label: str) -> None:
           str([(s["id"], s["cause"]) for s in report["signals"]]))
 
 
-compare(os.path.join(REPO, "guide-v2-ar.pdf"), "guide")
+compare(os.path.join(REPO, "guide-v3-ar.pdf"), "guide")
 invoice = zatca_invoice()
 if invoice:
     compare(invoice, "zatca-invoice")

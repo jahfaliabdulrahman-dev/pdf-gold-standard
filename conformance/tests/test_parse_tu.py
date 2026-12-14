@@ -108,7 +108,7 @@ except CMapError as exc:
 import pikepdf                                            # noqa: E402
 
 real = 0
-for name in ("guide-v2-ar", "report", "najd", "report-print"):
+for name in ("guide-v3-ar", "report", "najd", "report-print"):
     path = os.path.join(REPO, name + ".pdf")
     if not os.path.exists(path):
         continue

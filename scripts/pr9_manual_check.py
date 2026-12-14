@@ -63,7 +63,7 @@ def direct_labels() -> dict[tuple[str, str], str]:
     names a different copy, so one label would have two documents. The full population is for before/after."""
     out = {}
     for label, filename in (("doc:report", "report.pdf"), ("doc:print", "report-print.pdf"),
-                            ("doc:najd", "najd.pdf"), ("doc:guide", "guide-v2-ar.pdf")):
+                            ("doc:najd", "najd.pdf"), ("doc:guide", "guide-v3-ar.pdf")):
         path = os.path.join(REPO, filename)
         if os.path.exists(path):
             out[("clean", label)] = path

@@ -3,7 +3,7 @@
 annot-shared, header-artifact — a gate that must FAIL on the base.
 
 Usage:
-    python3 scripts/screen_reader.py guide-v2-ar.pdf [--json out.json]
+    python3 scripts/screen_reader.py guide-v3-ar.pdf [--json out.json]
     PDF_SPEC=report_spec python3 scripts/screen_reader.py report.pdf
 
 This is stage 1 of docs/layers/CONTRACT.md: the checks below are defined so that the measured defects of

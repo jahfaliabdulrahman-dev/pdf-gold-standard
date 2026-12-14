@@ -154,7 +154,7 @@ def audit_counts(pdf):
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--pdf", default=os.environ.get("READING_COPY_PDF", "guide-v2-ar.pdf"))
+    parser.add_argument("--pdf", default=os.environ.get("READING_COPY_PDF", "guide-v3-ar.pdf"))
     parser.add_argument("--report-pdf", default=os.environ.get("READING_COPY_REPORT_PDF", "report.pdf"))
     parser.add_argument("--epubcheck", default=os.environ.get("EPUBCHECK_JAR"))
     parser.add_argument("--ace", default=os.environ.get("ACE_CMD", "npx --yes @daisy/ace@1.4.6"))

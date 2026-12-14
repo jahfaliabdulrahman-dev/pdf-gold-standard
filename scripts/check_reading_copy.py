@@ -16,7 +16,7 @@ THE 14 EPUB GUARDS (names are the contract; `--json` prints them verbatim)
 CI runs both tools explicitly and fails on their output (`--epubcheck <jar>` and `--ace <bin>` wire them here).
 
 USAGE
-    python3 scripts/check_reading_copy.py guide.epub --source-pdf guide-v2-ar.pdf
+    python3 scripts/check_reading_copy.py guide.epub --source-pdf guide-v3-ar.pdf
     python3 scripts/check_reading_copy.py guide.epub --source-pdf guide.pdf --json report.json
 """
 import argparse

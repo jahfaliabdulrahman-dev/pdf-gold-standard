@@ -1,9 +1,9 @@
 {
   "nav_spec": {
-    "same_line_rtl": 51,
-    "document": "guide-v2-ar.pdf",
-    "measured": "2026-12-11",
-    "note": "Declared cap, not a pass: Chrome paints an Arabic line left-to-right while the tree reads it right-to-left. A tag-aware reader ignores this; a paint-order reader (MuPDF) hears it reversed. The cap may only go down. Hard inversions (cross-line or same-line left-to-right) are zero and fail the gate."
+    "same_line_rtl": 78,
+    "document": "guide-v3-ar.pdf",
+    "measured": "2026-12-14",
+    "note": "Declared cap, not a pass: Chrome paints an Arabic line left-to-right while the tree reads it right-to-left. A tag-aware reader ignores this; a paint-order reader (MuPDF) hears it reversed. Hard inversions (cross-line or same-line left-to-right) are zero and fail the gate. Re-seated 51 -> 78 for the v3.1.0 content growth only (two extra report rows, two extra gate rows, the three-output card and the index/version text add structure leaves on existing lines); for a fixed document content the cap may only go down."
   },
   "report_spec": {
     "same_line_rtl": 69,

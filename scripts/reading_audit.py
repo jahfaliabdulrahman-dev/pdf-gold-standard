@@ -25,7 +25,7 @@ including the empty `<p>` elements @Voice emits). The acceptance is "measured an
 the report publishes every page's delta.
 
 USAGE
-    python3 scripts/reading_audit.py guide-v2-ar.pdf --spec nav_spec --json audit.json
+    python3 scripts/reading_audit.py guide-v3-ar.pdf --spec nav_spec --json audit.json
     python3 scripts/reading_audit.py report.pdf --reference-epub /private/report-atvoice.epub
 """
 import argparse

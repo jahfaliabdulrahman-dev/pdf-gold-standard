@@ -80,15 +80,15 @@ jobs:
 
       - name: Release tag must match the version the guide prints
         if: startsWith(github.ref, 'refs/tags/v')
-        run: python3 -c "import sys, nav_spec as NS; t=sys.argv[1]; sys.exit(0 if t.startswith('v' + NS.GUIDE_VERSION + '.') else f'tag {t} does not start with v{NS.GUIDE_VERSION}. - bump GUIDE_VERSION in nav_spec.py and the two places in guide-v2.html')" "${{ github.ref_name }}"
+        run: python3 -c "import sys, nav_spec as NS; t=sys.argv[1]; sys.exit(0 if t.startswith('v' + NS.GUIDE_VERSION + '.') else f'tag {t} does not start with v{NS.GUIDE_VERSION}. - bump GUIDE_VERSION in nav_spec.py and the two places in guide-v3.html')" "${{ github.ref_name }}"
 
       - name: Build — designed HTML -> Chrome headless -> PyMuPDF -> gate -> publish
-        run: python3 build.py guide-v2.html guide-v2-ar.pdf
+        run: python3 build.py guide-v3.html guide-v3-ar.pdf
 
       - name: F-5 table separator — independent checker (guide)
         run: |
-          python3 build.py guide-v2.html /tmp/guide-table-base.pdf --no-table-separator
-          python3 scripts/check_table_separators.py /tmp/guide-table-base.pdf guide-v2-ar.pdf --sep comma
+          python3 build.py guide-v3.html /tmp/guide-table-base.pdf --no-table-separator
+          python3 scripts/check_table_separators.py /tmp/guide-table-base.pdf guide-v3-ar.pdf --sep comma
 
       - name: WCAG contrast — axe-core on the source HTML (zero serious/critical)
         run: |
@@ -100,26 +100,26 @@ jobs:
         run: PDF_SPEC=najd_spec python3 scripts/axe_gate.py --json axe-najd.json
 
       - name: Gate — verify against nav_spec (explicit, same script build.py ran)
-        run: python3 scripts/verify_pdf.py guide-v2-ar.pdf
+        run: python3 scripts/verify_pdf.py guide-v3-ar.pdf
 
       - name: Outline gate — source titles, distinct destinations, negative proof
-        run: python3 scripts/test_outline_gate.py guide-v2-ar.pdf
+        run: python3 scripts/test_outline_gate.py guide-v3-ar.pdf
 
       - name: Derived printed claims — guide mutations must drop gate-claims (and ltr-runs)
-        run: python3 scripts/test_guide_claims.py guide-v2-ar.pdf
+        run: python3 scripts/test_guide_claims.py guide-v3-ar.pdf
 
       - name: Gate self-test — every mutation must be caught
         run: |
-          python3 scripts/gate_selftest.py guide-v2-ar.pdf
-          PDF_SPEC=nav_spec python3 scripts/artifact_inventory.py guide-v2-ar.pdf
-          python3 scripts/constructs.py guide-v2-ar.pdf
+          python3 scripts/gate_selftest.py guide-v3-ar.pdf
+          PDF_SPEC=nav_spec python3 scripts/artifact_inventory.py guide-v3-ar.pdf
+          python3 scripts/constructs.py guide-v3-ar.pdf
 
       - name: veraPDF gate (3b, ua1, 4f)
         # 4f is the BINDING flavour for a file with attachments; plain 4 does not cover it.
-        run: python3 scripts/verapdf_gate.py guide-v2-ar.pdf 3b ua1 4f
+        run: python3 scripts/verapdf_gate.py guide-v3-ar.pdf 3b ua1 4f
 
       - name: Claim probe — what remains if the file DECLARED conformance
-        run: python3 scripts/claim_probe.py guide-v2-ar.pdf --check
+        run: python3 scripts/claim_probe.py guide-v3-ar.pdf --check
 
       - name: Text-layer parity — the new ToUnicode parser reproduces the old layer
         run: python3 scripts/test_fix_text_layer_parity.py
@@ -131,15 +131,15 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v5
         with:
-          name: guide-v2-partial
-          path: guide-v2-ar.partial.pdf
+          name: guide-v3-partial
+          path: guide-v3-ar.partial.pdf
           if-no-files-found: ignore
 
       - name: Upload artifact
         uses: actions/upload-artifact@v5
         with:
-          name: guide-v2-pdf
-          path: guide-v2-ar.pdf
+          name: guide-v3-pdf
+          path: guide-v3-ar.pdf
           if-no-files-found: error
 
   build-reports:
@@ -279,7 +279,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p dist/guide dist/report dist/report-print
-          find dist -name 'guide-v2-ar.pdf' -exec cp {} dist/guide/ \;
+          find dist -name 'guide-v3-ar.pdf' -exec cp {} dist/guide/ \;
           find dist -name 'report.pdf' -not -name 'report-print.pdf' -exec cp {} dist/report/ \;
           find dist -name 'report-print.pdf' -exec cp {} dist/report-print/ \;
           ls -l dist/guide dist/report dist/report-print
@@ -287,7 +287,7 @@ jobs:
       - name: Build the three reading copies
         run: |
           set -euo pipefail
-          python3 scripts/reading_copy.py dist/guide/guide-v2-ar.pdf dist/guide.epub --spec nav_spec
+          python3 scripts/reading_copy.py dist/guide/guide-v3-ar.pdf dist/guide.epub --spec nav_spec
           PDF_SPEC=report_spec python3 scripts/reading_copy.py dist/report/report.pdf dist/report.epub --spec report_spec
           PDF_SPEC=report_print_spec python3 scripts/reading_copy.py dist/report-print/report-print.pdf dist/report-print.epub --spec report_print_spec
 
@@ -302,7 +302,7 @@ jobs:
       - name: Independent EPUB checker — 14 guards, EPUBCheck and Ace inside the same record
         run: |
           set -euo pipefail
-          python3 scripts/check_reading_copy.py dist/guide.epub --source-pdf dist/guide/guide-v2-ar.pdf --spec nav_spec \
+          python3 scripts/check_reading_copy.py dist/guide.epub --source-pdf dist/guide/guide-v3-ar.pdf --spec nav_spec \
             --epubcheck /tmp/epubcheck-5.4.0/epubcheck.jar --ace "npx --yes @daisy/ace@1.4.6" --json dist/check-guide.json
           python3 scripts/check_reading_copy.py dist/report.epub --source-pdf dist/report/report.pdf --spec report_spec \
             --epubcheck /tmp/epubcheck-5.4.0/epubcheck.jar --ace "npx --yes @daisy/ace@1.4.6" --json dist/check-report.json
@@ -319,7 +319,7 @@ jobs:
       - name: Reading audit — the measured witnesses and the late-heading baseline
         run: |
           set -euo pipefail
-          python3 scripts/reading_audit.py dist/guide/guide-v2-ar.pdf --spec nav_spec --json dist/audit-guide.json \
+          python3 scripts/reading_audit.py dist/guide/guide-v3-ar.pdf --spec nav_spec --json dist/audit-guide.json \
             --baseline docs/reading-copy/late-heading-baseline.json \
             --expect lone-punctuation=0 --expect orphan-fragment=2 --expect rotated-text-drop-risk=0 --expect late-heading=14 \
             --expect sibling-split-risk=6 --expect weird-char=0 --expect missing-source-text=0
@@ -335,7 +335,7 @@ jobs:
       - name: Negative mutations — every local guard must fail by name
         run: |
           set -euo pipefail
-          READING_COPY_PDF=dist/guide/guide-v2-ar.pdf \
+          READING_COPY_PDF=dist/guide/guide-v3-ar.pdf \
           READING_COPY_REPORT_PDF=dist/report/report.pdf \
           EPUBCHECK_JAR=/tmp/epubcheck-5.4.0/epubcheck.jar \
           ACE_CMD="npx --yes @daisy/ace@1.4.6" \
@@ -386,7 +386,7 @@ jobs:
 
       - uses: actions/download-artifact@v5
         with:
-          name: guide-v2-pdf
+          name: guide-v3-pdf
           path: .
 
       - uses: actions/download-artifact@v5
@@ -408,7 +408,7 @@ jobs:
         run: |
           set -uo pipefail
           status=0
-          PDF_SPEC=nav_spec python3 scripts/screen_reader.py guide-v2-ar.pdf --json screen-guide.json || status=1
+          PDF_SPEC=nav_spec python3 scripts/screen_reader.py guide-v3-ar.pdf --json screen-guide.json || status=1
           PDF_SPEC=report_spec python3 scripts/screen_reader.py report.pdf --json screen-report.json || status=1
           PDF_SPEC=report_print_spec python3 scripts/screen_reader.py report-print.pdf --json screen-print.json || status=1
           exit "$status"
@@ -448,6 +448,8 @@ jobs:
           python3 scripts/test_acrobat_gate.py
           python3 scripts/test_ci_docs_only.py
           python3 scripts/test_ci_test_list.py
+          # the release job publishes the four exact asset names from three named artifacts (dry static check)
+          python3 scripts/test_release_assets.py
           # the space repair is decided by a published name, not by counting draws (no engine, two pages)
           python3 scripts/test_bidi_space.py
           python3 scripts/test_fix_text_layer_span.py
@@ -556,7 +558,7 @@ jobs:
 
       - uses: actions/download-artifact@v5
         with:
-          name: guide-v2-pdf
+          name: guide-v3-pdf
           path: .
 
       - uses: actions/download-artifact@v5
@@ -643,7 +645,7 @@ jobs:
 
       - uses: actions/download-artifact@v5
         with:
-          name: guide-v2-pdf
+          name: guide-v3-pdf
           path: .
 
       - uses: actions/download-artifact@v5
@@ -742,7 +744,7 @@ jobs:
     # same file, and no conformance ratchet. This job's poppler is the distribution's UNPINNED build — it is a
     # smoke run of the checker, not the conformance floors (those pin 26.12.0 and refuse other builds; the
     # floor job is macOS). The distinction is deliberate and named here.
-    # `needs: [changes, build-guide]` is deliberate: the Arabic acceptance below runs on `guide-v2-ar.pdf`, the document the
+    # `needs: [changes, build-guide]` is deliberate: the Arabic acceptance below runs on `guide-v3-ar.pdf`, the document the
     # macOS guide job builds. If that job fails this one does not run at all — a skipped job is not a pass.
     needs: [changes, build-guide]
     if: needs.changes.outputs.docs_only != 'true'
@@ -812,7 +814,7 @@ jobs:
       - name: Download the built guide (the Arabic document this job judges)
         uses: actions/download-artifact@v5
         with:
-          name: guide-v2-pdf
+          name: guide-v3-pdf
 
       - name: The Arabic acceptance — the guide the build job wrote, four Linux readers
         run: |
@@ -821,7 +823,7 @@ jobs:
           # level with its named signal, and the guide must stay file != high. PDFKit is macOS-only here and
           # must be DECLARED missing: a Linux run that silently has it, or silently lacks poppler, is not this run.
           python3 scripts/checker_acceptance.py --build --fixtures "$RUNNER_TEMP/fixtures" \
-            --clean guide-v2-ar.pdf \
+            --clean guide-v3-ar.pdf \
             --require-readers pdfium,mupdf,poppler,pdfminer \
             --require-missing pdfkit
 
@@ -1045,21 +1047,41 @@ jobs:
     steps:
       - uses: actions/download-artifact@v5
         with:
-          name: guide-v2-pdf
+          name: guide-v3-pdf
+
+      - uses: actions/download-artifact@v5
+        with:
+          name: report-pdf
+
+      - uses: actions/download-artifact@v5
+        with:
+          name: reading-copy-${{ github.sha }}
+          path: dist
+
+      - name: Collect the four release files under their literal names
+        run: |
+          set -euo pipefail
+          cp dist/guide.epub guide-reading-copy.epub
+          cp dist/report.epub report-reading-copy.epub
+          for f in guide-v3-ar.pdf guide-reading-copy.epub report.pdf report-reading-copy.epub; do
+            test -s "$f"
+          done
+          ls -l guide-v3-ar.pdf guide-reading-copy.epub report.pdf report-reading-copy.epub
 
       - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         # Up to 3 tries, idempotent: a 5xx from the API can arrive after the release was created,
-        # so each retry first checks whether it exists and then only (re)uploads the asset.
+        # so each retry first checks whether it exists and then only (re)uploads the assets.
         run: |
           TAG="${{ github.ref_name }}"
+          ASSETS="guide-v3-ar.pdf guide-reading-copy.epub report.pdf report-reading-copy.epub"
           for i in 1 2 3; do
             if gh release view "$TAG" >/dev/null 2>&1; then
-              gh release upload "$TAG" guide-v2-ar.pdf --clobber && exit 0
+              gh release upload "$TAG" $ASSETS --clobber && exit 0
             else
-              gh release create "$TAG" guide-v2-ar.pdf --generate-notes && exit 0
+              gh release create "$TAG" $ASSETS --generate-notes && exit 0
             fi
             echo "attempt $i failed; retrying in $((i * 20))s"; sleep $((i * 20))
           done

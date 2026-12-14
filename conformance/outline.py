@@ -4,7 +4,7 @@
 that list with `pymupdf.get_toc()`, which dragged an AGPLv3-or-commercial dependency into the shipped package for
 one function. pikepdf (MPL-2.0, already a dependency) reads the same tree.
 
-Parity is measured, not assumed (2026-11-26, this repository): `guide-v2-ar.pdf` 12/12 · `najd.pdf` 11/11 ·
+Parity is measured, not assumed (2026-11-26, this repository): the built guide 12/12 · `najd.pdf` 11/11 ·
 `report.pdf` 19/19 · `report-print.pdf` 19/19 · a synthetic 20-level outline 20/20 — identical levels and titles
 against `pymupdf.get_toc()`, zero differences. `conformance/tests/test_outline.py` re-checks that equality
 whenever PyMuPDF happens to be installed.

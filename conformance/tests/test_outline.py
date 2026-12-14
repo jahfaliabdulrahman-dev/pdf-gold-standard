@@ -139,7 +139,7 @@ with tempfile.TemporaryDirectory(prefix="outline-") as tmp:
 
     # A document this pipeline built: the check's expectations are written against MuPDF's numbering, so a real
     # file with an outline must come back non-empty (the macOS job has one; elsewhere the branch is skipped).
-    real = os.path.join(REPO, "guide-v2-ar.pdf")
+    real = os.path.join(REPO, "guide-v3-ar.pdf")
     if os.path.isfile(real):
         got = outline.entries(real)
         check("a-built-document-has-its-outline", len(got) > 0 and all(lvl >= 1 for lvl, _ in got), str(got[:3]))
@@ -161,7 +161,7 @@ with tempfile.TemporaryDirectory(prefix="outline-") as tmp:
             with pikepdf.open(real) as pdf:
                 check("open-document-form-is-the-same", outline.entries(pdf) == got)
     else:
-        print("SKIP a-built-document-has-its-outline — `guide-v2-ar.pdf` is not in this checkout")
+        print("SKIP a-built-document-has-its-outline — `guide-v3-ar.pdf` is not in this checkout")
 
 print()
 if fails:

@@ -41,7 +41,7 @@ from arabic_pdf_check import blind                             # noqa: E402
 from checker_measure import derive_lexical_threshold           # noqa: E402
 import checker_fixtures                                        # noqa: E402
 
-DOCS = {"guide": "guide-v2-ar.pdf", "report": "report.pdf", "najd": "najd.pdf", "print": "report-print.pdf"}
+DOCS = {"guide": "guide-v3-ar.pdf", "report": "report.pdf", "najd": "najd.pdf", "print": "report-print.pdf"}
 ZATCA_GLOB = os.path.expanduser("~/.cache/zatca-sdk/**/Data/Samples/PDF-A3/*.pdf")
 JURIES = {"mac6": ("pdfium", "pdfkit", "mupdf", "poppler", "pdfminer", "pdfjs"),
           "linux4": ("pdfium", "poppler", "pdfminer", "pdfjs"),
@@ -334,10 +334,10 @@ def timing(vocab: frozenset[str], reps: int = 5) -> dict:
     import statistics
     ok, _missing = available()
     name = "mupdf" if "mupdf" in ok else sorted(ok)[0]
-    text = text_many(name, [os.path.join(REPO, "guide-v2-ar.pdf")])[0] or ""
+    text = text_many(name, [os.path.join(REPO, "guide-v3-ar.pdf")])[0] or ""
     runs = [lexical.normalize(w) for w in lexical.words(text)]
     if not runs:
-        return {"measured": False, "why": "no runs on guide-v2-ar.pdf"}
+        return {"measured": False, "why": "no runs on guide-v3-ar.pdf"}
     before, after = [], []
     for _ in range(reps):
         t0 = time.perf_counter()

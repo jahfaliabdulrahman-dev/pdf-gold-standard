@@ -47,7 +47,7 @@ from conformance.corpus import cases as corpus_cases                          # 
 import chrome_pin                                                             # noqa: E402
 import checker_fixtures                                                       # noqa: E402
 
-DOCS = {"guide": "guide-v2-ar.pdf", "report": "report.pdf", "najd": "najd.pdf", "print": "report-print.pdf"}
+DOCS = {"guide": "guide-v3-ar.pdf", "report": "report.pdf", "najd": "najd.pdf", "print": "report-print.pdf"}
 # The owner's corpus is private and lives outside the repository; its location is the machine's business,
 # not the code's, so it comes from the environment and is never committed.
 OWNER_DIR = os.path.expanduser(os.environ.get("OWNER_CORPUS_DIR", ""))
@@ -484,7 +484,7 @@ def derive(clean_rows: list[dict], planted_rows: dict, thresholds: dict) -> tupl
     seg_by_file = {r["label"]: r.get("segment_order") or {} for r in clean_rows}
     # pdf.js is NOT in the clean maximum, and the reason is measured, not convenient: on the clean set it returns
     # up to 6 reversed segments per file (doc:report), and a copy made by hand in Firefox 161 returns the same
-    # reversed line on guide-v2-ar.pdf page 5 (measurements/pr5c/firefox-compare.json) — a TRUE reader finding
+    # reversed line on the guide, page 5 (measurements/pr5c/firefox-compare.json) — a TRUE reader finding
     # on a clean file. The clean side of this rule is «files whose readers reconstruct the order», so a reader
     # that really reverses the line there is the defect the signal names, not noise that lifts the floor.
     exempt = segment_order_exempt()

@@ -30,9 +30,9 @@ The command is macOS-only and drives Adobe Acrobat through AppleScript; it is a 
 (Acrobat is not on the runner). It exits 2 with a named reason when Acrobat is unavailable instead of
 pretending the check passed.
 
-    python scripts/acrobat_gate.py guide-v2-ar.pdf
-    python scripts/acrobat_gate.py guide-v2-ar.pdf --spec nav_spec --dump acrobat-words.txt
-    python scripts/acrobat_gate.py guide-v2-ar.pdf --write-baseline docs/layers/acrobat-baseline.json
+    python scripts/acrobat_gate.py guide-v3-ar.pdf
+    python scripts/acrobat_gate.py guide-v3-ar.pdf --spec nav_spec --dump acrobat-words.txt
+    python scripts/acrobat_gate.py guide-v3-ar.pdf --write-baseline docs/layers/acrobat-baseline.json
 
 The baseline is per document and carries the source hash it was measured against; a content edit changes the
 counts legitimately, so the gate refuses a stale baseline by name and asks for a re-measure.

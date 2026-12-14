@@ -16,7 +16,7 @@ documents is identical page for page before and after the second pass (`render_s
 `najd.pdf` is built locally with a font that CI does not ship; the test skips it by name when absent and the
 delivery report carries its local measurement.
 
-`guide-v2-ar` moved once more with the Edition 3.0 17-page redesign (emerald/gold layout, Amiri display
+The guide moved once more with the Edition 3.0 17-page redesign (emerald/gold layout, Amiri display
 pairing, full F1–F3b scope); `report`, `report-print`, and `najd` remain unchanged byte-for-byte.
 
 The four moved again with the Acrobat tiled-gradient fix (2026-12-09): the documents now print
@@ -97,6 +97,14 @@ walks and leaves them byte-for-byte in the output; measured after the second pas
 positions identical (28/48/48, 0 moved), pass 3 equals pass 2 on all three, and the second pass renders
 SAME 17/17. The goldens below are the second-pass hashes of the F-5 build; the visible text layer is
 unchanged. najd remains unbuilt and keeps its golden.
+
+v3.1.0 housekeeping (2026-12-14) re-seats the guide only (`guide-v3.html` / `guide-v3-ar.pdf`; the old
+Edition-3.0 file names are gone from the active tree): the Edition 3.1 content sync changes pages 1, 3, 7, 12,
+13, 14, 16 and 17 — 751/761 over 25 documents, ten bug reports, the three-output card, thirteen CI stages,
+the screen-reader layer/F-5 and EPUB 3.3 reading-copy rows, the two-level 17-entry index, and the two
+unified skills — while the other nine pages render pixel-SAME against the v3.0.0 build at 150 dpi. The
+second pass over the new guide (pass 2) is idempotent (pass 3 hash equals pass 2), renders SAME 17/17
+against pass 1, and reports the unchanged `report`/`report-print` goldens byte-for-byte below.
 """
 import hashlib
 import os
@@ -111,7 +119,7 @@ sys.path.insert(0, HERE)
 from layer_sha import layer_hash  # noqa: E402  (the one text-layer hash, shared with the invoice seal)
 
 GOLDEN = {
-    "guide-v2-ar": "387f7f1ddb7cb46d067e7c85109cea57f879579b325f8ac5554c449906d4addc",
+    "guide-v3-ar": "ba7f84f6a75e618f2d31da3d7217043315cb9c58a2929586dfe7bdae89fb54e0",
     "report": "1a31f21dbe7463afda05f6d4fd349b3e5b787144131b7199609d517b533f8999",
     "najd": "3bf33c1c8df96a140253b6d2b735a9293848e87a02916182fb31947b4f096f00",
     "report-print": "36488fb84fbe8859535025fb397b9f8eb31c2a3737978377ae2f0596aa07cdd2",
