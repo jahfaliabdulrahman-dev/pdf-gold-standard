@@ -1,0 +1,13 @@
+{
+  "_definition": "late-heading = a page whose running header (top band 765-815 pt) is painted after the page's first body text in draw order. Measured 2026-12-14 on the built PDFs; the report records the three alternative definitions and their counts (13/4/10 for the guide, 0 for each report copy).",
+  "_measured": "2026-12-14",
+  "guide-v2-ar.pdf": {
+    "late-heading": [4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
+  },
+  "report.pdf": {
+    "late-heading": []
+  },
+  "report-print.pdf": {
+    "late-heading": []
+  }
+}

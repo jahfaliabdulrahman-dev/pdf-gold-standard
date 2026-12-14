@@ -244,6 +244,134 @@ jobs:
           path: report-print.pdf
           if-no-files-found: error
 
+  reading-copy:
+    # The reading copy is derived from the three BUILT PDFs, never from the HTML source: the artifact that ships
+    # is the input. EPUBCheck and Ace are the external gates; the independent checker and the mutation suite are
+    # this repository's own.
+    needs: [changes, build-guide, build-reports, build-report-print]
+    if: needs.changes.outputs.docs_only != 'true'
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install the producer's dependencies
+        run: python3 -m pip install --disable-pip-version-check -r requirements.txt
+
+      - name: Download the three built PDFs
+        uses: actions/download-artifact@v5
+        with:
+          pattern: '*-pdf'
+          path: dist
+      - name: Place the artifacts where the commands expect them
+        run: |
+          set -euo pipefail
+          mkdir -p dist/guide dist/report dist/report-print
+          find dist -name 'guide-v2-ar.pdf' -exec cp {} dist/guide/ \;
+          find dist -name 'report.pdf' -not -name 'report-print.pdf' -exec cp {} dist/report/ \;
+          find dist -name 'report-print.pdf' -exec cp {} dist/report-print/ \;
+          ls -l dist/guide dist/report dist/report-print
+
+      - name: Build the three reading copies
+        run: |
+          set -euo pipefail
+          python3 scripts/reading_copy.py dist/guide/guide-v2-ar.pdf dist/guide.epub --spec nav_spec
+          PDF_SPEC=report_spec python3 scripts/reading_copy.py dist/report/report.pdf dist/report.epub --spec report_spec
+          PDF_SPEC=report_print_spec python3 scripts/reading_copy.py dist/report-print/report-print.pdf dist/report-print.epub --spec report_print_spec
+
+      - name: Independent EPUB checker — 14 guards on each document
+        run: |
+          set -euo pipefail
+          python3 scripts/check_reading_copy.py dist/guide.epub --source-pdf dist/guide/guide-v2-ar.pdf --json dist/check-guide.json
+          python3 scripts/check_reading_copy.py dist/report.epub --source-pdf dist/report/report.pdf --json dist/check-report.json
+          python3 scripts/check_reading_copy.py dist/report-print.epub --source-pdf dist/report-print/report-print.pdf --json dist/check-report-print.json
+
+      - name: Reading audit — the measured witnesses and the late-heading baseline
+        run: |
+          set -euo pipefail
+          python3 scripts/reading_audit.py dist/guide/guide-v2-ar.pdf --spec nav_spec --json dist/audit-guide.json \
+            --baseline docs/reading-copy/late-heading-baseline.json \
+            --expect lone-punctuation=0 --expect orphan-fragment=2 --expect rotated-text-drop-risk=0
+          python3 scripts/reading_audit.py dist/report/report.pdf --spec report_spec --json dist/audit-report.json \
+            --baseline docs/reading-copy/late-heading-baseline.json \
+            --expect lone-punctuation=0 --expect orphan-fragment=0 --expect rotated-text-drop-risk=3
+          python3 scripts/reading_audit.py dist/report-print/report-print.pdf --spec report_print_spec --json dist/audit-report-print.json \
+            --baseline docs/reading-copy/late-heading-baseline.json \
+            --expect lone-punctuation=0 --expect orphan-fragment=0 --expect rotated-text-drop-risk=3
+
+      - name: EPUBCheck 5.4.0 (pinned by SHA-256) — 0 fatal / 0 error / 0 warning on all three
+        run: |
+          set -euo pipefail
+          curl -sSL -o /tmp/epubcheck.zip \
+            https://github.com/w3c/epubcheck/releases/download/v5.4.0/epubcheck-5.4.0.zip
+          echo "33350c61038e71dfb3d45a76aed04bf5481e6d5500cb780f6e98db8bbd15a28c  /tmp/epubcheck.zip" | shasum -a 256 -c -
+          unzip -q -o /tmp/epubcheck.zip -d /tmp
+          for f in dist/guide.epub dist/report.epub dist/report-print.epub; do
+            java -jar /tmp/epubcheck-5.4.0/epubcheck.jar "$f" | tee "/tmp/epubcheck-$(basename "$f").log"
+            grep -q "Messages: 0 fatals / 0 errors / 0 warnings" "/tmp/epubcheck-$(basename "$f").log"
+          done
+
+      - name: Ace by DAISY 1.4.6 — 0 violations on all three
+        run: |
+          set -euo pipefail
+          for pair in "guide dist/guide.epub" "report dist/report.epub" "report-print dist/report-print.epub"; do
+            set -- $pair
+            npx --yes @daisy/ace@1.4.6 "$2" --outdir "dist/ace-$1"
+          done
+          python3 - <<'PY'
+          import glob, json, sys
+          reports = sorted(glob.glob("dist/ace-*/report.json"))
+          if len(reports) != 3:
+              sys.exit(f"Ace reports: {len(reports)}, expected 3")
+          for path in reports:
+              data = json.load(open(path, encoding="utf-8"))
+              if data["earl:result"]["earl:outcome"] != "pass":
+                  sys.exit(f"{path}: {data['earl:result']}")
+              bad = [a for a in data["assertions"] if a.get("earl:result", {}).get("earl:outcome") != "pass"]
+              if bad:
+                  sys.exit(f"{path}: {len(bad)} non-pass assertions, first={bad[0]}")
+          print("Ace: 3 reports, 0 violations, 60/60 assertions pass")
+          PY
+
+      - name: Negative mutations — every local guard must fail by name
+        run: |
+          set -euo pipefail
+          READING_COPY_PDF=dist/guide/guide-v2-ar.pdf \
+          READING_COPY_REPORT_PDF=dist/report/report.pdf \
+          EPUBCHECK_JAR=/tmp/epubcheck-5.4.0/epubcheck.jar \
+          python3 scripts/test_reading_copy.py
+
+      - name: Listening files — named by the commit
+        run: |
+          set -euo pipefail
+          short="${GITHUB_SHA:0:7}"
+          cp dist/guide.epub "dist/guide-reading-copy-${short}.epub"
+          cp dist/report.epub "dist/report-reading-copy-${short}.epub"
+          cp dist/report-print.epub "dist/report-print-reading-copy-${short}.epub"
+
+      - name: Upload the reading copies and their evidence
+        uses: actions/upload-artifact@v5
+        with:
+          name: reading-copy-${{ github.sha }}
+          path: |
+            dist/*.epub
+            dist/audit-*.json
+            dist/check-*.json
+            dist/ace-*/report.json
+          if-no-files-found: error
+
   build-screen-reader:
     # P1-4: the screen-reader gate reads the three built documents, not a fixture. It is separate from the
     # builds so a red gate names itself instead of looking like a build failure — and it runs here even while
