@@ -94,7 +94,7 @@ reading_copy: print  pages=17 rendered=5a3decda7e0c
 ### 5.2 ثبات الـPDF (SAME)
 
 ```
-python3 scripts/render_sha.py --same build/guide.pdf ci/guide/guide-v2-ar.pdf
+python3 scripts/render_sha.py --same build/guide-v2-ar.pdf ci/guide/guide-v2-ar.pdf
 → SAME · 17 vs 17 page(s) at 150 dpi
 (التقريران: نفس السطر)
 ```
