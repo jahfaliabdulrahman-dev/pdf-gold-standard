@@ -313,7 +313,7 @@ def render_children(el, ctx):
                 url = urls[len(run_items)] if len(run_items) < len(urls) else None
                 item = render_ref_item(child, url)
             elif kind == "toc-row":
-                item = render_toc_row(child)
+                item = render_toc_row(child, ctx.total)
             else:
                 item = render_ts_row(child)
             if item:
@@ -391,7 +391,7 @@ def render_code(el):
     return f'<pre dir="ltr" lang="en" xml:lang="en"><code>{esc(text)}</code></pre>'
 
 
-def render_toc_row(row):
+def render_toc_row(row, total):
     def child_text(name):
         found = row.xpath(f'.//*[contains(concat(" ",normalize-space(@class)," ")," {name} ")]')
         return collapse(inline(found[0])) if found else ""
@@ -401,9 +401,14 @@ def render_toc_row(row):
     page = child_text("p")
     if not title:
         return ""
+    digits = page.translate(str.maketrans("٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹", "01234567890123456789"))
+    if not digits.isdigit() or not 1 <= int(digits) <= total:
+        raise ReadingCopyError(f"TOC row {title!r} has no resolvable page number: {page!r}")
+    target = int(digits)
     num = f'<span class="toc-num">{number}</span> ' if number else ""
     page_span = f' <span class="toc-page">{page}</span>' if page else ""
-    return f'<li>{num}<span class="toc-title">{title}</span>{page_span}</li>'
+    content = f'{num}<span class="toc-title">{title}</span>{page_span}'
+    return f'<li><a href="page-{target:02d}.xhtml#page-{target}">{content}</a></li>'
 
 
 def render_bug_list(el):
@@ -427,11 +432,12 @@ def render_ref_item(row, url=None):
         found = row.xpath(f'.//*[contains(concat(" ",normalize-space(@class)," ")," {name} ")]')
         value = collapse(inline(found[0])) if found else ""
         if value:
-            if cls == "ref-title" and url:
-                fields.append(f'<p class="{cls}"><a href="{attr(url)}">{value}</a></p>')
-            else:
-                fields.append(f'<p class="{cls}">{value}</p>')
-    return "<li>" + "".join(fields) + "</li>" if fields else ""
+            fields.append(f'<p class="{cls}">{value}</p>')
+    if not fields:
+        return ""
+    if url:
+        return f'<li><a href="{attr(url)}">' + "".join(fields) + "</a></li>"
+    return "<li>" + "".join(fields) + "</li>"
 
 
 def render_ts_row(row):
@@ -616,7 +622,7 @@ def page_kind(page_number, total, toc):
     if page_number == 1:
         return "cover"
     if page_number == total:
-        return "backcover"
+        return "backmatter"
     level = toc.get(page_number, (0, ""))[0]
     if level != 1:
         return "chapter"
@@ -750,7 +756,7 @@ def package_opf(spec, toc, total, modified, identifier, source_name):
     <meta property="schema:accessibilityFeature">structuralNavigation</meta>
     <meta property="schema:accessibilityFeature">tableOfContents</meta>
     <meta property="schema:accessibilityFeature">pageNavigation</meta>
-    <meta property="schema:accessibilityFeature">printPageNumbers</meta>
+    <meta property="schema:accessibilityFeature">pageBreakMarkers</meta>
     <meta property="schema:accessibilityFeature">readingOrder</meta>
     <meta property="schema:accessibilityHazard">none</meta>
     <meta property="schema:accessibilitySummary">{esc(summary)}</meta>

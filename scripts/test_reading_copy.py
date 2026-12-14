@@ -271,15 +271,32 @@ def main() -> int:
                 '</li>\n</ul>\n<ul class="bug-list">\n<li>', 1)
                 if name.endswith("page-14.xhtml") else text)),
             require="consecutive sibling <ul>/<ol>")
-        expect("mut-backcover-as-cover", "dpub-aria-pairing", mutate_named(clean, "backcover",
-            edit_text(lambda name, text: text.replace('<section epub:type="backcover">',
+        expect("mut-backmatter-as-cover", "dpub-aria-pairing", mutate_named(clean, "backcover",
+            edit_text(lambda name, text: text.replace('<section epub:type="backmatter">',
                 '<section epub:type="cover">', 1) if name.endswith("page-17.xhtml") else text)),
-            require='no epub:type="backcover"')
+            require='no epub:type="backmatter"')
+        expect("mut-backmatter-as-backcover", "dpub-aria-pairing", mutate_named(clean, "backcover2",
+            edit_text(lambda name, text: text.replace('<section epub:type="backmatter">',
+                '<section epub:type="backcover">', 1) if name.endswith("page-17.xhtml") else text)),
+            require="backcover is not an SSV 1.1 term")
+        expect("mut-feature-printpagenumbers", "a11y-opf-metadata", mutate_named(clean, "feature",
+            edit_text(lambda name, text: text.replace(
+                '<meta property="schema:accessibilityFeature">pageBreakMarkers</meta>',
+                '<meta property="schema:accessibilityFeature">printPageNumbers</meta>', 1)
+                if name.endswith("package.opf") else text)),
+            require="deprecated printPageNumbers")
         expect("mut-dropped-field", "text-integrity", mutate_named(clean, "field",
             edit_text(lambda name, text: text.replace(
                 '<input type="text" aria-label="اسم القارئ أو المراجع"/>', '', 1)
                 if name.endswith("page-15.xhtml") else text)),
-            require="field labels and controls differ")
+            require="field label is not paired")
+        expect("mut-swapped-field-label", "text-integrity", mutate_named(clean, "fieldswap",
+            edit_text(lambda name, text: text.replace(
+                'aria-label="اسم القارئ أو المراجع"', 'aria-label="TMP_FIELD"', 1).replace(
+                'aria-label="الجهة أو المؤسسة"', 'aria-label="اسم القارئ أو المراجع"', 1).replace(
+                'aria-label="TMP_FIELD"', 'aria-label="الجهة أو المؤسسة"', 1)
+                if name.endswith("page-15.xhtml") else text)),
+            require="field label is not paired")
         expect("mut-pagebreak-source", "a11y-opf-metadata", mutate_named(clean, "source",
             edit_text(lambda name, text: re.sub(r'(<meta property="pageBreakSource">)[^<]+',
                                                 r'\1wrong.pdf', text, count=1)
@@ -319,10 +336,25 @@ def main() -> int:
             expect("mut-dropped-ref-link", "text-integrity",
                    epub=mutate_named(clean_report, "reflink",
                        edit_text(lambda name, text: re.sub(
-                           r'<p class="ref-title"><a href="[^"]+">(.*?)</a></p>',
-                           r'<p class="ref-title">\1</p>', text, count=1)
+                           r'<li><a href="[^"]+">(.*?)</a></li>',
+                           r'<li>\1</li>', text, count=1)
                            if name.endswith("page-16.xhtml") else text)),
-                   source=args.report_pdf, spec="report_spec", require="reference title has no live link")
+                   source=args.report_pdf, spec="report_spec", require="reference row has 0 links")
+            expect("mut-swapped-ref-url", "text-integrity",
+                   epub=mutate_named(clean_report, "refswap",
+                       edit_text(lambda name, text: text.replace(
+                           'href="https://github.com/IBM/plex"', 'href="TMP_URL"', 1).replace(
+                           'href="https://pymupdf.readthedocs.io"', 'href="https://github.com/IBM/plex"', 1).replace(
+                           'href="TMP_URL"', 'href="https://pymupdf.readthedocs.io"', 1)
+                           if name.endswith("page-16.xhtml") else text)),
+                   source=args.report_pdf, spec="report_spec", require="reference hrefs do not match spec.REF_URLS")
+            expect("mut-toc-unlinked", "text-integrity",
+                   epub=mutate_named(clean_report, "tocunlinked",
+                       edit_text(lambda name, text: re.sub(
+                           r'<li><a href="page-[^"]+">(.*?)</a></li>',
+                           r'<li>\1</li>', text, count=1)
+                           if name.endswith("page-03.xhtml") else text)),
+                   source=args.report_pdf, spec="report_spec", require="TOC row link missing or wrong")
             code, failed, output = run_checker(clean_report, args.report_pdf, "report_spec")
             if code != 0:
                 print("CLEAN REPORT EPUB FAILED THE CHECKER\n" + output)
@@ -441,15 +473,15 @@ def main() -> int:
 
         # --- external tools, counted only when actually executed --------------------------------------
         if args.epubcheck:
-            done = subprocess.run(["java", "-jar", args.epubcheck, clean], capture_output=True, text=True)
-            ok = done.returncode == 0 and "Messages: 0 fatals / 0 errors / 0 warnings" in done.stdout
-            record("epubcheck-official", "0/0/0", ok, kind="external")
+            done = subprocess.run(["java", "-jar", args.epubcheck, "-u", clean], capture_output=True, text=True)
+            ok = done.returncode == 0 and "Messages: 0 fatals / 0 errors / 0 warnings / 0 infos / 0 usage" in done.stdout
+            record("epubcheck-official", "0/0/0/0 usage", ok, kind="external")
         else:
             print("SKIP epubcheck-official — EPUBCHECK_JAR not set (not counted as PASS)")
 
         if args.ace:
             outdir = os.path.join(work, "ace-clean")
-            done = subprocess.run([*args.ace.split(), "-o", outdir, clean], capture_output=True, text=True)
+            done = subprocess.run([*args.ace.split(), "-E", "-o", outdir, clean], capture_output=True, text=True)
             report_path = os.path.join(outdir, "report.json")
             ok = False
             if os.path.isfile(report_path):

@@ -42,16 +42,17 @@ import pypdfium2.raw as raw
 from uuid import NAMESPACE_URL, uuid5
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-if ROOT not in sys.path:
-    sys.path.insert(0, ROOT)
+HERE = os.path.dirname(os.path.abspath(__file__))
+for _path in (ROOT, HERE):
+    if _path not in sys.path:
+        sys.path.insert(0, _path)
 
 import render_markup  # noqa: E402
+from reading_structure_guards import link_relation_problems, structure_problems  # noqa: E402
 
 XHTML = "{http://www.w3.org/1999/xhtml}"
 EPUB_TYPE = "{http://www.idpf.org/2007/ops}type"
 PUA = range(0xE000, 0xF900)
-ARABIC = re.compile(r"[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]")
-LETTER = re.compile(r"[A-Za-z\u0621-\u064A]")
 CONTROL = re.compile(r"[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f]")
 
 
@@ -405,6 +406,13 @@ def check_opf(files, result, spec=None, source_pdf=None):
     if "readingOrder" not in meta["schema:accessibilityFeature"]:
         result.fail("a11y-opf-metadata", "accessibilityFeature lacks readingOrder")
         return
+    features = meta["schema:accessibilityFeature"]
+    if "printPageNumbers" in features:
+        result.fail("a11y-opf-metadata", "accessibilityFeature declares deprecated printPageNumbers")
+        return
+    if "pageBreakMarkers" not in features:
+        result.fail("a11y-opf-metadata", "accessibilityFeature lacks pageBreakMarkers")
+        return
     prefix = root.get("prefix", "")
     for reserved in ("dcterms:", "schema:", "a11y:"):
         if re.search(rf"(^|\s){re.escape(reserved)}\s", prefix):
@@ -524,29 +532,32 @@ def check_dpub(files, result):
                     problems.append(f"{name}: cover image without role=doc-cover")
                 if tag != "img" and node.get("role") == "doc-cover":
                     problems.append(f"{name}: doc-cover is an image role, not a {tag} role")
-            if epub_type == "backcover":
-                # EPUB SSV: the back cover is `backcover`, not a second `cover`; it has no doc-* role.
+            if epub_type == "backmatter":
+                # W3C EPUB SSV 1.1: the last page is `backmatter` (no doc-* role); `backcover` is not an SSV 1.1
+                # term and raises EPUBCheck USAGE OPF-088.
                 if tag != "section":
-                    problems.append(f"{name}: backcover on <{tag}>, expected section")
+                    problems.append(f"{name}: backmatter on <{tag}>, expected section")
                 if node.get("role", "").startswith("doc-"):
-                    problems.append(f"{name}: backcover section carries role {node.get('role')!r}")
-    # The first and last pages are structurally distinct: page 1 is the cover, the last page the back cover.
+                    problems.append(f"{name}: backmatter section carries role {node.get('role')!r}")
+            if epub_type == "backcover":
+                problems.append(f"{name}: backcover is not an SSV 1.1 term; use backmatter")
+    # The first and last pages are structurally distinct: page 1 is the cover, the last page the back matter.
     page_names = page_files(files)
     if page_names:
         try:
             first_root = parse_xml(files[page_names[0]])
             last_root = parse_xml(files[page_names[-1]])
         except ET.ParseError as exc:
-            problems.append(f"cover/back-cover pages could not be parsed: {exc}")
+            problems.append(f"cover/back-matter pages could not be parsed: {exc}")
         else:
             first_types = {node.get(EPUB_TYPE) for node in first_root.iter() if node.get(EPUB_TYPE)}
             last_types = {node.get(EPUB_TYPE) for node in last_root.iter() if node.get(EPUB_TYPE)}
             if "cover" not in first_types:
                 problems.append(f"{page_names[0]}: no epub:type=\"cover\" section on the first page")
-            if "backcover" not in last_types:
-                problems.append(f"{page_names[-1]}: no epub:type=\"backcover\" section on the back cover")
-            if "cover" in last_types:
-                problems.append(f"{page_names[-1]}: the back cover still carries epub:type=\"cover\"")
+            if "backmatter" not in last_types:
+                problems.append(f"{page_names[-1]}: no epub:type=\"backmatter\" section on the last page")
+            if "cover" in last_types or "backcover" in last_types:
+                problems.append(f"{page_names[-1]}: last page carries a cover/backcover type instead of backmatter")
     raw_nav = files.get("EPUB/nav.xhtml", b"").decode("utf-8", errors="replace")
     if re.search(r"\shidden(?:\s|>)", raw_nav):
         problems.append("nav.xhtml: bare `hidden` attribute; XHTML5 requires hidden=\"hidden\"")
@@ -739,6 +750,7 @@ def _latin_terms(text):
 
 def check_text(files, result, source_pdf=None, spec_name=None):
     problems = []
+    parsed_pages = []
     for name, data in files.items():
         if not name.endswith(".xhtml"):
             continue
@@ -757,118 +769,8 @@ def check_text(files, result, source_pdf=None, spec_name=None):
         except ET.ParseError as exc:
             problems.append(f"{name}: not well-formed ({exc})")
             continue
-        # Round-2 structural guards, kept inside the named `text-integrity` contract:
-        # adjacent LTR isolates split one phrase, empty inline wrappers, sibling lists split from one list,
-        # and a dangling `·` whose icon decoration was dropped.
-        for parent in root.iter():
-            kids = [child for child in parent if isinstance(child.tag, str)]
-            for index in range(len(kids) - 1):
-                first, second = kids[index], kids[index + 1]
-                if (first.tag == f"{XHTML}bdi" and second.tag == f"{XHTML}bdi"
-                        and first.get("dir") == "ltr" and second.get("dir") == "ltr"
-                        and not (first.tail or "").strip()):
-                    problems.append(f"{name}: adjacent <bdi dir=\"ltr\"> split one phrase: "
-                                    f"{text_of(first)[:16]!r} / {text_of(second)[:16]!r}")
-                    break
-            previous_list = False
-            for child in kids:
-                is_list = child.tag in (f"{XHTML}ul", f"{XHTML}ol")
-                if is_list and previous_list:
-                    problems.append(f"{name}: consecutive sibling <ul>/<ol> split one list")
-                    break
-                previous_list = is_list
-        inline_tags = {f"{XHTML}{tag}" for tag in
-                       ("b", "strong", "i", "em", "sup", "sub", "small", "span", "bdi", "code")}
-        for node in root.iter():
-            if node.tag not in inline_tags:
-                continue
-            if node.tag == f"{XHTML}span" and node.get(EPUB_TYPE) == "pagebreak":
-                continue
-            if not text_of(node).strip():
-                problems.append(f"{name}: empty inline <{node.tag.rsplit('}', 1)[-1]}>")
-                break
-        for node in root.iter():
-            if node.tag not in {f"{XHTML}p", f"{XHTML}li", f"{XHTML}dt", f"{XHTML}dd",
-                                f"{XHTML}h1", f"{XHTML}h2", f"{XHTML}h3", f"{XHTML}h4",
-                                f"{XHTML}h5", f"{XHTML}h6"}:
-                continue
-            if text_of(node).lstrip().startswith("·"):
-                problems.append(f"{name}: dangling separator '·' at block start: {text_of(node)[:30]!r}")
-                break
-        for row in root.iter(f"{XHTML}p"):
-            if "fig-row" not in (row.get("class") or "").split():
-                continue
-            boxes = [c for c in row.iter(f"{XHTML}span")
-                     if "glyphbox" in (c.get("class") or "").split()]
-            if not boxes:
-                problems.append(f"{name}: figure row has no delimited glyph boxes: {text_of(row)[:30]!r}")
-                break
-            for box in boxes:
-                value = text_of(box).strip()
-                if not (value.startswith("(") and value.endswith(")")):
-                    problems.append(f"{name}: glyph box is not delimited: {value[:20]!r}")
-                    break
-            else:
-                continue
-            break
-        for node in root.iter(f"{XHTML}p"):
-            if "ref-title" not in (node.get("class") or "").split():
-                continue
-            live = [link for link in node.iter(f"{XHTML}a")
-                    if (link.get("href") or "").startswith(("http://", "https://"))]
-            if not live:
-                problems.append(f"{name}: reference title has no live link: {text_of(node)[:30]!r}")
-                break
-        labels = [text_of(node).strip() for node in root.iter(f"{XHTML}p")
-                  if "field-label" in (node.get("class") or "").split()]
-        controls = [node for node in root.iter()
-                    if isinstance(node.tag, str) and node.tag in (f"{XHTML}input", f"{XHTML}textarea")]
-        control_labels = [(node.get("aria-label") or "").strip() for node in controls]
-        if any(not value for value in control_labels) or sorted(labels) != sorted(control_labels):
-            problems.append(f"{name}: field labels and controls differ: labels={labels[:3]} "
-                            f"controls={control_labels[:3]}")
-        for table in root.iter(f"{XHTML}table"):
-            for cell in list(table.iter(f"{XHTML}td")) + list(table.iter(f"{XHTML}th")):
-                value = text_of(cell).strip()
-                if value.endswith("\u060c"):
-                    problems.append(f"{name}: F-5 separator leaked into a cell: {value[:30]!r}")
-                    break
-        for node in root.iter():
-            if node.tag not in {f"{XHTML}p", f"{XHTML}h1", f"{XHTML}h2", f"{XHTML}h3",
-                                f"{XHTML}h4", f"{XHTML}h5", f"{XHTML}h6", f"{XHTML}td", f"{XHTML}th"}:
-                continue
-            value = text_of(node)
-            if value.count("(") != value.count(")"):
-                problems.append(f"{name}: unbalanced parentheses: {value[:30]!r}")
-                break
-        # A span cuts a word only when the actual adjacent text (parent.text / prev.tail / span.tail) touches it.
-        # The old check read an empty sibling element and flagged every TOC page number; this reads the text.
-        parents = {child: parent for parent in root.iter() for child in parent}
-        for span in root.iter(f"{XHTML}span"):
-            if span.get(EPUB_TYPE) == "pagebreak":
-                continue
-            classes = set((span.get("class") or "").split())
-            if classes & {"latin", "toc-page", "toc-num", "pagebreak"} or span.get("dir") == "ltr":
-                continue
-            inside = text_of(span).strip()
-            if not inside or not (ARABIC.search(inside[0]) or ARABIC.search(inside[-1])):
-                continue
-            parent = parents.get(span)
-            if parent is None:
-                continue
-            parent_children = list(parent)
-            position = parent_children.index(span)
-            previous = parent_children[position - 1] if position > 0 else None
-            following = parent_children[position + 1] if position + 1 < len(parent_children) else None
-            before_text = (parent.text or "") if previous is None else (
-                previous.tail if previous.tail is not None else text_of(previous))
-            after_text = span.tail if span.tail is not None else (following.text or "" if following is not None else "")
-            before_char = before_text[-1] if before_text else ""
-            after_char = after_text[0] if after_text else ""
-            if (ARABIC.search(inside[0]) and before_char and LETTER.search(before_char) and not before_char.isspace()) or \
-               (ARABIC.search(inside[-1]) and after_char and LETTER.search(after_char) and not after_char.isspace()):
-                problems.append(f"{name}: inline span splits an Arabic word: {inside[:20]!r}")
-                break
+        parsed_pages.append((name, root))
+        problems.extend(structure_problems(root, name))
 
     if spec_name or source_pdf:
         spec = load_spec(spec_name or os.environ.get("PDF_SPEC", "nav_spec"))
@@ -900,6 +802,7 @@ def check_text(files, result, source_pdf=None, spec_name=None):
             missing_terms = _latin_terms(source) - _latin_terms(epub)
             if missing_terms:
                 problems.append(f"page {index}: Latin terms missing/reversed: {sorted(missing_terms.items())[:6]}")
+        problems.extend(link_relation_problems(parsed_pages, spec))
         if source_pdf:
             try:
                 if len(pdfium.PdfDocument(source_pdf)) != int(getattr(spec, "PAGES", 0)):
@@ -926,15 +829,22 @@ def check_epubcheck(zf_path, result, jar):
         result.add("epubcheck-official", True, "not run here: CI runs w3c/epubcheck (no Java required locally)",
                    skipped=True)
         return
-    done, output = run_tool(["java", "-jar", jar, zf_path])
+    done, output = run_tool(["java", "-jar", jar, "-u", zf_path])
     if done is None:
         result.fail("epubcheck-official", output)
         return
-    match = re.search(r"Messages:\s*(\d+)\s+fatals?\s*/\s*(\d+)\s+errors?\s*/\s*(\d+)\s+warnings?", output)
-    if done.returncode != 0 or not match or any(int(value) for value in match.groups()):
+    match = re.search(r"Messages:\s*(\d+)\s+fatals?\s*/\s*(\d+)\s+errors?\s*/\s*(\d+)\s+warnings?"
+                      r"(?:\s*/\s*(\d+)\s+infos?)?(?:\s*/\s*(\d+)\s+usage)?", output)
+    if done.returncode != 0 or not match:
         result.fail("epubcheck-official", (output.strip().splitlines() or ["no output"])[-1])
         return
-    result.passed("epubcheck-official", f"{match.group(1)} fatals / {match.group(2)} errors / {match.group(3)} warnings")
+    fatals, errors, warnings, _infos, usage = (match.groups() + ("0", "0"))[:5]
+    if any(int(value) for value in (fatals, errors, warnings, usage)):
+        result.fail("epubcheck-official",
+                    f"{fatals} fatals / {errors} errors / {warnings} warnings / {usage} usage")
+        return
+    result.passed("epubcheck-official",
+                  f"{fatals} fatals / {errors} errors / {warnings} warnings / {usage} usage")
 
 
 def check_ace(zf_path, result, ace):
@@ -943,7 +853,7 @@ def check_ace(zf_path, result, ace):
         return
     outdir = tempfile.mkdtemp(prefix="ace-reading-copy-")
     try:
-        done, output = run_tool(shlex.split(ace) + ["-o", outdir, zf_path])
+        done, output = run_tool(shlex.split(ace) + ["-E", "-o", outdir, zf_path])
         report_path = os.path.join(outdir, "report.json")
         if done is None or not os.path.isfile(report_path):
             result.fail("ace-by-daisy", (output or "no report.json").strip().splitlines()[-1] if output else "no report.json")
