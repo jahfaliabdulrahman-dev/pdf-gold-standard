@@ -994,6 +994,7 @@ jobs:
       - build-guide
       - build-reports
       - build-report-print
+      - reading-copy
       - build-invoice
       - build-conformance
       - build-checker-tests
@@ -1009,6 +1010,7 @@ jobs:
           GUIDE_RESULT: ${{ needs.build-guide.result }}
           REPORTS_RESULT: ${{ needs.build-reports.result }}
           PRINT_RESULT: ${{ needs.build-report-print.result }}
+          READING_COPY_RESULT: ${{ needs.reading-copy.result }}
           INVOICE_RESULT: ${{ needs.build-invoice.result }}
           CONFORMANCE_RESULT: ${{ needs.build-conformance.result }}
           CHECKER_TESTS_RESULT: ${{ needs.build-checker-tests.result }}
@@ -1028,6 +1030,7 @@ jobs:
             "build-guide=$GUIDE_RESULT" \
             "build-reports=$REPORTS_RESULT" \
             "build-report-print=$PRINT_RESULT" \
+            "reading-copy=$READING_COPY_RESULT" \
             "build-invoice=$INVOICE_RESULT" \
             "build-conformance=$CONFORMANCE_RESULT" \
             "build-checker-tests=$CHECKER_TESTS_RESULT" \

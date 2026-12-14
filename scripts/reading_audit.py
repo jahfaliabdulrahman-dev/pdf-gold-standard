@@ -167,7 +167,7 @@ def reference_paragraphs_by_page(path):
     return out
 
 
-def audit(pdf_path, spec, reference=None, baseline=None):
+def audit(pdf_path, spec, reference=None):
     pages = reading_pdf.read_pages(pdf_path)
     tree, _ = reading_pdf.structure(pdf_path)
     furniture = tuple(getattr(spec, "FURNITURE_BANDS", ()))
@@ -345,7 +345,7 @@ def main() -> int:
     args = parser.parse_args()
 
     spec = load_spec(args.spec)
-    pages, findings, simulated = audit(args.pdf, spec, args.reference_epub, args.baseline)
+    pages, findings, simulated = audit(args.pdf, spec, args.reference_epub)
     page_count = len(pages)
 
     calibration = None
@@ -364,10 +364,16 @@ def main() -> int:
             "pages": deltas,
         }
 
+    if args.baseline and not os.path.isfile(args.baseline):
+        parser.error(f"--baseline file not found: {args.baseline}")
     baseline_pages = None
-    if args.baseline and os.path.isfile(args.baseline):
+    if args.baseline:
         with open(args.baseline, encoding="utf-8") as fh:
-            baseline_pages = set(json.load(fh).get(os.path.basename(args.pdf), {}).get("late-heading", []))
+            baseline_data = json.load(fh)
+        document = os.path.basename(args.pdf)
+        if document not in baseline_data:
+            parser.error(f"--baseline has no entry for {document!r} — a missing key would silently disable the gate")
+        baseline_pages = set(baseline_data[document].get("late-heading", []))
     late_pages = {row["page"] for row in findings["late-heading"]}
     late_regressions = sorted(late_pages - baseline_pages) if baseline_pages is not None else []
 

@@ -169,6 +169,11 @@ def main() -> int:
     expect("mut-weird-char", "text-integrity", mutate_named(clean, clean, "weird",
         edit_text(lambda name, text: text.replace("<body>", "<body>\ufffd", 1) if name.endswith("page-02.xhtml") else text)))
     if report_ok:
+        expect("mut-unbalanced-paren", "text-integrity",
+               epub=mutate_named(clean_report, clean_report, "paren",
+                   edit_text(lambda name, text: text.replace("</bdi>)", "</bdi>", 1)
+                             if name.endswith("page-05.xhtml") else text)),
+               source=args.report_pdf)
         expect("mut-dropped-title", "text-integrity",
                epub=mutate_named(clean_report, clean_report, "title",
                    edit_text(lambda name, text: text.replace("المقلوب", ""))),

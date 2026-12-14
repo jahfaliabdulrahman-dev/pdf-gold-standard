@@ -74,9 +74,19 @@ def xml_escape(text):
 
 
 def isolate_latin(text):
-    """Wrap every Latin/digit run in `<bdi dir="ltr">` after escaping; Arabic words are never split."""
-    escaped = xml_escape(text)
-    return LATIN_RUN.sub(lambda m: f'<bdi dir="ltr">{m.group(1)}</bdi>', escaped)
+    """Wrap every Latin/digit run in `<bdi dir="ltr">`; escaping happens per piece, never before the regex.
+
+    Escaping first (`&amp;` -> `&<bdi>amp</bdi>;`) is a measured trap: any `&` or `<` in body text became
+    malformed XML. The regex runs on the raw string and each piece is escaped on its own.
+    """
+    pieces = []
+    position = 0
+    for match in LATIN_RUN.finditer(text):
+        pieces.append(xml_escape(text[position:match.start()]))
+        pieces.append(f'<bdi dir="ltr">{xml_escape(match.group(1))}</bdi>')
+        position = match.end()
+    pieces.append(xml_escape(text[position:]))
+    return "".join(pieces)
 
 
 def clean_text(text):
@@ -87,7 +97,10 @@ def clean_text(text):
     text = re.sub(r"\s+([:،؛.!?])", r"\1", text)
     # The assembly joins a Latin parenthetical to the Arabic word it follows when the boxes touch; the source has
     # a space. Two measured repairs keep the reading copy from printing «أبل(PDFKit)» or «معلنة:لا».
-    text = re.sub(r"([\u0600-\u06FF])\((?=[A-Za-z])", r"\1 (", text)
+    text = re.sub(r"([\u0600-\u06FF])\(", r"\1 (", text)
+    text = re.sub(r"\(\s+(?=[A-Za-z\u0600-\u06FF])", "(", text)
+    text = re.sub(r"([\u0600-\u06FF])\s+\)", r"\1)", text)
+    text = re.sub(r"\s+\)(?=[\s—]|$)", ")", text)
     text = re.sub(r":(?=[\u0600-\u06FF])", ": ", text)
     return text
 
@@ -153,8 +166,6 @@ def page_kind(page, toc, total):
         return "cover"
     if title.strip().startswith("القسم"):
         return "part"
-    if page == total:
-        return "cover" if title.strip().startswith("الغلاف") else "chapter"
     return "chapter"
 
 
@@ -414,7 +425,7 @@ body {
   hyphens: none;
   margin: 1.2em;
 }
-h1, h2, h3 { line-height: 1.45; text-align: start; margin: 1.1em 0 0.5em; }
+h1, h2, h3 { line-height: 1.65; text-align: start; margin: 1.1em 0 0.5em; }
 p { line-height: 1.7; margin: 0 0 0.9em; text-align: start; }
 ul { line-height: 1.7; padding-inline-start: 1.4em; }
 li { margin: 0 0 0.35em; }

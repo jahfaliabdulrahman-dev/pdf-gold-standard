@@ -13,7 +13,7 @@
 | EPUBCheck (`w3c/epubcheck` 5.4.0) × 3 | **0 fatal / 0 error / 0 warning** | `java -jar epubcheck-5.4.0/epubcheck.jar` على الثلاثة (محليًا)؛ CI يثبّت 5.4.0 بـ`sha256` |
 | Ace by DAISY (`@daisy/ace` 1.4.6) × 3 | **pass · 20/20 assertion · 0 violations** | ‏`report.json` لكل ملف: `earl:result = pass` |
 | `check_reading_copy.py` (14 حارسًا) | **12 محليًا PASS ×3 + 2 خارجيان في CI** | 14 حارسًا على كل مستند؛ `epubcheck-official` و`ace-by-daisy` يُشغَّلان في CI خارجيًا (محليًا يُوسمان `SKIP` بلا مسار) |
-| `test_reading_copy.py` (الطفرات السلبية) | **19/19 controls held** | 14 طفرة EPUB + 4 طفرات قراءة + فحص EPUBCheck النظيف |
+| `test_reading_copy.py` (الطفرات السلبية) | **20/20 controls held** | 15 طفرة EPUB + 4 طفرات قراءة + فحص EPUBCheck النظيف |
 | `reading_audit.py` | **الشواهد الحقيقية كلها اصطيدت** | الدليل: 0/2/0/13/6/0/0 · التقرير: 0/0/3/0/0/0/0 · y10: 44 فاصلة وحيدة |
 | البوابات القائمة + `test_ci_test_list.py` | **PASS** | `verify_pdf` 42/42 عبر `build.py` للثلاثة؛ `test_ci_wiring` 85/85؛ `test_ci_test_list` PASSED |
 | CI | **success** | تشغيل `49210652249` على `99a4406`: 13/13 وظيفة ناجحة (`release` skipped) — ومنها `reading-copy`, `checker-linux`, `build-checker-tests`, `build-checker-measure` |
@@ -108,14 +108,14 @@ npx --yes @daisy/ace@1.4.6 <epub> --outdir <dir>
 
 `check_reading_copy.py` على الثلاثة: `ocf-mimetype`, `ocf-container`, `ascii-filenames`, `xhtml5-wellformed`, `a11y-opf-metadata`, `nav-tripartite-links`, `dpub-aria-pairing`, `heading-hierarchy`, `semantic-tables`, `rtl-lang-spine`, `arabic-css-hygiene`, `text-integrity` — كلها PASS؛ و`epubcheck-official`/`ace-by-daisy` يُشغَّلان خارجيًا في CI (وسم `SKIP` محليًا عندما لا يُمرَّر المسار).
 
-### 5.4 الطفرات السلبية (19/19)
+### 5.4 الطفرات السلبية (20/20)
 
 ```
 READING_COPY_PDF=... READING_COPY_REPORT_PDF=... EPUBCHECK_JAR=... \
   python3 scripts/test_reading_copy.py
-→ 19/19 controls held
+→ 20/20 controls held
 ```
-كل سطر يفشل **بالاسم**: `ocf-mimetype` (mimetype مضغوط) · `ascii-filenames` (مسار غير ASCII) · `xhtml5-wellformed` (`&nbsp;`) · `a11y-opf-metadata` (تعارض hazard) · `nav-tripartite-links` (رابط `#page-99`) · `dpub-aria-pairing` (حذف دور pagebreak) · `heading-hierarchy` (h2→h4) · `semantic-tables` (حذف scope) · `rtl-lang-spine` (حذف dir) · `arabic-css-hygiene` (letter-spacing / خلفية صلبة) · `text-integrity` (فاصلة F-5 / U+FFFD / حذف «المقلوب»). والقراءات الأربع: `lone-punctuation`, `orphan-fragment`, `rotated-text-drop-risk`, `late-heading` — كلها اصطادت PDF صناعيًا بالعيبة نفسها.
+كل سطر يفشل **بالاسم**: `ocf-mimetype` (mimetype مضغوط) · `ascii-filenames` (مسار غير ASCII) · `xhtml5-wellformed` (`&nbsp;`) · `a11y-opf-metadata` (تعارض hazard) · `nav-tripartite-links` (رابط `#page-99`) · `dpub-aria-pairing` (حذف دور pagebreak) · `heading-hierarchy` (h2→h4) · `semantic-tables` (حذف scope) · `rtl-lang-spine` (حذف dir) · `arabic-css-hygiene` (letter-spacing / خلفية صلبة) · `text-integrity` (فاصلة F-5 / U+FFFD / حذف «المقلوب» / قوس غير متوازن). والقراءات الأربع: `lone-punctuation`, `orphan-fragment`, `rotated-text-drop-risk`, `late-heading` — كلها اصطادت PDF صناعيًا بالعيبة نفسها.
 
 ### 5.5 التدقيق على المستندات الحقيقية
 
@@ -166,6 +166,27 @@ READING_COPY_PDF=... READING_COPY_REPORT_PDF=... EPUBCHECK_JAR=... \
 | **متوسط |Δ|** | **1.82** | **3.53** |
 
 **القراءة الصادقة:** المحاكي مضبوط على عتبة `@Voice` المقيسة (14.0 وحدة = 10.5pt) وعلى تجميع الأعمدة، لكنه **يقلّل** فقرات الدليل 7 (منها 7 فقرات فارغة لا تُولَّد هندسيًا) و**يزيد** فقرات التقرير 54 لأن جداول/أكواد التقرير تُقسَّم عنده إلى أسطر أكثر مما يفعل `@Voice` (`autoRegions`/`sepWordsFntChg`). لا أدّعي دقة أعلى؛ الأرقام الكاملة أعلاه هي الدليل.
+
+## 5.7 إصلاحات ما بعد المراجعة (code-review-elite)
+
+المراجعة الكاملة في `reports/reading-copy-2026-12-14/REVIEW.md` (ثلاثة مقاعد معزولة، 24 finding، بوابة `check_review_report.py` PASSED). الملخص:
+
+| العيب | الإصلاح | الدليل بعد الإصلاح |
+| :-- | :-- | :-- |
+| **P1** الأقواس الفرنسية مقلوبة في الثلاثة (`»الأتمتة«`) والأقواس المستديرة تُخرج `(زمرد(` و`(لأ…(` | `_balance_brackets` يبدّل `«/»` ويقفل القوس المقلوب؛ إصلاح الأب داخل السطر وعلى الصفحة المجمّعة | 0 فقرة غير متوازنة · `« 7 » 7` (الدليل) و`6/6` (التقريران) بترتيب `«…»` |
+| **P2** `isolate_latin` يُهرّب قبل الـregex فيكسر `&` و`<` | الـregex على النص الخام، والتهريب لكل قطعة | `A & B < C` → XML سليم |
+| **P2** حارس DTD يقرأ أول 4096 بايت فقط | فحص السلسلة كاملة | DOCTYPE عند 5000 → `ParseError` |
+| **P2** `--baseline` غير الموجود يُعطّل البوابة بصمت | رفض الملف المفقود والمفتاح الغائب | `--baseline /tmp/nope.json` → خطأ صريح |
+| **P2** `source_words` مجموعة لا multiset، وشرائط الغلاف مفقودة | `Counter` + استثناء الغلاف كما في المنتِج | حذف سطر إصدار الغلاف → `text-integrity` FAIL |
+| **P2** عناوين `line-height:1.45` والحارس يفحص `body` فقط | 1.65 لكل قاعدة؛ الحارس يفحص كل محدد | `arabic-css-hygiene` PASS |
+| **P1** `reading-copy` خارج بوابة `build` المجمّعة | أُضيف إلى `needs` وإلى حلقة النتائج وإلى `test_ci_test_list.JOBS` | `test_ci_test_list` PASSED |
+| **P3** فرع `page == total` ميت ومعامل `baseline` غير مستخدم | حُذفا | `py_compile` + 20/20 |
+
+**قرارات المالك المفتوحة (ليست كودًا):**
+- **O1** `cover ↔ role="doc-cover"`: EPUBCheck يرفضه على قسم نصّي، وجدول W3C يقول `cover → No Role`؛ يحتاج تعديل التكليف كتابةً أو قبول الاستثناء الموثّق.
+- **O2** `late-heading`: 13 (الترويسة) / 4 (حجم العنوان) / 10 (بعد آخر نص)؛ لا تعريف يعطي 8.
+
+**متابعات P2/P3:** F1 شرائط الفاحص من `spec.FURNITURE_BANDS` · F2 تصدير `line_groups` بدل نسخها · F3 landmarks من TOC · F4 مشغّل EPUBCheck/Ace واحد · F5 ملف معايرة نظيف في CI · F6 رقم تشغيل التقرير · F7 `PageContext` بدل dict · F8 عدّادات ميتة.
 
 ## 6. الاختلافات عن التكليف (كلها مقيسة)
 

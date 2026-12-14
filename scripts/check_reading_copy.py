@@ -27,6 +27,7 @@ import subprocess
 import sys
 import unicodedata
 import zipfile
+from collections import Counter
 import xml.etree.ElementTree as ET
 
 import pypdfium2 as pdfium
@@ -47,8 +48,9 @@ DPUB_ROLE = {
 
 def parse_xml(data):
     """Parse EPUB XML; refuse DTD/ENTITY declarations before expat sees them (XXE / billion-laughs)."""
-    head = (data[:4096] if isinstance(data, bytes) else data[:4096].encode("utf-8", "replace")).lower()
-    if b"<!doctype" in head or b"<!entity" in head:
+    raw = data if isinstance(data, bytes) else data.encode("utf-8", "replace")
+    lowered = raw.lower()
+    if b"<!doctype" in lowered or b"<!entity" in lowered:
         raise ET.ParseError("DTD/ENTITY declarations are refused")
     return ET.fromstring(data)
 
@@ -99,13 +101,17 @@ def normalize_token(token):
     return token.lower()
 
 
-def tokens(text):
-    found = set()
+def token_counts(text):
+    counts = Counter()
     for word in re.findall(r"[\w\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]+", text):
         word = word.strip("\u060c\u061b\u061f.,:!?%\u066a()[]{}")
         if len(word) >= 3 and not word.isdigit():
-            found.add(normalize_token(word))
-    return found
+            counts[normalize_token(word)] += 1
+    return counts
+
+
+def tokens(text):
+    return set(token_counts(text))
 
 
 def citable(word):
@@ -129,7 +135,7 @@ def source_words(pdf_path):
     not try to rebuild paragraphs — only the multiset of words, which is what "no source text was lost" needs.
     """
     doc = pdfium.PdfDocument(pdf_path)
-    words = set()
+    words = Counter()
     marks = []
     import ctypes
     import math
@@ -139,28 +145,29 @@ def source_words(pdf_path):
         page = doc[pno]
         tp = page.get_textpage()
         height = page.get_size()[1]
+        cover = len(doc) > 2 and pno in (0, len(doc) - 1)
         line = []
         rotated = []
         for i in range(tp.count_chars()):
             ch = tp.get_text_range(i, 1)
             if ch in ("\r", "\n"):
-                words |= tokens("".join(line))
+                words.update(token_counts("".join(line)))
                 line = []
                 if rotated:
                     marks.append("".join(rotated))
                     rotated = []
                 continue
             raw.FPDFText_GetCharOrigin(tp.raw, i, ctypes.byref(ox), ctypes.byref(oy))
-            if oy.value < 60 or oy.value > height - 30:
+            if not cover and (oy.value < 60 or oy.value > height - 30):
                 continue
             line.append(ch)
             raw.FPDFText_GetMatrix(tp.raw, i, ctypes.byref(matrix))
             if abs(math.degrees(math.atan2(matrix.b, matrix.a))) > 0.5:
                 rotated.append(ch)
-        words |= tokens("".join(line))
+        words.update(token_counts("".join(line)))
         if rotated:
             marks.append("".join(rotated))
-    return {word for word in words if citable(word)}, marks
+    return Counter({word: count for word, count in words.items() if citable(word)}), marks
 
 
 def check_mimetype(zf, result):
@@ -435,12 +442,15 @@ def check_css(files, result):
         if match.group(1).strip() not in ("0", "normal", "0px", "0em"):
             problems.append(f"letter-spacing:{match.group(1).strip()}")
     body_rule = re.search(r"body\s*\{([^}]*)\}", css)
-    if body_rule:
-        line_height = re.search(r"line-height\s*:\s*([0-9.]+)", body_rule.group(1))
-        if not line_height or float(line_height.group(1)) < 1.65:
-            problems.append("body line-height is below 1.65")
-    else:
+    if not body_rule:
         problems.append("no body rule")
+    # Every selector that declares line-height must clear 1.65, not only `body`: the headings were 1.45 while the
+    # body was 1.7 and the guard passed (measured before the fix).
+    for rule in re.finditer(r"([^{}]+)\{([^}]*)\}", css):
+        selector, declarations = rule.group(1).strip(), rule.group(2)
+        line_height = re.search(r"line-height\s*:\s*([0-9.]+)", declarations)
+        if line_height and float(line_height.group(1)) < 1.65:
+            problems.append(f"{selector}: line-height {line_height.group(1)} < 1.65")
     if re.search(r"(body|p)\s*\{[^}]*background(?:-color)?\s*:\s*(?!none|transparent)[^;}]", css):
         problems.append("solid background on body/p defeats reader night mode")
     if problems:
@@ -451,7 +461,6 @@ def check_css(files, result):
 
 def check_text(files, result, source_pdf=None):
     problems = []
-    epub_words = tokens(epub_text(files))
     for name, data in files.items():
         if not name.endswith(".xhtml"):
             continue
@@ -476,6 +485,16 @@ def check_text(files, result, source_pdf=None):
                 if value.endswith("\u060c"):
                     problems.append(f"{name}: F-5 separator leaked into a cell: {value[:30]!r}")
                     break
+        # An unbalanced parenthesis means the PDF's mirror-mapped closer was not repaired (measured: the report's
+        # `(لأ، لا، في(` and the guide's `(زمرد(` shape). Counts are per block, so a nested pair is still balanced.
+        for node in root.iter():
+            if node.tag not in {f"{XHTML}p", f"{XHTML}h1", f"{XHTML}h2", f"{XHTML}h3",
+                                f"{XHTML}h4", f"{XHTML}h5", f"{XHTML}h6", f"{XHTML}td", f"{XHTML}th"}:
+                continue
+            value = text_of(node)
+            if value.count("(") != value.count(")"):
+                problems.append(f"{name}: unbalanced parentheses: {value[:30]!r}")
+                break
         # A span that cuts an Arabic word: its text is adjacent to an Arabic letter on the outside with no space.
         parents = {child: parent for parent in root.iter() for child in parent}
         for span in root.iter(f"{XHTML}span"):
@@ -496,13 +515,20 @@ def check_text(files, result, source_pdf=None):
                 problems.append(f"{name}: inline span splits an Arabic word: {inside[:20]!r}")
                 break
     if source_pdf:
-        source, marks = source_words(source_pdf)
+        source_counts, marks = source_words(source_pdf)
+        epub_counts = token_counts(epub_text(files))
         epub_blob = re.sub(r"\s+", "", normalize_token(epub_text(files)))
-        missing = sorted(word for word in source
-                         if word not in epub_words and word not in epub_blob and word[::-1] not in epub_blob)
+        missing = []
+        for word, count in source_counts.items():
+            present = epub_counts.get(word, 0)
+            if present == 0:
+                if word not in epub_blob and word[::-1] not in epub_blob:
+                    missing.append(f"{word}×{count}")
+            elif present < count and word not in epub_blob and word[::-1] not in epub_blob:
+                missing.append(f"{word}: {present}/{count}")
         if missing:
-            problems.append(f"source tokens missing from the reading copy: {missing[:6]} "
-                            f"({len(missing)} of {len(source)})")
+            problems.append(f"source tokens missing from the reading copy: {sorted(missing)[:6]} "
+                            f"({len(missing)} of {len(source_counts)})")
         for mark in marks:
             compressed_mark = re.sub(r"\s+", "", mark)
             compressed_epub = re.sub(r"\s+", "", epub_text(files))
@@ -511,7 +537,7 @@ def check_text(files, result, source_pdf=None):
     if problems:
         result.fail("text-integrity", "; ".join(problems[:5]))
     else:
-        result.passed("text-integrity", f"{len(epub_words)} distinct words")
+        result.passed("text-integrity", f"{len(token_counts(epub_text(files)))} distinct words")
 
 
 def run_tool(command, timeout=600):

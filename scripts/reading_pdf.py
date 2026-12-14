@@ -28,6 +28,7 @@ The module returns plain dictionaries: no EPUB vocabulary and no CLI live here.
 import bisect
 import ctypes
 import math
+import re
 
 import pikepdf
 import pypdfium2 as pdfium
@@ -369,6 +370,15 @@ def _segment_text(chars):
     return "".join(c["text"] for c in sorted(chars, key=lambda c: (c["x0"], c["index"])))
 
 
+def _repair_parenthetical(text):
+    """Move a closer that landed after the dash back before it: `(Skia — )` -> `(Skia) — `.
+
+    The report's page 5 parenthetical is split across two line groups by the glyph reader, so the per-line
+    balance cannot see both brackets; the assembled page needs the same repair once more.
+    """
+    return re.sub(r"\(([^()]*?)\s+—\s+\)(?=\s*[\u0600-\u06FF]|$)", r"(\1) — ", text)
+
+
 def _balance_brackets(text):
     """Turn a mirror-mapped closing bracket back into an opener in an RTL line.
 
@@ -376,16 +386,32 @@ def _balance_brackets(text):
     string of an RTL line reads `... أبل) PDFKit)` instead of `... أبل (PDFKit)`. Walking the logical string and
     treating a closer with no opener as an opener restores the pair; a genuinely unmatched closer in running
     prose is rare enough that this repair is the lesser error and is declared in the report.
+
+    Two measured repairs on top, both from the same mirroring cause:
+    - Guillemets `U+00AB`/`U+00BB` are painted as glyphs and come back swapped on every RTL line: the source
+      `«الأتمتة»` is extracted `»الأتمتة«` (13/13 pairs across the guide and report). Swapping them is the
+      correction; a split quote (`»لام` / `ألف«`) is fixed on both lines by the same swap.
+    - The closer of an embedded Latin parenthetical can land after the dash: the source `سكيا (Skia) — محرك`
+      is extracted `سكيا( Skia — )محرك`. When a parenthetical ends with ` — ` and the closer follows it, the
+      closer belongs before the dash; this is the one shape measured in the report (page 5).
     """
     if not has_arabic(text):
         return text
+    text = text.translate(str.maketrans({"\u00ab": "\u00bb", "\u00bb": "\u00ab"}))
+    text = _repair_parenthetical(text)
     pairs = {")": "(", "]": "[", "}": "{"}
     depth = {"(": 0, "[": 0, "{": 0}
     out = []
-    for ch in text:
+    for index, ch in enumerate(text):
         if ch in depth:
-            depth[ch] += 1
-            out.append(ch)
+            # A mirrored closer can come back as an opener: `(لأ، لا، في(` has two openers and no closer. If this
+            # opener sits inside an open group and no closer remains in the line, it is the closer.
+            if depth[ch] > 0 and not any(closer in text[index + 1:] for closer in pairs):
+                depth[ch] -= 1
+                out.append(")" if ch == "(" else ("]" if ch == "[" else "}"))
+            else:
+                depth[ch] += 1
+                out.append(ch)
         elif ch in pairs:
             opener = pairs[ch]
             if depth[opener] > 0:
@@ -443,6 +469,7 @@ def assemble_text(chars, drop_separators=False):
             previous = (left, right)
         out_lines.append(_balance_brackets(built.strip()))
     text = " ".join(part for part in out_lines if part)
+    text = _repair_parenthetical(text)
     for mark in BIDI_MARKS:
         text = text.replace(mark, "")
     return " ".join(text.split())
