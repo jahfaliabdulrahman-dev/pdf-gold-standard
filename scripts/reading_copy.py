@@ -521,8 +521,10 @@ def nav_xhtml(spec, toc, total):
     entries = sorted(toc.items())
     toc_markup = _toc_list(entries, entries[0][1][0] if entries else 1)
     contents_page = next((page for page, (_, title) in entries
-                          if "المحتويات" in title or "الفهرس" in title), 3)
-    bodymatter = next((page for page in sorted(toc) if page > contents_page), contents_page + 1)
+                          if "المحتويات" in title or "الفهرس" in title), None)
+    if contents_page is None:
+        contents_page = min(toc) if toc else 1
+    bodymatter = next((page for page in sorted(toc) if page > contents_page), contents_page)
     pages = []
     for page in sorted(toc):
         label = str(page).translate(ARABIC_DIGITS)

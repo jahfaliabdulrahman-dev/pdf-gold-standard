@@ -38,7 +38,7 @@ import reading_copy  # noqa: E402
 
 def run_checker(epub, source_pdf, spec, extra=()):
     command = [sys.executable, os.path.join(HERE, "check_reading_copy.py"), epub,
-               "--source-pdf", source_pdf, "--spec", spec]
+               "--source-pdf", source_pdf, "--spec", spec, "--allow-skip"]
     command.extend(extra)
     done = subprocess.run(command, capture_output=True, text=True)
     failed = set(re.findall(r"^FAIL (\S+)", done.stdout, re.M))
@@ -227,11 +227,59 @@ def main() -> int:
                        edit_text(lambda name, text: text.replace("pdf.js", "js.pdf", 1)
                                  if name.endswith("page-05.xhtml") else text)),
                    source=args.report_pdf, spec="report_spec")
+            expect("mut-pagebreak-source", "a11y-opf-metadata",
+                   epub=mutate_named(clean, "source",
+                       edit_text(lambda name, text: re.sub(r'(<meta property="pageBreakSource">)[^<]+',
+                                                           r'\1wrong.pdf', text, count=1)
+                                 if name.endswith("package.opf") else text)))
+            expect("mut-dropped-number", "text-integrity",
+                   epub=mutate_named(clean, "number",
+                       edit_text(lambda name, text: text.replace("٢٧٨", "", 1)
+                                 if name.endswith("page-12.xhtml") else text)))
             code, failed, output = run_checker(clean_report, args.report_pdf, "report_spec")
             if code != 0:
                 print("CLEAN REPORT EPUB FAILED THE CHECKER\n" + output)
                 return 2
             print("PASS clean report — all local EPUB guards")
+
+        # --- binding refusal + baseline regression controls -----------------------------------------
+        binding_ok = False
+        try:
+            reading_copy.build(args.report_pdf, os.path.join(work, "wrong-source.epub"), "nav_spec")
+        except reading_copy.ReadingCopyError:
+            binding_ok = True
+        cases.append(("binding-wrong-source", "ReadingCopyError", binding_ok))
+        print(("PASS " if binding_ok else "FAIL ") + "binding-wrong-source -> ReadingCopyError")
+
+        baseline_path = os.path.join(work, "regressed-baseline.json")
+        with open(baseline_path, "w", encoding="utf-8") as fh:
+            json.dump({os.path.basename(args.pdf): {"late-heading": []}}, fh)
+        done = subprocess.run([sys.executable, os.path.join(HERE, "reading_audit.py"), args.pdf,
+                               "--spec", "nav_spec", "--baseline", baseline_path],
+                              capture_output=True, text=True)
+        baseline_ok = done.returncode != 0 and "late-heading" in (done.stdout + done.stderr)
+        cases.append(("baseline-regression", "exit 1", baseline_ok))
+        print(("PASS " if baseline_ok else "FAIL ") + "baseline-regression -> new late page fails")
+
+        missing_baseline = os.path.join(work, "missing-key.json")
+        with open(missing_baseline, "w", encoding="utf-8") as fh:
+            json.dump({"not-guide.pdf": {"late-heading": []}}, fh)
+        done = subprocess.run([sys.executable, os.path.join(HERE, "reading_audit.py"), args.pdf,
+                               "--spec", "nav_spec", "--baseline", missing_baseline],
+                              capture_output=True, text=True)
+        key_ok = done.returncode != 0 and "no entry" in (done.stdout + done.stderr)
+        cases.append(("baseline-missing-key", "exit 1", key_ok))
+        print(("PASS " if key_ok else "FAIL ") + "baseline-missing-key -> missing key fails")
+
+        # purity must fail when a source word is missing; a gate that never failed is not a gate.
+        purity_epub = mutate_named(clean, "purity",
+            edit_text(lambda name, text: text.replace("خالص", "")
+                      if name.endswith("page-05.xhtml") else text))
+        done = subprocess.run([sys.executable, os.path.join(HERE, "check_reading_purity.py"), purity_epub,
+                               "--spec", "nav_spec"], capture_output=True, text=True)
+        purity_ok = done.returncode != 0 and "missing" in (done.stdout + done.stderr)
+        cases.append(("purity-negative", "missing word", purity_ok))
+        print(("PASS " if purity_ok else "FAIL ") + "purity-negative -> missing word fails")
 
         # --- audit categories -------------------------------------------------------------------------
         audit_cases = {

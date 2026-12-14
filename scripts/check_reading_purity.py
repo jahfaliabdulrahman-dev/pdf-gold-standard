@@ -25,14 +25,22 @@ if HERE not in sys.path:
 
 import check_reading_copy as gate  # noqa: E402
 
-WITNESSES = [
-    "صفرخالفة", "ة١الأصالة", "ف٣مصدر", "مل مواصفة", "ا٤محرك", "ة١فحص", "برمزَ ي",
-    "زمرسوم", "في الترمي", "b-3A/PDF", "js.pdf", "UA/PDF", "A/PDF",
-    "PyMuPDF Chrome HTML", "لماذا ٥ معيار", "نصيلكل", "4.10.2في", "FB25878989 بي",
-    "» إلى الحافظة «", "مختلففي", "يرسمكائن", "القراءةيفشل", "نصّيحمل", "لكنتشكيل",
-    "أقصىاختبار", "الحدالأثرالرقمالحالة",
+WITNESSES_COMMON = [
+    "b-3A/PDF", "js.pdf", "UA/PDF", "A/PDF", "PyMuPDF Chrome HTML",
 ]
+WITNESSES_GUIDE = [
+    "صفرخالفة", "ة١الأصالة", "ف٣مصدر", "مل مواصفة", "ا٤محرك", "ة١فحص", "برمزَ ي",
+    "زمرسوم", "لماذا ٥ معيار", "نصيلكل", "4.10.2في", "FB25878989 بي",
+] + WITNESSES_COMMON
+WITNESSES_REPORT = [
+    "في الترمي", "» إلى الحافظة «", "مختلففي", "يرسمكائن", "القراءةيفشل", "نصّيحمل",
+    "لكنتشكيل", "أقصىاختبار", "الحدالأثرالرقمالحالة",
+] + WITNESSES_COMMON
 MISSING_SENTENCE = "تشمل المحطات التالية بطاقة مراجعة تفاعلية، والمراجع والأدوات برموز الاستجابة السريعة"
+
+
+def witnesses_for(spec_name):
+    return WITNESSES_GUIDE if "nav" in spec_name else WITNESSES_REPORT
 
 
 def epub_pages(path):
@@ -58,17 +66,18 @@ def main() -> int:
     if len(source) != len(epub):
         problems.append(f"source pages {len(source)} != EPUB pages {len(epub)}")
     for index, (src, ep) in enumerate(zip(source, epub), 1):
-        missing = gate._tokens_for_compare(src) - gate._tokens_for_compare(ep)
-        if missing:
-            problems.append(f"page {index}: missing source words {sorted(missing.items())[:6]}")
+        missing, extra = gate.compare_page(src, ep)
+        if missing or extra:
+            problems.append(f"page {index}: missing {sorted(missing.items())[:6]}; extra {sorted(extra.items())[:6]}")
         src_quotes = "".join(ch for ch in src if ch in "«»")
         ep_quotes = "".join(ch for ch in ep if ch in "«»")
         if src_quotes != ep_quotes:
             problems.append(f"page {index}: guillemet order differs")
 
     blob = "\n".join(epub)
+    witnesses = witnesses_for(args.spec)
     hits = []
-    for witness in WITNESSES:
+    for witness in witnesses:
         if witness == "في الترمي":
             if re.search(r"في الترمي(?!ز)", blob):
                 hits.append(witness)
@@ -88,7 +97,7 @@ def main() -> int:
     if problems:
         print("FAIL reading-copy-purity — " + "; ".join(problems[:6]))
         return 1
-    print(f"PASS reading-copy-purity — {len(epub)} pages, 0 forbidden witnesses, 0 missing source words")
+    print(f"PASS reading-copy-purity — {len(epub)} pages, {len(witnesses)} witnesses, 0 forbidden, 0 missing/extra source words")
     return 0
 
 

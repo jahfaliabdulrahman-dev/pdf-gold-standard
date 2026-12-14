@@ -2,8 +2,8 @@
 
 - **التاريخ:** 2026-12-14 · **الفرع:** `feat/reading-copy-epub` · **الأساس:** `origin/main = 3de7e7a` (فُحص بـ`git rev-parse origin/main`).
 - **PR:** [#79](https://github.com/jahfaliabdulrahman-dev/pdf-gold-standard/pull/79) (مسودة، **لا دمج**).
-- **الالتزام:** `1d61ce2` (merge SHA `4c56a91`) · **CI:** تشغيل `49236053796` على هذا الالتزام؛ وظيفة `reading-copy` **success**، والنتيجة الكلية تُقرأ قبل التسليم.
-- **ملفات الاستماع:** `guide-reading-copy-4c56a91.epub` · `report-reading-copy-4c56a91.epub` · `report-print-reading-copy-4c56a91.epub` (أسماء الأرتيفاكت، منسوخة إلى `reports/reading-copy-2026-12-14/`).
+- **الالتزام:** `bf31ad0` (merge SHA `f1aeba9`) · **CI:** تشغيل `49239911165` على هذا الالتزام؛ وظيفة `reading-copy` **success**، والنتيجة الكلية تُقرأ قبل التسليم.
+- **ملفات الاستماع:** `guide-reading-copy-f1aeba9.epub` · `report-reading-copy-f1aeba9.epub` · `report-print-reading-copy-f1aeba9.epub` (أسماء الأرتيفاكت، منسوخة إلى `reports/reading-copy-2026-12-14/`؛ الملفات نفسها غير مدخلة المستودع).
 - **لم يُعدَّل** `build.py` ولا `postprocess.py` ولا `guide-v2.html` ولا `report-v1.html` ولا CSS ولا مخرجات PDF.
 
 ## 1. الخلاصة التنفيذية
@@ -16,9 +16,9 @@
 | الفاحص المستقل | **14/14 PASS × 3، 0 SKIP** | `check_reading_copy.py --epubcheck ... --ace ...` |
 | EPUBCheck 5.4.0 | **0 fatal / 0 error / 0 warning × 3** | داخل سجل الفاحص نفسه؛ `Messages:` مقروء لا يُخمَّن |
 | Ace by DAISY 1.4.6 | **pass · 20/20 assertion × 3 = 60/60** | `report.json` و`earl:outcome` لكل assertion |
-| الطفرات السلبية | **30/30 controls held** | §5.5؛ كل ضابط يفشل بالاسم، و`SKIP` لا يُعدّ `PASS` |
+| الطفرات السلبية | **36/36 controls held** | §5.5؛ كل ضابط يفشل بالاسم، و`SKIP` لا يُعدّ `PASS` |
 | كاشف القراءة | **الدليل 0/2/0/14/6/0/0 · التقريران 0/0/3/0/0/0/0** | §5.6؛ `late-heading` بالنوعين وخط أساس 3–16 للدليل |
-| CI | **تشغيل `49236053796` — `reading-copy` success** | سجل `check-*.json`: 14/14 ×3، و`audit-*.json`: 0/2/0/14/6/0/0 · 0/0/3/0/0/0/0 |
+| CI | **تشغيل `49239911165` — `reading-copy` success** | سجل `check-*.json`: 14/14 ×3، و`audit-*.json`: 0/2/0/14/6/0/0 · 0/0/3/0/0/0/0 |
 
 > **قاعدة الوسم:** كل رقم هنا `مُثبت` بأمر محلي أو بمخرجات CI مذكورة. ما لم يُشغَّل بنفسي `مجهول`، وما لا يستطيع أحد إثباته (استماع المالك) `مجهول` لا يُدَّعى.
 
@@ -129,7 +129,7 @@ python3 scripts/check_reading_purity.py dist/report-print.epub --spec report_pri
 ```
 
 الأمر يفحص:
-- **صفحة بصفحة** كل كلمة عربية/لاتينية (multiset) بين المصدر النظيف وصفحة EPUB؛ أي كلمة مصدر غائبة = FAIL.
+- **صفحة بصفحة** كل كلمة عربية/لاتينية (multiset) بين المصدر النظيف وصفحة EPUB؛ أي كلمة مصدر غائبة **أو كلمة زائدة** = FAIL. الاستثناء الوحيد المعلن: `<h1 class="page-title">` و`<caption>` المولّدان (من `spec.TOC`/`aria-label`) يُستثنيان من المساواة، ويثبتهما حارسا `heading-hierarchy` و`semantic-tables`؛ فلا يمرّ نص زائد في المتن.
 - الشواهد الحرفية: `صفرخالفة`, `ة١الأصالة`, `ف٣مصدر`, `مل مواصفة`, `ا٤محرك`, `ة١فحص`, `برمزَ ي`, `زمرسوم`, `b-3A/PDF`, `js.pdf`, `UA/PDF`, `A/PDF`, `PyMuPDF Chrome HTML`, `لماذا ٥ معيار`, `نصيلكل`, `4.10.2في`, `FB25878989 بي`, `مختلففي`, `يرسمكائن`, `القراءةيفشل`, `نصّيحمل`, `لكنتشكيل`, `أقصىاختبار`, `الحدالأثرالرقمالحالة`.
 - `في الترمي` يُعدّ عيبًا فقط إذا لم يتبعه `ز` (`في الترميز` صحيح). `» إلى الحافظة «` يُعدّ عيبًا فقط إذا غاب الزوجان الصحيحان `«الأتمتة»` و`«األتمتة»`؛ فالتقرير يقتبس العيب نفسه، وليس شاهدًا في نسخة القراءة.
 - الجملة المحذوفة في الدليل ص3: وجودها مشروط بوجودها في المصدر؛ إذا وُجدت في المصدر وغابت في EPUB = FAIL.
@@ -137,7 +137,7 @@ python3 scripts/check_reading_purity.py dist/report-print.epub --spec report_pri
 
 **قياس الشواهد في الملفات النهائية:** 0 لكل شاهد من القائمة أعلاه في الثلاثة؛ والعبارتان المستثنتان (`في الترمي` و`» إلى الحافظة «`) موجودتان في **نص التقرير الذي يشرح العيب**، لا في نسخة القراءة. القاعدة مثبتة في السكربت لا في الاستثناء اليدوي.
 
-### 5.5 الطفرات السلبية — 30/30
+### 5.5 الطفرات السلبية — 36/36
 
 ```
 READING_COPY_PDF=dist/guide/guide-v2-ar.pdf \
@@ -145,13 +145,14 @@ READING_COPY_REPORT_PDF=dist/report/report.pdf \
 EPUBCHECK_JAR=/tmp/epubcheck-5.4.0/epubcheck.jar \
 ACE_CMD="npx --yes @daisy/ace@1.4.6" \
 python3 scripts/test_reading_copy.py
-→ 30/30 controls held
+→ 36/36 controls held
 ```
 
-- **EPUB (20):** `mut-mimetype-deflated`→`ocf-mimetype` · `mut-non-ascii-path`→`ascii-filenames` · `mut-ocf-container`→`ocf-container` · `mut-html-entity`→`xhtml5-wellformed` · `mut-hazard-conflict`→`a11y-opf-metadata` · `mut-broken-pagelist`→`nav-tripartite-links` · `mut-missing-role`→`dpub-aria-pairing` · `mut-heading-skip` و`mut-page-starts-h2`→`heading-hierarchy` · `mut-table-no-scope`→`semantic-tables` · `mut-missing-rtl`→`rtl-lang-spine` · `mut-letter-spacing` و`mut-dark-mode-bg` و`mut-css-direction`→`arabic-css-hygiene` · `mut-f5-comma-leak` و`mut-weird-char` و`mut-arabic-span-split` و`mut-unbalanced-paren` و`mut-dropped-title` و`mut-reversed-latin`→`text-integrity`.
+- **EPUB (22):** `mut-mimetype-deflated`→`ocf-mimetype` · `mut-non-ascii-path`→`ascii-filenames` · `mut-ocf-container`→`ocf-container` · `mut-html-entity`→`xhtml5-wellformed` · `mut-hazard-conflict`→`a11y-opf-metadata` · `mut-pagebreak-source`→`a11y-opf-metadata` · `mut-broken-pagelist`→`nav-tripartite-links` · `mut-missing-role`→`dpub-aria-pairing` · `mut-heading-skip` و`mut-page-starts-h2`→`heading-hierarchy` · `mut-table-no-scope`→`semantic-tables` · `mut-missing-rtl`→`rtl-lang-spine` · `mut-letter-spacing` و`mut-dark-mode-bg` و`mut-css-direction`→`arabic-css-hygiene` · `mut-f5-comma-leak` و`mut-weird-char` و`mut-arabic-span-split` و`mut-unbalanced-paren` و`mut-dropped-title` و`mut-reversed-latin` و`mut-dropped-number`→`text-integrity`.
 - **التدقيق (7):** `audit-lone-punctuation`, `audit-orphan-fragment`, `audit-rotated-text`, `audit-late-heading`, `audit-weird-char`, `audit-missing-source`, `mut-audit-late-h2` (بنوع `heading-h2`).
 - **المعايرة (1):** `calibration-reference` — EPUB صناعي بشكل `@Voice` داخل الاختبار، `reference_total=3` (لا ملف خاص في المستودع).
 - **الخارجي (2):** `epubcheck-official` و`ace-by-daisy` — لا يُضافان إذا غاب المسار؛ `SKIP` يُطبع ولا يُعدّ `PASS`.
+- **الربط والخط الأساس والنقاء (4):** `binding-wrong-source` (PDF خاطئ ⇒ `ReadingCopyError`) · `baseline-regression` (صفحة جديدة ⇒ exit 1) · `baseline-missing-key` (مفتاح غائب ⇒ exit 1) · `purity-negative` (كلمة مصدر محذوفة ⇒ FAIL).
 - **التنظيف:** `shutil.rmtree` في `finally`؛ لا ملفات مؤقتة بعد التشغيل.
 
 ### 5.6 التدقيق على المستندات الحقيقية
@@ -208,7 +209,7 @@ python3 scripts/test_reading_copy.py
 
 **شرط إلزامي:** ثلاثة مقاعد معزولة (Standards / Spec / Structure) على `3de7e7a...<FINAL_HEAD>` بعد آخر إصلاح، وصفر `P0/P1/P2`، و`check_review_report.py` PASSED، وتحديث `REVIEW.md`.
 
-**حالة الآن:** `REVIEW.md` الحالي يخصّ `f7d22d2`؛ أُعيد تشغيل المقاعد على الالتزام النهائي بعد تثبيت هذا التقرير. لا يُعلن التسليم قبل التقرير المعزول النهائي. النتائج السابقة (24 finding، P1/P2) أُغلقت في الكود الحالي: F1 (لم يعد الفاحص يقرأ نص PDF؛ شرائط `spec.FURNITURE_BANDS` للمدقّق)، F2 (`line_groups` مشتركة)، F3 (landmarks من `TOC`)، F4 (مشغّل EPUBCheck/Ace واحد)، F5 (ملف معايرة في CI)، F6 (رقم التشغيل في التقرير)، F7 (`PageContext` صريح بدل `state` العام)، F8 (إزالة العدّادات الميتة).
+**حالة الآن:** `REVIEW.md` الحالي يخصّ `f7d22d2`؛ أُعيد تشغيل المقاعد على الالتزام النهائي بعد تثبيت هذا التقرير. لا يُعلن التسليم قبل التقرير المعزول النهائي. نتائج المراجعة السابقة موثقة في `REVIEW.md` (الالتزام `f7d22d2`) وأُغلقت في الكود الحالي: F1 (لم يعد الفاحص يقرأ نص PDF؛ شرائط `spec.FURNITURE_BANDS` للمدقّق)، F2 (`line_groups` مشتركة)، F3 (landmarks من `TOC`)، F4 (مشغّل EPUBCheck/Ace واحد)، F5 (ملف معايرة في CI)، F6 (رقم التشغيل في التقرير)، F7 (`PageContext` صريح بدل `state` العام)، F8 (إزالة العدّادات الميتة).
 
 ## 8. أوامر إعادة الإنتاج
 
@@ -234,7 +235,7 @@ python3 scripts/reading_audit.py build/guide-v2-ar.pdf --spec nav_spec \
   --baseline docs/reading-copy/late-heading-baseline.json \
   --expect lone-punctuation=0 --expect orphan-fragment=2 --expect rotated-text-drop-risk=0 --expect late-heading=14
 
-# 5) الطفرات (30/30)
+# 5) الطفرات (36/36)
 READING_COPY_PDF=build/guide-v2-ar.pdf READING_COPY_REPORT_PDF=build/report.pdf \
 EPUBCHECK_JAR=epubcheck-5.4.0/epubcheck.jar ACE_CMD="npx --yes @daisy/ace@1.4.6" \
 python3 scripts/test_reading_copy.py
@@ -242,6 +243,6 @@ python3 scripts/test_reading_copy.py
 
 ---
 
-**{المدخلات}** مصدر `guide-v2.html`/`report-v1.html` المصيّر + ثلاثة PDFs مبنية + `manifest.json` المضمّن → **{الإثبات}** ربط `rendered_sha256` ×3 · SAME 17/17×3 · 14/14×3 بلا SKIP · EPUBCheck 0/0/0×3 · Ace 60/60 · نقاء 0 شاهد×3 · 30/30 طفرة · تدقيق 0/2/0/14/6/0/0 (الدليل) و0/0/3/0/0/0/0 (التقريران) → **{الحالة النهائية}** PR #79 مسودة للمراجعة المعزولة والاستماع؛ لا دمج.
+**{المدخلات}** مصدر `guide-v2.html`/`report-v1.html` المصيّر + ثلاثة PDFs مبنية + `manifest.json` المضمّن → **{الإثبات}** ربط `rendered_sha256` ×3 · SAME 17/17×3 · 14/14×3 بلا SKIP · EPUBCheck 0/0/0×3 · Ace 60/60 · نقاء 0 شاهد×3 · 36/36 طفرة · تدقيق 0/2/0/14/6/0/0 (الدليل) و0/0/3/0/0/0/0 (التقريران) → **{الحالة النهائية}** PR #79 مسودة للمراجعة المعزولة والاستماع؛ لا دمج.
 
 **ما لم يُثبت:** استماع المالك، ورقم CI النهائي حتى يُقرأ، ودقة محاكي `@Voice` (+54 في التقرير)، وقرار «المختلط» وتعريف `late-heading` — شروط إغلاقها أعلاه. **المراجعة المعزولة على الالتزام النهائي لم تُغلق بعد.**

@@ -371,7 +371,7 @@ def check_wellformed(files, result):
         result.passed("xhtml5-wellformed", f"{sum(1 for n in files if n.endswith('.xhtml'))} files")
 
 
-def check_opf(files, result, spec=None):
+def check_opf(files, result, spec=None, source_pdf=None):
     if "EPUB/package.opf" not in files:
         result.fail("a11y-opf-metadata", "EPUB/package.opf is missing")
         return
@@ -379,6 +379,16 @@ def check_opf(files, result, spec=None):
         root = parse_xml(files["EPUB/package.opf"])
     except ET.ParseError as exc:
         result.fail("a11y-opf-metadata", f"package.opf is not well-formed: {exc}")
+        return
+    creator = next((text_of(node).strip() for node in root.iter()
+                    if isinstance(node.tag, str) and node.tag.rsplit("}", 1)[-1] == "creator"), "")
+    identifier = next((text_of(node).strip() for node in root.iter()
+                       if isinstance(node.tag, str) and node.tag.rsplit("}", 1)[-1] == "identifier"), "")
+    if spec is not None and getattr(spec, "DOC_AUTHOR", None) and creator != spec.DOC_AUTHOR:
+        result.fail("a11y-opf-metadata", f"dc:creator is {creator!r}, expected {spec.DOC_AUTHOR!r}")
+        return
+    if not identifier.startswith("urn:uuid:"):
+        result.fail("a11y-opf-metadata", f"dc:identifier is not a urn:uuid: {identifier!r}")
         return
     meta = {}
     for node in root.iter():
@@ -391,6 +401,10 @@ def check_opf(files, result, spec=None):
     missing = [key for key in required if not meta.get(key)]
     if missing:
         result.fail("a11y-opf-metadata", f"missing discovery metadata: {', '.join(missing)}")
+        return
+    source = (meta.get("pageBreakSource") or [""])[0]
+    if source_pdf and source != os.path.basename(source_pdf):
+        result.fail("a11y-opf-metadata", f"pageBreakSource is {source!r}, expected {os.path.basename(source_pdf)!r}")
         return
     hazards = meta["schema:accessibilityHazard"]
     if "none" in hazards and len(hazards) > 1:
@@ -431,7 +445,7 @@ def resolve_href(files, source, href):
     return target, fragment
 
 
-def check_nav(files, result, expected_entries):
+def check_nav(files, result, expected_entries, spec=None):
     if "EPUB/nav.xhtml" not in files:
         result.fail("nav-tripartite-links", "EPUB/nav.xhtml is missing")
         return
@@ -477,6 +491,21 @@ def check_nav(files, result, expected_entries):
                 if fragment not in ids:
                     result.fail("nav-tripartite-links", f"{href!r} targets missing id {fragment!r} in {target}")
                     return
+    if spec is not None:
+        entries = sorted((item[2], (item[0], item[1])) for item in getattr(spec, "TOC", []))
+        contents = next((page for page, (_, title) in entries
+                         if "المحتويات" in title or "الفهرس" in title), None)
+        expected = {"cover": entries[0][0] if entries else 1}
+        if contents is not None:
+            expected["toc"] = contents
+            expected["bodymatter"] = next((page for page in sorted(dict(entries)) if page > contents), contents)
+        for anchor in navs["landmarks"].iter(f"{XHTML}a"):
+            kind = anchor.get(EPUB_TYPE, "")
+            match = re.search(r"page-(\d+)\.xhtml", anchor.get("href", ""))
+            if kind in expected and match and int(match.group(1)) != expected[kind]:
+                result.fail("nav-tripartite-links",
+                            f"landmark {kind!r} targets page {match.group(1)}, expected {expected[kind]}")
+                return
     result.passed("nav-tripartite-links", f"toc={len(toc_links)} page-list={len(page_links)}")
 
 
@@ -657,14 +686,21 @@ def pdf_body_coverage(pdf_path, spec):
 
 
 def _tokens_for_compare(text):
-    """2+ character tokens; the `epub` side may add headings, the source side may not lose one."""
+    """2+ character tokens; numbers are words too (a deleted ٢٧٨ must fail)."""
     text = re.sub(r"(?<![\u0600-\u06FF])و(?=[A-Za-z])", "و ", text)
     counts = Counter()
     for word in re.findall(r"[\w\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]+", text):
         word = word.strip("\u060c\u061b\u061f.,:!?%\u066a()[]{}")
-        if len(word) >= 2 and not word.isdigit():
+        if len(word) >= 2:
             counts[normalize_token(word)] += 1
     return counts
+
+
+def compare_page(source, epub):
+    """One parity rule for the checker and the purity command: missing AND extra source-body tokens."""
+    source_counts = _tokens_for_compare(source)
+    epub_counts = _tokens_for_compare(epub)
+    return source_counts - epub_counts, epub_counts - source_counts
 
 
 def _latin_terms(text):
@@ -751,10 +787,7 @@ def check_text(files, result, source_pdf=None, spec_name=None):
                 problems.append(f"page {index}: invalid XML ({exc})")
                 continue
             epub = page_text(root, skip_generated=True)
-            source_counts = _tokens_for_compare(source)
-            epub_counts = _tokens_for_compare(epub)
-            missing = source_counts - epub_counts
-            extra = epub_counts - source_counts
+            missing, extra = compare_page(source, epub)
             if missing or extra:
                 problems.append(f"page {index}: source words missing {sorted(missing.items())[:6]}; "
                                 f"extra {sorted(extra.items())[:6]}")
@@ -835,10 +868,14 @@ def main():
     parser.add_argument("--ace", help="path to the Ace CLI (CI)")
     parser.add_argument("--spec", default=os.environ.get("PDF_SPEC", "nav_spec"),
                         help="document specification module (default: $PDF_SPEC or nav_spec)")
-    parser.add_argument("--entries", type=int, default=17, help="expected toc/page-list entries (default 17)")
+    parser.add_argument("--entries", type=int, default=None,
+                        help="expected toc/page-list entries (default: len(spec.TOC))")
+    parser.add_argument("--allow-skip", action="store_true",
+                        help="allow a green exit when an external tool is not supplied; CI never uses this")
     args = parser.parse_args()
 
     spec = load_spec(args.spec)
+    expected_entries = args.entries if args.entries is not None else len(getattr(spec, "TOC", {}))
     zf = zipfile.ZipFile(args.epub)
     files = {name: zf.read(name) for name in zf.namelist() if not name.endswith("/")}
     result = Result()
@@ -846,8 +883,8 @@ def main():
     check_container(zf, result, files)
     check_ascii(zf, result)
     check_wellformed(files, result)
-    check_opf(files, result, spec)
-    check_nav(files, result, args.entries)
+    check_opf(files, result, spec, args.source_pdf)
+    check_nav(files, result, expected_entries, spec)
     check_dpub(files, result)
     check_headings(files, result)
     check_tables(files, result)
@@ -858,12 +895,16 @@ def main():
     check_ace(args.epub, result, args.ace)
 
     failures = [row for row in result.rows if not row["ok"]]
+    skips = [row for row in result.rows if row["skipped"]]
     for row in result.rows:
         status = "SKIP" if row["skipped"] else ("PASS" if row["ok"] else "FAIL")
         print(f"{status} {row['check']}" + (f" — {row['detail']}" if row["detail"] else ""))
     if args.json:
         with open(args.json, "w", encoding="utf-8") as fh:
             json.dump(result.rows, fh, ensure_ascii=False, indent=2)
+    if skips and not args.allow_skip:
+        print(f"REFUSED: {len(skips)} external guard(s) not run; pass --allow-skip for a local-only run")
+        return 1
     return 1 if failures else 0
 
 
