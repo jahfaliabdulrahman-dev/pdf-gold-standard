@@ -2,7 +2,7 @@
 
 - **التاريخ:** 2026-12-14 · **الفرع:** `feat/reading-copy-epub` · **الأساس:** `origin/main = 3de7e7a` (تحقق: `git rev-parse origin/main`؛ الفرع أُنشئ في worktree مستقل فلا يُمَس عمل `perf/fontstate-cache`).
 - **PR:** [#79](https://github.com/jahfaliabdulrahman-dev/pdf-gold-standard/pull/79) (مسودة، لا دمج).
-- **الحالة:** المكوّنات الأربعة مبنية ومقيسة؛ ‏EPUBCheck 5.4.0 وAce 1.4.6 يعملان على ماك المالك وفي CI. **CI: تشغيل `49210652249` على `99a4406` — success (13/13 وظيفة؛ `release` skipped).** ملفات الاستماع من مخرجات هذا التشغيل محفوظة محليًا.
+- **الحالة:** المكوّنات الأربعة مبنية ومقيسة؛ ‏EPUBCheck 5.4.0 وAce 1.4.6 يعملان على ماك المالك وفي CI. **CI: تشغيل `49225105979` على `0c579dc` — success (13/13 وظيفة؛ `release` skipped) بعد إصلاحات المراجعة.** ملفات الاستماع من مخرجات هذا التشغيل محفوظة محليًا.
 - **لم يُدمج شيء.** ولا تعديل على `build.py` أو `postprocess.py` أو مواصفات المستندات أو HTML/CSS.
 
 ## 1. الخلاصة التنفيذية
@@ -16,15 +16,15 @@
 | `test_reading_copy.py` (الطفرات السلبية) | **20/20 controls held** | 15 طفرة EPUB + 4 طفرات قراءة + فحص EPUBCheck النظيف |
 | `reading_audit.py` | **الشواهد الحقيقية كلها اصطيدت** | الدليل: 0/2/0/13/6/0/0 · التقرير: 0/0/3/0/0/0/0 · y10: 44 فاصلة وحيدة |
 | البوابات القائمة + `test_ci_test_list.py` | **PASS** | `verify_pdf` 42/42 عبر `build.py` للثلاثة؛ `test_ci_wiring` 85/85؛ `test_ci_test_list` PASSED |
-| CI | **success** | تشغيل `49210652249` على `99a4406`: 13/13 وظيفة ناجحة (`release` skipped) — ومنها `reading-copy`, `checker-linux`, `build-checker-tests`, `build-checker-measure` |
+| CI | **success** | تشغيل `49225105979` على `0c579dc`: 13/13 وظيفة ناجحة (`release` skipped) — ومنها `reading-copy`, `build` المجمّع الذي يعتمد عليه الآن, `checker-linux`, `build-checker-tests`, `build-checker-measure` |
 
-> **قاعدة الوسم:** كل رقم أعلاه `مُثبت` بأمر محلي أو بمخرجات CI `49210652249`. ما لم أُشغّله بنفسي موسوم `مجهول` حتى يُقاس.
+> **قاعدة الوسم:** كل رقم أعلاه `مُثبت` بأمر محلي أو بمخرجات CI `49225105979`. ما لم أُشغّله بنفسي موسوم `مجهول` حتى يُقاس.
 
 ### 1.1 التسليم
 
 - **PR:** [#79](https://github.com/jahfaliabdulrahman-dev/pdf-gold-standard/pull/79) — مسودة، بلا دمج.
-- **ملفات الاستماع (مخرجات CI):** `guide-reading-copy-81c0143.epub` · `report-reading-copy-81c0143.epub` · `report-print-reading-copy-81c0143.epub` (هذه أسماء الملفات داخل أرتيفاكت `reading-copy-81c0143…`؛ نُسخت إلى مجلد التقارير المحلي `reading-copy-2026-12-14/`).
-- **التشغيل:** `49210652249` · الفرع `feat/reading-copy-epub` · الرأس `99a4406` · 13/13 وظيفة success.
+- **ملفات الاستماع (مخرجات CI):** `guide-reading-copy-7faac32.epub` · `report-reading-copy-7faac32.epub` · `report-print-reading-copy-7faac32.epub` (هذه أسماء الملفات داخل أرتيفاكت `reading-copy-7faac32…`؛ نُسخت إلى مجلد التقارير المحلي `reading-copy-2026-12-14/`).
+- **التشغيل:** `49225105979` · الفرع `feat/reading-copy-epub` · الرأس `0c579dc` · 13/13 وظيفة success.
 
 ## 2. ما بُني
 
@@ -203,8 +203,8 @@ READING_COPY_PDF=... READING_COPY_REPORT_PDF=... EPUBCHECK_JAR=... \
 
 ## 7. ما لم يُثبت (قائمة عمل، ولكل سطر شرط إغلاق)
 
-1. **استماع المالك في `@Voice` وApple Books** لملفات `guide-reading-copy-81c0143.epub` و`report-reading-copy-81c0143.epub` و`report-print-reading-copy-81c0143.epub` (مخرجات CI، محفوظة في مجلد التقارير) — يُغلق بالاستماع الفعلي؛ لا أستطيع سماع الصوت.
-2. **CI** — **أُغلق:** تشغيل `49210652249` على `99a4406` = success، 13/13 وظيفة (ومنها `reading-copy` و`checker-linux` و`build-checker-tests`)، و`release` skipped. رقم `81c0143` في أسماء الملفات هو merge SHA الذي أنشأه GitHub لهذا التشغيل، لا SHA الرأس `99a4406`.
+1. **استماع المالك في `@Voice` وApple Books** لملفات `guide-reading-copy-7faac32.epub` و`report-reading-copy-7faac32.epub` و`report-print-reading-copy-7faac32.epub` (مخرجات CI، محفوظة في مجلد التقارير) — يُغلق بالاستماع الفعلي؛ لا أستطيع سماع الصوت.
+2. **CI** — **أُغلق:** تشغيل `49225105979` على `0c579dc` = success، 13/13 وظيفة (ومنها `reading-copy` و`build` المجمّع)، و`release` skipped. رقم `7faac32` في أسماء الملفات هو merge SHA الذي أنشأه GitHub لهذا التشغيل، لا SHA الرأس `0c579dc`.
 3. **دقة معايرة التقرير** — 192 مقابل 138: فرق +54 على صفحات الجداول/الكود؛ يُغلق بنموذج `autoRegions`/`sepWordsFntChg` إن قرر المالك أن الدقة الحالية غير كافية.
 4. **`orphan-fragment=2`** — هل يعتبر المالك «المختلط» عيبًا حقيقيًا أم حدّ معايرة؟ يُغلق بقراره بعد قراءة الصفحة 10.
 5. **`late-heading=13`** — هل التعريف الصحيح هو الترويسة أم مجرد العنوان؟ يُغلق بقرار المالك؛ القياسات الثلاثة (13/4/10) موثقة.

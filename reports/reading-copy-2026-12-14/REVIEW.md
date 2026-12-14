@@ -6,9 +6,9 @@
 
 ## Verdict
 
-**APPROVE WITH FIXES** — the two P1 findings in code are fixed in the post-review commit (`scripts/reading_pdf.py`, `.github/workflows/build-pdf.yml`), and the repaired copies pass EPUBCheck 5.4.0 (0/0/0 ×3), Ace 1.4.6 (20/20 ×3), the 14-guard checker (×3) and 20/20 mutations. Two acceptance items are **owner/supervisor decisions**, not code: the mandated `cover ↔ role="doc-cover"` is rejected by EPUBCheck on a text section and contradicted by the W3C authoring table (`cover → No Role`), and the spec's 8-page late-heading baseline is not reproducible under any of the three measured definitions (13/4/10).
+**APPROVE WITH FIXES** — the two P1 findings in code are fixed in the post-review commit (`scripts/reading_pdf.py`, `.github/workflows/build-pdf.yml`), and the repaired copies pass EPUBCheck 5.4.0 (0/0/0 ×3), Ace 1.4.6 (20/20 ×3), the 14-guard checker (×3) and 20/20 mutations; CI run `49225105979` on `0c579dc` is green with the `reading-copy` job inside the aggregate `build`. Two acceptance items are **owner/supervisor decisions**, not code: the mandated `cover ↔ role="doc-cover"` is rejected by EPUBCheck on a text section and contradicted by the W3C authoring table (`cover → No Role`), and the spec's 8-page late-heading baseline is not reproducible under any of the three measured definitions (13/4/10).
 
-Blocking: **none in code** after the fix commit. Owner decisions: O1 (`doc-cover`), O2 (late-heading 8 vs 13). Follow-ups: F1–F6 below.
+Blocking: **none in code** after the fix commit. Owner decisions: O1 (`doc-cover`), O2 (late-heading 8 vs 13). Follow-ups: F1–F8 below.
 
 ## Standards
 
@@ -31,7 +31,7 @@ Blocking: **none in code** after the fix commit. Owner decisions: O1 (`doc-cover
 4. **P2** `scripts/reading_copy.py:428` — Headings declared `line-height: 1.45` while the spec requires ≥1.65; the guard checked only `body`. Why it matters: the diacritic/line-height requirement is explicit and the guard blessed the violation. Move: set every text rule to ≥1.65 and check every selector. **Status: FIXED** (1.65; the checker now scans all rules). Tag: مُثبت. Citation: spec L30/L67; `scripts/reading_copy.py:428`.
 5. **P2** `docs/reading-copy/late-heading-baseline.json:5` — The baseline hardcodes 13 pages under the running-header definition; the spec says 8. My measurement also gives 13 (4 under the size-only definition, 10 under "after last body text"), so no definition reproduces 8. Why it matters: the branch self-certifies a new baseline instead of the specified one. Move: supervisor reconciles the definition/number; do not substitute a baseline unilaterally. **Status: OPEN — OWNER (O2)**. Tag: مُثبت. Citation: spec L81; `docs/reading-copy/late-heading-baseline.json:5`.
 6. **P2** `scripts/test_reading_copy.py:87` — The `--reference-epub` calibration path is never exercised by the committed suite; the 228/138 calibration is reproducible only with the owner's private files. Why it matters: the spec says the calibration path is tested in CI with clean repository fixtures. Move: commit a tiny `@Voice`-shaped EPUB and assert its paragraph counts. **Status: OPEN — F5**. Tag: مُثبت. Citation: spec L45; `scripts/test_reading_copy.py:87`.
-7. **P2** `reports/reading-copy-2026-12-14/REPORT.md:5` — The delivery report cites run `49210652249` on `99a4406`, while the reviewed HEAD is `10018f4` and the later run `49213902685` is green; the listening file names are one run stale. Why it matters: the evidence is one commit behind the artifact. Move: update the run number and file names after the fix commit's CI. **Status: OPEN — F6 (documentation, closes with the next run)**. Tag: مُثبت. Citation: `reports/reading-copy-2026-12-14/REPORT.md:5`.
+7. **P2** `reports/reading-copy-2026-12-14/REPORT.md:5` — The delivery report cites run `49210652249` on `99a4406`, while the reviewed HEAD is `10018f4` and the later run `49213902685` is green; the listening file names are one run stale. Why it matters: the evidence is one commit behind the artifact. Move: update the run number and file names after the fix commit's CI. **Status: FIXED** — the delivery report now cites run `49225105979` on `0c579dc` and the `…-7faac32.epub` listening files. Tag: مُثبت. Citation: `reports/reading-copy-2026-12-14/REPORT.md:5`.
 8. **P3** `scripts/reading_audit.py:199` — The 7.0-unit separator bound treats 4 of the 48 y10 separators as attached (y10 = 44), and no `@Voice` export exists for y10; the report is transparent, so this is a calibration limit, not a proven defect. **Status: DECLARED**. Tag: مرجّح. Citation: spec L78; `scripts/reading_audit.py:199`.
 
 ## Structure
@@ -59,7 +59,7 @@ Blocking: **none in code** after the fix commit. Owner decisions: O1 (`doc-cover
 
 - **Owner listening** — the three final EPUBs have not been heard in `@Voice`/Apple Books; the acceptance remains open on that act.
 - **Pixel SAME** — not re-run in this review; the diff has no PDF/HTML/CSS file, and CI's build jobs are the evidence. `render_sha.py --same` would verify it.
-- **Fresh EPUBCheck/Ace on the post-fix copies in CI** — they passed locally on the post-fix copies (0/0/0 ×3, 20/20 ×3); the CI run after the fix commit is pending.
+- **Fresh EPUBCheck/Ace on the post-fix copies in CI** — the local run is 0/0/0 ×3 and 20/20 ×3; CI run `49225105979` completed the `reading-copy` job successfully (its log records `Messages: 0 fatals / 0 errors / 0 warnings` and `Ace: 3 reports, 0 violations, 60/60 assertions pass`).
 - **`check_ace`'s violation path** — it is not exercised by CI (the checker step passes neither `--ace` nor `--epubcheck`); the separate shell steps are the gate.
 - **Branch protection** — `reading-copy` is now in the aggregate `build`, but required-check names in GitHub settings were not inspected.
 - **y10's 4 attached separators** — no `@Voice` export for y10; the 7.0 bound is a two-point measurement.
