@@ -55,7 +55,7 @@ SKIP_CLASSES = {
 }
 WRAPPERS = {
     "content", "cover-t", "toc-h", "div-title", "basmala-wrap", "basmala", "basmala-frame",
-    "back-center", "back-foot", "ref-bottom", "form-note", "toc-summary",
+    "back-center", "back-foot", "ref-bottom", "form-note",
 }
 CARD_WRAPPERS = {"cards2", "cards3"}
 
@@ -474,37 +474,27 @@ def _descendant_by_class(el, name):
     return found[0] if found else None
 
 
-def render_pair_list(el, list_class, label_name, value_name):
-    """Pair-card group (toc summary, colour swatches) as one clean list: `<li><b>label:</b> value</li>`."""
+def render_clean_list(items, list_class):
+    return f'<ul class="{list_class}">\n' + "\n".join(items) + "\n</ul>" if items else ""
+
+
+def render_pairs(el, list_class, label_name, value_name, sep=":", strict=False):
+    """Short label/value cards merge into one clean list (`<li><b>label:</b> value</li>`); metrics use sep=""."""
     items = []
     for child in el:
         if not isinstance(child.tag, str):
             continue
         label_node = _descendant_by_class(child, label_name)
         value_node = _descendant_by_class(child, value_name)
-        label = collapse(inline(label_node)) if label_node is not None else ""
-        value = collapse(inline(value_node)) if value_node is not None else ""
+        if label_node is None or value_node is None:
+            if strict:
+                return None
+            continue
+        label = collapse(inline(label_node))
+        value = collapse(inline(value_node))
         if label and value:
-            items.append(f"<li><b>{label}:</b> {value}</li>")
-    return f'<ul class="{list_class}">\n' + "\n".join(items) + "\n</ul>" if items else ""
-
-
-def render_metrics_group(el):
-    """Metric cards (number + caption) become one `<ul class="metrics">` with no orphaned number."""
-    cards = [c for c in el if isinstance(c.tag, str) and "card" in (c.get("class") or "").split()]
-    items = []
-    for card in cards:
-        big = _descendant_by_class(card, "big")
-        cap = _descendant_by_class(card, "cap")
-        if big is None or cap is None:
-            return None
-        big_text = collapse(inline(big))
-        cap_text = collapse(inline(cap))
-        if big_text and cap_text:
-            items.append(f"<li><b>{big_text}</b> {cap_text}</li>")
-    if not items:
-        return None
-    return '<ul class="metrics">\n' + "\n".join(items) + "\n</ul>"
+            items.append(f"<li><b>{label}{sep}</b> {value}</li>")
+    return render_clean_list(items, list_class)
 
 
 def render_figure(el):
@@ -632,9 +622,9 @@ def render_block(el, ctx):
     if "cover-tags" in classes:
         return render_cover_tags(el)
     if "toc-summary" in classes:
-        return render_pair_list(el, "toc-summary", "ts-lbl", "ts-val")
+        return render_pairs(el, "toc-summary", "ts-lbl", "ts-val")
     if "sw-row" in classes:
-        return render_pair_list(el, "swatches", "cnm", "chex")
+        return render_pairs(el, "swatches", "cnm", "chex")
     if "brow" in classes:
         return ""
     if classes & WRAPPERS:
@@ -646,8 +636,8 @@ def render_block(el, ctx):
             return f"<p{class_attr}>{content}</p>"
         return render_children(el, ctx)
     if classes & CARD_WRAPPERS:
-        metrics = render_metrics_group(el)
-        if metrics is not None:
+        metrics = render_pairs(el, "metrics", "big", "cap", sep="", strict=True)
+        if metrics:
             return metrics
         return f'<div class="cards">\n{render_children(el, ctx)}\n</div>'
     if "card" in classes:
