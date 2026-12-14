@@ -540,16 +540,20 @@ def check_dpub(files, result):
     # The first and last pages are structurally distinct: page 1 is the cover, the last page the back cover.
     page_names = page_files(files)
     if page_names:
-        first_types = {node.get(EPUB_TYPE) for node in parse_xml(files[page_names[0]]).iter()
-                       if node.get(EPUB_TYPE)}
-        last_types = {node.get(EPUB_TYPE) for node in parse_xml(files[page_names[-1]]).iter()
-                      if node.get(EPUB_TYPE)}
-        if "cover" not in first_types:
-            problems.append(f"{page_names[0]}: no epub:type=\"cover\" section on the first page")
-        if "backcover" not in last_types:
-            problems.append(f"{page_names[-1]}: no epub:type=\"backcover\" section on the back cover")
-        if "cover" in last_types:
-            problems.append(f"{page_names[-1]}: the back cover still carries epub:type=\"cover\"")
+        try:
+            first_root = parse_xml(files[page_names[0]])
+            last_root = parse_xml(files[page_names[-1]])
+        except ET.ParseError as exc:
+            problems.append(f"cover/back-cover pages could not be parsed: {exc}")
+        else:
+            first_types = {node.get(EPUB_TYPE) for node in first_root.iter() if node.get(EPUB_TYPE)}
+            last_types = {node.get(EPUB_TYPE) for node in last_root.iter() if node.get(EPUB_TYPE)}
+            if "cover" not in first_types:
+                problems.append(f"{page_names[0]}: no epub:type=\"cover\" section on the first page")
+            if "backcover" not in last_types:
+                problems.append(f"{page_names[-1]}: no epub:type=\"backcover\" section on the back cover")
+            if "cover" in last_types:
+                problems.append(f"{page_names[-1]}: the back cover still carries epub:type=\"cover\"")
     raw_nav = files.get("EPUB/nav.xhtml", b"").decode("utf-8", errors="replace")
     if re.search(r"\shidden(?:\s|>)", raw_nav):
         problems.append("nav.xhtml: bare `hidden` attribute; XHTML5 requires hidden=\"hidden\"")

@@ -423,7 +423,8 @@ def render_ts_row(row):
     """
     spec = next((c for c in row if isinstance(c.tag, str) and "spec" in (c.get("class") or "").split()), None)
     if spec is None:
-        return ""
+        content = collapse(inline(row))
+        return f"<dt>{content}</dt>" if content else ""
     pieces = []
     if row.text and row.text.strip():
         pieces.append(collapse(isolate_latin(row.text)))
