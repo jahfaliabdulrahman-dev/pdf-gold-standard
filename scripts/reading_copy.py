@@ -80,75 +80,150 @@ def xml_escape(text):
     return esc(text)
 
 
+# One token: a word/identifier/number, allowing internal connectors only when an alphanumeric follows
+# (`PDF/A-3b`, `pdf.js`, `#22695`, `3b`, `4.5:1`, `0/0/0`); trailing punctuation stays outside.
+LATIN_TOKEN = r"#?[A-Za-z0-9](?:[A-Za-z0-9]|[._/:+\-](?=[A-Za-z0-9]))*"
+# A phrase is one or more tokens joined by whitespace or a visible separator (· → — –); parentheses
+# wrapping a phrase stay inside it so `Preview (PDFKit)` reads as one LTR unit (W3C inline bidi markup:
+# tightly wrap the entire opposite-direction phrase, never one isolate per word).
 LATIN_RUN = re.compile(
-    r"(?<![A-Za-z0-9])((?:#[A-Za-z0-9]+(?:\.[A-Za-z0-9]+)*|[A-Za-z][A-Za-z0-9]*(?:[./+#_-][A-Za-z0-9]+)*)|(?:[0-9]+(?:\.[0-9]+)?%?))(?![A-Za-z0-9])"
+    rf"(?<![A-Za-z0-9])(?P<phrase>\(?{LATIN_TOKEN}(?:(?:\s+|[ \t]*[·→—–][ \t]*)\(?{LATIN_TOKEN}\)?)*\)?)"
 )
 ARABIC = re.compile(r"[\u0600-\u06FF]")
 
 
 def isolate_latin(text):
-    """Wrap Latin/digit runs; escaping happens per piece so `&` and `<` stay well-formed."""
+    """Wrap each Latin/number phrase in one bdi; escaping happens per piece so `&` and `<` stay well-formed.
+
+    A parenthesis with no partner inside the match is left in the Arabic flow instead of entering the
+    isolate, so an enclosing `(...)` around Arabic+Latin keeps its mirroring on the paragraph side.
+    """
     pieces = []
     position = 0
     for match in LATIN_RUN.finditer(text):
-        pieces.append(esc(text[position:match.start()]))
-        token = match.group(1)
+        start, end = match.span()
+        token = match.group("phrase")
+        left = 0
+        while token.startswith("(") and token.count("(") > token.count(")"):
+            token = token[1:]
+            left += 1
+        right = 0
+        while token.endswith(")") and token.count(")") > token.count("("):
+            token = token[:-1]
+            right += 1
+        if not re.search(r"[A-Za-z0-9]", token):
+            continue
+        pieces.append(esc(text[position:start + left]))
         lang = ' lang="en" xml:lang="en"' if re.search(r"[A-Za-z]", token) else ""
         pieces.append(f'<bdi dir="ltr"{lang}>{esc(token)}</bdi>')
-        position = match.end()
+        position = end - right
     pieces.append(esc(text[position:]))
     return "".join(pieces)
 
 
 def inline(node, code=False, isolate=True):
-    """Inline XHTML for one element: text nodes isolated, known inline tags preserved."""
+    """Inline XHTML for one element: phrases isolated, known inline tags preserved.
+
+    Text is buffered across dropped decoration so a chain of Latin words separated only by a decorative
+    arrow (the colophon's `HTML <svg/> Chrome <svg/> PyMuPDF`) is isolated as ONE phrase with `→` kept as
+    its textual separator. A decoration dropped at the start of a flow also takes its dangling `·` with it,
+    and empty inline wrappers (`<i></i>`) are never emitted.
+    """
     if not isinstance(node.tag, str):
         return esc(node.tail or "")
     out = []
-    if node.text:
-        raw = node.text if code else re.sub(r"\s+", " ", node.text)
+    pending = []
+
+    def visible_so_far():
+        if any(part.strip() for part in pending):
+            return True
+        return bool(re.sub(r"<[^>]+>", "", "".join(out)).strip())
+
+    def flush():
+        if not pending:
+            return
+        raw = "".join(pending)
+        pending.clear()
         out.append(esc(raw) if code or not isolate else isolate_latin(raw))
+
+    def add_text(raw):
+        if raw:
+            pending.append(raw if code else re.sub(r"\s+", " ", raw))
+
+    if node.text:
+        add_text(node.text)
     for child in node:
         tag = child.tag
+        if not isinstance(tag, str):
+            if child.tail:
+                add_text(child.tail)
+            continue
         classes = set((child.get("class") or "").split())
         if tag in SKIP_TAGS or classes & SKIP_CLASSES or child.get("aria-hidden") == "true":
-            pass
-        elif tag == "br":
+            tail = child.tail or ""
+            if tail:
+                before = visible_so_far()
+                if not code and tag == "svg" and before and tail.strip():
+                    pending.append(" → ")
+                    tail = tail.lstrip()
+                elif not code and not before and tail.lstrip().startswith("·"):
+                    tail = tail.lstrip()[1:]
+                    if tail.startswith(" "):
+                        tail = tail[1:]
+                add_text(tail)
+            continue
+        if tag == "br":
+            flush()
             out.append("<br/>")
         elif tag in ("b", "strong", "i", "em", "sup", "sub", "small"):
-            out.append(f"<{tag}>{inline(child, code)}</{tag}>")
+            content = inline(child, code)
+            if content.strip():
+                flush()
+                out.append(f"<{tag}>{content}</{tag}>")
         elif tag == "code":
-            out.append(f"<code>{esc(child.text_content())}</code>")
+            text = child.text_content()
+            if text:
+                flush()
+                out.append(f"<code>{esc(text)}</code>")
         elif tag == "span":
             if "latin" in classes:
                 content = inline(child, code, isolate=False)
-                if content:
+                if content.strip():
+                    flush()
                     lang = ' lang="en" xml:lang="en"' if re.search(r"[A-Za-z]", child.text_content()) else ""
                     out.append(f'<bdi dir="ltr"{lang}>{content}</bdi>')
             else:
                 content = inline(child, code)
                 if "c" in classes and code:
+                    flush()
                     out.append(f'<span class="c">{content}</span>')
                 elif "loz" in classes:
-                    out.append(f'<span class="loz">{content}</span>')
-                elif content:
+                    if content.strip():
+                        flush()
+                        out.append(f'<span class="loz">{content}</span>')
+                elif content.strip():
+                    flush()
                     out.append(f'<span class="{attr(" ".join(sorted(classes)))}">{content}</span>' if classes else content)
         elif tag == "bdi":
             content = inline(child, code, isolate=False)
-            text = child.text_content()
-            lang = ' lang="en" xml:lang="en"' if re.search(r"[A-Za-z]", text) and not ARABIC.search(text) else ""
-            out.append(f'<bdi dir="ltr"{lang}>{content}</bdi>')
+            if content.strip():
+                flush()
+                text = child.text_content()
+                lang = ' lang="en" xml:lang="en"' if re.search(r"[A-Za-z]", text) and not ARABIC.search(text) else ""
+                out.append(f'<bdi dir="ltr"{lang}>{content}</bdi>')
         elif tag == "a":
             content = inline(child, code)
-            if content:
+            if content.strip():
+                flush()
                 out.append(content)
         else:
             content = inline(child, code)
-            if content:
+            if content.strip():
+                flush()
                 out.append(content)
         if child.tail:
-            raw = child.tail if code else re.sub(r"\s+", " ", child.tail)
-            out.append(esc(raw) if code or not isolate else isolate_latin(raw))
+            add_text(child.tail)
+    flush()
     return "".join(out)
 
 
@@ -197,7 +272,50 @@ def render_heading(el, ctx):
 
 
 def render_children(el, ctx):
-    return "\n".join(part for part in (render_block(c, ctx) for c in el) if part)
+    """Render block children; consecutive sibling rows of one list kind become ONE list.
+
+    `toc-row`, `ref-row` and `ts-row` appear as sibling divs in the source (page 3/16 of the report, the
+    type-scale on page 6 of the guide). Leaving each row its own `<ul>`/`<dl>` made a screen reader read
+    seven one-item lists instead of one TOC (WCAG 1.3.1) — the run is collected here, in source order.
+    """
+    parts = []
+    run_kind = None
+    run_items = []
+
+    def flush_run():
+        nonlocal run_kind, run_items
+        if run_kind and run_items:
+            if run_kind == "toc-row":
+                parts.append('<ul class="toc">\n' + "\n".join(run_items) + "\n</ul>")
+            elif run_kind == "ref-row":
+                parts.append('<ul class="refs">\n' + "\n".join(run_items) + "\n</ul>")
+            elif run_kind == "ts-row":
+                parts.append('<dl class="ts-table">\n' + "\n".join(run_items) + "\n</dl>")
+        run_kind, run_items = None, []
+
+    for child in el:
+        kind = None
+        if isinstance(child.tag, str) and child.tag == "div":
+            classes = set((child.get("class") or "").split())
+            for candidate in ("toc-row", "ref-row", "ts-row"):
+                if candidate in classes:
+                    kind = candidate
+                    break
+        if kind:
+            renderer = {"toc-row": render_toc_row, "ref-row": render_ref_item, "ts-row": render_ts_row}[kind]
+            item = renderer(child)
+            if item:
+                if run_kind != kind:
+                    flush_run()
+                    run_kind = kind
+                run_items.append(item)
+            continue
+        flush_run()
+        block = render_block(child, ctx)
+        if block:
+            parts.append(block)
+    flush_run()
+    return "\n".join(parts)
 
 
 def render_table(el, ctx):
@@ -254,7 +372,8 @@ def render_toc_row(row):
     if not title:
         return ""
     num = f'<span class="toc-num">{number}</span> ' if number else ""
-    return f'<li>{num}<span class="toc-title">{title}</span> <span class="toc-page">{page}</span></li>'
+    page_span = f' <span class="toc-page">{page}</span>' if page else ""
+    return f'<li>{num}<span class="toc-title">{title}</span>{page_span}</li>'
 
 
 def render_toc(el):
@@ -296,9 +415,39 @@ def render_ref_item(row):
     return "<li>" + "".join(fields) + "</li>" if fields else ""
 
 
-def render_refs_row(row):
-    item = render_ref_item(row)
-    return f'<ul class="refs">\n{item}\n</ul>' if item else ""
+def render_ts_row(row):
+    """A type-scale row: the sample text is the term, its `.spec` the definition (<dt>/<dd>).
+
+    Joining the two spans with a bare space read «...المخطوط خط أميري عريض» as one run-on sentence; the
+    definition list gives the screen reader the sample/description relationship (WCAG 1.3.1).
+    """
+    spec = next((c for c in row if isinstance(c.tag, str) and "spec" in (c.get("class") or "").split()), None)
+    if spec is None:
+        return ""
+    pieces = []
+    if row.text and row.text.strip():
+        pieces.append(collapse(isolate_latin(row.text)))
+    for child in row:
+        if child is spec or not isinstance(child.tag, str):
+            continue
+        classes = set((child.get("class") or "").split())
+        if child.tag in SKIP_TAGS or classes & SKIP_CLASSES or child.get("aria-hidden") == "true":
+            continue
+        value = collapse(inline(child))
+        if value:
+            pieces.append(value)
+    name = " ".join(pieces).strip()
+    description = collapse(inline(spec))
+    if not name or not description:
+        return ""
+    return f"<dt>{name}</dt>\n<dd>{description}</dd>"
+
+
+def render_ts_table(el):
+    rows = [render_ts_row(r) for r in el
+            if isinstance(r.tag, str) and "ts-row" in (r.get("class") or "").split()]
+    rows = [r for r in rows if r]
+    return '<dl class="ts-table">\n' + "\n".join(rows) + "\n</dl>" if rows else ""
 
 
 def render_figure(el):
@@ -383,8 +532,8 @@ def render_block(el, ctx):
         return f'<p class="toc-hint">{content}</p>' if content else ""
     if "insight" in classes:
         return render_insight(el)
-    if "g-row" in classes or "ts-row" in classes:
-        return render_joined(el, "g-row" if "g-row" in classes else "ts-row")
+    if "g-row" in classes:
+        return render_joined(el, "g-row")
     if tag == "p":
         content = collapse(inline(el))
         return f"<p>{content}</p>" if content else ""
@@ -403,12 +552,6 @@ def render_block(el, ctx):
         return f"<blockquote>{content}</blockquote>" if content else ""
     if "toc" in classes and tag == "div":
         return render_toc(el)
-    if "toc-row" in classes:
-        item = render_toc_row(el)
-        return f'<ul class="toc">{item}</ul>' if item else ""
-    if "toc-hint" in classes:
-        content = collapse(inline(el))
-        return f'<p class="toc-hint">{content}</p>' if content else ""
     if "ztable" in classes or "mtable" in classes:
         return render_table(el, ctx)
     if "code" in classes:
@@ -419,6 +562,8 @@ def render_block(el, ctx):
         return render_bug_list(el)
     if "refs" in classes:
         return render_refs(el)
+    if "ts-table" in classes and tag == "div":
+        return render_ts_table(el)
     if "cover-chips" in classes:
         return render_cover_chips(el)
     if "cover-tags" in classes:
@@ -430,8 +575,6 @@ def render_block(el, ctx):
         return ""
     if "brow" in classes:
         return ""
-    if "ref-row" in classes:
-        return render_refs_row(el)
     if classes & WRAPPERS:
         if not has_block_children(el):
             content = collapse(inline(el))
@@ -458,8 +601,10 @@ def render_block(el, ctx):
 
 
 def page_kind(page_number, total, toc):
-    if page_number == 1 or page_number == total:
+    if page_number == 1:
         return "cover"
+    if page_number == total:
+        return "backcover"
     level = toc.get(page_number, (0, ""))[0]
     if level != 1:
         return "chapter"
@@ -477,7 +622,7 @@ def page_xhtml(page_number, body, spec, toc, total):
     kind = page_kind(page_number, total, toc)
     title = toc.get(page_number, (0, f"{spec.DOC_TITLE} — صفحة {page_number}"))[1]
     label = str(page_number).translate(ARABIC_DIGITS)
-    role_attr = "" if kind == "cover" else f' role="doc-{kind}"'
+    role_attr = f' role="doc-{kind}"' if kind in ("chapter", "part") else ""
     return f"""<?xml version="1.0" encoding="utf-8"?>
 <html xmlns="{XHTML_NS}" xmlns:epub="{EPUB_NS}" lang="ar" xml:lang="ar" dir="rtl">
 <head>
@@ -742,19 +887,8 @@ def build(pdf_path, out_path, spec_name):
     for number, page in enumerate(pages, 1):
         ctx = PageContext(spec=spec, page=number, total=page_count,
                           title=toc[number][1], levels=plan_headings(page))
-        blocks = []
-        for child in page:
-            block = render_block(child, ctx)
-            if block:
-                blocks.append(block)
-        body = "\n".join(blocks)
-        if "<h1" in body:
-            lines = body.splitlines()
-            first = next((i for i, line in enumerate(lines) if line.lstrip().startswith("<h1")), 0)
-            if first > 0:
-                lines.insert(0, lines.pop(first))
-                body = "\n".join(lines)
-        if "<h1" not in body:
+        body = render_children(page, ctx)
+        if not re.search(r"<h1[\s>]", body):
             body = f'<h1 class="page-title">{esc(toc[number][1])}</h1>\n{body}'
         if not re.sub(r"<[^>]+>", " ", body).strip():
             raise ReadingCopyError(f"page {number} rendered empty — refusing to ship a blank reading page")

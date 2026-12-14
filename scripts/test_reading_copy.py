@@ -36,13 +36,41 @@ import pikepdf  # noqa: E402
 import reading_copy  # noqa: E402
 
 
-def run_checker(epub, source_pdf, spec, extra=()):
+def run_checker(epub, source_pdf, spec, extra=(), allow_skip=True):
     command = [sys.executable, os.path.join(HERE, "check_reading_copy.py"), epub,
-               "--source-pdf", source_pdf, "--spec", spec, "--allow-skip"]
+               "--source-pdf", source_pdf, "--spec", spec]
+    if allow_skip:
+        command.append("--allow-skip")
     command.extend(extra)
     done = subprocess.run(command, capture_output=True, text=True)
     failed = set(re.findall(r"^FAIL (\S+)", done.stdout, re.M))
     return done.returncode, failed, done.stdout + done.stderr
+
+
+def mutate_pdf_manifest(src, dst, change):
+    """Rewrite the PDF's embedded manifest.json with `change(manifest)` (as postprocess writes it)."""
+    with pikepdf.open(src) as pdf:
+        if "manifest.json" not in pdf.attachments:
+            raise RuntimeError("the source PDF carries no manifest.json attachment")
+        manifest = json.loads(pdf.attachments["manifest.json"].get_file().read_bytes())
+        if change(manifest) is None:
+            raise RuntimeError("the manifest mutation did not apply")
+        data = json.dumps(manifest, ensure_ascii=False, indent=1).encode()
+        del pdf.attachments["manifest.json"]
+        spec = pikepdf.AttachedFileSpec(pdf, data, mime_type="application/json", filename="manifest.json")
+        spec.obj["/AFRelationship"] = pikepdf.Name("/Source")
+        spec.obj["/Params"] = pikepdf.Dictionary(ModDate=pikepdf.String("D:20261412150000+03'00'"))
+        pdf.attachments["manifest.json"] = spec
+        pdf.Root.AF = pikepdf.Array([item.obj for item in pdf.attachments.values()])
+        pdf.save(dst)
+
+
+def flip_hash(manifest, key):
+    value = str(manifest.get(key) or "")
+    if not value:
+        return None
+    manifest[key] = ("0" if value[0] != "0" else "1") + value[1:]
+    return manifest
 
 
 def rewrite(src, dst, transform):
@@ -151,12 +179,14 @@ def main() -> int:
 
         cases = []
 
-        def expect(mutation, target, epub=clean, source=None, spec="nav_spec"):
+        def record(mutation, target, ok, kind="negative"):
+            cases.append((mutation, target, bool(ok), kind))
+            print(("PASS " if ok else "FAIL ") + f"{mutation} -> {target}")
+
+        def expect(mutation, target, epub=clean, source=None, spec="nav_spec", kind="negative"):
             code, failed, output = run_checker(epub, source or args.pdf, spec)
             ok = code != 0 and target in failed
-            cases.append((mutation, target, ok))
-            print(("PASS " if ok else "FAIL ") + f"{mutation} -> {target}" +
-                  ("" if ok else f"  (exit {code}, failed={sorted(failed)})"))
+            record(mutation, target, ok, kind)
 
         # mimetype must be first AND stored: rebuild the zip with mimetype deflated.
         dst = os.path.join(work, "mut-mimetype-deflated.epub")
@@ -167,8 +197,7 @@ def main() -> int:
                 zout.writestr(info, zin.read(item.filename))
         code, failed, output = run_checker(dst, args.pdf, "nav_spec")
         ok = code != 0 and "ocf-mimetype" in failed
-        cases.append(("mut-mimetype-deflated", "ocf-mimetype", ok))
-        print(("PASS " if ok else "FAIL ") + "mut-mimetype-deflated (compression) -> ocf-mimetype")
+        record("mut-mimetype-deflated", "ocf-mimetype", ok)
 
         expect("mut-non-ascii-path", "ascii-filenames", mutate_named(clean, "non-ascii",
             lambda name, data: (name.replace("page-02.xhtml", "صفحة-02.xhtml") if name.endswith("page-02.xhtml") else name, data)))
@@ -212,6 +241,31 @@ def main() -> int:
         expect("mut-arabic-span-split", "text-integrity", mutate_named(clean, "span",
             edit_text(lambda name, text: text.replace("<main>", "<main>\n<p><span>المل</span>ف</p>", 1)
                       if name.endswith("page-02.xhtml") else text)))
+        expect("mut-split-ltr-bdi", "text-integrity", mutate_named(clean, "splitbdi",
+            edit_text(lambda name, text: text.replace(
+                '<bdi dir="ltr" lang="en" xml:lang="en">WCAG 2.1 AA</bdi>',
+                '<bdi dir="ltr" lang="en" xml:lang="en">WCAG 2.1</bdi> '
+                '<bdi dir="ltr" lang="en" xml:lang="en">AA</bdi>', 1)
+                if name.endswith("page-13.xhtml") else text)))
+        expect("mut-swapped-order", "text-integrity", mutate_named(clean, "order",
+            edit_text(lambda name, text: text.replace(
+                '<p class="eyebrow">خريطة الدليل</p>\n<h1>جدول المحتويات</h1>',
+                '<h1>جدول المحتويات</h1>\n<p class="eyebrow">خريطة الدليل</p>', 1)
+                if name.endswith("page-03.xhtml") else text)))
+        expect("mut-empty-inline-tag", "text-integrity", mutate_named(clean, "emptyinline",
+            edit_text(lambda name, text: text.replace("</p>", "<i></i></p>", 1)
+                      if name.endswith("page-02.xhtml") else text)))
+        expect("mut-orphan-separator", "text-integrity", mutate_named(clean, "dot",
+            edit_text(lambda name, text: text.replace('<p class="ttl">التالي</p>',
+                                                      '<p class="ttl">· التالي</p>', 1)
+                      if name.endswith("page-07.xhtml") else text)))
+        expect("mut-split-lists", "text-integrity", mutate_named(clean, "splitlist",
+            edit_text(lambda name, text: text.replace("</li>\n<li>",
+                '</li>\n</ul>\n<ul class="bug-list">\n<li>', 1)
+                if name.endswith("page-14.xhtml") else text)))
+        expect("mut-backcover-as-cover", "dpub-aria-pairing", mutate_named(clean, "backcover",
+            edit_text(lambda name, text: text.replace('<section epub:type="backcover">',
+                '<section epub:type="cover">', 1) if name.endswith("page-17.xhtml") else text)))
         if report_ok:
             expect("mut-unbalanced-paren", "text-integrity",
                    epub=mutate_named(clean_report, "paren",
@@ -236,11 +290,35 @@ def main() -> int:
                    epub=mutate_named(clean, "number",
                        edit_text(lambda name, text: text.replace("٢٧٨", "", 1)
                                  if name.endswith("page-12.xhtml") else text)))
+            expect("mut-dropped-single-digit", "text-integrity",
+                   epub=mutate_named(clean_report, "singledigit",
+                       edit_text(lambda name, text: text.replace('<p class="big">٠</p>', '<p class="big"></p>', 1)
+                                 if name.endswith("page-13.xhtml") else text)),
+                   source=args.report_pdf, spec="report_spec")
             code, failed, output = run_checker(clean_report, args.report_pdf, "report_spec")
             if code != 0:
                 print("CLEAN REPORT EPUB FAILED THE CHECKER\n" + output)
                 return 2
             print("PASS clean report — all local EPUB guards")
+
+        # --- checker binding refusals: the checker itself must reject each forgery ----------------------
+        expect("mut-forged-identifier", "a11y-opf-metadata", mutate_named(clean, "identifier",
+            edit_text(lambda name, text: re.sub(r'(<dc:identifier id="bookid">urn:uuid:)([0-9a-f])',
+                lambda m: m.group(1) + ("0" if m.group(2) != "0" else "1"), text, count=1)
+                if name.endswith("package.opf") else text)))
+        expect("mut-forged-modified", "a11y-opf-metadata", mutate_named(clean, "modified",
+            edit_text(lambda name, text: re.sub(r'(<meta property="dcterms:modified">)[^<]+',
+                r'\g<1>1999-01-01T00:00:00Z', text, count=1)
+                if name.endswith("package.opf") else text)))
+        forged_source = os.path.join(work, "mut-forged-source.pdf")
+        mutate_pdf_manifest(args.pdf, forged_source, lambda man: flip_hash(man, "source_sha256"))
+        expect("mut-forged-source-sha", "a11y-opf-metadata", clean, source=forged_source)
+        forged_render = os.path.join(work, "mut-forged-render.pdf")
+        mutate_pdf_manifest(args.pdf, forged_render, lambda man: flip_hash(man, "rendered_sha256"))
+        expect("mut-forged-rendered-sha", "a11y-opf-metadata", clean, source=forged_render)
+        code, failed, output = run_checker(clean, args.pdf, "nav_spec", allow_skip=False)
+        record("mut-no-allow-skip", "checker refuses a run with skipped external guards",
+               code != 0 and "REFUSED" in output)
 
         # --- binding refusal + baseline regression controls -----------------------------------------
         binding_ok = False
@@ -248,8 +326,7 @@ def main() -> int:
             reading_copy.build(args.report_pdf, os.path.join(work, "wrong-source.epub"), "nav_spec")
         except reading_copy.ReadingCopyError:
             binding_ok = True
-        cases.append(("binding-wrong-source", "ReadingCopyError", binding_ok))
-        print(("PASS " if binding_ok else "FAIL ") + "binding-wrong-source -> ReadingCopyError")
+        record("binding-wrong-source", "ReadingCopyError", binding_ok)
 
         baseline_path = os.path.join(work, "regressed-baseline.json")
         with open(baseline_path, "w", encoding="utf-8") as fh:
@@ -258,8 +335,7 @@ def main() -> int:
                                "--spec", "nav_spec", "--baseline", baseline_path],
                               capture_output=True, text=True)
         baseline_ok = done.returncode != 0 and "late-heading" in (done.stdout + done.stderr)
-        cases.append(("baseline-regression", "exit 1", baseline_ok))
-        print(("PASS " if baseline_ok else "FAIL ") + "baseline-regression -> new late page fails")
+        record("baseline-regression", "exit 1", baseline_ok)
 
         missing_baseline = os.path.join(work, "missing-key.json")
         with open(missing_baseline, "w", encoding="utf-8") as fh:
@@ -268,8 +344,7 @@ def main() -> int:
                                "--spec", "nav_spec", "--baseline", missing_baseline],
                               capture_output=True, text=True)
         key_ok = done.returncode != 0 and "no entry" in (done.stdout + done.stderr)
-        cases.append(("baseline-missing-key", "exit 1", key_ok))
-        print(("PASS " if key_ok else "FAIL ") + "baseline-missing-key -> missing key fails")
+        record("baseline-missing-key", "exit 1", key_ok)
 
         # purity must fail when a source word is missing; a gate that never failed is not a gate.
         purity_epub = mutate_named(clean, "purity",
@@ -278,8 +353,18 @@ def main() -> int:
         done = subprocess.run([sys.executable, os.path.join(HERE, "check_reading_purity.py"), purity_epub,
                                "--spec", "nav_spec"], capture_output=True, text=True)
         purity_ok = done.returncode != 0 and "missing" in (done.stdout + done.stderr)
-        cases.append(("purity-negative", "missing word", purity_ok))
-        print(("PASS " if purity_ok else "FAIL ") + "purity-negative -> missing word fails")
+        record("purity-negative", "missing word", purity_ok)
+
+        if report_ok:
+            # The reversed-pair witness is allowed on report page 5 only; the same text on page 6 must fail.
+            scoped_epub = mutate_named(clean_report, "witness-scope",
+                edit_text(lambda name, text: text.replace("<main>", "<main>\n<p>» إلى الحافظة «</p>", 1)
+                          if name.endswith("page-06.xhtml") else text))
+            done = subprocess.run([sys.executable, os.path.join(HERE, "check_reading_purity.py"), scoped_epub,
+                                   "--spec", "report_spec"], capture_output=True, text=True)
+            scoped_ok = (done.returncode != 0 and "forbidden witnesses" in (done.stdout + done.stderr)
+                         and "page 6" in (done.stdout + done.stderr))
+            record("purity-witness-scope", "witness outside report page 5 fails", scoped_ok)
 
         # --- audit categories -------------------------------------------------------------------------
         audit_cases = {
@@ -292,6 +377,9 @@ def main() -> int:
             "audit-late-heading": ("late-heading",
                 "BT /F1 12 Tf 1 0 0 1 100 700 Tm (body first) Tj ET\n"
                 "BT /F1 9 Tf 1 0 0 1 100 800 Tm (Running Header) Tj ET"),
+            "audit-sibling-split": ("sibling-split-risk",
+                "BT /F1 12 Tf 1 0 0 1 100 700 Tm (Emerald) Tj ET\n"
+                "BT /F1 12 Tf 1 0 0 1 100 685 Tm (#AAAAAA) Tj ET"),
             "audit-weird-char": ("weird-char", r"BT /F1 12 Tf 1 0 0 1 100 600 Tm (\001) Tj ET"),
             "audit-missing-source": ("missing-source-text", "BT /F1 12 Tf 1 0 0 1 100 600 Tm (untagged body word) Tj ET"),
         }
@@ -300,16 +388,16 @@ def main() -> int:
             make_pdf(path, body, pua=(mutation == "audit-weird-char"))
             counts = audit_counts(path)
             ok = counts.get(category, 0) >= 1
-            cases.append((mutation, category, ok))
-            print(("PASS " if ok else "FAIL ") + f"{mutation} -> {category} (count {counts.get(category, 0)})")
+            record(mutation, category, ok)
+            print(f"  {mutation} -> {category} (count {counts.get(category, 0)})")
 
         late_h2 = os.path.join(work, "audit-late-h2.pdf")
         make_tagged_pdf(late_h2)
         done, data = audit_json(late_h2)
         late_rows = data.get("findings", {}).get("late-heading", [])
         ok = any(row.get("kind") == "heading-h2" for row in late_rows)
-        cases.append(("mut-audit-late-h2", "late-heading[heading-h2]", ok))
-        print(("PASS " if ok else "FAIL ") + f"mut-audit-late-h2 -> late-heading[heading-h2] (kinds={[row.get('kind') for row in late_rows]})")
+        record("mut-audit-late-h2", "late-heading[heading-h2]", ok)
+        print(f"  kinds={[row.get('kind') for row in late_rows]}")
 
         # --- calibration path with a clean, committed-style fixture ---------------------------------
         calibration_pdf = os.path.join(work, "calibration.pdf")
@@ -318,16 +406,14 @@ def main() -> int:
         make_reference_epub(reference)
         done, data = audit_json(calibration_pdf, ("--reference-epub", reference))
         ok = done.returncode == 0 and (data.get("calibration") or {}).get("reference_total") == 3
-        cases.append(("calibration-reference", "reference_total=3", ok))
-        print(("PASS " if ok else "FAIL ") + f"calibration-reference -> reference_total="
-              f"{(data.get('calibration') or {}).get('reference_total')}")
+        record("calibration-reference", "reference_total=3", ok, kind="calibration")
+        print(f"  reference_total={(data.get('calibration') or {}).get('reference_total')}")
 
         # --- external tools, counted only when actually executed --------------------------------------
         if args.epubcheck:
             done = subprocess.run(["java", "-jar", args.epubcheck, clean], capture_output=True, text=True)
             ok = done.returncode == 0 and "Messages: 0 fatals / 0 errors / 0 warnings" in done.stdout
-            cases.append(("epubcheck-official", "0/0/0", ok))
-            print(("PASS " if ok else "FAIL ") + "epubcheck-official — 0/0/0")
+            record("epubcheck-official", "0/0/0", ok, kind="external")
         else:
             print("SKIP epubcheck-official — EPUBCHECK_JAR not set (not counted as PASS)")
 
@@ -340,13 +426,22 @@ def main() -> int:
                 report = json.load(open(report_path, encoding="utf-8"))
                 ok = (done.returncode == 0 and report["earl:result"]["earl:outcome"] == "pass"
                       and all(a["earl:result"]["earl:outcome"] == "pass" for a in report["assertions"]))
-            cases.append(("ace-by-daisy", "pass", ok))
-            print(("PASS " if ok else "FAIL ") + "ace-by-daisy — pass")
+            record("ace-by-daisy", "pass", ok, kind="external")
         else:
             print("SKIP ace-by-daisy — ACE_CMD not set (not counted as PASS)")
 
         failed_cases = [case for case in cases if not case[2]]
-        print(f"\n{len(cases) - len(failed_cases)}/{len(cases)} controls held")
+        tally = {}
+        for _, _, ok, kind in cases:
+            tally.setdefault(kind, [0, 0])
+            tally[kind][0 if ok else 1] += 1
+        parts = []
+        for kind, label in (("negative", "negative controls"),
+                            ("calibration", "calibration fixture"),
+                            ("external", "external tools")):
+            held, bad = tally.get(kind, [0, 0])
+            parts.append(f"{held}/{held + bad} {label}")
+        print("\n" + " · ".join(parts))
         return 1 if failed_cases else 0
     finally:
         shutil.rmtree(work, ignore_errors=True)

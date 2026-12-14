@@ -66,9 +66,11 @@ def main() -> int:
     if len(source) != len(epub):
         problems.append(f"source pages {len(source)} != EPUB pages {len(epub)}")
     for index, (src, ep) in enumerate(zip(source, epub), 1):
-        missing, extra = gate.compare_page(src, ep)
+        missing, extra, order = gate.compare_page(src, ep)
         if missing or extra:
             problems.append(f"page {index}: missing {sorted(missing.items())[:6]}; extra {sorted(extra.items())[:6]}")
+        if order:
+            problems.append(f"page {index}: {order}")
         src_quotes = "".join(ch for ch in src if ch in "«»")
         ep_quotes = "".join(ch for ch in ep if ch in "«»")
         if src_quotes != ep_quotes:
@@ -79,12 +81,18 @@ def main() -> int:
     hits = []
     for witness in witnesses:
         if witness == "في الترمي":
-            if re.search(r"في الترمي(?!ز)", blob):
+            if any(re.search(r"في الترمي(?!ز)", page) for page in epub):
                 hits.append(witness)
         elif witness == "» إلى الحافظة «":
-            if witness in blob and not ("«الأتمتة»" in blob and "«األتمتة»" in blob):
-                hits.append(witness)
-        elif witness in blob:
+            # The report quotes this reversed pair on page 5 ONLY to explain the defect it describes.
+            # Anywhere else — or on page 5 without the two correct pairs that frame the quotation — it is a hit.
+            for number, page in enumerate(epub, 1):
+                if witness not in page:
+                    continue
+                correct_pairs = "«الأتمتة»" in page and "«األتمتة»" in page
+                if number != 5 or not correct_pairs:
+                    hits.append(f"{witness} (page {number})")
+        elif any(witness in page for page in epub):
             hits.append(witness)
     if hits:
         problems.append(f"forbidden witnesses: {hits}")

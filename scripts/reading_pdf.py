@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-"""Read a built PDF twice — once as glyphs, once as structure — for the reading copy and its audit.
+"""Read a built PDF twice — once as glyphs, once as structure — for the reading audit.
 
 WHY THIS MODULE EXISTS
-`reading_copy.py` (the EPUB generator) and `reading_audit.py` (the calibrated defect detector) must answer the
-same geometric questions about the same file: where a line starts, what its font is, which tagged element owns
-it, and whether it was painted visibly. Two readers would drift, and the drift would be invisible in both
-outputs (the generator would omit a line the audit then calls "missing source text"). So the glyph reading and
-the structure walk live here once. The independent checker (`check_reading_copy.py`) deliberately does NOT
-import this module: it re-derives what it needs from the finished EPUB and the source PDF.
+The reading copy is built from the rendered HTML, not from the PDF text layer, so the generator no longer
+reads PDF glyphs. The two PDF-facing tools today are `reading_audit.py` (the calibrated defect detector),
+which imports this module, and `check_reading_copy.py` (the independent checker), which deliberately does NOT
+import it and re-derives what it needs from the finished EPUB and the source PDF. So the glyph reading and
+the structure walk live here once: wherever a line starts, what its font is, which tagged element owns it,
+and whether it was painted visibly answer the same geometric questions instead of two drifting readers.
 
 WHAT THE PDF ACTUALLY CONTAINS (measured on `guide-pr75-aae54b0.pdf` and `report-pr75-aae54b0.pdf`)
   · Chrome writes the text matrix scaled by 0.75, so `FPDFText_GetFontSize` reports 4/3 of the typographic

@@ -480,6 +480,9 @@ jobs:
           python3 scripts/test_invoice_layer_seal.py
           # the nineteen official samples are the owner's; in CI this prints NOT RUN and exits 0
           python3 scripts/invoice_samples.py
+          # the isolated code-review report is a judge too: its gate must bite, and the delivered report must pass it
+          python3 scripts/check_review_report.py --self-test
+          python3 scripts/check_review_report.py reports/reading-copy-2026-12-14/REVIEW.md
 
   build-conformance:
     needs: changes

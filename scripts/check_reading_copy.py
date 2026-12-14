@@ -20,7 +20,6 @@ USAGE
     python3 scripts/check_reading_copy.py guide.epub --source-pdf guide.pdf --json report.json
 """
 import argparse
-import html
 import importlib
 import json
 import os
@@ -54,11 +53,6 @@ PUA = range(0xE000, 0xF900)
 ARABIC = re.compile(r"[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]")
 LETTER = re.compile(r"[A-Za-z\u0621-\u064A]")
 CONTROL = re.compile(r"[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f]")
-DPUB_ROLE = {
-    "pagebreak": "doc-pagebreak", "toc": "doc-toc", "page-list": "doc-pagelist",
-    "chapter": "doc-chapter", "part": "doc-part", "cover": "doc-cover",
-    "footnote": "doc-footnote", "noteref": "doc-noteref",
-}
 
 
 def parse_xml(data):
@@ -100,13 +94,6 @@ def body_texts(files):
     return out
 
 
-def epub_text(files):
-    words = []
-    for _, root in body_texts(files):
-        words.append(text_of(root))
-    return "\n".join(words)
-
-
 def normalize_token(token):
     token = unicodedata.normalize("NFC", token)
     token = "".join(ch for ch in token if unicodedata.category(ch) != "Mn")
@@ -114,75 +101,6 @@ def normalize_token(token):
     token = token.replace("أ", "ا").replace("إ", "ا").replace("آ", "ا")
     token = token.replace("ى", "ي").replace("ة", "ه")
     return token.lower()
-
-
-def token_counts(text):
-    counts = Counter()
-    for word in re.findall(r"[\w\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]+", text):
-        word = word.strip("\u060c\u061b\u061f.,:!?%\u066a()[]{}")
-        if len(word) >= 3 and not word.isdigit():
-            counts[normalize_token(word)] += 1
-    return counts
-
-
-def tokens(text):
-    return set(token_counts(text))
-
-
-def citable(word):
-    """Words the provenance claim can compare across the PDF and the EPUB.
-
-    Arabic vocabulary and pure-Latin words survive PDFium's bidi; a token with digits, `_`, `#` or `/` is a code
-    identifier or a hex value whose extraction order PDFium reverses inside an RTL line (`#09211B` came back
-    `B#09211`). Those tokens are checked structurally instead (the rotated-run check and the table cells), never
-    by a fragile order-sensitive comparison; the exclusion is named in the report.
-    """
-    if ARABIC.search(word):
-        return len(word) >= 4
-    return word.isascii() and word.isalpha() and len(word) >= 4
-
-
-def source_words(pdf_path):
-    """The visible words of the printed PDF, with the furniture bands removed by geometry.
-
-    This is a deliberately small second reader: per-char PDFium text in PDFium's logical order, origin-filtered
-    against the page's top/bottom bands (the same rule the specification uses for `/Artifact` furniture). It does
-    not try to rebuild paragraphs — only the multiset of words, which is what "no source text was lost" needs.
-    """
-    doc = pdfium.PdfDocument(pdf_path)
-    words = Counter()
-    marks = []
-    import ctypes
-    import math
-    ox, oy = ctypes.c_double(), ctypes.c_double()
-    matrix = raw.struct__FS_MATRIX_()
-    for pno in range(len(doc)):
-        page = doc[pno]
-        tp = page.get_textpage()
-        height = page.get_size()[1]
-        cover = len(doc) > 2 and pno in (0, len(doc) - 1)
-        line = []
-        rotated = []
-        for i in range(tp.count_chars()):
-            ch = tp.get_text_range(i, 1)
-            if ch in ("\r", "\n"):
-                words.update(token_counts("".join(line)))
-                line = []
-                if rotated:
-                    marks.append("".join(rotated))
-                    rotated = []
-                continue
-            raw.FPDFText_GetCharOrigin(tp.raw, i, ctypes.byref(ox), ctypes.byref(oy))
-            if not cover and (oy.value < 60 or oy.value > height - 30):
-                continue
-            line.append(ch)
-            raw.FPDFText_GetMatrix(tp.raw, i, ctypes.byref(matrix))
-            if abs(math.degrees(math.atan2(matrix.b, matrix.a))) > 0.5:
-                rotated.append(ch)
-        words.update(token_counts("".join(line)))
-        if rotated:
-            marks.append("".join(rotated))
-    return Counter({word: count for word, count in words.items() if citable(word)}), marks
 
 
 def load_spec(name):
@@ -283,7 +201,8 @@ def page_text(root, skip_generated=False):
     source word; the heading guard proves it exists, while this parity proves the source body was not changed.
     """
     block = {"p", "div", "h1", "h2", "h3", "h4", "h5", "h6", "li", "td", "th", "figcaption", "pre",
-             "tr", "table", "section", "main", "body", "ul", "ol", "figure", "blockquote", "br"}
+             "tr", "table", "section", "main", "body", "ul", "ol", "figure", "blockquote", "br",
+             "dl", "dt", "dd"}
     generated = {"page-title"}
     body = next((node for node in root.iter()
                  if isinstance(node.tag, str) and node.tag.rsplit("}", 1)[-1] == "body"), root)
@@ -612,6 +531,25 @@ def check_dpub(files, result):
                     problems.append(f"{name}: cover image without role=doc-cover")
                 if tag != "img" and node.get("role") == "doc-cover":
                     problems.append(f"{name}: doc-cover is an image role, not a {tag} role")
+            if epub_type == "backcover":
+                # EPUB SSV: the back cover is `backcover`, not a second `cover`; it has no doc-* role.
+                if tag != "section":
+                    problems.append(f"{name}: backcover on <{tag}>, expected section")
+                if node.get("role", "").startswith("doc-"):
+                    problems.append(f"{name}: backcover section carries role {node.get('role')!r}")
+    # The first and last pages are structurally distinct: page 1 is the cover, the last page the back cover.
+    page_names = page_files(files)
+    if page_names:
+        first_types = {node.get(EPUB_TYPE) for node in parse_xml(files[page_names[0]]).iter()
+                       if node.get(EPUB_TYPE)}
+        last_types = {node.get(EPUB_TYPE) for node in parse_xml(files[page_names[-1]]).iter()
+                      if node.get(EPUB_TYPE)}
+        if "cover" not in first_types:
+            problems.append(f"{page_names[0]}: no epub:type=\"cover\" section on the first page")
+        if "backcover" not in last_types:
+            problems.append(f"{page_names[-1]}: no epub:type=\"backcover\" section on the back cover")
+        if "cover" in last_types:
+            problems.append(f"{page_names[-1]}: the back cover still carries epub:type=\"cover\"")
     raw_nav = files.get("EPUB/nav.xhtml", b"").decode("utf-8", errors="replace")
     if re.search(r"\shidden(?:\s|>)", raw_nav):
         problems.append("nav.xhtml: bare `hidden` attribute; XHTML5 requires hidden=\"hidden\"")
@@ -633,11 +571,6 @@ def check_headings(files, result):
                 page_levels.append(int(tag[1]))
         if not page_levels:
             result.fail("heading-hierarchy", f"{name}: no heading; a content page must start with h1")
-            return
-        main = root.find(f".//{XHTML}main")
-        first = next((child for child in main if isinstance(child.tag, str)), None) if main is not None else None
-        if first is None or first.tag != f"{XHTML}h1":
-            result.fail("heading-hierarchy", f"{name}: first body element is not h1")
             return
         if page_levels[0] != 1:
             result.fail("heading-hierarchy", f"{name}: starts with h{page_levels[0]}, expected h1")
@@ -770,22 +703,41 @@ def pdf_body_coverage(pdf_path, spec):
     return problems
 
 
-def _tokens_for_compare(text):
-    """2+ character tokens; numbers are words too (a deleted ٢٧٨ must fail)."""
+TOKEN = re.compile(r"[\w\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]+")
+WORD_EDGE = "\u060c\u061b\u061f.,:!?%\u066a()[]{}"
+
+
+def _tokens_for_compare_list(text):
+    """Ordered token list; 2+ character words AND single digits (a dropped ٠/٣ must fail)."""
     text = re.sub(r"(?<![\u0600-\u06FF])و(?=[A-Za-z])", "و ", text)
-    counts = Counter()
-    for word in re.findall(r"[\w\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]+", text):
-        word = word.strip("\u060c\u061b\u061f.,:!?%\u066a()[]{}")
-        if len(word) >= 2:
-            counts[normalize_token(word)] += 1
-    return counts
+    out = []
+    for word in TOKEN.findall(text):
+        word = word.strip(WORD_EDGE)
+        if len(word) >= 2 or word.isdigit():
+            out.append(normalize_token(word))
+    return out
+
+
+def _tokens_for_compare(text):
+    return Counter(_tokens_for_compare_list(text))
 
 
 def compare_page(source, epub):
-    """One parity rule for the checker and the purity command: missing AND extra source-body tokens."""
-    source_counts = _tokens_for_compare(source)
-    epub_counts = _tokens_for_compare(epub)
-    return source_counts - epub_counts, epub_counts - source_counts
+    """One parity rule for the checker and the purity command: missing, extra AND out-of-order tokens.
+
+    A multiset comparison cannot see a paragraph promoted above its predecessor (the h1-before-eyebrow
+    defect kept every word); when the multisets agree, the token sequences must agree too.
+    """
+    source_list = _tokens_for_compare_list(source)
+    epub_list = _tokens_for_compare_list(epub)
+    source_counts = Counter(source_list)
+    epub_counts = Counter(epub_list)
+    order = None
+    if source_counts == epub_counts and source_list != epub_list:
+        index = next(i for i, (a, b) in enumerate(zip(source_list, epub_list)) if a != b)
+        order = (f"reading order differs at token {index + 1}: source {source_list[index:index + 3]} "
+                 f"vs EPUB {epub_list[index:index + 3]}")
+    return source_counts - epub_counts, epub_counts - source_counts, order
 
 
 def _latin_terms(text):
@@ -812,6 +764,44 @@ def check_text(files, result, source_pdf=None, spec_name=None):
         except ET.ParseError as exc:
             problems.append(f"{name}: not well-formed ({exc})")
             continue
+        # Round-2 structural guards, kept inside the named `text-integrity` contract:
+        # adjacent LTR isolates split one phrase, empty inline wrappers, sibling lists split from one list,
+        # and a dangling `·` whose icon decoration was dropped.
+        for parent in root.iter():
+            kids = [child for child in parent if isinstance(child.tag, str)]
+            for index in range(len(kids) - 1):
+                first, second = kids[index], kids[index + 1]
+                if (first.tag == f"{XHTML}bdi" and second.tag == f"{XHTML}bdi"
+                        and first.get("dir") == "ltr" and second.get("dir") == "ltr"
+                        and not (first.tail or "").strip()):
+                    problems.append(f"{name}: adjacent <bdi dir=\"ltr\"> split one phrase: "
+                                    f"{text_of(first)[:16]!r} / {text_of(second)[:16]!r}")
+                    break
+            previous_list = False
+            for child in kids:
+                is_list = child.tag in (f"{XHTML}ul", f"{XHTML}ol")
+                if is_list and previous_list:
+                    problems.append(f"{name}: consecutive sibling <ul>/<ol> split one list")
+                    break
+                previous_list = is_list
+        inline_tags = {f"{XHTML}{tag}" for tag in
+                       ("b", "strong", "i", "em", "sup", "sub", "small", "span", "bdi", "code")}
+        for node in root.iter():
+            if node.tag not in inline_tags:
+                continue
+            if node.tag == f"{XHTML}span" and node.get(EPUB_TYPE) == "pagebreak":
+                continue
+            if not text_of(node).strip():
+                problems.append(f"{name}: empty inline <{node.tag.rsplit('}', 1)[-1]}>")
+                break
+        for node in root.iter():
+            if node.tag not in {f"{XHTML}p", f"{XHTML}li", f"{XHTML}dt", f"{XHTML}dd",
+                                f"{XHTML}h1", f"{XHTML}h2", f"{XHTML}h3", f"{XHTML}h4",
+                                f"{XHTML}h5", f"{XHTML}h6"}:
+                continue
+            if text_of(node).lstrip().startswith("·"):
+                problems.append(f"{name}: dangling separator '·' at block start: {text_of(node)[:30]!r}")
+                break
         for table in root.iter(f"{XHTML}table"):
             for cell in list(table.iter(f"{XHTML}td")) + list(table.iter(f"{XHTML}th")):
                 value = text_of(cell).strip()
@@ -872,10 +862,12 @@ def check_text(files, result, source_pdf=None, spec_name=None):
                 problems.append(f"page {index}: invalid XML ({exc})")
                 continue
             epub = page_text(root, skip_generated=True)
-            missing, extra = compare_page(source, epub)
+            missing, extra, order = compare_page(source, epub)
             if missing or extra:
                 problems.append(f"page {index}: source words missing {sorted(missing.items())[:6]}; "
                                 f"extra {sorted(extra.items())[:6]}")
+            if order:
+                problems.append(f"page {index}: {order}")
             source_quotes = "".join(ch for ch in source if ch in "«»")
             epub_quotes = "".join(ch for ch in epub if ch in "«»")
             if source_quotes != epub_quotes:
