@@ -282,14 +282,15 @@ def render_children(el, ctx):
 
     `toc-row`, `ref-row` and `ts-row` appear either directly on the page or inside `.toc`/`.refs`/`.ts-table`
     containers; both routes go through this one collector, so a row kind has one owner (WCAG 1.3.1) — seven
-    one-item `<ul>`s on the report TOC become one list, and the type-scale rows become one `<dl>`.
+    one-item `<ul>`s on the report TOC become one list, and the type-scale rows become one `<ul>` with one
+    continuous line per row (no `<dd>` browser-indent gap in Android WebView).
     A `.flabel` pairs with the following `.fline`/`.fbox` as a real labelled form control, and reference rows
     receive their live URL from `spec.REF_URLS` in row order.
     """
     parts = []
     run_kind = None
     run_items = []
-    wrappers = {"toc-row": ("ul", "toc"), "ref-row": ("ul", "refs"), "ts-row": ("dl", "ts-table")}
+    wrappers = {"toc-row": ("ul", "toc"), "ref-row": ("ul", "refs"), "ts-row": ("ul", "ts-table")}
 
     def flush_run():
         nonlocal run_kind, run_items
@@ -441,10 +442,11 @@ def render_ref_item(row, url=None):
 
 
 def render_ts_row(row):
-    """A type-scale row: the sample text is the term, its `.spec` the definition (<dt>/<dd>).
+    """A type-scale row: the sample text is the term, its `.spec` the definition, on one continuous line.
 
-    Joining the two spans with a bare space read «...المخطوط خط أميري عريض» as one run-on sentence; the
-    definition list gives the screen reader the sample/description relationship (WCAG 1.3.1).
+    A `<dt>`/`<dd>` pair left the `<dd>` shifted by the browser default `margin-inline-start: 40px` in Android
+    WebView/@Voice; one `<li><b>term:</b> definition</li>` keeps the sample and its description together
+    (WCAG 1.3.1 meaningful relationship, no visual gap).
     """
     spec = next((c for c in row if isinstance(c.tag, str) and "spec" in (c.get("class") or "").split()), None)
     if spec is None:
@@ -464,7 +466,45 @@ def render_ts_row(row):
     description = collapse(inline(spec))
     if not name or not description:
         return ""
-    return f"<dt>{name}</dt>\n<dd>{description}</dd>"
+    return f"<li><b>{name}:</b> {description}</li>"
+
+
+def _descendant_by_class(el, name):
+    found = el.xpath(f'.//*[contains(concat(" ",normalize-space(@class)," ")," {name} ")]')
+    return found[0] if found else None
+
+
+def render_pair_list(el, list_class, label_name, value_name):
+    """Pair-card group (toc summary, colour swatches) as one clean list: `<li><b>label:</b> value</li>`."""
+    items = []
+    for child in el:
+        if not isinstance(child.tag, str):
+            continue
+        label_node = _descendant_by_class(child, label_name)
+        value_node = _descendant_by_class(child, value_name)
+        label = collapse(inline(label_node)) if label_node is not None else ""
+        value = collapse(inline(value_node)) if value_node is not None else ""
+        if label and value:
+            items.append(f"<li><b>{label}:</b> {value}</li>")
+    return f'<ul class="{list_class}">\n' + "\n".join(items) + "\n</ul>" if items else ""
+
+
+def render_metrics_group(el):
+    """Metric cards (number + caption) become one `<ul class="metrics">` with no orphaned number."""
+    cards = [c for c in el if isinstance(c.tag, str) and "card" in (c.get("class") or "").split()]
+    items = []
+    for card in cards:
+        big = _descendant_by_class(card, "big")
+        cap = _descendant_by_class(card, "cap")
+        if big is None or cap is None:
+            return None
+        big_text = collapse(inline(big))
+        cap_text = collapse(inline(cap))
+        if big_text and cap_text:
+            items.append(f"<li><b>{big_text}</b> {cap_text}</li>")
+    if not items:
+        return None
+    return '<ul class="metrics">\n' + "\n".join(items) + "\n</ul>"
 
 
 def render_figure(el):
@@ -591,6 +631,10 @@ def render_block(el, ctx):
         return render_cover_chips(el)
     if "cover-tags" in classes:
         return render_cover_tags(el)
+    if "toc-summary" in classes:
+        return render_pair_list(el, "toc-summary", "ts-lbl", "ts-val")
+    if "sw-row" in classes:
+        return render_pair_list(el, "swatches", "cnm", "chex")
     if "brow" in classes:
         return ""
     if classes & WRAPPERS:
@@ -602,6 +646,9 @@ def render_block(el, ctx):
             return f"<p{class_attr}>{content}</p>"
         return render_children(el, ctx)
     if classes & CARD_WRAPPERS:
+        metrics = render_metrics_group(el)
+        if metrics is not None:
+            return metrics
         return f'<div class="cards">\n{render_children(el, ctx)}\n</div>'
     if "card" in classes:
         return f'<div class="card">\n{render_children(el, ctx)}\n</div>'
@@ -800,7 +847,9 @@ figcaption { font-weight: bold; margin-bottom: 0.5em; }
 .field-label { font-weight: bold; margin-top: 1em; }
 .toc-page { margin-inline-start: 0.6em; font-weight: bold; }
 .toc-num { margin-inline-end: 0.4em; }
-.chips, .refs, .bug-list { list-style: none; padding-inline-start: 0; }
+.chips, .refs, .bug-list, .ts-table, .metrics, .swatches, .toc-summary { list-style: none; padding-inline-start: 0; }
+.ts-table, .metrics, .swatches, .toc-summary { line-height: 1.7; }
+dl, dt, dd { margin: 0; padding: 0; }
 .bug-engine { font-weight: bold; margin-bottom: 0.15em; }
 .bug-issue { margin-bottom: 0.15em; }
 .bug-id { font-size: 0.9em; }

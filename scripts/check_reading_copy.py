@@ -48,7 +48,7 @@ for _path in (ROOT, HERE):
         sys.path.insert(0, _path)
 
 import render_markup  # noqa: E402
-from reading_structure_guards import link_relation_problems, structure_problems  # noqa: E402
+from reading_structure_guards import link_relation_problems, structure_problems, visual_problems  # noqa: E402
 
 XHTML = "{http://www.w3.org/1999/xhtml}"
 EPUB_TYPE = "{http://www.idpf.org/2007/ops}type"
@@ -771,6 +771,7 @@ def check_text(files, result, source_pdf=None, spec_name=None):
             continue
         parsed_pages.append((name, root))
         problems.extend(structure_problems(root, name))
+    problems.extend(visual_problems(parsed_pages, files))
 
     if spec_name or source_pdf:
         spec = load_spec(spec_name or os.environ.get("PDF_SPEC", "nav_spec"))

@@ -41,13 +41,17 @@ def structure_problems(root, name):
                 problems.append(f"{name}: adjacent <bdi dir=\"ltr\"> split one phrase: "
                                 f"{_text(first)[:16]!r} / {_text(second)[:16]!r}")
                 break
-        previous_list = False
+        previous_list = None
         for child in kids:
             is_list = child.tag in (f"{XHTML}ul", f"{XHTML}ol")
-            if is_list and previous_list:
-                problems.append(f"{name}: consecutive sibling <ul>/<ol> split one list")
-                break
-            previous_list = is_list
+            if is_list:
+                key = (child.tag, tuple(sorted(_classes(child))))
+                if key == previous_list:
+                    problems.append(f"{name}: consecutive sibling <ul>/<ol> split one list")
+                    break
+                previous_list = key
+            else:
+                previous_list = None
 
     inline_tags = {f"{XHTML}{tag}" for tag in
                    ("b", "strong", "i", "em", "sup", "sub", "small", "span", "bdi", "code")}
@@ -183,6 +187,28 @@ def structure_problems(root, name):
            (ARABIC.search(inside[-1]) and after_char and LETTER.search(after_char) and not after_char.isspace()):
             problems.append(f"{name}: inline span splits an Arabic word: {inside[:20]!r}")
             break
+    return problems
+
+
+def visual_problems(pages, files):
+    """Android WebView/@Voice visual polish: no orphan metric paragraphs, dd reset present in reading.css."""
+    problems = []
+    css = files.get("EPUB/styles/reading.css", b"").decode("utf-8", errors="replace")
+    rule = re.search(r"dl\s*,\s*dt\s*,\s*dd\s*\{([^}]*)\}", css)
+    body = rule.group(1) if rule else ""
+    if not (re.search(r"margin\s*:\s*0\s*;", body) and re.search(r"padding\s*:\s*0\s*;", body)):
+        problems.append("EPUB/styles/reading.css: missing dl/dt/dd margin:0 padding:0 reset")
+    for name, root in pages:
+        for node in root.iter(f"{XHTML}p"):
+            classes = _classes(node)
+            if "big" in classes or "cap" in classes:
+                kind = "big" if "big" in classes else "cap"
+                problems.append(f"{name}: isolated metric <p class=\"{kind}\">: {_text(node)[:24]!r}")
+                break
+        for node in root.iter(f"{XHTML}dl"):
+            if "ts-table" in _classes(node):
+                problems.append(f"{name}: type-scale table is still a <dl>")
+                break
     return problems
 
 

@@ -297,6 +297,15 @@ def main() -> int:
                 'aria-label="TMP_FIELD"', 'aria-label="الجهة أو المؤسسة"', 1)
                 if name.endswith("page-15.xhtml") else text)),
             require="field label is not paired")
+        expect("mut-isolated-big", "text-integrity", mutate_named(clean, "big",
+            edit_text(lambda name, text: text.replace("</main>", "<p class=\"big\">٣</p>\n</main>", 1)
+                      if name.endswith("page-05.xhtml") else text)),
+            require="isolated metric <p class=\"big\">")
+        expect("mut-dd-margin-reset", "text-integrity", mutate_named(clean, "ddreset",
+            edit_text(lambda name, text: text.replace("dl, dt, dd { margin: 0; padding: 0; }",
+                                                      "dl, dt, dd { margin: 0 0 0 40px; padding: 0; }", 1)
+                      if name.endswith("reading.css") else text)),
+            require="dl/dt/dd margin:0 padding:0 reset")
         expect("mut-pagebreak-source", "a11y-opf-metadata", mutate_named(clean, "source",
             edit_text(lambda name, text: re.sub(r'(<meta property="pageBreakSource">)[^<]+',
                                                 r'\1wrong.pdf', text, count=1)
@@ -324,7 +333,7 @@ def main() -> int:
                    require="words missing")
             expect("mut-dropped-single-digit", "text-integrity",
                    epub=mutate_named(clean_report, "singledigit",
-                       edit_text(lambda name, text: text.replace('<p class="big">٠</p>', '<p class="big"></p>', 1)
+                       edit_text(lambda name, text: text.replace("<li><b>٠</b> مخالفة", "<li>مخالفة", 1)
                                  if name.endswith("page-13.xhtml") else text)),
                    source=args.report_pdf, spec="report_spec", require="words missing")
             expect("mut-glyphbox-undelimited", "text-integrity",
