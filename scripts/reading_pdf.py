@@ -331,7 +331,7 @@ def element_chars(element, chars):
     return found
 
 
-def _line_groups(chars):
+def line_groups(chars):
     """Group glyphs into visual lines, top line first.
 
     An upright glyph joins the previous upright line when its baseline is within 0.35 em. A rotated run is kept
@@ -440,7 +440,7 @@ def assemble_text(chars, drop_separators=False):
         chars = [c for c in chars if not (c["text"] == SEPARATOR and c["mode"] == 3)]
 
     out_lines = []
-    for line in _line_groups(chars):
+    for line in line_groups(chars):
         segments = {}
         for ch in line:
             if ch["mcid"] is None:

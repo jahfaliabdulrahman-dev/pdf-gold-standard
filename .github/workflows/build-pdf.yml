@@ -245,9 +245,9 @@ jobs:
           if-no-files-found: error
 
   reading-copy:
-    # The reading copy is derived from the three BUILT PDFs, never from the HTML source: the artifact that ships
-    # is the input. EPUBCheck and Ace are the external gates; the independent checker and the mutation suite are
-    # this repository's own.
+    # The reading copy is built from the rendered HTML source (the same markup the PDF was printed from) and
+    # cryptographically bound to the built PDFs: manifest rendered_sha256, page counts, and PDF metadata. The PDFs
+    # are inputs for the binding and the audit, not for text extraction.
     needs: [changes, build-guide, build-reports, build-report-print]
     if: needs.changes.outputs.docs_only != 'true'
     runs-on: macos-15
@@ -291,59 +291,43 @@ jobs:
           PDF_SPEC=report_spec python3 scripts/reading_copy.py dist/report/report.pdf dist/report.epub --spec report_spec
           PDF_SPEC=report_print_spec python3 scripts/reading_copy.py dist/report-print/report-print.pdf dist/report-print.epub --spec report_print_spec
 
-      - name: Independent EPUB checker — 14 guards on each document
-        run: |
-          set -euo pipefail
-          python3 scripts/check_reading_copy.py dist/guide.epub --source-pdf dist/guide/guide-v2-ar.pdf --json dist/check-guide.json
-          python3 scripts/check_reading_copy.py dist/report.epub --source-pdf dist/report/report.pdf --json dist/check-report.json
-          python3 scripts/check_reading_copy.py dist/report-print.epub --source-pdf dist/report-print/report-print.pdf --json dist/check-report-print.json
-
-      - name: Reading audit — the measured witnesses and the late-heading baseline
-        run: |
-          set -euo pipefail
-          python3 scripts/reading_audit.py dist/guide/guide-v2-ar.pdf --spec nav_spec --json dist/audit-guide.json \
-            --baseline docs/reading-copy/late-heading-baseline.json \
-            --expect lone-punctuation=0 --expect orphan-fragment=2 --expect rotated-text-drop-risk=0
-          python3 scripts/reading_audit.py dist/report/report.pdf --spec report_spec --json dist/audit-report.json \
-            --baseline docs/reading-copy/late-heading-baseline.json \
-            --expect lone-punctuation=0 --expect orphan-fragment=0 --expect rotated-text-drop-risk=3
-          python3 scripts/reading_audit.py dist/report-print/report-print.pdf --spec report_print_spec --json dist/audit-report-print.json \
-            --baseline docs/reading-copy/late-heading-baseline.json \
-            --expect lone-punctuation=0 --expect orphan-fragment=0 --expect rotated-text-drop-risk=3
-
-      - name: EPUBCheck 5.4.0 (pinned by SHA-256) — 0 fatal / 0 error / 0 warning on all three
+      - name: EPUBCheck 5.4.0 (pinned by SHA-256)
         run: |
           set -euo pipefail
           curl -sSL -o /tmp/epubcheck.zip \
             https://github.com/w3c/epubcheck/releases/download/v5.4.0/epubcheck-5.4.0.zip
           echo "33350c61038e71dfb3d45a76aed04bf5481e6d5500cb780f6e98db8bbd15a28c  /tmp/epubcheck.zip" | shasum -a 256 -c -
           unzip -q -o /tmp/epubcheck.zip -d /tmp
-          for f in dist/guide.epub dist/report.epub dist/report-print.epub; do
-            java -jar /tmp/epubcheck-5.4.0/epubcheck.jar "$f" | tee "/tmp/epubcheck-$(basename "$f").log"
-            grep -q "Messages: 0 fatals / 0 errors / 0 warnings" "/tmp/epubcheck-$(basename "$f").log"
-          done
 
-      - name: Ace by DAISY 1.4.6 — 0 violations on all three
+      - name: Independent EPUB checker — 14 guards, EPUBCheck and Ace inside the same record
         run: |
           set -euo pipefail
-          for pair in "guide dist/guide.epub" "report dist/report.epub" "report-print dist/report-print.epub"; do
-            set -- $pair
-            npx --yes @daisy/ace@1.4.6 "$2" --outdir "dist/ace-$1"
-          done
-          python3 - <<'PY'
-          import glob, json, sys
-          reports = sorted(glob.glob("dist/ace-*/report.json"))
-          if len(reports) != 3:
-              sys.exit(f"Ace reports: {len(reports)}, expected 3")
-          for path in reports:
-              data = json.load(open(path, encoding="utf-8"))
-              if data["earl:result"]["earl:outcome"] != "pass":
-                  sys.exit(f"{path}: {data['earl:result']}")
-              bad = [a for a in data["assertions"] if a.get("earl:result", {}).get("earl:outcome") != "pass"]
-              if bad:
-                  sys.exit(f"{path}: {len(bad)} non-pass assertions, first={bad[0]}")
-          print("Ace: 3 reports, 0 violations, 60/60 assertions pass")
-          PY
+          python3 scripts/check_reading_copy.py dist/guide.epub --source-pdf dist/guide/guide-v2-ar.pdf --spec nav_spec \
+            --epubcheck /tmp/epubcheck-5.4.0/epubcheck.jar --ace "npx --yes @daisy/ace@1.4.6" --json dist/check-guide.json
+          python3 scripts/check_reading_copy.py dist/report.epub --source-pdf dist/report/report.pdf --spec report_spec \
+            --epubcheck /tmp/epubcheck-5.4.0/epubcheck.jar --ace "npx --yes @daisy/ace@1.4.6" --json dist/check-report.json
+          python3 scripts/check_reading_copy.py dist/report-print.epub --source-pdf dist/report-print/report-print.pdf --spec report_print_spec \
+            --epubcheck /tmp/epubcheck-5.4.0/epubcheck.jar --ace "npx --yes @daisy/ace@1.4.6" --json dist/check-report-print.json
+
+      - name: Reading-copy purity — zero forbidden witnesses and zero lost source words
+        run: |
+          set -euo pipefail
+          python3 scripts/check_reading_purity.py dist/guide.epub --spec nav_spec
+          python3 scripts/check_reading_purity.py dist/report.epub --spec report_spec
+          python3 scripts/check_reading_purity.py dist/report-print.epub --spec report_print_spec
+
+      - name: Reading audit — the measured witnesses and the late-heading baseline
+        run: |
+          set -euo pipefail
+          python3 scripts/reading_audit.py dist/guide/guide-v2-ar.pdf --spec nav_spec --json dist/audit-guide.json \
+            --baseline docs/reading-copy/late-heading-baseline.json \
+            --expect lone-punctuation=0 --expect orphan-fragment=2 --expect rotated-text-drop-risk=0 --expect late-heading=14
+          python3 scripts/reading_audit.py dist/report/report.pdf --spec report_spec --json dist/audit-report.json \
+            --baseline docs/reading-copy/late-heading-baseline.json \
+            --expect lone-punctuation=0 --expect orphan-fragment=0 --expect rotated-text-drop-risk=3 --expect late-heading=0
+          python3 scripts/reading_audit.py dist/report-print/report-print.pdf --spec report_print_spec --json dist/audit-report-print.json \
+            --baseline docs/reading-copy/late-heading-baseline.json \
+            --expect lone-punctuation=0 --expect orphan-fragment=0 --expect rotated-text-drop-risk=3 --expect late-heading=0
 
       - name: Negative mutations — every local guard must fail by name
         run: |
@@ -351,6 +335,7 @@ jobs:
           READING_COPY_PDF=dist/guide/guide-v2-ar.pdf \
           READING_COPY_REPORT_PDF=dist/report/report.pdf \
           EPUBCHECK_JAR=/tmp/epubcheck-5.4.0/epubcheck.jar \
+          ACE_CMD="npx --yes @daisy/ace@1.4.6" \
           python3 scripts/test_reading_copy.py
 
       - name: Listening files — named by the commit
@@ -369,7 +354,6 @@ jobs:
             dist/*.epub
             dist/audit-*.json
             dist/check-*.json
-            dist/ace-*/report.json
           if-no-files-found: error
 
   build-screen-reader:

@@ -1,62 +1,61 @@
 #!/usr/bin/env python3
-"""Build a standards-compliant READING COPY (EPUB 3.3 + EPUB Accessibility 1.1) from a built PDF.
+"""Build the EPUB reading copy from the rendered HTML that produced the PDF — not from the PDF text layer.
 
-WHAT IT DOES
-The printed PDF is the artifact that ships; this tool derives a reflowable, screen-reader-readable edition from
-the same file without touching the PDF, its markup or its stylesheet. The source of truth is the PDF itself:
+WHY THE SOURCE IS HTML
+The PDF is the deliverable; its text layer is a lossy projection of the markup Chrome printed (torn words,
+reversed Latin runs, one-line code blocks). The rendered HTML is the same document before that projection, and
+`build.py` already seals it in `manifest.json:rendered_sha256`. The reading copy is therefore built from the
+rendered markup and cryptographically bound to the built PDF: the hash in the PDF's own attachment must equal
+`render_markup.markup_sha256(rendered)`, the page count must equal `len(pdf.pages) == spec.PAGES == len(spec.TOC)`,
+and the EPUB metadata comes from the PDF (`/ModDate`, its digest, its filename). A source that does not match the
+PDF is refused by name — never mapped by guess.
 
-  · glyphs and geometry come from `scripts/reading_pdf.py` (PDFium text + the page's text matrices);
-  · block roles (H1/H2, P, L, Table/TR/TH/TD) come from the tagged structure tree the build already writes;
-  · running headers/footers and the navigation strip are removed by the specification's measured furniture bands,
-    which is the same rule that tags them `/Artifact` in the printed file;
-  · the F-5 table separator (`3 Tr` U+060C) is dropped by its render mode, so the reading copy carries the cell's
-    visible text and nothing else.
-
-WHY THE TAGGED TREE, NOT A TEXT DUMP
-Chrome tags the blocks it paints: headings are H1/H2, the reader matrix is a real Table with TR/TH/TD, the cards
-are paragraphs. Reconstructing those semantics from line boxes would be a second, weaker guess. The reading copy
-therefore follows the tag tree's ORDER and uses geometry only for what tags cannot express: line breaks, run
-direction, and joining a styled span back to its word.
-
-OUTPUT CONTRACT (checked by `scripts/check_reading_copy.py`, which imports none of this file)
-  · OCF: `mimetype` first, `ZIP_STORED`, exactly `application/epub+zip` (20 bytes), ASCII paths, no BOM.
-  · `EPUB/package.opf`: EPUB 3.3 metadata + EPUB Accessibility 1.1 discovery data, `pageBreakSource`, and
-    `<spine page-progression-direction="rtl">`.
-  · `EPUB/nav.xhtml`: `toc` + `page-list` + `landmarks`, every link resolving to a real id.
-  · one XHTML per PDF page, `<section epub:type="chapter|part|cover">`, a pagebreak span with its ARIA role and
-    label, `<main>` around the page's flow, semantic tables with `<caption>`, `<thead>`, `<th scope>`.
-  · Arabic/RTL hygiene: `lang="ar" xml:lang="ar" dir="rtl"` everywhere, no letter-spacing, `line-height: 1.7`,
-    no solid paragraph backgrounds, Latin runs isolated in `<bdi dir="ltr">`.
-
-USAGE
-    python3 scripts/reading_copy.py guide-v2-ar.pdf guide.epub --spec nav_spec
-    PDF_SPEC=report_spec python3 scripts/reading_copy.py report.pdf report.epub
+WHAT IS KEPT
+Every reading element: headings, paragraphs, lists, tables, code, cover/divider/back text, the printed TOC rows,
+bug-report rows, reference cards, and form labels. Decoration is dropped by the same class list the print source
+uses (`.nav`, `.nav-lbls`, `.running-cat`, `.foot`, `.corner`, `.light-rule`, `.artbg`, `.cover-veil`,
+`.div-veil`, `.orn*`, `.tail`, `<svg>`, `aria-hidden="true"`). Invisible `glyphbox.ghost` copies in the merged-
+shape figure are dropped; the visible glyph, its label and its explanation remain.
 """
+from __future__ import annotations
+
 import argparse
 import hashlib
-import html
+import html as html_lib
 import importlib
+import json
 import os
 import re
 import sys
 import zipfile
+from dataclasses import dataclass
 from uuid import NAMESPACE_URL, uuid5
 
-HERE = os.path.dirname(os.path.abspath(__file__))
-ROOT = os.path.dirname(HERE)
-for path in (ROOT, HERE):
-    if path not in sys.path:
-        sys.path.insert(0, path)
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+for _path in (ROOT, os.path.dirname(os.path.abspath(__file__))):
+    if _path not in sys.path:
+        sys.path.insert(0, _path)
 
 import pikepdf  # noqa: E402
-
-import reading_pdf  # noqa: E402
+import render_markup  # noqa: E402
+from lxml import html as lxml_html  # noqa: E402
 
 XHTML_NS = "http://www.w3.org/1999/xhtml"
 EPUB_NS = "http://www.idpf.org/2007/ops"
 ARABIC_DIGITS = str.maketrans("0123456789", "٠١٢٣٤٥٦٧٨٩")
-LATIN_RUN = re.compile(r"((?:[A-Za-z][A-Za-z0-9]*(?:[/.+_-][A-Za-z0-9]+)*)|(?:[0-9]+(?:\.[0-9]+)?%?))")
-CONTROL = re.compile(r"[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f]")
+HEADINGS = {"h1", "h2", "h3", "h4", "h5", "h6"}
+BLOCK_TAGS = HEADINGS | {"p", "div", "ul", "ol", "table", "figure", "pre", "section", "blockquote"}
+SKIP_TAGS = {"svg", "script", "style", "img", "link", "meta", "noscript"}
+SKIP_CLASSES = {
+    "nav", "nav-lbls", "running-cat", "foot", "corner", "light-rule", "artbg", "cover-veil",
+    "div-veil", "orn", "orn-svg", "cover-orn", "div-orn", "tail", "toc-dot", "qr", "go",
+    "presentation",
+}
+WRAPPERS = {
+    "content", "cover-t", "toc-h", "div-title", "basmala-wrap", "basmala", "basmala-frame",
+    "back-center", "back-foot", "ref-bottom", "form-note", "toc-summary",
+}
+CARD_WRAPPERS = {"cards2", "cards3"}
 
 
 class ReadingCopyError(RuntimeError):
@@ -69,230 +68,416 @@ def load_spec(name):
     return importlib.import_module(name)
 
 
+def esc(text):
+    return html_lib.escape(text or "", quote=False)
+
+
+def attr(text):
+    return html_lib.escape(text or "", quote=True)
+
+
 def xml_escape(text):
-    return html.escape(text, quote=False).replace("\u00a0", "&#160;")
+    return esc(text)
+
+
+LATIN_RUN = re.compile(
+    r"(?<![A-Za-z0-9])((?:#[A-Za-z0-9]+(?:\.[A-Za-z0-9]+)*|[A-Za-z][A-Za-z0-9]*(?:[./+#_-][A-Za-z0-9]+)*)|(?:[0-9]+(?:\.[0-9]+)?%?))(?![A-Za-z0-9])"
+)
+ARABIC = re.compile(r"[\u0600-\u06FF]")
 
 
 def isolate_latin(text):
-    """Wrap every Latin/digit run in `<bdi dir="ltr">`; escaping happens per piece, never before the regex.
-
-    Escaping first (`&amp;` -> `&<bdi>amp</bdi>;`) is a measured trap: any `&` or `<` in body text became
-    malformed XML. The regex runs on the raw string and each piece is escaped on its own.
-    """
+    """Wrap Latin/digit runs; escaping happens per piece so `&` and `<` stay well-formed."""
     pieces = []
     position = 0
     for match in LATIN_RUN.finditer(text):
-        pieces.append(xml_escape(text[position:match.start()]))
-        pieces.append(f'<bdi dir="ltr">{xml_escape(match.group(1))}</bdi>')
+        pieces.append(esc(text[position:match.start()]))
+        token = match.group(1)
+        lang = ' lang="en" xml:lang="en"' if re.search(r"[A-Za-z]", token) else ""
+        pieces.append(f'<bdi dir="ltr"{lang}>{esc(token)}</bdi>')
         position = match.end()
-    pieces.append(xml_escape(text[position:]))
+    pieces.append(esc(text[position:]))
     return "".join(pieces)
 
 
-def clean_text(text):
-    text = CONTROL.sub("", text)
-    text = " ".join(text.split())
-    # A Latin token followed by a colon/comma/comma-like mark is one unit; the assembly's script-boundary space
-    # must not turn «PDF:» into «PDF :». Arabic commas already carry their own spacing in the source.
-    text = re.sub(r"\s+([:،؛.!?])", r"\1", text)
-    # The assembly joins a Latin parenthetical to the Arabic word it follows when the boxes touch; the source has
-    # a space. Two measured repairs keep the reading copy from printing «أبل(PDFKit)» or «معلنة:لا».
-    text = re.sub(r"([\u0600-\u06FF])\(", r"\1 (", text)
-    text = re.sub(r"\(\s+(?=[A-Za-z\u0600-\u06FF])", "(", text)
-    text = re.sub(r"([\u0600-\u06FF])\s+\)", r"\1)", text)
-    text = re.sub(r"\s+\)(?=[\s—]|$)", ")", text)
-    text = re.sub(r":(?=[\u0600-\u06FF])", ": ", text)
-    return text
+def inline(node, code=False, isolate=True):
+    """Inline XHTML for one element: text nodes isolated, known inline tags preserved."""
+    if not isinstance(node.tag, str):
+        return esc(node.tail or "")
+    out = []
+    if node.text:
+        raw = node.text if code else re.sub(r"\s+", " ", node.text)
+        out.append(esc(raw) if code or not isolate else isolate_latin(raw))
+    for child in node:
+        tag = child.tag
+        classes = set((child.get("class") or "").split())
+        if tag in SKIP_TAGS or classes & SKIP_CLASSES or child.get("aria-hidden") == "true":
+            pass
+        elif tag == "br":
+            out.append("<br/>")
+        elif tag in ("b", "strong", "i", "em", "sup", "sub", "small"):
+            out.append(f"<{tag}>{inline(child, code)}</{tag}>")
+        elif tag == "code":
+            out.append(f"<code>{esc(child.text_content())}</code>")
+        elif tag == "span":
+            if "latin" in classes:
+                content = inline(child, code, isolate=False)
+                if content:
+                    lang = ' lang="en" xml:lang="en"' if re.search(r"[A-Za-z]", child.text_content()) else ""
+                    out.append(f'<bdi dir="ltr"{lang}>{content}</bdi>')
+            else:
+                content = inline(child, code)
+                if "c" in classes and code:
+                    out.append(f'<span class="c">{content}</span>')
+                elif "loz" in classes:
+                    out.append(f'<span class="loz">{content}</span>')
+                elif content:
+                    out.append(f'<span class="{attr(" ".join(sorted(classes)))}">{content}</span>' if classes else content)
+        elif tag == "bdi":
+            content = inline(child, code, isolate=False)
+            text = child.text_content()
+            lang = ' lang="en" xml:lang="en"' if re.search(r"[A-Za-z]", text) and not ARABIC.search(text) else ""
+            out.append(f'<bdi dir="ltr"{lang}>{content}</bdi>')
+        elif tag == "a":
+            content = inline(child, code)
+            if content:
+                out.append(content)
+        else:
+            content = inline(child, code)
+            if content:
+                out.append(content)
+        if child.tail:
+            raw = child.tail if code else re.sub(r"\s+", " ", child.tail)
+            out.append(esc(raw) if code or not isolate else isolate_latin(raw))
+    return "".join(out)
 
 
-def toc_repair(text, toc_title):
-    """Use the document's own outline to restore spaces the PDF lost inside a heading.
-
-    Measured: the rotated report heading is extracted as «الإصلاحوالإثبات» while the outline declares
-    «القسم الثاني — الإصلاح والإثبات». When the heading (spaces removed) is a substring of the outline title
-    (spaces removed), the outline's exact span — with its spaces — is the better text, and it comes from the
-    document's own metadata rather than a hand-written exception.
-    """
-    if not text or not toc_title:
-        return text
-    target = re.sub(r"\s+", "", text)
-    outline = re.sub(r"\s+", "", toc_title)
-    if not target or target not in outline:
-        return text
-    start = outline.index(target)
-    count = 0
-    for index, char in enumerate(toc_title):
-        if not char.isspace():
-            if count == start:
-                begin = index
-            count += 1
-            if count == start + len(target):
-                end = index + 1
-                return toc_title[begin:end]
-    return text
+def collapse(markup):
+    return re.sub(r"\s+", " ", markup).strip()
 
 
-def in_furniture(chars, spec, state=None):
-    """Drop the page's running furniture using the specification's measured bands.
-
-    The bands describe body pages: the navigation strip sits at 765–815 pt and the running footer at 0–60 pt.
-    A cover has neither — its eyebrow and version line occupy those same coordinates as CONTENT (measured: the
-    guide cover's «الوثيقة المرجعية العليا» sits at y=768 and its version line at y=38). Applying the body-page
-    bands to a cover deletes real text, so cover pages are exempt and the exemption is named here.
-    """
-    if state and state.get("cover"):
-        return list(chars)
-    bands = getattr(spec, "FURNITURE_BANDS", ())
-    kept = []
-    for ch in chars:
-        if any(low <= ch["y"] <= high for low, high in bands):
-            continue
-        kept.append(ch)
-    return kept
+def has_block_children(el):
+    return any(isinstance(c.tag, str) and c.tag in BLOCK_TAGS for c in el)
 
 
-def role_of(spec):
-    """{1-based page: (level, title)} from the document's own outline — one source for nav and sections."""
-    toc = getattr(spec, "TOC", None)
-    if not toc:
-        raise ReadingCopyError(f"{spec.__name__} declares no TOC — the reading copy needs the document's outline")
-    return {int(page): (int(level), str(title)) for level, title, page in toc}
+def plan_headings(page):
+    """Promote a page's highest heading to h1 and close level jumps; one plan per page."""
+    headings = [e for e in page.iter() if isinstance(e.tag, str) and e.tag in HEADINGS]
+    if not headings:
+        return {}
+    base = min(int(e.tag[1]) for e in headings)
+    levels = {}
+    previous = 0
+    for element in headings:
+        level = max(1, int(element.tag[1]) - base + 1)
+        if previous and level > previous + 1:
+            level = previous + 1
+        levels[element] = level
+        previous = level
+    return levels
 
 
-def page_kind(page, toc, total):
-    entry = toc.get(page)
-    title = entry[1] if entry else ""
-    if title.strip().startswith("الغلاف"):
-        return "cover"
-    if title.strip().startswith("القسم"):
-        return "part"
-    return "chapter"
+@dataclass
+class PageContext:
+    spec: object
+    page: int
+    total: int
+    title: str
+    levels: dict
 
 
-def heading_level(role, state):
-    level = int(role[2]) if role in (f"/H{i}" for i in range(1, 7)) else 1
-    previous = state.get("heading", 0)
-    if previous and level > previous + 1:
-        level = previous + 1
-    if level < 1:
-        level = 1
-    state["heading"] = level
-    return level
+def render_heading(el, ctx):
+    level = ctx.levels.get(el, int(el.tag[1]))
+    content = collapse(inline(el))
+    if not content:
+        return ""
+    classes = (el.get("class") or "").strip()
+    class_attr = f' class="{attr(classes)}"' if classes else ""
+    return f"<h{level}{class_attr}>{content}</h{level}>"
 
 
-def table_html(element, chars, spec, caption, state):
-    rows = [child for child in element["children"] if child["role"] == "/TR"]
+def render_children(el, ctx):
+    return "\n".join(part for part in (render_block(c, ctx) for c in el) if part)
+
+
+def render_table(el, ctx):
+    rows = [c for c in el if isinstance(c.tag, str) and (
+        "zr" in (c.get("class") or "").split() or "mr" in (c.get("class") or "").split()
+        or c.get("role") == "row")]
+    if not rows and el.tag == "table":
+        for section in el:
+            if isinstance(section.tag, str) and section.tag in ("thead", "tbody", "tfoot"):
+                rows.extend(c for c in section if isinstance(c.tag, str) and c.tag == "tr")
+        if not rows:
+            rows = [c for c in el if isinstance(c.tag, str) and c.tag == "tr"]
     if not rows:
         return ""
-    header = []
-    body = []
-    for index, row in enumerate(rows):
-        cells = []
-        for cell in row["children"]:
-            if cell["role"] not in ("/TH", "/TD"):
-                continue
-            text = clean_text(reading_pdf.assemble_text(reading_pdf.element_chars(cell, chars), drop_separators=True))
-            if not text and not reading_pdf.element_chars(cell, chars):
-                continue
-            cells.append((cell["role"], text))
-        if not cells:
-            continue
-        if index == 0:
-            header = cells
-        else:
-            body.append(cells)
-    if not header and not body:
-        return ""
-    if not any(role == "/TH" for role, _ in header):
-        header = [("/TH", text) for _, text in header]
-    out = ['<div class="table-wrap" dir="rtl">', "<table>",
-           f"<caption>{isolate_latin(caption)}</caption>", "<thead><tr>"]
-    for role, text in header:
-        scope = "col"
-        out.append(f'<th scope="{scope}">{isolate_latin(text)}</th>')
-    out.append("</tr></thead>")
-    if body:
-        out.append("<tbody>")
-        for row in body:
-            out.append("<tr>")
-            for column, (role, text) in enumerate(row):
-                if role == "/TH" and column == 0:
-                    out.append(f'<th scope="row">{isolate_latin(text)}</th>')
-                else:
-                    out.append(f"<td>{isolate_latin(text)}</td>")
-            out.append("</tr>")
-        out.append("</tbody>")
-    out.append("</table></div>")
+    caption = el.get("aria-label") or ctx.title
+    out = ['<div class="table-wrap" dir="rtl">', "<table>", f"<caption>{esc(caption)}</caption>"]
+    header = rows[0]
+    header_cells = [c for c in header if isinstance(c.tag, str) and c.tag in ("div", "td", "th")]
+    is_header = "h" in (header.get("class") or "").split() or any(
+        c.get("role") == "columnheader" for c in header_cells)
+    if is_header:
+        out.append("<thead><tr>")
+        for cell in header_cells:
+            out.append(f'<th scope="col">{collapse(inline(cell))}</th>')
+        out.append("</tr></thead>")
+        body_rows = rows[1:]
+    else:
+        body_rows = rows
+    out.append("<tbody>")
+    for row in body_rows:
+        cells = [c for c in row if isinstance(c.tag, str) and c.tag in ("div", "td", "th")]
+        out.append("<tr>" + "".join(f"<td>{collapse(inline(cell))}</td>" for cell in cells) + "</tr>")
+    out.append("</tbody></table></div>")
     return "\n".join(out)
 
 
-def render_element(element, chars, spec, state):
-    """The element's HTML blocks. A container is recursed into, never flattened into a paragraph of its children."""
-    role = element["role"]
-    own = in_furniture(reading_pdf.element_chars(element, chars), spec, state)
-    if role in ("/NonStruct", "/Document", "/Part", "/Sect", "/Div", "/Artifact"):
-        rendered = [render_element(child, chars, spec, state) for child in element["children"]]
-        rendered = [part for part in rendered if part]
-        if rendered:
-            return "\n".join(rendered)
-        text = clean_text(reading_pdf.assemble_text(own, drop_separators=True))
-        return f"<p>{isolate_latin(text)}</p>" if text else ""
+def render_code(el):
+    text = el.text_content()
+    text = re.sub(r"^\n+|\n+$", "", text)
+    return f'<pre dir="ltr" lang="en" xml:lang="en"><code>{esc(text)}</code></pre>'
 
-    if role in ("/H1", "/H2", "/H3", "/H4", "/H5", "/H6"):
-        # The heading's own glyphs, including a rotated word (the cover title is H1 + a 6° run in the same H1).
-        text = clean_text(reading_pdf.assemble_text(own, drop_separators=True))
-        if not text:
-            return ""
-        text = toc_repair(text, state.get("toc_title", ""))
-        level = heading_level(role, state)
-        state["last_heading"] = text
-        state["headings"].append((level, text))
-        return f"<h{level}>{isolate_latin(text)}</h{level}>"
 
-    if role == "/Table":
-        caption = state.get("last_heading") or getattr(spec, "DOC_TITLE", "جدول")
-        state["tables"] += 1
-        return table_html(element, chars, spec, caption, state)
+def render_toc_row(row):
+    def child_text(name):
+        found = row.xpath(f'.//*[contains(concat(" ",normalize-space(@class)," ")," {name} ")]')
+        return collapse(inline(found[0])) if found else ""
 
-    if role == "/L":
-        items = [child for child in element["children"] if child["role"] == "/LI"]
-        if items:
-            lis = []
-            for item in items:
-                text_chars = in_furniture(reading_pdf.element_chars(item, chars), spec, state)
-                text = clean_text(reading_pdf.assemble_text(text_chars, drop_separators=True))
-                if text:
-                    lis.append(f"<li>{isolate_latin(text)}</li>")
-            if lis:
-                return "<ul>\n" + "\n".join(lis) + "\n</ul>"
-        text = clean_text(reading_pdf.assemble_text(own, drop_separators=True))
-        return f"<p>{isolate_latin(text)}</p>" if text else ""
-
-    if role == "/P":
-        text = clean_text(reading_pdf.assemble_text(own, drop_separators=True))
-        return f"<p>{isolate_latin(text)}</p>" if text else ""
-
-    if role in ("/Figure", "/Form", "/Link", "/Span", "/TR", "/TH", "/TD"):
+    number = child_text("n")
+    title = child_text("t")
+    page = child_text("p")
+    if not title:
         return ""
+    num = f'<span class="toc-num">{number}</span> ' if number else ""
+    return f'<li>{num}<span class="toc-title">{title}</span> <span class="toc-page">{page}</span></li>'
 
-    text = clean_text(reading_pdf.assemble_text(own, drop_separators=True))
-    return f"<p>{isolate_latin(text)}</p>" if text else ""
+
+def render_toc(el):
+    rows = [r for r in el if isinstance(r.tag, str) and "toc-row" in (r.get("class") or "").split()]
+    items = [render_toc_row(r) for r in rows]
+    items = [item for item in items if item]
+    return '<ul class="toc">\n' + "\n".join(items) + "\n</ul>" if items else ""
+
+
+def render_bug_list(el):
+    rows = el.xpath('.//*[contains(concat(" ",normalize-space(@class)," ")," brow ")]')
+    items = []
+    for row in rows:
+        fields = []
+        for name, cls in (("beng", "bug-engine"), ("bissue", "bug-issue"), ("bid", "bug-id")):
+            found = row.xpath(f'.//*[contains(concat(" ",normalize-space(@class)," ")," {name} ")]')
+            value = collapse(inline(found[0])) if found else ""
+            if value:
+                fields.append(f'<p class="{cls}">{value}</p>')
+        if fields:
+            items.append("<li>" + "".join(fields) + "</li>")
+    return '<ul class="bug-list">\n' + "\n".join(items) + "\n</ul>" if items else ""
+
+
+def render_refs(el):
+    rows = [r for r in el if isinstance(r.tag, str) and "ref-row" in (r.get("class") or "").split()]
+    items = [render_ref_item(r) for r in rows]
+    items = [item for item in items if item]
+    return '<ul class="refs">\n' + "\n".join(items) + "\n</ul>" if items else ""
+
+
+def render_ref_item(row):
+    fields = []
+    for name, cls in (("nm", "ref-title"), ("sb", "ref-sub")):
+        found = row.xpath(f'.//*[contains(concat(" ",normalize-space(@class)," ")," {name} ")]')
+        value = collapse(inline(found[0])) if found else ""
+        if value:
+            fields.append(f'<p class="{cls}">{value}</p>')
+    return "<li>" + "".join(fields) + "</li>" if fields else ""
+
+
+def render_refs_row(row):
+    item = render_ref_item(row)
+    return f'<ul class="refs">\n{item}\n</ul>' if item else ""
+
+
+def render_figure(el):
+    caption = el.xpath('.//*[contains(concat(" ",normalize-space(@class)," ")," fig-cap ")]')
+    rows = [r for r in el if isinstance(r.tag, str) and "fig-row" in (r.get("class") or "").split()]
+    parts = ["<figure>"]
+    if caption:
+        parts.append(f"<figcaption>{collapse(inline(caption[0]))}</figcaption>")
+    for row in rows:
+        pieces = []
+        if row.text:
+            pieces.append(collapse(isolate_latin(row.text)))
+        for child in row:
+            if not isinstance(child.tag, str):
+                continue
+            classes = set((child.get("class") or "").split())
+            if child.tag in SKIP_TAGS or classes & SKIP_CLASSES or child.get("aria-hidden") == "true":
+                continue
+            value = collapse(child.text_content())
+            if value:
+                pieces.append(collapse(isolate_latin(value)))
+        content = " ".join(piece for piece in pieces if piece)
+        if content:
+            parts.append(f'<p class="fig-row">{content}</p>')
+    parts.append("</figure>")
+    return "\n".join(parts)
+
+
+def render_cover_chips(el):
+    items = []
+    for child in el:
+        if not isinstance(child.tag, str):
+            continue
+        content = collapse(inline(child))
+        if content:
+            items.append(f"<li>{content}</li>")
+    return '<ul class="chips">\n' + "\n".join(items) + "\n</ul>" if items else ""
+
+
+def render_cover_tags(el):
+    parts = [collapse(inline(child)) for child in el if isinstance(child.tag, str)]
+    parts = [part for part in parts if part]
+    return f'<p class="tags">{" · ".join(parts)}</p>' if parts else ""
+
+
+def render_joined(el, cls):
+    pieces = []
+    if el.text:
+        pieces.append(collapse(isolate_latin(el.text)))
+    for child in el:
+        if not isinstance(child.tag, str):
+            continue
+        classes = set((child.get("class") or "").split())
+        if child.tag in SKIP_TAGS or classes & SKIP_CLASSES or child.get("aria-hidden") == "true":
+            continue
+        value = collapse(inline(child))
+        if value:
+            pieces.append(value)
+    content = " ".join(piece for piece in pieces if piece)
+    return f'<p class="{cls}">{content}</p>' if content else ""
+
+
+def render_insight(el):
+    return render_joined(el, "insight")
+
+
+def render_block(el, ctx):
+    if not isinstance(el.tag, str):
+        return ""
+    tag = el.tag
+    classes = set((el.get("class") or "").split())
+    if tag in SKIP_TAGS or classes & SKIP_CLASSES or el.get("aria-hidden") == "true":
+        return ""
+    if tag in HEADINGS:
+        return render_heading(el, ctx)
+    if "toc-cols" in classes:
+        parts = [collapse(inline(child)) for child in el if isinstance(child.tag, str)]
+        content = " ".join(part for part in parts if part) or collapse(inline(el))
+        return f'<p class="toc-cols">{content}</p>' if content else ""
+    if "toc-hint" in classes:
+        content = collapse(inline(el))
+        return f'<p class="toc-hint">{content}</p>' if content else ""
+    if "insight" in classes:
+        return render_insight(el)
+    if "g-row" in classes or "ts-row" in classes:
+        return render_joined(el, "g-row" if "g-row" in classes else "ts-row")
+    if tag == "p":
+        content = collapse(inline(el))
+        return f"<p>{content}</p>" if content else ""
+    if tag in ("ul", "ol"):
+        items = []
+        for child in el:
+            if isinstance(child.tag, str) and child.tag == "li":
+                content = collapse(inline(child))
+                if content:
+                    items.append(f"<li>{content}</li>")
+        return f"<{tag}>" + "".join(items) + f"</{tag}>" if items else ""
+    if tag == "table":
+        return render_table(el, ctx)
+    if tag == "blockquote":
+        content = render_children(el, ctx)
+        return f"<blockquote>{content}</blockquote>" if content else ""
+    if "toc" in classes and tag == "div":
+        return render_toc(el)
+    if "toc-row" in classes:
+        item = render_toc_row(el)
+        return f'<ul class="toc">{item}</ul>' if item else ""
+    if "toc-cols" in classes:
+        parts = [collapse(inline(child)) for child in el if isinstance(child.tag, str)]
+        content = " ".join(part for part in parts if part) or collapse(inline(el))
+        return f'<p class="toc-cols">{content}</p>' if content else ""
+    if "toc-hint" in classes:
+        content = collapse(inline(el))
+        return f'<p class="toc-hint">{content}</p>' if content else ""
+    if "ztable" in classes or "mtable" in classes:
+        return render_table(el, ctx)
+    if "code" in classes:
+        return render_code(el)
+    if "figure" in classes:
+        return render_figure(el)
+    if "blist" in classes:
+        return render_bug_list(el)
+    if "refs" in classes:
+        return render_refs(el)
+    if "cover-chips" in classes:
+        return render_cover_chips(el)
+    if "cover-tags" in classes:
+        return render_cover_tags(el)
+    if "insight" in classes:
+        content = collapse(inline(el))
+        return f'<p class="insight">{content}</p>' if content else ""
+    if "flabel" in classes:
+        content = collapse(inline(el))
+        return f'<p class="field-label">{content}</p>' if content else ""
+    if "fline" in classes or "fbox" in classes:
+        return ""
+    if "brow" in classes:
+        return ""
+    if "ref-row" in classes:
+        return render_refs_row(el)
+    if classes & WRAPPERS:
+        if not has_block_children(el):
+            content = collapse(inline(el))
+            if not content:
+                return ""
+            class_attr = f' class="{attr(" ".join(sorted(classes)))}"' if classes else ""
+            return f"<p{class_attr}>{content}</p>"
+        return render_children(el, ctx)
+    if classes & CARD_WRAPPERS:
+        return f'<div class="cards">\n{render_children(el, ctx)}\n</div>'
+    if "card" in classes:
+        return f'<div class="card">\n{render_children(el, ctx)}\n</div>'
+    if tag in ("div", "section"):
+        if has_block_children(el):
+            class_attr = f' class="{attr(" ".join(sorted(classes)))}"' if classes else ""
+            return f"<div{class_attr}>\n{render_children(el, ctx)}\n</div>"
+        content = collapse(inline(el))
+        if not content:
+            return ""
+        class_attr = f' class="{attr(" ".join(sorted(classes)))}"' if classes else ""
+        return f"<p{class_attr}>{content}</p>"
+    content = collapse(inline(el))
+    return f"<p>{content}</p>" if content else ""
+
+
+def page_kind(page_number, total, toc):
+    if page_number == 1 or page_number == total:
+        return "cover"
+    title = toc.get(page_number, (0, ""))[1]
+    return "part" if title.strip().startswith("القسم") else "chapter"
 
 
 def page_xhtml(page_number, body, spec, toc, total):
-    kind = page_kind(page_number, toc, total)
-    entry = toc.get(page_number)
-    title = entry[1] if entry else f"{spec.DOC_TITLE} — صفحة {page_number}"
+    kind = page_kind(page_number, total, toc)
+    title = toc.get(page_number, (0, f"{spec.DOC_TITLE} — صفحة {page_number}"))[1]
     label = str(page_number).translate(ARABIC_DIGITS)
-    # DPUB-ARIA 1.1 defines `doc-cover` for an IMAGE (spec §doc-cover, example: <img role="doc-cover">), and
-    # EPUBCheck 5.4.0/5.3.0 reject it on <section> (RSC-005). A text-only reading copy therefore keeps the
-    # `epub:type="cover"` semantic and adds no role; chapter/part take their documented section roles.
     role_attr = "" if kind == "cover" else f' role="doc-{kind}"'
     return f"""<?xml version="1.0" encoding="utf-8"?>
 <html xmlns="{XHTML_NS}" xmlns:epub="{EPUB_NS}" lang="ar" xml:lang="ar" dir="rtl">
 <head>
   <meta charset="utf-8"/>
-  <title>{xml_escape(title)}</title>
+  <title>{esc(title)}</title>
   <link rel="stylesheet" type="text/css" href="../styles/reading.css"/>
 </head>
 <body>
@@ -308,7 +493,6 @@ def page_xhtml(page_number, body, spec, toc, total):
 
 
 def _toc_list(entries, level):
-    """Nested `<ol>` for (page, (level, title)) entries; every inner list sits inside its parent `<li>`."""
     lines = ["<ol>"]
     index = 0
     while index < len(entries):
@@ -322,7 +506,7 @@ def _toc_list(entries, level):
         while following < len(entries) and entries[following][1][0] > item_level:
             children.append(entries[following])
             following += 1
-        lines.append(f'<li><a href="text/page-{page:02d}.xhtml#page-{page}">{xml_escape(title)}</a>')
+        lines.append(f'<li><a href="text/page-{page:02d}.xhtml#page-{page}">{esc(title)}</a>')
         if children:
             lines.append(_toc_list(children, item_level + 1))
         lines.append("</li>")
@@ -334,8 +518,9 @@ def _toc_list(entries, level):
 def nav_xhtml(spec, toc, total):
     entries = sorted(toc.items())
     toc_markup = _toc_list(entries, entries[0][1][0] if entries else 1)
-    contents_page = next((page for page, (_, title) in entries if "المحتويات" in title), 3)
-
+    contents_page = next((page for page, (_, title) in entries
+                          if "المحتويات" in title or "الفهرس" in title), 3)
+    bodymatter = next((page for page in sorted(toc) if page > contents_page), contents_page + 1)
     pages = []
     for page in sorted(toc):
         label = str(page).translate(ARABIC_DIGITS)
@@ -345,7 +530,7 @@ def nav_xhtml(spec, toc, total):
 <html xmlns="{XHTML_NS}" xmlns:epub="{EPUB_NS}" lang="ar" xml:lang="ar" dir="rtl">
 <head>
   <meta charset="utf-8"/>
-  <title>الفهرس — {xml_escape(spec.DOC_TITLE)}</title>
+  <title>الفهرس — {esc(spec.DOC_TITLE)}</title>
   <link rel="stylesheet" type="text/css" href="styles/reading.css"/>
 </head>
 <body>
@@ -364,7 +549,7 @@ def nav_xhtml(spec, toc, total):
   <ol>
     <li><a epub:type="cover" href="text/page-01.xhtml#page-1">الغلاف</a></li>
     <li><a epub:type="toc" href="text/page-{contents_page:02d}.xhtml#page-{contents_page}">الفهرس</a></li>
-    <li><a epub:type="bodymatter" href="text/page-04.xhtml#page-4">المتن</a></li>
+    <li><a epub:type="bodymatter" href="text/page-{bodymatter:02d}.xhtml#page-{bodymatter}">المتن</a></li>
   </ol>
 </nav>
 </body>
@@ -381,28 +566,29 @@ def package_opf(spec, toc, total, modified, identifier, source_name):
                         f'media-type="application/xhtml+xml"/>')
         spine.append(f'    <itemref idref="page-{page:02d}"/>')
     language = getattr(spec, "XMP_LANGUAGE", "ar")
-    summary = ("نسخة قراءة نصية مشتقة من ملف PDF المطبوع نفسه: العناوين والجداول والفهرس وترقيم الصفحات "
-               "محفوظة دلاليًا، والنص العربي بترتيبه المنطقي، والقراءات اللاتينية معزولة، بلا خلفيات صلبة "
-               "تكسر الوضع الليلي.")
+    summary = ("نسخة قراءة نصية مشتقة من الترميز نفسه الذي طُبع إلى PDF: العناوين والجداول والفهرس وترقيم "
+               "الصفحات محفوظة دلاليًا، والنص العربي بترتيبه المنطقي، والقراءات اللاتينية معزولة.")
+    author = getattr(spec, "DOC_AUTHOR", "")
     return f"""<?xml version="1.0" encoding="utf-8"?>
 <package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="bookid" xml:lang="{language}">
   <metadata xmlns:dc="http://purl.org/dc/elements/1.1/">
     <dc:identifier id="bookid">{identifier}</dc:identifier>
-    <dc:title>{xml_escape(spec.DOC_TITLE)}</dc:title>
+    <dc:title>{esc(spec.DOC_TITLE)}</dc:title>
     <dc:language>{language}</dc:language>
-    <dc:creator>Eng. Abdulrahman Jahfali</dc:creator>
-    <dc:source>{xml_escape(source_name)}</dc:source>
+    <dc:creator>{esc(author)}</dc:creator>
+    <dc:source>{esc(source_name)}</dc:source>
     <meta property="dcterms:modified">{modified}</meta>
     <meta property="dcterms:conformsTo">EPUB Accessibility 1.1 - WCAG 2.1 Level AA</meta>
     <meta property="a11y:certifiedBy">pdf-gold-standard reading-copy gate</meta>
-    <meta property="pageBreakSource">{xml_escape(source_name)}</meta>
+    <meta property="pageBreakSource">{esc(source_name)}</meta>
     <meta property="schema:accessMode">textual</meta>
     <meta property="schema:accessModeSufficient">textual</meta>
     <meta property="schema:accessibilityFeature">structuralNavigation</meta>
     <meta property="schema:accessibilityFeature">tableOfContents</meta>
     <meta property="schema:accessibilityFeature">pageNavigation</meta>
+    <meta property="schema:accessibilityFeature">readingOrder</meta>
     <meta property="schema:accessibilityHazard">none</meta>
-    <meta property="schema:accessibilitySummary">{xml_escape(summary)}</meta>
+    <meta property="schema:accessibilitySummary">{esc(summary)}</meta>
   </metadata>
   <manifest>
 {chr(10).join(manifest)}
@@ -425,34 +611,85 @@ body {
   hyphens: none;
   margin: 1.2em;
 }
-h1, h2, h3 { line-height: 1.65; text-align: start; margin: 1.1em 0 0.5em; }
+h1, h2, h3, h4, h5, h6 { line-height: 1.65; text-align: start; margin: 1.1em 0 0.5em; }
 p { line-height: 1.7; margin: 0 0 0.9em; text-align: start; }
-ul { line-height: 1.7; padding-inline-start: 1.4em; }
+ul, ol { line-height: 1.7; padding-inline-start: 1.4em; }
 li { margin: 0 0 0.35em; }
-.table-wrap { margin: 1em 0; }
+.table-wrap { margin: 1em 0; overflow-x: auto; }
 table { border-collapse: collapse; width: 100%; line-height: 1.65; }
 caption { font-weight: bold; text-align: start; padding: 0.35em 0; }
 th, td { border: 1px solid currentColor; padding: 0.4em; text-align: start; vertical-align: top; }
 th { font-weight: bold; }
 nav ol { line-height: 1.7; }
+pre { text-align: left; white-space: pre-wrap; line-height: 1.65; margin: 1em 0; }
+code { font-family: "SFMono-Regular", "Menlo", monospace; }
+figure { margin: 1em 0; }
+figcaption { font-weight: bold; margin-bottom: 0.5em; }
+.fig-row { line-height: 1.9; }
+.field-label { font-weight: bold; margin-top: 1em; }
+.toc-page { margin-inline-start: 0.6em; font-weight: bold; }
+.toc-num { margin-inline-end: 0.4em; }
+.chips, .refs, .bug-list { list-style: none; padding-inline-start: 0; }
+.bug-engine { font-weight: bold; margin-bottom: 0.15em; }
+.bug-issue { margin-bottom: 0.15em; }
+.bug-id { font-size: 0.9em; }
 """
 
 
 def modified_from_pdf(pdf_path):
+    """The EPUB date comes from the PDF itself: `/ModDate` first, then its XMP `MetadataDate`.
+
+    The built PDFs carry `xmp:MetadataDate` and no `/ModDate` (measured on the CI build), so the fallback is
+    the same file's XMP timestamp, not the clock. A PDF with neither is refused rather than dated by guess.
+    """
     with pikepdf.open(pdf_path) as pdf:
         raw = str(pdf.docinfo.get("/ModDate", "") or "")
+        if not raw and "/Metadata" in pdf.Root:
+            xmp = pdf.Root.Metadata.read_bytes().decode("utf-8", "replace")
+            found = re.search(r"<xmp:MetadataDate[^>]*>([^<]+)</xmp:MetadataDate>", xmp)
+            if found:
+                value = found.group(1).strip().replace("Z", "+00:00")
+                try:
+                    from datetime import datetime, timezone
+                    parsed = datetime.fromisoformat(value)
+                    if parsed.tzinfo is None:
+                        parsed = parsed.replace(tzinfo=timezone.utc)
+                    return parsed.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+                except ValueError:
+                    raw = ""
     match = re.match(r"D:(\d{4})(\d{2})(\d{2})(\d{2})?(\d{2})?(\d{2})?", raw)
     if not match:
-        return "2026-12-14T00:00:00Z"
+        raise ReadingCopyError(f"{pdf_path}: no usable /ModDate or xmp:MetadataDate — refusing to invent a date")
     year, month, day, hour, minute, second = match.groups()
-    try:
-        values = [int(year), int(month), int(day), int(hour or 0), int(minute or 0), int(second or 0)]
-    except ValueError:
-        return "2026-12-14T00:00:00Z"
+    values = [int(year), int(month), int(day), int(hour or 0), int(minute or 0), int(second or 0)]
     if not (1 <= values[1] <= 12 and 1 <= values[2] <= 31 and values[3] <= 23
             and values[4] <= 59 and values[5] <= 59):
-        return "2026-12-14T00:00:00Z"
+        raise ReadingCopyError(f"{pdf_path}: /ModDate is out of range: {raw!r}")
     return f"{values[0]:04d}-{values[1]:02d}-{values[2]:02d}T{values[3]:02d}:{values[4]:02d}:{values[5]:02d}Z"
+
+
+def read_binding(pdf_path, spec, rendered, html_pages):
+    """Cryptographic and structural binding to the built PDF; any mismatch refuses the build."""
+    with pikepdf.open(pdf_path) as pdf:
+        page_count = len(pdf.pages)
+        if "manifest.json" not in pdf.attachments:
+            raise ReadingCopyError(f"{pdf_path}: no manifest.json attachment — the PDF cannot vouch for its markup")
+        manifest = json.loads(pdf.attachments["manifest.json"].get_file().read_bytes())
+    expected = str(manifest.get("rendered_sha256") or "")
+    actual = render_markup.markup_sha256(rendered)
+    if not expected or expected != actual:
+        raise ReadingCopyError(
+            f"rendered markup {actual[:12]} != manifest rendered_sha256 {expected[:12] or '<missing>'} — "
+            "this HTML is not the document the PDF was printed from")
+    declared = int(getattr(spec, "PAGES", 0))
+    if not (page_count == declared == len(html_pages) == len(spec.TOC)):
+        raise ReadingCopyError(
+            f"page counts differ: pdf={page_count} spec.PAGES={declared} html={len(html_pages)} "
+            f"TOC={len(spec.TOC)} — refusing to map pages by guess")
+    if manifest.get("pages") not in (None, page_count):
+        raise ReadingCopyError(f"manifest pages {manifest.get('pages')} != pdf pages {page_count}")
+    digest = hashlib.sha256(open(pdf_path, "rb").read()).hexdigest()
+    return page_count, digest
 
 
 def write_epub(out_path, files, modified):
@@ -475,26 +712,43 @@ def build(pdf_path, out_path, spec_name):
     spec = load_spec(spec_name)
     if not os.path.isfile(pdf_path):
         raise ReadingCopyError(f"PDF not found: {pdf_path}")
-    pages = reading_pdf.read_pages(pdf_path)
-    tree, page_count = reading_pdf.structure(pdf_path)
-    declared = int(getattr(spec, "PAGES", page_count))
-    if page_count != declared:
-        raise ReadingCopyError(f"page count {page_count} != {spec_name}.PAGES {declared} — refusing to map pages by guess")
-    toc = role_of(spec)
+    source_path = os.path.join(ROOT, getattr(spec, "SOURCE_HTML", ""))
+    if not os.path.isfile(source_path):
+        raise ReadingCopyError(f"{spec_name}.SOURCE_HTML not found: {source_path}")
+    raw_html = open(source_path, encoding="utf-8").read()
+    rendered = render_markup.rendered_markup(spec, raw_html)
+    if "{{" in rendered:
+        raise ReadingCopyError("rendered markup still carries an unresolved {{placeholder}}")
+
+    document = lxml_html.fromstring(rendered)
+    pages = document.xpath('//div[contains(concat(" ", normalize-space(@class), " "), " page ")]')
+    page_count, digest = read_binding(pdf_path, spec, rendered, pages)
+    toc = {int(page): (int(level), str(title)) for level, title, page in spec.TOC}
     if sorted(toc) != list(range(1, page_count + 1)):
         raise ReadingCopyError(f"{spec_name}.TOC does not cover every page: {sorted(toc)}")
-    state = {"heading": 0, "last_heading": "", "headings": [], "tables": 0}
+
     files = {}
     page_words = 0
-    for page in range(page_count):
-        state["cover"] = page_kind(page + 1, toc, page_count) == "cover"
-        state["toc_title"] = toc.get(page + 1, (0, ""))[1]
-        blocks = reading_pdf.page_blocks(tree, page)
-        rendered = [render_element(block, pages[page]["chars"], spec, state) for block in blocks]
-        body = "\n  ".join(part for part in rendered if part)
+    table_count = 0
+    heading_count = 0
+    for number, page in enumerate(pages, 1):
+        ctx = PageContext(spec=spec, page=number, total=page_count,
+                          title=toc[number][1], levels=plan_headings(page))
+        blocks = []
+        for child in page:
+            block = render_block(child, ctx)
+            if block:
+                blocks.append(block)
+        body = "\n".join(blocks)
+        if "<h1" not in body:
+            body = f'<h1 class="page-title">{esc(toc[number][1])}</h1>\n{body}'
+        if not re.sub(r"<[^>]+>", " ", body).strip():
+            raise ReadingCopyError(f"page {number} rendered empty — refusing to ship a blank reading page")
         page_words += len(re.sub(r"<[^>]+>", " ", body).split())
-        files[f"EPUB/text/page-{page + 1:02d}.xhtml"] = page_xhtml(page + 1, body, spec, toc, page_count)
-    digest = hashlib.sha256(open(pdf_path, "rb").read()).hexdigest()
+        table_count += body.count("<table>")
+        heading_count += len(re.findall(r"<h[1-6][ >]", body))
+        files[f"EPUB/text/page-{number:02d}.xhtml"] = page_xhtml(number, body, spec, toc, page_count)
+
     identifier = f"urn:uuid:{uuid5(NAMESPACE_URL, f'pdf-gold-standard:{spec.DOC_TITLE}:{digest}')}"
     modified = modified_from_pdf(pdf_path)
     files["META-INF/container.xml"] = (
@@ -508,9 +762,9 @@ def build(pdf_path, out_path, spec_name):
     files["EPUB/nav.xhtml"] = nav_xhtml(spec, toc, page_count)
     files["EPUB/styles/reading.css"] = CSS
     write_epub(out_path, files, modified)
-    return {"pages": page_count, "tables": state["tables"], "headings": len(state["headings"]),
+    return {"pages": page_count, "tables": table_count, "headings": heading_count,
             "words": page_words, "bytes": os.path.getsize(out_path), "identifier": identifier,
-            "modified": modified}
+            "modified": modified, "rendered_sha256": render_markup.markup_sha256(rendered)}
 
 
 def main() -> int:
@@ -527,7 +781,7 @@ def main() -> int:
         return 2
     print(f"reading copy: {args.out}")
     print(f"  pages={result['pages']} tables={result['tables']} headings={result['headings']} "
-          f"words={result['words']} bytes={result['bytes']}")
+          f"words={result['words']} bytes={result['bytes']} rendered={result['rendered_sha256'][:12]}")
     return 0
 
 

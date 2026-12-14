@@ -1,0 +1,96 @@
+#!/usr/bin/env python3
+"""The explicit reading-copy purity check: no torn/reversed/glued witness and no lost source word.
+
+This is not one of the 14 EPUB guards; it is the command the report cites for the assignment's witness list. It
+reuses the checker's independent source-page reader (the checker never imports the generator), compares every
+source word page by page, and then checks the measured defect witnesses with their real contexts:
+
+  · `في الترمي` is a defect only when it is not followed by `ز` (`في الترميز` is the correct word).
+  · `» إلى الحافظة «` is a legitimate closing/opening boundary when both correct pairs `«الأتمتة»` and
+    `«األتمتة»` are present; the old defect was the reversed pair around them.
+  · The rest are exact tokens; a substring of a correct word is not a hit.
+"""
+import argparse
+import os
+import re
+import sys
+import zipfile
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(HERE)
+if ROOT not in sys.path:
+    sys.path.insert(0, ROOT)
+if HERE not in sys.path:
+    sys.path.insert(0, HERE)
+
+import check_reading_copy as gate  # noqa: E402
+
+WITNESSES = [
+    "صفرخالفة", "ة١الأصالة", "ف٣مصدر", "مل مواصفة", "ا٤محرك", "ة١فحص", "برمزَ ي",
+    "زمرسوم", "في الترمي", "b-3A/PDF", "js.pdf", "UA/PDF", "A/PDF",
+    "PyMuPDF Chrome HTML", "لماذا ٥ معيار", "نصيلكل", "4.10.2في", "FB25878989 بي",
+    "» إلى الحافظة «", "مختلففي", "يرسمكائن", "القراءةيفشل", "نصّيحمل", "لكنتشكيل",
+    "أقصىاختبار", "الحدالأثرالرقمالحالة",
+]
+MISSING_SENTENCE = "تشمل المحطات التالية بطاقة مراجعة تفاعلية، والمراجع والأدوات برموز الاستجابة السريعة"
+
+
+def epub_pages(path):
+    with zipfile.ZipFile(path) as zf:
+        files = {name: zf.read(name) for name in zf.namelist() if not name.endswith("/")}
+    pages = []
+    for name in gate.page_files(files):
+        root = gate.parse_xml(files[name])
+        pages.append(gate.page_text(root))
+    return pages
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("epub")
+    parser.add_argument("--spec", default=os.environ.get("PDF_SPEC", "nav_spec"))
+    args = parser.parse_args()
+
+    spec = gate.load_spec(args.spec)
+    source = gate.source_pages(spec)
+    epub = epub_pages(args.epub)
+    problems = []
+    if len(source) != len(epub):
+        problems.append(f"source pages {len(source)} != EPUB pages {len(epub)}")
+    for index, (src, ep) in enumerate(zip(source, epub), 1):
+        missing = gate._tokens_for_compare(src) - gate._tokens_for_compare(ep)
+        if missing:
+            problems.append(f"page {index}: missing source words {sorted(missing.items())[:6]}")
+        src_quotes = "".join(ch for ch in src if ch in "«»")
+        ep_quotes = "".join(ch for ch in ep if ch in "«»")
+        if src_quotes != ep_quotes:
+            problems.append(f"page {index}: guillemet order differs")
+
+    blob = "\n".join(epub)
+    hits = []
+    for witness in WITNESSES:
+        if witness == "في الترمي":
+            if re.search(r"في الترمي(?!ز)", blob):
+                hits.append(witness)
+        elif witness == "» إلى الحافظة «":
+            if witness in blob and not ("«الأتمتة»" in blob and "«األتمتة»" in blob):
+                hits.append(witness)
+        elif witness in blob:
+            hits.append(witness)
+    if hits:
+        problems.append(f"forbidden witnesses: {hits}")
+    if MISSING_SENTENCE in "\n".join(source) and MISSING_SENTENCE not in blob:
+        problems.append("the guide's page-3 sentence is missing")
+    for required in ("PDF/A-3b", "pdf.js"):
+        if required not in blob:
+            problems.append(f"required source term missing: {required}")
+
+    if problems:
+        print("FAIL reading-copy-purity — " + "; ".join(problems[:6]))
+        return 1
+    print(f"PASS reading-copy-purity — {len(epub)} pages, 0 forbidden witnesses, 0 missing source words")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

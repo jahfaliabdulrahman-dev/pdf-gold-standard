@@ -69,24 +69,7 @@ def rows_of(chars, furniture=()):
     «التشخيص» into «التشخي» + «ص» — which then reads as two orphan fragments in the audit.
     """
     kept = [c for c in chars if not any(low <= c["y"] <= high for low, high in furniture)]
-    upright = [c for c in kept if abs(c["angle"]) <= 0.5]
-    rotated = [c for c in kept if abs(c["angle"]) > 0.5]
-    ordered = sorted(upright, key=lambda c: (-c["y"], c["index"]))
-    raw = []
-    for ch in ordered:
-        if raw:
-            anchor = raw[-1][0]
-            size = max(ch["size"], anchor["size"], 1.0)
-            if abs(anchor["y"] - ch["y"]) <= 0.35 * size:
-                raw[-1].append(ch)
-                continue
-        raw.append([ch])
-    rotated_groups = {}
-    for ch in rotated:
-        rotated_groups.setdefault(ch["mcid"], []).append(ch)
-    for group in rotated_groups.values():
-        raw.append(sorted(group, key=lambda c: c["index"]))
-    raw.sort(key=lambda group: -sum(c["y"] for c in group) / len(group))
+    raw = reading_pdf.line_groups(kept)
     out = []
     for row in raw:
         out.append({
@@ -263,7 +246,8 @@ def audit(pdf_path, spec, reference=None):
                 findings["rotated-text-drop-risk"].append({"page": pno + 1, "text": value,
                                                            "angle": round(group[0]["angle"], 2)})
 
-        # 4 — late heading / running header (draw order)
+        # 4 — late heading / running header (draw order). Two kinds: a running header in the band, and a real
+        # H1/H2 block whose first glyph is painted after the page's body text starts.
         body = [c for c in page["chars"] if not any(low <= c["y"] <= high for low, high in bands)]
         header = [c for c in page["chars"] if any(low <= c["y"] <= high for low, high in bands) and c["y"] > 765]
         if body and header:
@@ -272,11 +256,27 @@ def audit(pdf_path, spec, reference=None):
             if header_index > body_index:
                 findings["late-heading"].append({"page": pno + 1, "kind": "running-header",
                                                  "header_index": header_index, "body_index": body_index})
+        heading_groups = []
+        for block in reading_pdf.page_blocks(tree, pno):
+            role = block.get("role")
+            if role in ("/H1", "/H2"):
+                owned = [c for c in reading_pdf.element_chars(block, page["chars"]) if c["text"].strip()]
+                if owned:
+                    heading_groups.append((role, owned))
+        if heading_groups:
+            heading_indexes = {c["index"] for _, owned in heading_groups for c in owned}
+            heading_index = min(index for index in heading_indexes)
+            body_text = [c for c in body if c["text"].strip() and c["index"] not in heading_indexes]
+            if body_text and heading_index > min(c["index"] for c in body_text):
+                role = min(heading_groups, key=lambda item: min(c["index"] for c in item[1]))[0]
+                findings["late-heading"].append({"page": pno + 1, "kind": f"heading-{role[-2:].lower()}",
+                                                 "level": role[-1], "heading_index": heading_index,
+                                                 "body_index": min(c["index"] for c in body_text)})
 
         # 6 — weird characters
         for ch in page["chars"]:
             code = ord(ch["text"])
-            if ch["text"] == "\ufffd" or 0xE000 <= code <= 0xF8FF or (code < 32 and ch["text"] not in "\t\r\n"):
+            if ch["text"] == "\ufffd" or 0xE000 <= code < 0xF900 or (code < 32 and ch["text"] not in "\t\r\n"):
                 findings["weird-char"].append({"page": pno + 1, "codepoint": f"U+{code:04X}", "mcid": ch["mcid"]})
 
         # 6b — text present on the page but absent from the structure-tagged blocks
@@ -319,9 +319,20 @@ def audit(pdf_path, spec, reference=None):
                     continue
                 x0 = min(c["x0"] for c in run)
                 x1 = max(c["x1"] for c in run)
-                label_chars = [c for c in label_row["chars"]
-                               if min(c["x1"], x1) - max(c["x0"], x0) > 0]
-                label = reading_pdf.assemble_text(label_chars).strip()
+                label_chars = sorted(label_row["chars"], key=lambda c: c["x0"])
+                label_runs = []
+                for ch in label_chars:
+                    if label_runs and ch["x0"] - label_runs[-1][-1]["x1"] <= 2.5 * ch["size"]:
+                        label_runs[-1].append(ch)
+                    else:
+                        label_runs.append([ch])
+                label = ""
+                for run in label_runs:
+                    run_x0 = min(c["x0"] for c in run)
+                    run_x1 = max(c["x1"] for c in run)
+                    if min(run_x1, x1) - max(run_x0, x0) > 0:
+                        label = reading_pdf.assemble_text(run).strip()
+                        break
                 if not label:
                     continue
                 split = any(p.strip() == token for p in reference_paragraphs.get(pno + 1, []))
@@ -330,7 +341,7 @@ def audit(pdf_path, spec, reference=None):
                     "merged_by_simulation": gap <= MERGE_GAP_UNITS,
                     "atvoice_split": split,
                 })
-    return pages, findings, simulated
+    return pages, findings, simulated, total_rows
 
 
 def main() -> int:
@@ -345,7 +356,7 @@ def main() -> int:
     args = parser.parse_args()
 
     spec = load_spec(args.spec)
-    pages, findings, simulated = audit(args.pdf, spec, args.reference_epub)
+    pages, findings, simulated, total_rows = audit(args.pdf, spec, args.reference_epub)
     page_count = len(pages)
 
     calibration = None
@@ -377,7 +388,7 @@ def main() -> int:
     late_pages = {row["page"] for row in findings["late-heading"]}
     late_regressions = sorted(late_pages - baseline_pages) if baseline_pages is not None else []
 
-    print(f"document: {os.path.basename(args.pdf)}  pages={page_count}  rows={sum(len(rows_of(p['chars'])) for p in pages)}")
+    print(f"document: {os.path.basename(args.pdf)}  pages={page_count}  rows={total_rows}")
     for name in ("lone-punctuation", "orphan-fragment", "rotated-text-drop-risk", "late-heading",
                  "sibling-split-risk", "weird-char", "missing-source-text"):
         print(f"{name}: {len(findings[name])}")
