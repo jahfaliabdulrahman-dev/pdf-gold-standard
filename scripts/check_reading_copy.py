@@ -3,8 +3,9 @@
 
 WHY IT IS SEPARATE
 `reading_copy.py` is the producer. A checker that imports it can only confirm the producer agrees with itself.
-This file re-reads the ZIP, the XML and the CSS from bytes, and re-reads the source PDF through PDFium on its own
-so "the title is still there" is measured against the printed file, not against a string the generator wrote.
+This file re-reads the ZIP, the XML and the CSS from bytes, compares the EPUB page text against the rendered
+source pages on its own, and uses the PDF only for its page count and binding, so "the title is still there" is
+measured against the document that was printed, not against a string the generator wrote back to itself.
 
 THE 14 EPUB GUARDS (names are the contract; `--json` prints them verbatim)
   ocf-mimetype · ocf-container · ascii-filenames · xhtml5-wellformed · epubcheck-official ·
@@ -268,14 +269,25 @@ def page_files(files):
                   if name.startswith("EPUB/text/page-") and name.endswith(".xhtml"))
 
 
-def page_text(root):
-    """Every text node and tail; spaces only at block boundaries, so inline bdi does not split a token."""
+def page_text(root, skip_generated=False):
+    """Body text only; every text node and tail, spaces only at block boundaries, so inline bdi cannot split a token.
+
+    `skip_generated` drops the `<h1 class="page-title|page-t">` the generator adds when a source page has no
+    heading. That heading is required (every page starts at h1) and its words come from spec.TOC, so it is not a
+    source word; the heading guard proves it exists, while this parity proves the source body was not changed.
+    """
     block = {"p", "div", "h1", "h2", "h3", "h4", "h5", "h6", "li", "td", "th", "figcaption", "pre",
              "tr", "table", "section", "main", "body", "ul", "ol", "figure", "blockquote", "br"}
+    generated = {"page-title"}
+    body = next((node for node in root.iter()
+                 if isinstance(node.tag, str) and node.tag.rsplit("}", 1)[-1] == "body"), root)
     parts = []
 
     def walk(node):
         tag = node.tag.rsplit("}", 1)[-1] if isinstance(node.tag, str) else ""
+        classes = set((node.get("class") or "").split()) if isinstance(node.tag, str) else set()
+        if skip_generated and ((tag == "h1" and classes & generated) or tag == "caption"):
+            return
         is_block = tag in block
         if is_block:
             parts.append(" ")
@@ -289,7 +301,7 @@ def page_text(root):
         if is_block:
             parts.append(" ")
 
-    walk(root)
+    walk(body)
     return " ".join("".join(parts).split())
 
 
@@ -738,12 +750,14 @@ def check_text(files, result, source_pdf=None, spec_name=None):
             except ET.ParseError as exc:
                 problems.append(f"page {index}: invalid XML ({exc})")
                 continue
-            epub = page_text(root)
+            epub = page_text(root, skip_generated=True)
             source_counts = _tokens_for_compare(source)
             epub_counts = _tokens_for_compare(epub)
             missing = source_counts - epub_counts
-            if missing:
-                problems.append(f"page {index}: source words missing: {sorted(missing.items())[:6]}")
+            extra = epub_counts - source_counts
+            if missing or extra:
+                problems.append(f"page {index}: source words missing {sorted(missing.items())[:6]}; "
+                                f"extra {sorted(extra.items())[:6]}")
             source_quotes = "".join(ch for ch in source if ch in "«»")
             epub_quotes = "".join(ch for ch in epub if ch in "«»")
             if source_quotes != epub_quotes:

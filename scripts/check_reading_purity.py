@@ -41,7 +41,7 @@ def epub_pages(path):
     pages = []
     for name in gate.page_files(files):
         root = gate.parse_xml(files[name])
-        pages.append(gate.page_text(root))
+        pages.append(gate.page_text(root, skip_generated=True))
     return pages
 
 

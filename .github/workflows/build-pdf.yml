@@ -321,13 +321,16 @@ jobs:
           set -euo pipefail
           python3 scripts/reading_audit.py dist/guide/guide-v2-ar.pdf --spec nav_spec --json dist/audit-guide.json \
             --baseline docs/reading-copy/late-heading-baseline.json \
-            --expect lone-punctuation=0 --expect orphan-fragment=2 --expect rotated-text-drop-risk=0 --expect late-heading=14
+            --expect lone-punctuation=0 --expect orphan-fragment=2 --expect rotated-text-drop-risk=0 --expect late-heading=14 \
+            --expect sibling-split-risk=6 --expect weird-char=0 --expect missing-source-text=0
           python3 scripts/reading_audit.py dist/report/report.pdf --spec report_spec --json dist/audit-report.json \
             --baseline docs/reading-copy/late-heading-baseline.json \
-            --expect lone-punctuation=0 --expect orphan-fragment=0 --expect rotated-text-drop-risk=3 --expect late-heading=0
+            --expect lone-punctuation=0 --expect orphan-fragment=0 --expect rotated-text-drop-risk=3 --expect late-heading=0 \
+            --expect sibling-split-risk=0 --expect weird-char=0 --expect missing-source-text=0
           python3 scripts/reading_audit.py dist/report-print/report-print.pdf --spec report_print_spec --json dist/audit-report-print.json \
             --baseline docs/reading-copy/late-heading-baseline.json \
-            --expect lone-punctuation=0 --expect orphan-fragment=0 --expect rotated-text-drop-risk=3 --expect late-heading=0
+            --expect lone-punctuation=0 --expect orphan-fragment=0 --expect rotated-text-drop-risk=3 --expect late-heading=0 \
+            --expect sibling-split-risk=0 --expect weird-char=0 --expect missing-source-text=0
 
       - name: Negative mutations — every local guard must fail by name
         run: |

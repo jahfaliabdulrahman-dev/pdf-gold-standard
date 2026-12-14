@@ -148,7 +148,7 @@ python3 scripts/test_reading_copy.py
 → 30/30 controls held
 ```
 
-- **EPUB (18):** `mut-mimetype-deflated`→`ocf-mimetype` · `mut-non-ascii-path`→`ascii-filenames` · `mut-ocf-container`→`ocf-container` · `mut-html-entity`→`xhtml5-wellformed` · `mut-hazard-conflict`→`a11y-opf-metadata` · `mut-broken-pagelist`→`nav-tripartite-links` · `mut-missing-role`→`dpub-aria-pairing` · `mut-heading-skip` و`mut-page-starts-h2`→`heading-hierarchy` · `mut-table-no-scope`→`semantic-tables` · `mut-missing-rtl`→`rtl-lang-spine` · `mut-letter-spacing` و`mut-dark-mode-bg` و`mut-css-direction`→`arabic-css-hygiene` · `mut-f5-comma-leak` و`mut-weird-char` و`mut-arabic-span-split` و`mut-unbalanced-paren` و`mut-dropped-title` و`mut-reversed-latin`→`text-integrity`.
+- **EPUB (20):** `mut-mimetype-deflated`→`ocf-mimetype` · `mut-non-ascii-path`→`ascii-filenames` · `mut-ocf-container`→`ocf-container` · `mut-html-entity`→`xhtml5-wellformed` · `mut-hazard-conflict`→`a11y-opf-metadata` · `mut-broken-pagelist`→`nav-tripartite-links` · `mut-missing-role`→`dpub-aria-pairing` · `mut-heading-skip` و`mut-page-starts-h2`→`heading-hierarchy` · `mut-table-no-scope`→`semantic-tables` · `mut-missing-rtl`→`rtl-lang-spine` · `mut-letter-spacing` و`mut-dark-mode-bg` و`mut-css-direction`→`arabic-css-hygiene` · `mut-f5-comma-leak` و`mut-weird-char` و`mut-arabic-span-split` و`mut-unbalanced-paren` و`mut-dropped-title` و`mut-reversed-latin`→`text-integrity`.
 - **التدقيق (7):** `audit-lone-punctuation`, `audit-orphan-fragment`, `audit-rotated-text`, `audit-late-heading`, `audit-weird-char`, `audit-missing-source`, `mut-audit-late-h2` (بنوع `heading-h2`).
 - **المعايرة (1):** `calibration-reference` — EPUB صناعي بشكل `@Voice` داخل الاختبار، `reference_total=3` (لا ملف خاص في المستودع).
 - **الخارجي (2):** `epubcheck-official` و`ace-by-daisy` — لا يُضافان إذا غاب المسار؛ `SKIP` يُطبع ولا يُعدّ `PASS`.
@@ -214,28 +214,28 @@ python3 scripts/test_reading_copy.py
 
 ```bash
 # 1) بناء الـPDF (لا تغيير في هذه الخطوة)
-CHROME_PATH="$CHROME_PATH" .venv/bin/python build.py guide-v2.html build/guide.pdf
+CHROME_PATH="$CHROME_PATH" .venv/bin/python build.py guide-v2.html build/guide-v2-ar.pdf
 PDF_SPEC=report_spec .venv/bin/python build.py report-v1.html build/report.pdf
 PDF_SPEC=report_print_spec .venv/bin/python build.py report-v1.html build/report-print.pdf
-.venv/bin/python scripts/render_sha.py --same build/guide.pdf ci/guide/guide-v2-ar.pdf
+.venv/bin/python scripts/render_sha.py --same build/guide-v2-ar.pdf ci/guide/guide-v2-ar.pdf
 
 # 2) نسخة القراءة من المصدر المصيّر، مربوطة بالـPDF
-python3 scripts/reading_copy.py build/guide.pdf build/guide.epub --spec nav_spec
+python3 scripts/reading_copy.py build/guide-v2-ar.pdf build/guide.epub --spec nav_spec
 PDF_SPEC=report_spec python3 scripts/reading_copy.py build/report.pdf build/report.epub --spec report_spec
 PDF_SPEC=report_print_spec python3 scripts/reading_copy.py build/report-print.pdf build/report-print.epub --spec report_print_spec
 
 # 3) النقاء + الفاحص (14/14 بلا SKIP)
 python3 scripts/check_reading_purity.py build/guide.epub --spec nav_spec
-python3 scripts/check_reading_copy.py build/guide.epub --source-pdf build/guide.pdf --spec nav_spec \
+python3 scripts/check_reading_copy.py build/guide.epub --source-pdf build/guide-v2-ar.pdf --spec nav_spec \
   --epubcheck epubcheck-5.4.0/epubcheck.jar --ace "npx --yes @daisy/ace@1.4.6"
 
 # 4) التدقيق
-python3 scripts/reading_audit.py build/guide.pdf --spec nav_spec \
+python3 scripts/reading_audit.py build/guide-v2-ar.pdf --spec nav_spec \
   --baseline docs/reading-copy/late-heading-baseline.json \
   --expect lone-punctuation=0 --expect orphan-fragment=2 --expect rotated-text-drop-risk=0 --expect late-heading=14
 
 # 5) الطفرات (30/30)
-READING_COPY_PDF=build/guide.pdf READING_COPY_REPORT_PDF=build/report.pdf \
+READING_COPY_PDF=build/guide-v2-ar.pdf READING_COPY_REPORT_PDF=build/report.pdf \
 EPUBCHECK_JAR=epubcheck-5.4.0/epubcheck.jar ACE_CMD="npx --yes @daisy/ace@1.4.6" \
 python3 scripts/test_reading_copy.py
 ```

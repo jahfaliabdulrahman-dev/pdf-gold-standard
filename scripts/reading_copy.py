@@ -403,10 +403,6 @@ def render_block(el, ctx):
     if "toc-row" in classes:
         item = render_toc_row(el)
         return f'<ul class="toc">{item}</ul>' if item else ""
-    if "toc-cols" in classes:
-        parts = [collapse(inline(child)) for child in el if isinstance(child.tag, str)]
-        content = " ".join(part for part in parts if part) or collapse(inline(el))
-        return f'<p class="toc-cols">{content}</p>' if content else ""
     if "toc-hint" in classes:
         content = collapse(inline(el))
         return f'<p class="toc-hint">{content}</p>' if content else ""
@@ -424,9 +420,6 @@ def render_block(el, ctx):
         return render_cover_chips(el)
     if "cover-tags" in classes:
         return render_cover_tags(el)
-    if "insight" in classes:
-        content = collapse(inline(el))
-        return f'<p class="insight">{content}</p>' if content else ""
     if "flabel" in classes:
         content = collapse(inline(el))
         return f'<p class="field-label">{content}</p>' if content else ""
@@ -464,8 +457,17 @@ def render_block(el, ctx):
 def page_kind(page_number, total, toc):
     if page_number == 1 or page_number == total:
         return "cover"
-    title = toc.get(page_number, (0, ""))[1]
-    return "part" if title.strip().startswith("القسم") else "chapter"
+    level = toc.get(page_number, (0, ""))[0]
+    if level != 1:
+        return "chapter"
+    for page in sorted(toc):
+        if page <= page_number:
+            continue
+        if toc[page][0] > 1:
+            return "part"
+        if toc[page][0] <= 1:
+            break
+    return "chapter"
 
 
 def page_xhtml(page_number, body, spec, toc, total):
@@ -586,6 +588,7 @@ def package_opf(spec, toc, total, modified, identifier, source_name):
     <meta property="schema:accessibilityFeature">structuralNavigation</meta>
     <meta property="schema:accessibilityFeature">tableOfContents</meta>
     <meta property="schema:accessibilityFeature">pageNavigation</meta>
+    <meta property="schema:accessibilityFeature">printPageNumbers</meta>
     <meta property="schema:accessibilityFeature">readingOrder</meta>
     <meta property="schema:accessibilityHazard">none</meta>
     <meta property="schema:accessibilitySummary">{esc(summary)}</meta>
