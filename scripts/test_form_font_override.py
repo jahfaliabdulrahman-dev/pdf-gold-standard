@@ -93,7 +93,10 @@ class FormFontOverride(unittest.TestCase):
             self.assertEqual(size, os.path.getsize(postprocess.FORM_FONT_PATH))
 
     def test_acroform_feature_writes_da_and_dr_from_the_spec(self):
-        """The call site passes the loaded spec: /DA names its key and /DR holds its font."""
+        """The call site passes the spec module itself: /DA names its key and /DR holds its font.
+
+        No env/sys.modules surgery: feature_acroform reads the argument, so two specs can be processed in
+        one process in any order."""
         spec = self._spec_module(
             PAGES=1,
             ACROFORM_FIELDS=[{"name": "probe", "tu": "حقل اختبار", "page": 0, "rect": [60, 80, 360, 112]}],
@@ -101,27 +104,15 @@ class FormFontOverride(unittest.TestCase):
             FORM_FONT_NAME="/ProbeFormFace",
             FORM_FONT_KEY="/ProbeForm",
         )
-        name = "_test_form_font_spec_across_feature"
-        spec.__name__ = name
-        sys.modules[name] = spec
-        old = os.environ.get("PDF_SPEC")
-        os.environ["PDF_SPEC"] = name
-        try:
-            pdf = blank_document()
-            postprocess.feature_acroform(pdf, {})
-            da = str(pdf.Root.AcroForm["/DA"])
-            self.assertTrue(da.startswith("/ProbeForm "), da)
-            dr_fonts = pdf.Root.AcroForm["/DR"]["/Font"]
-            self.assertIn("/ProbeForm", dr_fonts)
-            base, _size = embedded_face(dr_fonts["/ProbeForm"])
-            self.assertEqual(base, "ProbeFormFace")
-            self.assertEqual(str(pdf.pages[0].obj["/Annots"][0]["/DA"]), da)
-        finally:
-            sys.modules.pop(name, None)
-            if old is None:
-                os.environ.pop("PDF_SPEC", None)
-            else:
-                os.environ["PDF_SPEC"] = old
+        pdf = blank_document()
+        postprocess.feature_acroform(pdf, spec)
+        da = str(pdf.Root.AcroForm["/DA"])
+        self.assertTrue(da.startswith("/ProbeForm "), da)
+        dr_fonts = pdf.Root.AcroForm["/DR"]["/Font"]
+        self.assertIn("/ProbeForm", dr_fonts)
+        base, _size = embedded_face(dr_fonts["/ProbeForm"])
+        self.assertEqual(base, "ProbeFormFace")
+        self.assertEqual(str(pdf.pages[0].obj["/Annots"][0]["/DA"]), da)
 
     @unittest.skipUnless(os.path.exists(NAJD_TTF),
                          "najd/Najd-Regular.ttf is not shipped (licence: All rights reserved) — local only")

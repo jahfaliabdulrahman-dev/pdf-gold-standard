@@ -22,8 +22,9 @@ import pikepdf  # noqa: E402
 import spec_loader  # noqa: E402
 import verify_pdf as G  # noqa: E402
 
-NS = spec_loader.load()
-SRC = sys.argv[1] if len(sys.argv) > 1 else "report.pdf"
+NS, _ARGV = spec_loader.for_cli()
+G.use_spec(NS)
+SRC = _ARGV[0] if _ARGV else "report.pdf"
 
 
 def run(path: str) -> list[str]:

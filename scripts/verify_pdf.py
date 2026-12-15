@@ -31,6 +31,18 @@ import ctrl_chars  # noqa: E402
 
 NS = spec_loader.load()  # noqa: E402
 
+
+def use_spec(module):
+    """Bind the document this gate judges — the explicit call a caller (build, selftest, tests) makes.
+
+    `NS` defaults to the pure `$PDF_SPEC` load so importing this module never parses a command line;
+    a CLI run or a caller that judged another spec calls this once before `gate()`.
+    """
+    global NS
+    NS = module
+    return module
+
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 PROJ = os.path.join(HERE, "..")
 
@@ -1171,6 +1183,14 @@ def outline_problems(doc, spec=None) -> list[str]:
     return problems
 
 
+def row_geometry_problems(links, x0: float, x1: float, tol: float = 1.0) -> list[str]:
+    """The declared row box of every link — one geometry rule for the contents and reference rows."""
+    return [f"row {k+1} x {round(l['from'].x0,1)}..{round(l['from'].x1,1)} vs spec "
+            f"{round(x0,1)}..{round(x1,1)}"
+            for k, l in enumerate(links)
+            if abs(l["from"].x0 - x0) > tol or abs(l["from"].x1 - x1) > tol]
+
+
 def gate(doc) -> list[str]:
     check, fails, ran = make_checker()
 
@@ -1335,10 +1355,7 @@ def gate(doc) -> list[str]:
     rows = sorted(goto_links(doc[NS.CONTENTS]), key=lambda l: l["from"].y0)
     got = [l["page"] for l in rows]
     toc_x0, toc_x1 = float(NS.TOC_ROW_X0), float(NS.TOC_ROW_X1)
-    toc_geo = [f"row {k+1} x {round(l['from'].x0,1)}..{round(l['from'].x1,1)} vs spec "
-               f"{round(toc_x0,1)}..{round(toc_x1,1)}"
-               for k, l in enumerate(rows)
-               if abs(l["from"].x0 - toc_x0) > 1.0 or abs(l["from"].x1 - toc_x1) > 1.0]
+    toc_geo = row_geometry_problems(rows, toc_x0, toc_x1)
     check("contents-links", got == NS.TOC_ROWS and not toc_geo,
           "; ".join(toc_geo[:3]) or f"{[g+1 for g in got]} (expected {[t+1 for t in NS.TOC_ROWS]})"
           f" · rows span {round(toc_x0,1)}..{round(toc_x1,1)} pt")
@@ -1441,12 +1458,8 @@ def gate(doc) -> list[str]:
     ref_links = sorted([l for l in doc[NS.REF_PAGE].get_links() if l.get("kind") == fitz.LINK_URI],
                        key=lambda l: l["from"].y0)
     uris = [l.get("uri") for l in ref_links]
-    ref_x0 = float(getattr(NS, "REF_ROW_X0", 31.54 * spec_base.MM))
-    ref_x1 = float(getattr(NS, "REF_ROW_X1", 189.54 * spec_base.MM))
-    ref_geo = [f"row {k+1} x {round(l['from'].x0,1)}..{round(l['from'].x1,1)} vs spec "
-               f"{round(ref_x0,1)}..{round(ref_x1,1)}"
-               for k, l in enumerate(ref_links)
-               if abs(l["from"].x0 - ref_x0) > 1.0 or abs(l["from"].x1 - ref_x1) > 1.0]
+    ref_x0, ref_x1 = spec_base.ref_row_bounds(NS)
+    ref_geo = row_geometry_problems(ref_links, ref_x0, ref_x1)
     check("ref-links", uris == NS.REF_URLS and not ref_geo, "; ".join(ref_geo[:3]) or
           f"{len(uris)} URIs · rows span {round(ref_x0,1)}..{round(ref_x1,1)} pt")
 
@@ -1872,7 +1885,9 @@ def printed_page_numbers(page) -> list[int]:
 
 
 if __name__ == "__main__":
-    pdf = sys.argv[1] if len(sys.argv) > 1 else spec_loader.default_pdf(NS)
+    _spec, _rest = spec_loader.for_cli()
+    use_spec(_spec)
+    pdf = _rest[0] if _rest else spec_loader.default_pdf(NS)
     try:
         doc = open_for_gate(pdf)
         failed = gate(doc)

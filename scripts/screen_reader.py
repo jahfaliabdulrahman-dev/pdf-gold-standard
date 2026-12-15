@@ -271,8 +271,8 @@ PARAGRAPH_LIMITS_PATH = os.path.join(PROJ, "docs", "layers", "paragraph-reader-l
 
 
 def spec_name() -> str:
-    """The spec the gate is reading — the same name `draw-order` uses for its per-document cap."""
-    return os.environ.get("PDF_SPEC", "nav_spec")
+    """The document this run judges — the NS bound by `main()` (or the pure import load)."""
+    return NS.__name__
 
 
 def _load_json(path):
@@ -752,7 +752,7 @@ def committed_draw_order_base(spec=None):
     Pre-merge origin/main may carry the newer schema or the legacy schema without a source hash; in the
     legacy case the source file at origin/main (the current name or the pre-rename guide name) is hashed
     so the cap is bound to the content it was measured on. Missing base fails closed with a named problem."""
-    spec = spec or os.environ.get("PDF_SPEC", "nav_spec")
+    spec = spec or NS.__name__
     raw = _git_show_bytes("origin/main:docs/layers/draw-order-baseline.json")
     if raw is None:
         return None, "cannot read origin/main:docs/layers/draw-order-baseline.json"
@@ -880,7 +880,7 @@ def draw_order_limit(spec=None, declared=None):
             baseline = json.load(fh)
     except (OSError, ValueError):
         return None, "the draw-order baseline is missing or unreadable: %s" % path, []
-    spec = spec or os.environ.get("PDF_SPEC", "nav_spec")
+    spec = spec or NS.__name__
     entry = baseline.get(spec)
     if not isinstance(entry, dict) or "same_line_rtl" not in entry:
         return None, "no draw-order baseline for spec %r in %s" % (spec, path), []
@@ -904,7 +904,7 @@ def check_draw_order(pdf):
     origins = text_origins(pdf)
     hard, declared, unplaced = classify_draw_order(by_page, position, spoken, origins)
     limit, info, baseline_problems = draw_order_limit(declared=len(declared))
-    spec = info if limit is not None else os.environ.get("PDF_SPEC", "nav_spec")
+    spec = info if limit is not None else NS.__name__
     detail = ("declared same-line RTL %d/%s · hard %d (cross-line %d · same-line LTR %d) · unplaced %d"
               % (len(declared), limit if limit is not None else "?",
                  len(hard),
@@ -1489,12 +1489,15 @@ def write_baseline(pdf_path, results, destination=None):
 
 
 def main() -> int:
+    global NS
     parser = argparse.ArgumentParser()
     parser.add_argument("pdf", nargs="?", default=None, help="built PDF (default: the spec's OUTPUT_PDF)")
+    spec_loader.add_spec_flag(parser)
     parser.add_argument("--json")
     parser.add_argument("--write-baseline", nargs="?", const="", default=None,
                         help="seat this document's at-read blocks and no-ctrl counts (review afterwards)")
     args = parser.parse_args()
+    NS = spec_loader.load(args.spec)
     args.pdf = args.pdf or spec_loader.default_pdf(NS)
     write = args.write_baseline is not None
     try:

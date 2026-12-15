@@ -20,15 +20,16 @@ import tempfile
 import fitz  # PyMuPDF
 
 import chrome_pin
+import spec_base
 import spec_loader
 from render_markup import rendered_markup, markup_sha256
 
-NS = spec_loader.load()
+NS, _ARGV = spec_loader.for_cli()
 
 PROJ = os.path.dirname(os.path.abspath(__file__))
-_CLI_ARGS = [a for a in sys.argv[1:] if a not in ("--fast", "--no-table-separator")]
-FAST = "--fast" in sys.argv[1:]
-SKIP_TABLE_SEPARATOR = "--no-table-separator" in sys.argv[1:]
+_CLI_ARGS = [a for a in _ARGV if a not in ("--fast", "--no-table-separator")]
+FAST = "--fast" in _ARGV
+SKIP_TABLE_SEPARATOR = "--no-table-separator" in _ARGV
 SRC = _CLI_ARGS[0] if len(_CLI_ARGS) > 0 else os.path.join(PROJ, NS.SOURCE_HTML)
 OUT = _CLI_ARGS[1] if len(_CLI_ARGS) > 1 else os.path.join(os.getcwd(), spec_loader.default_pdf(NS))
 # Build into a sibling .partial.pdf; only a gate PASS replaces OUT (a failed run never clobbers the last good file).
@@ -120,8 +121,7 @@ def interactivize() -> None:
     # references rows -> URI links
     for k, url in enumerate(NS.REF_URLS):
         top = (66 + k * 26) * MM
-        x0 = getattr(NS, "REF_ROW_X0", 31.54 * MM)
-        x1 = getattr(NS, "REF_ROW_X1", 189.54 * MM)
+        x0, x1 = spec_base.ref_row_bounds(NS)
         rect = fitz.Rect(x0, top, x1, top + 22 * MM)
         doc[NS.REF_PAGE].insert_link({"kind": fitz.LINK_URI, "from": rect, "uri": url})
 
@@ -168,7 +168,7 @@ if __name__ == "__main__":
     from postprocess import apply as postprocess
     prof = os.environ.get("PDF_PROFILE", "web")
     post = PARTIAL[:-4] + ".post.pdf"
-    print("[4c] postprocess:", ", ".join(postprocess(PARTIAL, post, prof, rendered_sha=rendered_sha, chrome_version=CHROME_VERSION)) or "none")
+    print("[4c] postprocess:", ", ".join(postprocess(PARTIAL, post, prof, rendered_sha=rendered_sha, chrome_version=CHROME_VERSION, doc_spec=NS)) or "none")
     os.replace(post, PARTIAL)
     # stage 4d: the F-5 table separator, after postprocess and before the gate (and before --fast).
     # The same rule runs for every document; a document with no TH/TD returns 0 and is left untouched.
@@ -183,6 +183,7 @@ if __name__ == "__main__":
     # being parsed (a regex over stdout was one edit away from silently matching nothing).
     sys.path.insert(0, os.path.join(PROJ, "scripts"))
     import verify_pdf
+    verify_pdf.use_spec(NS)
     try:
         gate_doc = verify_pdf.open_for_gate(PARTIAL)
     except verify_pdf.GateInput as exc:

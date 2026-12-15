@@ -23,11 +23,9 @@ from spec_base import (  # what every document shares — B12
     PAGE_WORDS_TOL, SLOTS, SLOT_ICON_MIN_IOU,
     SLOT_INK_CONTRAST, SLOT_INK_MAX, SLOT_INK_MIN,
     SLOT_SHAPE, SLOT_SHAPE_TOL, TOC_ROW_H,
-    TOC_ROW_X0, TOC_ROW_X1, VOCALISED,
+    PAGE_H_MM, toc_row_top, VOCALISED,
     XMP_LANGUAGE,
 )
-# Borrowed BY NAME: a star import would also carry the report's claims (B7).
-from report_spec import PAGE_H_MM, toc_row_top
 
 # The file `build.py --spec najd_gift_spec` writes when no output is named.
 OUTPUT_PDF = "najd-gift.pdf"
@@ -153,7 +151,6 @@ GATE_CHECKS = len(_gate_base.CHECK_NAMES)
 GATE_NA = {
     "drop_divider_art": "page 4 (index 3) carries no art: the magazine's plates are on pages 1, 3 and 10",
     "wrong_mark": "VOCALISED_CLAIM is False: the magazine shows the couplets and claims no mark-for-mark copy",
-    "wrong_printed_count": "PRINTED_COUNTS_PAGE is None: the magazine prints no gate/mutation counts (decision A1)",
 }
 GATE_MUTATIONS = _gate_base.MUTATION_SUITE_SIZE - len(GATE_NA)
 CLAIM_EXPECTED = {"3b": set(), "ua1": set()}   # measured by scripts/claim_probe.py on this build
@@ -163,7 +160,12 @@ ART_FILES = [
     ("{{ART_GIFT_COURTYARD}}", "embed-najd-gift-courtyard.jpg"),
     ("{{ART_GIFT_HORIZON}}", "embed-najd-gift-horizon.jpg"),
 ]
-ART_DPI_DECLARED = {}               # every plate is below ART_MAX_DPI; declared pages none
+# Declared exception with a floor (standards review): the cover art is supplied at 864×1152 — 98.57 dpi at
+# its 222.5×296.9 mm placement, below the 300 dpi print recommendation. The declaration pins it (±3 dpi) so
+# the gate fails if the image degrades further; replacing the art with a ≥2480×3508 original is a design
+# asset decision, not a code change. The three plates sit under 30% of the page (ART_PAGE_SHARE) and are
+# judged by the ceiling only.
+ART_DPI_DECLARED = {0: 99}
 ART_PAGE_SHARE = 0.30
 
 DEST_NAMES = [
@@ -175,7 +177,9 @@ PAGE_LABELS = [(0, None, "غ"), (1, "D", 1)]
 XMP_TITLE = f"{DOC_TITLE} · الإصدار {GUIDE_VERSION_AR}"
 XMP_DESCRIPTION = "مجلة تذكارية في خط نجد ٣٫٢ بهوية نجدية: أوزان، وبدائل، وتشكيل، وحقل تجربة حيّ"
 PDFUA = True
-FURNITURE_BANDS = []
+# The running footer (`.foot`, aria-hidden) prints at bottom 11.5 mm → y ≈ 33..43 pt (PDF bottom-left
+# origin); Chrome leaves it untagged and postprocess marks it /Artifact /Pagination inside this band.
+FURNITURE_BANDS = [(25, 60)]
 CONFORMANCE = {"pdfaid:part": "3", "pdfaid:conformance": "B", "pdfuaid:part": "1"}
 VERAPDF_BASELINE = "verapdf-baseline-najd-gift.toml"
 
@@ -184,15 +188,6 @@ ATTACHMENT_FILES = [
     ("features.toml", "features.toml", "application/toml", "Data"),
     ("verapdf-baseline.toml", VERAPDF_BASELINE, "application/toml", "Data"),
 ]
-
-# The declared limits of this issue, stated in one place (docs/layers/CONTRACT.md vocabulary).
-CONTRACT = {
-    "vocalised_claim": VOCALISED_CLAIM,
-    "form_font": FORM_FONT_NAME,
-    "qr_destination": WAITLIST_URL,
-    "house_family": HOUSE_FONT_PREFIX,
-    "designer_art_slots": ("{{DESIGNER_ART_1}}", "{{DESIGNER_ART_2}}"),   # reserved, no designer artwork used
-}
 
 # >>> CALIBRATED PAGE_INK
 PAGE_INK = {
@@ -203,7 +198,7 @@ PAGE_INK = {
     4: (0.0269, (0.014, 0.0191, 0.0346, 0.0354, 0.0023, 0.0794, 0.0842, 0.0023, 0.0262, 0.0492, 0.0365, 0.0415, 0.0002, 0.0, 0.0, 0.0049)),
     5: (0.0234, (0.0135, 0.0187, 0.0319, 0.0374, 0.0046, 0.0203, 0.0484, 0.0335, 0.0023, 0.0237, 0.0541, 0.0327, 0.005, 0.0172, 0.0162, 0.0149)),
     6: (0.0236, (0.0137, 0.0389, 0.0489, 0.0396, 0.0051, 0.0643, 0.0562, 0.0, 0.01, 0.0426, 0.0198, 0.033, 0.0004, 0.0, 0.0, 0.0049)),
-    7: (0.0212, (0.015, 0.0182, 0.0441, 0.0358, 0.0241, 0.0497, 0.0396, 0.0272, 0.0103, 0.0289, 0.0205, 0.0194, 0.0004, 0.0, 0.0, 0.0049)),
+    7: (0.021, (0.015, 0.0182, 0.0441, 0.0358, 0.0207, 0.0515, 0.0414, 0.0251, 0.0103, 0.0289, 0.0205, 0.0194, 0.0004, 0.0, 0.0, 0.0049)),
     8: (0.0191, (0.0107, 0.0203, 0.0498, 0.0385, 0.007, 0.0342, 0.0174, 0.0206, 0.0151, 0.0411, 0.0265, 0.0194, 0.0004, 0.0, 0.0, 0.0049)),
     9: (0.1558, (0.0273, 0.0739, 0.199, 0.1388, 0.0222, 0.0547, 0.9621, 0.5981, 0.0033, 0.0345, 0.2491, 0.1195, 0.0002, 0.0, 0.0, 0.0049)),
     10: (0.0527, (0.0314, 0.0466, 0.0518, 0.0436, 0.0, 0.1974, 0.2034, 0.0003, 0.0078, 0.0922, 0.0702, 0.0048, 0.0163, 0.0281, 0.028, 0.0203)),

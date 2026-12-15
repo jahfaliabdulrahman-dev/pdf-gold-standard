@@ -13,12 +13,24 @@ import hashlib
 import json
 import os
 import tomllib
+import types
 from collections import Counter, defaultdict
 
 import pikepdf
 
 
 PROJ = os.path.dirname(os.path.abspath(__file__))
+
+
+def _doc_spec(spec):
+    """The document spec a feature judges: a module when the caller passed one, else the pure env load.
+
+    `apply()` hands every stage-5 feature `doc_spec or <feature config>`; only a module carries the
+    document's constants, so a config dict falls back to the `$PDF_SPEC` load and never picks up a stale
+    global. One helper, every feature — no feature can forget the boundary.
+    """
+    import spec_loader
+    return spec if isinstance(spec, types.ModuleType) else spec_loader.load()
 
 
 def _srgb_icc() -> bytes:
@@ -39,8 +51,7 @@ def feature_page_labels(pdf, spec, ctx=None) -> None:
     Unstyled rules (style=None) write `/P` as a prefix-only label; styled rules (`D`/`r`/`R`/`a`/`A`)
     write `/S` and optional integer `/St` without writing `/P` from an integer start value.
     """
-    import spec_loader
-    NS = spec_loader.load()
+    NS = _doc_spec(spec)
     nums = pikepdf.Array()
     for start, style, value in NS.PAGE_LABELS:
         d = pikepdf.Dictionary()
@@ -57,8 +68,7 @@ def feature_page_labels(pdf, spec, ctx=None) -> None:
 
 def feature_named_destinations(pdf, spec, ctx=None) -> None:
     """A name -> page map, so a target is an identity, not an index that shifts when a page is added."""
-    import spec_loader
-    NS = spec_loader.load()
+    NS = _doc_spec(spec)
     names = pikepdf.Array()
     for name, page in NS.DEST_NAMES:
         names.append(pikepdf.String(name))
@@ -212,11 +222,7 @@ def feature_pdfua(pdf, spec=None) -> None:
     content; marking its interior as an artifact there would violate 7.1-1. The usage map below decides,
     and a form used in both contexts is left alone (and reported) rather than guessed at.
     """
-    import spec_loader
-    # `spec` is the feature's entry from features.toml, not the document spec: only a module that carries
-    # the document's own constants may override the loaded spec.
-    import types
-    NS = spec if isinstance(spec, types.ModuleType) else spec_loader.load()
+    NS = _doc_spec(spec)
     if not getattr(NS, "PDFUA", False):
         return
 
@@ -310,11 +316,7 @@ def _pdfua_description() -> str:
 
 def feature_xmp(pdf, spec, ctx=None) -> None:
     """XMP is what archive/search tools read; Info alone is invisible to them."""
-    import spec_loader
-    # `spec` is the feature's entry from features.toml, not the document spec: only a module that carries
-    # the document's own constants may override the loaded spec.
-    import types
-    NS = spec if isinstance(spec, types.ModuleType) else spec_loader.load()
+    NS = _doc_spec(spec)
     sha = pdf.docinfo.get("/SourceSHA256", "")
     title = getattr(NS, "XMP_TITLE", None) or f"معيار إنتاج ملفات PDF — دليل المعيار · الإصدار {NS.GUIDE_VERSION_AR}"
     description = getattr(NS, "XMP_DESCRIPTION", None) or "معيار جودة إنتاج ملفات PDF التفاعلية العربية"
@@ -379,8 +381,7 @@ def feature_attachments(pdf, spec, ctx=None) -> None:
     list is refused by name: the code no longer keeps a default that only one document happens to satisfy.
     `rendered_sha` is passed in by `apply()` — no module state stands between the producer and the manifest.
     """
-    import spec_loader
-    NS = spec_loader.load()
+    NS = _doc_spec(spec)
     rendered_sha = (ctx or {}).get("rendered_sha")
     chrome_version = (ctx or {}).get("chrome_version")
     declared = getattr(NS, "ATTACHMENT_FILES", None)
@@ -607,9 +608,8 @@ def feature_acroform(pdf, spec, ctx=None) -> None:
     /Q 2 asks for right alignment (bidi is the reader's job — Acrobat is not automatable here).
     """
     import spec_loader
-    NS = spec_loader.load()
-    import spec_loader as _sl
-    if _sl.declares_no_acroform(NS):
+    NS = _doc_spec(spec)
+    if spec_loader.declares_no_acroform(NS):
         return                       # a filled copy typesets the values; nothing is left to type
     fields = getattr(NS, "ACROFORM_FIELDS", None) or [
         {"name": "applicant_name", "tu": "الاسم الكامل لمقدم الطلب", "page": NS.PAGES - 1,
@@ -673,9 +673,7 @@ def feature_link_tagging(pdf, spec, ctx=None) -> None:
 
     A screen reader announces the label; without it the link is silent. Geometry comes from the document's spec.
     """
-    import spec_loader
-    import types
-    NS = spec if isinstance(spec, types.ModuleType) else spec_loader.load()
+    NS = _doc_spec(spec)
     st = pdf.Root.StructTreeRoot
     pt = st["/ParentTree"]
     nums = pt.get("/Nums", pdf.make_indirect(pikepdf.Array()))

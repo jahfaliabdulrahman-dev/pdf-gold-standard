@@ -216,10 +216,13 @@ def norm_sentence(text):
     return "".join(c for c in text if c.isalpha() or c.isdigit())
 
 
-def source_dom(spec_name="nav_spec", keep_furniture=False):
+def source_dom(spec_name="nav_spec", keep_furniture=False, body=False):
     NS = spec_loader.load(spec_name)
     markup = render_markup.rendered_markup(
         NS, open(os.path.join(PROJ, NS.SOURCE_HTML), encoding="utf-8").read(), PROJ)
+    if body:
+        # The repetition check compares printed words: <head><title> is metadata, never a page sentence.
+        markup = re.sub(r"<head\b.*?</head>", " ", markup, flags=re.S | re.I)
     dom = unicodedata.normalize("NFC", text_contract.dom_text(markup, keep_furniture=keep_furniture))
     return dom, text_contract.words(dom)
 
@@ -453,7 +456,8 @@ def main():
     reversals = find_reversals(pages, dom_words)
     if reversals:
         problems.append(f"{len(reversals)} reversed word(s): {reversals[:5]}")
-    repeats = find_repetitions(pages, dom)
+    body_dom = source_dom(args.spec, body=True)[0]
+    repeats = find_repetitions(pages, body_dom)
     if repeats:
         problems.append(f"{len(repeats)} repeated sentence(s): {repeats[:3]}")
     splits = find_split_joins(pages, dom_words)

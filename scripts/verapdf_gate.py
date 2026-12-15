@@ -21,26 +21,23 @@ if PROJ not in sys.path:
 import spec_loader  # noqa: E402
 
 
-def baseline_path() -> str:
+def baseline_path(spec=None) -> str:
     """The document's own baseline, as its spec declares it — and nowhere else.
 
     An environment variable used to override it here while verify_pdf.py read the spec's, so one run could be
     judged against a baseline the other half of the gate had never been told about (B8). Each spec now names
     its file; there is no second source to disagree with.
     """
-    sys.path.insert(0, os.path.join(PROJ, "scripts"))
-    sys.path.insert(0, PROJ)
-    import spec_loader
-    return os.path.join(PROJ, spec_loader.load().VERAPDF_BASELINE)
-
-
-BASELINE = baseline_path()
+    spec = spec or spec_loader.load()
+    return os.path.join(PROJ, spec.VERAPDF_BASELINE)
 
 
 if __name__ == "__main__":
-    pdf = sys.argv[1] if len(sys.argv) > 1 else spec_loader.default_pdf(spec_loader.load())
+    _spec, _rest = spec_loader.for_cli()
+    BASELINE = baseline_path(_spec)
+    pdf = _rest[0] if _rest else spec_loader.default_pdf(_spec)
     base = tomllib.load(open(BASELINE, "rb"))
-    flavours = sys.argv[2:] or base["flavours"]
+    flavours = _rest[1:] or base["flavours"]
     ver = subprocess.run(["verapdf", "--version"], capture_output=True, text=True).stdout.splitlines()
     if not ver:
         print("FAIL verapdf-version — `verapdf --version` printed nothing; the tool is not usable")

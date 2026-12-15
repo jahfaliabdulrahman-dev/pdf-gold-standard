@@ -7,10 +7,15 @@ links (URI links on `REF_PAGE`). Anything left over is an error, and the three c
 to the total number of `/Link` annotations — the phase-1 sheet printed `8 + 53 + 5` overlapping
 numbers; this one prints `8 + 52 + 1 = 61`.
 
-Usage: python3 scripts/najd_gift_facts.py [najd-gift.pdf]
+The same sheet carries the phase-2 measurements the report cites — guide lines, verse padding, row
+boxes, field height, live-text facts and the cover contrast profile — so every number has a committed
+producer instead of a scratch script (Standards/Spec review, phase 2).
+
+Usage: python3 scripts/najd_gift_facts.py --spec najd_gift_spec [najd-gift.pdf]
 """
 import hashlib
 import os
+import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -19,7 +24,7 @@ import pymupdf as fitz  # noqa: E402
 
 import spec_loader  # noqa: E402
 
-NS = spec_loader.load()
+NS, _ARGV = spec_loader.for_cli()
 
 def _links(page):
     return [l for l in page.get_links()]
@@ -44,8 +49,148 @@ def link_breakdown(doc):
     return total, toc, nav, ref, leftover
 
 
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+MM = 72 / 25.4
+
+
+def _lin(c):
+    c = c / 255
+    return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
+
+
+def _lum(rgb):
+    r, g, b = rgb
+    return 0.2126 * _lin(r) + 0.7152 * _lin(g) + 0.0722 * _lin(b)
+
+
+def cover_contrast():
+    """Worst-case WCAG contrast of each cover text block over the art, under the declared veil strips."""
+    from PIL import Image
+    art_path = os.path.join(ROOT, "art", "embed-najd-gift-cover.jpg")
+    html_path = os.path.join(ROOT, NS.SOURCE_HTML)
+    if not (os.path.exists(art_path) and os.path.exists(html_path)):
+        return None
+    im = Image.open(art_path).convert("RGB")
+    W, H = im.size
+    scale = max(210.0 / W, 296.8 / H)
+    ox = (210.0 - W * scale) / 2
+
+    def px(xmm, ymm):
+        return im.getpixel((max(0, min(W - 1, int((xmm - ox) / scale))),
+                            max(0, min(H - 1, int(ymm / scale)))))
+
+    html = open(html_path, encoding="utf-8").read()
+    bands = [(float(a), float(h), float(al)) for a, h, al in re.findall(
+        r"top:([\d.]+)mm;height:([\d.]+)mm;background:rgba\(43,27,16,([\d.]+)\)", html)]
+
+    def alpha_at(y):
+        for top, h, a in bands:
+            if top <= y <= top + h:
+                return a
+        return 0.0
+
+    def worst(x0, x1, y0, y1, rgb):
+        tl = _lum(rgb)
+        w = 99.0
+        for i in range(80):
+            y = y0 + (y1 - y0) * i / 79
+            a = alpha_at(y)
+            for j in range(25):
+                x = x0 + (x1 - x0) * j / 24
+                bg = px(x, y)
+                c = tuple(a * d + (1 - a) * b for b, d in zip(bg, (43, 27, 16)))
+                lc = _lum(c)
+                w = min(w, (max(tl, lc) + 0.05) / (min(tl, lc) + 0.05))
+        return round(w, 2)
+
+    g, p = (250, 244, 234), (245, 235, 220)
+    return {
+        "cover-top": worst(20.5, 189.6, 16, 21.7, g),
+        "kicker": worst(83.1, 126.9, 39.9, 47.4, g),
+        "cover-mark": worst(61.5, 148.5, 50, 62, g),
+        "cover-sub": worst(67.6, 142.4, 94.4, 101.9, p),
+        "dedication": worst(67, 190, 222, 229, g),
+        "version": worst(174.6, 189.6, 277.7, 283, g),
+        "veil_bands": len(bands),
+    }
+
+
+def geometry_facts(doc):
+    """Row boxes, p7 guide lines, p8 verse padding, p9/p10/p14/p15 facts."""
+    out = {}
+    decl = (float(NS.TOC_ROW_X0), float(NS.TOC_ROW_X1))
+    for idx, label in ((NS.CONTENTS, "p2_contents"), (NS.REF_PAGE, "p15_reference")):
+        rects = [l["from"] for l in doc[idx].get_links()]
+        if rects:
+            x0, x1 = min(r.x0 for r in rects), max(r.x1 for r in rects)
+            out[label] = {"links": len(rects), "x0": round(x0, 1), "x1": round(x1, 1),
+                          "width_mm": round((x1 - x0) / MM, 2)}
+    out["declared_row_pt"] = [round(decl[0], 1), round(decl[1], 1)]
+
+    p7 = doc[6]
+    guides = sorted({(round(d["rect"].y0, 2), round(d["rect"].x0, 2), round(d["rect"].x1, 2))
+                     for d in p7.get_drawings()
+                     if d["rect"].width > 300 and d["rect"].height < 1.5})
+    big = []
+    for b in p7.get_text("dict")["blocks"]:
+        for line in b.get("lines", []):
+            for span in line["spans"]:
+                if span["size"] > 50 and span["text"].strip():
+                    big.append({"size": round(span["size"], 1),
+                                "bbox": [round(v, 2) for v in span["bbox"]], "text": span["text"]})
+    out["p7_guides"] = guides
+    out["p7_big_text"] = big
+
+    p8 = doc[7]
+    card = None
+    for d in p8.get_drawings():
+        r = d["rect"]
+        if 440 < r.width < 520 and 120 < r.height < 260 and r.x0 < 80:
+            card = r
+            break
+    verse_lines = []
+    for b in p8.get_text("dict")["blocks"]:
+        for line in b.get("lines", []):
+            bb = line["bbox"]
+            if (line["spans"] and line["spans"][0]["size"] >= 20 and card is not None
+                    and bb[1] >= card.y0 and bb[3] <= card.y1):
+                verse_lines.append(bb)
+    if card is not None and verse_lines:
+        out["p8_verse"] = {
+            "card_x": [round(card.x0, 2), round(card.x1, 2)],
+            "lines": [[round(v, 2) for v in bb] for bb in verse_lines],
+            "margins_mm": [[round((bb[0] - card.x0) / MM, 2), round((card.x1 - bb[2]) / MM, 2)]
+                           for bb in verse_lines],
+        }
+
+    p9 = doc[8].get_text()
+    out["p9_symbols"] = {ch: (ch in p9) for ch in ("﷼", "﴿", "﴾", "؟", "٪")}
+    out["p9_letters"] = {ch: (ch in p9) for ch in ("پ", "چ", "ژ", "ڤ", "گ", "ک", "ی")}
+    out["p9_persian_digits_456"] = any(ch in p9 for ch in "۴۵۶")
+    p10 = doc[9].get_text()
+    out["p10_cards"] = {"weights": "٥ أوزان × ٦ أنماط" in p10, "coverage": "تغطية شاملة" in p10}
+    out["p10_dev_words"] = {w: (w in p10) for w in ("فحصا", "عطلا", "طفرات", "check")}
+    p14 = doc[13]
+    out["p14_suggestions"] = "عبارات للتجربة" in p14.get_text()
+    for w in p14.widgets() or []:
+        if w.field_name == "try_najd":
+            out["p14_field_height_mm"] = round((w.rect.y1 - w.rect.y0) / MM, 2)
+    p15 = doc[14].get_text()
+    out["p15"] = {
+        "title": "المعيار الذهبي للنشر العربي" in p15,
+        "subtitle": "انضم لقائمة الوصول المبكّر" in p15,
+        "signature": "عبدالرحمن جحفلي" in p15 and "Jahfali_Dev" in p15,
+        "handle": "@JAHFALI_A" in p15,
+        "url_text": "x.com/JAHFALI_A" in p15,
+        "github_absent": "github" not in p15.lower(),
+        "uri": sorted({l.get("uri") for l in doc[NS.REF_PAGE].get_links()
+                       if l.get("kind") == fitz.LINK_URI}),
+    }
+    return out
+
+
 def main() -> int:
-    pdf_path = sys.argv[1] if len(sys.argv) > 1 else os.path.join(
+    pdf_path = _ARGV[0] if len(_ARGV) > 0 else os.path.join(
         os.path.dirname(os.path.dirname(os.path.abspath(__file__))), spec_loader.default_pdf(NS))
     doc = fitz.open(pdf_path)
     with pikepdf.open(pdf_path) as pdf:
@@ -88,6 +233,11 @@ def main() -> int:
     print(f"links detail={toc} + {nav} + {ref} = {toc + nav + ref} (leftover={leftover})")
     print(f"uris={uris}")
     print(f"page_labels={has_page_labels}")
+    for key, value in geometry_facts(doc).items():
+        print(f"{key}={value}")
+    contrast = cover_contrast()
+    if contrast is not None:
+        print(f"cover_worst_contrast={contrast}")
     doc.close()
     with open(pdf_path, "rb") as fh:
         print(f"pdf sha256={hashlib.sha256(fh.read()).hexdigest()}")

@@ -132,7 +132,7 @@
  "najd_gift_spec": {
   "document": "najd-gift.pdf",
   "at_read": {
-   "blocks": 256,
+   "blocks": 228,
    "sequence": "0.999",
    "controls": 0,
    "bad": []

@@ -23,9 +23,10 @@ def main() -> int:
     ap.add_argument("pdf")
     ap.add_argument("--min-run", type=int, default=2, help="ignore runs shorter than this many words")
     ap.add_argument("--top", type=int, default=40, help="print at most this many runs (largest first)")
+    spec_loader.add_spec_flag(ap)
     args = ap.parse_args()
 
-    spec_loader.load()                     # PDF_SPEC decides which document the truth is read from
+    V.use_spec(spec_loader.load(args.spec))   # explicit spec; truth comes from that document's source
     truth = V.truth_words()
 
     import fitz

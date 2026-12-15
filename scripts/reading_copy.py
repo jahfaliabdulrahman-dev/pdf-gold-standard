@@ -167,9 +167,21 @@ def inline(node, code=False, isolate=True):
         classes = set((child.get("class") or "").split())
         if is_skipped(child):
             tail = child.tail or ""
+            before = visible_so_far()
+            is_sep = (not code and tag == "svg" and "verse-sep" in classes)
+            if is_sep and before:
+                # The separator is declared on the node (class="verse-sep"), not inferred from the absence
+                # of a tail: emit the dash only when visible text follows it in this same flow.
+                following = (child.tail or "")
+                for sib in child.itersiblings():
+                    if isinstance(sib.tag, str):
+                        following += "".join(sib.itertext()) + (sib.tail or "")
+                    else:
+                        following += sib.tail or ""
+                if following.strip():
+                    pending.append(" — ")
             if tail:
-                before = visible_so_far()
-                if not code and tag == "svg" and before and tail.strip():
+                if not code and tag == "svg" and before and tail.strip() and not is_sep:
                     pending.append(" → ")
                     tail = tail.lstrip()
                 elif not code and not before and tail.lstrip().startswith("·"):
@@ -177,10 +189,6 @@ def inline(node, code=False, isolate=True):
                     if tail.startswith(" "):
                         tail = tail[1:]
                 add_text(tail)
-            elif not code and tag == "svg" and visible_so_far():
-                # A dropped decorative glyph (the verse rosette) between two text runs still
-                # separates them: without a boundary the two hemistichs glue into one word.
-                pending.append(" — ")
             continue
         if tag == "br":
             flush()
