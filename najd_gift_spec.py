@@ -1,0 +1,225 @@
+"""Spec for «مجلة نَجْد — العدد التذكاري الخاص» (najd-gift.pdf): the 16-page gift magazine.
+
+Same pipeline, different document: this spec only declares what is true of THIS file. Every number under the
+CALIBRATED markers is written by `scripts/calibrate.py` from a real build, never typed here.
+
+Deliberate declarations, stated in the document itself:
+  · the vocalised couplets on page 8 are shown, NOT claimed to copy mark-for-mark in every reader
+    (`VOCALISED_CLAIM = False`);
+  · the form field on page 14 is set in the complete `Najd-Regular.ttf` (the same house face as the pages);
+  · the only external destination is `WAITLIST_URL` — one constant, never a GitHub link.
+"""
+import os
+
+import spec_base as _gate_base   # the gate's own contract: CHECK_NAMES, MUTATION_SUITE_SIZE
+from spec_base import (  # what every document shares — B12
+    ART_MAX_DPI, BLANK_EXEMPT_IMAGE_COVER, COPY_MIN_RECALL,
+    COPY_MIN_SEQUENCE, COVER, DOC_AUTHOR,
+    FOOTER_Y_MAX, FOOTER_Y_MIN, IMAGE_COVER_TOL,
+    LANG, LINK_LABELS, MM,
+    NAV_CLASS, NAV_W, NAV_Y0,
+    NAV_Y1, PAGE_INK_CELL_FLOOR, PAGE_INK_DPI,
+    PAGE_INK_GRID, PAGE_INK_MIN_RETENTION, PAGE_INK_TOL,
+    PAGE_WORDS_TOL, SLOTS, SLOT_ICON_MIN_IOU,
+    SLOT_INK_CONTRAST, SLOT_INK_MAX, SLOT_INK_MIN,
+    SLOT_SHAPE, SLOT_SHAPE_TOL, TOC_ROW_H,
+    TOC_ROW_X0, TOC_ROW_X1, VOCALISED,
+    XMP_LANGUAGE,
+)
+# Borrowed BY NAME: a star import would also carry the report's claims (B7).
+from report_spec import PAGE_H_MM, toc_row_top
+
+# The file `build.py --spec najd_gift_spec` writes when no output is named.
+OUTPUT_PDF = "najd-gift.pdf"
+
+# The one destination of the QR card (page 15). The real waitlist page replaces this single line in phase 2.
+WAITLIST_URL = "https://x.com/JAHFALI_A"
+
+GUIDE_VERSION = "1.0"
+DOC_TITLE = "نَجْد — العدد التذكاري الخاص"
+DOC_SUBJECT = "مجلة تذكارية في خط نجد ٣٫٢: خمسة أوزان، وكاف تمتد كالكشيدة، وخمسة بدائل، وتشكيل كامل"
+DOC_KEYWORDS = "Najd, خط نجد, Arabic type, specimen, magazine"
+GUIDE_VERSION_AR = GUIDE_VERSION.translate(str.maketrans("0123456789.", "٠١٢٣٤٥٦٧٨٩٫"))
+COVER_TITLE = "نَجْد — العدد التذكاري الخاص"
+
+SOURCE_HTML = "najd-gift.html"
+
+# Muted and primary are ornament and text at once; text uses the darker on-hue inks.
+TEXT_INK_TOKENS = {"--muted": "--muted-ink", "--primary": "--primary-ink"}
+# The axe gate's self-test: put the old low-contrast gold back into --primary-ink; the gate must name it.
+INK_MUTATION = ("--primary-ink", "#B8893A")
+
+PAGES = 16
+CONTENTS = 1
+BASMALA = 3                         # no basmala line in this magazine; the index is kept for the suite's
+                                    # mutations that ask for it, and they report n/a (see GATE_NA)
+
+TOC = [
+    [1, "الغلاف", 1],
+    [1, "جدول المحتويات", 2],
+    [1, "نبض المكان: من الطين إلى الحرف", 3],
+    [1, "أوزان نجد الخمسة", 4],
+    [1, "مختبر الكاف الذكية", 5],
+    [1, "البدائل الأسلوبية", 6],
+    [1, "البنية الهندسية ومقياس الحروف", 7],
+    [1, "ديوان التشكيل الكامل", 8],
+    [1, "توازن الأرقام والأقواس", 9],
+    [1, "الإتقان الصامت", 10],
+    [1, "لوحة نجد الأولى", 11],
+    [1, "لوحة نجد الثانية", 12],
+    [1, "نجد في المطبوع والشاشة", 13],
+    [1, "جرّب نجد بنفسك", 14],
+    [1, "ختم الصنعة", 15],
+    [1, "الغلاف الخلفي", 16],
+]
+
+# The navigation strip sits on the thirteen body pages (3..15); cover, contents and back cover carry none.
+NAV_PAGES = range(2, 15)
+
+
+def nav_target(role: str, i: int) -> int:
+    """Destination of the button `role` on page index i — this document's pages, not the report's."""
+    return {"home": COVER, "contents": CONTENTS, "prev": i - 1, "next": i + 1}[role]
+
+
+# Contents-page rows, top to bottom -> destination page index (the rows sit on `toc_row_top`).
+TOC_ROWS = [2, 3, 4, 5, 7, 9, 13, 14]
+CONTENTS_LABELS = [
+    "نبض المكان: من الطين إلى الحرف",
+    "أوزان نجد الخمسة",
+    "مختبر الكاف الذكية",
+    "البدائل الأسلوبية",
+    "ديوان التشكيل الكامل",
+    "الإتقان الصامت",
+    "جرّب نجد بنفسك",
+    "ختم الصنعة",
+]
+
+# The colophon page carries the single external destination: the QR card links to WAITLIST_URL.
+REF_PAGE = 14
+REF_URLS = [WAITLIST_URL]
+REF_LABELS = ["حساب عبدالرحمن جحفلي على منصة إكس"]
+QR_FIXED = [("{{QR_WAITLIST}}", WAITLIST_URL)]
+QR_DARK = "#2B1B10"
+QR_LIGHT = "#FFFDF9"
+
+HOUSE_FONT_PREFIX = "Najd"
+BASMALA_FACES = set()
+
+VOCALISED_CLAIM = False
+VOCALISED_REASON = ("البيتان معروضان بالشكل الكامل (ص٨)، ولا ندّعي نسخ الحركات حرفيًا في كل قارئ — "
+                    "أُعلن ذلك في الصفحة نفسها وفي REPORT")
+VOCALISED_PAGES = set()
+
+# The form field on page 14 is drawn in the complete Najd-Regular face, not a page subset.
+FORM_FONT_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "najd", "Najd-Regular.ttf")
+FORM_FONT_NAME = "/Najd-Regular"
+FORM_FONT_KEY = "/NajdForm"
+
+
+def _field(top_mm: float, height_mm: float) -> list[float]:
+    """Widget rectangle in PDF points (origin bottom-left) — the HTML draws the box at the same top."""
+    y1 = (PAGE_H_MM - top_mm) * MM
+    return [20.46 * MM, y1 - height_mm * MM, 189.54 * MM, y1]
+
+
+ACROFORM_FIELDS = [
+    {"name": "try_najd", "tu": "جرّب كتابة اسمك بخط نجد", "page": 13, "rect": _field(84, 24)},
+]
+
+# This document's MuPDF word-order floor: calibrated by scripts/calibrate.py --write as
+# max(LINE_ORDER_FLOOR, measured - LINE_ORDER_DRIFT); the gate refuses any value below the floor.
+# >>> CALIBRATED LINE_ORDER_MIN
+LINE_ORDER_MIN = 0.942
+# <<< CALIBRATED LINE_ORDER_MIN
+
+# >>> DECLARED EXPECTED  (counts the source declares, not a measurement)
+EXPECTED = {"pages": 16, "nav_pages": 13, "source_strips": 13, "slots_per_strip": 4, "source_icons": 52,
+            "ref_links": 1, "toc_rows": 8}
+# <<< DECLARED EXPECTED
+
+VERSION_SPOTS = [("cover", COVER), ("back", PAGES - 1)]
+PRINTED_COUNTS_PAGE = 9             # page 10 prints the two derived counts
+PRINTS_LINK_COUNT = False
+GATE_CHECKS = len(_gate_base.CHECK_NAMES)
+# Mutations that describe nothing this document carries (measured by scripts/gate_selftest.py, not assumed;
+# gate_selftest fails if any of them applies after all).
+GATE_NA = {
+    "drop_divider_art": "page 4 (index 3) carries no art: the magazine's plates are on pages 1, 3 and 10",
+    "wrong_mark": "VOCALISED_CLAIM is False: the magazine shows the couplets and claims no mark-for-mark copy",
+}
+GATE_MUTATIONS = _gate_base.MUTATION_SUITE_SIZE - len(GATE_NA)
+CLAIM_EXPECTED = {"3b": set(), "ua1": set()}   # measured by scripts/claim_probe.py on this build
+
+ART_FILES = [
+    ("{{ART_GIFT_COVER}}", "embed-najd-gift-cover.jpg"),
+    ("{{ART_GIFT_COURTYARD}}", "embed-najd-gift-courtyard.jpg"),
+    ("{{ART_GIFT_HORIZON}}", "embed-najd-gift-horizon.jpg"),
+]
+ART_DPI_DECLARED = {}               # every plate is below ART_MAX_DPI; declared pages none
+ART_PAGE_SHARE = 0.30
+
+DEST_NAMES = [
+    ("cover", COVER), ("contents", CONTENTS), ("heart", 2), ("weights", 3), ("kaf", 4), ("styles", 5),
+    ("metrics", 6), ("vocalised", 7), ("numerals", 8), ("mastery", 9), ("poster-1", 10), ("poster-2", 11),
+    ("press", 12), ("try", 13), ("colophon", 14), ("back", PAGES - 1),
+]
+PAGE_LABELS = [(0, None, "غ"), (1, "D", 1)]
+XMP_TITLE = f"{DOC_TITLE} · الإصدار {GUIDE_VERSION_AR}"
+XMP_DESCRIPTION = "مجلة تذكارية في خط نجد ٣٫٢ بهوية نجدية: أوزان، وبدائل، وتشكيل، وحقل تجربة حيّ"
+PDFUA = True
+FURNITURE_BANDS = []
+CONFORMANCE = {"pdfaid:part": "3", "pdfaid:conformance": "B", "pdfuaid:part": "1"}
+VERAPDF_BASELINE = "verapdf-baseline-najd-gift.toml"
+
+ATTACHMENT_FILES = [
+    ("manifest.json", None, "application/json", "Source"),
+    ("features.toml", "features.toml", "application/toml", "Data"),
+    ("verapdf-baseline.toml", VERAPDF_BASELINE, "application/toml", "Data"),
+]
+
+# The declared limits of this issue, stated in one place (docs/layers/CONTRACT.md vocabulary).
+CONTRACT = {
+    "vocalised_claim": VOCALISED_CLAIM,
+    "form_font": FORM_FONT_NAME,
+    "qr_destination": WAITLIST_URL,
+    "house_family": HOUSE_FONT_PREFIX,
+    "designer_art_slots": ("{{DESIGNER_ART_1}}", "{{DESIGNER_ART_2}}"),   # reserved, no designer artwork used
+}
+
+# >>> CALIBRATED PAGE_INK
+PAGE_INK = {
+    0: (0.0264, (0.006, 0.0, 0.0, 0.005, 0.0059, 0.1349, 0.1378, 0.0, 0.0085, 0.0568, 0.0035, 0.0007, 0.0001, 0.0528, 0.008, 0.0018)),
+    1: (0.0172, (0.0013, 0.031, 0.0433, 0.005, 0.0025, 0.0, 0.0274, 0.019, 0.0068, 0.0105, 0.0208, 0.028, 0.0111, 0.0219, 0.025, 0.0211)),
+    2: (0.0973, (0.0157, 0.0444, 0.0516, 0.0337, 0.0168, 0.0551, 0.3941, 0.2774, 0.0153, 0.044, 0.3369, 0.2636, 0.0003, 0.0, 0.0, 0.0049)),
+    3: (0.0283, (0.0116, 0.0218, 0.0332, 0.0359, 0.0, 0.0454, 0.0777, 0.0553, 0.0156, 0.0533, 0.0619, 0.0351, 0.0004, 0.0, 0.0, 0.0049)),
+    4: (0.0269, (0.014, 0.0191, 0.0346, 0.0354, 0.0023, 0.0794, 0.0842, 0.0023, 0.0262, 0.0492, 0.0365, 0.0415, 0.0002, 0.0, 0.0, 0.0049)),
+    5: (0.0234, (0.0135, 0.0187, 0.0319, 0.0374, 0.0046, 0.0203, 0.0484, 0.0335, 0.0023, 0.0237, 0.0541, 0.0327, 0.005, 0.0172, 0.0162, 0.0149)),
+    6: (0.0236, (0.0137, 0.0389, 0.0489, 0.0396, 0.0052, 0.0642, 0.0562, 0.0, 0.01, 0.0426, 0.0198, 0.033, 0.0004, 0.0, 0.0, 0.0049)),
+    7: (0.02, (0.015, 0.0182, 0.0441, 0.0358, 0.0164, 0.048, 0.0385, 0.0214, 0.0103, 0.0272, 0.0205, 0.0183, 0.0004, 0.0, 0.0, 0.0049)),
+    8: (0.0187, (0.0144, 0.0203, 0.043, 0.0386, 0.0079, 0.0279, 0.0168, 0.0224, 0.0151, 0.0415, 0.0265, 0.0198, 0.0004, 0.0, 0.0, 0.0049)),
+    9: (0.154, (0.0273, 0.0739, 0.199, 0.1388, 0.0222, 0.0547, 0.9621, 0.5981, 0.0024, 0.0198, 0.2402, 0.1149, 0.0002, 0.0, 0.0, 0.0049)),
+    10: (0.0527, (0.0314, 0.0466, 0.0518, 0.0436, 0.0, 0.1974, 0.2034, 0.0003, 0.0078, 0.0922, 0.0702, 0.0048, 0.0163, 0.0281, 0.028, 0.0203)),
+    11: (0.0527, (0.0117, 0.0175, 0.0483, 0.0258, 0.0227, 0.1991, 0.2438, 0.0101, 0.0089, 0.048, 0.0333, 0.0022, 0.0338, 0.0497, 0.0483, 0.0374)),
+    12: (0.0282, (0.0125, 0.0194, 0.0492, 0.0346, 0.0203, 0.0726, 0.0973, 0.0521, 0.0, 0.0025, 0.0097, 0.0749, 0.0005, 0.0, 0.0, 0.0049)),
+    13: (0.0105, (0.0103, 0.0196, 0.0259, 0.0328, 0.0023, 0.0024, 0.0063, 0.0097, 0.004, 0.0115, 0.0251, 0.0136, 0.0005, 0.0, 0.0, 0.005)),
+    14: (0.0171, (0.0063, 0.0073, 0.0243, 0.0378, 0.0, 0.0207, 0.0529, 0.0611, 0.0, 0.0149, 0.0274, 0.0154, 0.0004, 0.0, 0.0, 0.0049)),
+    15: (0.0191, (0.0, 0.0, 0.0, 0.0, 0.0, 0.09, 0.0925, 0.0, 0.0099, 0.0415, 0.0421, 0.0075, 0.0047, 0.0053, 0.0066, 0.0047)),
+}
+# <<< CALIBRATED PAGE_INK
+
+# >>> CALIBRATED PAGE_WORDS
+PAGE_WORDS = {0: 27, 1: 125, 2: 125, 3: 102, 4: 85, 5: 117, 6: 106, 7: 103, 8: 106, 9: 90, 10: 30, 11: 20, 12: 124, 13: 70, 14: 87, 15: 19}
+# <<< CALIBRATED PAGE_WORDS
+
+# >>> CALIBRATED IMAGE_PAGES
+IMAGE_PAGES = {0: (1, 0.9995), 2: (1, 0.1494), 9: (1, 0.1494), 14: (1, 0.0046)}
+# <<< CALIBRATED IMAGE_PAGES
+
+# >>> CALIBRATED FOOTER
+FOOTER = {2: 3, 3: 4, 4: 5, 5: 6, 6: 7, 7: 8, 8: 9, 9: 10, 10: 11, 11: 12, 12: 13, 13: 14, 14: 15}
+# <<< CALIBRATED FOOTER
+
+# >>> CALIBRATED EXPECTED_LINKS
+EXPECTED_LINKS = 61
+# <<< CALIBRATED EXPECTED_LINKS

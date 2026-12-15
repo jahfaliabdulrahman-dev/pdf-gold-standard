@@ -132,6 +132,8 @@ def report(label: str, res: dict) -> tuple[list[str], list[str]]:
 
 
 def main() -> int:
+    # `--spec NAME` (the same choice as PDF_SPEC) is consumed here, before argparse sees the command line.
+    spec = spec_loader.load()
     ap = argparse.ArgumentParser()
     ap.add_argument("--source", help="HTML source (default: the spec's SOURCE_HTML)")
     ap.add_argument("--json", help="write the full axe result here")
@@ -139,7 +141,6 @@ def main() -> int:
                     help="run the declared ink mutation; it must fail, then the original must pass")
     args = ap.parse_args()
 
-    spec = spec_loader.load()
     source_path = args.source or os.path.join(ROOT, spec.SOURCE_HTML)
     with open(source_path, encoding="utf-8") as fh:
         source = fh.read()

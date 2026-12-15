@@ -1120,11 +1120,11 @@ def _run_mutation(index: int, src_path: str) -> tuple[int, str, str, str, int, s
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description="Run the gate mutation self-test.")
-    ap.add_argument("pdf", nargs="?", default="out.pdf", help="Built PDF to mutate and check")
+    ap.add_argument("pdf", nargs="?", default=None, help="Built PDF to mutate and check")
     ap.add_argument("-j", "--jobs", type=int, default=min(os.cpu_count() or 1, 6),
                     help="Parallel worker processes (1 = sequential)")
     args = ap.parse_args()
-    SRC = args.pdf
+    SRC = args.pdf or spec_loader.default_pdf(NS)
     jobs = max(1, args.jobs)
 
     try:

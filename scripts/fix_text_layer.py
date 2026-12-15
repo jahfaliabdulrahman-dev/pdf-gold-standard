@@ -280,6 +280,30 @@ class FontState:
             self.neww[c] = self.width.get(cid, self.dw) if width is None else width
         return self.alias[key]
 
+    def _blank_glyph(self, width: float) -> int | None:
+        """A gid for the blank glyph whose own hmtx advance agrees with `width` (thousandths of an em).
+
+        PDF/A 6.2.11.5 compares the width in /W with the width in the embedded program. The subset's only
+        empty glyph can be a *space* with a real advance (measured on Najd: `space`, 270 units): drawing a
+        zero-width direction mark on it puts /W 0 against hmtx 270. A zero-advance copy of the same outline
+        fixes it where the two disagree, and leaves the glyph untouched wherever they already agree (so a
+        document whose marks and spaces already match keeps every byte of its layer).
+        """
+        gid = self.blank
+        if gid is None or not STRICT_WIDTHS:
+            return gid
+        order = self.tt.getGlyphOrder()
+        advance = round(width * self.upem / 1000)
+        if gid < len(order):
+            have = self.tt["hmtx"][order[gid]][0]
+            if abs(have * 1000 / self.upem - width) <= 1:
+                return gid
+        cache = self.__dict__.setdefault("_blank_alias", {})
+        key = (gid, advance)
+        if key not in cache:
+            cache[key] = self._duplicate_glyph(gid, advance)
+        return cache[key]
+
     def space_cid(self, width):
         """A blank glyph of this font mapped to U+0020 (None if the subset has no empty glyph)."""
         if self.blank is None: return None
@@ -312,7 +336,7 @@ class FontState:
         key = ("mark", text)
         if key not in self.alias:
             c = self.next; self.next += 1
-            self.alias[key] = c; self.gid[c] = self.blank; self.map[c] = text; self.neww[c] = 0.0
+            self.alias[key] = c; self.gid[c] = self._blank_glyph(0.0); self.map[c] = text; self.neww[c] = 0.0
         if signed:
             self.signed_marks.add(self.alias[key])
         return self.alias[key]

@@ -1,0 +1,14 @@
+# veraPDF baseline for «مجلة نَجْد — العدد التذكاري الخاص» (najd-gift.html), measured with its own build.
+# 3b is EMPTY: the file declares PDF/A-3b, and the gate refuses a claim whose baseline lists a failure.
+# ua1 is EMPTY too: the file declares PDF/UA-1, and the gate refuses a claim whose baseline lists a failure.
+version = "1.30.0"
+revalidated_on = "1.30.4"
+revalidated_sha256 = "04415ef3f149526a3048b9889723e81320ddf013bd891bcc7f0f297f3eadcc23"
+measured_on = "najd-gift.pdf (16 pages, declared PDF/A-3b + PDF/UA-1)"
+flavours = ["3b", "ua1"]
+
+[3b]
+failing = []
+
+[ua1]
+failing = []

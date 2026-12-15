@@ -62,5 +62,28 @@
       }
     ],
     "note": "Measured on the print copy itself (69/69): same content as the report, its own spec. For a fixed source the cap may only go down; the cap is pinned to the measured count."
+  },
+  "najd_gift_spec": {
+    "same_line_rtl": 13,
+    "document": "najd-gift.pdf",
+    "measured": "2026-12-15",
+    "source_sha256": "8a5bc1931e4b7dd16d58e3f918b82db416fc168c49f4fe1949f63c3f96f13efd",
+    "previous": {
+      "source_sha256": "1a81499a928343dfb31e966f80a53722cd893ceb553ad35e525050051f067784",
+      "same_line_rtl": 13
+    },
+    "history": [
+      {
+        "source_sha256": "1a81499a928343dfb31e966f80a53722cd893ceb553ad35e525050051f067784",
+        "same_line_rtl": 13,
+        "date": "2026-12-15"
+      },
+      {
+        "source_sha256": "8a5bc1931e4b7dd16d58e3f918b82db416fc168c49f4fe1949f63c3f96f13efd",
+        "same_line_rtl": 13,
+        "date": "2026-12-15"
+      }
+    ],
+    "note": "New document: its seat history starts here (origin/main has no entry). 13 same-line RTL, 0 hard, 0 unplaced, measured by scripts/screen_reader.py with the measured count passed as declared. Re-seated on the same cap for the PDF/UA heading-nesting fix (card titles are H2, not H3, after veraPDF 7.4.2-1) — same source content otherwise, cap unchanged at 13. For a fixed source the cap may only go down."
   }
 }

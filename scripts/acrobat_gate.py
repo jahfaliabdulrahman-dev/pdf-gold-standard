@@ -390,12 +390,13 @@ BASELINE_BY_SPEC = {
     "nav_spec": "acrobat-baseline.json",
     "report_spec": "acrobat-baseline-report.json",
     "report_print_spec": "acrobat-baseline-print.json",
+    "najd_gift_spec": "acrobat-baseline-najd-gift.json",
 }
 
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("pdf")
+    ap.add_argument("pdf", nargs="?", default=None, help="built PDF (default: the spec's OUTPUT_PDF)")
     ap.add_argument("--baseline", default=None,
                     help="baseline JSON (default: docs/layers/acrobat-baseline*.json for the spec)")
     ap.add_argument("--write-baseline", nargs="?", const="", default=None,
@@ -403,6 +404,8 @@ def main():
     ap.add_argument("--dump", help="write Acrobat's per-page words to this file (the evidence attached to a report)")
     ap.add_argument("--spec", default="nav_spec", help="the source spec this PDF was built from (default: nav_spec)")
     args = ap.parse_args()
+    if args.pdf is None:
+        args.pdf = spec_loader.default_pdf(spec_loader.load(args.spec))
     if args.baseline is None:
         args.baseline = os.path.join(PROJ, "docs", "layers",
                                      BASELINE_BY_SPEC.get(args.spec, "acrobat-baseline.json"))

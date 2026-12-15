@@ -760,8 +760,13 @@ def committed_draw_order_base(spec=None):
         entry = json.loads(raw.decode("utf-8")).get(spec)
     except (ValueError, UnicodeDecodeError) as exc:
         return None, f"origin/main baseline is unreadable: {exc}"
+    if entry is None:
+        # A document that did not exist at origin/main: its seat history starts on this branch. The anchor
+        # is ABSENT, not unknown — the caller still requires the first seat to be verified against the
+        # measured count (declared=), so the cap cannot be edited without a measurement.
+        return {"absent": True, "history": []}, None
     if not isinstance(entry, dict) or not isinstance(entry.get("same_line_rtl"), int):
-        return None, f"origin/main baseline has no entry for {spec!r}"
+        return None, f"origin/main baseline has no usable entry for {spec!r}"
     cap = int(entry["same_line_rtl"])
     bound = entry.get("source_sha256")
     if not isinstance(bound, str) or not HEX64.match(bound):
@@ -841,17 +846,24 @@ def draw_order_baseline_problems(entry, current_sha=None, base=_AUTO_BASE, decla
             problems.append("cannot anchor draw-order baseline against origin/main: " + err)
             anchor = None
     if anchor is not None:
-        base_history = [{"source_sha256": item["source_sha256"], "same_line_rtl": item["same_line_rtl"]}
-                        for item in anchor.get("history", []) if _valid_seat(item)]
-        pairs = lambda seq: [(item["source_sha256"], item["same_line_rtl"]) for item in seq]
-        if not base_history or pairs(history)[:len(base_history)] != pairs(base_history):
-            problems.append("history does not preserve the origin/main seat history as a prefix")
-        if (isinstance(bound, str) and anchor.get("source_sha256") == bound
-                and isinstance(cap, int) and cap > int(anchor.get("same_line_rtl", -1))):
-            problems.append("cap rises %d -> %d against committed origin/main baseline on unchanged "
-                            "source_sha256 %s" % (int(anchor["same_line_rtl"]), cap, bound[:12]))
-        if bound != anchor.get("source_sha256") and declared is None:
-            problems.append("a new-source seat must be verified against the measured count (declared=)")
+        if anchor.get("absent"):
+            # New document: there is no seat history at origin/main to preserve; the first seat must be
+            # verified against the measured count instead of merely declared.
+            if declared is None:
+                problems.append("a document absent from origin/main must verify its first seat against the "
+                                "measured count (declared=)")
+        else:
+            base_history = [{"source_sha256": item["source_sha256"], "same_line_rtl": item["same_line_rtl"]}
+                            for item in anchor.get("history", []) if _valid_seat(item)]
+            pairs = lambda seq: [(item["source_sha256"], item["same_line_rtl"]) for item in seq]
+            if not base_history or pairs(history)[:len(base_history)] != pairs(base_history):
+                problems.append("history does not preserve the origin/main seat history as a prefix")
+            if (isinstance(bound, str) and anchor.get("source_sha256") == bound
+                    and isinstance(cap, int) and cap > int(anchor.get("same_line_rtl", -1))):
+                problems.append("cap rises %d -> %d against committed origin/main baseline on unchanged "
+                                "source_sha256 %s" % (int(anchor["same_line_rtl"]), cap, bound[:12]))
+            if bound != anchor.get("source_sha256") and declared is None:
+                problems.append("a new-source seat must be verified against the measured count (declared=)")
     return problems
 
 
@@ -1473,11 +1485,12 @@ def write_baseline(pdf_path, results, destination=None):
 
 def main() -> int:
     parser = argparse.ArgumentParser()
-    parser.add_argument("pdf")
+    parser.add_argument("pdf", nargs="?", default=None, help="built PDF (default: the spec's OUTPUT_PDF)")
     parser.add_argument("--json")
     parser.add_argument("--write-baseline", nargs="?", const="", default=None,
                         help="seat this document's at-read blocks and no-ctrl counts (review afterwards)")
     args = parser.parse_args()
+    args.pdf = args.pdf or spec_loader.default_pdf(NS)
     write = args.write_baseline is not None
     try:
         results = evaluate(args.pdf, baseline=not write)

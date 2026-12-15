@@ -32,6 +32,11 @@ baseline*.pdf
 report-print.pdf
 najd.pdf
 
+# the Najd gift magazine: built locally only (its licensed font is not shipped), never a repository file
+/najd-gift.pdf
+/najd-gift*.epub
+/najd-gift-pages/
+
 # the Najd fixtures whose embedded subset carries the foundry's «All rights reserved» notice
 # (tests/vocalised_raw.pdf deliberately stays: it is Chrome's own output with a system GeezaPro subset,
 #  the only capture the vocalised regression test has — named here so the rule is not read as universal)

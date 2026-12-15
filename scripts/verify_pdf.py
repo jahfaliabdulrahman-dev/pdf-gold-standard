@@ -967,6 +967,20 @@ def acroform_problems(pdf) -> list[str]:
             bad.append(f"/DR font {base} has no ToUnicode: the value cannot be copied")
         if not f.get("/DescendantFonts"):
             bad.append(f"/DR font {base} is not a Type0/CID font")
+    # The resource key and the face are the document's own declaration: /DA names `FORM_FONT_KEY`
+    # (/PlexForm on the guide and the report, /NajdForm on the gift magazine) and the face behind it must
+    # belong to the house family. A document that switches its form face cannot quietly keep another's.
+    want_key = getattr(NS, "FORM_FONT_KEY", "/PlexForm")
+    fonts = dr.get("/Font", {}) or {}
+    if want_key not in fonts:
+        bad.append(f"AcroForm /DR has no {want_key} font entry (has {sorted(fonts)})")
+    prefix = getattr(NS, "HOUSE_FONT_PREFIX", None)
+    if prefix is not None:
+        prefixes = tuple(prefix) if isinstance(prefix, (tuple, list, set)) else (prefix,)
+        for key, f in fonts.items():
+            base = str(f.get("/BaseFont", "")).lstrip("/")
+            if not any(base.startswith(p) for p in prefixes):
+                bad.append(f"/DR font {base or '(unnamed)'} under {key} is outside the house family {list(prefixes)}")
     return bad
 
 
@@ -1822,7 +1836,7 @@ def printed_page_numbers(page) -> list[int]:
 
 
 if __name__ == "__main__":
-    pdf = sys.argv[1] if len(sys.argv) > 1 else "out.pdf"
+    pdf = sys.argv[1] if len(sys.argv) > 1 else spec_loader.default_pdf(NS)
     try:
         doc = open_for_gate(pdf)
         failed = gate(doc)

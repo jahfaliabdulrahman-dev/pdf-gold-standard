@@ -30,7 +30,7 @@ _CLI_ARGS = [a for a in sys.argv[1:] if a not in ("--fast", "--no-table-separato
 FAST = "--fast" in sys.argv[1:]
 SKIP_TABLE_SEPARATOR = "--no-table-separator" in sys.argv[1:]
 SRC = _CLI_ARGS[0] if len(_CLI_ARGS) > 0 else os.path.join(PROJ, NS.SOURCE_HTML)
-OUT = _CLI_ARGS[1] if len(_CLI_ARGS) > 1 else os.path.join(os.getcwd(), "out.pdf")
+OUT = _CLI_ARGS[1] if len(_CLI_ARGS) > 1 else os.path.join(os.getcwd(), spec_loader.default_pdf(NS))
 # Build into a sibling .partial.pdf; only a gate PASS replaces OUT (a failed run never clobbers the last good file).
 PARTIAL = OUT[:-4] + ".partial.pdf" if OUT.endswith(".pdf") else OUT + ".partial"
 # Intermediate files live in a private directory of this run: two builds never collide, nothing stays in /tmp.

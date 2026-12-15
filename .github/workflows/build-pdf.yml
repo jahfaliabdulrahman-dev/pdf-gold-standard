@@ -99,6 +99,9 @@ jobs:
       - name: WCAG contrast — najd (source CSS; its licensed font is not shipped, contrast is font-free)
         run: PDF_SPEC=najd_spec python3 scripts/axe_gate.py --json axe-najd.json
 
+      - name: WCAG contrast — najd_gift_spec (source CSS; the licensed font is local only, contrast is font-free)
+        run: PDF_SPEC=najd_gift_spec python3 scripts/axe_gate.py --json axe-najd-gift.json
+
       - name: Gate — verify against nav_spec (explicit, same script build.py ran)
         run: python3 scripts/verify_pdf.py guide-v3-ar.pdf
 
@@ -123,6 +126,9 @@ jobs:
 
       - name: Text-layer parity — the new ToUnicode parser reproduces the old layer
         run: python3 scripts/test_fix_text_layer_parity.py
+
+      - name: Form font override and Najd gift glyph features (the glyph proof skips by name without the font)
+        run: python3 -m unittest scripts/test_form_font_override.py scripts/test_najd_gift_glyphs.py
 
       - name: Vocalised paragraphs — raw Chrome output must fail, the rebuilt text layer must copy exactly
         run: python3 scripts/test_vocalised.py

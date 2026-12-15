@@ -16,6 +16,9 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from verapdf_json import guard, failing_rules  # noqa: E402  (one reader; a report that judged nothing is not a clean file)
 
 PROJ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+if PROJ not in sys.path:
+    sys.path.insert(0, PROJ)
+import spec_loader  # noqa: E402
 
 
 def baseline_path() -> str:
@@ -35,7 +38,7 @@ BASELINE = baseline_path()
 
 
 if __name__ == "__main__":
-    pdf = sys.argv[1] if len(sys.argv) > 1 else "out.pdf"
+    pdf = sys.argv[1] if len(sys.argv) > 1 else spec_loader.default_pdf(spec_loader.load())
     base = tomllib.load(open(BASELINE, "rb"))
     flavours = sys.argv[2:] or base["flavours"]
     ver = subprocess.run(["verapdf", "--version"], capture_output=True, text=True).stdout.splitlines()
