@@ -42,6 +42,13 @@ OUTPUT_PDF = "najd-gift.pdf"
 # The one destination of the QR card (page 15): the final waitlist page (verified HTTP 200, phase 2).
 WAITLIST_URL = "https://arabic-gold-pdf.jahfaliabdulrahman.workers.dev/"
 
+# Declared exception to docs/PDF-Gold-Standard.md §10.4 («every printed URL is live»): the signature line on
+# p15 prints `x.com/JAHFALI_A · @JAHFALI_A` as plain text — WAITLIST_URL is this document's only external
+# destination (brief item 6; docstring above), so no second /Link is added. Recorded in docs/layers/CONTRACT.md §5.
+PRINTED_URL_EXCEPTIONS = [
+    ("p15", "x.com/JAHFALI_A", "signature handle printed as text; WAITLIST_URL is the only external destination"),
+]
+
 # This magazine's index and reference rows span the full content width (symmetric 20.46 mm margins,
 # 169.08 mm) to align edge-to-edge with `.ded` (p2) and `.colo` (p15). The shared defaults in
 # spec_base.py stay untouched for the other three documents (B12).

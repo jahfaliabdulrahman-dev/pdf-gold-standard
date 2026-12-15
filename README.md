@@ -22,7 +22,7 @@
 | `docs/automation-plan.md` | **خطة الأتمتة** — بوابة الاختيار، تحليل سير العمل، الحوكمة، مؤشرات KPI (وفق دليل الأتمتة) |
 | `skill/arabic-rtl-pdf/` و`skill/arabic-rtl-epub/` | **المهارتان — المصدر الوحيد لكلٍّ منهما** (SKILL.md + مراجع). لا تنسخهما: وجّه الوكيل إلى مجلدي `skill/` (انظر «مزامنة المهارتين») |
 | `nav_spec.py` | **رقم واحد لكل شيء**: الفهرس، مواضع الأزرار ووجهاتها، صفوف المحتويات، الخطوط المسموحة — يبني منه `build.py` ويفحص عليه البوابة |
-| `scripts/verify_pdf.py` + `scripts/gate_selftest.py` | **بوابة التسليم** واختبارها الذاتي (٤٢ فحصاً، منها فحص يقرأ بكسلات الأزرار وشكل كل أيقونة · ٦٥ عطلاً مزروعاً في الاختبار الذاتي + ٥ أعطال معزولة للفحوص الجديدة في `scripts/test_gate_mutations_extra.py`، كلها يجب أن تُكشف) |
+| `scripts/verify_pdf.py` + `scripts/gate_selftest.py` | **بوابة التسليم** واختبارها الذاتي (٤٢ فحصاً، منها فحص يقرأ بكسلات الأزرار وشكل كل أيقونة · ٦٥ عطلاً مزروعاً في الاختبار الذاتي + ٤ أعطال معزولة وضابط موجب واحد للفحوص الجديدة في `scripts/test_gate_mutations_extra.py`، كلها يجب أن تُحتجز) |
 | `scripts/axe_gate.py` + `tools/axe/` | **بوابة التباين** بـaxe-core 4.10.2 (مثبّت محلياً): صفر مخالفة `color-contrast` خطيرة/حرجة، وكل عقدة `incomplete` تُطبع بسببها، و`color:var(--c-gold)` ممنوع في النص — والطفرة تعيد `#B8893A` فتفشل بالاسم |
 | `scripts/verapdf_gate.py` + `scripts/claim_probe.py` | **بوابة المطابقة**: veraPDF مقابل أساس كل مستند (`3b` · `ua1` · `4f`) — لا قاعدة جديدة ولا استثناء ميت ولا قاعدة مُصلحة تعود · و`claim_probe` يقيس على نسخة ما يبقى لو أُعلن الادعاء |
 | `scripts/test_vocalised.py` + `tests/` | **اختبار النص المشكول**: فقرتان مشكولتان من مخرج Chrome الخام يجب أن تُنسخا مطابقتين بعد `fix_text_layer.py` (والخام يجب أن يفشل) |
@@ -155,8 +155,8 @@ PDF_SPEC=najd_gift_spec    python build.py najd-gift.html najd-gift.pdf     # ه
 
 Arabic-first pipeline producing genuinely interactive PDFs (nav buttons, a two-level 17-entry bookmark
 index, RTL reading direction) from designed HTML: HTML → Chrome headless → PyMuPDF interactivity layer.
-Content-deterministic, offline, font-embedded. A delivery gate (42 checks, 65 planted faults in the self-test + 5 isolated phase-2 mutations that must all be
-caught) and veraPDF baselines per document guard every build; the Guide (Edition 3.1, `guide-v3-ar.pdf`),
+Content-deterministic, offline, font-embedded. A delivery gate (42 checks, 65 planted faults in the self-test + 4 isolated phase-2 faults and 1 positive control that must all
+be caught) and veraPDF baselines per document guard every build; the Guide (Edition 3.1, `guide-v3-ar.pdf`),
 the Report, the Najd specimen, and the Najd gift magazine all declare PDF/A-3b + PDF/UA-1 and measure zero violations.
 The same source derives EPUB 3.3 + Accessibility 1.1 reading copies (`guide-reading-copy.epub` /
 `report-reading-copy.epub`) checked by 14 independent guards, EPUBCheck 5.4.0 (`0/0/0/0 usage`) and
