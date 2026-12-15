@@ -444,7 +444,8 @@ def form_font(pdf, spec=None):
     hmtx, head, hhea = ttf["hmtx"], ttf["head"], ttf["hhea"]
     scale = lambda v: round(v * 1000 / upem)
     widths = [scale(hmtx[g][0]) for g in order]
-    data = open(font_path, "rb").read()
+    with open(font_path, "rb") as fh:
+        data = fh.read()
 
     ff = pdf.make_stream(data)
     ff["/Length1"] = len(data)

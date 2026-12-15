@@ -177,6 +177,10 @@ def inline(node, code=False, isolate=True):
                     if tail.startswith(" "):
                         tail = tail[1:]
                 add_text(tail)
+            elif not code and tag == "svg" and visible_so_far():
+                # A dropped decorative glyph (the verse rosette) between two text runs still
+                # separates them: without a boundary the two hemistichs glue into one word.
+                pending.append(" — ")
             continue
         if tag == "br":
             flush()
@@ -302,7 +306,7 @@ def render_children(el, ctx):
     pending_label = None
     for child in el:
         kind = None
-        if isinstance(child.tag, str) and child.tag == "div":
+        if isinstance(child.tag, str):
             classes = set((child.get("class") or "").split())
             kind = next((candidate for candidate in wrappers if candidate in classes), None)
         if kind:

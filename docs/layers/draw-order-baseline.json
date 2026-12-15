@@ -64,13 +64,13 @@
     "note": "Measured on the print copy itself (69/69): same content as the report, its own spec. For a fixed source the cap may only go down; the cap is pinned to the measured count."
   },
   "najd_gift_spec": {
-    "same_line_rtl": 13,
+    "same_line_rtl": 14,
     "document": "najd-gift.pdf",
     "measured": "2026-12-15",
-    "source_sha256": "8a5bc1931e4b7dd16d58e3f918b82db416fc168c49f4fe1949f63c3f96f13efd",
+    "source_sha256": "9c1a5753fb4bcdf7cd6e078b74287207a076dd6dd6bb33b2940ba9735c69c031",
     "previous": {
-      "source_sha256": "1a81499a928343dfb31e966f80a53722cd893ceb553ad35e525050051f067784",
-      "same_line_rtl": 13
+      "source_sha256": "8eabc1bedfd82622af188ec304ae3ecdcb01ff82e35ff071e3d3744cd8318675",
+      "same_line_rtl": 14
     },
     "history": [
       {
@@ -82,8 +82,18 @@
         "source_sha256": "8a5bc1931e4b7dd16d58e3f918b82db416fc168c49f4fe1949f63c3f96f13efd",
         "same_line_rtl": 13,
         "date": "2026-12-15"
+      },
+      {
+        "source_sha256": "8eabc1bedfd82622af188ec304ae3ecdcb01ff82e35ff071e3d3744cd8318675",
+        "same_line_rtl": 14,
+        "date": "2026-12-15"
+      },
+      {
+        "source_sha256": "9c1a5753fb4bcdf7cd6e078b74287207a076dd6dd6bb33b2940ba9735c69c031",
+        "same_line_rtl": 14,
+        "date": "2026-12-15"
       }
     ],
-    "note": "New document: its seat history starts here (origin/main has no entry). 13 same-line RTL, 0 hard, 0 unplaced, measured by scripts/screen_reader.py with the measured count passed as declared. Re-seated on the same cap for the PDF/UA heading-nesting fix (card titles are H2, not H3, after veraPDF 7.4.2-1) — same source content otherwise, cap unchanged at 13. For a fixed source the cap may only go down."
+    "note": "New document: its seat history starts here (origin/main has no entry). Phase-2 content revision: live text symbols on p9 (ornate brackets, rial sign, question mark, percent), Persian/Urdu letters, symmetric index/ref rows, larger verse, enlarged form, cover title moved and veil gradient strips, p10 cards replaced and p15 waitlist card — re-seated 13 -> 14 same-line RTL on the new source hash, hard 0, unplaced 0; the cap may only go down for a fixed source. Final phase-2 source: CSS provenance comment + cover-top spacing; cap held at 14 (measured 14/14, hard 0, unplaced 0)."
   }
 }

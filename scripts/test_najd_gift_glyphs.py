@@ -69,8 +69,11 @@ class _Face:
     """The original Najd-Medium face: signature → alias names, so a GID can be named by its outline."""
 
     def __init__(self, path):
+        import io
         from fontTools.ttLib import TTFont
-        self.tt = TTFont(path, lazy=True)
+        with open(path, "rb") as fh:
+            data = fh.read()
+        self.tt = TTFont(io.BytesIO(data), lazy=True)
         self.names = self.tt.getGlyphOrder()
         self.by_sig = defaultdict(list)
         for name in self.names:

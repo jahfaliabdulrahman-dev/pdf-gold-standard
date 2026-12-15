@@ -32,8 +32,14 @@ from report_spec import PAGE_H_MM, toc_row_top
 # The file `build.py --spec najd_gift_spec` writes when no output is named.
 OUTPUT_PDF = "najd-gift.pdf"
 
-# The one destination of the QR card (page 15). The real waitlist page replaces this single line in phase 2.
-WAITLIST_URL = "https://x.com/JAHFALI_A"
+# The one destination of the QR card (page 15): the final waitlist page (verified HTTP 200, phase 2).
+WAITLIST_URL = "https://arabic-gold-pdf.jahfaliabdulrahman.workers.dev/"
+
+# This magazine's index and reference rows span the full content width (symmetric 20.46 mm margins,
+# 169.08 mm) to align edge-to-edge with `.ded` (p2) and `.colo` (p15). The shared defaults in
+# spec_base.py stay untouched for the other three documents (B12).
+TOC_ROW_X0, TOC_ROW_X1 = 20.46 * MM, 189.54 * MM
+REF_ROW_X0, REF_ROW_X1 = 20.46 * MM, 189.54 * MM
 
 GUIDE_VERSION = "1.0"
 DOC_TITLE = "نَجْد — العدد التذكاري الخاص"
@@ -98,7 +104,7 @@ CONTENTS_LABELS = [
 # The colophon page carries the single external destination: the QR card links to WAITLIST_URL.
 REF_PAGE = 14
 REF_URLS = [WAITLIST_URL]
-REF_LABELS = ["حساب عبدالرحمن جحفلي على منصة إكس"]
+REF_LABELS = ["صفحة الانتظار — المعيار الذهبي للنشر العربي"]
 QR_FIXED = [("{{QR_WAITLIST}}", WAITLIST_URL)]
 QR_DARK = "#2B1B10"
 QR_LIGHT = "#FFFDF9"
@@ -124,7 +130,7 @@ def _field(top_mm: float, height_mm: float) -> list[float]:
 
 
 ACROFORM_FIELDS = [
-    {"name": "try_najd", "tu": "جرّب كتابة اسمك بخط نجد", "page": 13, "rect": _field(84, 24)},
+    {"name": "try_najd", "tu": "جرّب كتابة اسمك بخط نجد", "page": 13, "rect": _field(84, 36)},
 ]
 
 # This document's MuPDF word-order floor: calibrated by scripts/calibrate.py --write as
@@ -139,7 +145,7 @@ EXPECTED = {"pages": 16, "nav_pages": 13, "source_strips": 13, "slots_per_strip"
 # <<< DECLARED EXPECTED
 
 VERSION_SPOTS = [("cover", COVER), ("back", PAGES - 1)]
-PRINTED_COUNTS_PAGE = 9             # page 10 prints the two derived counts
+PRINTED_COUNTS_PAGE = None          # decision A1: no developer counts are printed in the magazine
 PRINTS_LINK_COUNT = False
 GATE_CHECKS = len(_gate_base.CHECK_NAMES)
 # Mutations that describe nothing this document carries (measured by scripts/gate_selftest.py, not assumed;
@@ -147,6 +153,7 @@ GATE_CHECKS = len(_gate_base.CHECK_NAMES)
 GATE_NA = {
     "drop_divider_art": "page 4 (index 3) carries no art: the magazine's plates are on pages 1, 3 and 10",
     "wrong_mark": "VOCALISED_CLAIM is False: the magazine shows the couplets and claims no mark-for-mark copy",
+    "wrong_printed_count": "PRINTED_COUNTS_PAGE is None: the magazine prints no gate/mutation counts (decision A1)",
 }
 GATE_MUTATIONS = _gate_base.MUTATION_SUITE_SIZE - len(GATE_NA)
 CLAIM_EXPECTED = {"3b": set(), "ua1": set()}   # measured by scripts/claim_probe.py on this build
@@ -189,27 +196,27 @@ CONTRACT = {
 
 # >>> CALIBRATED PAGE_INK
 PAGE_INK = {
-    0: (0.0264, (0.006, 0.0, 0.0, 0.005, 0.0059, 0.1349, 0.1378, 0.0, 0.0085, 0.0568, 0.0035, 0.0007, 0.0001, 0.0528, 0.008, 0.0018)),
-    1: (0.0172, (0.0013, 0.031, 0.0433, 0.005, 0.0025, 0.0, 0.0274, 0.019, 0.0068, 0.0105, 0.0208, 0.028, 0.0111, 0.0219, 0.025, 0.0211)),
+    0: (0.2677, (0.006, 0.0541, 0.0588, 0.0051, 0.2328, 0.5273, 0.6088, 0.5444, 0.4411, 0.5818, 0.6023, 0.6012, 0.0, 0.0084, 0.0077, 0.0017)),
+    1: (0.0172, (0.0013, 0.031, 0.0433, 0.005, 0.0022, 0.0, 0.0274, 0.019, 0.0075, 0.0105, 0.0208, 0.028, 0.0111, 0.0219, 0.025, 0.0211)),
     2: (0.0973, (0.0157, 0.0444, 0.0516, 0.0337, 0.0168, 0.0551, 0.3941, 0.2774, 0.0153, 0.044, 0.3369, 0.2636, 0.0003, 0.0, 0.0, 0.0049)),
     3: (0.0283, (0.0116, 0.0218, 0.0332, 0.0359, 0.0, 0.0454, 0.0777, 0.0553, 0.0156, 0.0533, 0.0619, 0.0351, 0.0004, 0.0, 0.0, 0.0049)),
     4: (0.0269, (0.014, 0.0191, 0.0346, 0.0354, 0.0023, 0.0794, 0.0842, 0.0023, 0.0262, 0.0492, 0.0365, 0.0415, 0.0002, 0.0, 0.0, 0.0049)),
     5: (0.0234, (0.0135, 0.0187, 0.0319, 0.0374, 0.0046, 0.0203, 0.0484, 0.0335, 0.0023, 0.0237, 0.0541, 0.0327, 0.005, 0.0172, 0.0162, 0.0149)),
-    6: (0.0236, (0.0137, 0.0389, 0.0489, 0.0396, 0.0052, 0.0642, 0.0562, 0.0, 0.01, 0.0426, 0.0198, 0.033, 0.0004, 0.0, 0.0, 0.0049)),
-    7: (0.02, (0.015, 0.0182, 0.0441, 0.0358, 0.0164, 0.048, 0.0385, 0.0214, 0.0103, 0.0272, 0.0205, 0.0183, 0.0004, 0.0, 0.0, 0.0049)),
-    8: (0.0187, (0.0144, 0.0203, 0.043, 0.0386, 0.0079, 0.0279, 0.0168, 0.0224, 0.0151, 0.0415, 0.0265, 0.0198, 0.0004, 0.0, 0.0, 0.0049)),
-    9: (0.154, (0.0273, 0.0739, 0.199, 0.1388, 0.0222, 0.0547, 0.9621, 0.5981, 0.0024, 0.0198, 0.2402, 0.1149, 0.0002, 0.0, 0.0, 0.0049)),
+    6: (0.0236, (0.0137, 0.0389, 0.0489, 0.0396, 0.0051, 0.0643, 0.0562, 0.0, 0.01, 0.0426, 0.0198, 0.033, 0.0004, 0.0, 0.0, 0.0049)),
+    7: (0.0212, (0.015, 0.0182, 0.0441, 0.0358, 0.0241, 0.0497, 0.0396, 0.0272, 0.0103, 0.0289, 0.0205, 0.0194, 0.0004, 0.0, 0.0, 0.0049)),
+    8: (0.0191, (0.0107, 0.0203, 0.0498, 0.0385, 0.007, 0.0342, 0.0174, 0.0206, 0.0151, 0.0411, 0.0265, 0.0194, 0.0004, 0.0, 0.0, 0.0049)),
+    9: (0.1558, (0.0273, 0.0739, 0.199, 0.1388, 0.0222, 0.0547, 0.9621, 0.5981, 0.0033, 0.0345, 0.2491, 0.1195, 0.0002, 0.0, 0.0, 0.0049)),
     10: (0.0527, (0.0314, 0.0466, 0.0518, 0.0436, 0.0, 0.1974, 0.2034, 0.0003, 0.0078, 0.0922, 0.0702, 0.0048, 0.0163, 0.0281, 0.028, 0.0203)),
     11: (0.0527, (0.0117, 0.0175, 0.0483, 0.0258, 0.0227, 0.1991, 0.2438, 0.0101, 0.0089, 0.048, 0.0333, 0.0022, 0.0338, 0.0497, 0.0483, 0.0374)),
     12: (0.0282, (0.0125, 0.0194, 0.0492, 0.0346, 0.0203, 0.0726, 0.0973, 0.0521, 0.0, 0.0025, 0.0097, 0.0749, 0.0005, 0.0, 0.0, 0.0049)),
-    13: (0.0105, (0.0103, 0.0196, 0.0259, 0.0328, 0.0023, 0.0024, 0.0063, 0.0097, 0.004, 0.0115, 0.0251, 0.0136, 0.0005, 0.0, 0.0, 0.005)),
-    14: (0.0171, (0.0063, 0.0073, 0.0243, 0.0378, 0.0, 0.0207, 0.0529, 0.0611, 0.0, 0.0149, 0.0274, 0.0154, 0.0004, 0.0, 0.0, 0.0049)),
+    13: (0.0112, (0.0103, 0.0196, 0.0259, 0.0328, 0.0015, 0.0028, 0.0141, 0.0138, 0.0059, 0.0117, 0.0227, 0.0132, 0.0005, 0.0, 0.0, 0.005)),
+    14: (0.018, (0.0063, 0.0073, 0.0252, 0.0396, 0.0, 0.024, 0.0584, 0.0643, 0.0, 0.0149, 0.0274, 0.0154, 0.0004, 0.0, 0.0, 0.0049)),
     15: (0.0191, (0.0, 0.0, 0.0, 0.0, 0.0, 0.09, 0.0925, 0.0, 0.0099, 0.0415, 0.0421, 0.0075, 0.0047, 0.0053, 0.0066, 0.0047)),
 }
 # <<< CALIBRATED PAGE_INK
 
 # >>> CALIBRATED PAGE_WORDS
-PAGE_WORDS = {0: 27, 1: 125, 2: 125, 3: 102, 4: 85, 5: 117, 6: 106, 7: 103, 8: 106, 9: 90, 10: 30, 11: 20, 12: 124, 13: 70, 14: 87, 15: 19}
+PAGE_WORDS = {0: 27, 1: 125, 2: 125, 3: 102, 4: 85, 5: 117, 6: 106, 7: 103, 8: 96, 9: 94, 10: 30, 11: 20, 12: 124, 13: 80, 14: 91, 15: 19}
 # <<< CALIBRATED PAGE_WORDS
 
 # >>> CALIBRATED IMAGE_PAGES

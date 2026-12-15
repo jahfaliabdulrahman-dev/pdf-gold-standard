@@ -120,7 +120,9 @@ def interactivize() -> None:
     # references rows -> URI links
     for k, url in enumerate(NS.REF_URLS):
         top = (66 + k * 26) * MM
-        rect = fitz.Rect(31.54 * MM, top, 189.54 * MM, top + 22 * MM)
+        x0 = getattr(NS, "REF_ROW_X0", 31.54 * MM)
+        x1 = getattr(NS, "REF_ROW_X1", 189.54 * MM)
+        rect = fitz.Rect(x0, top, x1, top + 22 * MM)
         doc[NS.REF_PAGE].insert_link({"kind": fitz.LINK_URI, "from": rect, "uri": url})
 
     # Title/author/subject/keywords belong to the DOCUMENT (its spec), not to the pipeline: a second

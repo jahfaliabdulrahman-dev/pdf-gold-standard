@@ -36,11 +36,24 @@ WITNESSES_REPORT = [
     "في الترمي", "» إلى الحافظة «", "مختلففي", "يرسمكائن", "القراءةيفشل", "نصّيحمل",
     "لكنتشكيل", "أقصىاختبار", "الحدالأثرالرقمالحالة",
 ] + WITNESSES_COMMON
+# The magazine is not the report or the guide: its own vocabulary (no PDF/A or pdf.js claim), so it
+# carries the shared torn/glued witnesses only and its own required terms below.
+WITNESSES_NAJD = WITNESSES_COMMON
 MISSING_SENTENCE = "تشمل المحطات التالية بطاقة مراجعة تفاعلية، والمراجع والأدوات برموز الاستجابة السريعة"
 
 
 def witnesses_for(spec_name):
-    return WITNESSES_GUIDE if "nav" in spec_name else WITNESSES_REPORT
+    if "nav" in spec_name:
+        return WITNESSES_GUIDE
+    if "najd_gift" in spec_name:
+        return WITNESSES_NAJD
+    return WITNESSES_REPORT
+
+
+def required_terms_for(spec_name):
+    if "najd_gift" in spec_name:
+        return ("النسخة ٣٫٢", "OpenType Sanitizer")
+    return ("PDF/A-3b", "pdf.js")
 
 
 def epub_pages(path):
@@ -98,7 +111,7 @@ def main() -> int:
         problems.append(f"forbidden witnesses: {hits}")
     if MISSING_SENTENCE in "\n".join(source) and MISSING_SENTENCE not in blob:
         problems.append("the guide's page-3 sentence is missing")
-    for required in ("PDF/A-3b", "pdf.js"):
+    for required in required_terms_for(args.spec):
         if required not in blob:
             problems.append(f"required source term missing: {required}")
 

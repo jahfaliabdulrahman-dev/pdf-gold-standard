@@ -122,6 +122,8 @@ def icon_input_lost(doc):
 
 def wrong_printed_count(doc):
     # the document's printed count no longer matches the live number of checks
+    if getattr(NS, "PRINTED_COUNTS_PAGE", None) is None:
+        return NA                # the document prints no gate counts, so it cannot exhibit the defect
     NS.GATE_CHECKS = OLD_CHECKS + 1
     _RESTORE.append(lambda: setattr(NS, "GATE_CHECKS", OLD_CHECKS))
 
