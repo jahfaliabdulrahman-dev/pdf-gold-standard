@@ -36,24 +36,31 @@ WITNESSES_REPORT = [
     "في الترمي", "» إلى الحافظة «", "مختلففي", "يرسمكائن", "القراءةيفشل", "نصّيحمل",
     "لكنتشكيل", "أقصىاختبار", "الحدالأثرالرقمالحالة",
 ] + WITNESSES_COMMON
-# The magazine is not the report or the guide: its own vocabulary (no PDF/A or pdf.js claim), so it
-# carries the shared torn/glued witnesses only and its own required terms below.
-WITNESSES_NAJD = WITNESSES_COMMON
 MISSING_SENTENCE = "تشمل المحطات التالية بطاقة مراجعة تفاعلية، والمراجع والأدوات برموز الاستجابة السريعة"
 
+# Legacy profiles for the three documents whose spec files are frozen by the owner's out-of-scope rule in
+# this PR (nav_spec.py / report_spec.py must not be touched). They are exact-name keys, never substrings:
+# an unknown spec that declares no PURITY_* profile fails by name instead of inheriting report vocabulary.
+# New documents declare `PURITY_WITNESSES`, `PURITY_REQUIRED_TERMS`, and `PURITY_QUOTE_EXCEPTION_PAGE` on
+# their own spec (see najd_gift_spec.py).
+LEGACY_PURITY_PROFILES = {
+    "nav_spec": (WITNESSES_GUIDE, ("PDF/A-3b", "pdf.js"), None),
+    "report_spec": (WITNESSES_REPORT, ("PDF/A-3b", "pdf.js"), 5),
+    "report_print_spec": (WITNESSES_REPORT, ("PDF/A-3b", "pdf.js"), 5),
+}
 
-def witnesses_for(spec_name):
-    if "nav" in spec_name:
-        return WITNESSES_GUIDE
-    if "najd_gift" in spec_name:
-        return WITNESSES_NAJD
-    return WITNESSES_REPORT
 
-
-def required_terms_for(spec_name):
-    if "najd_gift" in spec_name:
-        return ("النسخة ٣٫٢", "OpenType Sanitizer")
-    return ("PDF/A-3b", "pdf.js")
+def profile_for(spec):
+    """(witnesses, required_terms, quote_exception_page) for a loaded spec, or a named refusal."""
+    wit = getattr(spec, "PURITY_WITNESSES", None)
+    req = getattr(spec, "PURITY_REQUIRED_TERMS", None)
+    if wit is not None and req is not None:
+        return wit, req, getattr(spec, "PURITY_QUOTE_EXCEPTION_PAGE", None)
+    name = getattr(spec, "__name__", "")
+    if name in LEGACY_PURITY_PROFILES:
+        return LEGACY_PURITY_PROFILES[name]
+    raise ValueError(f"{name or '(unnamed spec)'} declares no PURITY_WITNESSES/PURITY_REQUIRED_TERMS; "
+                     "add them to the spec (no name-based fallback)")
 
 
 def epub_pages(path):
@@ -73,6 +80,11 @@ def main() -> int:
     args = parser.parse_args()
 
     spec = gate.load_spec(args.spec)
+    try:
+        witnesses, required_terms, quote_page = profile_for(spec)
+    except ValueError as exc:
+        print(f"FAIL reading-copy-purity — {exc}")
+        return 1
     source = gate.source_pages(spec)
     epub = epub_pages(args.epub)
     problems = []
@@ -90,7 +102,6 @@ def main() -> int:
             problems.append(f"page {index}: guillemet order differs")
 
     blob = "\n".join(epub)
-    witnesses = witnesses_for(args.spec)
     hits = []
     for witness in witnesses:
         if witness == "في الترمي":
@@ -103,7 +114,7 @@ def main() -> int:
                 if witness not in page:
                     continue
                 correct_pairs = "«الأتمتة»" in page and "«األتمتة»" in page
-                if "nav" in args.spec or number != 5 or not correct_pairs:
+                if quote_page is None or number != quote_page or not correct_pairs:
                     hits.append(f"{witness} (page {number})")
         elif any(witness in page for page in epub):
             hits.append(witness)
@@ -111,7 +122,7 @@ def main() -> int:
         problems.append(f"forbidden witnesses: {hits}")
     if MISSING_SENTENCE in "\n".join(source) and MISSING_SENTENCE not in blob:
         problems.append("the guide's page-3 sentence is missing")
-    for required in required_terms_for(args.spec):
+    for required in required_terms:
         if required not in blob:
             problems.append(f"required source term missing: {required}")
 

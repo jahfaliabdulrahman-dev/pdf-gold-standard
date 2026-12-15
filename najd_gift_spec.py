@@ -137,7 +137,7 @@ def _field(top_mm: float, height_mm: float) -> list[float]:
 
 
 ACROFORM_FIELDS = [
-    {"name": "try_najd", "tu": "جرّب كتابة اسمك بخط نجد", "page": 13, "rect": _field(84, 36)},
+    {"name": "try_najd", "tu": "اكتب هنا — جرّب كتابة اسمك بخط نجد", "page": 13, "rect": _field(84, 36)},
 ]
 
 # This document's MuPDF word-order floor: calibrated by scripts/calibrate.py --write as
@@ -182,7 +182,7 @@ DEST_NAMES = [
     ("metrics", 6), ("vocalised", 7), ("numerals", 8), ("mastery", 9), ("poster-1", 10), ("poster-2", 11),
     ("press", 12), ("try", 13), ("colophon", 14), ("back", PAGES - 1),
 ]
-PAGE_LABELS = [(0, None, "غ"), (1, "D", 1)]
+PAGE_LABELS = [(0, "D", 1)]   # page labels follow the printed folios ٣..١٥ (physical page = folio)
 XMP_TITLE = f"{DOC_TITLE} · الإصدار {GUIDE_VERSION_AR}"
 XMP_DESCRIPTION = "مجلة تذكارية في خط نجد ٣٫٢ بهوية نجدية: أوزان، وبدائل، وتشكيل، وحقل تجربة حيّ"
 PDFUA = True
@@ -192,6 +192,12 @@ FURNITURE_BANDS = [(25, 60)]
 CONFORMANCE = {"pdfaid:part": "3", "pdfaid:conformance": "B", "pdfuaid:part": "1"}
 VERAPDF_BASELINE = "verapdf-baseline-najd-gift.toml"
 ACROBAT_BASELINE = "acrobat-baseline-najd-gift.json"
+
+# Reading-copy purity profile (scripts/check_reading_purity.py): this document declares its own witnesses,
+# required terms, and whether a quoted reversed pair has an exception page (none: it cites no defect quote).
+PURITY_WITNESSES = ["b-3A/PDF", "js.pdf", "UA/PDF", "A/PDF", "PyMuPDF Chrome HTML"]
+PURITY_REQUIRED_TERMS = ("النسخة ٣٫٢", "OpenType Sanitizer")
+PURITY_QUOTE_EXCEPTION_PAGE = None
 
 ATTACHMENT_FILES = [
     ("manifest.json", None, "application/json", "Source"),
