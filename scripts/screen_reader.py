@@ -762,8 +762,13 @@ def committed_draw_order_base(spec=None):
         return None, f"origin/main baseline is unreadable: {exc}"
     if entry is None:
         # A document that did not exist at origin/main: its seat history starts on this branch. The anchor
-        # is ABSENT, not unknown — the caller still requires the first seat to be verified against the
-        # measured count (declared=), so the cap cannot be edited without a measurement.
+        # is ABSENT, not unknown — and only for a spec this branch actually declares: an unknown name (a
+        # typo, or a caller probing an absent spec) still fails closed. The caller requires the first seat
+        # to be verified against the measured count (declared=), so the cap cannot be edited without one.
+        try:
+            spec_loader.load(spec)
+        except Exception:
+            return None, f"origin/main baseline has no entry for {spec!r}"
         return {"absent": True, "history": []}, None
     if not isinstance(entry, dict) or not isinstance(entry.get("same_line_rtl"), int):
         return None, f"origin/main baseline has no usable entry for {spec!r}"

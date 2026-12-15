@@ -151,6 +151,19 @@ lowered = {"same_line_rtl": 50, "source_sha256": CUR,
 check("draw-order baseline: lowering the cap on the same source is allowed",
       not _prob(lowered, current_sha=CUR))
 check("draw-order baseline: missing anchor spec fails closed", bool(sr.committed_draw_order_base("no_such_spec")[1]))
+_declared_absent, _declared_absent_err = sr.committed_draw_order_base("najd_gift_spec")
+check("draw-order baseline: a spec this branch declares but origin/main lacks opens a new seat",
+      _declared_absent_err is None and isinstance(_declared_absent, dict)
+      and _declared_absent.get("absent") is True)
+_absent_entry = {"same_line_rtl": 13, "source_sha256": "ab" * 32,
+                 "previous": {"source_sha256": "ab" * 32, "same_line_rtl": 13},
+                 "history": [{"source_sha256": "ab" * 32, "same_line_rtl": 13}]}
+check("draw-order baseline: an absent anchor still requires the measured count",
+      any("absent from origin/main" in p for p in sr.draw_order_baseline_problems(
+          _absent_entry, current_sha="ab" * 32, base={"absent": True, "history": []})))
+check("draw-order baseline: an absent anchor accepts the seat verified by the measured count",
+      not sr.draw_order_baseline_problems(_absent_entry, current_sha="ab" * 32,
+                                          base={"absent": True, "history": []}, declared=13))
 _committed_path = os.path.join(os.path.dirname(sr.__file__), "..", "docs", "layers", "draw-order-baseline.json")
 _committed = json.load(open(_committed_path, encoding="utf-8"))["nav_spec"]
 _nav_cap = _committed["same_line_rtl"]
