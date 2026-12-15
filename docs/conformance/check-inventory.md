@@ -24,7 +24,7 @@ directions (no missing row, no extra row, no drifting name). Row count is derive
 | 7 | `page-images` | calibrated | `NS.IMAGE_PAGES` (count and coverage per page). |
 | 8 | `page-ink` | calibrated | `NS.PAGE_INK` table + `PAGE_INK_TOL`, `PAGE_INK_GRID`, retention floors. |
 | 9 | `outline` | calibrated | `NS.TOC` (titles, levels, pages). |
-| 10 | `contents-links` | calibrated | `NS.CONTENTS`, `NS.TOC_ROWS`. |
+| 10 | `contents-links` | calibrated | `NS.CONTENTS`, `NS.TOC_ROWS`, and the declared row box `NS.TOC_ROW_X0/X1` (every link's x-range must match it). |
 | 11 | `contents-numbers` | calibrated | Same rows, plus the numbers printed on the contents page. |
 | 12 | `footer-numbers` | calibrated | `NS.FOOTER` + `NS.FOOTER_Y_MIN/MAX` band. |
 | 13 | `page-labels` | calibrated | `NS.PAGE_LABELS`. |
@@ -32,11 +32,11 @@ directions (no missing row, no extra row, no drifting name). Row count is derive
 | 15 | `xmp` | calibrated | `NS.GUIDE_VERSION_AR` inside `dc:title` and `NS.XMP_LANGUAGE`; mixes 4 generic presence fields ⇒ calibrated. **Generic part:** `dc:creator`, `xmp:CreatorTool`, `pdf:Producer`, `xmpMM:DocumentID` non-empty. |
 | 16 | `output-intent` | generic | `GTS_PDFA1` sRGB intent, Trim/Bleed inside MediaBox: file-format facts, no document constant. |
 | 17 | `attachments` | calibrated | The `manifest.json` attachment and the hashes it records for this build. |
-| 18 | `art-dpi` | calibrated | `NS.ART_MAX_DPI` + the pages the spec declares as carrying art. |
+| 18 | `art-dpi` | calibrated | `NS.ART_MAX_DPI`, the pages the spec declares as carrying art, the page-share skip `NS.ART_PAGE_SHARE`, and `NS.ART_DPI_DECLARED` (a per-page declared dpi pinned within ±3). |
 | 19 | `pdfua` | calibrated | `/Lang` must equal `NS.LANG`, and a conformance claim is judged against `NS.VERAPDF_BASELINE`; mixes the generic structure floor ⇒ calibrated. **Generic part:** ParentTree resolves, `/MarkInfo`, `DisplayDocTitle`, `/P` on elements. |
-| 20 | `acroform` | calibrated | `NS.ACROFORM_FIELDS` count (the field contract itself — Arabic `/TU`, embedded CID `/DR` — is generic). |
+| 20 | `acroform` | calibrated | `NS.ACROFORM_FIELDS` count, the declared key `NS.FORM_FONT_KEY`, and the house family `NS.HOUSE_FONT_PREFIX` (the generic field contract is Arabic `/TU`, a non-subset embedded Type0/CID `/DR` face with `/ToUnicode`, `/DA`, and widget/StructParent wiring). |
 | 21 | `link-tagging` | calibrated | `NS.EXPECTED_LINKS` count; the per-link contract (`/Contents`, `/StructParent`, `/Link` element) is generic. |
-| 22 | `ref-links` | calibrated | `NS.REF_URLS` list. |
+| 22 | `ref-links` | calibrated | `NS.REF_URLS` list and the reference row bounds (`spec_base.ref_row_bounds(NS)` / `NS.REF_ROW_X0/X1` when declared). |
 | 23 | `fonts` | calibrated | `NS.HOUSE_FONT_PREFIX`, `NS.BASMALA_FACES`, `NS.VOCALISED_PAGES`. |
 | 24 | `title` | calibrated | `NS.DOC_TITLE` + `NS.GUIDE_VERSION_AR`. |
 | 25 | `version-consistency` | calibrated | `NS.VERSION_SPOTS` and the version the source prints. |
@@ -47,12 +47,12 @@ directions (no missing row, no extra row, no drifting name). Row count is derive
 | 30 | `tagged` | calibrated | `/Lang` must equal `NS.LANG`; mixes the generic structure-tree fact ⇒ calibrated. **Generic part:** `/MarkInfo /Marked true` and the presence of `/StructTreeRoot`. |
 | 31 | `furniture-band` | calibrated | `NS.FURNITURE_BANDS` — the declared band is per document. |
 | 32 | `pdf-model` | generic | `pdfops.model_boundary`: the models this pipeline declares (form depth 1, no text inside a form, no `Ts`, no rotated artifact text). |
-| 33 | `text-layer` | generic | One base code point per glyph in `/ToUnicode`; no document constant. |
+| 33 | `text-layer` | generic | One base code point per glyph in `/ToUnicode`; `PRES_FORM` allows standalone symbol code points (Unicode category Sc, e.g. U+FDFC in FB50–FDFF) to share the presentation-forms block with letter variants; no document constant. |
 | 34 | `copy-fidelity` | calibrated | `NS.COPY_MIN_RECALL/SEQUENCE` and the words of this document's source. |
 | 35 | `line-order` | calibrated | `NS.LINE_ORDER_MIN` (per-document floor above the global `LINE_ORDER_FLOOR`). |
 | 36 | `vocalised` | calibrated | `NS.BASMALA`, `NS.VOCALISED`, `NS.VOCALISED_CLAIM`. |
 | 37 | `page-words` | calibrated | `NS.PAGE_WORDS` per page + `NS.PAGE_WORDS_TOL`. |
-| 38 | `gate-claims` | calibrated | `NS.GATE_CHECKS`, `NS.GATE_MUTATIONS` as printed in this document. |
+| 38 | `gate-claims` | calibrated | `NS.GATE_CHECKS`, `NS.GATE_MUTATIONS` as printed in this document; when `NS.PRINTED_COUNTS_PAGE is None` the check proves the absence instead (no printed gate/mutation counts anywhere in the file). |
 | 39 | `private-keys` | generic | No `/PL*` key anywhere in the file: house bookkeeping is consumed by the stage after the one that wrote it and never ships. |
 | 40 | `tiled-images` | generic | No Type-1 tiling pattern reachable from a page paints an image XObject (directly, via a nested form, or via a nested pattern). Structural, not a name list: it is the shape Chrome emits when it falls back from a CSS gradient to a bitmap. |
 | 41 | `ltr-runs` | calibrated | Every `<bdi dir="ltr">` **occurrence** in `NS.SOURCE_HTML` must appear whole on one printed line (visual order from the ink). Printed spans are assigned to exactly one source segment, longest first, so `Chrome` inside `Chrome for Testing` is not a second `Chrome` and one clean `PDF` cannot hide a broken copy; token boundaries keep `axe` out of `axe-core`. The page broke `axe-core 4.10.2` at its hyphen and PDFKit copied the break — the FB25878989 defect inside the document that reports it. |

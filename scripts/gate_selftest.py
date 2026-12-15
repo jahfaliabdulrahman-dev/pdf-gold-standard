@@ -466,38 +466,86 @@ def break_ref_link(doc):
     doc[NS.REF_PAGE].update_link(links[0])
 
 
-def misplaced_toc_row(doc):
-    rows = sorted([l for l in doc[NS.CONTENTS].get_links() if l.get("kind") == fitz.LINK_GOTO],
-                  key=lambda l: l["from"].y0)
-    if not rows:
+def _shift_link_rect(doc, page_index, want_uri=None):
+    """Shift a link annotation's /Rect 6 pt right in place (keeps /Contents, /StructParent, /A intact).
+
+    Changing the box through fitz's update_link would replace the annotation and fail link-tagging too;
+    editing /Rect directly isolates the geometry assertion.
+    """
+    def fn(p):
+        annots = p.pages[page_index].obj.get("/Annots", [])
+        rows = []
+        for a in annots:
+            if str(a.get("/Subtype")) != "/Link":
+                continue
+            action = a.get("/A")
+            if action is None:
+                continue
+            kind = str(action.get("/S"))
+            if want_uri is None:
+                if kind != "/GoTo":
+                    continue
+            else:
+                if kind != "/URI" or str(action.get("/URI")) not in want_uri:
+                    continue
+            rows.append(a)
+        if not rows:
+            raise _NotApplicable
+        a = rows[0]
+        r = [float(v) for v in a.Rect]
+        a["/Rect"] = pikepdf.Array([r[0] + 6, r[1], r[2], r[3]])   # same order, box outside the declared one
+    try:
+        return _pikemutate(doc, fn)
+    except _NotApplicable:
         return NA
-    link = rows[0]
-    r = link["from"]
-    link["from"] = fitz.Rect(r.x0 + 6, r.y0, r.x1, r.y1)   # same order, row box outside the declared one
-    doc[NS.CONTENTS].update_link(link)
+
+
+def misplaced_toc_row(doc):
+    return _shift_link_rect(doc, NS.CONTENTS)
 
 
 def misplaced_ref_row(doc):
-    links = sorted([l for l in doc[NS.REF_PAGE].get_links() if l.get("kind") == fitz.LINK_URI],
-                   key=lambda l: l["from"].y0)
-    if not links:
-        return NA
-    link = links[0]
-    r = link["from"]
-    link["from"] = fitz.Rect(r.x0 + 6, r.y0, r.x1, r.y1)
-    doc[NS.REF_PAGE].update_link(link)
+    return _shift_link_rect(doc, NS.REF_PAGE, set(str(u) for u in NS.REF_URLS))
+
+
+def _declared_dr_font(p):
+    """(fonts dict, declared key) of the AcroForm /DR, or raise _NotApplicable."""
+    if "/AcroForm" not in p.Root:
+        raise _NotApplicable
+    dr = p.Root.AcroForm.get("/DR")
+    fonts = dr.get("/Font") if dr is not None else None
+    if not fonts:
+        raise _NotApplicable
+    want = str(getattr(NS, "FORM_FONT_KEY", "/PlexForm"))
+    if want not in fonts:
+        raise _NotApplicable
+    return fonts, want
 
 
 def foreign_dr_face(doc):
+    """A second /DR face with the full valid structure (Type0+ToUnicode, not subset) but a foreign family.
+
+    Cloning the declared face keeps the pre-existing /DR rules green, so only the house-family assertion
+    fails (`/DR font ProbeForeignFace under /ProbeForeignFaceKey is outside the house family …`).
+    """
     def fn(p):
-        if "/AcroForm" not in p.Root:
-            raise _NotApplicable
-        dr = p.Root.AcroForm.get("/DR")
-        fonts = dr.get("/Font") if dr is not None else None
-        if not fonts:
-            raise _NotApplicable
-        fonts["/HelvProbe"] = p.make_indirect(pikepdf.Dictionary(
-            Type=pikepdf.Name.Font, Subtype=pikepdf.Name.Type1, BaseFont=pikepdf.Name("/ProbeForeignFace")))
+        fonts, want = _declared_dr_font(p)
+        src = fonts[want]
+        clone = pikepdf.Dictionary({k: v for k, v in src.items()})
+        clone["/BaseFont"] = pikepdf.Name("/ProbeForeignFace")
+        fonts["/ProbeForeignFaceKey"] = p.make_indirect(clone)
+    try:
+        return _pikemutate(doc, fn)
+    except _NotApplicable:
+        return NA
+
+
+def foreign_dr_key(doc):
+    """The declared form face renamed under an undeclared key: only the `want_key` assertion fails."""
+    def fn(p):
+        fonts, want = _declared_dr_font(p)
+        fonts["/UndeclaredFormFace"] = fonts[want]
+        del fonts[want]
     try:
         return _pikemutate(doc, fn)
     except _NotApplicable:
@@ -1151,10 +1199,11 @@ MUTATIONS = [
 # Phase-2 gate rules whose planted faults are run by `scripts/test_gate_mutations_extra.py` (wired in CI):
 # the printed mutation count in the guide/report is a frozen claim (65) and must not move with a new check.
 EXTRA_MUTATIONS = [
-    (misplaced_toc_row, "contents-links", False),
-    (misplaced_ref_row, "ref-links", False),
-    (foreign_dr_face, "acroform", False),
-    (symbol_presentation_form, "text-layer", True),   # positive: a symbol form must stay green
+    (misplaced_toc_row, "contents-links", False, None),
+    (misplaced_ref_row, "ref-links", False, None),
+    (foreign_dr_face, "acroform", False, "outside the house family"),
+    (foreign_dr_key, "acroform", False, "font entry"),
+    (symbol_presentation_form, "text-layer", True, None),   # positive: a symbol form must stay green
 ]
 
 

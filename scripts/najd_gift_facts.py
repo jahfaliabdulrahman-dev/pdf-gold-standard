@@ -23,6 +23,7 @@ import pikepdf  # noqa: E402
 import pymupdf as fitz  # noqa: E402
 
 import spec_loader  # noqa: E402
+import spec_base  # noqa: E402
 
 NS, _ARGV = spec_loader.for_cli()
 
@@ -118,14 +119,22 @@ def cover_contrast():
 def geometry_facts(doc):
     """Row boxes, p7 guide lines, p8 verse padding, p9/p10/p14/p15 facts."""
     out = {}
-    decl = (float(NS.TOC_ROW_X0), float(NS.TOC_ROW_X1))
-    for idx, label in ((NS.CONTENTS, "p2_contents"), (NS.REF_PAGE, "p15_reference")):
-        rects = [l["from"] for l in doc[idx].get_links()]
+    toc_decl = (float(NS.TOC_ROW_X0), float(NS.TOC_ROW_X1))
+    ref_decl = spec_base.ref_row_bounds(NS)
+    for idx, label, decl, pick in (
+            (NS.CONTENTS, "p2_contents", toc_decl,
+             lambda links: [l for l in links if l.get("kind") == fitz.LINK_GOTO]),
+            (NS.REF_PAGE, "p15_reference", ref_decl,
+             lambda links: [l for l in links
+                            if l.get("kind") == fitz.LINK_URI and l.get("uri") in NS.REF_URLS])):
+        rects = [l["from"] for l in pick(doc[idx].get_links())]
         if rects:
             x0, x1 = min(r.x0 for r in rects), max(r.x1 for r in rects)
             out[label] = {"links": len(rects), "x0": round(x0, 1), "x1": round(x1, 1),
-                          "width_mm": round((x1 - x0) / MM, 2)}
-    out["declared_row_pt"] = [round(decl[0], 1), round(decl[1], 1)]
+                          "width_mm": round((x1 - x0) / MM, 2),
+                          "declared_pt": [round(decl[0], 1), round(decl[1], 1)]}
+    out["declared_row_pt"] = [round(toc_decl[0], 1), round(toc_decl[1], 1)]
+    out["declared_ref_row_pt"] = [round(ref_decl[0], 1), round(ref_decl[1], 1)]
 
     p7 = doc[6]
     guides = sorted({(round(d["rect"].y0, 2), round(d["rect"].x0, 2), round(d["rect"].x1, 2))

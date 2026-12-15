@@ -54,6 +54,8 @@ XHTML = "{http://www.w3.org/1999/xhtml}"
 EPUB_TYPE = "{http://www.idpf.org/2007/ops}type"
 PUA = range(0xE000, 0xF900)
 CONTROL = re.compile(r"[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f]")
+# Latin letters (incl. accented) and Western digits: a <bdi dir="ltr"> carrying these must declare lang=en.
+WESTERN = re.compile(r"[A-Za-z0-9\u00C0-\u024F\u1E00-\u1EFF]")
 
 
 def parse_xml(data):
@@ -651,6 +653,18 @@ def check_rtl(files, result):
         if root.get("lang") != "ar" or xml_lang != "ar" or root.get("dir") != "rtl":
             result.fail("rtl-lang-spine", f"{name}: html needs lang=ar xml:lang=ar dir=rtl")
             return
+        for bdi in root.iter(f"{XHTML}bdi"):
+            if bdi.get("dir") != "ltr":
+                continue
+            text = "".join(bdi.itertext()).strip()
+            if not WESTERN.search(text):
+                continue
+            bl = bdi.get("lang")
+            bxl = bdi.get("{http://www.w3.org/XML/1998/namespace}lang")
+            if bl != "en" or bxl != "en":
+                result.fail("rtl-lang-spine",
+                            f"{name}: <bdi dir=\"ltr\"> {text[:24]!r} has Latin/digits without lang=en xml:lang=en")
+                return
     result.passed("rtl-lang-spine")
 
 

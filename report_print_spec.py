@@ -45,6 +45,7 @@ DOC_SUBJECT = _base.DOC_SUBJECT + " — نسخة مهيّأة للطباعة ب�
 # rules, stated here rather than inherited silently.
 CLAIM_EXPECTED = _base.CLAIM_EXPECTED
 VERAPDF_BASELINE = _base.VERAPDF_BASELINE
+ACROBAT_BASELINE = "acrobat-baseline-print.json"
 
 GATE_NA = {
     "swap_next_prev": "no strip links: NAV_PAGES = ()",

@@ -96,6 +96,8 @@ LATIN_RUN = re.compile(
     rf"(?<![A-Za-z0-9])(?P<phrase>\(?{LATIN_TOKEN}(?:(?:\s+|[ \t]*[·→—–][ \t]*)\(?{LATIN_TOKEN}\)?)*\)?)"
 )
 ARABIC = re.compile(r"[\u0600-\u06FF]")
+# Latin letters (incl. accented Latin) and Western digits: a <bdi dir="ltr"> carrying these needs lang=en.
+WESTERN = re.compile(r"[A-Za-z0-9\u00C0-\u024F\u1E00-\u1EFF]")
 
 
 def isolate_latin(text):
@@ -120,7 +122,7 @@ def isolate_latin(text):
         if not re.search(r"[A-Za-z0-9]", token):
             continue
         pieces.append(esc(text[position:start + left]))
-        lang = ' lang="en" xml:lang="en"' if re.search(r"[A-Za-z]", token) else ""
+        lang = ' lang="en" xml:lang="en"' if WESTERN.search(token) else ""
         pieces.append(f'<bdi dir="ltr"{lang}>{esc(token)}</bdi>')
         position = end - right
     pieces.append(esc(text[position:]))
@@ -208,7 +210,7 @@ def inline(node, code=False, isolate=True):
                 content = inline(child, code, isolate=False)
                 if content.strip():
                     flush()
-                    lang = ' lang="en" xml:lang="en"' if re.search(r"[A-Za-z]", child.text_content()) else ""
+                    lang = ' lang="en" xml:lang="en"' if WESTERN.search(child.text_content()) else ""
                     out.append(f'<bdi dir="ltr"{lang}>{content}</bdi>')
             else:
                 content = inline(child, code)
@@ -227,7 +229,7 @@ def inline(node, code=False, isolate=True):
             if content.strip():
                 flush()
                 text = child.text_content()
-                lang = ' lang="en" xml:lang="en"' if re.search(r"[A-Za-z]", text) and not ARABIC.search(text) else ""
+                lang = ' lang="en" xml:lang="en"' if WESTERN.search(text) else ""
                 out.append(f'<bdi dir="ltr"{lang}>{content}</bdi>')
         elif tag == "a":
             content = inline(child, code)

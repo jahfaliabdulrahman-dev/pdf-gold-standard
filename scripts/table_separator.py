@@ -691,7 +691,8 @@ def main():
     ap.add_argument("input", nargs="?")
     ap.add_argument("output", nargs="?")
     ap.add_argument("--sep", choices=sorted(SEPARATORS), default="comma")
-    ap.add_argument("--spec", default=None, help="judge the spec's own build (no input/output needed)")
+    ap.add_argument("--spec", default=os.environ.get("PDF_SPEC"),
+                    help="judge the spec's own build (no input/output needed; default: $PDF_SPEC)")
     args = ap.parse_args()
     if args.spec and not args.input and not args.output:
         raise SystemExit(spec_mode(args.spec))

@@ -228,6 +228,10 @@ def main() -> int:
             edit_text(lambda name, text: text.replace('scope="col"', '', 1) if name.endswith("page-10.xhtml") else text)))
         expect("mut-missing-rtl", "rtl-lang-spine", mutate_named(clean, "rtl",
             edit_text(lambda name, text: text.replace(' dir="rtl"', '', 1) if name.endswith("page-02.xhtml") else text)))
+        expect("mut-bdi-missing-lang", "rtl-lang-spine", mutate_named(clean, "bdilang",
+            edit_text(lambda name, text: text.replace(' lang="en" xml:lang="en"', '', 1)
+                      if name.endswith("page-13.xhtml") else text)),
+            require="without lang=en")
         expect("mut-letter-spacing", "arabic-css-hygiene", mutate_named(clean, "spacing",
             edit_text(lambda name, text: text + "\np { letter-spacing: 1px; }\n" if name.endswith(".css") else text)))
         expect("mut-dark-mode-bg", "arabic-css-hygiene", mutate_named(clean, "dark",

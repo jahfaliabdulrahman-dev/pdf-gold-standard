@@ -389,12 +389,14 @@ def source_hash(spec_name="nav_spec"):
         return hashlib.sha256(fh.read()).hexdigest()
 
 
-BASELINE_BY_SPEC = {
-    "nav_spec": "acrobat-baseline.json",
-    "report_spec": "acrobat-baseline-report.json",
-    "report_print_spec": "acrobat-baseline-print.json",
-    "najd_gift_spec": "acrobat-baseline-najd-gift.json",
-}
+def acrobat_baseline_for(spec) -> str:
+    """The Acrobat baseline file of a spec: its declared `ACROBAT_BASELINE`, else derived from its veraPDF one."""
+    explicit = getattr(spec, "ACROBAT_BASELINE", None)
+    if explicit:
+        return explicit
+    v = os.path.splitext(os.path.basename(str(getattr(spec, "VERAPDF_BASELINE", "verapdf-baseline.toml"))))[0]
+    suffix = v[len("verapdf-baseline"):] if v.startswith("verapdf-baseline") else ""
+    return f"acrobat-baseline{suffix}.json"
 
 
 def main():
@@ -405,13 +407,13 @@ def main():
     ap.add_argument("--write-baseline", nargs="?", const="", default=None,
                     help="write the baseline (optionally to this path) instead of checking")
     ap.add_argument("--dump", help="write Acrobat's per-page words to this file (the evidence attached to a report)")
-    ap.add_argument("--spec", default="nav_spec", help="the source spec this PDF was built from (default: nav_spec)")
+    spec_loader.add_spec_flag(ap)
     args = ap.parse_args()
+    spec = spec_loader.load(args.spec)
     if args.pdf is None:
-        args.pdf = spec_loader.default_pdf(spec_loader.load(args.spec))
+        args.pdf = spec_loader.default_pdf(spec)
     if args.baseline is None:
-        args.baseline = os.path.join(PROJ, "docs", "layers",
-                                     BASELINE_BY_SPEC.get(args.spec, "acrobat-baseline.json"))
+        args.baseline = os.path.join(PROJ, "docs", "layers", acrobat_baseline_for(spec))
 
     if sys.platform != "darwin":
         print("NOT RUN — Acrobat text extraction is macOS-only; a green CI is not this gate", file=sys.stderr)

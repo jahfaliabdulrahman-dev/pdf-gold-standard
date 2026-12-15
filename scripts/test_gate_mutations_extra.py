@@ -3,14 +3,21 @@
 
 The gate self-test's declared, printed suite (`MUTATION_SUITE_SIZE = 65`) is a published claim in the
 guide and the report; adding a mutation there changes their printed counts and therefore their text
-layer. These four assertions are proved here instead — same mechanics as `gate_selftest.py`, same
-`verify_pdf.gate()` — and wired into CI next to the self-test:
+layer. These phase-2 assertions are proved here instead — five mutations (four negatives + one
+positive control), same mechanics as `gate_selftest.py`, same `verify_pdf.gate()` — wired into CI
+next to the self-test:
 
   · misplaced_toc_row     → contents-links (row box moved 6 pt while the order is unchanged)
   · misplaced_ref_row     → ref-links (the reference row's declared box)
-  · foreign_dr_face       → acroform (a foreign face under /DR, outside the house family)
+  · foreign_dr_face       → acroform (a valid cloned face with a foreign BaseFont under /DR — only the
+                            house-family assertion fails, message «outside the house family»)
+  · foreign_dr_key        → acroform (the declared face renamed to an undeclared /DR key — only the
+                            declared-key assertion fails, message «font entry»)
   · symbol_presentation_form → text-layer, positive: an unused CID mapped to U+FDFC (a Sc symbol that
     shares FB50-FDFF with letter variants) must still pass; a gate that calls it a letter form fails.
+
+Each negative mutation is held to ONE failure (the expected check must be the only FAIL printed) and to
+its message where declared, so a mutation cannot pass on a pre-existing failure.
 
 Usage: python3 scripts/test_gate_mutations_extra.py <built.pdf> [--spec <spec>]   (or PDF_SPEC=<spec>)
 """
@@ -31,7 +38,7 @@ import gate_selftest as S  # noqa: E402
 def run_one(index: int, pdf: str, spec_name: str):
     S.bind(spec_loader.load(spec_name))
     S.SRC = pdf
-    mutate, expect, green = S.EXTRA_MUTATIONS[index]
+    mutate, expect, green, require = S.EXTRA_MUTATIONS[index]
     buf = io.StringIO()
     with contextlib.redirect_stdout(buf):
         doc = S.fresh()
@@ -45,8 +52,12 @@ def run_one(index: int, pdf: str, spec_name: str):
         finally:
             S.restore_all()
             S.NS.SOURCE_HTML, S.NS.GATE_CHECKS = S.OLD_SOURCE, S.OLD_CHECKS
-    ok = (not failed) if green else (expect in failed)
-    return mutate.__name__, ("ok" if ok else "missed"), failed, buf.getvalue()
+    text = buf.getvalue()
+    if green:
+        ok = not failed
+    else:
+        ok = (failed == [expect]) and (require is None or require in text)
+    return mutate.__name__, ("ok" if ok else "missed"), failed, text
 
 
 def main() -> int:
@@ -59,7 +70,7 @@ def main() -> int:
     pdf = args.pdf
     spec_name = spec_mod.__name__
     bad = 0
-    for i, (fn, expect, green) in enumerate(S.EXTRA_MUTATIONS):
+    for i, (fn, expect, green, _require) in enumerate(S.EXTRA_MUTATIONS):
         name, status, _failed, log = run_one(i, pdf, spec_name)
         print(("PASS " if status == "ok" else "FAIL ") + f"{name} -> {expect}"
               + (" (positive: gate must stay green)" if green else "")

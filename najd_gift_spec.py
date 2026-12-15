@@ -23,9 +23,18 @@ from spec_base import (  # what every document shares — B12
     PAGE_WORDS_TOL, SLOTS, SLOT_ICON_MIN_IOU,
     SLOT_INK_CONTRAST, SLOT_INK_MAX, SLOT_INK_MIN,
     SLOT_SHAPE, SLOT_SHAPE_TOL, TOC_ROW_H,
-    PAGE_H_MM, toc_row_top, VOCALISED,
+    VOCALISED,
     XMP_LANGUAGE,
 )
+
+# Page height and the contents row rhythm of this magazine (the shared specs keep their own copies;
+# this spec declares its own two lines instead of borrowing another document's module).
+PAGE_H_MM = 296.8
+
+
+def toc_row_top(k: int) -> float:
+    return (64 + k * 16.5) * MM
+
 
 # The file `build.py --spec najd_gift_spec` writes when no output is named.
 OUTPUT_PDF = "najd-gift.pdf"
@@ -182,6 +191,7 @@ PDFUA = True
 FURNITURE_BANDS = [(25, 60)]
 CONFORMANCE = {"pdfaid:part": "3", "pdfaid:conformance": "B", "pdfuaid:part": "1"}
 VERAPDF_BASELINE = "verapdf-baseline-najd-gift.toml"
+ACROBAT_BASELINE = "acrobat-baseline-najd-gift.json"
 
 ATTACHMENT_FILES = [
     ("manifest.json", None, "application/json", "Source"),
