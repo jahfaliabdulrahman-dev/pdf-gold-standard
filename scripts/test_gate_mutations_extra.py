@@ -17,7 +17,10 @@ next to the self-test:
     shares FB50-FDFF with letter variants) must still pass; a gate that calls it a letter form fails.
 
 Each negative mutation is held to ONE failure (the expected check must be the only FAIL printed) and to
-its message where declared, so a mutation cannot pass on a pre-existing failure.
+its message where declared, so a mutation cannot pass on a pre-existing failure. A document that declares
+no AcroForm fields names those AcroForm mutations in `GATE_NA_EXTRA` (najd_gift_spec, phase 3): the runner
+accepts a declared `NA` only when the mutation really cannot apply, and fails both an undeclared `NA` and a
+stale declaration whose mutation did apply.
 
 Usage: python3 scripts/test_gate_mutations_extra.py <built.pdf> [--spec <spec>]   (or PDF_SPEC=<spec>)
 """
@@ -70,18 +73,37 @@ def main() -> int:
     pdf = args.pdf
     spec_name = spec_mod.__name__
     bad = 0
+    declared_na = dict(getattr(spec_mod, "GATE_NA_EXTRA", {}) or {})
+    applied = na_declared = 0
     for i, (fn, expect, green, _require) in enumerate(S.EXTRA_MUTATIONS):
         name, status, _failed, log = run_one(i, pdf, spec_name)
+        if status == "na":
+            if name in declared_na:
+                print(f"DECLARED-NA {name} -> {expect} — {declared_na[name]}")
+                na_declared += 1
+            else:
+                print(f"FAIL {name} -> {expect} [{status}] (not declared n/a for {spec_name})")
+                print(log[-400:])
+                bad += 1
+            continue
+        if name in declared_na:
+            print(f"FAIL {name} -> {expect} [stale exemption: mutation applied despite GATE_NA_EXTRA]")
+            print(log[-400:])
+            bad += 1
+            continue
         print(("PASS " if status == "ok" else "FAIL ") + f"{name} -> {expect}"
               + (" (positive: gate must stay green)" if green else "")
               + f" [{status}]")
         if status != "ok":
             print(log[-400:])
             bad += 1
+        else:
+            applied += 1
     if bad:
         print(f"\nEXTRA MUTATIONS FAILED — {bad} of {len(S.EXTRA_MUTATIONS)} not caught by {spec_name}")
         return 1
-    print(f"\nEXTRA MUTATIONS PASSED — {len(S.EXTRA_MUTATIONS)}/{len(S.EXTRA_MUTATIONS)} on {spec_name}")
+    extra = f" + {na_declared} declared n/a" if na_declared else ""
+    print(f"\nEXTRA MUTATIONS PASSED — {applied}/{applied} applied{extra} on {spec_name}")
     return 0
 
 

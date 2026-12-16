@@ -27,7 +27,7 @@
 | `scripts/verapdf_gate.py` + `scripts/claim_probe.py` | **بوابة المطابقة**: veraPDF مقابل أساس كل مستند (`3b` · `ua1` · `4f`) — لا قاعدة جديدة ولا استثناء ميت ولا قاعدة مُصلحة تعود · و`claim_probe` يقيس على نسخة ما يبقى لو أُعلن الادعاء |
 | `scripts/test_vocalised.py` + `tests/` | **اختبار النص المشكول**: فقرتان مشكولتان من مخرج Chrome الخام يجب أن تُنسخا مطابقتين بعد `fix_text_layer.py` (والخام يجب أن يفشل) |
 | `docs/layers/CONTRACT.md` + `scripts/table_separator.py` + `scripts/acrobat_gate.py` | **عقد طبقات قارئات الشاشة وفاصل الجداول (`F-5`)**: الطبقات الست ومن يقرأ كل طبقة وحارسها، والفاصل غير المرئي `3 Tr` بعد كل خلية جدول موسومة، وبوابة Acrobat الحية على الماك (صفر كلمة مكسورة/معكوسة/مكررة) |
-| `scripts/reading_copy.py` + `scripts/check_reading_copy.py` + `scripts/reading_audit.py` | **نسخ القراءة الصوتية `EPUB 3.3 + Accessibility 1.1`**: مولّد من الترميز المصيّر، وفاحص مستقل بـ١٤ حارسًا + `EPUBCheck 5.4.0` + `Ace 1.4.6`، وتدقيق @Voice السبعة، ونقاء النص |
+| `scripts/reading_copy.py` + `scripts/check_reading_copy.py` + `scripts/reading_audit.py` | **نسخ القراءة الصوتية `EPUB 3.3 + Accessibility 1.1`**: مولّد من الترميز المصيّر، وفاحص مستقل بـ١٥ حارسًا + `EPUBCheck 5.4.0` + `Ace 1.4.6`، وتدقيق @Voice السبعة، ونقاء النص |
 | `guide-v3.html` + `build.py` | **المصدر**: صفحات HTML مصممة → `python3 build.py guide-v3.html out.pdf` (الترميز الذي يُسلَّم لـChrome يشتقّه `render_markup.py` من المواصفة والمصدر — لا نسخة محفوظة بجانب المخرج) |
 | `report-v1.html` + `report_spec.py` | **الوثيقة الثانية**: «الحرف المقلوب» — ١٧ صفحة، مواصفتها وحدها (`PDF_SPEC=report_spec`)، تُبنى بنفس البوابة والاختبار الذاتي |
 | `spec_loader.py` + `<name>_spec.py` | **المواصفة لكل مستند**: `PDF_SPEC` يختار الملف، والبناء والبوابة والاختبار الذاتي يقرؤون منه واحدًا (لا مواصفة مكرّرة في الكود) |
@@ -75,7 +75,7 @@ python3 scripts/check_reading_copy.py dist/guide.epub --source-pdf dist/guide/gu
 python3 scripts/check_reading_purity.py dist/guide.epub --spec nav_spec
 python3 scripts/reading_audit.py dist/guide/guide-v3-ar.pdf --spec nav_spec --baseline docs/reading-copy/late-heading-baseline.json
 
-# هدية «مجلة نَجْد» — نفس السلسلة، بمفتاح najd_gift_spec
+# هدية «مجلة نَجْد» — نفس السلسلة، بمفتاح najd_gift_spec (الـEPUB يضمّن subset من Najd للعرض الخاص؛ granted:false)
 python3 scripts/reading_copy.py najd-gift.pdf najd-gift-reading-copy.epub --spec najd_gift_spec
 python3 scripts/check_reading_copy.py najd-gift-reading-copy.epub --source-pdf najd-gift.pdf --spec najd_gift_spec \
   --epubcheck /tmp/epubcheck-5.4.0/epubcheck.jar --ace "npx --yes @daisy/ace@1.4.6" --json check-najd-gift.json
@@ -86,7 +86,7 @@ python3 scripts/reading_audit.py najd-gift.pdf --spec najd_gift_spec --baseline 
 ```
 
 **CI (macOS)** يبني الدليل والتقرير ويشغّل عليهما البوابة والاختبار الذاتي وveraPDF و`claim_probe`، ثم اختبار النص المشكول،
-وبوابة قارئات الشاشة، ونسخ القراءة الصوتية بـ`EPUBCheck 5.4.0 -u` و`Ace 1.4.6 -E` و`check_reading_copy` (١٤ حارسًا) والنقاء والتدقيق.
+وبوابة قارئات الشاشة، ونسخ القراءة الصوتية بـ`EPUBCheck 5.4.0 -u` و`Ace 1.4.6 -E` و`check_reading_copy` (١٥ حارسًا) والنقاء والتدقيق.
 وبوابة التباين (axe-core) تعمل على ترميز المصدر للدليل والتقرير ونسخة الطباعة ونجد — خط نجد لا يُشحن، والتباين لا يعتمد على الخط.
 **نجد لا يُبنى في CI** (خطه غير مشحون)، فأوامره إلزامية محليًا قبل أي دمج:
 
@@ -142,7 +142,7 @@ skills:
 PDF_SPEC=report_spec       python build.py report-v1.html report.pdf        # نسخة الشاشة (٦٣ رابطًا)
 PDF_SPEC=report_print_spec python build.py report-v1.html report-print.pdf  # نسخة الطباعة (١١ رابطًا، بلا أزرار)
 PDF_SPEC=najd_spec         python build.py najd.html najd.pdf               # عيّنة خط نجد (لا حقول كتابة)
-PDF_SPEC=najd_gift_spec    python build.py najd-gift.html najd-gift.pdf     # هدية «مجلة نَجْد» (١٦ صفحة، حقل كتابة)
+PDF_SPEC=najd_gift_spec    python build.py najd-gift.html najd-gift.pdf     # هدية «مجلة نَجْد» (١٦ صفحة، صفحة نسخ واستماع بلا حقول)
 ```
 
 ملفّات خط نجد لا تُرفَق بالمستودع (ترخيصها «كل الحقوق محفوظة»)؛ ضعها في `najd/` محليًا لبناء المستند.

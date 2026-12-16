@@ -64,8 +64,19 @@ def _lum(rgb):
     return 0.2126 * _lin(r) + 0.7152 * _lin(g) + 0.0722 * _lin(b)
 
 
+def _css_color(html, selector, prop="color"):
+    """Read one hex colour from a simple CSS rule (`selector { ... prop:#RRGGBB; ... }`)."""
+    rule = re.search(re.escape(selector) + r"\s*\{([^}]*)\}", html)
+    if not rule:
+        raise ValueError(f"cover CSS rule {selector} not found")
+    found = re.search(r"(?:^|;)\s*" + re.escape(prop) + r"\s*:\s*(#[0-9A-Fa-f]{6})", rule.group(1))
+    if not found:
+        raise ValueError(f"cover CSS rule {selector} declares no {prop}")
+    return found.group(1)
+
+
 def cover_contrast():
-    """Worst-case WCAG contrast of each cover text block over the art, under the declared veil strips."""
+    """Worst-case WCAG contrast of each cover text block over the bare art / the solid bottom band."""
     from PIL import Image
     art_path = os.path.join(ROOT, "art", "embed-najd-gift-cover.jpg")
     html_path = os.path.join(ROOT, NS.SOURCE_HTML)
@@ -81,38 +92,39 @@ def cover_contrast():
                             max(0, min(H - 1, int(ymm / scale)))))
 
     html = open(html_path, encoding="utf-8").read()
-    bands = [(float(a), float(h), float(al)) for a, h, al in re.findall(
-        r"top:([\d.]+)mm;height:([\d.]+)mm;background:rgba\(43,27,16,([\d.]+)\)", html)]
+    bands = re.findall(r'top:([\d.]+)mm;height:([\d.]+)mm;background:rgba\(43,27,16,([\d.]+)\)', html)
 
-    def alpha_at(y):
-        for top, h, a in bands:
-            if top <= y <= top + h:
-                return a
-        return 0.0
+    def rgb(hex_color):
+        return tuple(int(hex_color[i:i + 2], 16) for i in (1, 3, 5))
 
-    def worst(x0, x1, y0, y1, rgb):
-        tl = _lum(rgb)
+    def over_art(x0, x1, y0, y1, color_hex):
+        tl = _lum(rgb(color_hex))
         w = 99.0
         for i in range(80):
             y = y0 + (y1 - y0) * i / 79
-            a = alpha_at(y)
             for j in range(25):
                 x = x0 + (x1 - x0) * j / 24
-                bg = px(x, y)
-                c = tuple(a * d + (1 - a) * b for b, d in zip(bg, (43, 27, 16)))
-                lc = _lum(c)
+                lc = _lum(px(x, y))
                 w = min(w, (max(tl, lc) + 0.05) / (min(tl, lc) + 0.05))
         return round(w, 2)
 
-    g, p = (250, 244, 234), (245, 235, 220)
+    def solid(fore, back):
+        lf, lb = _lum(rgb(fore)), _lum(rgb(back))
+        return round((max(lf, lb) + 0.05) / (min(lf, lb) + 0.05), 2)
+
+    band_bg = _css_color(html, ".cover-band", "background")
+    band_height = re.search(r"\.cover-band\s*\{[^}]*height\s*:\s*([\d.]+)mm", html)
     return {
-        "cover-top": worst(20.5, 189.6, 16, 21.7, g),
-        "kicker": worst(83.1, 126.9, 39.9, 47.4, g),
-        "cover-mark": worst(61.5, 148.5, 50, 62, g),
-        "cover-sub": worst(67.6, 142.4, 94.4, 101.9, p),
-        "dedication": worst(67, 190, 222, 229, g),
-        "version": worst(174.6, 189.6, 277.7, 283, g),
+        "cover-top": over_art(20.5, 189.6, 16, 21.7, _css_color(html, ".cover-top")),
+        "kicker": over_art(83.1, 126.9, 39.9, 47.4, _css_color(html, ".cover-kicker")),
+        "cover-mark": over_art(61.5, 148.5, 50, 93, _css_color(html, ".cover-mark")),
+        "cover-sub": over_art(67.6, 142.4, 94.4, 101.9, _css_color(html, ".cover-sub")),
+        "dedication": solid(_css_color(html, ".cover-ded"), band_bg),
+        "version": solid(_css_color(html, ".ver"), band_bg),
         "veil_bands": len(bands),
+        "band_height_mm": float(band_height.group(1)) if band_height else None,
+        "cover_top_color": _css_color(html, ".cover-top"),
+        "cover_mark_color": _css_color(html, ".cover-mark"),
     }
 
 
@@ -180,10 +192,11 @@ def geometry_facts(doc):
     out["p10_cards"] = {"weights": "٥ أوزان × ٦ أنماط" in p10, "coverage": "تغطية شاملة" in p10}
     out["p10_dev_words"] = {w: (w in p10) for w in ("فحصا", "عطلا", "طفرات", "check")}
     p14 = doc[13]
-    out["p14_suggestions"] = "عبارات للتجربة" in p14.get_text()
-    for w in p14.widgets() or []:
-        if w.field_name == "try_najd":
-            out["p14_field_height_mm"] = round((w.rect.y1 - w.rect.y0) / MM, 2)
+    t14 = p14.get_text()
+    out["p14_title"] = "اختبر النسخ والاستماع" in t14
+    out["p14_copy_terms"] = {k: (k in t14) for k in ("الدرعية", "الكشيدة", "Najd", "3.2")}
+    out["p14_arabic_digits"] = any("\u0660" <= ch <= "\u0669" for ch in t14)
+    out["p14_widgets"] = sum(1 for _ in (p14.widgets() or []))
     p15 = doc[14].get_text()
     out["p15"] = {
         "title": "المعيار الذهبي للنشر العربي" in p15,
@@ -204,28 +217,14 @@ def main() -> int:
     doc = fitz.open(pdf_path)
     with pikepdf.open(pdf_path) as pdf:
         acro = pdf.Root.get("/AcroForm")
-        da = str(acro.get("/DA", "")) if acro is not None else ""
-        dr = acro.get("/DR") if acro is not None else None
-        font_dict = dr.get("/Font") if dr is not None else None
-        fonts = [str(k) for k in font_dict.keys()] if font_dict is not None else []
         print(f"pages={doc.page_count}")
-        print(f"AcroForm.DA={da}")
-        print(f"AcroForm DR fonts={fonts}")
-        font = font_dict[fonts[0]] if (font_dict is not None and fonts) else None
-        if font is not None:
-            desc = font["/DescendantFonts"][0]
-            fd = desc["/FontDescriptor"]
-            ff2 = fd.get("/FontFile2")
-            ff_bytes = len(ff2.read_bytes()) if ff2 is not None else 0
-            print(f"  {fonts[0]} BaseFont={font.get('/BaseFont')} FontFile2 bytes={ff_bytes} "
-                  f"ToUnicode={'/ToUnicode' in font}")
-            if NS.FORM_FONT_PATH and os.path.exists(NS.FORM_FONT_PATH):
-                print(f"najd file bytes={os.path.getsize(NS.FORM_FONT_PATH)}")
-        for f in NS.ACROFORM_FIELDS:
-            for a in pdf.pages[f["page"]].obj.get("/Annots", []):
-                if str(a.get("/Subtype")) == "/Widget":
-                    print(f"field T={a.get('/T')} TU={a.get('/TU')} FT={a.get('/FT')} DA={a.get('/DA')} "
-                          f"Rect={[round(float(v), 2) for v in a.get('/Rect')]}")
+        print(f"AcroForm present={acro is not None}")
+        print(f"acroform_fields_declared={len(NS.ACROFORM_FIELDS)}")
+        if acro is not None:
+            print(f"AcroForm.DA={acro.get('/DA', '')}")
+            dr = acro.get("/DR") or {}
+            fonts = [str(k) for k in (dr.get("/Font") or {}).keys()]
+            print(f"AcroForm DR fonts={fonts}")
         xmp = pdf.Root.Metadata.read_bytes().decode("utf-8", "replace") if "/Metadata" in pdf.Root else ""
         for key in ("pdfaid:part", "pdfaid:conformance", "pdfuaid:part"):
             print(f"xmp {key} present={key in xmp}")

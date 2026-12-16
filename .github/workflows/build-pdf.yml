@@ -311,7 +311,7 @@ jobs:
           echo "33350c61038e71dfb3d45a76aed04bf5481e6d5500cb780f6e98db8bbd15a28c  /tmp/epubcheck.zip" | shasum -a 256 -c -
           unzip -q -o /tmp/epubcheck.zip -d /tmp
 
-      - name: Independent EPUB checker — 14 guards, EPUBCheck and Ace inside the same record
+      - name: Independent EPUB checker — 15 guards, EPUBCheck and Ace inside the same record
         run: |
           set -euo pipefail
           python3 scripts/check_reading_copy.py dist/guide.epub --source-pdf dist/guide/guide-v3-ar.pdf --spec nav_spec \

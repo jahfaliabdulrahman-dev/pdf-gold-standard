@@ -50,18 +50,17 @@ bdi[dir="ltr"]{ white-space:nowrap; }
 .dark .rule{ background:var(--gold); }
 /* cover */
 .artbg{ position:absolute; inset:0; width:210mm; height:296.8mm; object-fit:cover; }
-/* the veil is solid-alpha strips, not a CSS gradient: Chrome rasterises a translucent linear-gradient
-   into a PatternType 1 bitmap (tiled-images gate), while these strips stay vector PDF fills */
-.cover-veil{ position:absolute; inset:0; }
-.cover-veil div{ position:absolute; left:0; right:0; }
-.cover-top{ position:absolute; top:16mm; right:20.46mm; left:20.46mm; display:flex; justify-content:space-between; font-size:10pt; font-weight:500; color:var(--gypsum); z-index:2; }
-.cover-shurfat{ position:absolute; top:30mm; right:0; left:0; fill:var(--gold); z-index:2; }
+/* the cover art is shown as drawn: no veil strips (phase 3) — dark clay ink on the bright sky, and one
+   solid 26 mm bottom band under the wooden door carrying the dedication and version in gypsum */
+.cover-top{ position:absolute; top:16mm; right:20.46mm; left:20.46mm; display:flex; justify-content:space-between; font-size:10pt; font-weight:500; color:#2B1B10; z-index:2; }
+.cover-shurfat{ position:absolute; top:30mm; right:0; left:0; fill:#8C4E23; z-index:2; }
 .cover-center{ position:absolute; top:40mm; right:0; left:0; text-align:center; z-index:2; }
-.cover-kicker{ font-size:13pt; font-weight:500; color:var(--gypsum); letter-spacing:.04em; }
-.cover-mark{ font-size:118pt; font-weight:900; line-height:1.08; color:var(--gypsum); }
-.cover-sub{ font-size:13pt; font-weight:400; color:var(--paper); margin-top:2mm; }
-.cover-ded{ position:absolute; top:222mm; right:0; left:0; text-align:center; font-size:12pt; font-weight:500; color:var(--gypsum); z-index:2; }
-.ver{ position:absolute; bottom:14mm; right:20.46mm; font-size:9pt; font-weight:500; color:var(--gypsum); z-index:2; }
+.cover-kicker{ font-size:13pt; font-weight:500; color:#2B1B10; letter-spacing:.04em; }
+.cover-mark{ font-size:118pt; font-weight:900; line-height:1.08; color:#2B1B10; }
+.cover-sub{ font-size:13pt; font-weight:400; color:#2B1B10; margin-top:2mm; }
+.cover-band{ position:absolute; bottom:0; left:0; right:0; height:26mm; background:#2B1B10; border-top:0.5mm solid #B3742B; z-index:2; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2mm; }
+.cover-ded{ font-size:12pt; font-weight:500; color:#FAF4EA; text-align:center; }
+.ver{ font-size:9pt; font-weight:500; color:#FAF4EA; }
 /* toc */
 .toc-h{ text-align:center; padding-top:30mm; }
 .toc-h h1{ font-size:23pt; font-weight:900; color:var(--primary-ink); margin:0; }
@@ -158,12 +157,18 @@ bdi[dir="ltr"]{ white-space:nowrap; }
 .ui{ display:flex; gap:4mm; align-items:center; }
 .ui .btn{ background:var(--primary); color:var(--paper); font-size:11pt; font-weight:500; border-radius:2mm; padding:2.2mm 6mm 2.8mm; }
 .ui .chip{ border:0.3mm solid var(--line); border-radius:2mm; background:var(--card); font-size:9.5pt; font-weight:500; color:var(--primary-ink); padding:1.6mm 3.4mm; }
-/* form */
-.flabel{ position:absolute; top:77mm; right:20.46mm; font-size:10.5pt; font-weight:700; color:var(--primary-ink); }
-.fbox{ position:absolute; top:84mm; right:20.46mm; left:20.46mm; height:36mm; border:0.45mm dashed var(--primary); border-radius:2.5mm; background:var(--card); }
-.fhint{ position:absolute; top:124mm; right:20.46mm; font-size:8.5pt; color:var(--muted-ink); }
-.suggest{ position:absolute; top:132mm; right:20.46mm; left:20.46mm; background:#F0E1CC; border:0.35mm solid var(--line); border-radius:3mm; padding:3mm 6mm; font-size:10pt; line-height:1.8; color:var(--ink); }
-.suggest b{ color:var(--primary-ink); font-weight:700; }
+/* copy & listen (p14) */
+.tc-hero{ position:absolute; top:67mm; right:20.46mm; left:20.46mm; background:var(--card); border:0.35mm solid var(--line); border-radius:3mm; padding:7mm 7mm; }
+.tc-hero .tc-k{ font-size:9.5pt; font-weight:700; color:var(--muted-ink); margin-bottom:1.5mm; }
+.tc-hero .tc-live{ font-size:13pt; line-height:2.05; color:var(--ink); }
+.tc-steps{ position:absolute; top:125mm; right:20.46mm; left:20.46mm; display:grid; grid-template-columns:1fr 1fr 1fr; gap:4mm; }
+.tc-step{ background:#F0E1CC; border:0.35mm solid var(--line); border-radius:2.6mm; padding:5mm 5mm 5.5mm; }
+.tc-step .tc-num{ font-size:10.5pt; font-weight:700; color:var(--primary-ink); margin-bottom:1.2mm; }
+.tc-step .tc-x{ font-size:9.5pt; line-height:1.85; color:var(--ink); }
+.tc-note{ position:absolute; top:176mm; right:20.46mm; left:20.46mm; background:var(--card); border:0.35mm solid var(--line); border-radius:3mm; padding:8mm 7mm; }
+.tc-note .tc-note-k{ font-size:12.5pt; font-weight:700; color:var(--primary-ink); margin-bottom:1.8mm; }
+.tc-note .tc-note-x{ font-size:11pt; line-height:2.05; color:var(--ink); }
+.tc-close{ position:absolute; top:248mm; right:20.46mm; left:20.46mm; text-align:center; font-size:10pt; color:var(--muted-ink); }
 /* colophon */
 .ref-row{ position:absolute; top:66mm; right:20.46mm; left:20.46mm; width:auto; height:22mm; background:var(--card); border:0.35mm solid var(--line); border-radius:3mm; display:flex; align-items:center; gap:5mm; padding:0 5mm; }
 .ref-row .qr{ width:17.5mm; height:17.5mm; border-radius:1.8mm; border:0.3mm solid var(--line); }
@@ -189,157 +194,6 @@ bdi[dir="ltr"]{ white-space:nowrap; }
 <!-- ١ · الغلاف -->
 <div class="page dark">
 <img class="artbg" src="{{ART_GIFT_COVER}}" alt="" role="presentation">
-  <div class="cover-veil">
-   <div style="top:0.00mm;height:5.34mm;background:rgba(43,27,16,0.6980)"></div>
-   <div style="top:5.34mm;height:5.34mm;background:rgba(43,27,16,0.6940)"></div>
-   <div style="top:10.68mm;height:5.34mm;background:rgba(43,27,16,0.6900)"></div>
-   <div style="top:16.03mm;height:5.34mm;background:rgba(43,27,16,0.6860)"></div>
-   <div style="top:21.37mm;height:5.34mm;background:rgba(43,27,16,0.6820)"></div>
-   <div style="top:26.71mm;height:5.34mm;background:rgba(43,27,16,0.6780)"></div>
-   <div style="top:32.05mm;height:5.34mm;background:rgba(43,27,16,0.6740)"></div>
-   <div style="top:37.40mm;height:5.34mm;background:rgba(43,27,16,0.6700)"></div>
-   <div style="top:42.74mm;height:5.34mm;background:rgba(43,27,16,0.6660)"></div>
-   <div style="top:48.08mm;height:5.34mm;background:rgba(43,27,16,0.6620)"></div>
-   <div style="top:53.42mm;height:5.19mm;background:rgba(43,27,16,0.6587)"></div>
-   <div style="top:58.62mm;height:5.19mm;background:rgba(43,27,16,0.6562)"></div>
-   <div style="top:63.81mm;height:5.19mm;background:rgba(43,27,16,0.6538)"></div>
-   <div style="top:69.01mm;height:5.19mm;background:rgba(43,27,16,0.6513)"></div>
-   <div style="top:74.20mm;height:5.19mm;background:rgba(43,27,16,0.6487)"></div>
-   <div style="top:79.39mm;height:5.19mm;background:rgba(43,27,16,0.6462)"></div>
-   <div style="top:84.59mm;height:5.19mm;background:rgba(43,27,16,0.6438)"></div>
-   <div style="top:89.78mm;height:5.19mm;background:rgba(43,27,16,0.6413)"></div>
-   <div style="top:94.98mm;height:3.71mm;background:rgba(43,27,16,0.6400)"></div>
-   <div style="top:98.69mm;height:3.71mm;background:rgba(43,27,16,0.6400)"></div>
-   <div style="top:102.40mm;height:0.29mm;background:rgba(43,27,16,0.6330)"></div>
-   <div style="top:102.69mm;height:0.29mm;background:rgba(43,27,16,0.6191)"></div>
-   <div style="top:102.98mm;height:0.29mm;background:rgba(43,27,16,0.6052)"></div>
-   <div style="top:103.27mm;height:0.29mm;background:rgba(43,27,16,0.5913)"></div>
-   <div style="top:103.56mm;height:0.29mm;background:rgba(43,27,16,0.5774)"></div>
-   <div style="top:103.85mm;height:0.29mm;background:rgba(43,27,16,0.5635)"></div>
-   <div style="top:104.14mm;height:0.29mm;background:rgba(43,27,16,0.5496)"></div>
-   <div style="top:104.43mm;height:0.29mm;background:rgba(43,27,16,0.5357)"></div>
-   <div style="top:104.72mm;height:0.29mm;background:rgba(43,27,16,0.5217)"></div>
-   <div style="top:105.01mm;height:0.29mm;background:rgba(43,27,16,0.5078)"></div>
-   <div style="top:105.30mm;height:0.29mm;background:rgba(43,27,16,0.4939)"></div>
-   <div style="top:105.59mm;height:0.29mm;background:rgba(43,27,16,0.4800)"></div>
-   <div style="top:105.88mm;height:0.29mm;background:rgba(43,27,16,0.4661)"></div>
-   <div style="top:106.17mm;height:0.29mm;background:rgba(43,27,16,0.4522)"></div>
-   <div style="top:106.46mm;height:0.29mm;background:rgba(43,27,16,0.4383)"></div>
-   <div style="top:106.75mm;height:0.29mm;background:rgba(43,27,16,0.4243)"></div>
-   <div style="top:107.04mm;height:0.29mm;background:rgba(43,27,16,0.4104)"></div>
-   <div style="top:107.33mm;height:0.29mm;background:rgba(43,27,16,0.3965)"></div>
-   <div style="top:107.62mm;height:0.29mm;background:rgba(43,27,16,0.3826)"></div>
-   <div style="top:107.91mm;height:0.29mm;background:rgba(43,27,16,0.3687)"></div>
-   <div style="top:108.20mm;height:0.29mm;background:rgba(43,27,16,0.3548)"></div>
-   <div style="top:108.49mm;height:0.29mm;background:rgba(43,27,16,0.3409)"></div>
-   <div style="top:108.78mm;height:0.29mm;background:rgba(43,27,16,0.3270)"></div>
-   <div style="top:109.07mm;height:0.29mm;background:rgba(43,27,16,0.3130)"></div>
-   <div style="top:109.36mm;height:0.29mm;background:rgba(43,27,16,0.2991)"></div>
-   <div style="top:109.65mm;height:0.29mm;background:rgba(43,27,16,0.2852)"></div>
-   <div style="top:109.95mm;height:0.29mm;background:rgba(43,27,16,0.2713)"></div>
-   <div style="top:110.24mm;height:0.29mm;background:rgba(43,27,16,0.2574)"></div>
-   <div style="top:110.53mm;height:0.29mm;background:rgba(43,27,16,0.2435)"></div>
-   <div style="top:110.82mm;height:0.29mm;background:rgba(43,27,16,0.2296)"></div>
-   <div style="top:111.11mm;height:0.29mm;background:rgba(43,27,16,0.2157)"></div>
-   <div style="top:111.40mm;height:0.29mm;background:rgba(43,27,16,0.2017)"></div>
-   <div style="top:111.69mm;height:0.29mm;background:rgba(43,27,16,0.1878)"></div>
-   <div style="top:111.98mm;height:0.29mm;background:rgba(43,27,16,0.1739)"></div>
-   <div style="top:112.27mm;height:0.29mm;background:rgba(43,27,16,0.1600)"></div>
-   <div style="top:112.56mm;height:0.29mm;background:rgba(43,27,16,0.1461)"></div>
-   <div style="top:112.85mm;height:0.29mm;background:rgba(43,27,16,0.1322)"></div>
-   <div style="top:113.14mm;height:0.29mm;background:rgba(43,27,16,0.1183)"></div>
-   <div style="top:113.43mm;height:0.29mm;background:rgba(43,27,16,0.1043)"></div>
-   <div style="top:113.72mm;height:0.29mm;background:rgba(43,27,16,0.0904)"></div>
-   <div style="top:114.01mm;height:0.29mm;background:rgba(43,27,16,0.0765)"></div>
-   <div style="top:114.30mm;height:0.29mm;background:rgba(43,27,16,0.0626)"></div>
-   <div style="top:114.59mm;height:0.29mm;background:rgba(43,27,16,0.0487)"></div>
-   <div style="top:114.88mm;height:0.29mm;background:rgba(43,27,16,0.0348)"></div>
-   <div style="top:115.17mm;height:0.29mm;background:rgba(43,27,16,0.0209)"></div>
-   <div style="top:115.46mm;height:0.29mm;background:rgba(43,27,16,0.0070)"></div>
-   <div style="top:212.21mm;height:0.13mm;background:rgba(43,27,16,0.0070)"></div>
-   <div style="top:212.34mm;height:0.13mm;background:rgba(43,27,16,0.0209)"></div>
-   <div style="top:212.47mm;height:0.13mm;background:rgba(43,27,16,0.0348)"></div>
-   <div style="top:212.60mm;height:0.13mm;background:rgba(43,27,16,0.0487)"></div>
-   <div style="top:212.73mm;height:0.13mm;background:rgba(43,27,16,0.0626)"></div>
-   <div style="top:212.86mm;height:0.13mm;background:rgba(43,27,16,0.0765)"></div>
-   <div style="top:212.99mm;height:0.13mm;background:rgba(43,27,16,0.0904)"></div>
-   <div style="top:213.12mm;height:0.13mm;background:rgba(43,27,16,0.1043)"></div>
-   <div style="top:213.24mm;height:0.13mm;background:rgba(43,27,16,0.1183)"></div>
-   <div style="top:213.37mm;height:0.13mm;background:rgba(43,27,16,0.1322)"></div>
-   <div style="top:213.50mm;height:0.13mm;background:rgba(43,27,16,0.1461)"></div>
-   <div style="top:213.63mm;height:0.13mm;background:rgba(43,27,16,0.1600)"></div>
-   <div style="top:213.76mm;height:0.13mm;background:rgba(43,27,16,0.1739)"></div>
-   <div style="top:213.89mm;height:0.13mm;background:rgba(43,27,16,0.1878)"></div>
-   <div style="top:214.02mm;height:0.13mm;background:rgba(43,27,16,0.2017)"></div>
-   <div style="top:214.15mm;height:0.13mm;background:rgba(43,27,16,0.2157)"></div>
-   <div style="top:214.28mm;height:0.13mm;background:rgba(43,27,16,0.2296)"></div>
-   <div style="top:214.41mm;height:0.13mm;background:rgba(43,27,16,0.2435)"></div>
-   <div style="top:214.53mm;height:0.13mm;background:rgba(43,27,16,0.2574)"></div>
-   <div style="top:214.66mm;height:0.13mm;background:rgba(43,27,16,0.2713)"></div>
-   <div style="top:214.79mm;height:0.13mm;background:rgba(43,27,16,0.2852)"></div>
-   <div style="top:214.92mm;height:0.13mm;background:rgba(43,27,16,0.2991)"></div>
-   <div style="top:215.05mm;height:0.13mm;background:rgba(43,27,16,0.3130)"></div>
-   <div style="top:215.18mm;height:0.13mm;background:rgba(43,27,16,0.3270)"></div>
-   <div style="top:215.31mm;height:0.13mm;background:rgba(43,27,16,0.3409)"></div>
-   <div style="top:215.44mm;height:0.13mm;background:rgba(43,27,16,0.3548)"></div>
-   <div style="top:215.57mm;height:0.13mm;background:rgba(43,27,16,0.3687)"></div>
-   <div style="top:215.70mm;height:0.13mm;background:rgba(43,27,16,0.3826)"></div>
-   <div style="top:215.83mm;height:0.13mm;background:rgba(43,27,16,0.3965)"></div>
-   <div style="top:215.95mm;height:0.13mm;background:rgba(43,27,16,0.4104)"></div>
-   <div style="top:216.08mm;height:0.13mm;background:rgba(43,27,16,0.4243)"></div>
-   <div style="top:216.21mm;height:0.13mm;background:rgba(43,27,16,0.4383)"></div>
-   <div style="top:216.34mm;height:0.13mm;background:rgba(43,27,16,0.4522)"></div>
-   <div style="top:216.47mm;height:0.13mm;background:rgba(43,27,16,0.4661)"></div>
-   <div style="top:216.60mm;height:0.13mm;background:rgba(43,27,16,0.4800)"></div>
-   <div style="top:216.73mm;height:0.13mm;background:rgba(43,27,16,0.4939)"></div>
-   <div style="top:216.86mm;height:0.13mm;background:rgba(43,27,16,0.5078)"></div>
-   <div style="top:216.99mm;height:0.13mm;background:rgba(43,27,16,0.5217)"></div>
-   <div style="top:217.12mm;height:0.13mm;background:rgba(43,27,16,0.5357)"></div>
-   <div style="top:217.24mm;height:0.13mm;background:rgba(43,27,16,0.5496)"></div>
-   <div style="top:217.37mm;height:0.13mm;background:rgba(43,27,16,0.5635)"></div>
-   <div style="top:217.50mm;height:0.13mm;background:rgba(43,27,16,0.5774)"></div>
-   <div style="top:217.63mm;height:0.13mm;background:rgba(43,27,16,0.5913)"></div>
-   <div style="top:217.76mm;height:0.13mm;background:rgba(43,27,16,0.6052)"></div>
-   <div style="top:217.89mm;height:0.13mm;background:rgba(43,27,16,0.6191)"></div>
-   <div style="top:218.02mm;height:0.13mm;background:rgba(43,27,16,0.6330)"></div>
-   <div style="top:218.15mm;height:0.13mm;background:rgba(43,27,16,0.6470)"></div>
-   <div style="top:218.28mm;height:0.13mm;background:rgba(43,27,16,0.6609)"></div>
-   <div style="top:218.41mm;height:0.13mm;background:rgba(43,27,16,0.6748)"></div>
-   <div style="top:218.54mm;height:0.13mm;background:rgba(43,27,16,0.6887)"></div>
-   <div style="top:218.66mm;height:0.13mm;background:rgba(43,27,16,0.7026)"></div>
-   <div style="top:218.79mm;height:0.13mm;background:rgba(43,27,16,0.7165)"></div>
-   <div style="top:218.92mm;height:0.13mm;background:rgba(43,27,16,0.7304)"></div>
-   <div style="top:219.05mm;height:0.13mm;background:rgba(43,27,16,0.7443)"></div>
-   <div style="top:219.18mm;height:0.13mm;background:rgba(43,27,16,0.7583)"></div>
-   <div style="top:219.31mm;height:0.13mm;background:rgba(43,27,16,0.7722)"></div>
-   <div style="top:219.44mm;height:0.13mm;background:rgba(43,27,16,0.7861)"></div>
-   <div style="top:219.57mm;height:0.13mm;background:rgba(43,27,16,0.8000)"></div>
-   <div style="top:219.70mm;height:0.13mm;background:rgba(43,27,16,0.8139)"></div>
-   <div style="top:219.83mm;height:0.13mm;background:rgba(43,27,16,0.8278)"></div>
-   <div style="top:219.95mm;height:0.13mm;background:rgba(43,27,16,0.8417)"></div>
-   <div style="top:220.08mm;height:0.13mm;background:rgba(43,27,16,0.8557)"></div>
-   <div style="top:220.21mm;height:0.13mm;background:rgba(43,27,16,0.8696)"></div>
-   <div style="top:220.34mm;height:0.13mm;background:rgba(43,27,16,0.8835)"></div>
-   <div style="top:220.47mm;height:0.13mm;background:rgba(43,27,16,0.8974)"></div>
-   <div style="top:220.60mm;height:0.13mm;background:rgba(43,27,16,0.9113)"></div>
-   <div style="top:220.73mm;height:0.13mm;background:rgba(43,27,16,0.9252)"></div>
-   <div style="top:220.86mm;height:0.13mm;background:rgba(43,27,16,0.9391)"></div>
-   <div style="top:220.99mm;height:0.13mm;background:rgba(43,27,16,0.9530)"></div>
-   <div style="top:221.12mm;height:5.41mm;background:rgba(43,27,16,0.9600)"></div>
-   <div style="top:226.52mm;height:5.41mm;background:rgba(43,27,16,0.9600)"></div>
-   <div style="top:231.93mm;height:5.41mm;background:rgba(43,27,16,0.9600)"></div>
-   <div style="top:237.33mm;height:5.41mm;background:rgba(43,27,16,0.9600)"></div>
-   <div style="top:242.74mm;height:5.41mm;background:rgba(43,27,16,0.9600)"></div>
-   <div style="top:248.15mm;height:5.41mm;background:rgba(43,27,16,0.9600)"></div>
-   <div style="top:253.55mm;height:5.41mm;background:rgba(43,27,16,0.9600)"></div>
-   <div style="top:258.96mm;height:5.41mm;background:rgba(43,27,16,0.9600)"></div>
-   <div style="top:264.36mm;height:5.41mm;background:rgba(43,27,16,0.9600)"></div>
-   <div style="top:269.77mm;height:5.41mm;background:rgba(43,27,16,0.9600)"></div>
-   <div style="top:275.18mm;height:5.41mm;background:rgba(43,27,16,0.9600)"></div>
-   <div style="top:280.58mm;height:5.41mm;background:rgba(43,27,16,0.9600)"></div>
-   <div style="top:285.99mm;height:5.41mm;background:rgba(43,27,16,0.9600)"></div>
-   <div style="top:291.39mm;height:5.41mm;background:rgba(43,27,16,0.9600)"></div>
-  </div>
   <p class="cover-top"><span>خط نجد · النسخة ٣٫٢</span> <span>NAJD TYPEFACE</span></p>
   <svg class="shurfat cover-shurfat" viewBox="0 0 420 22" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect x="0" y="16" width="420" height="6"/><rect x="2" y="6" width="14" height="10"/><rect x="30" y="6" width="14" height="10"/><rect x="58" y="6" width="14" height="10"/><rect x="86" y="6" width="14" height="10"/><rect x="114" y="6" width="14" height="10"/><rect x="142" y="6" width="14" height="10"/><rect x="170" y="6" width="14" height="10"/><rect x="198" y="6" width="14" height="10"/><rect x="226" y="6" width="14" height="10"/><rect x="254" y="6" width="14" height="10"/><rect x="282" y="6" width="14" height="10"/><rect x="310" y="6" width="14" height="10"/><rect x="338" y="6" width="14" height="10"/><rect x="366" y="6" width="14" height="10"/><rect x="394" y="6" width="14" height="10"/></svg>
   <div class="cover-center">
@@ -347,8 +201,10 @@ bdi[dir="ltr"]{ white-space:nowrap; }
     <h1 class="cover-mark">نجد</h1>
     <p class="cover-sub">خط من طين الدرعية، وحرف يمتد كالكشيدة</p>
   </div>
-  <p class="cover-ded">إهداء إلى مصمّمه عبدالعزيز اليوسف <bdi dir="ltr">@aziz4ai</bdi></p>
-  <p class="ver">الإصدار ١٫٠</p>
+  <div class="cover-band">
+    <p class="cover-ded">إهداء إلى مصمّمه عبدالعزيز اليوسف <bdi dir="ltr">@aziz4ai</bdi></p>
+    <p class="ver">الإصدار ١٫٠</p>
+  </div>
 </div>
 
 <!-- ٢ · جدول المحتويات -->
@@ -360,7 +216,7 @@ bdi[dir="ltr"]{ white-space:nowrap; }
   <p class="toc-row" style="top:113.5mm"><span class="n">٤</span><span class="t">البدائل الأسلوبية</span><span class="p">٦</span></p>
   <p class="toc-row" style="top:130mm"><span class="n">٥</span><span class="t">ديوان التشكيل الكامل</span><span class="p">٨</span></p>
   <p class="toc-row" style="top:146.5mm"><span class="n">٦</span><span class="t">الإتقان الصامت</span><span class="p">١٠</span></p>
-  <p class="toc-row" style="top:163mm"><span class="n">٧</span><span class="t">جرّب نجد بنفسك</span><span class="p">١٤</span></p>
+  <p class="toc-row" style="top:163mm"><span class="n">٧</span><span class="t">اختبر النسخ والاستماع</span><span class="p">١٤</span></p>
   <p class="toc-row" style="top:179.5mm"><span class="n">٨</span><span class="t">ختم الصنعة</span><span class="p">١٥</span></p>
   <div class="ded">
     <h2 class="sec">كلمة الإهداء</h2>
@@ -605,21 +461,30 @@ bdi[dir="ltr"]{ white-space:nowrap; }
   <div class="foot" aria-hidden="true"><span>نجد · العدد التذكاري الخاص</span><span class="num">١٣</span></div>
 </div>
 
-<!-- ١٤ · جرّب نجد بنفسك -->
+<!-- ١٤ · اختبر النسخ والاستماع -->
 <div class="page">
   <div class="nav">
     <i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#8C4E23" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg></i><i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#8C4E23" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5l7 7-7 7"/></svg></i><i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#8C4E23" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16"/><path d="M4 13h9"/></svg></i><i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#8C4E23" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7v10h-6v-6h-6v6H3z"/></svg></i>
   </div>
   <div class="content">
     <p class="eyebrow">القسم الثاني عشر</p>
-    <h1 class="page-t">جرّب نجد بنفسك</h1>
-    <p class="lead">هذا حقل كتابة حقيقي داخل الملف، مضمّن بخط نجد الكامل. اضغط داخله واكتب أي عبارة — عربية أو لاتينية — ثم احفظ إن شئت.</p>
+    <h1 class="page-t">اختبر النسخ والاستماع</h1>
+    <p class="lead">صفحة تجربة عملية: نص عربي حي تنسخه، وبحث تجربه، واستماع تسمعه — بلا حقل كتابة ولا تطبيقات إضافية.</p>
+    <div class="tc-hero">
+      <p class="tc-k">نص التجربة الحي</p>
+      <p class="tc-live">في الدرعية، ولد خط نجد 3.2 من طين المكان: كاف تمتد كالكشيدة، وحروف تتصل كما كتبها أهلها أول مرة سنة ٢٠٢٦. اختر هذا النص وانسخه وألصقه في ملاحظاتك؛ سيبقى الاتصال سليما، وتظهر عبارة <bdi dir="ltr">Najd 3.2</bdi> في موضعها الصحيح.</p>
+    </div>
+    <div class="tc-steps">
+      <div class="tc-step"><p class="tc-num">١ · انسخ النص</p><p class="tc-x">اختر نص التجربة أعلاه وانسخه، ثم ألصقه في ملاحظاتك أو في أي تطبيق تكتب فيه.</p></div>
+      <div class="tc-step"><p class="tc-num">٢ · ابحث</p><p class="tc-x">ابحث داخل القارئ عن كلمة «الكشيدة» أو «الدرعية»؛ ستجدها متصلة كما في هذه الصفحة.</p></div>
+      <div class="tc-step"><p class="tc-num">٣ · استمع</p><p class="tc-x">استمع للعدد في قارئك الصوتي، أو افتح نسخة القراءة المصاحبة واستمع إليها.</p></div>
+    </div>
+    <div class="tc-note">
+      <p class="tc-note-k">لماذا تنجح؟</p>
+      <p class="tc-note-x">يحفظ الملف الحروف العربية متصلة بترتيبها، ويبقي الأرقام والكلمات اللاتينية في مواضعها. عند النسخ إلى الحافظة أو الاستماع في القارئ الصوتي تبقى الكلمة واحدة والجملة قابلة للبحث، بلا حروف مقطوعة ولا ترتيب معكوس. جرب الخطوات الثلاث وقارن بالصفحة المطبوعة: النص واحد في الاثنين.</p>
+    </div>
+    <p class="tc-close">النص الحي أصدق اختبار: انسخه، وابحث فيه، واستمع إليه.</p>
   </div>
-  <p class="flabel">اكتب هنا</p>
-  <div class="fbox"></div>
-  <p class="fhint">جرّب كتابة اسمك، أو بيت شعر، أو كلمة عليها حركات.</p>
-  <p class="suggest"><b>عبارات للتجربة:</b> نجد · بيت من طين نجد · الكاف تمتد كالكشيدة</p>
-  <p class="band" style="position:absolute;top:150mm;right:20.46mm;left:20.46mm;">كيف يعمل؟ الحقل يحفظ النص بترميز يونيكود سليمًا، وخطّه هو نجد نفسه لا خطًّا بديلًا. أما تشكيل العربية داخل الحقول فمسؤولية القارئ الذي تكتب فيه.</p>
   <div class="foot" aria-hidden="true"><span>نجد · العدد التذكاري الخاص</span><span class="num">١٤</span></div>
 </div>
 

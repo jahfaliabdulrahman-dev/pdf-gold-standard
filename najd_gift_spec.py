@@ -6,7 +6,10 @@ CALIBRATED markers is written by `scripts/calibrate.py` from a real build, never
 Deliberate declarations, stated in the document itself:
   · the vocalised couplets on page 8 are shown, NOT claimed to copy mark-for-mark in every reader
     (`VOCALISED_CLAIM = False`);
-  · the form field on page 14 is set in the complete `Najd-Regular.ttf` (the same house face as the pages);
+  · page 14 is a copy-and-listen test sheet (phase 3): it carries no AcroForm field — the page-14 text is
+    selectable/copyable/audible in every reader, while `postprocess.form_font` stays as the general engine feature;
+  · the reading copy (`najd-gift-reading-copy.epub`) embeds a subset of Najd Regular/Bold for private preview only
+    (`granted: false` — no public distribution before written designer permission; no .ttf/.woff2 is committed);
   · the only external destination is `WAITLIST_URL` — one constant, never a GitHub link.
 """
 import os
@@ -88,7 +91,7 @@ TOC = [
     [1, "لوحة نجد الأولى", 11],
     [1, "لوحة نجد الثانية", 12],
     [1, "نجد في المطبوع والشاشة", 13],
-    [1, "جرّب نجد بنفسك", 14],
+    [1, "اختبر النسخ والاستماع", 14],
     [1, "ختم الصنعة", 15],
     [1, "الغلاف الخلفي", 16],
 ]
@@ -111,7 +114,7 @@ CONTENTS_LABELS = [
     "البدائل الأسلوبية",
     "ديوان التشكيل الكامل",
     "الإتقان الصامت",
-    "جرّب نجد بنفسك",
+    "اختبر النسخ والاستماع",
     "ختم الصنعة",
 ]
 
@@ -131,7 +134,8 @@ VOCALISED_REASON = ("البيتان معروضان بالشكل الكامل (ص
                     "أُعلن ذلك في الصفحة نفسها وفي REPORT")
 VOCALISED_PAGES = set()
 
-# The form field on page 14 is drawn in the complete Najd-Regular face, not a page subset.
+# The page-14 field was removed (phase 3): `ACROFORM_FIELDS = []`; the form-font constants remain declared for a
+# future document that opts back in, and `postprocess.form_font` + test_form_font_override stay untouched.
 FORM_FONT_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "najd", "Najd-Regular.ttf")
 FORM_FONT_NAME = "/Najd-Regular"
 FORM_FONT_KEY = "/NajdForm"
@@ -143,9 +147,7 @@ def _field(top_mm: float, height_mm: float) -> list[float]:
     return [20.46 * MM, y1 - height_mm * MM, 189.54 * MM, y1]
 
 
-ACROFORM_FIELDS = [
-    {"name": "try_najd", "tu": "اكتب هنا — جرّب كتابة اسمك بخط نجد", "page": 13, "rect": _field(84, 36)},
-]
+ACROFORM_FIELDS = []   # phase 3: page 14 is «اختبر النسخ والاستماع» — no form field; typed-box readers break Arabic
 
 # This document's MuPDF word-order floor: calibrated by scripts/calibrate.py --write as
 # max(LINE_ORDER_FLOOR, measured - LINE_ORDER_DRIFT); the gate refuses any value below the floor.
@@ -167,6 +169,13 @@ GATE_CHECKS = len(_gate_base.CHECK_NAMES)
 GATE_NA = {
     "drop_divider_art": "page 4 (index 3) carries no art: the magazine's plates are on pages 1, 3 and 10",
     "wrong_mark": "VOCALISED_CLAIM is False: the magazine shows the couplets and claims no mark-for-mark copy",
+    "field_without_tu": "ACROFORM_FIELDS = [] — page 14 is a copy/listen sheet; the document carries no /AcroForm (a filled copy typesets values)",
+}
+# Extra mutations (scripts/test_gate_mutations_extra.py) whose AcroForm assertions cannot apply to a document
+# that declares no fields. Gate self-test's own count is frozen at MUTATION_SUITE_SIZE = 65; these stay separate.
+GATE_NA_EXTRA = {
+    "foreign_dr_face": "ACROFORM_FIELDS = [] — no /AcroForm; the house-family /DR rule stays exercised by test_form_font_override on other documents",
+    "foreign_dr_key": "ACROFORM_FIELDS = [] — no /AcroForm; the declared-key /DR rule stays exercised by test_form_font_override on other documents",
 }
 GATE_MUTATIONS = _gate_base.MUTATION_SUITE_SIZE - len(GATE_NA)
 CLAIM_EXPECTED = {"3b": set(), "ua1": set()}   # measured by scripts/claim_probe.py on this build
@@ -187,11 +196,11 @@ ART_PAGE_SHARE = 0.30
 DEST_NAMES = [
     ("cover", COVER), ("contents", CONTENTS), ("heart", 2), ("weights", 3), ("kaf", 4), ("styles", 5),
     ("metrics", 6), ("vocalised", 7), ("numerals", 8), ("mastery", 9), ("poster-1", 10), ("poster-2", 11),
-    ("press", 12), ("try", 13), ("colophon", 14), ("back", PAGES - 1),
+    ("press", 12), ("test-copy", 13), ("colophon", 14), ("back", PAGES - 1),
 ]
 PAGE_LABELS = [(0, "D", 1)]   # page labels follow the printed folios ٣..١٥ (physical page = folio)
 XMP_TITLE = f"{DOC_TITLE} · الإصدار {GUIDE_VERSION_AR}"
-XMP_DESCRIPTION = "مجلة تذكارية في خط نجد ٣٫٢ بهوية نجدية: أوزان، وبدائل، وتشكيل، وحقل تجربة حيّ"
+XMP_DESCRIPTION = "مجلة تذكارية في خط نجد ٣٫٢ بهوية نجدية: أوزان، وبدائل، وتشكيل، وصفحة نسخ واستماع"
 PDFUA = True
 # The running footer (`.foot`, aria-hidden) prints at bottom 11.5 mm → y ≈ 33..43 pt (PDF bottom-left
 # origin); Chrome leaves it untagged and postprocess marks it /Artifact /Pagination inside this band.
@@ -199,6 +208,18 @@ FURNITURE_BANDS = [(25, 60)]
 CONFORMANCE = {"pdfaid:part": "3", "pdfaid:conformance": "B", "pdfuaid:part": "1"}
 VERAPDF_BASELINE = "verapdf-baseline-najd-gift.toml"
 ACROBAT_BASELINE = "acrobat-baseline-najd-gift.json"
+
+# Reading-copy embedded fonts (phase 3, optional): only the two weights used by reading.css (regular + bold),
+# subset with fontTools in reading_copy.py from the EPUB's own text. Local private preview only: the designer's
+# written redistribution permission is still `granted: false` (docs/fonts/najd-license.md §5) — no font is committed
+# to git and the EPUB stays in the owner's delivery folder, not the repository.
+EPUB_EMBED_FONTS = [
+    {"id": "font-regular", "href": "fonts/Najd-Regular.ttf", "source": FORM_FONT_PATH,
+     "media_type": "font/ttf", "family": "Najd", "weight": 400, "style": "normal"},
+    {"id": "font-bold", "href": "fonts/Najd-Bold.ttf",
+     "source": os.path.join(os.path.dirname(os.path.abspath(__file__)), "najd", "Najd-Bold.ttf"),
+     "media_type": "font/ttf", "family": "Najd", "weight": 700, "style": "normal"},
+]
 
 # Reading-copy purity profile (scripts/check_reading_purity.py): this document declares its own witnesses,
 # required terms, and whether a quoted reversed pair has an exception page (none: it cites no defect quote).
@@ -214,8 +235,8 @@ ATTACHMENT_FILES = [
 
 # >>> CALIBRATED PAGE_INK
 PAGE_INK = {
-    0: (0.2677, (0.006, 0.0541, 0.0588, 0.0051, 0.2328, 0.5273, 0.6088, 0.5444, 0.4411, 0.5818, 0.6023, 0.6012, 0.0, 0.0084, 0.0077, 0.0017)),
-    1: (0.0172, (0.0013, 0.031, 0.0433, 0.005, 0.0022, 0.0, 0.0274, 0.019, 0.0075, 0.0105, 0.0208, 0.028, 0.0111, 0.0219, 0.025, 0.0211)),
+    0: (0.2617, (0.0059, 0.0526, 0.0583, 0.0048, 0.2409, 0.1556, 0.0924, 0.0019, 0.3437, 0.3344, 0.1988, 0.2494, 0.5253, 0.6625, 0.5403, 0.7173)),
+    1: (0.0174, (0.0013, 0.031, 0.0433, 0.005, 0.0022, 0.0, 0.0274, 0.019, 0.0075, 0.0105, 0.0242, 0.0283, 0.0111, 0.0219, 0.025, 0.0211)),
     2: (0.0973, (0.0157, 0.0444, 0.0516, 0.0337, 0.0168, 0.0551, 0.3941, 0.2774, 0.0153, 0.044, 0.3369, 0.2636, 0.0003, 0.0, 0.0, 0.0049)),
     3: (0.0283, (0.0116, 0.0218, 0.0332, 0.0359, 0.0, 0.0454, 0.0777, 0.0553, 0.0156, 0.0533, 0.0619, 0.0351, 0.0004, 0.0, 0.0, 0.0049)),
     4: (0.0269, (0.014, 0.0191, 0.0346, 0.0354, 0.0023, 0.0794, 0.0842, 0.0023, 0.0262, 0.0492, 0.0365, 0.0415, 0.0002, 0.0, 0.0, 0.0049)),
@@ -227,14 +248,14 @@ PAGE_INK = {
     10: (0.0527, (0.0314, 0.0466, 0.0518, 0.0436, 0.0, 0.1974, 0.2034, 0.0003, 0.0078, 0.0922, 0.0702, 0.0048, 0.0163, 0.0281, 0.028, 0.0203)),
     11: (0.0527, (0.0117, 0.0175, 0.0483, 0.0258, 0.0227, 0.1991, 0.2438, 0.0101, 0.0089, 0.048, 0.0333, 0.0022, 0.0338, 0.0497, 0.0483, 0.0374)),
     12: (0.0282, (0.0125, 0.0194, 0.0492, 0.0346, 0.0203, 0.0726, 0.0973, 0.0521, 0.0, 0.0025, 0.0097, 0.0749, 0.0005, 0.0, 0.0, 0.0049)),
-    13: (0.0112, (0.0103, 0.0196, 0.0259, 0.0328, 0.0015, 0.0028, 0.0141, 0.0138, 0.0059, 0.0117, 0.0227, 0.0132, 0.0005, 0.0, 0.0, 0.005)),
+    13: (0.025, (0.0142, 0.0178, 0.034, 0.0293, 0.0171, 0.0513, 0.053, 0.0434, 0.0086, 0.0408, 0.041, 0.029, 0.0005, 0.0071, 0.0075, 0.0049)),
     14: (0.0187, (0.0063, 0.0073, 0.0252, 0.0396, 0.0, 0.024, 0.068, 0.0644, 0.0, 0.0149, 0.0274, 0.0154, 0.0004, 0.0, 0.0, 0.0049)),
     15: (0.0191, (0.0, 0.0, 0.0, 0.0, 0.0, 0.09, 0.0925, 0.0, 0.0099, 0.0415, 0.0421, 0.0075, 0.0047, 0.0053, 0.0066, 0.0047)),
 }
 # <<< CALIBRATED PAGE_INK
 
 # >>> CALIBRATED PAGE_WORDS
-PAGE_WORDS = {0: 27, 1: 125, 2: 125, 3: 102, 4: 85, 5: 117, 6: 106, 7: 103, 8: 96, 9: 94, 10: 30, 11: 20, 12: 124, 13: 80, 14: 93, 15: 19}
+PAGE_WORDS = {0: 27, 1: 125, 2: 125, 3: 102, 4: 85, 5: 117, 6: 106, 7: 103, 8: 96, 9: 94, 10: 30, 11: 20, 12: 124, 13: 169, 14: 93, 15: 19}
 # <<< CALIBRATED PAGE_WORDS
 
 # >>> CALIBRATED IMAGE_PAGES

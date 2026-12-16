@@ -87,7 +87,11 @@ def main() -> int:
         return 1
     source = gate.source_pages(spec)
     epub = epub_pages(args.epub)
+    with zipfile.ZipFile(args.epub) as zf:
+        epub_files = {name: zf.read(name) for name in zf.namelist() if not name.endswith("/")}
     problems = []
+    font_bad = gate.font_problems(epub_files, spec)
+    problems.extend(f"embedded fonts: {item}" for item in font_bad)
     if len(source) != len(epub):
         problems.append(f"source pages {len(source)} != EPUB pages {len(epub)}")
     for index, (src, ep) in enumerate(zip(source, epub), 1):
@@ -129,7 +133,9 @@ def main() -> int:
     if problems:
         print("FAIL reading-copy-purity — " + "; ".join(problems[:6]))
         return 1
-    print(f"PASS reading-copy-purity — {len(epub)} pages, {len(witnesses)} witnesses, 0 forbidden, 0 missing/extra source words")
+    declared_fonts = list(getattr(spec, "EPUB_EMBED_FONTS", None) or [])
+    extra = (f", {len(declared_fonts)} embedded font(s) cover the text" if declared_fonts else "")
+    print(f"PASS reading-copy-purity — {len(epub)} pages, {len(witnesses)} witnesses, 0 forbidden, 0 missing/extra source words{extra}")
     return 0
 
 

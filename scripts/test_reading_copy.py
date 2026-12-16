@@ -7,10 +7,10 @@ the clean checker passes, then mutates ONE thing per case and demands `FAIL <che
 `scripts/check_reading_copy.py` (a subprocess — the checker never imports the generator). The audit categories and
 the @Voice calibration path get the same treatment on small synthetic PDFs/EPUBs.
 
-THE 14 EPUB GUARDS + 7 AUDIT CATEGORIES
+THE 15 EPUB GUARDS + 7 AUDIT CATEGORIES
   ocf-mimetype · ocf-container · ascii-filenames · xhtml5-wellformed · epubcheck-official ·
   a11y-opf-metadata · nav-tripartite-links · dpub-aria-pairing · heading-hierarchy · semantic-tables ·
-  ace-by-daisy · rtl-lang-spine · arabic-css-hygiene · text-integrity
+  ace-by-daisy · rtl-lang-spine · arabic-css-hygiene · embedded-fonts · text-integrity
   lone-punctuation · orphan-fragment · rotated-text-drop-risk · late-heading · sibling-split-risk ·
   weird-char · missing-source-text
 A SKIP is printed but never counted as a PASS. The temporary directory is removed on every exit path.
@@ -97,6 +97,31 @@ def mutate_named(clean, name, transform):
     return out
 
 
+def add_entry(clean, name, entry_name, entry_data):
+    out = os.path.join(os.path.dirname(clean), f"mut-{name}.epub")
+    with zipfile.ZipFile(clean) as zin, zipfile.ZipFile(out, "w") as zout:
+        for item in zin.infolist():
+            info = zipfile.ZipInfo(item.filename, date_time=item.date_time)
+            info.compress_type = item.compress_type
+            zout.writestr(info, zin.read(item.filename))
+        info = zipfile.ZipInfo(entry_name, date_time=zin.infolist()[0].date_time)
+        info.compress_type = zipfile.ZIP_DEFLATED
+        zout.writestr(info, entry_data)
+    return out
+
+
+def drop_entry(clean, name, entry_name):
+    out = os.path.join(os.path.dirname(clean), f"mut-{name}.epub")
+    with zipfile.ZipFile(clean) as zin, zipfile.ZipFile(out, "w") as zout:
+        for item in zin.infolist():
+            if item.filename == entry_name:
+                continue
+            info = zipfile.ZipInfo(item.filename, date_time=item.date_time)
+            info.compress_type = item.compress_type
+            zout.writestr(info, zin.read(item.filename))
+    return out
+
+
 def make_pdf(path, body, pua=False):
     pdf = pikepdf.Pdf.new()
     page = pdf.add_blank_page(page_size=(600, 800))
@@ -158,6 +183,9 @@ def main() -> int:
     parser.add_argument("--report-pdf", default=os.environ.get("READING_COPY_REPORT_PDF", "report.pdf"))
     parser.add_argument("--epubcheck", default=os.environ.get("EPUBCHECK_JAR"))
     parser.add_argument("--ace", default=os.environ.get("ACE_CMD", "npx --yes @daisy/ace@1.4.6"))
+    parser.add_argument("--embed-pdf", default=os.environ.get("READING_COPY_EMBED_PDF"),
+                        help="optional built PDF whose spec declares EPUB_EMBED_FONTS (local only: najd-gift.pdf)")
+    parser.add_argument("--embed-spec", default=os.environ.get("READING_COPY_EMBED_SPEC", "najd_gift_spec"))
     args = parser.parse_args()
     if not os.path.isfile(args.pdf):
         print(f"FAIL reading-copy-fixture — no built PDF at {args.pdf!r}; set READING_COPY_PDF", file=sys.stderr)
@@ -238,6 +266,11 @@ def main() -> int:
             edit_text(lambda name, text: text + "\nbody { background-color: #ffffff; }\n" if name.endswith(".css") else text)))
         expect("mut-css-direction", "arabic-css-hygiene", mutate_named(clean, "direction",
             edit_text(lambda name, text: text + "\np { direction: rtl; }\n" if name.endswith(".css") else text)))
+        expect("mut-font-face-undeclared", "embedded-fonts", mutate_named(clean, "fontface",
+            edit_text(lambda name, text: text + "\n@font-face { font-family: \"Intruder\"; src: url(\"../fonts/Intruder.ttf\") format(\"truetype\"); }\n"
+                      if name.endswith(".css") else text)), require="no EPUB_EMBED_FONTS")
+        font_file_mut = add_entry(clean, "fontfile", "EPUB/fonts/Intruder.ttf", b"not a font")
+        expect("mut-font-file-undeclared", "embedded-fonts", font_file_mut, require="no EPUB_EMBED_FONTS")
         expect("mut-f5-comma-leak", "text-integrity", mutate_named(clean, "comma",
             edit_text(lambda name, text: text.replace("</td>", "\u060c</td>", 1) if name.endswith("page-10.xhtml") else text)),
             require="F-5 separator")
@@ -420,6 +453,50 @@ def main() -> int:
                               capture_output=True, text=True)
         key_ok = done.returncode != 0 and "no entry" in (done.stdout + done.stderr)
         record("baseline-missing-key", "exit 1", key_ok)
+
+        # --- optional embedded-font path (local only: najd-gift.pdf + najd_gift_spec) -------------------
+        if args.embed_pdf:
+            if not os.path.isfile(args.embed_pdf):
+                print(f"FAIL reading-copy-embed — no PDF at {args.embed_pdf!r}")
+                return 2
+            embed_spec = reading_copy.load_spec(args.embed_spec)
+            declared = list(getattr(embed_spec, "EPUB_EMBED_FONTS", None) or [])
+            if not declared:
+                print(f"FAIL reading-copy-embed — {args.embed_spec} declares no EPUB_EMBED_FONTS")
+                return 2
+            clean_embed = os.path.join(work, "clean-embed.epub")
+            reading_copy.build(args.embed_pdf, clean_embed, args.embed_spec)
+            code, failed, output = run_checker(clean_embed, args.embed_pdf, args.embed_spec)
+            if code != 0:
+                print("CLEAN EMBEDDED-FONT EPUB FAILED THE CHECKER\n" + output)
+                return 2
+            print("PASS clean embedded fonts — all local EPUB guards")
+            first = declared[0]["href"]
+            expect("mut-embed-font-dropped", "embedded-fonts",
+                   drop_entry(clean_embed, "embed-drop", "EPUB/" + first),
+                   source=args.embed_pdf, spec=args.embed_spec, require="missing from archive")
+            corrupt = mutate_named(clean_embed, "embed-corrupt",
+                lambda name, data: (name, b"not a font" if name == "EPUB/" + first else data))
+            expect("mut-embed-font-corrupt", "embedded-fonts", corrupt,
+                   source=args.embed_pdf, spec=args.embed_spec, require="not a readable")
+            no_face = mutate_named(clean_embed, "embed-noface",
+                edit_text(lambda name, text: re.sub(r"@font-face\s*\{[^}]*\}\n?", "", text)
+                          if name.endswith(".css") else text))
+            expect("mut-embed-font-noface", "embedded-fonts", no_face,
+                   source=args.embed_pdf, spec=args.embed_spec, require="missing @font-face")
+            no_manifest = mutate_named(clean_embed, "embed-nomanifest",
+                edit_text(lambda name, text: re.sub(r'\s*<item id="[^"]*" href="' + re.escape(first) + r'"[^>]*/>', "", text)
+                          if name.endswith("package.opf") else text))
+            expect("mut-embed-font-not-in-manifest", "embedded-fonts", no_manifest,
+                   source=args.embed_pdf, spec=args.embed_spec, require="not listed in package.opf")
+            extra_font = add_entry(clean_embed, "embed-extra", "EPUB/fonts/Intruder.ttf", b"not a font")
+            expect("mut-embed-font-extra", "embedded-fonts", extra_font,
+                   source=args.embed_pdf, spec=args.embed_spec, require="undeclared font file")
+            fallback_only = mutate_named(clean_embed, "embed-fallback",
+                edit_text(lambda name, text: text.replace('font-family: "Najd", ', 'font-family: ')
+                          if name.endswith(".css") else text))
+            expect("mut-embed-font-not-default", "embedded-fonts", fallback_only,
+                   source=args.embed_pdf, spec=args.embed_spec, require="body font-family does not start")
 
         # purity must fail when a source word is missing; a gate that never failed is not a gate.
         purity_epub = mutate_named(clean, "purity",
