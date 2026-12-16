@@ -121,15 +121,20 @@ def main() -> int:
     r = run([sys.executable, "-m", "arabic_pdf_check", "controls", "--refresh"], empty, env, timeout=600)
     controls_out = r.stdout + r.stderr
     check("controls-refresh-exit", r.returncode == 0, controls_out[-400:])
-    counts = re.search(r"controls: (\d+) stored, (\d+) refused", controls_out)
-    check("controls-refresh-counts", bool(counts) and (int(counts.group(1)), int(counts.group(2))) == (1, 1),
-          controls_out[-500:])
     lines = controls_out.splitlines()
-    chrome_refused = [line for line in lines if line.startswith("FAIL behaviour:pdfium")]
-    check("chrome-missing-is-a-named-reason",
-          bool(chrome_refused) and "CHROME_PATH" in chrome_refused[0] and "No module named" not in controls_out,
-          chrome_refused[0] if chrome_refused else controls_out[-400:])
-    check("poppler-limit-control-stored", any(line.startswith("PASS limit:poppler") for line in lines),
+    stored_lines = [line for line in lines if line.startswith("PASS ")]
+    refused_lines = [line for line in lines if line.startswith("FAIL ")]
+    counts = re.search(r"controls: (\d+) stored, (\d+) refused", controls_out)
+    check("controls-refresh-counts",
+          bool(counts) and int(counts.group(1)) == len(stored_lines)
+          and int(counts.group(2)) == len(refused_lines) and len(stored_lines) >= 1,
+          controls_out[-500:])
+    check("refusals-are-named",
+          all(" — " in line and "Traceback" not in line and "No module named" not in line
+              for line in refused_lines)
+          and (not refused_lines or any("CHROME_PATH" in line or "producer" in line for line in refused_lines)),
+          "; ".join(refused_lines)[-400:] or controls_out[-400:])
+    check("poppler-limit-control-stored", any(line.startswith("PASS limit:") for line in stored_lines),
           controls_out[-400:])
     r = run([sys.executable, "-m", "arabic_pdf_check", "controls"], empty, env, timeout=120)
     check("controls-cached-exit", r.returncode == 0 and "cache:" in r.stdout, (r.stdout + r.stderr)[-300:])

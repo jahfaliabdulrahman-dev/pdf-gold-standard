@@ -102,9 +102,26 @@ try:
         os.replace = real_replace  # type: ignore[assignment]
     check("swap-failure-refused", "swap failed" in swap_failed, swap_failed)
     check("swap-failure-restores-old-cache", os.path.isfile(sentinel))
+    stale_backup = os.path.join(tmp, "pdfjs-old-stale")
+    os.makedirs(stale_backup, exist_ok=True)
     got = pdfjs.install()
     check("successful-install-replaces-cache", got == target and not os.path.exists(sentinel), got)
     check("successful-install-is-pinned", pdfjs._node() == "/fake/node")
+    check("stale-backup-swept", not os.path.exists(stale_backup), stale_backup)
+
+    lock_path = os.path.join(tmp, ".pdfjs-install.lock")
+    holder = subprocess.Popen(
+        [sys.executable, "-c",
+         "import fcntl,sys,time; f=open(sys.argv[1],'a'); fcntl.flock(f,fcntl.LOCK_EX); "
+         "print('locked',flush=True); time.sleep(1.2); fcntl.flock(f,fcntl.LOCK_UN)", lock_path],
+        stdout=subprocess.PIPE, text=True)
+    assert holder.stdout is not None and holder.stdout.readline().strip() == "locked"
+    import time
+    started = time.monotonic()
+    got = pdfjs.install()
+    waited = time.monotonic() - started
+    holder.wait(timeout=10)
+    check("install-waits-for-lock", got == target and waited >= 1.0, f"waited={waited:.2f}s")
 finally:
     pdfjs.subprocess = old_subprocess
     shutil.which = old_which

@@ -21,7 +21,15 @@ import zipfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.abspath(os.path.join(HERE, "..", ".."))
 sys.path.insert(0, REPO)
-from conformance.licensing import AGPL, AGPL_SPELLINGS, GPL, SPELLINGS, audit_node_modules  # noqa: E402
+from conformance.licensing import AGPL, GPL, audit_node_modules  # noqa: E402
+
+# Proved against the expression itself before it is trusted; test vectors live with the test, not the wheel.
+SPELLINGS = (("GPL-3.0", True), ("GPLv3", True), ("GNU General Public License v3.0", True),
+             ("GNU General Public Licence", True), ("GNU Library General Public License", False),
+             ("GNU Lesser General Public License", False), ("LGPL-2.1", False), ("AGPL-3.0", False))
+AGPL_SPELLINGS = (("AGPL-3.0", True), ("AGPLv3", True), ("GNU Affero General Public License v3.0", True),
+                  ("GNU Affero General Public Licence", True), ("GPL-3.0", False),
+                  ("LGPL-2.1", False), ("GNU Library General Public License", False))
 from conformance.readers import cache_dir  # noqa: E402  (the one cache-root definition, same as controls/pdfjs)
 
 fails = []
@@ -159,8 +167,8 @@ for name in sorted(who):
         gpl.append(f"{name}: {joined[:60]}")
 check("no-agpl-in-the-installed-closure", not agpl, "; ".join(agpl))
 check("no-gpl-in-the-installed-closure", not gpl, "; ".join(gpl))
-# The expression itself is the gate, so it is proved against the five spellings before it is trusted.
-check("gpl-expression-catches-the-five-spellings",
+# The expression itself is the gate, so it is proved against the known spellings before it is trusted.
+check("gpl-expression-catches-its-spellings",
       all(bool(GPL.search(text)) == want for text, want in SPELLINGS),
       str({text: bool(GPL.search(text)) for text, _ in SPELLINGS}))
 check("agpl-expression-catches-its-spellings",

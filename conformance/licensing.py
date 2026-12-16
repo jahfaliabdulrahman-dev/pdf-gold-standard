@@ -10,17 +10,12 @@ import re
 # Copyleft is refused in the shipped set — AGPL because network use is the obligation the product cannot pass
 # on, and plain GPL because a closed product cannot ship it either. LGPL is a different obligation (relinking)
 # and is explicitly out, as is AGPL inside GPL's arm. A name deny-list would be a word list the next package
-# walks past, so the gates read the licence itself. Both spell the common forms: `GPLv3`, `GPL-3.0`,
-# `GNU General Public License v3.0` all match; `LGPL-2.1` and `GNU Lesser General Public License` do not.
+# walks past, so the gates read the licence itself. The regexes match both American and British spellings,
+# the `GPLv3` / `GPL-3.0` tokens, and prose names without letting `LGPL` / `Library General Public` or
+# `Affero General Public` fall through into GPL.
 AGPL = re.compile(r"agpl|affero", re.I)
-GPL = re.compile(r"(?<![la])(?:\bgpl\b|gpl-?v?[23])"
-                 r"|(?<![Ll]esser )(?<![Aa]ffero )general public license", re.I)
-
-# The expression itself is the gate, so it is proved against the five spellings before it is trusted.
-SPELLINGS = (("GPL-3.0", True), ("GPLv3", True), ("GNU General Public License v3.0", True),
-             ("LGPL-2.1", False), ("AGPL-3.0", False))
-AGPL_SPELLINGS = (("AGPL-3.0", True), ("AGPLv3", True), ("GNU Affero General Public License v3.0", True),
-                  ("GPL-3.0", False), ("LGPL-2.1", False))
+GPL = re.compile(r"(?<![a-z])gpl(?:v?[-]?[23](?:\.\d+)?)?\b"
+                 r"|\bgnu\s+general\s+public\s+licen[cs]e", re.I)
 
 
 def audit_node_modules(node_modules: str) -> dict:

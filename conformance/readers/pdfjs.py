@@ -9,8 +9,15 @@ no BiDi normalisation, no reordering, no repair. A reader that fixes text cannot
 `site-packages` and never downloaded by `check`. Absent Node or absent install is a one-line reason naming
 what is missing and the command that fixes it.
 """
-import fcntl
 import json
+from typing import Any
+
+fcntl: Any = None
+try:
+    import fcntl as _fcntl
+    fcntl = _fcntl
+except ImportError:  # Windows: the module still imports; install-pdfjs names the missing capability
+    pass
 import os
 import shutil
 import subprocess
@@ -62,10 +69,12 @@ def install() -> str:
     missing = [name for name in LOCK_PAYLOAD if not os.path.isfile(os.path.join(HERE, name))]
     if missing:
         raise RuntimeError("the pdf.js lockfile payload is missing from the package: " + ", ".join(missing))
+    if fcntl is None:
+        raise RuntimeError("install-pdfjs needs a Unix-like system: this build lacks fcntl.flock")
     target = install_dir()
     parent = os.path.dirname(target)
     os.makedirs(parent, exist_ok=True)
-    lock = open(os.path.join(parent, ".pdfjs-install.lock"), "w")
+    lock = open(os.path.join(parent, ".pdfjs-install.lock"), "a")
     fcntl.flock(lock, fcntl.LOCK_EX)
     temp = None
     backup = None

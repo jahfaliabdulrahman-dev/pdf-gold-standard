@@ -81,11 +81,9 @@ scm.git.describe_command = ["git", "describe", "--long", "--abbrev=40", "--dirty
 # runtime payload.
 include-package-data = false
 
-[tool.setuptools.exclude-package-data]
-"*" = ["tests/*", "corpus/invoices/*", "*/tests/*"]
-
 [tool.setuptools.packages.find]
 include = ["arabic_pdf_check*", "conformance*"]
+exclude = ["*.tests", "*.tests.*", "tests", "tests.*"]
 namespaces = false
 
 [tool.setuptools.package-data]

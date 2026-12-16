@@ -27,6 +27,8 @@ env:
   # recorded per version, so an unpinned source turns every upstream bump into a red main. The version below
   # is the one whose floors the ratchet holds, and the step refuses any other by name.
   POPPLER_VERSION: "26.12.0"
+  # ONE Node pin for every job; the setup-node steps read this value.
+  NODE_VERSION: "22"
 
 jobs:
   changes:
@@ -277,7 +279,7 @@ jobs:
           java-version: '21'
       - uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version: ${{ env.NODE_VERSION }}
 
       - name: Install the producer's dependencies
         run: python3 -m pip install --disable-pip-version-check -r requirements.txt
@@ -391,7 +393,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version: ${{ env.NODE_VERSION }}
 
       - name: pdf.js — the fourth required reader, from the shipped lockfile into the cache
         run: python3 -m arabic_pdf_check install-pdfjs
@@ -564,7 +566,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version: ${{ env.NODE_VERSION }}
 
       - uses: ./.github/actions/setup-mac-env
         with:
@@ -926,7 +928,7 @@ jobs:
         # docs/checker-v0/measurements/pr5b + pr5c, and gated on a copy from Firefox (pr5c/firefox-compare.json).
         uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version: ${{ env.NODE_VERSION }}
       - name: Install pdf.js and assert the four-reader verdict
         run: |
           set -euo pipefail
@@ -1019,7 +1021,7 @@ jobs:
           python-version: '3.12'
       - uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version: ${{ env.NODE_VERSION }}
       - name: Poppler reader (system)
         run: |
           if [ "${{ runner.os }}" = "macOS" ]; then
