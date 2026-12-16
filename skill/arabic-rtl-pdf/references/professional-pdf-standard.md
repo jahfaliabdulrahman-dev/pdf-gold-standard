@@ -19,7 +19,8 @@ see SKILL.md) read as its equal. To audit other references:
    spreads dark (full-art), regular content light. Dividers carry no footer
    and no nav buttons.
 4. Footer on every content page: running title + subtitle (one side) and page
-   number (other side, Latin digits). Content numerals use Arabic-Indic ١٢٣.
+   number (other side; Latin digits by default, Arabic-Indic when the design
+   chooses it, one system for all footers). Content numerals use Arabic-Indic ١٢٣.
 5. Every button targets something real and distinct — ≡ goes to an actual TOC
    page, never aliased to ⌂. (On the first content page, prev and ≡ both
    point at the TOC page; that is correct.)
