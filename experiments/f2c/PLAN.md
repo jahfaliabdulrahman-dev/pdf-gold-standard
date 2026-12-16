@@ -128,7 +128,7 @@
 | pdf.js | `conformance.readers.pdfjs` | 6.5.438 |
 | pdfminer | `conformance.readers.pdfminer` | pdfplumber 0.11.10 · pdfminer.six 20260107 |
 | mcid_text | `conformance.checks.mcid_text.scan(pdf)["text"]` | نص كل MCID من التدفّق، لا من قارئ |
-| veraPDF | `scripts/verapdf_json.py::failing_rules_detail(pdf, "ua1"\|"3b")` | عدد القواعد الفاشلة + أسماؤها |
+| veraPDF | `conformance/verapdf_json.py::failing_rules_detail(pdf, "ua1"\|"3b")` | عدد القواعد الفاشلة + أسماؤها |
 
 **استخراج السطر:** يُبحث في مخرجات كل قارئ عن نافذة تحوي `Test Company` (أو `Test` + `Company`)، وتُطبع حرفيًّا كما خرجت. الجدول: `س١/س٢ × ٧ مصادر × قبل/بعد`، مع عمود «بعد إسقاط Cf» لأن `U+200E` قد يُضاف.
 

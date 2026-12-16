@@ -9,10 +9,11 @@ Arabic guide check and a reference certificate.
 
 Usage:
   <venv>/bin/python verify_standalone_wheel.py --empty-dir DIR --pdf guide.pdf \
-      --truth-pdf file.pdf --truth file.txt --expected-commit SHA [--foreign-commit SHA] \
-      --require-readers pdfium,poppler,pdfminer,pdfjs [--forbid-readers pdfkit]
+      --truth-pdf file.pdf --truth file.txt --expected-commit SHA --licensing-sha256 SHA \
+      [--foreign-commit SHA] --require-readers pdfium,poppler,pdfminer,pdfjs [--forbid-readers pdfkit]
 """
 import argparse
+import hashlib
 import importlib.metadata as md
 import json
 import os
@@ -53,6 +54,9 @@ def main() -> int:
     ap.add_argument("--truth-pdf", required=True)
     ap.add_argument("--truth", required=True)
     ap.add_argument("--expected-commit", required=True, help="git HEAD the wheel was built from")
+    ap.add_argument("--licensing-sha256", required=True,
+                    help="sha256 of the checkout's conformance/licensing.py at the expected commit; the gate "
+                         "must not trust a licence predicate shipped inside the artifact it audits")
     ap.add_argument("--foreign-commit", default="", help="HEAD of the enclosing foreign repository, if any")
     ap.add_argument("--require-readers", default="")
     ap.add_argument("--forbid-readers", default="")
@@ -81,6 +85,10 @@ def main() -> int:
     check("repository-is-not-on-sys-path",
           "PYTHONPATH" not in os.environ and str(Path.cwd().resolve()) == str(empty) and not repo_markers,
           f"cwd={Path.cwd()} PYTHONPATH={os.environ.get('PYTHONPATH')} repo_on_path={repo_markers}")
+    from conformance import licensing as installed_licensing
+    installed_licensing_sha = hashlib.sha256(Path(installed_licensing.__file__).read_bytes()).hexdigest()
+    check("licensing-predicate-matches-checkout", installed_licensing_sha == a.licensing_sha256,
+          f"installed={installed_licensing_sha} expected={a.licensing_sha256}")
 
     payload = list((md.distribution("arabic-pdf-check").files or []))
     dist = md.distribution("arabic-pdf-check")

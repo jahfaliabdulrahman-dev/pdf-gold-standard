@@ -1040,6 +1040,7 @@ jobs:
           test -n "$WHEEL_PATH"
           echo "WHEEL_PATH=$WHEEL_PATH" >> "$GITHUB_ENV"
           echo "EXPECTED_COMMIT=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
+          echo "LICENSING_SHA256=$(python3 -c 'import hashlib,pathlib;print(hashlib.sha256(pathlib.Path("conformance/licensing.py").read_bytes()).hexdigest())')" >> "$GITHUB_ENV"
           echo "wheel: $WHEEL_PATH · commit $(git rev-parse HEAD)"
       - name: Install in a clean venv inside a foreign repository
         run: |
@@ -1087,6 +1088,7 @@ jobs:
             --truth-pdf "$EMPTY/vocalised_raw.pdf" \
             --truth "$EMPTY/vocalised_truth.txt" \
             --expected-commit "$EXPECTED_COMMIT" \
+            --licensing-sha256 "$LICENSING_SHA256" \
             --foreign-commit "$FOREIGN_COMMIT" \
             --require-readers "$REQ" \
             --forbid-readers "$FORBID"
