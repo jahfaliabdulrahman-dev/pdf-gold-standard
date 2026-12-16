@@ -27,6 +27,7 @@ import tempfile
 from datetime import datetime, timezone
 
 from ..hashing import sha256_file
+from . import cache_dir
 
 SCHEMA = "arabic-pdf-check-control/1"
 
@@ -55,11 +56,7 @@ def _why_line(text, limit: int = 300) -> str:
 
 
 def cache_root() -> str:
-    root = os.environ.get("ARABIC_PDF_CHECK_CACHE")
-    if not root:
-        base = os.environ.get("XDG_CACHE_HOME") or os.path.expanduser("~/.cache")
-        root = os.path.join(base, "arabic-pdf-check")
-    return os.path.join(root, "controls")
+    return os.path.join(cache_dir(), "controls")
 
 
 def repo_root(controls_dir: str) -> str:

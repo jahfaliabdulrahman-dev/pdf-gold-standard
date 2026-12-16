@@ -21,6 +21,8 @@ import zipfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.abspath(os.path.join(HERE, "..", ".."))
+sys.path.insert(0, REPO)
+from conformance.readers import cache_dir  # noqa: E402  (the one cache-root definition, same as controls/pdfjs)
 
 fails = []
 # Copyleft is refused in the shipped set — AGPL because network use is the obligation the product cannot pass
@@ -178,8 +180,9 @@ print(f"     licences read for {scanned} installed distribution(s) reachable fro
       f"dependencies, extras excluded")
 # The same refusal for the OPTIONAL JavaScript reader: `pdfjs-dist` is npm, not PyPI, so its licence is read from
 # the installed package's own `package.json` — the licence itself, not a name list. Not installed is not a pass:
-# it says «not installed» and names the command.
-NODEMODULES = os.path.join(REPO, "conformance", "readers", "node_modules")
+# it says «not installed» and names the command. The one install location is the shared cache root
+# (`conformance.readers.cache_dir()`), written by `arabic-pdf-check install-pdfjs`.
+NODEMODULES = os.path.join(cache_dir(), "pdfjs", "node_modules")
 if os.path.isdir(NODEMODULES):
     npm_bad, npm_seen = [], []
     # A closure, not a listing: `os.listdir` sees `@napi-rs` as one directory and would have claimed «1 package»
@@ -197,8 +200,8 @@ if os.path.isdir(NODEMODULES):
     check("no-copyleft-in-the-node-closure", not npm_bad, "; ".join(npm_bad))
     print(f"     npm licences read for {len(npm_seen)} package(s): {', '.join(npm_seen)}")
 else:
-    print("SKIP no-copyleft-in-the-node-closure — conformance/readers/node_modules is absent "
-          "(run `npm ci` in conformance/readers)")
+    print("SKIP no-copyleft-in-the-node-closure — pdf.js is not installed in the cache "
+          "(run `arabic-pdf-check install-pdfjs`)")
 
 notice = os.path.join(REPO, "conformance", "data", "LICENSE-ar_words.txt")
 check("notice-exists", os.path.isfile(notice))

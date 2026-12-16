@@ -8,6 +8,7 @@ Two rules the code enforces:
     with PDFium alone cannot be mistaken for one that ran both.
 """
 import importlib
+import os
 import re
 
 # The one sentence a customer is told when the optional readercannot run. It lives HERE, in a module that
@@ -17,6 +18,19 @@ MUPDF_INSTALL = "pip install 'arabic-pdf-check[mupdf]'"
 # The same rule for the pdf.js reader: Node (any LTS) plus the pinned package, installed from the shipped
 # lockfile into the user cache (never inside site-packages) by the explicit command below.
 PDFJS_INSTALL = "arabic-pdf-check install-pdfjs"
+
+
+def cache_dir() -> str:
+    """The one cache root shared by controls and pdf.js: `$ARABIC_PDF_CHECK_CACHE` or the XDG default.
+
+    Two consumers (the stored control results and the pdf.js install) must resolve the same directory; a
+    second copy of this rule is how one env var stops moving the other. Callers append their own subdir.
+    """
+    root = os.environ.get("ARABIC_PDF_CHECK_CACHE")
+    if not root:
+        base = os.environ.get("XDG_CACHE_HOME") or os.path.expanduser("~/.cache")
+        root = os.path.join(base, "arabic-pdf-check")
+    return root
 
 # A reason travels into a customer's report and certificate, so it is one function, not three copies. A path is
 # two segments or a drive letter (a bare `/tmp` is a directory, not somebody's file); `<path>` replaces it.

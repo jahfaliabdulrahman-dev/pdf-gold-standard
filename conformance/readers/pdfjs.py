@@ -13,8 +13,9 @@ import json
 import os
 import shutil
 import subprocess
+import tempfile
 
-from . import PDFJS_INSTALL
+from . import PDFJS_INSTALL, cache_dir
 
 NAME = "pdfjs"
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -23,19 +24,25 @@ LOCK_PAYLOAD = ("package.json", "package-lock.json")
 
 
 def install_dir() -> str:
-    root = os.environ.get("ARABIC_PDF_CHECK_CACHE")
-    if not root:
-        base = os.environ.get("XDG_CACHE_HOME") or os.path.expanduser("~/.cache")
-        root = os.path.join(base, "arabic-pdf-check")
-    return os.path.join(root, "pdfjs")
+    return os.path.join(cache_dir(), "pdfjs")
 
 
 def node_modules() -> str:
     return os.path.join(install_dir(), "node_modules", "pdfjs-dist")
 
 
+def pinned_version() -> str:
+    """The version the shipped package.json pins; the cache is only accepted when it carries this version."""
+    with open(os.path.join(HERE, "package.json"), encoding="utf-8") as fh:
+        return str(json.load(fh)["dependencies"]["pdfjs-dist"])
+
+
 def install() -> str:
-    """`npm ci` from the shipped lockfile into the cache directory — the only command that downloads pdf.js."""
+    """`npm ci` from the shipped lockfile into a temp sibling, verify the pin, then replace the cache dir atomically.
+
+    The old install is not touched until the new one succeeds, and a half-written tree never becomes the live
+    cache; a stale version left by an older pin is rejected by `_node`, never silently used.
+    """
     node = shutil.which("node")
     if not node:
         raise RuntimeError("`node` is not on PATH — install Node.js (any LTS) from your package manager or "
@@ -48,16 +55,35 @@ def install() -> str:
     if missing:
         raise RuntimeError("the pdf.js lockfile payload is missing from the package: " + ", ".join(missing))
     target = install_dir()
-    os.makedirs(target, exist_ok=True)
-    for name in LOCK_PAYLOAD:
-        shutil.copyfile(os.path.join(HERE, name), os.path.join(target, name))
-    r = subprocess.run([npm, "ci", "--ignore-scripts", "--no-audit", "--no-fund"], cwd=target,
-                       capture_output=True, text=True, timeout=600)
-    if r.returncode != 0:
-        raise RuntimeError(f"`npm ci` failed (exit {r.returncode}): {(r.stderr or r.stdout).strip()[:300]}")
-    if not os.path.isdir(node_modules()):
-        raise RuntimeError("`npm ci` finished but pdfjs-dist is absent from the cache")
+    parent = os.path.dirname(target)
+    os.makedirs(parent, exist_ok=True)
+    temp = tempfile.mkdtemp(prefix="pdfjs-install-", dir=parent)
+    try:
+        for name in LOCK_PAYLOAD:
+            shutil.copyfile(os.path.join(HERE, name), os.path.join(temp, name))
+        r = subprocess.run([npm, "ci", "--ignore-scripts", "--no-audit", "--no-fund"], cwd=temp,
+                           capture_output=True, text=True, timeout=600)
+        if r.returncode != 0:
+            raise RuntimeError(f"`npm ci` failed (exit {r.returncode}): {(r.stderr or r.stdout).strip()[:300]}")
+        installed = os.path.join(temp, "node_modules", "pdfjs-dist", "package.json")
+        if not os.path.isfile(installed):
+            raise RuntimeError("`npm ci` finished but pdfjs-dist is absent from the cache")
+        with open(installed, encoding="utf-8") as fh:
+            got = str(json.load(fh).get("version", ""))
+        if got != pinned_version():
+            raise RuntimeError(f"`npm ci` installed pdfjs-dist {got}, pinned {pinned_version()}")
+        if os.path.isdir(target):
+            shutil.rmtree(target)
+        os.replace(temp, target)
+    finally:
+        if os.path.isdir(temp):
+            shutil.rmtree(temp, ignore_errors=True)
     return target
+
+
+def _installed_version() -> str:
+    with open(os.path.join(node_modules(), "package.json"), encoding="utf-8") as fh:
+        return str(json.load(fh).get("version", ""))
 
 
 def _node() -> str:
@@ -70,6 +96,14 @@ def _node() -> str:
     if not os.path.isdir(node_modules()):
         raise RuntimeError("pdf.js is not installed — run `" + PDFJS_INSTALL + "` (it runs `npm ci` from "
                            "the shipped lockfile into the cache)")
+    try:
+        got = _installed_version()
+    except (OSError, ValueError, KeyError):
+        got = ""
+    pinned = pinned_version()
+    if got != pinned:
+        raise RuntimeError(f"pdf.js in the cache is {got or 'unreadable'}, pinned {pinned} — run `"
+                           + PDFJS_INSTALL + "` to refresh it")
     return path
 
 

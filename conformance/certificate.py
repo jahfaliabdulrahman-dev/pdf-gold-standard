@@ -56,7 +56,7 @@ def _sha256(path: str) -> str:
 
 
 def _stamped_commit() -> tuple[str, bool] | None:
-    """The commit setuptools-scm stamped into the wheel at build time — read from the package, never git."""
+    """The commit and dirty bit setuptools-scm stamped into the wheel at build time — read from the package, never git."""
     try:
         from . import _version
     except ImportError:
@@ -69,7 +69,7 @@ def _stamped_commit() -> tuple[str, bool] | None:
         commit = commit[1:]
     if not _COMMIT_RE.fullmatch(commit):
         return None
-    return commit, False
+    return commit, bool(getattr(_version, "dirty", getattr(_version, "__dirty__", False)))
 
 
 def _own_checkout_commit() -> tuple[str, bool] | None:

@@ -13,8 +13,8 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 const here = dirname(fileURLToPath(import.meta.url));
 // The explicit `arabic-pdf-check install-pdfjs` command runs `npm ci` from the shipped lockfile into the
-// cache (never site-packages); the reader is handed that path. The `here/node_modules` default keeps a
-// developer checkout with a manual `npm ci --prefix conformance/readers` working too.
+// cache (never site-packages); the CLI always hands that cache path in `ARABIC_PDF_CHECK_PDFJS_MODULES`.
+// The `here/node_modules` default is only for running this script by hand from a checkout.
 const modules = process.env.ARABIC_PDF_CHECK_PDFJS_MODULES || join(here, "node_modules");
 const pkg = JSON.parse(readFileSync(join(modules, "pdfjs-dist/package.json"), "utf8"));
 

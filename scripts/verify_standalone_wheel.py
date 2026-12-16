@@ -86,6 +86,9 @@ def main() -> int:
     ]
     missing = [rel for rel in payload if not (pkg / rel).is_file()]
     check("wheel-ships-every-runtime-file", not missing, f"missing: {missing}")
+    strays = [str(p) for p in (Path(arabic_pdf_check.__file__).resolve().parent / "tests",
+                               pkg / "tests", pkg / "corpus" / "invoices") if p.exists()]
+    check("wheel-excludes-repo-tests-and-invoices", not strays, f"shipped: {strays}")
 
     from conformance import _version
     raw = getattr(_version, "commit_id", None) or getattr(_version, "__commit_id__", None) or ""
@@ -108,6 +111,25 @@ def main() -> int:
           and not (pkg / "readers" / "node_modules").exists(),
           f"target={target} pkg_node_modules={(pkg / 'readers' / 'node_modules').exists()}")
     check("pdfjs-package-present", (target / "node_modules" / "pdfjs-dist" / "package.json").is_file())
+    agpl = re.compile(r"agpl|affero", re.I)
+    gpl = re.compile(r"(?<![la])(?:\bgpl\b|gpl-?v?[23])|(?<![Ll]esser )(?<![Aa]ffero )general public license",
+                     re.I)
+    bad, unlicensed, seen = [], [], 0
+    for root, dirs, files in os.walk(target / "node_modules"):
+        dirs[:] = [d for d in dirs if d != ".bin"]
+        if "package.json" not in files:
+            continue
+        meta = json.loads((Path(root) / "package.json").read_text(encoding="utf-8"))
+        name = str(meta.get("name") or Path(root).name)
+        lic = str(meta.get("license") or meta.get("licenses") or "")
+        seen += 1
+        if not lic.strip():
+            unlicensed.append(name)
+        elif agpl.search(lic) or gpl.search(lic):
+            bad.append(f"{name}: {lic}")
+    check("pdfjs-node-closure-has-no-copyleft",
+          seen > 0 and not bad and not unlicensed,
+          f"read {seen}; copyleft={bad[:4]} no-licence={unlicensed[:4]}")
 
     r = run([sys.executable, "-m", "arabic_pdf_check", "controls", "--refresh"], empty, env, timeout=600)
     controls_out = r.stdout + r.stderr
