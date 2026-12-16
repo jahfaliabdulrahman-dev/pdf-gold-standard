@@ -135,6 +135,10 @@ VOCALISED_CLAIM = False
 VOCALISED_REASON = ("البيتان معروضان بالشكل الكامل (ص٨)، ولا ندّعي نسخ الحركات حرفيًا في كل قارئ — "
                     "أُعلن ذلك في الصفحة نفسها وفي REPORT")
 VOCALISED_PAGES = set()
+# Pure-Line Authoring Standard (2026-12-16): 1-based printed pages allowed to carry Arabic combining marks.
+# Page 8 is the declared vocalisation showcase; every other page's prose must carry zero marks.
+# `scripts/najd_gift_facts.py` enforces this at source and `scripts/test_najd_pure_line.py` guards it.
+PURE_LINE_VOCALISED_PAGES = frozenset({8})
 
 # The page-14 field was removed (phase 3): `ACROFORM_FIELDS = []`; the form-font constants remain declared for a
 # future document that opts back in, and `postprocess.form_font` + test_form_font_override stay untouched.

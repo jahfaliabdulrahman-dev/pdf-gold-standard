@@ -239,7 +239,7 @@ def geometry_facts(doc):
         "في الدرعية ولد خط نجد", "كاف تمتد كالكشيدة", "سنة",
         "سيبقى الاتصال", "سليما والترتيب صحيحا",
         "أولا: انسخ النص", "ثانيا: ابحث", "ثالثا: استمع")}
-    out["p14_latin_absent"] = not any(w in t14 for w in ("Najd", "3.2", "3.3"))
+    out["p14_latin_absent"] = not re.search(r"[A-Za-z0-9]", t14)
     out["p14_arabic_digits"] = any("\u0660" <= ch <= "\u0669" for ch in t14)
     out["p14_widgets"] = sum(1 for _ in (p14.widgets() or []))
     p15 = doc[14].get_text()
@@ -256,22 +256,57 @@ def geometry_facts(doc):
     return out
 
 
-def source_diacritics() -> dict:
-    """Words carrying a combining mark in the source, per printed page: prose must be zero, p8 only."""
+def _mark_tokens(fragment: str, marks) -> int:
+    """Count whitespace tokens carrying an Arabic combining mark after stripping tags/style."""
     import html as _html
-    raw = open(os.path.join(ROOT, NS.SOURCE_HTML), encoding="utf-8").read()
+    body = re.sub(r"<style.*?</style>", " ", fragment, flags=re.S)
+    body = re.sub(r"<[^>]+>", " ", body)
+    body = _html.unescape(body)
+    return sum(1 for token in body.split() if marks.search(token))
+
+
+def source_diacritics(raw: str | None = None) -> dict:
+    """Words carrying a combining mark in the source, per printed page (1..PAGES) plus key 0 for head/title.
+
+    The page markers are the printed-page anchors; key 0 is text outside every page marker (head/title).
+    `pure_line_problems` fails when a page marker is missing/extra, key 0 is non-zero, any non-showcase
+    page carries marks, or the declared showcase page carries none.
+    """
+    if raw is None:
+        with open(os.path.join(ROOT, NS.SOURCE_HTML), encoding="utf-8") as fh:
+            raw = fh.read()
     marks = re.compile("[%s]" % text_contract.ARABIC_MARKS)
     chunks = re.split(r"<!--\s*([٠-٩]+)\s*·", raw)
-    counts = {}
+    counts = {0: _mark_tokens(chunks[0], marks)}
     for i in range(1, len(chunks), 2):
-        page_no = int("".join(str("٠١٢٣٤٥٦٧٨٩".index(ch)) for ch in chunks[i])) if chunks[i] else None
-        body = re.sub(r"<style.*?</style>", " ", chunks[i + 1], flags=re.S)
-        body = re.sub(r"<[^>]+>", " ", body)
-        body = _html.unescape(body)
-        tokens = [t for t in body.split() if marks.search(t)]
-        if page_no is not None:
-            counts[page_no] = len(tokens)
+        page_no = int("".join(str("٠١٢٣٤٥٦٧٨٩".index(ch)) for ch in chunks[i]))
+        counts[page_no] = _mark_tokens(chunks[i + 1], marks)
     return counts
+
+
+def pure_line_problems(counts: dict | None = None, n_pages: int | None = None,
+                       exempt_pages=None) -> list:
+    """Problems with the Pure-Line source invariant; empty list means prose is clean and p8 is showcased."""
+    counts = source_diacritics() if counts is None else counts
+    n_pages = NS.PAGES if n_pages is None else n_pages
+    exempt = set(NS.PURE_LINE_VOCALISED_PAGES if exempt_pages is None else exempt_pages)
+    expected = set(range(1, n_pages + 1))
+    problems = []
+    missing = sorted(expected - set(counts))
+    if missing:
+        problems.append(f"missing page marker(s) in source: {missing}")
+    extra = sorted(k for k in counts if k not in expected and k != 0)
+    if extra:
+        problems.append(f"unexpected page marker(s) in source: {extra}")
+    if counts.get(0, 0):
+        problems.append(f"head/title carries {counts[0]} diacritised word(s) (outside page markers)")
+    prose = sum(v for k, v in counts.items() if k not in exempt)
+    if prose:
+        problems.append(f"prose pages carry {prose} diacritised word(s); only {sorted(exempt)} may")
+    showcase = sum(counts.get(k, 0) for k in exempt)
+    if showcase <= 0:
+        problems.append(f"declared vocalised page(s) {sorted(exempt)} carry no diacritised word")
+    return problems
 
 
 def main() -> int:
@@ -307,9 +342,11 @@ def main() -> int:
     for key, value in geometry_facts(doc).items():
         print(f"{key}={value}")
     diac = source_diacritics()
+    exempt = set(NS.PURE_LINE_VOCALISED_PAGES)
     print(f"source_diacritised_words_by_page={diac}")
-    print(f"source_diacritised_words_prose={sum(v for k, v in diac.items() if k != 8)}")
-    print(f"source_diacritised_words_p8={diac.get(8, 0)}")
+    print(f"source_diacritised_words_prose={sum(v for k, v in diac.items() if k not in exempt)}")
+    print(f"source_diacritised_words_p8={sum(diac.get(k, 0) for k in exempt)}")
+    pure_problems = pure_line_problems(diac)
     contrast = cover_contrast()
     if contrast is not None:
         print(f"cover_worst_contrast={contrast}")
@@ -322,7 +359,9 @@ def main() -> int:
     if toc + nav + ref != total:
         print(f"ERROR: link counts {toc}+{nav}+{ref} != {total}", file=sys.stderr)
         return 1
-    return 0
+    for problem in pure_problems:
+        print(f"ERROR: pure-line: {problem}", file=sys.stderr)
+    return 1 if pure_problems else 0
 
 
 if __name__ == "__main__":

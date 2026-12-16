@@ -132,7 +132,7 @@ jobs:
         run: python3 scripts/test_fix_text_layer_parity.py
 
       - name: Form font override and Najd gift glyph features (the glyph proof skips by name without the font)
-        run: python3 -m unittest scripts/test_form_font_override.py scripts/test_najd_gift_glyphs.py
+        run: python3 -m unittest scripts/test_form_font_override.py scripts/test_najd_gift_glyphs.py scripts/test_najd_pure_line.py
 
       - name: Vocalised paragraphs — raw Chrome output must fail, the rebuilt text layer must copy exactly
         run: python3 scripts/test_vocalised.py
