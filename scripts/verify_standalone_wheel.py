@@ -13,6 +13,7 @@ Usage:
       --require-readers pdfium,poppler,pdfminer,pdfjs [--forbid-readers pdfkit]
 """
 import argparse
+import importlib.metadata as md
 import json
 import os
 import re
@@ -81,21 +82,13 @@ def main() -> int:
           "PYTHONPATH" not in os.environ and str(Path.cwd().resolve()) == str(empty) and not repo_markers,
           f"cwd={Path.cwd()} PYTHONPATH={os.environ.get('PYTHONPATH')} repo_on_path={repo_markers}")
 
-    payload = [
-        "verapdf_json.py", "pdfops.py", "chrome_pin.py", "_version.py",
-        "readers/pdfkit_text.swift", "readers/pdfjs_text.mjs",
-        "readers/package.json", "readers/package-lock.json",
-        "readers/controls/__init__.py", "readers/controls/mupdf_digits.py",
-        "readers/controls/pdfium_row_order.py", "readers/controls/poppler_bidi.py",
-        "readers/controls/poppler-bidi-fixture.pdf", "readers/controls/poppler-bidi-numbers-fixture.pdf",
-        "adapters/features.toml", "data/LICENSE-ar_words.txt", "schema/certificate.v2.json",
-        "ratchet.json", "corpus/MANIFEST.json",
-    ]
-    missing = [rel for rel in payload if not (pkg / rel).is_file()]
-    check("wheel-ships-every-runtime-file", not missing, f"missing: {missing}")
-    strays = [str(p) for p in (Path(arabic_pdf_check.__file__).resolve().parent / "tests",
-                               pkg / "tests", pkg / "corpus" / "invoices") if p.exists()]
-    check("wheel-excludes-repo-tests-and-invoices", not strays, f"shipped: {strays}")
+    payload = list((md.distribution("arabic-pdf-check").files or []))
+    dist = md.distribution("arabic-pdf-check")
+    missing = [str(f) for f in payload if not dist.locate_file(f).is_file()]
+    check("wheel-record-matches-installed-files", bool(payload) and not missing, f"missing: {missing[:8]}")
+    strays = [str(f) for f in payload
+              if any(part in str(f) for part in ("/tests/", "corpus/invoices", "node_modules"))]
+    check("wheel-excludes-repo-tests-and-invoices", not strays, f"shipped: {strays[:8]}")
 
     from conformance.certificate import _stamped_commit
     stamp = _stamped_commit()

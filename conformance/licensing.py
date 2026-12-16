@@ -19,6 +19,8 @@ GPL = re.compile(r"(?<![la])(?:\bgpl\b|gpl-?v?[23])"
 # The expression itself is the gate, so it is proved against the five spellings before it is trusted.
 SPELLINGS = (("GPL-3.0", True), ("GPLv3", True), ("GNU General Public License v3.0", True),
              ("LGPL-2.1", False), ("AGPL-3.0", False))
+AGPL_SPELLINGS = (("AGPL-3.0", True), ("AGPLv3", True), ("GNU Affero General Public License v3.0", True),
+                  ("GPL-3.0", False), ("LGPL-2.1", False))
 
 
 def audit_node_modules(node_modules: str) -> dict:

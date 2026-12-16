@@ -21,7 +21,7 @@ import zipfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.abspath(os.path.join(HERE, "..", ".."))
 sys.path.insert(0, REPO)
-from conformance.licensing import AGPL, GPL, SPELLINGS, audit_node_modules  # noqa: E402
+from conformance.licensing import AGPL, AGPL_SPELLINGS, GPL, SPELLINGS, audit_node_modules  # noqa: E402
 from conformance.readers import cache_dir  # noqa: E402  (the one cache-root definition, same as controls/pdfjs)
 
 fails = []
@@ -163,6 +163,9 @@ check("no-gpl-in-the-installed-closure", not gpl, "; ".join(gpl))
 check("gpl-expression-catches-the-five-spellings",
       all(bool(GPL.search(text)) == want for text, want in SPELLINGS),
       str({text: bool(GPL.search(text)) for text, _ in SPELLINGS}))
+check("agpl-expression-catches-its-spellings",
+      all(bool(AGPL.search(text)) == want for text, want in AGPL_SPELLINGS),
+      str({text: bool(AGPL.search(text)) for text, _ in AGPL_SPELLINGS}))
 check("every-distribution-declares-its-licence", not unknown,
       f"no licence metadata (add a pinned override): {unknown}")
 print(f"     licences read for {scanned} installed distribution(s) reachable from {len(directs)} direct "

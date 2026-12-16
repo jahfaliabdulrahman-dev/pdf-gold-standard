@@ -26,6 +26,7 @@ import sys
 import tempfile
 from datetime import datetime, timezone
 
+import conformance
 from ..hashing import sha256_file
 from . import cache_dir
 
@@ -60,7 +61,7 @@ def cache_root() -> str:
 
 
 def repo_root(controls_dir: str) -> str:
-    return os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(controls_dir))))
+    return os.path.dirname(os.path.dirname(os.path.abspath(conformance.__file__)))
 
 
 _FINGERPRINT: dict[str, str] = {}

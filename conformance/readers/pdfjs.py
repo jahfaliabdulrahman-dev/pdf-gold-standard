@@ -9,6 +9,7 @@ no BiDi normalisation, no reordering, no repair. A reader that fixes text cannot
 `site-packages` and never downloaded by `check`. Absent Node or absent install is a one-line reason naming
 what is missing and the command that fixes it.
 """
+import fcntl
 import json
 import os
 import shutil
@@ -44,10 +45,11 @@ def _version_of(root: str) -> str:
 
 
 def install() -> str:
-    """`npm ci` from the shipped lockfile into a temp sibling, verify the pin, then replace the cache dir atomically.
+    """`npm ci` from the shipped lockfile into a temp sibling, verify the pin, then swap under a lock.
 
-    The old install is not touched until the new one succeeds, and a half-written tree never becomes the live
-    cache; a stale version left by an older pin is rejected by `_node`, never silently used.
+    The old install is not touched until the new one succeeds; concurrent installs serialize on a lock file in
+    the cache parent, a failed swap restores the old cache (or names where the backup was kept), and a stale
+    version left by an older pin is rejected by `_node`, never silently used.
     """
     node = shutil.which("node")
     if not node:
@@ -63,9 +65,15 @@ def install() -> str:
     target = install_dir()
     parent = os.path.dirname(target)
     os.makedirs(parent, exist_ok=True)
-    temp = tempfile.mkdtemp(prefix="pdfjs-install-", dir=parent)
+    lock = open(os.path.join(parent, ".pdfjs-install.lock"), "w")
+    fcntl.flock(lock, fcntl.LOCK_EX)
+    temp = None
     backup = None
     try:
+        for name in os.listdir(parent):
+            if name.startswith("pdfjs-old-"):
+                shutil.rmtree(os.path.join(parent, name), ignore_errors=True)
+        temp = tempfile.mkdtemp(prefix="pdfjs-install-", dir=parent)
         for name in LOCK_PAYLOAD:
             shutil.copyfile(os.path.join(HERE, name), os.path.join(temp, name))
         r = subprocess.run([npm, "ci", "--ignore-scripts", "--no-audit", "--no-fund"], cwd=temp,
@@ -84,15 +92,21 @@ def install() -> str:
             os.replace(target, backup)
         try:
             os.replace(temp, target)
-        except Exception:
+        except Exception as exc:
             if backup is not None and os.path.isdir(backup):
-                os.replace(backup, target)
+                try:
+                    os.replace(backup, target)
+                except Exception as restore_exc:
+                    raise RuntimeError(f"cache swap failed ({exc}); restoring the old cache failed ({restore_exc}) "
+                                       f"— old copy kept at {backup}") from exc
             raise
         if backup is not None:
             shutil.rmtree(backup, ignore_errors=True)
     finally:
-        if os.path.isdir(temp):
+        if temp is not None and os.path.isdir(temp):
             shutil.rmtree(temp, ignore_errors=True)
+        fcntl.flock(lock, fcntl.LOCK_UN)
+        lock.close()
     return target
 
 
