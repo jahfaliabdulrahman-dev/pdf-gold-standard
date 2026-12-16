@@ -106,12 +106,14 @@ def _own_checkout_commit() -> tuple[str, bool] | None:
 
 
 def pipeline_commit() -> tuple[str, bool]:
-    stamped = _stamped_commit()
-    if stamped is not None:
-        return stamped
+    """Own checkout first (git after proof), then the build stamp; a wheel in site-packages has no own
+    checkout and never reads an enclosing repository."""
     own = _own_checkout_commit()
     if own is not None:
         return own
+    stamped = _stamped_commit()
+    if stamped is not None:
+        return stamped
     raise CertError("the pipeline commit cannot be read: this install carries no stamped build commit, and the "
                     "code is not a checkout of our repository (git is never read from an enclosing repository)")
 

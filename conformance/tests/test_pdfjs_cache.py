@@ -119,7 +119,7 @@ try:
     holder = subprocess.Popen(
         [sys.executable, "-c",
          "import fcntl,sys,time; f=open(sys.argv[1],'a'); fcntl.flock(f,fcntl.LOCK_EX); "
-         "print('locked',flush=True); time.sleep(1.2); fcntl.flock(f,fcntl.LOCK_UN)", lock_path],
+         "print('locked',flush=True); time.sleep(1.5); fcntl.flock(f,fcntl.LOCK_UN)", lock_path],
         stdout=subprocess.PIPE, text=True)
     assert holder.stdout is not None and holder.stdout.readline().strip() == "locked"
     import time

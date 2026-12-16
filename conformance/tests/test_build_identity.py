@@ -125,11 +125,21 @@ with tempfile.TemporaryDirectory() as tmp:
     certificate.HERE = os.path.join(root, "conformance")
     try:
         clean = certificate._own_checkout_commit()
+        old_ver = sys.modules.get("conformance._version")
+        sys.modules["conformance._version"] = types.SimpleNamespace(commit_id="g" + "f" * 40, dirty=False)
+        try:
+            clean_with_stale_stamp = certificate.pipeline_commit()
+        finally:
+            if old_ver is None:
+                sys.modules.pop("conformance._version", None)
+            else:
+                sys.modules["conformance._version"] = old_ver
         open(os.path.join(root, "conformance", "__init__.py"), "a", encoding="utf-8").write("# dirty\n")
         dirty = certificate._own_checkout_commit()
     finally:
         certificate.HERE = old_here
     check("own-repository-clean-commit", clean == (head, False), repr(clean))
+    check("own-git-beats-stale-stamp", clean_with_stale_stamp == (head, False), repr(clean_with_stale_stamp))
     check("own-repository-dirty-bit", dirty == (head, True), repr(dirty))
     # A failing `git status` must refuse, not report the checkout clean by default.
     old_subprocess = certificate.subprocess
