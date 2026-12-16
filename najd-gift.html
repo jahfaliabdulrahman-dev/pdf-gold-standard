@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
-<title>نَجْد — العدد التذكاري الخاص</title>
+<title>نجد — العدد التذكاري الخاص</title>
 <style>
 /*__FONTS_NAJD__*/
 :root{
@@ -78,6 +78,8 @@ bdi[dir="ltr"]{ white-space:nowrap; }
 .card .tx{ font-size:10.5pt; line-height:1.85; color:var(--ink); }
 .band{ margin-top:4mm; background:#F0E1CC; border:0.35mm solid var(--line); border-radius:3mm; padding:5mm 6mm; font-size:11pt; line-height:1.9; color:var(--ink); }
 .band b{ color:var(--primary-ink); font-weight:700; }
+.band .ttl{ font-size:12pt; font-weight:700; color:var(--primary-ink); margin-bottom:1.5mm; }
+.band .tx{ font-size:11pt; line-height:1.9; color:var(--ink); }
 .dark .band{ background:#3A2617; border-color:var(--gold); color:var(--gypsum); }
 .dark .band b{ color:var(--gypsum); }
 .grid2{ display:grid; grid-template-columns:1fr 1fr; gap:6mm; margin:0 0 6mm; }
@@ -116,18 +118,28 @@ bdi[dir="ltr"]{ white-space:nowrap; }
 .metrics .lbl{ position:absolute; left:10mm; font-size:7.5pt; color:var(--muted-ink); }
 /* vocalised */
 .verse{ background:var(--card); border:0.35mm solid var(--line); border-radius:3mm; padding:10mm 6mm; margin:0 0 6mm; text-align:center; }
-.verse .line{ font-size:22pt; font-weight:500; line-height:2.15; color:var(--primary-ink); white-space:nowrap; }
+.verse .line{ font-size:22pt; font-weight:500; line-height:1.8; color:var(--primary-ink); white-space:nowrap; text-align:right; }
+.verse .line.ajuz{ padding-right:26mm; }
+.verse .bayt + .bayt{ margin-top:2.5mm; }
 .verse .hem{ display:inline-block; }
 .verse .rub{ display:inline-block; vertical-align:middle; width:9mm; height:4mm; margin:0 2mm; }
-.verse .src{ font-size:9pt; color:var(--muted-ink); margin-top:4mm; }
+.verse .src{ font-size:9pt; color:var(--muted-ink); margin-top:8mm; white-space:nowrap; }
 /* numerals */
 .numgrid{ display:grid; grid-template-columns:1fr 1fr; gap:5mm; margin:0 0 6mm; }
 .numcard{ background:var(--card); border:0.35mm solid var(--line); border-radius:3mm; padding:5mm 6mm; }
 .numcard .k{ font-size:9.5pt; font-weight:500; color:var(--muted-ink); margin-bottom:1mm; }
 .numcard .v{ font-size:21pt; font-weight:500; color:var(--primary-ink); line-height:1.75; }
 .numcard .v.say{ font-size:11.5pt; font-weight:400; line-height:1.85; color:var(--ink); }
+/* p9 after removing the Latin note: rebalance the six cards across the page */
+.p9 .lead{ margin-bottom:10mm; }
+.p9 .numgrid{ gap:12mm 10mm; margin-bottom:13mm; }
+.p9 .numcard{ padding:10mm 7mm; }
+.p9 .numcard .v{ line-height:1.95; }
+.p9 .grid2{ gap:10mm; margin-bottom:0; }
+.p9 .card{ padding:11mm 7mm; }
 /* mastery */
 .claim{ font-size:44pt; font-weight:900; color:var(--primary-ink); line-height:1.1; }
+.sanitizer{ font-size:11pt; font-weight:700; color:var(--primary-ink); margin:0.5mm 0 1.5mm; }
 .claimcap{ font-size:10.5pt; line-height:1.85; color:var(--ink); margin-top:2.5mm; }
 /* poster */
 .poster{ position:relative; border:0.4mm solid var(--line); border-radius:4mm; background:var(--card); overflow:hidden; margin:0 0 5mm; }
@@ -203,7 +215,7 @@ bdi[dir="ltr"]{ white-space:nowrap; }
     <p class="cover-sub">خط من طين الدرعية، وحرف يمتد كالكشيدة</p>
   </div>
   <div class="cover-band">
-    <p class="cover-ded">إهداء إلى مصمّمه عبدالعزيز اليوسف <bdi dir="ltr">@aziz4ai</bdi></p>
+    <p class="cover-ded">إهداء إلى مصممه عبدالعزيز اليوسف <bdi dir="ltr">@aziz4ai</bdi></p>
     <p class="ver">الإصدار ١٫٠</p>
   </div>
 </div>
@@ -221,7 +233,7 @@ bdi[dir="ltr"]{ white-space:nowrap; }
   <p class="toc-row" style="top:179.5mm"><span class="n">٨</span><span class="t">ختم الصنعة</span><span class="p">١٥</span></p>
   <div class="ded">
     <h2 class="sec">كلمة الإهداء</h2>
-    <p class="tx">إلى عبدالعزيز اليوسف، صاحب خط نجد: هذه الصفحات ليست عرضًا لخط، بل محاولة لقراءته كما يُقرأ البيت — وزنًا وكشيدةً وتشكيلًا. أردنا أن نرى الطين الذي بدأ منه الحرف، وأن نقيس ما لا تراه العين: خمسة أوزان، وكاف تمتد على السطر بمقدار ما تمتد الكشيدة، وخمسة بدائل لا تتغيّر بها الكلمة بل إيقاعها. كل ما هنا صُنع بالخط، وبما رآه الخط في نفسه.</p>
+    <p class="tx">إلى عبدالعزيز اليوسف، صاحب خط نجد: هذه الصفحات ليست عرضا لخط، بل محاولة لقراءته كما يقرأ البيت — وزنا وكشيدة وتشكيلا. أردنا أن نرى الطين الذي بدأ منه الحرف، وأن نقيس ما لا تراه العين: خمسة أوزان، وكاف تمتد على السطر بمقدار ما تمتد الكشيدة، وخمسة بدائل لا تتغير بها الكلمة بل إيقاعها. كل ما هنا صنع بالخط، وبما رآه الخط في نفسه.</p>
   </div>
   <div class="foot" aria-hidden="true"><span>نجد · العدد التذكاري الخاص</span><span>المحتويات</span></div>
 </div>
@@ -234,11 +246,11 @@ bdi[dir="ltr"]{ white-space:nowrap; }
   <div class="content">
     <p class="eyebrow">القسم الأول</p>
     <h1 class="page-t">نبض المكان: من الطين إلى الحرف</h1>
-    <p class="lead">لم يُرسم نجد على شاشة، بل من حائط: شُرفة الجص التي ترتفع وتنخفض، وحافة الطوب المشطوفة، والفتحة المربعة التي تدخل منها الشمس. من هذه الزوايا نفسها خرجت رؤوس الحروف وفتحاتها.</p>
+    <p class="lead">لم يرسم نجد على شاشة، بل من حائط: شرفة الجص التي ترتفع وتنخفض، وحافة الطوب المشطوفة، والفتحة المربعة التي تدخل منها الشمس. من هذه الزوايا نفسها خرجت رؤوس الحروف وفتحاتها.</p>
     <div class="split">
       <div class="plate"><img src="{{ART_GIFT_COURTYARD}}" alt="لوحة أصلية لفناء نجدي: جدران طينية وشرفات جصية تحت شمس مائلة"><p class="cap">لوحة أصلية — فناء نجدي بجص أبيض وظل نخيل</p></div>
       <div class="stack">
-        <div class="card"><h2 class="ttl">الشُرفة</h2><p class="tx">رأس الحرف القائم مدبّب كشُرفة بيت طيني: يعلو ثم يهبط كما يتدرّج الجص. الشكل نفسه في الحرف وفي الحائط.</p></div>
+        <div class="card"><h2 class="ttl">الشرفة</h2><p class="tx">رأس الحرف القائم مدبب كشرفة بيت طيني: يعلو ثم يهبط كما يتدرج الجص. الشكل نفسه في الحرف وفي الحائط.</p></div>
         <div class="card"><h2 class="ttl">الطوب</h2><p class="tx">النهايات مشطوفة مثل حافة الطوب قبل أن تيبس. لا استدارة كاملة في الأصل، بل قطع هادئ عند كل طرف.</p></div>
         <div class="card"><h2 class="ttl">الفتحة</h2><p class="tx">فتحات م ف ق و ه ص ط ة مربعة كمربعة النافذة النجدية: ضوء يمر، وحد يوحي بحائط.</p></div>
       </div>
@@ -257,13 +269,13 @@ bdi[dir="ltr"]{ white-space:nowrap; }
   <div class="content">
     <p class="eyebrow">القسم الثاني</p>
     <h1 class="page-t">أوزان نجد الخمسة</h1>
-    <p class="lead">خمسة أوزان ثابتة، من الرفيع إلى الأسود: لكل وزن ملفه الكامل، وثقله الذي لا يتغيّر بين صفحة وأخرى.</p>
+    <p class="lead">خمسة أوزان ثابتة، من الرفيع إلى الأسود: لكل وزن ملفه الكامل، وثقله الذي لا يتغير بين صفحة وأخرى.</p>
     <div class="spec"><p class="w"><bdi dir="ltr">Light 300</bdi></p><p class="s w300">بيت من طين نجد وحرف من نوره</p></div>
     <div class="spec"><p class="w"><bdi dir="ltr">Regular 400</bdi></p><p class="s w400">بيت من طين نجد وحرف من نوره</p></div>
     <div class="spec"><p class="w"><bdi dir="ltr">Medium 500</bdi></p><p class="s w500">بيت من طين نجد وحرف من نوره</p></div>
     <div class="spec"><p class="w"><bdi dir="ltr">Bold 700</bdi></p><p class="s w700">بيت من طين نجد وحرف من نوره</p></div>
     <div class="spec"><p class="w"><bdi dir="ltr">Black 900</bdi></p><p class="s w900">بيت من طين نجد وحرف من نوره</p></div>
-    <p class="band"><b>لماذا الثوابت؟</b> الخط المتغيّر يُطبع في بعض المحرّكات إجراءات رسم لا برنامج خط، فيفقد الملف قابليته للبحث. لذلك يعتمد هذا العدد الأوزان الخمسة الثابتة: كل وزن ملف كامل، والنتيجة نص حيّ يُنسخ ويُبحث فيه.</p>
+    <div class="band"><h2 class="ttl">لماذا الثوابت؟</h2><p class="tx">الخط المتغير يطبع في بعض المحركات إجراءات رسم لا برنامج خط، فيفقد الملف قابليته للبحث. لذلك يعتمد هذا العدد الأوزان الخمسة الثابتة: كل وزن ملف كامل، والنتيجة نص حي ينسخ ويبحث فيه.</p></div>
   </div>
   <div class="foot" aria-hidden="true"><span>نجد · العدد التذكاري الخاص</span><span class="num">٤</span></div>
 </div>
@@ -276,7 +288,7 @@ bdi[dir="ltr"]{ white-space:nowrap; }
   <div class="content">
     <p class="eyebrow">القسم الثالث</p>
     <h1 class="page-t">مختبر الكاف الذكية</h1>
-    <p class="lead">اكتب كافًا ثم كشيدة، فيمتد ذراعها على السطر بقدر ما تمتد الكشيدة، وتقوم الضربة المائلة في نهايتها. ميزة داخل الخط نفسه، لا حيلة تنسيق.</p>
+    <p class="lead">اكتب كافا ثم كشيدة، فيمتد ذراعها على السطر بقدر ما تمتد الكشيدة، وتقوم الضربة المائلة في نهايتها. ميزة داخل الخط نفسه، لا حيلة تنسيق.</p>
     <p class="calt-big"><span class="kb">كـــتاب</span></p>
     <div class="calt-row">
       <div class="cell"><p class="s">كـتاب</p><p class="w">كشيدة واحدة</p></div>
@@ -284,8 +296,8 @@ bdi[dir="ltr"]{ white-space:nowrap; }
       <div class="cell"><p class="s">كـــتاب</p><p class="w">ثلاث كشائد</p></div>
     </div>
     <div class="grid2">
-      <div class="card"><h2 class="ttl">كيف تعمل؟</h2><p class="tx">الكشيدة <bdi dir="ltr">U+0640</bdi> ليست فراغًا، بل حرف مد يصل الكاف بما بعدها؛ الخط يعرف موضعها فيمد العلم فوقها وينهي الكاف بضربة مائلة.</p></div>
-      <div class="card"><h2 class="ttl">لماذا تهم؟</h2><p class="tx">في العنوان الطويل تمنح الكاف الممدودة السطر إيقاعًا بلا فراغ مصطنع: الحرف نفسه هو الذي يملأ المسافة.</p></div>
+      <div class="card"><h2 class="ttl">كيف تعمل؟</h2><p class="tx">الكشيدة حرف مد يصل الكاف بما بعدها؛ الخط يعرف موضعها فيمد العلم فوقها وينهي الكاف بضربة مائلة.</p></div>
+      <div class="card"><h2 class="ttl">لماذا تهم؟</h2><p class="tx">في العنوان الطويل تمنح الكاف الممدودة السطر إيقاعا بلا فراغ مصطنع: الحرف نفسه هو الذي يملأ المسافة.</p></div>
     </div>
   </div>
   <div class="foot" aria-hidden="true"><span>نجد · العدد التذكاري الخاص</span><span class="num">٥</span></div>
@@ -299,13 +311,13 @@ bdi[dir="ltr"]{ white-space:nowrap; }
   <div class="content">
     <p class="eyebrow">القسم الرابع</p>
     <h1 class="page-t">البدائل الأسلوبية</h1>
-    <p class="lead">خمس مجموعات بدائل تغيّر مزاج الحرف لا هويته: عمارة، وذراع، وطين، وهمزة. تُختار واحدة وتُترك الأخرى، فلا تختلط اللهجات في صفحة واحدة.</p>
-    <div class="srow"><p class="samp" style="font-feature-settings:'ss01' 1">كتاب</p><div class="smeta"><p class="scode"><bdi dir="ltr">ss01</bdi></p><h2 class="sname">عمارة نجدية</h2><p class="sdesc">رؤوس مدبّبة كالشرفات، ونهايات مشطوفة كالطوب، وفتحات مربعة كالنوافذ النجدية.</p></div></div>
+    <p class="lead">خمس مجموعات بدائل تغير مزاج الحرف لا هويته: عمارة، وذراع، وطين، وهمزة. تختار واحدة وتترك الأخرى، فلا تختلط اللهجات في صفحة واحدة.</p>
+    <div class="srow"><p class="samp" style="font-feature-settings:'ss01' 1">كتاب</p><div class="smeta"><p class="scode"><bdi dir="ltr">ss01</bdi></p><h2 class="sname">عمارة نجدية</h2><p class="sdesc">رؤوس مدببة كالشرفات، ونهايات مشطوفة كالطوب، وفتحات مربعة كالنوافذ النجدية.</p></div></div>
     <div class="srow"><p class="samp" style="font-feature-settings:'ss02' 1">كتاب</p><div class="smeta"><p class="scode"><bdi dir="ltr">ss02</bdi></p><h2 class="sname">كاف ممدودة</h2><p class="sdesc">ذراع الكاف أطول على السطر، ومع الكشيدة تمتد بطولها.</p></div></div>
-    <div class="srow"><p class="samp" style="font-feature-settings:'ss03' 1">كتاب</p><div class="smeta"><p class="scode"><bdi dir="ltr">ss03</bdi></p><h2 class="sname">طين ناعم</h2><p class="sdesc">نهايات وزوايا ونقاط مدوّرة، وفتحات دائرية: الروح المقابلة لعمارة نجد.</p></div></div>
-    <div class="srow"><p class="samp" style="font-feature-settings:'ss04' 1">سماء</p><div class="smeta"><p class="scode"><bdi dir="ltr">ss04</bdi></p><h2 class="sname">همزة مدوّرة</h2><p class="sdesc">رأس الهمزة حلقة مفتوحة تتصل بما حولها بلا زاوية حادة.</p></div></div>
+    <div class="srow"><p class="samp" style="font-feature-settings:'ss03' 1">كتاب</p><div class="smeta"><p class="scode"><bdi dir="ltr">ss03</bdi></p><h2 class="sname">طين ناعم</h2><p class="sdesc">نهايات وزوايا ونقاط مدورة، وفتحات دائرية: الروح المقابلة لعمارة نجد.</p></div></div>
+    <div class="srow"><p class="samp" style="font-feature-settings:'ss04' 1">سماء</p><div class="smeta"><p class="scode"><bdi dir="ltr">ss04</bdi></p><h2 class="sname">همزة مدورة</h2><p class="sdesc">رأس الهمزة حلقة مفتوحة تتصل بما حولها بلا زاوية حادة.</p></div></div>
     <div class="srow"><p class="samp" style="font-feature-settings:'ss05' 1">سماء</p><div class="smeta"><p class="scode"><bdi dir="ltr">ss05</bdi></p><h2 class="sname">همزة مائلة</h2><p class="sdesc">رأس مائل وذيل طويل منساب، وأنسب للأسطر المتصلة.</p></div></div>
-    <p class="band">لا تُخلط المجموعتان الأولى والثالثة في صفحة واحدة: لكل منهما روح، والاختيار قرار تحرير قبل أن يكون قرار خط.</p>
+    <p class="band">لا تخلط المجموعتان الأولى والثالثة في صفحة واحدة: لكل منهما روح، والاختيار قرار تحرير قبل أن يكون قرار خط.</p>
   </div>
   <div class="foot" aria-hidden="true"><span>نجد · العدد التذكاري الخاص</span><span class="num">٦</span></div>
 </div>
@@ -318,7 +330,7 @@ bdi[dir="ltr"]{ white-space:nowrap; }
   <div class="content">
     <p class="eyebrow">القسم الخامس</p>
     <h1 class="page-t">البنية الهندسية ومقياس الحروف</h1>
-    <p class="lead">قبل أن يكون للحرف صوت، له قياس: خط قاعدة، وارتفاع ألف، ونزول واو، وعلامات تعلو وتقعد. الخط يبني حروفه من هذه المقاييس نفسها في كل وزن، فلا يتغير البناء بتغيّر الثقل.</p>
+    <p class="lead">قبل أن يكون للحرف صوت، له قياس: خط قاعدة، وارتفاع ألف، ونزول واو، وعلامات تعلو وتقعد. الخط يبني حروفه من هذه المقاييس نفسها في كل وزن، فلا يتغير البناء بتغير الثقل.</p>
     <div class="metrics">
       <div class="g" style="top:16.57mm"></div><div class="g" style="top:29.45mm"></div><div class="g" style="top:35.25mm"></div>
       <p class="lbl" style="top:14.57mm">ارتفاع الألف</p><p class="lbl" style="top:27.45mm">خط الوسط</p><p class="lbl" style="top:33.25mm">خط القاعدة</p>
@@ -326,7 +338,7 @@ bdi[dir="ltr"]{ white-space:nowrap; }
     </div>
     <div class="grid2">
       <div class="card"><h2 class="ttl">الألف قائمة</h2><p class="tx">قائمة على الخط بنفس الارتفاع في الأوزان الخمسة، فلا يعلو وزن على وزن.</p></div>
-      <div class="card"><h2 class="ttl">الدال دارة</h2><p class="tx">حوض يدخل في جانب الحلقة بلا انقطاع، ويضيق قليلاً مع ثقل الوزن.</p></div>
+      <div class="card"><h2 class="ttl">الدال دارة</h2><p class="tx">حوض يدخل في جانب الحلقة بلا انقطاع، ويضيق قليلا مع ثقل الوزن.</p></div>
       <div class="card"><h2 class="ttl">الواو نازلة</h2><p class="tx">ذيل ينساب إلى اليسار تحت الخط القاعدي، ويقصر في الأسود.</p></div>
       <div class="card"><h2 class="ttl">العلامات</h2><p class="tx">فتحة وضمة وكسرة وشدة وسكون: لكل منها موضع محسوب فوق الحرف أو تحته.</p></div>
     </div>
@@ -344,8 +356,14 @@ bdi[dir="ltr"]{ white-space:nowrap; }
     <h1 class="page-t">ديوان التشكيل الكامل</h1>
     <p class="lead">التشكيل أصدق اختبار للحرف: عشرات العلامات فوق حروف متصلة، وكل واحدة يجب أن تجد موضعها. البيتان للصمّة القشيري، من ديوان الحماسة.</p>
     <div class="verse">
-      <p class="line"><span class="hem">تَمَتَّعْ مِنْ شَمِيمِ عَرَارِ نَجْدٍ</span><svg class="rub verse-sep" viewBox="0 0 34 14" aria-hidden="true" focusable="false"><path d="M17 1 L26 7 L17 13 L8 7 Z"/><circle cx="17" cy="7" r="1.8"/><path d="M2 7h4M28 7h4" stroke-linecap="round"/></svg><span class="hem">فَمَا بَعْدَ العَشِيَّةِ مِنْ عَرَارِ</span></p>
-      <p class="line"><span class="hem">أَلَا يَا حَبَّذَا نَفَحَاتُ نَجْدٍ</span><svg class="rub verse-sep" viewBox="0 0 34 14" aria-hidden="true" focusable="false"><path d="M17 1 L26 7 L17 13 L8 7 Z"/><circle cx="17" cy="7" r="1.8"/><path d="M2 7h4M28 7h4" stroke-linecap="round"/></svg><span class="hem">وَرَيَّا رَوْضِهِ بَعْدَ القِطَارِ</span></p>
+      <div class="bayt">
+        <p class="line sadr"><span class="hem">تَمَتَّعْ مِنْ شَمِيمِ عَرَارِ نَجْدٍ</span><svg class="rub verse-sep" viewBox="0 0 34 14" aria-hidden="true" focusable="false"><path d="M17 1 L26 7 L17 13 L8 7 Z"/><circle cx="17" cy="7" r="1.8"/><path d="M2 7h4M28 7h4" stroke-linecap="round"/></svg></p>
+        <p class="line ajuz"><span class="hem">فَمَا بَعْدَ العَشِيَّةِ مِنْ عَرَارِ</span></p>
+      </div>
+      <div class="bayt">
+        <p class="line sadr"><span class="hem">أَلَا يَا حَبَّذَا نَفَحَاتُ نَجْدٍ</span><svg class="rub verse-sep" viewBox="0 0 34 14" aria-hidden="true" focusable="false"><path d="M17 1 L26 7 L17 13 L8 7 Z"/><circle cx="17" cy="7" r="1.8"/><path d="M2 7h4M28 7h4" stroke-linecap="round"/></svg></p>
+        <p class="line ajuz"><span class="hem">وَرَيَّا رَوْضِهِ بَعْدَ القِطَارِ</span></p>
+      </div>
       <p class="src">الصمّة القشيري · ديوان الحماسة</p>
     </div>
     <div class="grid2">
@@ -357,14 +375,14 @@ bdi[dir="ltr"]{ white-space:nowrap; }
 </div>
 
 <!-- ٩ · الأرقام والأقواس -->
-<div class="page">
+<div class="page p9">
   <div class="nav">
     <i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#8C4E23" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg></i><i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#8C4E23" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5l7 7-7 7"/></svg></i><i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#8C4E23" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16"/><path d="M4 13h9"/></svg></i><i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#8C4E23" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7v10h-6v-6h-6v6H3z"/></svg></i>
   </div>
   <div class="content">
     <p class="eyebrow">القسم السابع</p>
     <h1 class="page-t">توازن الأرقام والأقواس</h1>
-    <p class="lead">الأرقام ليست ضيفًا على العربية؛ لها وزنها واتجاهها. في نجد تجتمع الأرقام العربية والهندية، والأحرف الإضافية، وعلامة الريال والأقواس المزهرة.</p>
+    <p class="lead">الأرقام ليست ضيفا على العربية؛ لها وزنها واتجاهها. في نجد تجتمع الأرقام العربية والهندية، والأحرف الإضافية، وعلامة الريال والأقواس المزهرة.</p>
     <div class="numgrid">
       <div class="numcard"><p class="k">الهندية</p><p class="v">٠ ١ ٢ ٣ ٤ ٥ ٦ ٧ ٨ ٩</p></div>
       <div class="numcard"><p class="k">العربية</p><p class="v"><bdi dir="ltr">0 1 2 3 4 5 6 7 8 9</bdi></p></div>
@@ -373,9 +391,8 @@ bdi[dir="ltr"]{ white-space:nowrap; }
     </div>
     <div class="grid2">
       <div class="card"><h2 class="ttl">ريال</h2><p class="tx">رمز الريال مبني على ميزان الحرف لا على علامة مستعارة، ويكتسب ثقله من ثقل السطر.</p></div>
-      <div class="card"><h2 class="ttl">أقواس مزهرة</h2><p class="tx">القوسان المزهران يدخلان على الاقتباس فيحفظان للجملة حدّيها، ويأخذان من الزخرفة ما لا يشغلهما عن القراءة.</p></div>
+      <div class="card"><h2 class="ttl">أقواس مزهرة</h2><p class="tx">القوسان المزهران يدخلان على الاقتباس فيحفظان للجملة حديها، ويأخذان من الزخرفة ما لا يشغلهما عن القراءة.</p></div>
     </div>
-    <p class="band"><b>اللاتينية:</b> مع العربية لاتينية كاملة بعلاماتها <bdi dir="ltr">é ü ñ ç ø ß</bdi> — التجانس في الطول والوزن لا في الشكل.</p>
   </div>
   <div class="foot" aria-hidden="true"><span>نجد · العدد التذكاري الخاص</span><span class="num">٩</span></div>
 </div>
@@ -388,16 +405,16 @@ bdi[dir="ltr"]{ white-space:nowrap; }
   <div class="content">
     <p class="eyebrow">القسم الثامن</p>
     <h1 class="page-t">الإتقان الصامت</h1>
-    <p class="lead">أجمل ما في نجد أنه لا يُرى: هندسة تُختبر آليًا قبل أن تُعرض. هنا يقف الحرف أمام مرآة من أرقام.</p>
+    <p class="lead">أجمل ما في نجد أنه لا يرى: هندسة تختبر آليا قبل أن تعرض. هنا يقف الحرف أمام مرآة من أرقام.</p>
     <div class="split">
       <div class="plate"><img src="{{ART_GIFT_HORIZON}}" alt="لوحة أصلية لأفق نجدي طيني: كتل هندسية دافئة تتناغم مع الحرف الثقيل"><p class="cap">لوحة أصلية — أفق طيني هندسي</p></div>
       <div class="stack">
-        <div class="clam"><p class="claim"><bdi dir="ltr">165,907</bdi></p><p class="claimcap">تركيبة زوجية عربية فُحصت عبر الأوزان الخمسة والأنماط الستة: لا نقطة تلامس حرفًا مجاورًا، ولا تداخل إلا عند الوصلة.</p></div>
-        <div class="card" style="margin-top:4.5mm"><h2 class="ttl">مدقّق الملفات</h2><p class="tx">كل ملفات الخط تجتاز <bdi dir="ltr">OpenType Sanitizer</bdi> — المدقّق نفسه الذي تستخدمه المتصفحات قبل أن تحمّل خطًا.</p></div>
+        <div class="clam"><p class="claim"><bdi dir="ltr">165,907</bdi></p><p class="claimcap">تركيبة زوجية عربية فحصت عبر الأوزان الخمسة والأنماط الستة: لا نقطة تلامس حرفا مجاورا، ولا تداخل إلا عند الوصلة.</p></div>
+        <div class="card" style="margin-top:4.5mm"><h2 class="ttl">مدقق الملفات</h2><p class="sanitizer"><bdi dir="ltr">OpenType Sanitizer</bdi></p><p class="tx">كل ملفات الخط تجتاز هذا المدقق — المدقق نفسه الذي تستخدمه المتصفحات قبل أن تحمل خطا.</p></div>
       </div>
     </div>
     <div class="grid2" style="margin-top:6mm">
-      <div class="card"><h2 class="ttl" style="font-size:20pt">٥ أوزان × ٦ أنماط</h2><p class="tx">من الرفيع إلى الأسود: لكل وزن ملفه الكامل وبناؤه المستقل.</p></div>
+      <div class="card"><h2 class="ttl" style="font-size:20pt">خمسة أوزان<br>وستة أنماط</h2><p class="tx">من الرفيع إلى الأسود: لكل وزن ملفه الكامل وبناؤه المستقل.</p></div>
       <div class="card"><h2 class="ttl" style="font-size:20pt">تغطية شاملة</h2><p class="tx">العربية، والفارسية، والأردية، مع دعم لاتيني متجانس الأوزان.</p></div>
     </div>
   </div>
@@ -455,8 +472,8 @@ bdi[dir="ltr"]{ white-space:nowrap; }
     <p class="eyebrow">القسم الحادي عشر</p>
     <h1 class="page-t">نجد في المطبوع والشاشة</h1>
     <p class="lead">الخط لا يعيش في الملصق وحده: عنوان صحيفة، ومتن مجلة، وحاشية كتاب، وسطر واجهة. هذه محاكاة لأربعة مواضع يختبر فيها الحرف حجمه.</p>
-    <div class="press"><h2 class="ph">المدينة التي علّمت الحرف</h2><p class="psub">من طين الدرعية إلى السطر: قراءة في خط نجد</p><p class="pby">الصفحة الأولى · مقال افتتاحي</p><p class="pbody">حين يُكتب العنوان بوزن أسود، يحمل الصفحة كلها: لا يحتاج إلى إطار ولا إلى فراغ يعتذر عنه. وعندما ينزل النص إلى المتن، يتنفس الوزن الخفيف ويترك القارئ يمشي على السطر.</p></div>
-    <div class="press"><p class="pbody" style="margin-top:0">وهذا متن مجلة بحجم أحد عشر: سطر طويل يكفي لثلاث عشرة كلمة، وحرف لا يستدعي الانتباه إلى نفسه. في الحاشية يصغر الحجم إلى ثمانية ونصف فيبقى واضحًا، لأن الأوزان الثابتة مهيأة للأحجام الصغيرة.</p><p class="pby" style="margin-top:3mm">حاشية الكتاب · ثمانية ونصف</p></div>
+    <div class="press"><h2 class="ph">المدينة التي علمت الحرف</h2><p class="psub">من طين الدرعية إلى السطر: قراءة في خط نجد</p><p class="pby">الصفحة الأولى · مقال افتتاحي</p><p class="pbody">حين يكتب العنوان بوزن أسود، يحمل الصفحة كلها: لا يحتاج إلى إطار ولا إلى فراغ يعتذر عنه. وعندما ينزل النص إلى المتن، يتنفس الوزن الخفيف ويترك القارئ يمشي على السطر.</p></div>
+    <div class="press"><p class="pbody" style="margin-top:0">وهذا متن مجلة بحجم أحد عشر: سطر طويل يكفي لثلاث عشرة كلمة، وحرف لا يستدعي الانتباه إلى نفسه. في الحاشية يصغر الحجم إلى ثمانية ونصف فيبقى واضحا، لأن الأوزان الثابتة مهيأة للأحجام الصغيرة.</p><p class="pby" style="margin-top:3mm">حاشية الكتاب · ثمانية ونصف</p></div>
     <div class="press"><div class="ui"><p class="btn">اقرأ العدد</p><p class="chip">أوزان</p><p class="chip">بدائل</p><p class="chip">تشكيل</p><p class="chip">أرقام</p></div></div>
   </div>
   <div class="foot" aria-hidden="true"><span>نجد · العدد التذكاري الخاص</span><span class="num">١٣</span></div>
@@ -473,12 +490,12 @@ bdi[dir="ltr"]{ white-space:nowrap; }
     <p class="lead">صفحة تجربة عملية: نص عربي حي تنسخه، وبحث تجربه، واستماع تسمعه — بلا حقل كتابة ولا تطبيقات إضافية.</p>
     <div class="tc-hero">
       <p class="tc-k">نص التجربة الحي</p>
-      <p class="tc-live">في الدرعية، ولد خط نجد 3.2 من طين المكان: كاف تمتد كالكشيدة، وحروف تتصل كما كتبها أهلها أول مرة سنة ٢٠٢٦. اختر هذا النص وانسخه وألصقه في ملاحظاتك؛ سيبقى الاتصال سليما، وتظهر عبارة <bdi dir="ltr">Najd 3.2</bdi> في موضعها الصحيح.</p>
+      <p class="tc-live">في الدرعية ولد خط نجد بتفاصيل المكان: كاف تمتد كالكشيدة، وحروف تتصل كما كتبها أهلها أول مرة سنة ٢٠٢٦. اختر هذا النص وانسخه وألصقه في ملاحظاتك؛ سيبقى الاتصال سليما والترتيب صحيحا.</p>
     </div>
     <div class="tc-steps">
-      <div class="tc-step"><p class="tc-num">١ · انسخ النص</p><p class="tc-x">اختر نص التجربة أعلاه وانسخه، ثم ألصقه في ملاحظاتك أو في أي تطبيق تكتب فيه.</p></div>
-      <div class="tc-step"><p class="tc-num">٢ · ابحث</p><p class="tc-x">ابحث داخل القارئ عن كلمة «الكشيدة» أو «الدرعية»؛ ستجدها متصلة كما في هذه الصفحة.</p></div>
-      <div class="tc-step"><p class="tc-num">٣ · استمع</p><p class="tc-x">استمع للعدد في قارئك الصوتي، أو افتح نسخة القراءة المصاحبة واستمع إليها.</p></div>
+      <div class="tc-step"><p class="tc-num">أولا: انسخ النص</p><p class="tc-x">اختر نص التجربة أعلاه وانسخه، ثم ألصقه في ملاحظاتك أو في أي تطبيق تكتب فيه.</p></div>
+      <div class="tc-step"><p class="tc-num">ثانيا: ابحث</p><p class="tc-x">ابحث داخل القارئ عن كلمة «الكشيدة» أو «الدرعية»؛ ستجدها متصلة كما في هذه الصفحة.</p></div>
+      <div class="tc-step"><p class="tc-num">ثالثا: استمع</p><p class="tc-x">استمع للعدد في قارئك الصوتي، أو افتح نسخة القراءة المصاحبة واستمع إليها.</p></div>
     </div>
     <div class="tc-note">
       <p class="tc-note-k">لماذا تنجح؟</p>
@@ -501,15 +518,15 @@ bdi[dir="ltr"]{ white-space:nowrap; }
   </div>
   <div class="ref-row">
     <img class="qr" src="{{QR_WAITLIST}}" alt="رمز استجابة سريعة لصفحة الانتظار — المعيار الذهبي للنشر العربي">
-    <div class="meta"><p class="nm">المعيار الذهبي للنشر العربي</p><p class="sb">انضم لقائمة الوصول المبكّر — اضغط البطاقة أو امسح الرمز</p></div>
+    <div class="meta"><p class="nm">المعيار الذهبي للنشر العربي</p><p class="sb">انضم لقائمة الوصول المبكر — اضغط البطاقة أو امسح الرمز</p></div>
   </div>
   <div class="colo">
     <p class="sig">عبدالرحمن جحفلي <span style="color:var(--gold)">|</span> <bdi dir="ltr">Jahfali_Dev</bdi></p>
     <p class="sig2"><bdi dir="ltr">@JAHFALI_A</bdi> · <bdi dir="ltr">x.com/JAHFALI_A</bdi></p>
     <div class="card">
       <h2 class="sec">بطاقة البناء الرقمي</h2>
-      <p class="line">صُمّمت كل صفحة على حدة: هامش، وشبكة، وقرار واحد للون.</p>
-      <p class="line">طُبعت من صفحة ويب إلى ملف واحد، ثم أُعيد بناء نصّها حرفًا حرفًا ليُنسخ كما يُرى.</p>
+      <p class="line">صممت كل صفحة على حدة: هامش، وشبكة، وقرار واحد للون.</p>
+      <p class="line">طبعت من صفحة ويب إلى ملف واحد، ثم أعيد بناء نصها حرفا حرفا لينسخ كما يرى.</p>
       <p class="line">الخط: نجد ٣٫٢ للمصمم عبدالعزيز اليوسف — خمسة أوزان ثابتة، بلا خط بديل في أي سطر.</p>
       <p class="line">الإخراج: ست عشرة صفحة، حجم A4، بالعربية.</p>
     </div>
@@ -522,7 +539,7 @@ bdi[dir="ltr"]{ white-space:nowrap; }
   <div class="back-center">
     <p class="back-mark">نجد</p>
     <p class="back-sub">حرف من طين نجد</p>
-    <p class="back-meta">خط نجد ٣٫٢ — تصميم عبدالعزيز اليوسف<br>إهداء من عبدالرحمن جحفلي</p>
+    <p class="back-meta">خط نجد ٣٫٢<br>تصميم عبدالعزيز اليوسف<br>إهداء من عبدالرحمن جحفلي</p>
   </div>
   <div class="back-orn"><svg class="shurfat" viewBox="0 0 420 22" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect x="0" y="16" width="420" height="6"/><rect x="2" y="6" width="14" height="10"/><rect x="30" y="6" width="14" height="10"/><rect x="58" y="6" width="14" height="10"/><rect x="86" y="6" width="14" height="10"/><rect x="114" y="6" width="14" height="10"/><rect x="142" y="6" width="14" height="10"/><rect x="170" y="6" width="14" height="10"/><rect x="198" y="6" width="14" height="10"/><rect x="226" y="6" width="14" height="10"/><rect x="254" y="6" width="14" height="10"/><rect x="282" y="6" width="14" height="10"/><rect x="310" y="6" width="14" height="10"/><rect x="338" y="6" width="14" height="10"/><rect x="366" y="6" width="14" height="10"/><rect x="394" y="6" width="14" height="10"/></svg></div>
   <p class="back-ver">الإصدار ١٫٠</p>

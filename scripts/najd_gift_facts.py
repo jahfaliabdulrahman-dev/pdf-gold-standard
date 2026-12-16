@@ -24,6 +24,7 @@ import pymupdf as fitz  # noqa: E402
 
 import spec_loader  # noqa: E402
 import spec_base  # noqa: E402
+import text_contract  # noqa: E402
 
 NS, _ARGV = spec_loader.for_cli()
 
@@ -196,7 +197,7 @@ def geometry_facts(doc):
     card = None
     for d in p8.get_drawings():
         r = d["rect"]
-        if 440 < r.width < 520 and 120 < r.height < 260 and r.x0 < 80:
+        if 440 < r.width < 520 and 80 < r.height < 360 and r.x0 < 80:
             card = r
             break
     verse_lines = []
@@ -219,7 +220,10 @@ def geometry_facts(doc):
     out["p9_letters"] = {ch: (ch in p9) for ch in ("پ", "چ", "ژ", "ڤ", "گ", "ک", "ی")}
     out["p9_persian_digits_456"] = any(ch in p9 for ch in "۴۵۶")
     p10 = doc[9].get_text()
-    out["p10_cards"] = {"weights": "٥ أوزان × ٦ أنماط" in p10, "coverage": "تغطية شاملة" in p10}
+    p10_norm = " ".join(p10.split())
+    out["p10_cards"] = {"weights": "خمسة أوزان وستة أنماط" in p10_norm, "coverage": "تغطية شاملة" in p10_norm}
+    out["p10_sanitizer"] = {"heading": "OpenType Sanitizer" in p10,
+                            "sentence": "كل ملفات الخط تجتاز هذا المدقق" in p10}
     out["p10_dev_words"] = {w: (w in p10) for w in ("فحصا", "عطلا", "طفرات", "check")}
     p14 = doc[13]
     t14 = p14.get_text()
@@ -231,13 +235,17 @@ def geometry_facts(doc):
             fills[key] = fills.get(key, 0) + 1
     out["p1_fill_histogram"] = dict(sorted(fills.items()))
     out["p14_title"] = "اختبر النسخ والاستماع" in t14
-    out["p14_copy_terms"] = {k: (k in t14) for k in ("الدرعية", "الكشيدة", "Najd", "3.2")}
+    out["p14_copy_terms"] = {k: (k in t14) for k in (
+        "في الدرعية ولد خط نجد", "كاف تمتد كالكشيدة", "سنة",
+        "سيبقى الاتصال", "سليما والترتيب صحيحا",
+        "أولا: انسخ النص", "ثانيا: ابحث", "ثالثا: استمع")}
+    out["p14_latin_absent"] = not any(w in t14 for w in ("Najd", "3.2", "3.3"))
     out["p14_arabic_digits"] = any("\u0660" <= ch <= "\u0669" for ch in t14)
     out["p14_widgets"] = sum(1 for _ in (p14.widgets() or []))
     p15 = doc[14].get_text()
     out["p15"] = {
         "title": "المعيار الذهبي للنشر العربي" in p15,
-        "subtitle": "انضم لقائمة الوصول المبكّر" in p15,
+        "subtitle": "انضم لقائمة الوصول المبكر" in p15,
         "signature": "عبدالرحمن جحفلي" in p15 and "Jahfali_Dev" in p15,
         "handle": "@JAHFALI_A" in p15,
         "url_text": "x.com/JAHFALI_A" in p15,
@@ -246,6 +254,24 @@ def geometry_facts(doc):
                        if l.get("kind") == fitz.LINK_URI}),
     }
     return out
+
+
+def source_diacritics() -> dict:
+    """Words carrying a combining mark in the source, per printed page: prose must be zero, p8 only."""
+    import html as _html
+    raw = open(os.path.join(ROOT, NS.SOURCE_HTML), encoding="utf-8").read()
+    marks = re.compile("[%s]" % text_contract.ARABIC_MARKS)
+    chunks = re.split(r"<!--\s*([٠-٩]+)\s*·", raw)
+    counts = {}
+    for i in range(1, len(chunks), 2):
+        page_no = int("".join(str("٠١٢٣٤٥٦٧٨٩".index(ch)) for ch in chunks[i])) if chunks[i] else None
+        body = re.sub(r"<style.*?</style>", " ", chunks[i + 1], flags=re.S)
+        body = re.sub(r"<[^>]+>", " ", body)
+        body = _html.unescape(body)
+        tokens = [t for t in body.split() if marks.search(t)]
+        if page_no is not None:
+            counts[page_no] = len(tokens)
+    return counts
 
 
 def main() -> int:
@@ -280,6 +306,10 @@ def main() -> int:
     print(f"page_labels={has_page_labels}")
     for key, value in geometry_facts(doc).items():
         print(f"{key}={value}")
+    diac = source_diacritics()
+    print(f"source_diacritised_words_by_page={diac}")
+    print(f"source_diacritised_words_prose={sum(v for k, v in diac.items() if k != 8)}")
+    print(f"source_diacritised_words_p8={diac.get(8, 0)}")
     contrast = cover_contrast()
     if contrast is not None:
         print(f"cover_worst_contrast={contrast}")

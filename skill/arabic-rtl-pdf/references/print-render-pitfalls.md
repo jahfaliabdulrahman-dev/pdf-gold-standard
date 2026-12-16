@@ -46,3 +46,12 @@
 ## Fast design iteration vs full delivery gate
 - Use `python3 build.py <source.html> <preview.pdf> --fast` during visual iteration (~12–15s: runs full pipeline including `fix_text_layer` and `postprocess` without running the 39-check gate or keeping `.raw.pdf`).
 - Before committing or shipping, run the full gated build (`python3 build.py` without `--fast`), parallel `scripts/gate_selftest.py`, `veraPDF`, `claim_probe`, `conformance`, and (when re-measuring locally) `scripts/checker_measure.py --reuse`.
+
+## Pure-Line Authoring Standard (قانون السطر الصافي)
+
+Render the source text the reader will copy, not only the page they will see:
+
+1. **One line = one direction and one weight.** Keep a bold lead-in on its own title line above the paragraph; do not embed Latin words, symbols, or numerals inside an Arabic sentence that must copy cleanly (put `OpenType Sanitizer`, a version label, or a term on its own block/line instead).
+2. **Sadr and ajuz on staggered lines.** A classical Arabic couplet puts each hemistich on its own right-aligned line, with the ajuz shifted clearly left (`padding-right`/margin under RTL) — never two hemistiches on one horizontal line. This prevents the ajuz preceding the sadr in copy order in MuPDF, Acrobat, and pdf.js.
+3. **Strip prose diacritics.** Remove combining marks, shadda, and tanween from ordinary prose and headings to prevent Acrobat's mark misplacement; keep full vocalisation only for deliberate showcase blocks (the couplets page in the Najd magazine) and declare that exception (`VOCALISED_CLAIM=False`).
+4. **Confine full vocalisation and guaranteed Arabic–Latin mixing to the EPUB 3.3 companion.** Keep the PDF text layer plain and single-direction per line; the living `EPUB 3.3` reading copy carries the full display vocalisation, declared/embedded fonts, and mixed-script reading, validated separately.

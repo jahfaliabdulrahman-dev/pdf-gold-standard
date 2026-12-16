@@ -65,6 +65,7 @@ real regressions, cheapest first:
   overflow on text-dense documents. A page carrying IMAGES is legitimately text-light: treat a page as blank only
   when it is below the threshold AND carries no image, or a figure page fails the build.
 - **Preview, Acrobat & fast iteration**: see `references/print-render-pitfalls.md` for macOS Preview's bordered-table copy crash (use borderless zebra rows), inline diacritic selection limits, `/PageLabels` prefix hygiene, and `--fast` preview vs full gated builds.
+- **Pure-Line Authoring Standard (قانون السطر الصافي)**: see `references/print-render-pitfalls.md` — one line = one direction and weight; sadr/ajuz on staggered lines; strip prose diacritics; confine full vocalisation and mixed-script reading to the EPUB 3.3 companion.
 
 ### Hardening the gate itself (do this the first time, not after a bug ships)
 
