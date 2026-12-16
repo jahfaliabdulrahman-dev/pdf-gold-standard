@@ -65,13 +65,13 @@ check("stamped-invalid-commit-refused",
 check("stamped-short-commit-refused",
       stamped(types.SimpleNamespace(commit_id="g01aea1a", dirty=False)) is None)
 
-# The stamp takes precedence over git, even when HERE points nowhere a repository exists.
+# With HERE pointing nowhere, no own checkout is found and pipeline_commit() falls back to the stamp.
 old_here = certificate.HERE
 certificate.HERE = os.path.join(tempfile.gettempdir(), "no-such-checkout", "conformance")
 old_ver = sys.modules.get("conformance._version")
 sys.modules["conformance._version"] = types.SimpleNamespace(commit_id="g" + "c" * 40, dirty=True)
 try:
-    check("pipeline-commit-prefers-stamp", certificate.pipeline_commit() == ("c" * 40, True))
+    check("pipeline-commit-falls-back-to-stamp", certificate.pipeline_commit() == ("c" * 40, True))
 finally:
     if old_ver is None:
         sys.modules.pop("conformance._version", None)

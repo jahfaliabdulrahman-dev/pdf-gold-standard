@@ -80,8 +80,9 @@ def _own_checkout_commit() -> tuple[str, bool] | None:
     """Developer checkout only: read git AFTER proving the package root is our own repository root.
 
     `git -C` climbs to the nearest repository; without the top-level equality and the project-name check, a
-    wheel installed inside a customer's repository would name the customer's HEAD as our code. The wheel path
-    never reaches this function: it returns the stamped commit above before any subprocess.
+    wheel installed inside a customer's repository would name the customer's HEAD as our code. A wheel in
+    site-packages has no root `pyproject.toml`, so `pipeline_commit()` skips this path and reads its stamped
+    `_version.py` commit; no subprocess is spawned in an installed wheel.
     """
     root = os.path.dirname(HERE)
     try:
@@ -206,6 +207,8 @@ def certify(pdf_path: str, case_id: str | None = None, engine: str = "unknown",
         # instead of silently re-judging an old certificate against new floors.
         "ratchet_sha256": _sha256(ratchet.FILE) if os.path.exists(ratchet.FILE) else None,
         "tools": {"verapdf": _verapdf_version(),
+                  # certificate/2's tools object is sealed (additionalProperties false) and has no pdfjs slot;
+                  # the pdf.js version is recorded under readers. Adding it would change the report shape.
                   **{n: (readers[n]["version"] if n in readers else None)
                      for n in ("pdfium", "mupdf", "poppler", "pdfminer", "pdfkit")}},
         "claims": claims,
