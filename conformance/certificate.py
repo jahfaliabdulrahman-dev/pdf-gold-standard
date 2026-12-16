@@ -64,12 +64,16 @@ def _stamped_commit() -> tuple[str, bool] | None:
     raw = getattr(_version, "commit_id", None) or getattr(_version, "__commit_id__", None)
     if not raw:
         return None
-    commit = str(raw).strip()
-    if commit.startswith("g"):
-        commit = commit[1:]
+    node = str(raw).strip()
+    if node.startswith("g"):
+        node = node[1:]
+    commit = node.split(".", 1)[0]
     if not _COMMIT_RE.fullmatch(commit):
         return None
-    return commit, bool(getattr(_version, "dirty", getattr(_version, "__dirty__", False)))
+    dirty = bool(getattr(_version, "dirty", getattr(_version, "__dirty__", False)))
+    if ".d" in node:
+        dirty = True
+    return commit, dirty
 
 
 def _own_checkout_commit() -> tuple[str, bool] | None:

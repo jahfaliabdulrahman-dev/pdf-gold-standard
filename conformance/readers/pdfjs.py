@@ -80,6 +80,9 @@ def install() -> str:
     temp = None
     backup = None
     try:
+        for name in os.listdir(parent):
+            if name.startswith("pdfjs-install-"):
+                shutil.rmtree(os.path.join(parent, name), ignore_errors=True)
         temp = tempfile.mkdtemp(prefix="pdfjs-install-", dir=parent)
         for name in LOCK_PAYLOAD:
             shutil.copyfile(os.path.join(HERE, name), os.path.join(temp, name))

@@ -89,11 +89,11 @@ def repo_fingerprint(controls_dir: str) -> str:
             # The fingerprint covers the code a control imports, not the tests and corpus that describe it:
             # hashing `conformance/tests/**` made a test edit invalidate every stored control, so `check`
             # refused every limit for a change that cannot alter a reader's behaviour.
-            if name in ("__pycache__", "tests", "corpus"):
+            if name in ("__pycache__", "tests", "corpus", "node_modules"):
                 continue
             if os.path.isdir(path):
                 walk(path)
-            elif name.endswith((".py", ".json", ".pdf", ".toml")):
+            elif name.endswith((".py", ".json", ".pdf", ".toml", ".mjs", ".swift", ".gz", ".txt")):
                 files.append(path)
     walk(os.path.join(repo, "conformance"))
     fonts = os.path.join(repo, "fonts")
