@@ -516,7 +516,7 @@ poppler 26.07.0، وCI 26.12.0 أعطى الأعداد نفسها). الوظيف
   الـEPUB (فاحص ١٥ حارسًا الآن، الجديد `embedded-fonts`). `reading_copy.py` لا يغيّر بايتًا من EPUBات
   `guide-v3` و`report` و`report-print` حين لا تُعلن المواصفة `EPUB_EMBED_FONTS` (التحقق في `evidence/25-reading-copy-byte-identity.log`). النص المضمّن
   **للعرض الخاص على المصمم `@aziz4ai` فقط** (`granted: false` — §5 في `docs/fonts/najd-license.md`)، ولا يُرفع
-  `.ttf/.woff2` إلى git.
+  `.ttf/.woff2` إلى git. إذن المصمم في 2026-12-16 يخص لمحات من المجلة على X، ولا يشمل هذه النسخة (§6 هناك).
 - **استثناءات معلنة:**
   1. **البيتان المشكولان ص8** يُعرضان بالشكل الكامل ولا يُدَّعى نسخ الحركات حرفيًا في كل قارئ (`VOCALISED_CLAIM=False`)،
      على غرار صفحة سورة الضحى في التقرير.
