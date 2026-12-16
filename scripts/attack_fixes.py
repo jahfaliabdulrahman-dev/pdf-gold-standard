@@ -22,8 +22,9 @@ import pikepdf  # noqa: E402
 import spec_loader  # noqa: E402
 import verify_pdf as G  # noqa: E402
 
-NS = spec_loader.load()
-SRC = sys.argv[1] if len(sys.argv) > 1 else "report.pdf"
+NS, _ARGV = spec_loader.for_cli()
+G.use_spec(NS)
+SRC = _ARGV[0] if _ARGV else "report.pdf"
 
 
 def run(path: str) -> list[str]:
@@ -121,13 +122,16 @@ def main() -> None:
     if not caught:
         failed.append("claim/PDF-UA")
 
-    # the printed link total is parsed, not decorative
-    doc = G.open_for_gate(SRC)
-    counts = G.printed_counts(doc[NS.PRINTED_COUNTS_PAGE])
-    ok = counts.get("links") == NS.EXPECTED_LINKS
-    print(("CAUGHT   " if ok else "MISSED   ") + f"printed/links -> {counts}")
-    if not ok:
-        failed.append("printed/links")
+    # the printed link total is parsed, not decorative (a spec that prints no counts proves the absence)
+    if getattr(NS, "PRINTED_COUNTS_PAGE", None) is None:
+        print("SKIP     printed/links -> this spec declares PRINTED_COUNTS_PAGE = None (absence proven by gate-claims)")
+    else:
+        doc = G.open_for_gate(SRC)
+        counts = G.printed_counts(doc[NS.PRINTED_COUNTS_PAGE])
+        ok = counts.get("links") == NS.EXPECTED_LINKS
+        print(("CAUGHT   " if ok else "MISSED   ") + f"printed/links -> {counts}")
+        if not ok:
+            failed.append("printed/links")
 
     # calibrate refuses a build whose structure is broken (a lost link is a defect, not a new baseline)
     broken = os.path.join(WORK, "no_link.pdf")

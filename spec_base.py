@@ -50,6 +50,15 @@ VOCALISED = "بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِ
 TOC_ROW_H = 13 * MM
 TOC_ROW_X0, TOC_ROW_X1 = 39.54 * MM, 189.54 * MM
 
+# The references row band width. Specs that span the full content width override these two names themselves;
+# the helper below is the one place a producer or gate resolves the effective bounds (no getattr copies).
+REF_ROW_X0, REF_ROW_X1 = 31.54 * MM, 189.54 * MM
+
+
+def ref_row_bounds(spec) -> tuple[float, float]:
+    """(x0, x1) of the reference row: the spec's override when it declares one, else the shared default."""
+    return float(getattr(spec, "REF_ROW_X0", REF_ROW_X0)), float(getattr(spec, "REF_ROW_X1", REF_ROW_X1))
+
 LINK_LABELS = {"next": "الصفحة التالية", "prev": "الصفحة السابقة",
                "contents": "جدول المحتويات", "home": "الغلاف"}
 

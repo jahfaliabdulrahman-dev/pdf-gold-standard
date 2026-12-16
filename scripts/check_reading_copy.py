@@ -7,13 +7,15 @@ This file re-reads the ZIP, the XML and the CSS from bytes, compares the EPUB pa
 source pages on its own, and uses the PDF only for its page count and binding, so "the title is still there" is
 measured against the document that was printed, not against a string the generator wrote back to itself.
 
-THE 14 EPUB GUARDS (names are the contract; `--json` prints them verbatim)
+THE 15 EPUB GUARDS (names are the contract; `--json` prints them verbatim)
   ocf-mimetype · ocf-container · ascii-filenames · xhtml5-wellformed · epubcheck-official ·
   a11y-opf-metadata · nav-tripartite-links · dpub-aria-pairing · heading-hierarchy · semantic-tables ·
-  ace-by-daisy · rtl-lang-spine · arabic-css-hygiene · text-integrity
+  ace-by-daisy · rtl-lang-spine · arabic-css-hygiene · embedded-fonts · text-integrity
 
 `epubcheck-official` and `ace-by-daisy` need Java/Node and are SKIPPED locally when no executable is supplied;
 CI runs both tools explicitly and fails on their output (`--epubcheck <jar>` and `--ace <bin>` wire them here).
+With `EPUB_EMBED_FONTS`, EPUBCheck emits CSS-028 usage notices for @font-face descriptors (w3c/epubcheck#1741);
+the guard accepts CSS-028-only usage and fails every other usage ID or any count mismatch.
 
 USAGE
     python3 scripts/check_reading_copy.py guide.epub --source-pdf guide-v3-ar.pdf
@@ -34,6 +36,7 @@ import zipfile
 from collections import Counter
 from html.parser import HTMLParser
 import hashlib
+import io
 import xml.etree.ElementTree as ET
 
 import pikepdf
@@ -54,6 +57,8 @@ XHTML = "{http://www.w3.org/1999/xhtml}"
 EPUB_TYPE = "{http://www.idpf.org/2007/ops}type"
 PUA = range(0xE000, 0xF900)
 CONTROL = re.compile(r"[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f]")
+# Latin letters (incl. accented) and Western digits: a <bdi dir="ltr"> carrying these must declare lang=en.
+WESTERN = re.compile(r"[A-Za-z0-9\u00C0-\u024F\u1E00-\u1EFF]")
 
 
 def parse_xml(data):
@@ -651,6 +656,18 @@ def check_rtl(files, result):
         if root.get("lang") != "ar" or xml_lang != "ar" or root.get("dir") != "rtl":
             result.fail("rtl-lang-spine", f"{name}: html needs lang=ar xml:lang=ar dir=rtl")
             return
+        for bdi in root.iter(f"{XHTML}bdi"):
+            if bdi.get("dir") != "ltr":
+                continue
+            text = "".join(bdi.itertext()).strip()
+            if not WESTERN.search(text):
+                continue
+            bl = bdi.get("lang")
+            bxl = bdi.get("{http://www.w3.org/XML/1998/namespace}lang")
+            if bl != "en" or bxl != "en":
+                result.fail("rtl-lang-spine",
+                            f"{name}: <bdi dir=\"ltr\"> {text[:24]!r} has Latin/digits without lang=en xml:lang=en")
+                return
     result.passed("rtl-lang-spine")
 
 
@@ -748,6 +765,120 @@ def _latin_terms(text):
     return Counter(re.findall(r"#?[A-Za-z][A-Za-z0-9]*(?:[./+#_-][A-Za-z0-9]+)*", text))
 
 
+FONT_SUFFIXES = {".ttf": "font/ttf", ".otf": "font/otf", ".woff": "font/woff", ".woff2": "font/woff2"}
+
+
+def font_problems(files, spec):
+    """Embedded fonts: declared only, present in the archive AND manifest, parseable, and covering all text.
+
+    An unsupported/undeclared font is refused by name. A spec with no `EPUB_EMBED_FONTS` must carry no font
+    file and no `@font-face`; a spec that declares fonts must carry exactly those files (no extras), with a
+    matching manifest media-type, a readable sfnt/woff face, a `@font-face` rule per declared face, and a
+    glyph for every non-whitespace character of the EPUB's XHTML text. The checker reads the finished bytes;
+    it never imports the generator.
+    """
+    problems = []
+    declared = list(getattr(spec, "EPUB_EMBED_FONTS", None) or [])
+    embedded = sorted(n for n in files
+                      if n.startswith("EPUB/") and os.path.splitext(n)[1].lower() in FONT_SUFFIXES)
+    css = files.get("EPUB/styles/reading.css", b"").decode("utf-8", errors="replace")
+    faces = re.findall(r"@font-face\s*\{([^}]*)\}", css)
+    if not declared:
+        if embedded:
+            problems.append("embedded font files present but the spec declares no EPUB_EMBED_FONTS: "
+                            + ", ".join(n[len("EPUB/"):] for n in embedded))
+        if faces:
+            problems.append("@font-face rule present but the spec declares no EPUB_EMBED_FONTS")
+        return problems
+    if "EPUB/package.opf" not in files:
+        return ["EPUB/package.opf is missing; embedded fonts cannot be declared"]
+    try:
+        opf = parse_xml(files["EPUB/package.opf"])
+    except ET.ParseError as exc:
+        return [f"package.opf is not well-formed: {exc}"]
+    manifest = {}
+    for item in opf.iter("{http://www.idpf.org/2007/opf}item"):
+        manifest[item.get("href", "")] = (item.get("id", ""), item.get("media-type", ""))
+    expected = {font["href"]: font for font in declared}
+    actual = {name[len("EPUB/"):] for name in embedded}
+    missing = sorted(set(expected) - actual)
+    extra = sorted(actual - set(expected))
+    if missing:
+        problems.append("declared font missing from archive: " + ", ".join(missing))
+    if extra:
+        problems.append("undeclared font file in archive: " + ", ".join(extra))
+    manifest_fonts = {href for href, (_id, media) in manifest.items()
+                      if media.startswith("font/") or os.path.splitext(href)[1].lower() in FONT_SUFFIXES}
+    extra_manifest = sorted(manifest_fonts - set(expected))
+    if extra_manifest:
+        problems.append("undeclared font item in package.opf: " + ", ".join(extra_manifest))
+    for href, font in expected.items():
+        if href not in manifest:
+            problems.append(f"font {href} is not listed in package.opf")
+            continue
+        _id, media = manifest[href]
+        if media != font["media_type"]:
+            problems.append(f"font {href} manifest media-type {media!r} != {font['media_type']!r}")
+        if not _id:
+            problems.append(f"font {href} manifest item has no id")
+    # CSS @font-face rules must describe exactly the declared faces, and the body stack starts with that family.
+    want_faces = {(f["family"], str(f["weight"]), f["style"], f["href"]) for f in declared}
+    got_faces = set()
+    for block in faces:
+        fam = re.search(r'font-family\s*:\s*"([^"]+)"', block)
+        src = re.search(r"url\(\s*[\"']?([^\"')]+)", block)
+        weight = re.search(r"font-weight\s*:\s*(\d+)", block)
+        style = re.search(r"font-style\s*:\s*([A-Za-z]+)", block)
+        url = src.group(1) if src else ""
+        href = url[3:] if url.startswith("../") else url
+        if not fam:
+            problems.append("@font-face has no quoted font-family")
+            continue
+        key = (fam.group(1), weight.group(1) if weight else "", style.group(1) if style else "", href)
+        if key not in want_faces:
+            problems.append(f"@font-face {key[0]!r} does not match a declared font (url {url!r})")
+        got_faces.add(key)
+    for family, weight, style, href in sorted(want_faces - got_faces):
+        problems.append(f"missing @font-face for {family} {weight} ({href})")
+    family_names = sorted({f["family"] for f in declared})
+    body_rule = re.search(r"body\s*\{([^}]*)\}", css)
+    body_font = re.search(r'font-family\s*:\s*([^;]+)', body_rule.group(1)) if body_rule else None
+    if not body_font or not any(body_font.group(1).strip().startswith(f'"{name}"') for name in family_names):
+        problems.append(f"body font-family does not start with the embedded family {family_names}")
+    # Glyph coverage against the actual XHTML text (headings, paragraphs, nav, cover lines).
+    chars = set()
+    for _name, root in body_texts(files):
+        chars.update(text_of(root))
+    chars.update(text_of(parse_xml(files["EPUB/nav.xhtml"])) if "EPUB/nav.xhtml" in files else "")
+    text_chars = sorted({c for c in chars if not c.isspace() and unicodedata.category(c)[0] != "C"})
+    from fontTools.ttLib import TTFont
+    for font in declared:
+        name = "EPUB/" + font["href"]
+        if name not in files:
+            continue
+        try:
+            tt = TTFont(io.BytesIO(files[name]), lazy=False)
+            cmap = tt.getBestCmap() or {}
+        except Exception as exc:
+            problems.append(f"font {font['href']} is not a readable sfnt/woff face: {type(exc).__name__}: {exc}")
+            continue
+        missing_chars = [c for c in text_chars if ord(c) not in cmap]
+        if missing_chars:
+            problems.append(f"font {font['href']} lacks {len(missing_chars)} EPUB char(s): "
+                            + ", ".join(f"{c!r}(U+{ord(c):04X})" for c in missing_chars[:10]))
+    return problems
+
+
+def check_fonts(files, result, spec):
+    problems = font_problems(files, spec)
+    if problems:
+        result.fail("embedded-fonts", "; ".join(problems[:4]))
+    else:
+        declared = list(getattr(spec, "EPUB_EMBED_FONTS", None) or [])
+        result.passed("embedded-fonts",
+                      f"{len(declared)} embedded font(s) cover the text" if declared else "no fonts declared")
+
+
 def check_text(files, result, source_pdf=None, spec_name=None):
     problems = []
     parsed_pages = []
@@ -825,7 +956,7 @@ def run_tool(command, timeout=600):
     return done, (done.stdout or "") + (done.stderr or "")
 
 
-def check_epubcheck(zf_path, result, jar):
+def check_epubcheck(zf_path, result, jar, spec=None):
     if not jar:
         result.add("epubcheck-official", True, "not run here: CI runs w3c/epubcheck (no Java required locally)",
                    skipped=True)
@@ -840,9 +971,27 @@ def check_epubcheck(zf_path, result, jar):
         result.fail("epubcheck-official", (output.strip().splitlines() or ["no output"])[-1])
         return
     fatals, errors, warnings, _infos, usage = (match.groups() + ("0", "0"))[:5]
-    if any(int(value) for value in (fatals, errors, warnings, usage)):
+    if any(int(value) for value in (fatals, errors, warnings)):
         result.fail("epubcheck-official",
                     f"{fatals} fatals / {errors} errors / {warnings} warnings / {usage} usage")
+        return
+    usage_ids = re.findall(r"^USAGE\(([A-Z0-9-]+)\)", output, re.M)
+    declared_fonts = bool(getattr(spec, "EPUB_EMBED_FONTS", None))
+    if int(usage):
+        # EPUBCheck 5.4.0 reports ONE CSS-028 «Use of Font-face declaration» usage notice per descriptor inside
+        # every @font-face rule (8 for two faces × four descriptors) — an unavoidable informational notice when
+        # an EPUB embeds fonts, upstream w3c/epubcheck#1741. Any other usage is a failure; no silent skip.
+        expected_css028 = 4 * len(getattr(spec, "EPUB_EMBED_FONTS", None) or [])
+        css028_only = (declared_fonts and len(usage_ids) == int(usage) == expected_css028
+                       and set(usage_ids) == {"CSS-028"})
+        if not css028_only:
+            result.fail("epubcheck-official",
+                        f"{fatals} fatals / {errors} errors / {warnings} warnings / {usage} usage: "
+                        f"{sorted(set(usage_ids))}")
+            return
+        result.passed("epubcheck-official",
+                      f"{fatals} fatals / {errors} errors / {warnings} warnings / {usage} usage "
+                      f"(CSS-028 @font-face notices only; w3c/epubcheck#1741)")
         return
     result.passed("epubcheck-official",
                   f"{fatals} fatals / {errors} errors / {warnings} warnings / {usage} usage")
@@ -903,8 +1052,9 @@ def main():
     check_tables(files, result)
     check_rtl(files, result)
     check_css(files, result)
+    check_fonts(files, result, spec)
     check_text(files, result, args.source_pdf, args.spec)
-    check_epubcheck(args.epub, result, args.epubcheck)
+    check_epubcheck(args.epub, result, args.epubcheck, spec)
     check_ace(args.epub, result, args.ace)
 
     failures = [row for row in result.rows if not row["ok"]]

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The explicit reading-copy purity check: no torn/reversed/glued witness and no lost source word.
 
-This is not one of the 14 EPUB guards; it is the command the report cites for the assignment's witness list. It
+This is not one of the 15 EPUB guards; it is the command the report cites for the assignment's witness list. It
 reuses the checker's independent source-page reader (the checker never imports the generator), compares every
 source word page by page, and then checks the measured defect witnesses with their real contexts:
 
@@ -38,9 +38,29 @@ WITNESSES_REPORT = [
 ] + WITNESSES_COMMON
 MISSING_SENTENCE = "تشمل المحطات التالية بطاقة مراجعة تفاعلية، والمراجع والأدوات برموز الاستجابة السريعة"
 
+# Legacy profiles for the three documents whose spec files are frozen by the owner's out-of-scope rule in
+# this PR (nav_spec.py / report_spec.py must not be touched). They are exact-name keys, never substrings:
+# an unknown spec that declares no PURITY_* profile fails by name instead of inheriting report vocabulary.
+# New documents declare `PURITY_WITNESSES`, `PURITY_REQUIRED_TERMS`, and `PURITY_QUOTE_EXCEPTION_PAGE` on
+# their own spec (see najd_gift_spec.py).
+LEGACY_PURITY_PROFILES = {
+    "nav_spec": (WITNESSES_GUIDE, ("PDF/A-3b", "pdf.js"), None),
+    "report_spec": (WITNESSES_REPORT, ("PDF/A-3b", "pdf.js"), 5),
+    "report_print_spec": (WITNESSES_REPORT, ("PDF/A-3b", "pdf.js"), 5),
+}
 
-def witnesses_for(spec_name):
-    return WITNESSES_GUIDE if "nav" in spec_name else WITNESSES_REPORT
+
+def profile_for(spec):
+    """(witnesses, required_terms, quote_exception_page) for a loaded spec, or a named refusal."""
+    wit = getattr(spec, "PURITY_WITNESSES", None)
+    req = getattr(spec, "PURITY_REQUIRED_TERMS", None)
+    if wit is not None and req is not None:
+        return wit, req, getattr(spec, "PURITY_QUOTE_EXCEPTION_PAGE", None)
+    name = getattr(spec, "__name__", "")
+    if name in LEGACY_PURITY_PROFILES:
+        return LEGACY_PURITY_PROFILES[name]
+    raise ValueError(f"{name or '(unnamed spec)'} declares no PURITY_WITNESSES/PURITY_REQUIRED_TERMS; "
+                     "add them to the spec (no name-based fallback)")
 
 
 def epub_pages(path):
@@ -60,9 +80,18 @@ def main() -> int:
     args = parser.parse_args()
 
     spec = gate.load_spec(args.spec)
+    try:
+        witnesses, required_terms, quote_page = profile_for(spec)
+    except ValueError as exc:
+        print(f"FAIL reading-copy-purity — {exc}")
+        return 1
     source = gate.source_pages(spec)
     epub = epub_pages(args.epub)
+    with zipfile.ZipFile(args.epub) as zf:
+        epub_files = {name: zf.read(name) for name in zf.namelist() if not name.endswith("/")}
     problems = []
+    font_bad = gate.font_problems(epub_files, spec)
+    problems.extend(f"embedded fonts: {item}" for item in font_bad)
     if len(source) != len(epub):
         problems.append(f"source pages {len(source)} != EPUB pages {len(epub)}")
     for index, (src, ep) in enumerate(zip(source, epub), 1):
@@ -77,7 +106,6 @@ def main() -> int:
             problems.append(f"page {index}: guillemet order differs")
 
     blob = "\n".join(epub)
-    witnesses = witnesses_for(args.spec)
     hits = []
     for witness in witnesses:
         if witness == "في الترمي":
@@ -90,7 +118,7 @@ def main() -> int:
                 if witness not in page:
                     continue
                 correct_pairs = "«الأتمتة»" in page and "«األتمتة»" in page
-                if "nav" in args.spec or number != 5 or not correct_pairs:
+                if quote_page is None or number != quote_page or not correct_pairs:
                     hits.append(f"{witness} (page {number})")
         elif any(witness in page for page in epub):
             hits.append(witness)
@@ -98,14 +126,16 @@ def main() -> int:
         problems.append(f"forbidden witnesses: {hits}")
     if MISSING_SENTENCE in "\n".join(source) and MISSING_SENTENCE not in blob:
         problems.append("the guide's page-3 sentence is missing")
-    for required in ("PDF/A-3b", "pdf.js"):
+    for required in required_terms:
         if required not in blob:
             problems.append(f"required source term missing: {required}")
 
     if problems:
         print("FAIL reading-copy-purity — " + "; ".join(problems[:6]))
         return 1
-    print(f"PASS reading-copy-purity — {len(epub)} pages, {len(witnesses)} witnesses, 0 forbidden, 0 missing/extra source words")
+    declared_fonts = list(getattr(spec, "EPUB_EMBED_FONTS", None) or [])
+    extra = (f", {len(declared_fonts)} embedded font(s) cover the text" if declared_fonts else "")
+    print(f"PASS reading-copy-purity — {len(epub)} pages, {len(witnesses)} witnesses, 0 forbidden, 0 missing/extra source words{extra}")
     return 0
 
 

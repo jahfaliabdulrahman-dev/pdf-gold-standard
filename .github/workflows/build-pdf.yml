@@ -99,6 +99,12 @@ jobs:
       - name: WCAG contrast — najd (source CSS; its licensed font is not shipped, contrast is font-free)
         run: PDF_SPEC=najd_spec python3 scripts/axe_gate.py --json axe-najd.json
 
+      - name: WCAG contrast — najd_gift_spec (source CSS; the licensed font is local only, contrast is font-free)
+        run: |
+          PDF_SPEC=najd_gift_spec python3 scripts/axe_gate.py --json axe-najd-gift.json
+          # The medal input mutation puts the old low-contrast gold back into --primary-ink; the gate must name it.
+          PDF_SPEC=najd_gift_spec python3 scripts/axe_gate.py --selftest
+
       - name: Gate — verify against nav_spec (explicit, same script build.py ran)
         run: python3 scripts/verify_pdf.py guide-v3-ar.pdf
 
@@ -111,6 +117,7 @@ jobs:
       - name: Gate self-test — every mutation must be caught
         run: |
           python3 scripts/gate_selftest.py guide-v3-ar.pdf
+          python3 scripts/test_gate_mutations_extra.py guide-v3-ar.pdf --spec nav_spec
           PDF_SPEC=nav_spec python3 scripts/artifact_inventory.py guide-v3-ar.pdf
           python3 scripts/constructs.py guide-v3-ar.pdf
 
@@ -123,6 +130,9 @@ jobs:
 
       - name: Text-layer parity — the new ToUnicode parser reproduces the old layer
         run: python3 scripts/test_fix_text_layer_parity.py
+
+      - name: Form font override and Najd gift glyph features (the glyph proof skips by name without the font)
+        run: python3 -m unittest scripts/test_form_font_override.py scripts/test_najd_gift_glyphs.py scripts/test_najd_pure_line.py
 
       - name: Vocalised paragraphs — raw Chrome output must fail, the rebuilt text layer must copy exactly
         run: python3 scripts/test_vocalised.py
@@ -164,6 +174,7 @@ jobs:
           PDF_SPEC=report_spec python3 scripts/axe_gate.py --json axe-report.json
           PDF_SPEC=report_spec python3 scripts/verify_pdf.py report.pdf
           PDF_SPEC=report_spec python3 scripts/gate_selftest.py report.pdf
+          PDF_SPEC=report_spec python3 scripts/test_gate_mutations_extra.py report.pdf
           # 4f is the binding flavour for a file with attachments, the same rule as the guide.
           PDF_SPEC=report_spec python3 scripts/verapdf_gate.py report.pdf 3b ua1 4f
           # B8: the baseline has ONE source, the spec — a stray env override must change nothing
@@ -221,6 +232,7 @@ jobs:
           PDF_SPEC=report_print_spec python3 scripts/axe_gate.py --json axe-report-print.json
           PDF_SPEC=report_print_spec python3 scripts/verify_pdf.py report-print.pdf
           PDF_SPEC=report_print_spec python3 scripts/gate_selftest.py report-print.pdf
+          PDF_SPEC=report_print_spec python3 scripts/test_gate_mutations_extra.py report-print.pdf
           # the copy declares PDF/A-3b and PDF/UA-1: a claim CI does not measure is a claim that rots
           PDF_SPEC=report_print_spec python3 scripts/verapdf_gate.py report-print.pdf 3b ua1 4f
           PDF_SPEC=report_print_spec python3 scripts/claim_probe.py report-print.pdf --check
@@ -299,7 +311,7 @@ jobs:
           echo "33350c61038e71dfb3d45a76aed04bf5481e6d5500cb780f6e98db8bbd15a28c  /tmp/epubcheck.zip" | shasum -a 256 -c -
           unzip -q -o /tmp/epubcheck.zip -d /tmp
 
-      - name: Independent EPUB checker — 14 guards, EPUBCheck and Ace inside the same record
+      - name: Independent EPUB checker — 15 guards, EPUBCheck and Ace inside the same record
         run: |
           set -euo pipefail
           python3 scripts/check_reading_copy.py dist/guide.epub --source-pdf dist/guide/guide-v3-ar.pdf --spec nav_spec \

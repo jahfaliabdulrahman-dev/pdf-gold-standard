@@ -133,13 +133,14 @@ def report(label: str, res: dict) -> tuple[list[str], list[str]]:
 
 def main() -> int:
     ap = argparse.ArgumentParser()
+    spec_loader.add_spec_flag(ap)
     ap.add_argument("--source", help="HTML source (default: the spec's SOURCE_HTML)")
     ap.add_argument("--json", help="write the full axe result here")
     ap.add_argument("--selftest", action="store_true",
                     help="run the declared ink mutation; it must fail, then the original must pass")
     args = ap.parse_args()
+    spec = spec_loader.load(args.spec)
 
-    spec = spec_loader.load()
     source_path = args.source or os.path.join(ROOT, spec.SOURCE_HTML)
     with open(source_path, encoding="utf-8") as fh:
         source = fh.read()

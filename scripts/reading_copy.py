@@ -25,10 +25,12 @@ import argparse
 import hashlib
 import html as html_lib
 import importlib
+import io
 import json
 import os
 import re
 import sys
+import unicodedata
 import zipfile
 from dataclasses import dataclass
 from uuid import NAMESPACE_URL, uuid5
@@ -96,6 +98,8 @@ LATIN_RUN = re.compile(
     rf"(?<![A-Za-z0-9])(?P<phrase>\(?{LATIN_TOKEN}(?:(?:\s+|[ \t]*[·→—–][ \t]*)\(?{LATIN_TOKEN}\)?)*\)?)"
 )
 ARABIC = re.compile(r"[\u0600-\u06FF]")
+# Latin letters (incl. accented Latin) and Western digits: a <bdi dir="ltr"> carrying these needs lang=en.
+WESTERN = re.compile(r"[A-Za-z0-9\u00C0-\u024F\u1E00-\u1EFF]")
 
 
 def isolate_latin(text):
@@ -120,7 +124,7 @@ def isolate_latin(text):
         if not re.search(r"[A-Za-z0-9]", token):
             continue
         pieces.append(esc(text[position:start + left]))
-        lang = ' lang="en" xml:lang="en"' if re.search(r"[A-Za-z]", token) else ""
+        lang = ' lang="en" xml:lang="en"' if WESTERN.search(token) else ""
         pieces.append(f'<bdi dir="ltr"{lang}>{esc(token)}</bdi>')
         position = end - right
     pieces.append(esc(text[position:]))
@@ -167,9 +171,21 @@ def inline(node, code=False, isolate=True):
         classes = set((child.get("class") or "").split())
         if is_skipped(child):
             tail = child.tail or ""
+            before = visible_so_far()
+            is_sep = (not code and tag == "svg" and "verse-sep" in classes)
+            if is_sep and before:
+                # The separator is declared on the node (class="verse-sep"), not inferred from the absence
+                # of a tail: emit the dash only when visible text follows it in this same flow.
+                following = (child.tail or "")
+                for sib in child.itersiblings():
+                    if isinstance(sib.tag, str):
+                        following += "".join(sib.itertext()) + (sib.tail or "")
+                    else:
+                        following += sib.tail or ""
+                if following.strip():
+                    pending.append(" — ")
             if tail:
-                before = visible_so_far()
-                if not code and tag == "svg" and before and tail.strip():
+                if not code and tag == "svg" and before and tail.strip() and not is_sep:
                     pending.append(" → ")
                     tail = tail.lstrip()
                 elif not code and not before and tail.lstrip().startswith("·"):
@@ -196,7 +212,7 @@ def inline(node, code=False, isolate=True):
                 content = inline(child, code, isolate=False)
                 if content.strip():
                     flush()
-                    lang = ' lang="en" xml:lang="en"' if re.search(r"[A-Za-z]", child.text_content()) else ""
+                    lang = ' lang="en" xml:lang="en"' if WESTERN.search(child.text_content()) else ""
                     out.append(f'<bdi dir="ltr"{lang}>{content}</bdi>')
             else:
                 content = inline(child, code)
@@ -215,7 +231,7 @@ def inline(node, code=False, isolate=True):
             if content.strip():
                 flush()
                 text = child.text_content()
-                lang = ' lang="en" xml:lang="en"' if re.search(r"[A-Za-z]", text) and not ARABIC.search(text) else ""
+                lang = ' lang="en" xml:lang="en"' if WESTERN.search(text) else ""
                 out.append(f'<bdi dir="ltr"{lang}>{content}</bdi>')
         elif tag == "a":
             content = inline(child, code)
@@ -302,7 +318,7 @@ def render_children(el, ctx):
     pending_label = None
     for child in el:
         kind = None
-        if isinstance(child.tag, str) and child.tag == "div":
+        if isinstance(child.tag, str):
             classes = set((child.get("class") or "").split())
             kind = next((candidate for candidate in wrappers if candidate in classes), None)
         if kind:
@@ -764,9 +780,12 @@ def nav_xhtml(spec, toc, total):
 """
 
 
-def package_opf(spec, toc, total, modified, identifier, source_name):
+def package_opf(spec, toc, total, modified, identifier, source_name, fonts=()):
     manifest = ['    <item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>',
                 '    <item id="css" href="styles/reading.css" media-type="text/css"/>']
+    for font in fonts:
+        manifest.append(f'    <item id="{attr(font["id"])}" href="{attr(font["href"])}" '
+                        f'media-type="{attr(font["media_type"])}"/>')
     spine = []
     for page in range(1, total + 1):
         manifest.append(f'    <item id="page-{page:02d}" href="text/page-{page:02d}.xhtml" '
@@ -844,6 +863,99 @@ dl, dt, dd { margin: 0; padding: 0; }
 .bug-issue { margin-bottom: 0.15em; }
 .bug-id { font-size: 0.9em; }
 """
+
+
+FONT_FACE_TEMPLATE = '@font-face {{ font-family: "{family}"; src: url("../{href}") format("truetype"); font-weight: {weight}; font-style: {style}; }}'
+
+
+def _font_declarations(spec):
+    """Validate the optional `EPUB_EMBED_FONTS` list declared by a spec; absent means no embedding."""
+    declared = getattr(spec, "EPUB_EMBED_FONTS", None) or []
+    if not isinstance(declared, (list, tuple)):
+        raise ReadingCopyError("EPUB_EMBED_FONTS must be a list of font declarations")
+    out = []
+    seen_ids, seen_hrefs = set(), set()
+    for item in declared:
+        if not isinstance(item, dict):
+            raise ReadingCopyError("EPUB_EMBED_FONTS entries must be objects")
+        for key in ("id", "href", "source", "media_type", "family", "weight", "style"):
+            if key not in item:
+                raise ReadingCopyError(f"EPUB_EMBED_FONTS entry missing {key!r}: {item!r}")
+        if item["id"] in seen_ids or item["href"] in seen_hrefs:
+            raise ReadingCopyError(f"EPUB_EMBED_FONTS duplicates id/href: {item['id']!r} / {item['href']!r}")
+        if not item["href"].startswith("fonts/") or ".." in item["href"].split("/") or not item["href"].isascii():
+            raise ReadingCopyError(f"EPUB_EMBED_FONTS href must be an ASCII path under fonts/: {item['href']!r}")
+        if not item["href"].lower().endswith(".ttf") or item["media_type"] != "font/ttf":
+            raise ReadingCopyError("EPUB_EMBED_FONTS currently embeds TrueType only (href .ttf + media_type font/ttf): "
+                                   f"{item['href']!r} / {item['media_type']!r}")
+        if not isinstance(item["weight"], int) or isinstance(item["weight"], bool):
+            raise ReadingCopyError(f"EPUB_EMBED_FONTS weight must be an integer: {item['weight']!r}")
+        if item["style"] not in ("normal", "italic"):
+            raise ReadingCopyError(f"EPUB_EMBED_FONTS style must be normal/italic: {item['style']!r}")
+        if not os.path.isfile(item["source"]):
+            raise ReadingCopyError(f"EPUB_EMBED_FONTS source font is missing: {item['source']!r}")
+        seen_ids.add(item["id"]); seen_hrefs.add(item["href"])
+        out.append(dict(item))
+    return out
+
+
+def _xhtml_chars(files):
+    """Every character of the generated XHTML text (pages, nav) — the subset's unicode input."""
+    chars = set()
+    for name, data in files.items():
+        if not name.endswith(".xhtml"):
+            continue
+        text = data.decode("utf-8", "replace") if isinstance(data, bytes) else data
+        text = re.sub(r"<[^>]+>", "", text)
+        chars.update(html_lib.unescape(text))
+    return chars
+
+
+def _subset_font(source_path, chars):
+    """A deterministic TTF subset of one Najd face covering every non-whitespace EPUB character."""
+    from fontTools import subset
+    from fontTools.ttLib import TTFont
+
+    wanted = sorted({c for c in chars if not c.isspace() and unicodedata.category(c)[0] != "C"})
+    options = subset.Options()
+    options.layout_features = ["*"]
+    options.name_IDs = ["*"]
+    options.name_legacy = True
+    options.name_languages = ["*"]
+    options.notdef_outline = True
+    options.recommended_glyphs = True
+    options.recalc_timestamp = False
+    font = TTFont(source_path)
+    font.recalcTimestamp = False          # keep the face's own head.created/modified: deterministic output
+    original_created, original_modified = font["head"].created, font["head"].modified
+    subsetter = subset.Subsetter(options=options)
+    subsetter.populate(unicodes=[ord(c) for c in wanted])
+    subsetter.subset(font)
+    font["head"].created = original_created
+    font["head"].modified = original_modified
+    cmap = font.getBestCmap() or {}
+    missing = [c for c in wanted if ord(c) not in cmap]
+    if missing:
+        raise ReadingCopyError(
+            f"embedded font {os.path.basename(source_path)} does not cover {len(missing)} EPUB character(s): "
+            + ", ".join(f"{c!r}(U+{ord(c):04X})" for c in missing[:12]))
+    buf = io.BytesIO()
+    font.save(buf)
+    return buf.getvalue()
+
+
+def reading_css(fonts=()):
+    """Base CSS unchanged when no fonts are declared; with fonts, @font-face rules and a Najd-first body stack."""
+    if not fonts:
+        return CSS
+    faces = "\n".join(
+        FONT_FACE_TEMPLATE.format(family=font["family"], href=font["href"], weight=font["weight"], style=font["style"])
+        for font in fonts)
+    body_marker = 'font-family: "Noto Naskh Arabic", "Amiri", "Geeza Pro", "Damascus", serif;'
+    if body_marker not in CSS:
+        raise ReadingCopyError("reading CSS body font-family marker not found")
+    body = CSS.replace(body_marker, f'font-family: "{fonts[0]["family"]}", "Noto Naskh Arabic", "Amiri", "Geeza Pro", "Damascus", serif;', 1)
+    return faces + "\n" + body
 
 
 def modified_from_pdf(pdf_path):
@@ -963,13 +1075,22 @@ def build(pdf_path, out_path, spec_name):
         '    <rootfile full-path="EPUB/package.opf" media-type="application/oebps-package+xml"/>\n'
         '  </rootfiles>\n'
         '</container>\n')
-    files["EPUB/package.opf"] = package_opf(spec, toc, page_count, modified, identifier, os.path.basename(pdf_path))
     files["EPUB/nav.xhtml"] = nav_xhtml(spec, toc, page_count)
-    files["EPUB/styles/reading.css"] = CSS
+    fonts = _font_declarations(spec)
+    if fonts:
+        chars = _xhtml_chars(files)
+        for font in fonts:
+            files["EPUB/" + font["href"]] = _subset_font(font["source"], chars)
+    files["EPUB/package.opf"] = package_opf(spec, toc, page_count, modified, identifier, os.path.basename(pdf_path),
+                                            fonts=fonts)
+    files["EPUB/styles/reading.css"] = reading_css(fonts)
     write_epub(out_path, files, modified)
-    return {"pages": page_count, "tables": table_count, "headings": heading_count,
-            "words": page_words, "bytes": os.path.getsize(out_path), "identifier": identifier,
-            "modified": modified, "rendered_sha256": render_markup.markup_sha256(rendered)}
+    result = {"pages": page_count, "tables": table_count, "headings": heading_count,
+              "words": page_words, "bytes": os.path.getsize(out_path), "identifier": identifier,
+              "modified": modified, "rendered_sha256": render_markup.markup_sha256(rendered)}
+    if fonts:
+        result["fonts"] = [font["href"] for font in fonts]
+    return result
 
 
 def main() -> int:
@@ -986,7 +1107,8 @@ def main() -> int:
         return 2
     print(f"reading copy: {args.out}")
     print(f"  pages={result['pages']} tables={result['tables']} headings={result['headings']} "
-          f"words={result['words']} bytes={result['bytes']} rendered={result['rendered_sha256'][:12]}")
+          f"words={result['words']} bytes={result['bytes']} rendered={result['rendered_sha256'][:12]}"
+          + (f" fonts={','.join(result['fonts'])}" if result.get("fonts") else ""))
     return 0
 
 

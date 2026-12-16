@@ -22,12 +22,12 @@
 | `docs/automation-plan.md` | **خطة الأتمتة** — بوابة الاختيار، تحليل سير العمل، الحوكمة، مؤشرات KPI (وفق دليل الأتمتة) |
 | `skill/arabic-rtl-pdf/` و`skill/arabic-rtl-epub/` | **المهارتان — المصدر الوحيد لكلٍّ منهما** (SKILL.md + مراجع). لا تنسخهما: وجّه الوكيل إلى مجلدي `skill/` (انظر «مزامنة المهارتين») |
 | `nav_spec.py` | **رقم واحد لكل شيء**: الفهرس، مواضع الأزرار ووجهاتها، صفوف المحتويات، الخطوط المسموحة — يبني منه `build.py` ويفحص عليه البوابة |
-| `scripts/verify_pdf.py` + `scripts/gate_selftest.py` | **بوابة التسليم** واختبارها الذاتي (٤٢ فحصاً، منها فحص يقرأ بكسلات الأزرار وشكل كل أيقونة · ٦٥ عطلاً مزروعاً يجب أن تُكشف كلها) |
+| `scripts/verify_pdf.py` + `scripts/gate_selftest.py` | **بوابة التسليم** واختبارها الذاتي (٤٢ فحصاً، منها فحص يقرأ بكسلات الأزرار وشكل كل أيقونة · ٦٥ عطلاً مزروعاً في الاختبار الذاتي + ٤ أعطال معزولة وضابط موجب واحد للفحوص الجديدة في `scripts/test_gate_mutations_extra.py`، كلها يجب أن تُحتجز) |
 | `scripts/axe_gate.py` + `tools/axe/` | **بوابة التباين** بـaxe-core 4.10.2 (مثبّت محلياً): صفر مخالفة `color-contrast` خطيرة/حرجة، وكل عقدة `incomplete` تُطبع بسببها، و`color:var(--c-gold)` ممنوع في النص — والطفرة تعيد `#B8893A` فتفشل بالاسم |
 | `scripts/verapdf_gate.py` + `scripts/claim_probe.py` | **بوابة المطابقة**: veraPDF مقابل أساس كل مستند (`3b` · `ua1` · `4f`) — لا قاعدة جديدة ولا استثناء ميت ولا قاعدة مُصلحة تعود · و`claim_probe` يقيس على نسخة ما يبقى لو أُعلن الادعاء |
 | `scripts/test_vocalised.py` + `tests/` | **اختبار النص المشكول**: فقرتان مشكولتان من مخرج Chrome الخام يجب أن تُنسخا مطابقتين بعد `fix_text_layer.py` (والخام يجب أن يفشل) |
 | `docs/layers/CONTRACT.md` + `scripts/table_separator.py` + `scripts/acrobat_gate.py` | **عقد طبقات قارئات الشاشة وفاصل الجداول (`F-5`)**: الطبقات الست ومن يقرأ كل طبقة وحارسها، والفاصل غير المرئي `3 Tr` بعد كل خلية جدول موسومة، وبوابة Acrobat الحية على الماك (صفر كلمة مكسورة/معكوسة/مكررة) |
-| `scripts/reading_copy.py` + `scripts/check_reading_copy.py` + `scripts/reading_audit.py` | **نسخ القراءة الصوتية `EPUB 3.3 + Accessibility 1.1`**: مولّد من الترميز المصيّر، وفاحص مستقل بـ١٤ حارسًا + `EPUBCheck 5.4.0` + `Ace 1.4.6`، وتدقيق @Voice السبعة، ونقاء النص |
+| `scripts/reading_copy.py` + `scripts/check_reading_copy.py` + `scripts/reading_audit.py` | **نسخ القراءة الصوتية `EPUB 3.3 + Accessibility 1.1`**: مولّد من الترميز المصيّر، وفاحص مستقل بـ١٥ حارسًا + `EPUBCheck 5.4.0` + `Ace 1.4.6`، وتدقيق @Voice السبعة، ونقاء النص |
 | `guide-v3.html` + `build.py` | **المصدر**: صفحات HTML مصممة → `python3 build.py guide-v3.html out.pdf` (الترميز الذي يُسلَّم لـChrome يشتقّه `render_markup.py` من المواصفة والمصدر — لا نسخة محفوظة بجانب المخرج) |
 | `report-v1.html` + `report_spec.py` | **الوثيقة الثانية**: «الحرف المقلوب» — ١٧ صفحة، مواصفتها وحدها (`PDF_SPEC=report_spec`)، تُبنى بنفس البوابة والاختبار الذاتي |
 | `spec_loader.py` + `<name>_spec.py` | **المواصفة لكل مستند**: `PDF_SPEC` يختار الملف، والبناء والبوابة والاختبار الذاتي يقرؤون منه واحدًا (لا مواصفة مكرّرة في الكود) |
@@ -60,8 +60,9 @@ python3 build.py guide-v3.html out.pdf
 PDF_SPEC=report_spec python3 build.py report-v1.html report.pdf   # الوثيقة الثانية، بنفس البوابة
 ```
 
-كل وثيقة تحمل مواصفتها: `nav_spec.py` للدليل و`report_spec.py` للتقرير — يختارها `PDF_SPEC`، ويقرؤها البناء والبوابة
-والاختبار الذاتي من مكان واحد. الأرقام المقاسة (حبر كل صفحة، كلماتها، صورها) تُولَّد بـ`scripts/calibrate.py`، لا تُكتب يدويًا.
+كل وثيقة تحمل مواصفتها: `nav_spec.py` للدليل، و`report_spec.py` للتقرير، و`report_print_spec.py` لنسخة الطباعة،
+و`najd_spec.py` لعيّنة نجد، و`najd_gift_spec.py` لهدية «مجلة نَجْد» — يختارها `PDF_SPEC` أو `--spec`، ويقرؤها البناء
+والبوابة والاختبار الذاتي من مكان واحد (`spec_loader.py`). الأرقام المقاسة (حبر كل صفحة، كلماتها، صورها) تُولَّد بـ`scripts/calibrate.py`، لا تُكتب يدويًا.
 ومحرّك الرسم نفسه مثبّت: `chrome_pin.CHROME_VERSION` — البناء يقرأ `CHROME_PATH` وحده ويرفض أي إصدار آخر بالاسم،
 لأن Skia هي التي تكتب طبقة النص التي تُرقَّع وتُقاس (مسارات ‎darwin/arm64‎؛ غيّر المسار حسب معماريتك).
 
@@ -73,10 +74,21 @@ python3 scripts/check_reading_copy.py dist/guide.epub --source-pdf dist/guide/gu
   --epubcheck /tmp/epubcheck-5.4.0/epubcheck.jar --ace "npx --yes @daisy/ace@1.4.6" --json dist/check-guide.json
 python3 scripts/check_reading_purity.py dist/guide.epub --spec nav_spec
 python3 scripts/reading_audit.py dist/guide/guide-v3-ar.pdf --spec nav_spec --baseline docs/reading-copy/late-heading-baseline.json
+
+# هدية «مجلة نَجْد» — نفس السلسلة، بمفتاح najd_gift_spec (الـEPUB يضمّن subset من Najd للعرض الخاص؛ granted:false)
+python3 scripts/reading_copy.py najd-gift.pdf najd-gift-reading-copy.epub --spec najd_gift_spec
+python3 scripts/check_reading_copy.py najd-gift-reading-copy.epub --source-pdf najd-gift.pdf --spec najd_gift_spec \
+  --epubcheck /tmp/epubcheck-5.4.0/epubcheck.jar --ace "npx --yes @daisy/ace@1.4.6" --json check-najd-gift.json
+python3 scripts/check_reading_purity.py najd-gift-reading-copy.epub --spec najd_gift_spec
+# اختبار الطفرات الكامل بما فيه ست طفرات الخطوط المضمّنة (الخط المحلي):
+READING_COPY_EMBED_PDF=najd-gift.pdf python3 scripts/test_reading_copy.py
+python3 scripts/reading_audit.py najd-gift.pdf --spec najd_gift_spec --baseline docs/reading-copy/late-heading-baseline.json \
+  --expect lone-punctuation=0 --expect orphan-fragment=0 --expect rotated-text-drop-risk=0 --expect late-heading=13 \
+  --expect sibling-split-risk=0 --expect weird-char=0 --expect missing-source-text=0
 ```
 
 **CI (macOS)** يبني الدليل والتقرير ويشغّل عليهما البوابة والاختبار الذاتي وveraPDF و`claim_probe`، ثم اختبار النص المشكول،
-وبوابة قارئات الشاشة، ونسخ القراءة الصوتية بـ`EPUBCheck 5.4.0 -u` و`Ace 1.4.6 -E` و`check_reading_copy` (١٤ حارسًا) والنقاء والتدقيق.
+وبوابة قارئات الشاشة، ونسخ القراءة الصوتية بـ`EPUBCheck 5.4.0 -u` و`Ace 1.4.6 -E` و`check_reading_copy` (١٥ حارسًا) والنقاء والتدقيق.
 وبوابة التباين (axe-core) تعمل على ترميز المصدر للدليل والتقرير ونسخة الطباعة ونجد — خط نجد لا يُشحن، والتباين لا يعتمد على الخط.
 **نجد لا يُبنى في CI** (خطه غير مشحون)، فأوامره إلزامية محليًا قبل أي دمج:
 
@@ -87,6 +99,18 @@ PDF_SPEC=najd_spec python3 scripts/verify_pdf.py najd.pdf
 PDF_SPEC=najd_spec python3 scripts/gate_selftest.py najd.pdf      # 59/59 (5 معلنة لكائنات غائبة)
 PDF_SPEC=najd_spec python3 scripts/verapdf_gate.py najd.pdf 3b ua1
 PDF_SPEC=najd_spec python3 scripts/claim_probe.py najd.pdf --check
+
+# هدية «مجلة نَجْد — العدد التذكاري الخاص» (١٦ صفحة) — خط نجد محلي أيضًا
+PDF_SPEC=najd_gift_spec python3 build.py
+PDF_SPEC=najd_gift_spec python3 scripts/verify_pdf.py
+PDF_SPEC=najd_gift_spec python3 scripts/gate_selftest.py --jobs 4
+PDF_SPEC=najd_gift_spec python3 -m verapdf_gate
+PDF_SPEC=najd_gift_spec python3 scripts/claim_probe.py --check
+PDF_SPEC=najd_gift_spec python3 scripts/axe_gate.py --selftest
+PDF_SPEC=najd_gift_spec python3 scripts/screen_reader.py
+PDF_SPEC=najd_gift_spec python3 scripts/acrobat_gate.py
+PDF_SPEC=najd_gift_spec python3 scripts/table_separator.py
+PDF_SPEC=najd_gift_spec python3 scripts/najd_gift_facts.py
 ```
 
 الخطوط تُضمَّن محلياً والبناء حتمي المحتوى بلا إنترنت (النص والصفحات والروابط نفسها في كل بناء؛ البايتات تختلف بتاريخ الإنشاء). يتطلب Google Chrome (طباعة headless).
@@ -95,7 +119,7 @@ PDF_SPEC=najd_spec python3 scripts/claim_probe.py najd.pdf --check
 
 - **٦٤ رابطاً حياً** — أربعة أزرار تنقل دائمة مقترنة بتسميات عربية واضحة (التالي · السابق · الفهرس · الغلاف)، وفهرس تفاعلي، ورموز استجابة، مع خطي `Amiri` و`IBM Plex Sans Arabic` وبطاقة مراجعة تفاعلية عربية (`AcroForm` بـ٣ حقول)
 - **فهرس جانبي** بمستويين (١٧ مدخلًا) في شريط أي قارئ PDF
-- **نسخة قراءة صوتية** (`EPUB 3.3` + `Accessibility 1.1`) مشتقة من المصدر نفسه، مفحوصة بـ`EPUBCheck 5.4.0` (صفر خطأ/تحذير/استخدام) و`Ace 1.4.6` (٢٠/٢٠) ومربوطة تشفيريًا بالـPDF
+- **نسخة قراءة صوتية** (`EPUB 3.3` + `Accessibility 1.1`) مشتقة من المصدر نفسه، مفحوصة بـ`EPUBCheck 5.4.0` (صفر خطأ/تحذير؛ ويُقبل CSS-028 فقط للخطوط المضمّنة — w3c/epubcheck#1741) و`Ace 1.4.6` (صفر فشل) ومربوطة تشفيريًا بالـPDF
 - **طبقة قارئات الشاشة** موثقة في `docs/layers/CONTRACT.md` (الطبقات الست وحارس كل منها)، مع فاصل الجداول غير المرئي `F-5` وبوابة Acrobat الحية على الماك (صفر كلمة مكسورة أو معكوسة أو مكررة)
 - **صفحات مستقلة** (`/SinglePage`) + اتجاه قراءة `R2L` مثل المرجع الأصلي
 - **Tagged PDF** (`/MarkInfo Marked` + شجرة بنية + `Lang=ar`) و**نسخ عربي سليم**: `scripts/fix_text_layer.py` يعيد بناء طبقة النص بعد Chrome (كل شكل يحمل حرفاً واحداً) دون تغيير الرسم — ٩٨٫٨٪ من الكلمات بترتيبها في Preview (استدعاء 0.988 وتسلسل 0.949، ومصفوفة 6 قراء مع محرك `MuPDF` بتسلسل 0.924). الحدود الباقية في ROADMAP
@@ -114,12 +138,13 @@ skills:
     - ~/Projects/pdf-gold-standard/skill
 ```
 
-## نسختان ومستند ثانٍ
+## الوثائق الخمس
 
 ```bash
 PDF_SPEC=report_spec       python build.py report-v1.html report.pdf        # نسخة الشاشة (٦٣ رابطًا)
 PDF_SPEC=report_print_spec python build.py report-v1.html report-print.pdf  # نسخة الطباعة (١١ رابطًا، بلا أزرار)
 PDF_SPEC=najd_spec         python build.py najd.html najd.pdf               # عيّنة خط نجد (لا حقول كتابة)
+PDF_SPEC=najd_gift_spec    python build.py najd-gift.html najd-gift.pdf     # هدية «مجلة نَجْد» (١٦ صفحة، صفحة نسخ واستماع بلا حقول)
 ```
 
 ملفّات خط نجد لا تُرفَق بالمستودع (ترخيصها «كل الحقوق محفوظة»)؛ ضعها في `najd/` محليًا لبناء المستند.
@@ -132,12 +157,11 @@ PDF_SPEC=najd_spec         python build.py najd.html najd.pdf               # ع
 
 Arabic-first pipeline producing genuinely interactive PDFs (nav buttons, a two-level 17-entry bookmark
 index, RTL reading direction) from designed HTML: HTML → Chrome headless → PyMuPDF interactivity layer.
-Content-deterministic, offline, font-embedded. A delivery gate (42 checks, 65 planted faults that must
-all be caught) and veraPDF baselines per document guard every build; the Guide (Edition 3.1, `guide-v3-ar.pdf`),
-the Report, and the Najd specimen all declare PDF/A-3b + PDF/UA-1 and measure zero violations.
+Content-deterministic, offline, font-embedded. A delivery gate (42 checks, 65 planted faults in the self-test + 4 isolated phase-2 faults and 1 positive control; the reading-copy negative-mutation suite adds the embedded-font controls — 66/66 negative controls on the embedded run) and veraPDF baselines per document guard every build; the Guide (Edition 3.1, `guide-v3-ar.pdf`),
+the Report, the Najd specimen, and the Najd gift magazine all declare PDF/A-3b + PDF/UA-1 and measure zero violations.
 The same source derives EPUB 3.3 + Accessibility 1.1 reading copies (`guide-reading-copy.epub` /
-`report-reading-copy.epub`) checked by 14 independent guards, EPUBCheck 5.4.0 (`0/0/0/0 usage`) and
-Ace 1.4.6 (`20/20`), cryptographically bound to their PDFs. Screen-reader layers and the F-5 invisible
+`report-reading-copy.epub`) checked by 15 independent guards, EPUBCheck 5.4.0 (`0/0/0`; CSS-028-only usage notices are permitted when a spec declares `EPUB_EMBED_FONTS`, w3c/epubcheck#1741) and
+Ace 1.4.6 (`0 failed assertions`), cryptographically bound to their PDFs. Screen-reader layers and the F-5 invisible
 table separator are documented in `docs/layers/CONTRACT.md` and gated by `scripts/screen_reader.py`,
 `scripts/table_separator.py` and the macOS `scripts/acrobat_gate.py` (zero broken/reversed/repeated
 words). The forensic standard behind it: `docs/PDF-Gold-Standard.md`.

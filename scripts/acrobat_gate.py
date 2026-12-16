@@ -216,10 +216,13 @@ def norm_sentence(text):
     return "".join(c for c in text if c.isalpha() or c.isdigit())
 
 
-def source_dom(spec_name="nav_spec", keep_furniture=False):
+def source_dom(spec_name="nav_spec", keep_furniture=False, body=False):
     NS = spec_loader.load(spec_name)
     markup = render_markup.rendered_markup(
         NS, open(os.path.join(PROJ, NS.SOURCE_HTML), encoding="utf-8").read(), PROJ)
+    if body:
+        # The repetition check compares printed words: <head><title> is metadata, never a page sentence.
+        markup = re.sub(r"<head\b.*?</head>", " ", markup, flags=re.S | re.I)
     dom = unicodedata.normalize("NFC", text_contract.dom_text(markup, keep_furniture=keep_furniture))
     return dom, text_contract.words(dom)
 
@@ -386,26 +389,31 @@ def source_hash(spec_name="nav_spec"):
         return hashlib.sha256(fh.read()).hexdigest()
 
 
-BASELINE_BY_SPEC = {
-    "nav_spec": "acrobat-baseline.json",
-    "report_spec": "acrobat-baseline-report.json",
-    "report_print_spec": "acrobat-baseline-print.json",
-}
+def acrobat_baseline_for(spec) -> str:
+    """The Acrobat baseline file of a spec: its declared `ACROBAT_BASELINE`, else derived from its veraPDF one."""
+    explicit = getattr(spec, "ACROBAT_BASELINE", None)
+    if explicit:
+        return explicit
+    v = os.path.splitext(os.path.basename(str(getattr(spec, "VERAPDF_BASELINE", "verapdf-baseline.toml"))))[0]
+    suffix = v[len("verapdf-baseline"):] if v.startswith("verapdf-baseline") else ""
+    return f"acrobat-baseline{suffix}.json"
 
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("pdf")
+    ap.add_argument("pdf", nargs="?", default=None, help="built PDF (default: the spec's OUTPUT_PDF)")
     ap.add_argument("--baseline", default=None,
                     help="baseline JSON (default: docs/layers/acrobat-baseline*.json for the spec)")
     ap.add_argument("--write-baseline", nargs="?", const="", default=None,
                     help="write the baseline (optionally to this path) instead of checking")
     ap.add_argument("--dump", help="write Acrobat's per-page words to this file (the evidence attached to a report)")
-    ap.add_argument("--spec", default="nav_spec", help="the source spec this PDF was built from (default: nav_spec)")
+    spec_loader.add_spec_flag(ap)
     args = ap.parse_args()
+    spec = spec_loader.load(args.spec)
+    if args.pdf is None:
+        args.pdf = spec_loader.default_pdf(spec)
     if args.baseline is None:
-        args.baseline = os.path.join(PROJ, "docs", "layers",
-                                     BASELINE_BY_SPEC.get(args.spec, "acrobat-baseline.json"))
+        args.baseline = os.path.join(PROJ, "docs", "layers", acrobat_baseline_for(spec))
 
     if sys.platform != "darwin":
         print("NOT RUN — Acrobat text extraction is macOS-only; a green CI is not this gate", file=sys.stderr)
@@ -450,7 +458,8 @@ def main():
     reversals = find_reversals(pages, dom_words)
     if reversals:
         problems.append(f"{len(reversals)} reversed word(s): {reversals[:5]}")
-    repeats = find_repetitions(pages, dom)
+    body_dom = source_dom(args.spec, body=True)[0]
+    repeats = find_repetitions(pages, body_dom)
     if repeats:
         problems.append(f"{len(repeats)} repeated sentence(s): {repeats[:3]}")
     splits = find_split_joins(pages, dom_words)

@@ -41,6 +41,14 @@ import verify_pdf as G  # noqa: E402
 SRC = "out.pdf"
 OLD_CHECKS, OLD_SOURCE = NS.GATE_CHECKS, NS.SOURCE_HTML
 _RESTORE = []
+
+
+def bind(spec) -> None:
+    """Point this selftest (and the gate it drives) at one document spec — explicitly, in main/worker."""
+    global NS, OLD_CHECKS, OLD_SOURCE
+    NS = spec
+    OLD_CHECKS, OLD_SOURCE = spec.GATE_CHECKS, spec.SOURCE_HTML
+    G.use_spec(spec)
 # A mutation whose precondition this document does not meet — a page with no art, a document with no
 # form fields. It is neither a catch nor a miss: the suite reports how many actually applied, and the
 # spec must declare that number.
@@ -122,6 +130,15 @@ def icon_input_lost(doc):
 
 def wrong_printed_count(doc):
     # the document's printed count no longer matches the live number of checks
+    if getattr(NS, "PRINTED_COUNTS_PAGE", None) is None:
+        # The spec declares «prints no gate counts»: the defect is now a printed count that contradicts
+        # that declaration — plant one on a body page; gate-claims must prove the absence is real.
+        fontfile = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "fonts",
+                                "IBMPlexSansArabic-Regular.ttf")
+        page = doc[NS.CONTENTS + 1] if NS.CONTENTS + 1 < doc.page_count else doc[0]
+        # fitz writes the string in raw glyph order: reverse it so the text layer reads «٩٩ فحصا»
+        page.insert_text((70, 300), "٩٩ فحصا"[::-1], fontname="probe", fontfile=fontfile, fontsize=16)
+        return
     NS.GATE_CHECKS = OLD_CHECKS + 1
     _RESTORE.append(lambda: setattr(NS, "GATE_CHECKS", OLD_CHECKS))
 
@@ -447,6 +464,111 @@ def break_ref_link(doc):
         return NA
     links[0]["uri"] = "https://example.invalid/broken"
     doc[NS.REF_PAGE].update_link(links[0])
+
+
+def _shift_link_rect(doc, page_index, want_uri=None):
+    """Shift a link annotation's /Rect 6 pt right in place (keeps /Contents, /StructParent, /A intact).
+
+    Changing the box through fitz's update_link would replace the annotation and fail link-tagging too;
+    editing /Rect directly isolates the geometry assertion.
+    """
+    def fn(p):
+        annots = p.pages[page_index].obj.get("/Annots", [])
+        rows = []
+        for a in annots:
+            if str(a.get("/Subtype")) != "/Link":
+                continue
+            action = a.get("/A")
+            if action is None:
+                continue
+            kind = str(action.get("/S"))
+            if want_uri is None:
+                if kind != "/GoTo":
+                    continue
+            else:
+                if kind != "/URI" or str(action.get("/URI")) not in want_uri:
+                    continue
+            rows.append(a)
+        if not rows:
+            raise _NotApplicable
+        a = rows[0]
+        r = [float(v) for v in a.Rect]
+        a["/Rect"] = pikepdf.Array([r[0] + 6, r[1], r[2], r[3]])   # same order, box outside the declared one
+    try:
+        return _pikemutate(doc, fn)
+    except _NotApplicable:
+        return NA
+
+
+def misplaced_toc_row(doc):
+    return _shift_link_rect(doc, NS.CONTENTS)
+
+
+def misplaced_ref_row(doc):
+    return _shift_link_rect(doc, NS.REF_PAGE, set(str(u) for u in NS.REF_URLS))
+
+
+def _declared_dr_font(p):
+    """(fonts dict, declared key) of the AcroForm /DR, or raise _NotApplicable."""
+    if "/AcroForm" not in p.Root:
+        raise _NotApplicable
+    dr = p.Root.AcroForm.get("/DR")
+    fonts = dr.get("/Font") if dr is not None else None
+    if not fonts:
+        raise _NotApplicable
+    want = str(getattr(NS, "FORM_FONT_KEY", "/PlexForm"))
+    if want not in fonts:
+        raise _NotApplicable
+    return fonts, want
+
+
+def foreign_dr_face(doc):
+    """A second /DR face with the full valid structure (Type0+ToUnicode, not subset) but a foreign family.
+
+    Cloning the declared face keeps the pre-existing /DR rules green, so only the house-family assertion
+    fails (`/DR font ProbeForeignFace under /ProbeForeignFaceKey is outside the house family …`).
+    """
+    def fn(p):
+        fonts, want = _declared_dr_font(p)
+        src = fonts[want]
+        clone = pikepdf.Dictionary({k: v for k, v in src.items()})
+        clone["/BaseFont"] = pikepdf.Name("/ProbeForeignFace")
+        fonts["/ProbeForeignFaceKey"] = p.make_indirect(clone)
+    try:
+        return _pikemutate(doc, fn)
+    except _NotApplicable:
+        return NA
+
+
+def foreign_dr_key(doc):
+    """The declared form face renamed under an undeclared key: only the `want_key` assertion fails."""
+    def fn(p):
+        fonts, want = _declared_dr_font(p)
+        fonts["/UndeclaredFormFace"] = fonts[want]
+        del fonts[want]
+    try:
+        return _pikemutate(doc, fn)
+    except _NotApplicable:
+        return NA
+
+
+def symbol_presentation_form(doc):
+    """A positive variant: an unused code mapped to a standalone symbol in FB50-FDFF must still pass.
+
+    U+FDFC (rial sign) shares the presentation-forms block with letter variants but is a Sc symbol: the
+    text-layer check must not call it a letter-variant leak. If PRES_FORM rejects symbols this mutation
+    fails; a clean pass proves the allowance is not decoration.
+    """
+    x = _tounicode_xref(doc)
+    if x is None:
+        return NA
+    stream = doc.xref_stream(x)
+    if b"endcmap" not in stream:
+        return NA
+    patched = stream.replace(b"endcmap", b"1 beginbfchar\n<FFFE> <FDFC>\nendbfchar\nendcmap", 1)
+    if patched == stream:
+        return NA
+    doc.update_stream(x, patched)
 
 
 def _tounicode_xref(doc, page=4):
@@ -1074,10 +1196,23 @@ MUTATIONS = [
     (drop_page, "pages", False),
 ]
 
-def _run_mutation(index: int, src_path: str) -> tuple[int, str, str, str, int, str | None]:
+# Phase-2 gate rules whose planted faults are run by `scripts/test_gate_mutations_extra.py` (wired in CI):
+# the printed mutation count in the guide/report is a frozen claim (65) and must not move with a new check.
+EXTRA_MUTATIONS = [
+    (misplaced_toc_row, "contents-links", False, None),
+    (misplaced_ref_row, "ref-links", False, None),
+    (foreign_dr_face, "acroform", False, "outside the house family"),
+    (foreign_dr_key, "acroform", False, "font entry"),
+    (symbol_presentation_form, "text-layer", True, None),   # positive: a symbol form must stay green
+]
+
+
+def _run_mutation(index: int, src_path: str, spec_name: str | None = None) -> tuple[int, str, str, str, int, str | None]:
     """Run one mutation in isolation (picklable for ProcessPoolExecutor workers on macOS spawn)."""
     global SRC
     SRC = src_path
+    if spec_name:
+        bind(spec_loader.load(spec_name))
     mutate, expect, green = MUTATIONS[index]
     name = mutate.__name__
     declared = name in dict(getattr(NS, "GATE_NA", {}))
@@ -1119,12 +1254,14 @@ def _run_mutation(index: int, src_path: str) -> tuple[int, str, str, str, int, s
 
 
 if __name__ == "__main__":
+    _spec, _rest = spec_loader.for_cli()
+    bind(_spec)
     ap = argparse.ArgumentParser(description="Run the gate mutation self-test.")
-    ap.add_argument("pdf", nargs="?", default="out.pdf", help="Built PDF to mutate and check")
+    ap.add_argument("pdf", nargs="?", default=None, help="Built PDF to mutate and check")
     ap.add_argument("-j", "--jobs", type=int, default=min(os.cpu_count() or 1, 6),
                     help="Parallel worker processes (1 = sequential)")
-    args = ap.parse_args()
-    SRC = args.pdf
+    args = ap.parse_args(_rest)
+    SRC = args.pdf or spec_loader.default_pdf(NS)
     jobs = max(1, args.jobs)
 
     try:
@@ -1154,10 +1291,10 @@ if __name__ == "__main__":
     applied = 0
     indices = list(range(len(MUTATIONS)))
     if jobs == 1:
-        results = [_run_mutation(i, SRC) for i in indices]
+        results = [_run_mutation(i, SRC, NS.__name__) for i in indices]
     else:
         with concurrent.futures.ProcessPoolExecutor(max_workers=jobs) as pool:
-            results = list(pool.map(_run_mutation, indices, [SRC] * len(indices)))
+            results = list(pool.map(_run_mutation, indices, [SRC] * len(indices), [NS.__name__] * len(indices)))
     for _idx, _name, _status, log_text, inc, miss in results:
         if log_text:
             print(log_text, end="" if log_text.endswith("\n") else "\n")

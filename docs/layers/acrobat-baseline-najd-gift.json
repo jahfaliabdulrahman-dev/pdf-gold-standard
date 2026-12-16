@@ -1,0 +1,46 @@
+{
+ "document": "najd-gift.pdf",
+ "source_sha256": "24eaff27ae3b99f3e9640770bc0b80695517a6e8ee84ac1d09242acfc16212fc",
+ "pages": [
+  29,
+  127,
+  127,
+  108,
+  82,
+  118,
+  107,
+  105,
+  134,
+  101,
+  33,
+  21,
+  127,
+  172,
+  102,
+  19
+ ],
+ "diacritised": {
+  "words": 24,
+  "distinct": 20,
+  "read_whole": 0
+ },
+ "order_moved": [
+  1,
+  0,
+  0,
+  0,
+  4,
+  0,
+  8,
+  0,
+  0,
+  0,
+  1,
+  0,
+  0,
+  1,
+  4,
+  0
+ ],
+ "order_digit_pages": []
+}

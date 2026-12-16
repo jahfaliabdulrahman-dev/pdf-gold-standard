@@ -71,8 +71,8 @@ def block(name: str, value_src: str) -> str:
     return f"# >>> CALIBRATED {name}\n{name} = {value_src}\n# <<< CALIBRATED {name}\n"
 
 
-def main() -> None:
-    path = sys.argv[1] if len(sys.argv) > 1 else "out.pdf"
+def main(argv: list[str]) -> None:
+    path = argv[0] if argv else "out.pdf"
     m = measure(path)
     ink_src = "{\n" + "".join(f"    {k}: ({v[0]}, {v[1]}),\n" for k, v in m["ink"].items()) + "}"
     words_src = "{" + ", ".join(f"{k}: {v}" for k, v in m["words"].items()) + "}"
@@ -91,7 +91,7 @@ def main() -> None:
         "EXPECTED_LINKS": str(m["links"]),
     }
     print(f"pages={m['pages']} links={m['links']}")
-    if "--write" not in sys.argv:
+    if "--write" not in argv:
         for name, val in new.items():
             print(block(name, val))
         return
@@ -104,7 +104,7 @@ def main() -> None:
     # left). Same guard as EXPECTED_LINKS — pass --force only when the layer itself changed.
     old_line = re.search(r"^LINE_ORDER_MIN = ([\d.]+)", src, re.M)
     new_line = float(line_src)
-    if old_line and new_line < float(old_line.group(1)) and "--force-floor" not in sys.argv:
+    if old_line and new_line < float(old_line.group(1)) and "--force-floor" not in argv:
         # A build that still clears the OLD ratchet keeps it: the floor is not a copy of this run's
         # measurement minus drift, and lowering it because the measurement moved 0.003 would let the
         # next build slide another 0.003. Only a build that falls BELOW the old floor is a regression.
@@ -115,7 +115,7 @@ def main() -> None:
                              "regression, not a new baseline (--force-floor only if the layer itself changed)")
         new["LINE_ORDER_MIN"] = line_src
     old_links = re.search(r"^EXPECTED_LINKS = (\d+)", src, re.M)
-    if old_links and int(old_links.group(1)) > m["links"] and "--force-links" not in sys.argv:
+    if old_links and int(old_links.group(1)) > m["links"] and "--force-links" not in argv:
         raise SystemExit(f"refusing to lower EXPECTED_LINKS {old_links.group(1)} -> {m['links']}: a lost link is a "
                          "defect, not a new baseline (pass --force-links only if the design changed)")
     for name, val in new.items():
@@ -128,4 +128,7 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    _spec, _rest = spec_loader.for_cli()
+    NS = _spec
+    G.use_spec(_spec)
+    main(_rest)

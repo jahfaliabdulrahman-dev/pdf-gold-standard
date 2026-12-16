@@ -21,10 +21,10 @@ from pdfops import artifact_shows, form_resolver, outside_bands, props_of  # noq
 
 
 def main() -> int:
-    NS = spec_loader.load()
+    NS, rest = spec_loader.for_cli()
     bands = list(getattr(NS, "FURNITURE_BANDS", []))
     bad = 0
-    for path in sys.argv[1:]:
+    for path in rest:
         counts, strays, pages = {}, [], 0
         with pikepdf.open(path) as pdf:
             pages = len(pdf.pages)

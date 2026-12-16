@@ -636,12 +636,68 @@ def apply(in_pdf, out_pdf, sep="comma"):
     return touched
 
 
+def spec_mode(spec_name: str | None) -> int:
+    """`--spec NAME` with no input/output: judge the spec's own build against the F-5 rule.
+
+    A document whose structure tree carries no /TH or /TD cell has nothing the rule applies to: the build's
+    step [4d] returned 0 cells, and this prints that measured count instead of an empty pass. A document
+    with cells is checked the way CI checks it: a fresh base build without the separator in a temporary
+    directory, then the independent checker on (base, delivered file).
+    """
+    import subprocess
+    import tempfile
+    sys.path.insert(0, str(HERE.parent))
+    import spec_loader
+    spec = spec_loader.load(spec_name)
+    pdf_path = spec_loader.default_pdf(spec)
+    if not os.path.exists(pdf_path):
+        print(f"FAIL table-separator: {pdf_path} is absent (build it first: build.py --spec {spec.__name__})")
+        return 1
+    with pikepdf.open(pdf_path) as pdf:
+        cells = 0
+
+        def walk(node):
+            nonlocal cells
+            if isinstance(node, pikepdf.Array):
+                for child in node:
+                    walk(child)
+                return
+            if not isinstance(node, pikepdf.Dictionary):
+                return
+            if str(node.get("/S", "")) in ("/TH", "/TD"):
+                cells += 1
+            walk(node.get("/K"))
+
+        walk(pdf.Root.StructTreeRoot["/K"])
+        pages = len(pdf.pages)
+    if cells == 0:
+        print(f"PASS table-separator ({spec.__name__}): 0 /TH or /TD cells in {pdf_path} ({pages} pages)"
+              " — the F-5 rule is a declared no-op on this document")
+        return 0
+    with tempfile.TemporaryDirectory(prefix="table-base-") as tmp:
+        base = os.path.join(tmp, "base.pdf")
+        env = dict(os.environ, PDF_SPEC=spec.__name__)
+        build = subprocess.run([sys.executable, str(HERE.parent / "build.py"), str(HERE.parent / spec.SOURCE_HTML),
+                                base, "--no-table-separator"], env=env, capture_output=True, text=True)
+        if build.returncode != 0 or not os.path.exists(base):
+            print(f"FAIL table-separator: the base build (--no-table-separator) failed: {build.stderr[-300:] or build.stdout[-300:]}")
+            return 1
+        chk = subprocess.run([sys.executable, str(HERE / "check_table_separators.py"), base, pdf_path, "--sep", "comma"])
+        return chk.returncode
+
+
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("input")
-    ap.add_argument("output")
+    ap.add_argument("input", nargs="?")
+    ap.add_argument("output", nargs="?")
     ap.add_argument("--sep", choices=sorted(SEPARATORS), default="comma")
+    ap.add_argument("--spec", default=os.environ.get("PDF_SPEC"),
+                    help="judge the spec's own build (no input/output needed; default: $PDF_SPEC)")
     args = ap.parse_args()
+    if args.spec and not args.input and not args.output:
+        raise SystemExit(spec_mode(args.spec))
+    if not args.input or not args.output:
+        ap.error("input and output are required (or pass --spec NAME alone to judge the spec's own build)")
     touched = apply(args.input, args.output, args.sep)
     print(f"wrote {args.output} ({touched} separator(s))")
 

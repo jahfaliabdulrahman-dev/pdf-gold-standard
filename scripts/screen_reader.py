@@ -271,8 +271,8 @@ PARAGRAPH_LIMITS_PATH = os.path.join(PROJ, "docs", "layers", "paragraph-reader-l
 
 
 def spec_name() -> str:
-    """The spec the gate is reading — the same name `draw-order` uses for its per-document cap."""
-    return os.environ.get("PDF_SPEC", "nav_spec")
+    """The document this run judges — the NS bound by `main()` (or the pure import load)."""
+    return NS.__name__
 
 
 def _load_json(path):
@@ -752,7 +752,7 @@ def committed_draw_order_base(spec=None):
     Pre-merge origin/main may carry the newer schema or the legacy schema without a source hash; in the
     legacy case the source file at origin/main (the current name or the pre-rename guide name) is hashed
     so the cap is bound to the content it was measured on. Missing base fails closed with a named problem."""
-    spec = spec or os.environ.get("PDF_SPEC", "nav_spec")
+    spec = spec or NS.__name__
     raw = _git_show_bytes("origin/main:docs/layers/draw-order-baseline.json")
     if raw is None:
         return None, "cannot read origin/main:docs/layers/draw-order-baseline.json"
@@ -760,8 +760,18 @@ def committed_draw_order_base(spec=None):
         entry = json.loads(raw.decode("utf-8")).get(spec)
     except (ValueError, UnicodeDecodeError) as exc:
         return None, f"origin/main baseline is unreadable: {exc}"
+    if entry is None:
+        # A document that did not exist at origin/main: its seat history starts on this branch. The anchor
+        # is ABSENT, not unknown — and only for a spec this branch actually declares: an unknown name (a
+        # typo, or a caller probing an absent spec) still fails closed. The caller requires the first seat
+        # to be verified against the measured count (declared=), so the cap cannot be edited without one.
+        try:
+            spec_loader.load(spec)
+        except Exception:
+            return None, f"origin/main baseline has no entry for {spec!r}"
+        return {"absent": True, "history": []}, None
     if not isinstance(entry, dict) or not isinstance(entry.get("same_line_rtl"), int):
-        return None, f"origin/main baseline has no entry for {spec!r}"
+        return None, f"origin/main baseline has no usable entry for {spec!r}"
     cap = int(entry["same_line_rtl"])
     bound = entry.get("source_sha256")
     if not isinstance(bound, str) or not HEX64.match(bound):
@@ -841,17 +851,24 @@ def draw_order_baseline_problems(entry, current_sha=None, base=_AUTO_BASE, decla
             problems.append("cannot anchor draw-order baseline against origin/main: " + err)
             anchor = None
     if anchor is not None:
-        base_history = [{"source_sha256": item["source_sha256"], "same_line_rtl": item["same_line_rtl"]}
-                        for item in anchor.get("history", []) if _valid_seat(item)]
-        pairs = lambda seq: [(item["source_sha256"], item["same_line_rtl"]) for item in seq]
-        if not base_history or pairs(history)[:len(base_history)] != pairs(base_history):
-            problems.append("history does not preserve the origin/main seat history as a prefix")
-        if (isinstance(bound, str) and anchor.get("source_sha256") == bound
-                and isinstance(cap, int) and cap > int(anchor.get("same_line_rtl", -1))):
-            problems.append("cap rises %d -> %d against committed origin/main baseline on unchanged "
-                            "source_sha256 %s" % (int(anchor["same_line_rtl"]), cap, bound[:12]))
-        if bound != anchor.get("source_sha256") and declared is None:
-            problems.append("a new-source seat must be verified against the measured count (declared=)")
+        if anchor.get("absent"):
+            # New document: there is no seat history at origin/main to preserve; the first seat must be
+            # verified against the measured count instead of merely declared.
+            if declared is None:
+                problems.append("a document absent from origin/main must verify its first seat against the "
+                                "measured count (declared=)")
+        else:
+            base_history = [{"source_sha256": item["source_sha256"], "same_line_rtl": item["same_line_rtl"]}
+                            for item in anchor.get("history", []) if _valid_seat(item)]
+            pairs = lambda seq: [(item["source_sha256"], item["same_line_rtl"]) for item in seq]
+            if not base_history or pairs(history)[:len(base_history)] != pairs(base_history):
+                problems.append("history does not preserve the origin/main seat history as a prefix")
+            if (isinstance(bound, str) and anchor.get("source_sha256") == bound
+                    and isinstance(cap, int) and cap > int(anchor.get("same_line_rtl", -1))):
+                problems.append("cap rises %d -> %d against committed origin/main baseline on unchanged "
+                                "source_sha256 %s" % (int(anchor["same_line_rtl"]), cap, bound[:12]))
+            if bound != anchor.get("source_sha256") and declared is None:
+                problems.append("a new-source seat must be verified against the measured count (declared=)")
     return problems
 
 
@@ -863,7 +880,7 @@ def draw_order_limit(spec=None, declared=None):
             baseline = json.load(fh)
     except (OSError, ValueError):
         return None, "the draw-order baseline is missing or unreadable: %s" % path, []
-    spec = spec or os.environ.get("PDF_SPEC", "nav_spec")
+    spec = spec or NS.__name__
     entry = baseline.get(spec)
     if not isinstance(entry, dict) or "same_line_rtl" not in entry:
         return None, "no draw-order baseline for spec %r in %s" % (spec, path), []
@@ -887,7 +904,7 @@ def check_draw_order(pdf):
     origins = text_origins(pdf)
     hard, declared, unplaced = classify_draw_order(by_page, position, spoken, origins)
     limit, info, baseline_problems = draw_order_limit(declared=len(declared))
-    spec = info if limit is not None else os.environ.get("PDF_SPEC", "nav_spec")
+    spec = info if limit is not None else NS.__name__
     detail = ("declared same-line RTL %d/%s · hard %d (cross-line %d · same-line LTR %d) · unplaced %d"
               % (len(declared), limit if limit is not None else "?",
                  len(hard),
@@ -1472,12 +1489,16 @@ def write_baseline(pdf_path, results, destination=None):
 
 
 def main() -> int:
+    global NS
     parser = argparse.ArgumentParser()
-    parser.add_argument("pdf")
+    parser.add_argument("pdf", nargs="?", default=None, help="built PDF (default: the spec's OUTPUT_PDF)")
+    spec_loader.add_spec_flag(parser)
     parser.add_argument("--json")
     parser.add_argument("--write-baseline", nargs="?", const="", default=None,
                         help="seat this document's at-read blocks and no-ctrl counts (review afterwards)")
     args = parser.parse_args()
+    NS = spec_loader.load(args.spec)
+    args.pdf = args.pdf or spec_loader.default_pdf(NS)
     write = args.write_baseline is not None
     try:
         results = evaluate(args.pdf, baseline=not write)

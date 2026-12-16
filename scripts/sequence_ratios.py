@@ -25,9 +25,8 @@ def main(argv: list[str]) -> int:
     if len(argv) != 1:
         print(__doc__)
         return 2
-    spec_loader.load()
     truth = V.truth_words()
-    print(f"{os.path.basename(argv[0])} · {len(truth)} source words · spec {os.environ.get('PDF_SPEC', 'nav_spec')}")
+    print(f"{os.path.basename(argv[0])} · {len(truth)} source words · spec {V.NS.__name__}")
     ok, missing = available()
     for name in ok:
         try:
@@ -45,4 +44,6 @@ def main(argv: list[str]) -> int:
 
 
 if __name__ == "__main__":
-    raise SystemExit(main(sys.argv[1:]))
+    _spec, _rest = spec_loader.for_cli()
+    V.use_spec(_spec)
+    raise SystemExit(main(_rest))

@@ -49,8 +49,11 @@ CLAIMS = {"3b": {"pdfaid:part": "3", "pdfaid:conformance": "B"},
 
 
 if __name__ == "__main__":
-    src = sys.argv[1] if len(sys.argv) > 1 else "out.pdf"
-    if "--check" in sys.argv:
+    _spec, _rest = spec_loader.for_cli()
+    NS = _spec
+    _positional = [a for a in _rest if a != "--check"]
+    src = _positional[0] if _positional else spec_loader.default_pdf(NS)
+    if "--check" in _rest:
         bad = 0
         table = getattr(NS, "CLAIM_EXPECTED", None)
         if not table:

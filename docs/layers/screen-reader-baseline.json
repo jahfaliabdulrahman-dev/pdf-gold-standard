@@ -128,5 +128,29 @@
    },
    "at_read": 0
   }
+ },
+ "najd_gift_spec": {
+  "document": "najd-gift.pdf",
+  "at_read": {
+   "blocks": 227,
+   "sequence": "0.999",
+   "controls": 0,
+   "bad": []
+  },
+  "no_ctrl": {
+   "readers": {
+    "pdfium": 0,
+    "mupdf": 0,
+    "poppler": 4,
+    "pdfjs": 0
+   },
+   "reader_versions": {
+    "pdfium": "5.15.2",
+    "mupdf": "2.1",
+    "poppler": "26.07.0",
+    "pdfjs": "6.5.438"
+   },
+   "at_read": 0
+  }
  }
 }

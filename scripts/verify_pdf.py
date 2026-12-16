@@ -31,6 +31,18 @@ import ctrl_chars  # noqa: E402
 
 NS = spec_loader.load()  # noqa: E402
 
+
+def use_spec(module):
+    """Bind the document this gate judges — the explicit call a caller (build, selftest, tests) makes.
+
+    `NS` defaults to the pure `$PDF_SPEC` load so importing this module never parses a command line;
+    a CLI run or a caller that judged another spec calls this once before `gate()`.
+    """
+    global NS
+    NS = module
+    return module
+
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 PROJ = os.path.join(HERE, "..")
 
@@ -967,6 +979,20 @@ def acroform_problems(pdf) -> list[str]:
             bad.append(f"/DR font {base} has no ToUnicode: the value cannot be copied")
         if not f.get("/DescendantFonts"):
             bad.append(f"/DR font {base} is not a Type0/CID font")
+    # The resource key and the face are the document's own declaration: /DA names `FORM_FONT_KEY`
+    # (/PlexForm on the guide and the report, /NajdForm on the gift magazine) and the face behind it must
+    # belong to the house family. A document that switches its form face cannot quietly keep another's.
+    want_key = getattr(NS, "FORM_FONT_KEY", "/PlexForm")
+    fonts = dr.get("/Font", {}) or {}
+    if want_key not in fonts:
+        bad.append(f"AcroForm /DR has no {want_key} font entry (has {sorted(fonts)})")
+    prefix = getattr(NS, "HOUSE_FONT_PREFIX", None)
+    if prefix is not None:
+        prefixes = tuple(prefix) if isinstance(prefix, (tuple, list, set)) else (prefix,)
+        for key, f in fonts.items():
+            base = str(f.get("/BaseFont", "")).lstrip("/")
+            if not any(base.startswith(p) for p in prefixes):
+                bad.append(f"/DR font {base or '(unnamed)'} under {key} is outside the house family {list(prefixes)}")
     return bad
 
 
@@ -1157,6 +1183,14 @@ def outline_problems(doc, spec=None) -> list[str]:
     return problems
 
 
+def row_geometry_problems(links, x0: float, x1: float, tol: float = 1.0) -> list[str]:
+    """The declared row box of every link — one geometry rule for the contents and reference rows."""
+    return [f"row {k+1} x {round(l['from'].x0,1)}..{round(l['from'].x1,1)} vs spec "
+            f"{round(x0,1)}..{round(x1,1)}"
+            for k, l in enumerate(links)
+            if abs(l["from"].x0 - x0) > tol or abs(l["from"].x1 - x1) > tol]
+
+
 def gate(doc) -> list[str]:
     check, fails, ran = make_checker()
 
@@ -1320,7 +1354,11 @@ def gate(doc) -> list[str]:
     # 5. contents page: clickable rows top-to-bottom -> spec targets, and printed page numbers equal them
     rows = sorted(goto_links(doc[NS.CONTENTS]), key=lambda l: l["from"].y0)
     got = [l["page"] for l in rows]
-    check("contents-links", got == NS.TOC_ROWS, f"{[g+1 for g in got]} (expected {[t+1 for t in NS.TOC_ROWS]})")
+    toc_x0, toc_x1 = float(NS.TOC_ROW_X0), float(NS.TOC_ROW_X1)
+    toc_geo = row_geometry_problems(rows, toc_x0, toc_x1)
+    check("contents-links", got == NS.TOC_ROWS and not toc_geo,
+          "; ".join(toc_geo[:3]) or f"{[g+1 for g in got]} (expected {[t+1 for t in NS.TOC_ROWS]})"
+          f" · rows span {round(toc_x0,1)}..{round(toc_x1,1)} pt")
     printed = printed_page_numbers(doc[NS.CONTENTS])
     want = [t + 1 for t in NS.TOC_ROWS]
     outline_pages = {e[2] for e in NS.TOC}
@@ -1416,10 +1454,14 @@ def gate(doc) -> list[str]:
         pdf.close()
 
 
-    # 6. external links on the references page
-    uris = [l.get("uri") for l in sorted(doc[NS.REF_PAGE].get_links(), key=lambda l: l["from"].y0)
-            if l.get("kind") == fitz.LINK_URI]
-    check("ref-links", uris == NS.REF_URLS, f"{len(uris)} URIs")
+    # 6. external links on the references page (targets AND the declared row box)
+    ref_links = sorted([l for l in doc[NS.REF_PAGE].get_links() if l.get("kind") == fitz.LINK_URI],
+                       key=lambda l: l["from"].y0)
+    uris = [l.get("uri") for l in ref_links]
+    ref_x0, ref_x1 = spec_base.ref_row_bounds(NS)
+    ref_geo = row_geometry_problems(ref_links, ref_x0, ref_x1)
+    check("ref-links", uris == NS.REF_URLS and not ref_geo, "; ".join(ref_geo[:3]) or
+          f"{len(uris)} URIs · rows span {round(ref_x0,1)}..{round(ref_x1,1)} pt")
 
     # 7. fonts: house family only; the basmala page may add the macOS vocalisation face
     foreign = []
@@ -1667,39 +1709,51 @@ def gate(doc) -> list[str]:
               f"{NS.PAGES} pages within +-{NS.PAGE_WORDS_TOL} words (total {sum(per)})")
 
     # 15. the document's own claim about this gate (H9): the printed counts must equal the live ones.
-    claims = printed_counts(doc[NS.PRINTED_COUNTS_PAGE])
-    want_claims = {"checks": NS.GATE_CHECKS, "mutations": NS.GATE_MUTATIONS}
-    if getattr(NS, "PRINTS_LINK_COUNT", False):      # only where the document actually prints the number
-        want_claims["links"] = NS.EXPECTED_LINKS
-    if hasattr(NS, "INVOICE_GATE_CHECKS"):
-        # The invoice page and the certificate page print derived claims too. They are read from the
-        # ink (visual digit runs, not MuPDF's reversed Arabic numerals) and compared with the SAME
-        # source the build read: the sealed invoice names, the accepted type codes, the reports list,
-        # and the F3b measurement file.
-        extra = page_claims(doc)
-        want_claims.update({
-            "invoice": NS.INVOICE_GATE_CHECKS,
-            "copy": (NS.COPY_EXACT, NS.COPY_TOTAL),
-            "copy_docs": NS.COPY_DOCS,
-            "reports": len(NS.BUG_REPORTS),
-            "types": {int(c) for c in NS.INVOICE_TYPE_CODES},
-            "types_count": len(NS.INVOICE_TYPE_CODES),
-            "report_rows": len(NS.BUG_REPORTS),
-        })
-        claims.update({k: extra[k] for k in
-                       ("invoice", "copy", "copy_docs", "reports", "types", "types_count", "report_rows")})
-        if extra["report_ids_missing"]:
-            want_claims["report_ids"] = ()
-            claims["report_ids"] = tuple(extra["report_ids_missing"])
-    claim_bad = [f"{k}: printed {claims.get(k, 'not found')} vs actual {v}" for k, v in want_claims.items() if claims.get(k) != v]
-    detail = f"printed {claims.get('checks')} checks / {claims.get('mutations')} mutations"
-    if "links" in want_claims:
-        detail += f" / {claims.get('links')} links"
-    if "invoice" in want_claims:
-        detail += (f" / invoice {claims.get('invoice')} · copy {claims.get('copy')} · "
-                   f"{claims.get('copy_docs')} docs · {claims.get('reports')} reports · "
-                   f"{claims.get('types_count')} type codes over {claims.get('report_rows')} rows")
-    check("gate-claims", not claim_bad, "; ".join(claim_bad) or detail + " = actual")
+    # A document may declare that it prints no gate counts (PRINTED_COUNTS_PAGE = None): then the check
+    # proves the absence instead of reading a page — a stale card cannot hide behind the declaration.
+    if getattr(NS, "PRINTED_COUNTS_PAGE", None) is None:
+        printed_any = {}
+        for pi, page in enumerate(doc):
+            for key, value in printed_counts(page).items():
+                printed_any[f"p{pi+1}:{key}"] = value
+        check("gate-claims", not printed_any,
+              "declared: no printed gate/mutation counts" if not printed_any else
+              f"printed counts found where the spec declares none: {printed_any}")
+    else:
+        claims = printed_counts(doc[NS.PRINTED_COUNTS_PAGE])
+        want_claims = {"checks": NS.GATE_CHECKS, "mutations": NS.GATE_MUTATIONS}
+        if getattr(NS, "PRINTS_LINK_COUNT", False):      # only where the document actually prints the number
+            want_claims["links"] = NS.EXPECTED_LINKS
+        if hasattr(NS, "INVOICE_GATE_CHECKS"):
+            # The invoice page and the certificate page print derived claims too. They are read from the
+            # ink (visual digit runs, not MuPDF's reversed Arabic numerals) and compared with the SAME
+            # source the build read: the sealed invoice names, the accepted type codes, the reports list,
+            # and the F3b measurement file.
+            extra = page_claims(doc)
+            want_claims.update({
+                "invoice": NS.INVOICE_GATE_CHECKS,
+                "copy": (NS.COPY_EXACT, NS.COPY_TOTAL),
+                "copy_docs": NS.COPY_DOCS,
+                "reports": len(NS.BUG_REPORTS),
+                "types": {int(c) for c in NS.INVOICE_TYPE_CODES},
+                "types_count": len(NS.INVOICE_TYPE_CODES),
+                "report_rows": len(NS.BUG_REPORTS),
+            })
+            claims.update({k: extra[k] for k in
+                           ("invoice", "copy", "copy_docs", "reports", "types", "types_count", "report_rows")})
+            if extra["report_ids_missing"]:
+                want_claims["report_ids"] = ()
+                claims["report_ids"] = tuple(extra["report_ids_missing"])
+        claim_bad = [f"{k}: printed {claims.get(k, 'not found')} vs actual {v}" for k, v in want_claims.items()
+                     if claims.get(k) != v]
+        detail = f"printed {claims.get('checks')} checks / {claims.get('mutations')} mutations"
+        if "links" in want_claims:
+            detail += f" / {claims.get('links')} links"
+        if "invoice" in want_claims:
+            detail += (f" / invoice {claims.get('invoice')} · copy {claims.get('copy')} · "
+                       f"{claims.get('copy_docs')} docs · {claims.get('reports')} reports · "
+                       f"{claims.get('types_count')} type codes over {claims.get('report_rows')} rows")
+        check("gate-claims", not claim_bad, "; ".join(claim_bad) or detail + " = actual")
 
     # 16. a Latin identifier is one token on the page. <bdi dir="ltr"> promises «axe-core 4.10.2» is
     #     printed as one run; the page broke it at the hyphen and PDFKit copied the break (FB25878989).
@@ -1716,7 +1770,16 @@ def gate(doc) -> list[str]:
     return fails
 
 
-PRES_FORM = lambda ch: 0xFB50 <= ord(ch) <= 0xFDFF or 0xFE70 <= ord(ch) <= 0xFEFF
+def PRES_FORM(ch):
+    """A letter-variant presentation form — not a symbol that merely shares the block.
+
+    U+FD3E/U+FD3F (ornate parentheses, Pe/Ps), U+FDFC (rial sign, Sc) and U+FDFD (bismillah ligature, So)
+    are standalone symbols in FB50-FDFF, not isolated/initial/medial/final letter forms: their ToUnicode
+    entry is the character itself and a reader must copy it back unchanged.
+    """
+    import unicodedata
+    cp = ord(ch)
+    return (0xFB50 <= cp <= 0xFDFF or 0xFE70 <= cp <= 0xFEFF) and unicodedata.category(ch).startswith("L")
 
 
 def text_layer_violations(doc) -> list[str]:
@@ -1822,7 +1885,9 @@ def printed_page_numbers(page) -> list[int]:
 
 
 if __name__ == "__main__":
-    pdf = sys.argv[1] if len(sys.argv) > 1 else "out.pdf"
+    _spec, _rest = spec_loader.for_cli()
+    use_spec(_spec)
+    pdf = _rest[0] if _rest else spec_loader.default_pdf(NS)
     try:
         doc = open_for_gate(pdf)
         failed = gate(doc)
