@@ -40,7 +40,7 @@ def fake_node_modules(target, version):
 def refusal(fn):
     try:
         fn()
-    except RuntimeError as exc:
+    except Exception as exc:
         return str(exc)
     return ""
 
@@ -73,11 +73,35 @@ try:
     leftovers = [n for n in os.listdir(tmp) if n.startswith("pdfjs-install-")]
     check("failed-install-leaves-no-temp", not leftovers, str(leftovers))
 
+    def wrong_version_run(cmd, cwd=None, **kwargs):
+        fake_node_modules(cwd, "9.9.9")
+        return subprocess.CompletedProcess(cmd, 0, "", "")
+
+    pdfjs.subprocess = types.SimpleNamespace(run=wrong_version_run)  # type: ignore[assignment]
+    mismatch = refusal(pdfjs.install)
+    check("install-time-pin-mismatch-refused",
+          "installed pdfjs-dist 9.9.9" in mismatch and pdfjs.pinned_version() in mismatch, mismatch)
+    check("pin-mismatch-keeps-old-cache", os.path.isfile(sentinel))
+
     def fake_run(cmd, cwd=None, **kwargs):
         fake_node_modules(cwd, pdfjs.pinned_version())
         return subprocess.CompletedProcess(cmd, 0, "", "")
 
     pdfjs.subprocess = types.SimpleNamespace(run=fake_run)  # type: ignore[assignment]
+    real_replace = os.replace
+
+    def failing_swap(src, dst):
+        if os.path.abspath(dst) == os.path.abspath(target) and "/pdfjs-install-" in str(src):
+            raise OSError("swap failed")
+        return real_replace(src, dst)
+
+    os.replace = failing_swap  # type: ignore[assignment]
+    try:
+        swap_failed = refusal(pdfjs.install)
+    finally:
+        os.replace = real_replace  # type: ignore[assignment]
+    check("swap-failure-refused", "swap failed" in swap_failed, swap_failed)
+    check("swap-failure-restores-old-cache", os.path.isfile(sentinel))
     got = pdfjs.install()
     check("successful-install-replaces-cache", got == target and not os.path.exists(sentinel), got)
     check("successful-install-is-pinned", pdfjs._node() == "/fake/node")

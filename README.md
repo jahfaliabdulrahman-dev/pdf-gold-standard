@@ -31,7 +31,7 @@
 | `guide-v3.html` + `build.py` | **المصدر**: صفحات HTML مصممة → `python3 build.py guide-v3.html out.pdf` (الترميز الذي يُسلَّم لـChrome يشتقّه `render_markup.py` من المواصفة والمصدر — لا نسخة محفوظة بجانب المخرج) |
 | `report-v1.html` + `report_spec.py` | **الوثيقة الثانية**: «الحرف المقلوب» — ١٧ صفحة، مواصفتها وحدها (`PDF_SPEC=report_spec`)، تُبنى بنفس البوابة والاختبار الذاتي |
 | `spec_loader.py` + `<name>_spec.py` | **المواصفة لكل مستند**: `PDF_SPEC` يختار الملف، والبناء والبوابة والاختبار الذاتي يقرؤون منه واحدًا (لا مواصفة مكرّرة في الكود) |
-| `postprocess.py` + `pdfops.py` | **المرحلة ٥**: تسميات الصفحات، المنافذ المسمّاة، XMP، OutputIntent، المرفقات (`manifest.json` و`features.toml` وأساس veraPDF — بلا مرفق مصدر)، وسم الروابط — وعمليات الرسم المشتركة بين المنتِج والبوابة |
+| `postprocess.py` + `conformance/pdfops.py` | **المرحلة ٥**: تسميات الصفحات، المنافذ المسمّاة، XMP، OutputIntent، المرفقات (`manifest.json` و`features.toml` وأساس veraPDF — بلا مرفق مصدر)، وسم الروابط — وعمليات الرسم المشتركة بين المنتِج والبوابة |
 | `arabic_pdf_check/` | **فاحص النسخ العربي v0**: أداة CLI تقول أين ينكسر نسخ العربية ولكل قارئ — وضع أعمى (إشارات ومستوى خطر) ووضع مرجعي (`certificate/2` بنصّ حرّ). طبقة رقيقة فوق `conformance/`: [README](arabic_pdf_check/README.md) · [الأدلة](docs/checker-v0/) |
 | `features.toml` + `verapdf-baseline*.toml` | **الميزان**: كل ميزة معلنة يُفحص وجودها · وأساس veraPDF لكل مستند (‏`-report`، `-najd`) |
 | `pdfium-shaping/` + `artifacts/` | **أرشيف البحث**: لقطة `hb_probe` (ليست الترقيع) · وصور أدلة الاستخراج |
@@ -53,7 +53,7 @@
 ```bash
 python3.12 -m venv .venv && source .venv/bin/activate   # نسخة Python التي يستخدمها CI
 python3 -m pip install -r requirements.txt
-# Chrome مثبّت الإصدار: النسخة في chrome_pin.py. بدونه لا يبني — لا بديل صامت إلى Chrome النظامي.
+# Chrome مثبّت الإصدار: النسخة في conformance/chrome_pin.py. بدونه لا يبني — لا بديل صامت إلى Chrome النظامي.
 npx --yes @puppeteer/browsers install chrome@157.0.8103.78 --path "$HOME/.cache/cft"
 export CHROME_PATH="$HOME/.cache/cft/chrome/mac_arm-157.0.8103.78/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing"
 python3 build.py guide-v3.html out.pdf
@@ -63,7 +63,7 @@ PDF_SPEC=report_spec python3 build.py report-v1.html report.pdf   # الوثيق
 كل وثيقة تحمل مواصفتها: `nav_spec.py` للدليل، و`report_spec.py` للتقرير، و`report_print_spec.py` لنسخة الطباعة،
 و`najd_spec.py` لعيّنة نجد، و`najd_gift_spec.py` لهدية «مجلة نَجْد» — يختارها `PDF_SPEC` أو `--spec`، ويقرؤها البناء
 والبوابة والاختبار الذاتي من مكان واحد (`spec_loader.py`). الأرقام المقاسة (حبر كل صفحة، كلماتها، صورها) تُولَّد بـ`scripts/calibrate.py`، لا تُكتب يدويًا.
-ومحرّك الرسم نفسه مثبّت: `chrome_pin.CHROME_VERSION` — البناء يقرأ `CHROME_PATH` وحده ويرفض أي إصدار آخر بالاسم،
+ومحرّك الرسم نفسه مثبّت: `conformance.chrome_pin.CHROME_VERSION` — البناء يقرأ `CHROME_PATH` وحده ويرفض أي إصدار آخر بالاسم،
 لأن Skia هي التي تكتب طبقة النص التي تُرقَّع وتُقاس (مسارات ‎darwin/arm64‎؛ غيّر المسار حسب معماريتك).
 
 **نسخ القراءة الصوتية** تُشتق من الترميز المصيّر نفسه وترتبط تشفيريا بالملفات المبنية:

@@ -40,7 +40,7 @@ MATTERHORN = {
             "judgment are outside it by construction.",
 }
 
-_COMMIT_RE = re.compile(r"^[0-9a-f]{7,40}$")
+_COMMIT_RE = re.compile(r"^[0-9a-f]{40}$")
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SCHEMA = os.path.join(HERE, "schema", "certificate.v1.json")
@@ -94,7 +94,9 @@ def _own_checkout_commit() -> tuple[str, bool] | None:
             return None
         status = subprocess.run(["git", "-C", root, "status", "--porcelain", "--untracked-files=no"],
                                 capture_output=True, text=True, timeout=60)
-        return head.stdout.strip(), bool(status.stdout.strip()) if status.returncode == 0 else False
+        if status.returncode != 0:
+            return None
+        return head.stdout.strip(), bool(status.stdout.strip())
     except Exception:
         return None
 

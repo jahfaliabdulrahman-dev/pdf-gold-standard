@@ -56,6 +56,35 @@ check("stamped-full-commit-default-clean",
       stamped(types.SimpleNamespace(__commit_id__="g" + "b" * 40)) == ("b" * 40, False))
 check("stamped-invalid-commit-refused",
       stamped(types.SimpleNamespace(commit_id="not-a-commit", dirty=False)) is None)
+check("stamped-short-commit-refused",
+      stamped(types.SimpleNamespace(commit_id="g01aea1a", dirty=False)) is None)
+
+# The stamp takes precedence over git, even when HERE points nowhere a repository exists.
+old_here = certificate.HERE
+certificate.HERE = os.path.join(tempfile.gettempdir(), "no-such-checkout", "conformance")
+old_ver = sys.modules.get("conformance._version")
+sys.modules["conformance._version"] = types.SimpleNamespace(commit_id="g" + "c" * 40, dirty=True)
+try:
+    check("pipeline-commit-prefers-stamp", certificate.pipeline_commit() == ("c" * 40, True))
+finally:
+    if old_ver is None:
+        sys.modules.pop("conformance._version", None)
+    else:
+        sys.modules["conformance._version"] = old_ver
+    certificate.HERE = old_here
+
+with tempfile.TemporaryDirectory() as tmp:
+    root = os.path.join(tmp, "other")
+    os.makedirs(os.path.join(root, "conformance"))
+    open(os.path.join(root, "pyproject.toml"), "w", encoding="utf-8").write(
+        '[project]\nname = "some-other-project"\n')
+    old_here = certificate.HERE
+    certificate.HERE = os.path.join(root, "conformance")
+    try:
+        wrong_name = certificate._own_checkout_commit()
+    finally:
+        certificate.HERE = old_here
+    check("refuses-pyproject-with-another-name", wrong_name is None, repr(wrong_name))
 
 with tempfile.TemporaryDirectory() as tmp:
     root = os.path.join(tmp, "foreign")
@@ -96,6 +125,23 @@ with tempfile.TemporaryDirectory() as tmp:
         certificate.HERE = old_here
     check("own-repository-clean-commit", clean == (head, False), repr(clean))
     check("own-repository-dirty-bit", dirty == (head, True), repr(dirty))
+    # A failing `git status` must refuse, not report the checkout clean by default.
+    old_subprocess = certificate.subprocess
+    real_run = subprocess.run
+
+    def failing_status(cmd, **kwargs):
+        if "status" in cmd:
+            return subprocess.CompletedProcess(cmd, 1, "", "status failed")
+        return real_run(cmd, **kwargs)
+
+    certificate.subprocess = types.SimpleNamespace(run=failing_status)  # type: ignore[assignment]
+    certificate.HERE = os.path.join(root, "conformance")
+    try:
+        status_failed = certificate._own_checkout_commit()
+    finally:
+        certificate.subprocess = old_subprocess
+        certificate.HERE = old_here
+    check("refuses-when-git-status-fails", status_failed is None, repr(status_failed))
 
 if fails:
     print(f"\nBUILD IDENTITY GUARD FAILED - {fails}")

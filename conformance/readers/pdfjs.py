@@ -58,6 +58,7 @@ def install() -> str:
     parent = os.path.dirname(target)
     os.makedirs(parent, exist_ok=True)
     temp = tempfile.mkdtemp(prefix="pdfjs-install-", dir=parent)
+    backup = None
     try:
         for name in LOCK_PAYLOAD:
             shutil.copyfile(os.path.join(HERE, name), os.path.join(temp, name))
@@ -73,8 +74,17 @@ def install() -> str:
         if got != pinned_version():
             raise RuntimeError(f"`npm ci` installed pdfjs-dist {got}, pinned {pinned_version()}")
         if os.path.isdir(target):
-            shutil.rmtree(target)
-        os.replace(temp, target)
+            backup = tempfile.mkdtemp(prefix="pdfjs-old-", dir=parent)
+            os.rmdir(backup)
+            os.replace(target, backup)
+        try:
+            os.replace(temp, target)
+        except Exception:
+            if backup is not None and os.path.isdir(backup):
+                os.replace(backup, target)
+            raise
+        if backup is not None:
+            shutil.rmtree(backup, ignore_errors=True)
     finally:
         if os.path.isdir(temp):
             shutil.rmtree(temp, ignore_errors=True)
