@@ -56,8 +56,9 @@ def install() -> str:
 
     The old install is not touched until the new one succeeds; concurrent installs serialize on a lock file in
     the cache parent, a failed swap restores the old cache (or names where the backup was kept), stale
-    `pdfjs-old-*` copies are swept only after a successful install, and a stale version left by an older pin
-    is rejected by `_node`, never silently used.
+    `pdfjs-install-*` temp trees are swept under the lock before a new build, stale `pdfjs-old-*` copies are
+    swept only after a successful install, and a stale version left by an older pin is rejected by `_node`,
+    never silently used.
     """
     node = shutil.which("node")
     if not node:
@@ -76,7 +77,11 @@ def install() -> str:
     parent = os.path.dirname(target)
     os.makedirs(parent, exist_ok=True)
     lock = open(os.path.join(parent, ".pdfjs-install.lock"), "a")
-    fcntl.flock(lock, fcntl.LOCK_EX)
+    try:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+    except Exception:
+        lock.close()
+        raise
     temp = None
     backup = None
     try:

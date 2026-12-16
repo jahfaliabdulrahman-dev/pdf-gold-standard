@@ -68,7 +68,9 @@ _FINGERPRINT: dict[str, str] = {}
 
 
 def repo_fingerprint(controls_dir: str) -> str:
-    """A hash of every repo file a control imports, its Chrome pin, and the fonts it renders with.
+    """A hash of every repository file a control may read: scripts, registries, fixtures, adapters,
+    reader assets and fonts (extensions .py/.json/.pdf/.toml/.mjs/.swift/.gz/.txt; tests, corpus and
+    node_modules are excluded).
 
     The reader version alone is not enough: PR-1 changes `normalize`, the control scripts import it, and a
     cache keyed only by (reader, version, script) would serve a result proved against the old code. The

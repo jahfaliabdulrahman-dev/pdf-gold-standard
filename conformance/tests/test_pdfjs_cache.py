@@ -107,10 +107,13 @@ try:
     check("swap-failure-restores-old-cache", os.path.isfile(sentinel))
     stale_backup = os.path.join(tmp, "pdfjs-old-stale")
     os.makedirs(stale_backup, exist_ok=True)
+    stale_temp = os.path.join(tmp, "pdfjs-install-stale")
+    os.makedirs(stale_temp, exist_ok=True)
     got = pdfjs.install()
     check("successful-install-replaces-cache", got == target and not os.path.exists(sentinel), got)
     check("successful-install-is-pinned", pdfjs._node() == "/fake/node")
     check("stale-backup-swept", not os.path.exists(stale_backup), stale_backup)
+    check("stale-temp-swept", not os.path.exists(stale_temp), stale_temp)
 
     lock_path = os.path.join(tmp, ".pdfjs-install.lock")
     holder = subprocess.Popen(

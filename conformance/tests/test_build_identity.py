@@ -57,6 +57,9 @@ check("stamped-full-commit-default-clean",
 check("stamped-dirty-node-date-parsed",
       stamped(types.SimpleNamespace(commit_id="g" + "d" * 40 + ".d20261217", dirty=True))
       == ("d" * 40, True))
+check("stamped-dirty-node-date-without-dirty-attribute",
+      stamped(types.SimpleNamespace(commit_id="g" + "e" * 40 + ".d20261217"))
+      == ("e" * 40, True))
 check("stamped-invalid-commit-refused",
       stamped(types.SimpleNamespace(commit_id="not-a-commit", dirty=False)) is None)
 check("stamped-short-commit-refused",
