@@ -118,25 +118,25 @@ bdi[dir="ltr"]{ white-space:nowrap; }
 .metrics .lbl{ position:absolute; left:10mm; font-size:7.5pt; color:var(--muted-ink); }
 /* vocalised */
 .verse{ background:var(--card); border:0.35mm solid var(--line); border-radius:3mm; padding:10mm 6mm; margin:0 0 6mm; text-align:center; }
-.verse .line{ font-size:22pt; font-weight:500; line-height:1.8; color:var(--primary-ink); white-space:nowrap; text-align:right; }
-.verse .line.ajuz{ padding-right:26mm; }
-.verse .bayt + .bayt{ margin-top:2.5mm; }
+.verse .line{ font-size:22pt; font-weight:500; line-height:1.8; color:var(--primary-ink); white-space:nowrap; text-align:right; padding-right:16mm; }
+.verse .line.ajuz{ text-align:left; padding-left:16mm; padding-right:0; }
+.verse .bayt + .bayt{ margin-top:6mm; }
 .verse .hem{ display:inline-block; }
-.verse .rub{ display:inline-block; vertical-align:middle; width:9mm; height:4mm; margin:0 2mm; }
-.verse .src{ font-size:9pt; color:var(--muted-ink); margin-top:8mm; white-space:nowrap; }
+.verse .src{ font-size:9pt; color:var(--muted-ink); margin-top:8mm; white-space:nowrap; text-align:center; }
 /* numerals */
 .numgrid{ display:grid; grid-template-columns:1fr 1fr; gap:5mm; margin:0 0 6mm; }
 .numcard{ background:var(--card); border:0.35mm solid var(--line); border-radius:3mm; padding:5mm 6mm; }
 .numcard .k{ font-size:9.5pt; font-weight:500; color:var(--muted-ink); margin-bottom:1mm; }
 .numcard .v{ font-size:21pt; font-weight:500; color:var(--primary-ink); line-height:1.75; }
 .numcard .v.say{ font-size:11.5pt; font-weight:400; line-height:1.85; color:var(--ink); }
-/* p9 after removing the Latin note: rebalance the six cards across the page */
-.p9 .lead{ margin-bottom:10mm; }
-.p9 .numgrid{ gap:12mm 10mm; margin-bottom:13mm; }
-.p9 .numcard{ padding:10mm 7mm; }
-.p9 .numcard .v{ line-height:1.95; }
+/* p9 after removing the Latin note: six cards + source band balanced across the page */
+.p9 .lead{ margin-bottom:8mm; }
+.p9 .numgrid{ gap:10mm; margin-bottom:10mm; }
+.p9 .numcard{ padding:8mm 7mm; }
+.p9 .numcard .v{ line-height:1.9; }
 .p9 .grid2{ gap:10mm; margin-bottom:0; }
-.p9 .card{ padding:11mm 7mm; }
+.p9 .card{ padding:8mm 7mm; }
+.p9 .band{ margin-top:6mm; }
 /* mastery */
 .claim{ font-size:44pt; font-weight:900; color:var(--primary-ink); line-height:1.1; }
 .sanitizer{ font-size:11pt; font-weight:700; color:var(--primary-ink); margin:0.5mm 0 1.5mm; }
@@ -357,11 +357,11 @@ bdi[dir="ltr"]{ white-space:nowrap; }
     <p class="lead">التشكيل أصدق اختبار للحرف: عشرات العلامات فوق حروف متصلة، وكل واحدة يجب أن تجد موضعها. البيتان للصمّة القشيري، من ديوان الحماسة.</p>
     <div class="verse">
       <div class="bayt">
-        <p class="line sadr"><span class="hem">تَمَتَّعْ مِنْ شَمِيمِ عَرَارِ نَجْدٍ</span><svg class="rub verse-sep" viewBox="0 0 34 14" aria-hidden="true" focusable="false"><path d="M17 1 L26 7 L17 13 L8 7 Z"/><circle cx="17" cy="7" r="1.8"/><path d="M2 7h4M28 7h4" stroke-linecap="round"/></svg></p>
+        <p class="line sadr"><span class="hem">تَمَتَّعْ مِنْ شَمِيمِ عَرَارِ نَجْدٍ</span></p>
         <p class="line ajuz"><span class="hem">فَمَا بَعْدَ العَشِيَّةِ مِنْ عَرَارِ</span></p>
       </div>
       <div class="bayt">
-        <p class="line sadr"><span class="hem">أَلَا يَا حَبَّذَا نَفَحَاتُ نَجْدٍ</span><svg class="rub verse-sep" viewBox="0 0 34 14" aria-hidden="true" focusable="false"><path d="M17 1 L26 7 L17 13 L8 7 Z"/><circle cx="17" cy="7" r="1.8"/><path d="M2 7h4M28 7h4" stroke-linecap="round"/></svg></p>
+        <p class="line sadr"><span class="hem">أَلَا يَا حَبَّذَا نَفَحَاتُ نَجْدٍ</span></p>
         <p class="line ajuz"><span class="hem">وَرَيَّا رَوْضِهِ بَعْدَ القِطَارِ</span></p>
       </div>
       <p class="src">الصمّة القشيري · ديوان الحماسة</p>
@@ -382,10 +382,10 @@ bdi[dir="ltr"]{ white-space:nowrap; }
   <div class="content">
     <p class="eyebrow">القسم السابع</p>
     <h1 class="page-t">توازن الأرقام والأقواس</h1>
-    <p class="lead">الأرقام ليست ضيفا على العربية؛ لها وزنها واتجاهها. في نجد تجتمع الأرقام العربية والهندية، والأحرف الإضافية، وعلامة الريال والأقواس المزهرة.</p>
+    <p class="lead">الأرقام ليست ضيفا على العربية؛ لها وزنها واتجاهها. في نجد تجتمع الأرقام العربية المشرقية والغبارية، والأحرف الإضافية، وعلامة الريال والأقواس المزهرة.</p>
     <div class="numgrid">
-      <div class="numcard"><p class="k">الهندية</p><p class="v">٠ ١ ٢ ٣ ٤ ٥ ٦ ٧ ٨ ٩</p></div>
-      <div class="numcard"><p class="k">العربية</p><p class="v"><bdi dir="ltr">0 1 2 3 4 5 6 7 8 9</bdi></p></div>
+      <div class="numcard"><p class="k">الأرقام العربية المشرقية</p><p class="v">٠ ١ ٢ ٣ ٤ ٥ ٦ ٧ ٨ ٩</p></div>
+      <div class="numcard"><p class="k">الأرقام العربية الغبارية</p><p class="v"><bdi dir="ltr">0 1 2 3 4 5 6 7 8 9</bdi></p></div>
       <div class="numcard"><p class="k">أحرف فارسية وأردية</p><p class="v">پ چ ژ ڤ گ ک ی</p></div>
       <div class="numcard"><p class="k">الرموز</p><p class="v">﷼ ﴿ نجد ﴾ ؟ ٪</p></div>
     </div>
@@ -393,6 +393,7 @@ bdi[dir="ltr"]{ white-space:nowrap; }
       <div class="card"><h2 class="ttl">ريال</h2><p class="tx">رمز الريال مبني على ميزان الحرف لا على علامة مستعارة، ويكتسب ثقله من ثقل السطر.</p></div>
       <div class="card"><h2 class="ttl">أقواس مزهرة</h2><p class="tx">القوسان المزهران يدخلان على الاقتباس فيحفظان للجملة حديها، ويأخذان من الزخرفة ما لا يشغلهما عن القراءة.</p></div>
     </div>
+    <p class="band">مصدر التسمية: وفق مرجع تخطيط النص العربي في رابطة الويب العالمية ومعيار يونيكود؛ المشرقية أرقام المشرق العربي، والغبارية أرقام المغرب والأندلس ومنها انتقلت إلى العالم.</p>
   </div>
   <div class="foot" aria-hidden="true"><span>نجد · العدد التذكاري الخاص</span><span class="num">٩</span></div>
 </div>
@@ -409,7 +410,7 @@ bdi[dir="ltr"]{ white-space:nowrap; }
     <div class="split">
       <div class="plate"><img src="{{ART_GIFT_HORIZON}}" alt="لوحة أصلية لأفق نجدي طيني: كتل هندسية دافئة تتناغم مع الحرف الثقيل"><p class="cap">لوحة أصلية — أفق طيني هندسي</p></div>
       <div class="stack">
-        <div class="clam"><p class="claim"><bdi dir="ltr">165,907</bdi></p><p class="claimcap">تركيبة زوجية عربية فحصت عبر الأوزان الخمسة والأنماط الستة: لا نقطة تلامس حرفا مجاورا، ولا تداخل إلا عند الوصلة.</p></div>
+        <div class="clam"><p class="claim">١٦٥٬٩٠٧</p><p class="claimcap">تركيبة زوجية عربية فحصت عبر الأوزان الخمسة والأنماط الستة: لا نقطة تلامس حرفا مجاورا، ولا تداخل إلا عند الوصلة.</p></div>
         <div class="card" style="margin-top:4.5mm"><h2 class="ttl">مدقق الملفات</h2><p class="sanitizer"><bdi dir="ltr">OpenType Sanitizer</bdi></p><p class="tx">كل ملفات الخط تجتاز هذا المدقق — المدقق نفسه الذي تستخدمه المتصفحات قبل أن تحمل خطا.</p></div>
       </div>
     </div>

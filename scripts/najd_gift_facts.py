@@ -208,22 +208,59 @@ def geometry_facts(doc):
                     and bb[1] >= card.y0 and bb[3] <= card.y1):
                 verse_lines.append(bb)
     if card is not None and verse_lines:
+        margins = [[round((bb[0] - card.x0) / MM, 2), round((card.x1 - bb[2]) / MM, 2)]
+                   for bb in verse_lines]
+        sadr_right = [margins[i][1] for i in range(0, len(margins), 2)]
+        ajuz_left = [margins[i][0] for i in range(1, len(margins), 2)]
         out["p8_verse"] = {
             "card_x": [round(card.x0, 2), round(card.x1, 2)],
             "lines": [[round(v, 2) for v in bb] for bb in verse_lines],
-            "margins_mm": [[round((bb[0] - card.x0) / MM, 2), round((card.x1 - bb[2]) / MM, 2)]
-                           for bb in verse_lines],
+            "margins_mm": margins,
+            "symmetry": {
+                "sadr_right_mm": sadr_right,
+                "ajuz_left_mm": ajuz_left,
+                "delta_mm": [round(abs(a - b), 2) for a, b in zip(sadr_right, ajuz_left)],
+            },
         }
+        src_bb = None
+        for b in p8.get_text("dict")["blocks"]:
+            for line in b.get("lines", []):
+                txt = "".join(sp["text"] for sp in line.get("spans", []))
+                bb = line["bbox"]
+                if ("القشيري" in txt and "ديوان الحماسة" in txt and "البيتان" not in txt
+                        and bb[1] >= card.y0 and bb[3] <= card.y1):
+                    src_bb = bb
+        if src_bb is not None:
+            out["p8_src_center_delta_mm"] = round(
+                abs((src_bb[0] + src_bb[2]) / 2 - (card.x0 + card.x1) / 2) / MM, 2)
 
     p9 = doc[8].get_text()
+    p9_norm = " ".join(p9.split())
     out["p9_symbols"] = {ch: (ch in p9) for ch in ("﷼", "﴿", "﴾", "؟", "٪")}
     out["p9_letters"] = {ch: (ch in p9) for ch in ("پ", "چ", "ژ", "ڤ", "گ", "ک", "ی")}
     out["p9_persian_digits_456"] = any(ch in p9 for ch in "۴۵۶")
+    out["p9_labels"] = {"mashriq": "الأرقام العربية المشرقية" in p9_norm,
+                        "ghubari": "الأرقام العربية الغبارية" in p9_norm}
+    out["p9_lead_terms"] = {k: (k in p9_norm) for k in (
+        "الأرقام العربية المشرقية والغبارية", "والأحرف الإضافية",
+        "وعلامة الريال والأقواس المزهرة")}
+    out["p9_source_band"] = {k: (k in p9_norm) for k in (
+        "مصدر التسمية", "رابطة الويب العالمية", "معيار يونيكود",
+        "المشرقية أرقام", "المشرق العربي", "الغبارية أرقام المغرب والأندلس",
+        "ومنها انتقلت إلى العالم")}
     p10 = doc[9].get_text()
     p10_norm = " ".join(p10.split())
+    try:
+        import verify_pdf as _gate
+        pdfium_pages = _gate.pdfium_texts(doc) or []
+    except Exception:
+        pdfium_pages = []
+    p10_pdfium = pdfium_pages[9] if len(pdfium_pages) > 9 else ""
     out["p10_cards"] = {"weights": "خمسة أوزان وستة أنماط" in p10_norm, "coverage": "تغطية شاملة" in p10_norm}
     out["p10_sanitizer"] = {"heading": "OpenType Sanitizer" in p10,
                             "sentence": "كل ملفات الخط تجتاز هذا المدقق" in p10}
+    out["p10_number"] = {"pdfium": "١٦٥٬٩٠٧" in p10_pdfium,
+                         "mupdf_reversed": "٧٠٩٬٥٦١" in p10}
     out["p10_dev_words"] = {w: (w in p10) for w in ("فحصا", "عطلا", "طفرات", "check")}
     p14 = doc[13]
     t14 = p14.get_text()
