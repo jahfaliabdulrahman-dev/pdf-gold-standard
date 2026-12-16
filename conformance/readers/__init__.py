@@ -14,8 +14,9 @@ import re
 # imports nothing optional, because three places print it (the reader's ImportError, the manifest, the CI proof)
 # and a second copy is how the sentence drifts from the command it names.
 MUPDF_INSTALL = "pip install 'arabic-pdf-check[mupdf]'"
-# The same rule for the pdf.js reader: Node (any LTS) plus the pinned package, installed from the lockfile.
-PDFJS_INSTALL = "npm ci --prefix conformance/readers"
+# The same rule for the pdf.js reader: Node (any LTS) plus the pinned package, installed from the shipped
+# lockfile into the user cache (never inside site-packages) by the explicit command below.
+PDFJS_INSTALL = "arabic-pdf-check install-pdfjs"
 
 # A reason travels into a customer's report and certificate, so it is one function, not three copies. A path is
 # two segments or a drive letter (a bare `/tmp` is a directory, not somebody's file); `<path>` replaces it.

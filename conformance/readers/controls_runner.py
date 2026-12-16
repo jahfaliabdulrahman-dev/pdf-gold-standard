@@ -98,10 +98,6 @@ def repo_fingerprint(controls_dir: str) -> str:
             elif name.endswith((".py", ".json")):
                 files.append(path)
     walk(os.path.join(repo, "conformance"))
-    for extra in ("chrome_pin.py",):
-        path = os.path.join(repo, extra)
-        if os.path.exists(path):
-            files.append(path)
     fonts = os.path.join(repo, "fonts")
     if os.path.isdir(fonts):
         for name in sorted(os.listdir(fonts)):
@@ -132,8 +128,9 @@ def run_control(entry: dict, controls_dir: str) -> dict:
     if not script or not os.path.exists(path):
         raise ControlRefused(f"{entry['id']}: control script {script!r} does not exist")
     repo = repo_root(controls_dir)
+    module = "conformance.readers.controls." + os.path.splitext(os.path.basename(script))[0]
     try:
-        r = subprocess.run([sys.executable, path], capture_output=True, text=True, timeout=600,
+        r = subprocess.run([sys.executable, "-m", module], capture_output=True, text=True, timeout=600,
                            cwd=repo)
     except subprocess.TimeoutExpired:
         raise ControlRefused(f"{entry['id']}: control timed out (600 s)") from None

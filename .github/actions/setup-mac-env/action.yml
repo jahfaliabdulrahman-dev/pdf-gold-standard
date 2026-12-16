@@ -60,7 +60,7 @@ runs:
     - name: CHROME_PATH — one binary, and it is the pin
       shell: bash
       run: |
-        python3 -c "import os, sys, chrome_pin; sys.exit(0 if chrome_pin.CHROME_VERSION == os.environ['CHROME_VERSION'] else 'workflow pin != chrome_pin.CHROME_VERSION — update both in one commit')"
+        python3 -c "from conformance import chrome_pin; import os, sys; sys.exit(0 if chrome_pin.CHROME_VERSION == os.environ['CHROME_VERSION'] else 'workflow pin != chrome_pin.CHROME_VERSION — update both in one commit')"
         echo "CHROME_PATH=${{ steps.chrome.outputs.chrome-path }}" >> "$GITHUB_ENV"
         "${{ steps.chrome.outputs.chrome-path }}" --version
 

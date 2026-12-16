@@ -1,10 +1,11 @@
 # arabic-pdf-check · فاحص النسخ العربي
 
 أداة سطر أوامر تقرأ **أي PDF من أي منتِج** وتقول أين ينكسر نسخ العربية، **ولكل قارئ على حدة**:
-PDFium (Chrome/Edge) · PDFKit (Preview على macOS) · MuPDF · poppler · pdfminer.
+PDFium (Chrome/Edge) · PDFKit (Preview على macOS) · MuPDF · poppler · pdfminer · pdf.js (Node، Apache-2.0).
 
-طبقة رقيقة فوق `conformance/`: القرّاء، والمقاييس، والتطبيع، وفحص ToUnicode، والحدود المعلنة — كلها
-مستوردة، لا نسخة ثانية منها. والدليل: `arabic_pdf_check/tests/test_isolation.py`.
+تعمل من **حزمة مثبّتة (wheel)** ومن أي مجلد، بلا حاجة إلى مستودع في المسار. طبقة رقيقة فوق `conformance/`:
+القرّاء، والمقاييس، والتطبيع، وفحص ToUnicode، والحدود المعلنة — كلها مستوردة، لا نسخة ثانية منها. والدليل:
+`arabic_pdf_check/tests/test_isolation.py`.
 
 ## وضعان
 
@@ -15,11 +16,13 @@ PDFium (Chrome/Edge) · PDFKit (Preview على macOS) · MuPDF · poppler · pdf
 
 ```bash
 python3.12 -m venv .venv && source .venv/bin/activate
-python3 -m pip install -e .                          # التبعيات المشحونة وحدها + الأمر arabic-pdf-check
+python3 -m pip install .                          # يبني الـwheel ويثبّته: التبعيات المشحونة وحدها + الأمر arabic-pdf-check
+# أو من ملف wheel مبنيّ: python3 -m pip install arabic_pdf_check-*.whl
 # اختياري: قارئ MuPDF (PyMuPDF بترخيص AGPLv3 أو تجاري — ليس جزءًا من التبعيات المشحونة)
-python3 -m pip install -e '.[mupdf]'
-# القارئ الرابع على Linux: pdf.js (Apache-2.0) — يحتاج Node (أي LTS). بدونه يُحجب حكم الملف على Linux
-npm ci --prefix conformance/readers
+python3 -m pip install '.[mupdf]'
+# القارئ الرابع على Linux (والخامس على macOS): pdf.js — يحتاج Node.js (أي LTS) وأمرًا صريحًا يشغّل npm ci
+# من القفل المشحون في مجلد الكاش (لا داخل site-packages). لا تنزيل تلقائي أثناء check.
+arabic-pdf-check install-pdfjs
 
 arabic-pdf-check check invoice.pdf -o invoice.report.json --md invoice.report.md
 arabic-pdf-check verify invoice.pdf --truth invoice.txt -o invoice.cert.json --md invoice.cert.md
@@ -27,8 +30,15 @@ arabic-pdf-check controls --refresh                   # يشغّل الضواب�
 arabic-pdf-check manifest                            # العتبات وأمر إنتاجها + حالة ضوابط الحدود
 ```
 
+إن غاب `node`/`npm` يقول `install-pdfjs` ورسالة القارئ ما ينقص وكيف يُثبَّت. ضابط `pdfium-rtl-row-order`
+يحتاج Chrome (`CHROME_PATH`)؛ عند غيابه يُرفض بسبب واضح ولا يُطبَّق سلوك غير مُثبت.
+
+هوية الكود: الـwheel يختم رقم الالتزام وقت البناء (عبر `setuptools-scm`) في `conformance/_version.py`
+ويقرؤه وقت التشغيل؛ لا يقرأ git أبدًا. نسخة المطوّر (بلا ملف مخزون) تقرأ git فقط بعد التحقق أن جذر المستودع
+هو مستودع هذا المشروع، فلا تلتقط التزام مستودع مستخدم آخر.
+
 `requirements.txt` في جذر المستودع هو قائمة **المنتِج** (بناء PDF، ومولّد الملفات المزروعة، وضوابط MuPDF)،
-وفيها PyMuPDF. **لا تستعمله لتثبيت الفاحص:** `pip install -e .` وحدها تكفي، ويصير قارئ MuPDF «غير متاح»
+وفيها PyMuPDF. **لا تستعمله لتثبيت الفاحص:** `pip install .` وحدها تكفي، ويصير قارئ MuPDF «غير متاح»
 بسببه المعلن في كل تقرير. `test_packaging.py` يفشل إن عاد أي ترخيص AGPL إلى التبعيات المشحونة.
 
 `check` يطبع تقرير Markdown العربي إن لم تُعطِ `-o`/`--md`. `verify` يعيد 0 عند `PASS` و1 عند `FAIL`

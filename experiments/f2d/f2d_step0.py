@@ -75,7 +75,7 @@ def print_with_chrome(html_path: str, pdf_path: str) -> str:
         raise SystemExit("CHROME_PATH is not set — point it at Chrome for Testing 157.0.8103.78")
     version = subprocess.run([chrome, "--version"], capture_output=True, text=True, timeout=60).stdout.strip()
     # equality, as the pipeline demands: 157.0.8103.780 contains the pin and is not the pin
-    import chrome_pin
+    from conformance import chrome_pin
     if version.split()[-1] != chrome_pin.CHROME_VERSION:
         raise SystemExit(f"CHROME_PATH runs «{version}», pinned to {chrome_pin.CHROME_VERSION}")
     result = subprocess.run(

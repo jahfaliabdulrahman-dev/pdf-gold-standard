@@ -20,7 +20,9 @@ controls run in `run` and `certify`, and a limit whose control stopped reproduci
 import hashlib
 import json
 import os
+import re
 import subprocess
+import tomllib
 
 import pikepdf
 
@@ -38,10 +40,11 @@ MATTERHORN = {
             "judgment are outside it by construction.",
 }
 
+_COMMIT_RE = re.compile(r"^[0-9a-f]{7,40}$")
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 SCHEMA = os.path.join(HERE, "schema", "certificate.v1.json")
 SCHEMA_V2 = os.path.join(HERE, "schema", "certificate.v2.json")
-REPO = os.path.abspath(os.path.join(HERE, ".."))
 
 
 class CertError(RuntimeError):
@@ -52,17 +55,59 @@ def _sha256(path: str) -> str:
     return sha256_file(path)
 
 
-def _git(*args) -> str:
-    r = subprocess.run(["git", "-C", REPO, *args], capture_output=True, text=True, timeout=60)
-    return r.stdout.strip() if r.returncode == 0 else ""
+def _stamped_commit() -> tuple[str, bool] | None:
+    """The commit setuptools-scm stamped into the wheel at build time — read from the package, never git."""
+    try:
+        from . import _version
+    except ImportError:
+        return None
+    raw = getattr(_version, "commit_id", None) or getattr(_version, "__commit_id__", None)
+    if not raw:
+        return None
+    commit = str(raw).strip()
+    if commit.startswith("g"):
+        commit = commit[1:]
+    if not _COMMIT_RE.fullmatch(commit):
+        return None
+    return commit, False
+
+
+def _own_checkout_commit() -> tuple[str, bool] | None:
+    """Developer checkout only: read git AFTER proving the package root is our own repository root.
+
+    `git -C` climbs to the nearest repository; without the top-level equality and the project-name check, a
+    wheel installed inside a customer's repository would name the customer's HEAD as our code. The wheel path
+    never reaches this function: it returns the stamped commit above before any subprocess.
+    """
+    root = os.path.dirname(HERE)
+    try:
+        with open(os.path.join(root, "pyproject.toml"), "rb") as fh:
+            if (tomllib.load(fh).get("project") or {}).get("name") != "arabic-pdf-check":
+                return None
+        top = subprocess.run(["git", "-C", root, "rev-parse", "--show-toplevel"],
+                             capture_output=True, text=True, timeout=60)
+        if top.returncode != 0 or os.path.realpath(top.stdout.strip()) != os.path.realpath(root):
+            return None
+        head = subprocess.run(["git", "-C", root, "rev-parse", "HEAD"],
+                              capture_output=True, text=True, timeout=60)
+        if head.returncode != 0 or not _COMMIT_RE.fullmatch(head.stdout.strip()):
+            return None
+        status = subprocess.run(["git", "-C", root, "status", "--porcelain", "--untracked-files=no"],
+                                capture_output=True, text=True, timeout=60)
+        return head.stdout.strip(), bool(status.stdout.strip()) if status.returncode == 0 else False
+    except Exception:
+        return None
 
 
 def pipeline_commit() -> tuple[str, bool]:
-    commit = _git("rev-parse", "HEAD")
-    if not commit:
-        raise CertError("the pipeline commit cannot be read (git rev-parse HEAD) — a certificate must name its code")
-    dirty = bool(_git("status", "--porcelain", "--untracked-files=no"))
-    return commit, dirty
+    stamped = _stamped_commit()
+    if stamped is not None:
+        return stamped
+    own = _own_checkout_commit()
+    if own is not None:
+        return own
+    raise CertError("the pipeline commit cannot be read: this install carries no stamped build commit, and the "
+                    "code is not a checkout of our repository (git is never read from an enclosing repository)")
 
 
 def certify(pdf_path: str, case_id: str | None = None, engine: str = "unknown",

@@ -14,11 +14,8 @@ import os
 import sys
 import tempfile
 
-REPO = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", ".."))
-sys.path.insert(0, REPO)
-
-from conformance.adapters import chrome          # noqa: E402
-from conformance.readers import pdfium           # noqa: E402
+from conformance.adapters import chrome
+from conformance.readers import pdfium
 
 CASE = {
     "id": "pdfium-row-control",

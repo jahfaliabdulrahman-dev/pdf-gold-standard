@@ -76,7 +76,7 @@ def feature_named_destinations(pdf, spec, ctx=None) -> None:
     pdf.Root.Names = pikepdf.Dictionary(Dests=pikepdf.Dictionary(Names=names))
 
 
-from pdfops import PAINT_OPS, TEXT_OPS, MARK_CIDS_KEY, model_boundary, text_shows, outside_bands  # noqa: E402  (one definition, shared with the gate)
+from conformance.pdfops import PAINT_OPS, TEXT_OPS, MARK_CIDS_KEY, model_boundary, text_shows, outside_bands  # noqa: E402  (one definition, shared with the gate)
 from stream_ops import unparse_hex_text as _unparse_hex_text  # noqa: E402
 from structure_repair import (feature_actualtext, feature_header_artifact, page_index as _page_index,  # noqa: E402
                               _parent_array, split_shared_annotations)

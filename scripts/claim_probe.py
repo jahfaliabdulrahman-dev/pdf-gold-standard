@@ -14,10 +14,9 @@ import tempfile
 
 import pikepdf
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 import spec_loader  # noqa: E402
-from verapdf_json import failing_rules_detail  # noqa: E402  (one reader for both screens)
+from conformance.verapdf_json import failing_rules_detail  # noqa: E402  (one reader for both screens)
 
 NS = spec_loader.load()  # noqa: E402
 

@@ -14,9 +14,6 @@ import os
 import sys
 import tempfile
 
-REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".."))
-sys.path.insert(0, REPO)
-
 import pymupdf
 import pypdfium2
 

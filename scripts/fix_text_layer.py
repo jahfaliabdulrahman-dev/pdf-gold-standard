@@ -44,7 +44,7 @@ def _house_key() -> str:
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     if root not in sys.path:
         sys.path.insert(0, root)
-    from pdfops import MARK_CIDS_KEY
+    from conformance.pdfops import MARK_CIDS_KEY
     return MARK_CIDS_KEY
 
 PRES = lambda ch: 0xFB50 <= ord(ch) <= 0xFDFF or 0xFE70 <= ord(ch) <= 0xFEFF

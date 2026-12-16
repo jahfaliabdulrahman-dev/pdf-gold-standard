@@ -187,7 +187,7 @@ def print_raw(name: str, sources: list[tuple[str, str]]) -> str:
     from conformance.adapters.chrome import launch_args
     from pdf_gold.invoice.html import render
     from pdf_gold.invoice.parse import parse_invoice
-    import chrome_pin
+    from conformance import chrome_pin
 
     chrome = os.environ.get("CHROME_PATH", "")
     if not chrome or not os.path.exists(chrome):

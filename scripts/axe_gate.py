@@ -25,7 +25,7 @@ import tempfile
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
-import chrome_pin          # noqa: E402  (path setup must precede the import)
+from conformance import chrome_pin  # noqa: E402  (path setup must precede the import)
 import spec_loader         # noqa: E402
 from conformance.adapters.chrome import launch_args  # noqa: E402
 

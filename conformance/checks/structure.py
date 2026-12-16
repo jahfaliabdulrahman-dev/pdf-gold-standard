@@ -21,7 +21,7 @@ from collections import Counter
 
 import pikepdf
 
-import pdfops
+from .. import pdfops
 from ..adapters import fonts, html
 from .. import outline
 from . import mcid_text, verapdf as verapdf_mod

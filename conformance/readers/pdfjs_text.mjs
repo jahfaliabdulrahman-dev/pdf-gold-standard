@@ -9,13 +9,17 @@
 // documents, so a per-file process would pay for the same parse twice.
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const pkg = JSON.parse(readFileSync(join(here, "node_modules/pdfjs-dist/package.json"), "utf8"));
+// The explicit `arabic-pdf-check install-pdfjs` command runs `npm ci` from the shipped lockfile into the
+// cache (never site-packages); the reader is handed that path. The `here/node_modules` default keeps a
+// developer checkout with a manual `npm ci --prefix conformance/readers` working too.
+const modules = process.env.ARABIC_PDF_CHECK_PDFJS_MODULES || join(here, "node_modules");
+const pkg = JSON.parse(readFileSync(join(modules, "pdfjs-dist/package.json"), "utf8"));
 
 // The legacy build runs on Node without a DOM; the modern one expects browser globals.
-const pdfjs = await import("./node_modules/pdfjs-dist/legacy/build/pdf.mjs");
+const pdfjs = await import(pathToFileURL(join(modules, "pdfjs-dist/legacy/build/pdf.mjs")).href);
 
 const pages = {};
 const texts = {};
