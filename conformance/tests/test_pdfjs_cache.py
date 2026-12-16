@@ -66,10 +66,13 @@ try:
 
     sentinel = os.path.join(target, "sentinel.txt")
     open(sentinel, "w", encoding="utf-8").write("old install\n")
+    keeper = os.path.join(tmp, "pdfjs-old-keep")
+    os.makedirs(keeper, exist_ok=True)
     pdfjs.subprocess = types.SimpleNamespace(run=lambda *a, **k: subprocess.CompletedProcess(a[0], 1, "", "fail"))  # type: ignore[assignment]
     failed = refusal(pdfjs.install)
     check("failed-install-refused", "npm ci" in failed and "fail" in failed, failed)
     check("failed-install-keeps-old-cache", os.path.isfile(sentinel))
+    check("failed-install-keeps-old-backup-copy", os.path.isdir(keeper), keeper)
     leftovers = [n for n in os.listdir(tmp) if n.startswith("pdfjs-install-")]
     check("failed-install-leaves-no-temp", not leftovers, str(leftovers))
 

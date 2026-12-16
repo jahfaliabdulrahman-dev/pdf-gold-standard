@@ -24,7 +24,7 @@ sys.path.insert(0, REPO)
 from conformance.licensing import AGPL, GPL, audit_node_modules  # noqa: E402
 
 # Proved against the expression itself before it is trusted; test vectors live with the test, not the wheel.
-SPELLINGS = (("GPL-3.0", True), ("GPLv3", True), ("GNU General Public License v3.0", True),
+SPELLINGS = (("GPL-3.0", True), ("GPL 3.0", True), ("GPLv3", True), ("GNU General Public License v3.0", True),
              ("GNU General Public Licence", True), ("GNU Library General Public License", False),
              ("GNU Lesser General Public License", False), ("LGPL-2.1", False), ("AGPL-3.0", False))
 AGPL_SPELLINGS = (("AGPL-3.0", True), ("AGPLv3", True), ("GNU Affero General Public License v3.0", True),

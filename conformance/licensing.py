@@ -14,7 +14,7 @@ import re
 # the `GPLv3` / `GPL-3.0` tokens, and prose names without letting `LGPL` / `Library General Public` or
 # `Affero General Public` fall through into GPL.
 AGPL = re.compile(r"agpl|affero", re.I)
-GPL = re.compile(r"(?<![a-z])gpl(?:v?[-]?[23](?:\.\d+)?)?\b"
+GPL = re.compile(r"(?<![a-z])gpl(?:\s*v?\s*[-]?\s*[23](?:\.\d+)?)?\b"
                  r"|\bgnu\s+general\s+public\s+licen[cs]e", re.I)
 
 
@@ -30,8 +30,12 @@ def audit_node_modules(node_modules: str) -> dict:
         dirs[:] = [d for d in dirs if d != ".bin"]
         if "package.json" not in files:
             continue
-        with open(os.path.join(root, "package.json"), encoding="utf-8") as fh:
-            meta = json.load(fh)
+        try:
+            with open(os.path.join(root, "package.json"), encoding="utf-8") as fh:
+                meta = json.load(fh)
+        except (OSError, json.JSONDecodeError) as exc:
+            bad.append(f"{os.path.basename(root)}: unreadable package.json ({type(exc).__name__})")
+            continue
         name = str(meta.get("name") or os.path.basename(root))
         lic = str(meta.get("license") or meta.get("licenses") or "")
         seen.append(f"{name} {meta.get('version', '?')}")

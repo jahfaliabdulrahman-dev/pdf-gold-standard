@@ -8,14 +8,17 @@
 // One process for the whole batch (the same shape as `pdfkit_text.swift`): pdf.js keeps font caches between
 // documents, so a per-file process would pay for the same parse twice.
 import { readFileSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
 
-const here = dirname(fileURLToPath(import.meta.url));
 // The explicit `arabic-pdf-check install-pdfjs` command runs `npm ci` from the shipped lockfile into the
 // cache (never site-packages); the CLI always hands that cache path in `ARABIC_PDF_CHECK_PDFJS_MODULES`.
-// The `here/node_modules` default is only for running this script by hand from a checkout.
-const modules = process.env.ARABIC_PDF_CHECK_PDFJS_MODULES || join(here, "node_modules");
+// There is no site-packages or checkout-local node_modules fallback.
+const modules = process.env.ARABIC_PDF_CHECK_PDFJS_MODULES;
+if (!modules) {
+  console.error("ARABIC_PDF_CHECK_PDFJS_MODULES is not set — run pdf.js through arabic-pdf-check");
+  process.exit(2);
+}
 const pkg = JSON.parse(readFileSync(join(modules, "pdfjs-dist/package.json"), "utf8"));
 
 // The legacy build runs on Node without a DOM; the modern one expects browser globals.

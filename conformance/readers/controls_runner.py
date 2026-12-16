@@ -60,7 +60,7 @@ def cache_root() -> str:
     return os.path.join(cache_dir(), "controls")
 
 
-def repo_root(controls_dir: str) -> str:
+def repo_root() -> str:
     return os.path.dirname(os.path.dirname(os.path.abspath(conformance.__file__)))
 
 
@@ -79,7 +79,7 @@ def repo_fingerprint(controls_dir: str) -> str:
     key = root
     if key in _FINGERPRINT:
         return _FINGERPRINT[key]
-    repo = repo_root(controls_dir)
+    repo = repo_root()
     h = hashlib.sha256()
     files = []
 
@@ -93,7 +93,7 @@ def repo_fingerprint(controls_dir: str) -> str:
                 continue
             if os.path.isdir(path):
                 walk(path)
-            elif name.endswith((".py", ".json")):
+            elif name.endswith((".py", ".json", ".pdf", ".toml")):
                 files.append(path)
     walk(os.path.join(repo, "conformance"))
     fonts = os.path.join(repo, "fonts")
@@ -125,7 +125,7 @@ def run_control(entry: dict, controls_dir: str) -> dict:
     path = os.path.join(controls_dir, os.path.basename(script))
     if not script or not os.path.exists(path):
         raise ControlRefused(f"{entry['id']}: control script {script!r} does not exist")
-    repo = repo_root(controls_dir)
+    repo = repo_root()
     module = "conformance.readers.controls." + os.path.splitext(os.path.basename(script))[0]
     try:
         r = subprocess.run([sys.executable, "-m", module], capture_output=True, text=True, timeout=600,

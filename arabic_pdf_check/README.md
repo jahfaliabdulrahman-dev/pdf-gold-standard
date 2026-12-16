@@ -24,6 +24,8 @@ python3 -m pip install '.[mupdf]'
 # من القفل المشحون في مجلد الكاش (لا داخل site-packages). لا تنزيل تلقائي أثناء check.
 arabic-pdf-check install-pdfjs
 
+arabic-pdf-check install-pdfjs يعمل على macOS/Linux؛ على Windows يُرفض بسبب واضح لغياب `fcntl.flock`.
+
 arabic-pdf-check check invoice.pdf -o invoice.report.json --md invoice.report.md
 arabic-pdf-check verify invoice.pdf --truth invoice.txt -o invoice.cert.json --md invoice.cert.md
 arabic-pdf-check controls --refresh                   # يشغّل الضوابط مرة ويخزّنها؛ `check` لا يشغّلها
