@@ -65,7 +65,7 @@ real regressions, cheapest first:
   overflow on text-dense documents. A page carrying IMAGES is legitimately text-light: treat a page as blank only
   when it is below the threshold AND carries no image, or a figure page fails the build.
 - **Preview, Acrobat & fast iteration**: see `references/print-render-pitfalls.md` for macOS Preview's bordered-table copy crash (use borderless zebra rows), inline diacritic selection limits, `/PageLabels` prefix hygiene, and `--fast` preview vs full gated builds.
-- **Pure-Line Authoring Standard (قانون السطر الصافي)**: see `references/print-render-pitfalls.md` — one line = one direction and weight; sadr/ajuz on staggered, mirrored lines with no ornament; one digit system with `٫`/`٬` checked in the `cmap`, and digit names never attributed to W3C/Unicode; strip prose diacritics; confine full vocalisation and mixed-script reading to the EPUB 3.3 companion.
+- **Pure-Line Authoring Standard (قانون السطر الصافي)**: see `references/print-render-pitfalls.md` — one line = one direction and weight; sadr/ajuz on staggered, mirrored lines with no ornament; one digit system in running text with `٫`/`٬` checked in the `cmap`, and digit names never attributed to W3C/Unicode; strip prose diacritics; confine full vocalisation and mixed-script reading to the EPUB 3.3 companion.
 
 ### Hardening the gate itself (do this the first time, not after a bug ships)
 
@@ -268,7 +268,7 @@ geometry (4 fixed buttons per content page) and full code:
 - **House rule — prose carries no tashkeel**: strip all combining marks with
   a character class over U+064B..U+0652, U+0653..U+0655 and U+0670 (as in `scripts/verify_pdf.py`), keeping
   U+0640 (tatweel/kashida).
-  Vocalize ONLY the basmala.
+  Vocalize ONLY the basmala, or a showcase block the spec declares (pitfalls rule 3).
 - **Never hand-type vocalized text**: source the basmala from
   `api.alquran.cloud/v1/ayah/1:1/quran-uthmani` (strip the leading BOM).
   Hand-typed mark ORDER is often non-canonical and renders broken even in
