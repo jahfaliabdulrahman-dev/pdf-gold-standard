@@ -70,9 +70,16 @@ def main() -> int:
     pkg = Path(conformance.__file__).resolve().parent
     prefix = Path(sys.prefix).resolve()
     check("imports-from-the-clean-venv", str(pkg).startswith(str(prefix)), f"{pkg} not under {prefix}")
+    repo_markers = []
+    for entry in sys.path:
+        if not entry:
+            continue
+        p = Path(entry).resolve()
+        if (p / "pyproject.toml").is_file() and (p / "conformance").is_dir() and (p / "arabic_pdf_check").is_dir():
+            repo_markers.append(str(p))
     check("repository-is-not-on-sys-path",
-          "PYTHONPATH" not in os.environ and str(Path.cwd().resolve()) == str(empty),
-          f"cwd={Path.cwd()} PYTHONPATH={os.environ.get('PYTHONPATH')}")
+          "PYTHONPATH" not in os.environ and str(Path.cwd().resolve()) == str(empty) and not repo_markers,
+          f"cwd={Path.cwd()} PYTHONPATH={os.environ.get('PYTHONPATH')} repo_on_path={repo_markers}")
 
     payload = [
         "verapdf_json.py", "pdfops.py", "chrome_pin.py", "_version.py",
@@ -90,10 +97,11 @@ def main() -> int:
                                pkg / "tests", pkg / "corpus" / "invoices") if p.exists()]
     check("wheel-excludes-repo-tests-and-invoices", not strays, f"shipped: {strays}")
 
-    from conformance import _version
-    raw = getattr(_version, "commit_id", None) or getattr(_version, "__commit_id__", None) or ""
-    stamp = raw[1:] if raw.startswith("g") else raw
-    check("wheel-stamps-the-build-commit", stamp == a.expected_commit, f"stamp={stamp!r} expected={a.expected_commit!r}")
+    from conformance.certificate import _stamped_commit
+    stamp = _stamped_commit()
+    check("wheel-stamps-the-build-commit",
+          stamp is not None and stamp[0] == a.expected_commit and stamp[1] is False,
+          f"stamp={stamp!r} expected=({a.expected_commit!r}, False)")
     commit, dirty = pipeline_commit()
     check("runtime-identity-reads-the-stamp",
           commit == a.expected_commit and dirty is False, f"got {(commit, dirty)}")

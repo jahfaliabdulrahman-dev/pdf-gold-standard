@@ -51,7 +51,7 @@ runs:
           grep -q "pip install -r requirements.txt" README.md
         fi
 
-    - name: Chrome — the pinned engine (chrome_pin.py)
+    - name: Chrome — the pinned engine (conformance/chrome_pin.py)
       id: chrome
       uses: browser-actions/setup-chrome@c785b87e244131f27c9f19c1a33e2ead956ab7ce  # v1.7.3, pinned by SHA
       with:

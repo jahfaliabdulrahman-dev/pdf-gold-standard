@@ -37,6 +37,12 @@ def pinned_version() -> str:
         return str(json.load(fh)["dependencies"]["pdfjs-dist"])
 
 
+def _version_of(root: str) -> str:
+    """The `version` field of a pdfjs-dist package.json at `root`; one reader inside this module."""
+    with open(os.path.join(root, "package.json"), encoding="utf-8") as fh:
+        return str(json.load(fh).get("version", ""))
+
+
 def install() -> str:
     """`npm ci` from the shipped lockfile into a temp sibling, verify the pin, then replace the cache dir atomically.
 
@@ -66,11 +72,10 @@ def install() -> str:
                            capture_output=True, text=True, timeout=600)
         if r.returncode != 0:
             raise RuntimeError(f"`npm ci` failed (exit {r.returncode}): {(r.stderr or r.stdout).strip()[:300]}")
-        installed = os.path.join(temp, "node_modules", "pdfjs-dist", "package.json")
-        if not os.path.isfile(installed):
+        installed = os.path.join(temp, "node_modules", "pdfjs-dist")
+        if not os.path.isfile(os.path.join(installed, "package.json")):
             raise RuntimeError("`npm ci` finished but pdfjs-dist is absent from the cache")
-        with open(installed, encoding="utf-8") as fh:
-            got = str(json.load(fh).get("version", ""))
+        got = _version_of(installed)
         if got != pinned_version():
             raise RuntimeError(f"`npm ci` installed pdfjs-dist {got}, pinned {pinned_version()}")
         if os.path.isdir(target):
@@ -91,11 +96,6 @@ def install() -> str:
     return target
 
 
-def _installed_version() -> str:
-    with open(os.path.join(node_modules(), "package.json"), encoding="utf-8") as fh:
-        return str(json.load(fh).get("version", ""))
-
-
 def _node() -> str:
     path = shutil.which("node")
     if not path:
@@ -107,7 +107,7 @@ def _node() -> str:
         raise RuntimeError("pdf.js is not installed — run `" + PDFJS_INSTALL + "` (it runs `npm ci` from "
                            "the shipped lockfile into the cache)")
     try:
-        got = _installed_version()
+        got = _version_of(node_modules())
     except (OSError, ValueError, KeyError):
         got = ""
     pinned = pinned_version()
@@ -120,7 +120,7 @@ def _node() -> str:
 def _run(paths: list[str]) -> dict:
     if not paths:
         _node()
-        return {"version": _version(), "pages": {}, "texts": {}}
+        return {"version": _version_of(node_modules()), "pages": {}, "texts": {}}
     env = {**os.environ, "ARABIC_PDF_CHECK_PDFJS_MODULES": os.path.join(install_dir(), "node_modules")}
     r = subprocess.run([_node(), SCRIPT, *paths], capture_output=True, text=True, timeout=300, cwd=HERE, env=env)
     if r.returncode != 0:
@@ -131,15 +131,10 @@ def _run(paths: list[str]) -> dict:
         raise RuntimeError(f"pdf.js output is not JSON: {r.stdout[:120]!r} ({exc})") from None
 
 
-def _version() -> str:
-    with open(os.path.join(node_modules(), "package.json"), encoding="utf-8") as fh:
-        return str(json.load(fh)["version"])
-
-
 def version() -> str:
     """The version of `pdfjs-dist` — never a browser version: what is measured is this package."""
     _node()
-    return _version()
+    return _version_of(node_modules())
 
 
 def text(path: str) -> str:

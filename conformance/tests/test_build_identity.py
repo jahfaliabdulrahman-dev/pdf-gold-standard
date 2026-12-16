@@ -143,6 +143,22 @@ with tempfile.TemporaryDirectory() as tmp:
         certificate.HERE = old_here
     check("refuses-when-git-status-fails", status_failed is None, repr(status_failed))
 
+# No stamp and no own checkout: pipeline_commit must raise CertError, never read an enclosing repository.
+old_here = certificate.HERE
+old_ver = sys.modules.pop("conformance._version", None)
+certificate.HERE = os.path.join(tempfile.gettempdir(), "no-such-checkout-2", "conformance")
+try:
+    try:
+        certificate.pipeline_commit()
+        refused_by_name = False
+    except certificate.CertError:
+        refused_by_name = True
+finally:
+    if old_ver is not None:
+        sys.modules["conformance._version"] = old_ver
+    certificate.HERE = old_here
+check("pipeline-commit-refuses-without-stamp-or-own-git", refused_by_name)
+
 if fails:
     print(f"\nBUILD IDENTITY GUARD FAILED - {fails}")
     sys.exit(1)

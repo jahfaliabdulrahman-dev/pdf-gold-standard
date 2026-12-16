@@ -562,6 +562,10 @@ jobs:
           fetch-tags: true
           fetch-depth: 0
 
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
       - uses: ./.github/actions/setup-mac-env
         with:
           chrome-version: ${{ env.CHROME_VERSION }}
@@ -586,6 +590,7 @@ jobs:
       - name: Fonts and reader controls — run once, store; the check path reads them and never launches a tool
         run: |
           python3 -m conformance.adapters.fetch_fonts
+          python3 -m arabic_pdf_check install-pdfjs
           python3 -m arabic_pdf_check controls --refresh
 
       - name: The checker — isolation, schema, thresholds, pages, privacy, reference and blind acceptance
@@ -640,11 +645,6 @@ jobs:
           # the screen-reader gate's planted defects: every new check must be shown to bite
           python3 scripts/test_screen_reader.py
           python3 scripts/test_zatca_forensics.py
-
-      - name: pdf.js cache and npm licence closure — the moved install path is the path the guard scans
-        run: |
-          python3 -m arabic_pdf_check install-pdfjs
-          python3 arabic_pdf_check/tests/test_packaging.py
 
   build-checker-measure:
     needs: [changes, build-guide, build-reports, build-report-print]
