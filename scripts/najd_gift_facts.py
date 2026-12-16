@@ -136,16 +136,15 @@ def cover_contrast():
                 w = min(w, (max(tl, lc) + 0.05) / (min(tl, lc) + 0.05))
         return round(w, 2)
 
-    top_boxes = [(20.5, 189.6, 16, 21.7, ".cover-top"),
-                 (83.1, 126.9, 39.9, 47.4, ".cover-kicker"),
-                 (61.5, 148.5, 40, 104, ".cover-mark"),
-                 (67.6, 142.4, 94.4, 101.9, ".cover-sub")]
-    alt_worst = min(over_art_rgb(x0, x1, y0, y1, (122, 66, 28)) for x0, x1, y0, y1, _sel in top_boxes)
-    return {
-        "cover-top": over_art(20.5, 189.6, 16, 21.7, _css_color(html, ".cover-top")),
-        "kicker": over_art(83.1, 126.9, 39.9, 47.4, _css_color(html, ".cover-kicker")),
-        "cover-mark": over_art(61.5, 148.5, 40, 104, _css_color(html, ".cover-mark")),
-        "cover-sub": over_art(67.6, 142.4, 94.4, 101.9, _css_color(html, ".cover-sub")),
+    top_boxes = [(20.5, 189.6, 16, 21.7, ".cover-top", "cover-top"),
+                 (83.1, 126.9, 39.9, 47.4, ".cover-kicker", "kicker"),
+                 (61.5, 148.5, 40, 104, ".cover-mark", "cover-mark"),
+                 (67.6, 142.4, 94.4, 101.9, ".cover-sub", "cover-sub")]
+    alt_hex = _css_color(html, ".eyebrow", "color")          # --primary-ink, the alternative clay ink
+    alt_rgb = tuple(int(alt_hex[i:i + 2], 16) for i in (1, 3, 5))
+    alt_worst = min(over_art_rgb(x0, x1, y0, y1, alt_rgb) for x0, x1, y0, y1, _sel, _n in top_boxes)
+    result = {name: over_art(x0, x1, y0, y1, _css_color(html, sel)) for x0, x1, y0, y1, sel, name in top_boxes}
+    result.update({
         "dedication": solid(_css_color(html, ".cover-ded"), band_bg),
         "version": solid(_css_color(html, ".ver"), band_bg),
         "veil_bands": len(bands),
@@ -153,8 +152,10 @@ def cover_contrast():
         "cover_top_color": _css_color(html, ".cover-top"),
         "cover_mark_color": _css_color(html, ".cover-mark"),
         "shurfat_declared_color": _css_color(html, ".page.dark .cover-shurfat", "fill"),
+        "alt_ink_color": alt_hex,
         "alt_7a421c_worst_on_sky": alt_worst,
-    }
+    })
+    return result
 
 
 def geometry_facts(doc):
