@@ -51,7 +51,24 @@
 
 Render the source text the reader will copy, not only the page they will see:
 
-1. **One line = one direction and one weight.** Keep a bold lead-in on its own title line above the paragraph; keep Latin words, symbols, and numerals out of Arabic copy lines (put `OpenType Sanitizer`, a version label, or a term on its own block/line instead). Where a Latin run is intentional, wrap it in `<bdi dir="ltr">` and let the `ltr-runs` gate keep it whole on one line.
-2. **Sadr and ajuz on staggered lines.** A classical Arabic couplet puts each hemistich on its own right-aligned line, with the ajuz shifted clearly left (`padding-right`/margin under RTL) — never two hemistiches on one horizontal line. This prevents the ajuz preceding the sadr in copy order in MuPDF, Acrobat, and pdf.js.
+1. **One line = one direction and one weight.** Keep a bold lead-in on its own title line above the paragraph; keep Latin words, symbols, and European digits (`0–9`) out of Arabic copy lines (put `OpenType Sanitizer`, a version label, or a term on its own block/line instead). Arabic-Indic numbers follow rule 5. Where a Latin run is intentional, wrap it in `<bdi dir="ltr">` and let the `ltr-runs` gate keep it whole on one line.
+2. **Sadr and ajuz on staggered lines, mirrored, with no ornament beside them.** A classical Arabic couplet puts each hemistich on its own line, never two on one horizontal line; this prevents the ajuz preceding the sadr in copy order in MuPDF, Acrobat, and pdf.js.
+   - Mirror the two insets: the sadr starts from the right edge and the ajuz ends at the left edge by the same amount (`.line{text-align:right; padding-right:16mm}`, `.line.ajuz{text-align:left; padding-left:16mm; padding-right:0}`). Measured on the Najd magazine p8: 22.22 mm against 22.03 mm from the card edges.
+   - No ornament hangs beside one hemistich: it breaks the balance and puts a drawing between the two in paint order. Separate couplets with vertical space (6 mm there) and centre the source line under them.
+   - This is a **house rule, measured in our readers**. We found no couplet layout in ALReq or in Unicode core spec ch. 9; do not cite them for one.
 3. **Strip prose diacritics.** Remove combining marks, shadda, and tanween from ordinary prose and headings to prevent Acrobat's mark misplacement; keep full vocalisation only for deliberate showcase blocks (the couplets page in the Najd magazine) and declare that exception (`VOCALISED_CLAIM=False`).
 4. **Confine full vocalisation and guaranteed Arabic–Latin mixing to the EPUB 3.3 companion — apart from a declared showcase block (rule 3).** Keep the PDF text layer plain and single-direction per line; the living `EPUB 3.3` reading copy carries the full display vocalisation, declared/embedded fonts, and mixed-script reading, validated separately.
+5. **One digit system in the running text, named correctly, with its own separators.**
+   - For a Mashriq publication that is `٠–٩` (U+0660–U+0669). Footer page numbers sit alone in their own box and follow `professional-pdf-standard.md`, item 4: European by default, Arabic-Indic where the design chooses it, as the Najd magazine does. Never mix the two within one document's footers. Version labels, code and URLs keep their own digits, isolated as in rule 1. This is a house choice: the standards describe the systems and do not impose one.
+   - Separators for `٠–٩` are U+066B ARABIC DECIMAL SEPARATOR `٫` and U+066C ARABIC THOUSANDS SEPARATOR `٬` (ALReq §6.1.3, example `١٬٢٣٤٫٥`). Not the Latin `.`/`,`, not the Arabic comma `،`.
+   - **Check both code points in the `cmap` of every weight used before typing them**, or the renderer silently falls back to another font. In Najd 3.2 all five static weights carry both; `٬` sits high and `٫` sits low. That height is the font's design, not a Unicode property, so look at the render too.
+   - Names, and what may be cited for them:
+
+     | Digits | Unicode Standard (Table 9-1) and ALReq §6.1.1 | Arabic label we may print |
+     | :-- | :-- | :-- |
+     | `٠–٩` U+0660–U+0669 | Arabic-Indic | الأرقام العربية المشرقية |
+     | `0–9` U+0030–U+0039 | European (ALReq avoids «Western Arabic» too) | الأرقام العربية الغبارية |
+     | `۰–۹` U+06F0–U+06F9 | **Eastern** Arabic-Indic (Persian, Urdu) | الأرقام الفارسية والأردية |
+
+   - The two Arabic labels are traditional Arabic usage. **Never attribute them to W3C or Unicode**: neither text contains «غبارية», Unicode keeps "Eastern" for `۰–۹`, and ALReq §6.1.1 says "Eastern Arabic Numerals" should be avoided as ambiguous. The Najd magazine p9 prints that false attribution (found 2026-12-16, correction pending).
+   - Sources, read 2026-12-16: W3C ALReq `https://www.w3.org/TR/alreq/` §6.1.1–§6.1.3; Unicode 17.0 core spec ch. 9 `https://www.unicode.org/versions/Unicode17.0.0/core-spec/chapter-9/` Table 9-1; U+066B/U+066C names in `https://www.unicode.org/Public/17.0.0/ucd/NamesList.txt`.
