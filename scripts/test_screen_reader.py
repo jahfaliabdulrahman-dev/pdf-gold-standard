@@ -151,10 +151,19 @@ lowered = {"same_line_rtl": 50, "source_sha256": CUR,
 check("draw-order baseline: lowering the cap on the same source is allowed",
       not _prob(lowered, current_sha=CUR))
 check("draw-order baseline: missing anchor spec fails closed", bool(sr.committed_draw_order_base("no_such_spec")[1]))
-_declared_absent, _declared_absent_err = sr.committed_draw_order_base("najd_gift_spec")
+_orig_git_show = sr._git_show_bytes
+sr._git_show_bytes = lambda refpath: (b"{}" if refpath == "origin/main:docs/layers/draw-order-baseline.json"
+                                      else _orig_git_show(refpath))
+try:
+    _declared_absent, _declared_absent_err = sr.committed_draw_order_base("najd_gift_spec")
+    _unknown_absent, _unknown_absent_err = sr.committed_draw_order_base("no_such_spec")
+finally:
+    sr._git_show_bytes = _orig_git_show
 check("draw-order baseline: a spec this branch declares but origin/main lacks opens a new seat",
       _declared_absent_err is None and isinstance(_declared_absent, dict)
       and _declared_absent.get("absent") is True)
+check("draw-order baseline: an undeclared spec still fails closed against an empty origin/main baseline",
+      _unknown_absent is None and bool(_unknown_absent_err))
 _absent_entry = {"same_line_rtl": 13, "source_sha256": "ab" * 32,
                  "previous": {"source_sha256": "ab" * 32, "same_line_rtl": 13},
                  "history": [{"source_sha256": "ab" * 32, "same_line_rtl": 13}]}
