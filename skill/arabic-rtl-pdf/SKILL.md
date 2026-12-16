@@ -1,7 +1,7 @@
 ---
 name: arabic-rtl-pdf
 description: "Use when producing an Arabic/RTL PDF report or fixing broken Arabic in a PDF (عربي — تقرير PDF عربي): Chrome print, PyMuPDF bookmarks and nav buttons, and a delivery gate proven able to fail. House gold standard."
-version: 1.3.12
+version: 1.3.13
 metadata:
   hermes:
     tags: [pdf, arabic, rtl, report, chrome, weasyprint, pymupdf, interactive, bookmarks, gold-standard]
@@ -65,7 +65,7 @@ real regressions, cheapest first:
   overflow on text-dense documents. A page carrying IMAGES is legitimately text-light: treat a page as blank only
   when it is below the threshold AND carries no image, or a figure page fails the build.
 - **Preview, Acrobat & fast iteration**: see `references/print-render-pitfalls.md` for macOS Preview's bordered-table copy crash (use borderless zebra rows), inline diacritic selection limits, `/PageLabels` prefix hygiene, and `--fast` preview vs full gated builds.
-- **Pure-Line Authoring Standard (قانون السطر الصافي)**: see `references/print-render-pitfalls.md` — one line = one direction and weight; sadr/ajuz on staggered lines; strip prose diacritics; confine full vocalisation and mixed-script reading to the EPUB 3.3 companion.
+- **Pure-Line Authoring Standard (قانون السطر الصافي)**: see `references/print-render-pitfalls.md` — one line = one direction and weight; sadr/ajuz on staggered, mirrored lines with no ornament; one digit system with `٫`/`٬` checked in the `cmap`, and digit names never attributed to W3C/Unicode; strip prose diacritics; confine full vocalisation and mixed-script reading to the EPUB 3.3 companion.
 
 ### Hardening the gate itself (do this the first time, not after a bug ships)
 
