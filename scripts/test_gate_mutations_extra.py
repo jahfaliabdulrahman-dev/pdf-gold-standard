@@ -74,6 +74,11 @@ def main() -> int:
     spec_name = spec_mod.__name__
     bad = 0
     declared_na = dict(getattr(spec_mod, "GATE_NA_EXTRA", {}) or {})
+    suite_names = {fn.__name__ for fn, _expect, _green, _require in S.EXTRA_MUTATIONS}
+    unknown_na = sorted(set(declared_na) - suite_names)
+    if unknown_na:
+        print(f"FAIL GATE_NA_EXTRA names not in EXTRA_MUTATIONS: {unknown_na}")
+        return 1
     applied = na_declared = 0
     for i, (fn, expect, green, _require) in enumerate(S.EXTRA_MUTATIONS):
         name, status, _failed, log = run_one(i, pdf, spec_name)
@@ -103,7 +108,7 @@ def main() -> int:
         print(f"\nEXTRA MUTATIONS FAILED — {bad} of {len(S.EXTRA_MUTATIONS)} not caught by {spec_name}")
         return 1
     extra = f" + {na_declared} declared n/a" if na_declared else ""
-    print(f"\nEXTRA MUTATIONS PASSED — {applied}/{applied} applied{extra} on {spec_name}")
+    print(f"\nEXTRA MUTATIONS PASSED — {applied}/{len(S.EXTRA_MUTATIONS) - na_declared} applicable{extra} on {spec_name}")
     return 0
 
 

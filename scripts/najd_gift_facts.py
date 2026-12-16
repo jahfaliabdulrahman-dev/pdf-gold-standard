@@ -8,7 +8,7 @@ to the total number of `/Link` annotations — the phase-1 sheet printed `8 + 53
 numbers; this one prints `8 + 52 + 1 = 61`.
 
 The same sheet carries the phase-2 measurements the report cites — guide lines, verse padding, row
-boxes, field height, live-text facts and the cover contrast profile — so every number has a committed
+boxes, page-14 copy/listen facts and the cover contrast profile — so every number has a committed
 producer instead of a scratch script (Standards/Spec review, phase 2).
 
 Usage: python3 scripts/najd_gift_facts.py --spec najd_gift_spec [najd-gift.pdf]
@@ -65,14 +65,24 @@ def _lum(rgb):
 
 
 def _css_color(html, selector, prop="color"):
-    """Read one hex colour from a simple CSS rule (`selector { ... prop:#RRGGBB; ... }`)."""
+    """Read one colour from a simple CSS rule, resolving `var(--token)` against the `:root` block."""
     rule = re.search(re.escape(selector) + r"\s*\{([^}]*)\}", html)
     if not rule:
         raise ValueError(f"cover CSS rule {selector} not found")
-    found = re.search(r"(?:^|;)\s*" + re.escape(prop) + r"\s*:\s*(#[0-9A-Fa-f]{6})", rule.group(1))
+    found = re.search(r"(?:^|;)\s*" + re.escape(prop) + r"\s*:\s*(#[0-9A-Fa-f]{6}|var\(--[A-Za-z0-9-]+\))", rule.group(1))
     if not found:
         raise ValueError(f"cover CSS rule {selector} declares no {prop}")
-    return found.group(1)
+    value = found.group(1)
+    if value.startswith("var("):
+        root = re.search(r":root\s*\{([^}]*)\}", html)
+        if not root:
+            raise ValueError("CSS has a var() but no :root block")
+        token = value[4:-1]
+        definitions = dict(re.findall(r"(--[A-Za-z0-9-]+)\s*:\s*(#[0-9A-Fa-f]{6})", root.group(1)))
+        if token not in definitions:
+            raise ValueError(f"CSS token {token} is not defined in :root")
+        return definitions[token]
+    return value
 
 
 def cover_contrast():
@@ -114,10 +124,27 @@ def cover_contrast():
 
     band_bg = _css_color(html, ".cover-band", "background")
     band_height = re.search(r"\.cover-band\s*\{[^}]*height\s*:\s*([\d.]+)mm", html)
+
+    def over_art_rgb(x0, x1, y0, y1, color_rgb):
+        tl = _lum(color_rgb)
+        w = 99.0
+        for i in range(80):
+            y = y0 + (y1 - y0) * i / 79
+            for j in range(25):
+                x = x0 + (x1 - x0) * j / 24
+                lc = _lum(px(x, y))
+                w = min(w, (max(tl, lc) + 0.05) / (min(tl, lc) + 0.05))
+        return round(w, 2)
+
+    top_boxes = [(20.5, 189.6, 16, 21.7, ".cover-top"),
+                 (83.1, 126.9, 39.9, 47.4, ".cover-kicker"),
+                 (61.5, 148.5, 40, 104, ".cover-mark"),
+                 (67.6, 142.4, 94.4, 101.9, ".cover-sub")]
+    alt_worst = min(over_art_rgb(x0, x1, y0, y1, (122, 66, 28)) for x0, x1, y0, y1, _sel in top_boxes)
     return {
         "cover-top": over_art(20.5, 189.6, 16, 21.7, _css_color(html, ".cover-top")),
         "kicker": over_art(83.1, 126.9, 39.9, 47.4, _css_color(html, ".cover-kicker")),
-        "cover-mark": over_art(61.5, 148.5, 50, 93, _css_color(html, ".cover-mark")),
+        "cover-mark": over_art(61.5, 148.5, 40, 104, _css_color(html, ".cover-mark")),
         "cover-sub": over_art(67.6, 142.4, 94.4, 101.9, _css_color(html, ".cover-sub")),
         "dedication": solid(_css_color(html, ".cover-ded"), band_bg),
         "version": solid(_css_color(html, ".ver"), band_bg),
@@ -125,6 +152,8 @@ def cover_contrast():
         "band_height_mm": float(band_height.group(1)) if band_height else None,
         "cover_top_color": _css_color(html, ".cover-top"),
         "cover_mark_color": _css_color(html, ".cover-mark"),
+        "shurfat_declared_color": _css_color(html, ".page.dark .cover-shurfat", "fill"),
+        "alt_7a421c_worst_on_sky": alt_worst,
     }
 
 
@@ -193,6 +222,13 @@ def geometry_facts(doc):
     out["p10_dev_words"] = {w: (w in p10) for w in ("فحصا", "عطلا", "طفرات", "check")}
     p14 = doc[13]
     t14 = p14.get_text()
+    fills = {}
+    for drawing in doc[0].get_drawings():
+        fill = drawing.get("fill")
+        if fill and len(fill) == 3:
+            key = "#%02X%02X%02X" % tuple(max(0, min(255, round(v * 255))) for v in fill)
+            fills[key] = fills.get(key, 0) + 1
+    out["p1_fill_histogram"] = dict(sorted(fills.items()))
     out["p14_title"] = "اختبر النسخ والاستماع" in t14
     out["p14_copy_terms"] = {k: (k in t14) for k in ("الدرعية", "الكشيدة", "Najd", "3.2")}
     out["p14_arabic_digits"] = any("\u0660" <= ch <= "\u0669" for ch in t14)

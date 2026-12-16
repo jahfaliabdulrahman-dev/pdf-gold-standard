@@ -52,15 +52,16 @@ bdi[dir="ltr"]{ white-space:nowrap; }
 .artbg{ position:absolute; inset:0; width:210mm; height:296.8mm; object-fit:cover; }
 /* the cover art is shown as drawn: no veil strips (phase 3) — dark clay ink on the bright sky, and one
    solid 26 mm bottom band under the wooden door carrying the dedication and version in gypsum */
-.cover-top{ position:absolute; top:16mm; right:20.46mm; left:20.46mm; display:flex; justify-content:space-between; font-size:10pt; font-weight:500; color:#2B1B10; z-index:2; }
-.cover-shurfat{ position:absolute; top:30mm; right:0; left:0; fill:#8C4E23; z-index:2; }
+.cover-top{ position:absolute; top:16mm; right:20.46mm; left:20.46mm; display:flex; justify-content:space-between; font-size:10pt; font-weight:500; color:var(--deep); z-index:2; }
+.cover-shurfat{ position:absolute; top:30mm; right:0; left:0; fill:var(--primary); z-index:2; }
+.page.dark .cover-shurfat{ fill:var(--primary); }
 .cover-center{ position:absolute; top:40mm; right:0; left:0; text-align:center; z-index:2; }
-.cover-kicker{ font-size:13pt; font-weight:500; color:#2B1B10; letter-spacing:.04em; }
-.cover-mark{ font-size:118pt; font-weight:900; line-height:1.08; color:#2B1B10; }
-.cover-sub{ font-size:13pt; font-weight:400; color:#2B1B10; margin-top:2mm; }
-.cover-band{ position:absolute; bottom:0; left:0; right:0; height:26mm; background:#2B1B10; border-top:0.5mm solid #B3742B; z-index:2; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2mm; }
-.cover-ded{ font-size:12pt; font-weight:500; color:#FAF4EA; text-align:center; }
-.ver{ font-size:9pt; font-weight:500; color:#FAF4EA; }
+.cover-kicker{ font-size:13pt; font-weight:500; color:var(--deep); letter-spacing:.04em; }
+.cover-mark{ font-size:118pt; font-weight:900; line-height:1.08; color:var(--deep); }
+.cover-sub{ font-size:13pt; font-weight:400; color:var(--deep); margin-top:2mm; }
+.cover-band{ position:absolute; bottom:0; left:0; right:0; height:26mm; background:var(--deep); border-top:0.5mm solid var(--gold); z-index:2; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2mm; }
+.cover-ded{ font-size:12pt; font-weight:500; color:var(--gypsum); text-align:center; }
+.ver{ font-size:9pt; font-weight:500; color:var(--gypsum); }
 /* toc */
 .toc-h{ text-align:center; padding-top:30mm; }
 .toc-h h1{ font-size:23pt; font-weight:900; color:var(--primary-ink); margin:0; }

@@ -885,6 +885,13 @@ def _font_declarations(spec):
             raise ReadingCopyError(f"EPUB_EMBED_FONTS duplicates id/href: {item['id']!r} / {item['href']!r}")
         if not item["href"].startswith("fonts/") or ".." in item["href"].split("/") or not item["href"].isascii():
             raise ReadingCopyError(f"EPUB_EMBED_FONTS href must be an ASCII path under fonts/: {item['href']!r}")
+        if not item["href"].lower().endswith(".ttf") or item["media_type"] != "font/ttf":
+            raise ReadingCopyError("EPUB_EMBED_FONTS currently embeds TrueType only (href .ttf + media_type font/ttf): "
+                                   f"{item['href']!r} / {item['media_type']!r}")
+        if not isinstance(item["weight"], int) or isinstance(item["weight"], bool):
+            raise ReadingCopyError(f"EPUB_EMBED_FONTS weight must be an integer: {item['weight']!r}")
+        if item["style"] not in ("normal", "italic"):
+            raise ReadingCopyError(f"EPUB_EMBED_FONTS style must be normal/italic: {item['style']!r}")
         if not os.path.isfile(item["source"]):
             raise ReadingCopyError(f"EPUB_EMBED_FONTS source font is missing: {item['source']!r}")
         seen_ids.add(item["id"]); seen_hrefs.add(item["href"])

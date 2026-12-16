@@ -80,6 +80,8 @@ python3 scripts/reading_copy.py najd-gift.pdf najd-gift-reading-copy.epub --spec
 python3 scripts/check_reading_copy.py najd-gift-reading-copy.epub --source-pdf najd-gift.pdf --spec najd_gift_spec \
   --epubcheck /tmp/epubcheck-5.4.0/epubcheck.jar --ace "npx --yes @daisy/ace@1.4.6" --json check-najd-gift.json
 python3 scripts/check_reading_purity.py najd-gift-reading-copy.epub --spec najd_gift_spec
+# اختبار الطفرات الكامل بما فيه ست طفرات الخطوط المضمّنة (الخط المحلي):
+READING_COPY_EMBED_PDF=najd-gift.pdf python3 scripts/test_reading_copy.py
 python3 scripts/reading_audit.py najd-gift.pdf --spec najd_gift_spec --baseline docs/reading-copy/late-heading-baseline.json \
   --expect lone-punctuation=0 --expect orphan-fragment=0 --expect rotated-text-drop-risk=0 --expect late-heading=13 \
   --expect sibling-split-risk=0 --expect weird-char=0 --expect missing-source-text=0
@@ -117,7 +119,7 @@ PDF_SPEC=najd_gift_spec python3 scripts/najd_gift_facts.py
 
 - **٦٤ رابطاً حياً** — أربعة أزرار تنقل دائمة مقترنة بتسميات عربية واضحة (التالي · السابق · الفهرس · الغلاف)، وفهرس تفاعلي، ورموز استجابة، مع خطي `Amiri` و`IBM Plex Sans Arabic` وبطاقة مراجعة تفاعلية عربية (`AcroForm` بـ٣ حقول)
 - **فهرس جانبي** بمستويين (١٧ مدخلًا) في شريط أي قارئ PDF
-- **نسخة قراءة صوتية** (`EPUB 3.3` + `Accessibility 1.1`) مشتقة من المصدر نفسه، مفحوصة بـ`EPUBCheck 5.4.0` (صفر خطأ/تحذير/استخدام) و`Ace 1.4.6` (٢٠/٢٠) ومربوطة تشفيريًا بالـPDF
+- **نسخة قراءة صوتية** (`EPUB 3.3` + `Accessibility 1.1`) مشتقة من المصدر نفسه، مفحوصة بـ`EPUBCheck 5.4.0` (صفر خطأ/تحذير؛ ويُقبل CSS-028 فقط للخطوط المضمّنة — w3c/epubcheck#1741) و`Ace 1.4.6` (صفر فشل) ومربوطة تشفيريًا بالـPDF
 - **طبقة قارئات الشاشة** موثقة في `docs/layers/CONTRACT.md` (الطبقات الست وحارس كل منها)، مع فاصل الجداول غير المرئي `F-5` وبوابة Acrobat الحية على الماك (صفر كلمة مكسورة أو معكوسة أو مكررة)
 - **صفحات مستقلة** (`/SinglePage`) + اتجاه قراءة `R2L` مثل المرجع الأصلي
 - **Tagged PDF** (`/MarkInfo Marked` + شجرة بنية + `Lang=ar`) و**نسخ عربي سليم**: `scripts/fix_text_layer.py` يعيد بناء طبقة النص بعد Chrome (كل شكل يحمل حرفاً واحداً) دون تغيير الرسم — ٩٨٫٨٪ من الكلمات بترتيبها في Preview (استدعاء 0.988 وتسلسل 0.949، ومصفوفة 6 قراء مع محرك `MuPDF` بتسلسل 0.924). الحدود الباقية في ROADMAP
@@ -155,12 +157,11 @@ PDF_SPEC=najd_gift_spec    python build.py najd-gift.html najd-gift.pdf     # ه
 
 Arabic-first pipeline producing genuinely interactive PDFs (nav buttons, a two-level 17-entry bookmark
 index, RTL reading direction) from designed HTML: HTML → Chrome headless → PyMuPDF interactivity layer.
-Content-deterministic, offline, font-embedded. A delivery gate (42 checks, 65 planted faults in the self-test + 4 isolated phase-2 faults and 1 positive control that must all
-be caught) and veraPDF baselines per document guard every build; the Guide (Edition 3.1, `guide-v3-ar.pdf`),
+Content-deterministic, offline, font-embedded. A delivery gate (42 checks, 65 planted faults in the self-test + 4 isolated phase-2 faults and 1 positive control; the reading-copy negative-mutation suite adds the embedded-font controls — 66/66 negative controls on the embedded run) and veraPDF baselines per document guard every build; the Guide (Edition 3.1, `guide-v3-ar.pdf`),
 the Report, the Najd specimen, and the Najd gift magazine all declare PDF/A-3b + PDF/UA-1 and measure zero violations.
 The same source derives EPUB 3.3 + Accessibility 1.1 reading copies (`guide-reading-copy.epub` /
-`report-reading-copy.epub`) checked by 14 independent guards, EPUBCheck 5.4.0 (`0/0/0/0 usage`) and
-Ace 1.4.6 (`20/20`), cryptographically bound to their PDFs. Screen-reader layers and the F-5 invisible
+`report-reading-copy.epub`) checked by 15 independent guards, EPUBCheck 5.4.0 (`0/0/0`; CSS-028-only usage notices are permitted when a spec declares `EPUB_EMBED_FONTS`, w3c/epubcheck#1741) and
+Ace 1.4.6 (`0 failed assertions`), cryptographically bound to their PDFs. Screen-reader layers and the F-5 invisible
 table separator are documented in `docs/layers/CONTRACT.md` and gated by `scripts/screen_reader.py`,
 `scripts/table_separator.py` and the macOS `scripts/acrobat_gate.py` (zero broken/reversed/repeated
 words). The forensic standard behind it: `docs/PDF-Gold-Standard.md`.

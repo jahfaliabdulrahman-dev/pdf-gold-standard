@@ -981,7 +981,9 @@ def check_epubcheck(zf_path, result, jar, spec=None):
         # EPUBCheck 5.4.0 reports ONE CSS-028 «Use of Font-face declaration» usage notice per descriptor inside
         # every @font-face rule (8 for two faces × four descriptors) — an unavoidable informational notice when
         # an EPUB embeds fonts, upstream w3c/epubcheck#1741. Any other usage is a failure; no silent skip.
-        css028_only = (declared_fonts and len(usage_ids) == int(usage) and set(usage_ids) == {"CSS-028"})
+        expected_css028 = 4 * len(getattr(spec, "EPUB_EMBED_FONTS", None) or [])
+        css028_only = (declared_fonts and len(usage_ids) == int(usage) == expected_css028
+                       and set(usage_ids) == {"CSS-028"})
         if not css028_only:
             result.fail("epubcheck-official",
                         f"{fatals} fatals / {errors} errors / {warnings} warnings / {usage} usage: "

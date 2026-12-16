@@ -136,15 +136,10 @@ VOCALISED_PAGES = set()
 
 # The page-14 field was removed (phase 3): `ACROFORM_FIELDS = []`; the form-font constants remain declared for a
 # future document that opts back in, and `postprocess.form_font` + test_form_font_override stay untouched.
-FORM_FONT_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "najd", "Najd-Regular.ttf")
+NAJD_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "najd")
+FORM_FONT_PATH = os.path.join(NAJD_DIR, "Najd-Regular.ttf")
 FORM_FONT_NAME = "/Najd-Regular"
 FORM_FONT_KEY = "/NajdForm"
-
-
-def _field(top_mm: float, height_mm: float) -> list[float]:
-    """Widget rectangle in PDF points (origin bottom-left) — the HTML draws the box at the same top."""
-    y1 = (PAGE_H_MM - top_mm) * MM
-    return [20.46 * MM, y1 - height_mm * MM, 189.54 * MM, y1]
 
 
 ACROFORM_FIELDS = []   # phase 3: page 14 is «اختبر النسخ والاستماع» — no form field; typed-box readers break Arabic
@@ -217,7 +212,7 @@ EPUB_EMBED_FONTS = [
     {"id": "font-regular", "href": "fonts/Najd-Regular.ttf", "source": FORM_FONT_PATH,
      "media_type": "font/ttf", "family": "Najd", "weight": 400, "style": "normal"},
     {"id": "font-bold", "href": "fonts/Najd-Bold.ttf",
-     "source": os.path.join(os.path.dirname(os.path.abspath(__file__)), "najd", "Najd-Bold.ttf"),
+     "source": os.path.join(NAJD_DIR, "Najd-Bold.ttf"),
      "media_type": "font/ttf", "family": "Najd", "weight": 700, "style": "normal"},
 ]
 
@@ -235,7 +230,7 @@ ATTACHMENT_FILES = [
 
 # >>> CALIBRATED PAGE_INK
 PAGE_INK = {
-    0: (0.2617, (0.0059, 0.0526, 0.0583, 0.0048, 0.2409, 0.1556, 0.0924, 0.0019, 0.3437, 0.3344, 0.1988, 0.2494, 0.5253, 0.6625, 0.5403, 0.7173)),
+    0: (0.2705, (0.0421, 0.0882, 0.0926, 0.0398, 0.2409, 0.1556, 0.0924, 0.0019, 0.3437, 0.3344, 0.1988, 0.2494, 0.5253, 0.6625, 0.5403, 0.7173)),
     1: (0.0174, (0.0013, 0.031, 0.0433, 0.005, 0.0022, 0.0, 0.0274, 0.019, 0.0075, 0.0105, 0.0242, 0.0283, 0.0111, 0.0219, 0.025, 0.0211)),
     2: (0.0973, (0.0157, 0.0444, 0.0516, 0.0337, 0.0168, 0.0551, 0.3941, 0.2774, 0.0153, 0.044, 0.3369, 0.2636, 0.0003, 0.0, 0.0, 0.0049)),
     3: (0.0283, (0.0116, 0.0218, 0.0332, 0.0359, 0.0, 0.0454, 0.0777, 0.0553, 0.0156, 0.0533, 0.0619, 0.0351, 0.0004, 0.0, 0.0, 0.0049)),

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The explicit reading-copy purity check: no torn/reversed/glued witness and no lost source word.
 
-This is not one of the 14 EPUB guards; it is the command the report cites for the assignment's witness list. It
+This is not one of the 15 EPUB guards; it is the command the report cites for the assignment's witness list. It
 reuses the checker's independent source-page reader (the checker never imports the generator), compares every
 source word page by page, and then checks the measured defect witnesses with their real contexts:
 

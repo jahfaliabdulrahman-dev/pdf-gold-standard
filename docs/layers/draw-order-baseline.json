@@ -67,10 +67,10 @@
     "same_line_rtl": 17,
     "document": "najd-gift.pdf",
     "measured": "2026-12-16",
-    "source_sha256": "7fa7302b6e2bdbec1cd4577b69ccafd54baf873b76f8319a304c910f4441f0e3",
+    "source_sha256": "26db33cd979fc1e831033ca9b68853de2a8f4fc8553bb60027f203dcd185109b",
     "previous": {
-      "source_sha256": "00574d5c939a68e3a62eef755fbde3f2837c2e47a89e4991a576f5ac527ac1f9",
-      "same_line_rtl": 16
+      "source_sha256": "7fa7302b6e2bdbec1cd4577b69ccafd54baf873b76f8319a304c910f4441f0e3",
+      "same_line_rtl": 17
     },
     "history": [
       {
@@ -107,8 +107,13 @@
         "source_sha256": "7fa7302b6e2bdbec1cd4577b69ccafd54baf873b76f8319a304c910f4441f0e3",
         "same_line_rtl": 17,
         "date": "2026-12-16"
+      },
+      {
+        "source_sha256": "26db33cd979fc1e831033ca9b68853de2a8f4fc8553bb60027f203dcd185109b",
+        "same_line_rtl": 17,
+        "date": "2026-12-16"
       }
     ],
-    "note": "New document: its seat history starts here (origin/main has no entry). Phase-2 content revision: live text symbols on p9 (ornate brackets, rial sign, question mark, percent), Persian/Urdu letters, symmetric index/ref rows, larger verse, enlarged form, cover title moved and veil gradient strips, p10 cards replaced and p15 waitlist card — re-seated 13 -> 14 same-line RTL on the new source hash, hard 0, unplaced 0; the cap may only go down for a fixed source. Final phase-2 source: CSS provenance comment + cover-top spacing; cap held at 14 (measured 14/14, hard 0, unplaced 0). Colophon handle restored (@JAHFALI_A · x.com/JAHFALI_A): 16 same-line RTL on the new source hash, hard 0, unplaced 0. Review round 1: footers moved to /Artifact /Pagination (aria-hidden), verse rosette narrowed, verse-sep class — cap held 16 on the new source hash (hard 0, unplaced 0). Phase-3 final touch: cover veil removed (bare art, dark clay text, solid 26 mm bottom band), page 14 turned into «اختبر النسخ والاستماع» (no AcroForm field); re-seated 16 -> 17 same-line RTL on the new source hash, hard 0, unplaced 0."
+    "note": "New document: its seat history starts here (origin/main has no entry). Phase-2 content revision: live text symbols on p9 (ornate brackets, rial sign, question mark, percent), Persian/Urdu letters, symmetric index/ref rows, larger verse, enlarged form, cover title moved and veil gradient strips, p10 cards replaced and p15 waitlist card — re-seated 13 -> 14 same-line RTL on the new source hash, hard 0, unplaced 0; the cap may only go down for a fixed source. Final phase-2 source: CSS provenance comment + cover-top spacing; cap held at 14 (measured 14/14, hard 0, unplaced 0). Colophon handle restored (@JAHFALI_A · x.com/JAHFALI_A): 16 same-line RTL on the new source hash, hard 0, unplaced 0. Review round 1: footers moved to /Artifact /Pagination (aria-hidden), verse rosette narrowed, verse-sep class — cap held 16 on the new source hash (hard 0, unplaced 0). Phase-3 final touch: cover veil removed (bare art, dark clay text, solid 26 mm bottom band), page 14 turned into «اختبر النسخ والاستماع» (no AcroForm field); re-seated 16 -> 17 same-line RTL on the new source hash, hard 0, unplaced 0. Cover palette tokens restored (var(--deep)/--primary/--gold/--gypsum) with .page.dark .cover-shurfat specificity; source hash re-seated at 17, hard 0, unplaced 0."
   }
 }
