@@ -185,13 +185,18 @@ ART_FILES = [
     ("{{ART_GIFT_COVER}}", "embed-najd-gift-cover.jpg"),
     ("{{ART_GIFT_COURTYARD}}", "embed-najd-gift-courtyard.jpg"),
     ("{{ART_GIFT_HORIZON}}", "embed-najd-gift-horizon.jpg"),
+    ("{{ART_GIFT_PANEL_DAWN}}", "embed-najd-gift-panel-dawn.jpg"),
+    ("{{ART_GIFT_PANEL_NIGHT}}", "embed-najd-gift-panel-night.jpg"),
 ]
 # Declared exception with a floor (standards review): the cover art is supplied at 864×1152 — 98.57 dpi at
 # its 222.5×296.9 mm placement, below the 300 dpi print recommendation. The declaration pins it (±3 dpi) so
 # the gate fails if the image degrades further; replacing the art with a ≥2480×3508 original is a design
-# asset decision, not a code change. The three plates sit under 30% of the page (ART_PAGE_SHARE) and are
-# judged by the ceiling only.
-ART_DPI_DECLARED = {0: 99}
+# asset decision, not a code change. The three old plates sit under 30% of the page (ART_PAGE_SHARE) and are
+# judged by the ceiling only. The two generated panels (pp.11–12, 2026-12-17) cover 60.8% of their pages
+# and are supplied at 1752×2336 on a 169.08×220 mm placement = 263.8 dpi; like the cover they pin the
+# measured floor (±3 dpi) rather than raising ART_MAX_DPI or lowering ART_PAGE_SHARE. Replacing them with
+# ≥300 dpi originals removes the declaration; no upscale is done in the build.
+ART_DPI_DECLARED = {0: 99, 10: 264, 11: 264}
 ART_PAGE_SHARE = 0.30
 
 DEST_NAMES = [
@@ -214,6 +219,10 @@ ACROBAT_BASELINE = "acrobat-baseline-najd-gift.json"
 # subset with fontTools in reading_copy.py from the EPUB's own text. Local private preview only: the designer's
 # written redistribution permission is still `granted: false` (docs/fonts/najd-license.md §5) — no font is committed
 # to git and the EPUB stays in the owner's delivery folder, not the repository.
+# Reading copy carries the meaningful images (the two panels + the two plates); the other features stay as
+# before. Off by default so the three frozen documents' EPUBs remain byte-identical.
+EPUB_INLINE_IMAGES = True
+
 EPUB_EMBED_FONTS = [
     {"id": "font-regular", "href": "fonts/Najd-Regular.ttf", "source": FORM_FONT_PATH,
      "media_type": "font/ttf", "family": "Najd", "weight": 400, "style": "normal"},
@@ -244,10 +253,10 @@ PAGE_INK = {
     5: (0.0234, (0.0133, 0.0185, 0.0317, 0.0374, 0.0046, 0.0203, 0.0483, 0.0335, 0.0023, 0.0236, 0.0539, 0.0327, 0.005, 0.0172, 0.0162, 0.0148)),
     6: (0.0236, (0.0137, 0.0387, 0.0489, 0.0396, 0.0051, 0.0643, 0.0562, 0.0, 0.01, 0.0426, 0.0198, 0.033, 0.0004, 0.0, 0.0, 0.0049)),
     7: (0.0208, (0.015, 0.0182, 0.0441, 0.0358, 0.0092, 0.0514, 0.0503, 0.0094, 0.0103, 0.0371, 0.0236, 0.0231, 0.0004, 0.0, 0.0, 0.0049)),
-    8: (0.0212, (0.0114, 0.0203, 0.0521, 0.0373, 0.0089, 0.036, 0.0193, 0.0226, 0.0085, 0.0315, 0.013, 0.0135, 0.0045, 0.0182, 0.0244, 0.017)),
+    8: (0.0215, (0.0114, 0.0203, 0.0521, 0.0373, 0.0089, 0.036, 0.0193, 0.0226, 0.0085, 0.0316, 0.0132, 0.0136, 0.0049, 0.0197, 0.0251, 0.019)),
     9: (0.1554, (0.0216, 0.0558, 0.1985, 0.1388, 0.0219, 0.0588, 0.9621, 0.5981, 0.0033, 0.0345, 0.2497, 0.1265, 0.0002, 0.0, 0.0, 0.0097)),
-    10: (0.0527, (0.0314, 0.0466, 0.0518, 0.0436, 0.0, 0.1974, 0.2034, 0.0003, 0.0078, 0.0922, 0.0702, 0.0048, 0.0163, 0.0281, 0.028, 0.0203)),
-    11: (0.0527, (0.0117, 0.0175, 0.0483, 0.0258, 0.0227, 0.1991, 0.2438, 0.0101, 0.0089, 0.048, 0.0333, 0.0022, 0.0338, 0.0497, 0.0483, 0.0374)),
+    10: (0.4009, (0.0063, 0.0305, 0.0472, 0.0192, 0.1797, 0.4402, 0.4482, 0.195, 0.5998, 0.997, 0.9988, 0.6107, 0.3418, 0.5717, 0.5732, 0.353)),
+    11: (0.056, (0.0117, 0.0187, 0.0862, 0.024, 0.0068, 0.1272, 0.0893, 0.0003, 0.1409, 0.106, 0.1093, 0.1319, 0.0102, 0.0092, 0.0107, 0.0145)),
     12: (0.0281, (0.0125, 0.0187, 0.0492, 0.0346, 0.0203, 0.0717, 0.0972, 0.052, 0.0, 0.0025, 0.0097, 0.0749, 0.0005, 0.0, 0.0, 0.0049)),
     13: (0.0243, (0.0142, 0.0178, 0.034, 0.0293, 0.0208, 0.0425, 0.0479, 0.0433, 0.0086, 0.0408, 0.041, 0.029, 0.0005, 0.0071, 0.0075, 0.0049)),
     14: (0.0186, (0.0063, 0.0073, 0.0252, 0.0396, 0.0, 0.024, 0.0679, 0.0642, 0.0, 0.0146, 0.0272, 0.0154, 0.0004, 0.0, 0.0, 0.0049)),
@@ -256,11 +265,11 @@ PAGE_INK = {
 # <<< CALIBRATED PAGE_INK
 
 # >>> CALIBRATED PAGE_WORDS
-PAGE_WORDS = {0: 27, 1: 125, 2: 125, 3: 102, 4: 81, 5: 117, 6: 106, 7: 103, 8: 113, 9: 98, 10: 30, 11: 20, 12: 124, 13: 164, 14: 93, 15: 19}
+PAGE_WORDS = {0: 27, 1: 125, 2: 125, 3: 102, 4: 81, 5: 117, 6: 106, 7: 103, 8: 111, 9: 98, 10: 16, 11: 16, 12: 124, 13: 164, 14: 93, 15: 19}
 # <<< CALIBRATED PAGE_WORDS
 
 # >>> CALIBRATED IMAGE_PAGES
-IMAGE_PAGES = {0: (1, 0.9995), 2: (1, 0.1494), 9: (1, 0.1494), 14: (1, 0.0046)}
+IMAGE_PAGES = {0: (1, 0.9995), 2: (1, 0.1494), 9: (1, 0.1494), 10: (1, 0.608), 11: (1, 0.608), 14: (1, 0.0046)}
 # <<< CALIBRATED IMAGE_PAGES
 
 # >>> CALIBRATED FOOTER

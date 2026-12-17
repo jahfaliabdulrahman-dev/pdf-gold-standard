@@ -54,5 +54,46 @@ class PureLineSourceGuard(unittest.TestCase):
         self.assertTrue(any("missing page marker" in p for p in problems), problems)
 
 
+class PanelFactGuard(unittest.TestCase):
+    """The panel/p9 facts must fail closed when a required invariant is missing or false."""
+
+    @staticmethod
+    def good():
+        panel = {"p11_alt_present": True, "p12_alt_present": True, "caption_tags": 2,
+                 "figure_tags": 5, "struct_error": ""}
+        geometry = {
+            "p11_panel": {"title": True, "word": True, "caption": True, "latin_absent": True},
+            "p12_panel": {"title": True, "word": True, "caption": True, "latin_absent": True},
+            "p9_source_attribution_removed": {"no_alreq": True, "no_unicode_naming_source": True},
+            "p9_unicode_label": {"mupdf_exact": True},
+        }
+        return panel, geometry
+
+    def test_good_facts_have_no_problem(self):
+        panel, geometry = self.good()
+        self.assertEqual([], facts.panel_fact_problems(panel, geometry))
+
+    def test_missing_caption_is_refused(self):
+        panel, geometry = self.good()
+        panel["caption_tags"] = 0
+        self.assertTrue(any("caption_tags" in p for p in facts.panel_fact_problems(panel, geometry)))
+
+    def test_missing_word_is_refused(self):
+        panel, geometry = self.good()
+        geometry["p11_panel"]["word"] = False
+        self.assertTrue(any("p11_panel.word" in p for p in facts.panel_fact_problems(panel, geometry)))
+
+    def test_restored_attribution_is_refused(self):
+        panel, geometry = self.good()
+        geometry["p9_source_attribution_removed"]["no_alreq"] = False
+        self.assertTrue(any("p9_source_attribution_removed.no_alreq" in p
+                            for p in facts.panel_fact_problems(panel, geometry)))
+
+    def test_struct_error_is_refused(self):
+        panel, geometry = self.good()
+        panel["struct_error"] = "no /StructTreeRoot"
+        self.assertTrue(any("structure tree" in p for p in facts.panel_fact_problems(panel, geometry)))
+
+
 if __name__ == "__main__":
     unittest.main()

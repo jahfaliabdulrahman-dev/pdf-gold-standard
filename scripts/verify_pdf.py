@@ -446,6 +446,15 @@ def _assigned_occurrences(lines: list[str], segments: list[str]) -> Counter:
     order = sorted(set(segments), key=lambda s: (-len(s), s))
     counts = Counter()
     for line in lines:
+        # A single sentence-final period at the visual line edge is not part of an identifier. RTL bidi
+        # puts it at the left edge, in front of the sentence-final LTR run (e.g. `.Arabic-Indic digits`
+        # on p9); strip ONLY that one edge period, never Arabic punctuation or internal dots, so
+        # `PDF/A-3b` and `pdf.js` keep their boundary rule and R3 text normalization stays NFC+spaces.
+        line = line.strip()
+        if line.startswith("."):
+            line = line[1:]
+        if line.endswith("."):
+            line = line[:-1]
         covered = [False] * len(line)
         for seg in order:
             pattern = re.compile(rf"(?<![{_IDENT_CHARS}]){re.escape(seg)}(?![{_IDENT_CHARS}])")
@@ -872,26 +881,50 @@ def untagged_runs(pdf) -> list[str]:
     return bad
 
 
-def figure_alt_problems(pdf) -> list[str]:
-    """A Figure without /Alt is an image a screen reader must skip or guess."""
-    bad = []
+def figure_facts(pdf) -> dict:
+    """One owned walk of the structure tree: Figure alts, Caption count, and malformed nodes."""
+    figures, captions, malformed = [], 0, []
 
     def walk(node):
+        nonlocal captions
         if isinstance(node, pikepdf.Array):
             for x in node:
                 walk(x)
             return
+        if isinstance(node, int):
+            return  # /K may carry bare MCID integers inside a structure element
         if not isinstance(node, pikepdf.Dictionary):
+            malformed.append(f"non-dictionary structure node: {type(node).__name__}")
             return
-        alt = str(node.get("/Alt", "")).strip() or str(node.get("/ActualText", "")).strip()
-        if str(node.get("/S", "")) == "/Figure" and not alt:
-            bad.append(f"Figure {node.objgen} has no /Alt")
+        try:
+            kind = str(node.get("/S", ""))
+        except Exception as exc:
+            malformed.append(f"structure node /S unreadable: {type(exc).__name__}")
+            return
+        if kind == "/Figure":
+            alt = str(node.get("/Alt", "")).strip() or str(node.get("/ActualText", "")).strip()
+            figures.append({"alt": alt, "objgen": list(node.objgen)})
+        elif kind == "/Caption":
+            captions += 1
         if "/K" in node:
-            walk(node["/K"])
+            try:
+                walk(node["/K"])
+            except Exception as exc:
+                malformed.append(f"structure node /K unreadable: {type(exc).__name__}")
 
     st = pdf.Root.get("/StructTreeRoot")
-    if st is not None:
+    if st is None:
+        malformed.append("no /StructTreeRoot")
+    else:
         walk(st.get("/K"))
+    return {"figures": figures, "captions": captions, "malformed": malformed}
+
+
+def figure_alt_problems(pdf) -> list[str]:
+    """A Figure without /Alt is an image a screen reader must skip or guess."""
+    facts = figure_facts(pdf)
+    bad = [f"Figure {tuple(item['objgen'])} has no /Alt" for item in facts["figures"] if not item["alt"]]
+    bad.extend(facts["malformed"])
     return bad
 
 

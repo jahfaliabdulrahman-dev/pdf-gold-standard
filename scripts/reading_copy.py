@@ -22,6 +22,7 @@ merged-shape figure row is not read as a raw letter run.
 from __future__ import annotations
 
 import argparse
+import base64
 import hashlib
 import html as html_lib
 import importlib
@@ -49,7 +50,7 @@ EPUB_NS = "http://www.idpf.org/2007/ops"
 ARABIC_DIGITS = str.maketrans("0123456789", "٠١٢٣٤٥٦٧٨٩")
 HEADINGS = {"h1", "h2", "h3", "h4", "h5", "h6"}
 BLOCK_TAGS = HEADINGS | {"p", "div", "ul", "ol", "table", "figure", "pre", "section", "blockquote"}
-SKIP_TAGS = {"svg", "script", "style", "img", "link", "meta", "noscript"}
+SKIP_TAGS = {"svg", "script", "style", "link", "meta", "noscript"}
 SKIP_CLASSES = {
     "nav", "nav-lbls", "running-cat", "foot", "corner", "light-rule", "artbg", "cover-veil",
     "div-veil", "orn", "orn-svg", "cover-orn", "div-orn", "tail", "toc-dot", "qr", "go",
@@ -281,6 +282,7 @@ class PageContext:
     total: int
     title: str
     levels: dict
+    images: dict
 
 
 def render_heading(el, ctx):
@@ -587,6 +589,59 @@ def render_insight(el):
     return render_joined(el, "insight")
 
 
+def _image_markup(el, ctx):
+    """One meaningful panel `<img>` as an EPUB `<img>`; the data URI is decoded into `EPUB/images/`."""
+    if not getattr(ctx.spec, "EPUB_INLINE_IMAGES", False):
+        return ""
+    classes = set((el.get("class") or "").split())
+    if "panel-bleed" not in classes:
+        return ""
+    alt = (el.get("alt") or "").strip()
+    if not alt:
+        return ""
+    src = el.get("src") or ""
+    match = re.fullmatch(r"data:(image/(?:jpeg|png));base64,(.+)", src, re.S)
+    if not match:
+        raise ReadingCopyError(f"page {ctx.page}: image with alt has no embedded JPEG/PNG data URI")
+    mime, payload = match.group(1), match.group(2)
+    data = base64.b64decode(payload)
+    ext = "jpg" if mime == "image/jpeg" else "png"
+    rel = f"images/{hashlib.sha256(data).hexdigest()[:12]}.{ext}"
+    ctx.images["EPUB/" + rel] = data
+    return f'<img src="../{rel}" alt="{attr(alt)}"/>'
+
+
+def render_inline_image(el, ctx):
+    """A standalone panel `<img>` with alt becomes `<figure><img/></figure>`; decoration stays skipped."""
+    image = _image_markup(el, ctx)
+    return f'<figure class="panel-figure">{image}</figure>' if image else ""
+
+
+def render_panel_figure(el, ctx):
+    """One real `<figure>` owns its image, word and caption; the display is identical to print order."""
+    if not getattr(ctx.spec, "EPUB_INLINE_IMAGES", False) or is_skipped(el):
+        return ""
+    images = [child for child in el.iter() if isinstance(child.tag, str) and child.tag == "img"]
+    if not images:
+        return ""
+    image = _image_markup(images[0], ctx)
+    if not image:
+        return ""
+    word_node = el.xpath('.//*[contains(concat(" ",normalize-space(@class)," ")," big ")]')
+    caption_node = el.xpath(".//figcaption")
+    parts = [f'<figure class="panel-figure">{image}']
+    if word_node:
+        word = collapse(inline(word_node[0]))
+        if word:
+            parts.append(f"<p>{word}</p>")
+    if caption_node:
+        caption = collapse(inline(caption_node[0]))
+        if caption:
+            parts.append(f"<figcaption>{caption}</figcaption>")
+    parts.append("</figure>")
+    return "\n".join(parts)
+
+
 def render_block(el, ctx):
     if not isinstance(el.tag, str):
         return ""
@@ -594,6 +649,10 @@ def render_block(el, ctx):
     classes = set((el.get("class") or "").split())
     if is_skipped(el):
         return ""
+    if tag == "img":
+        return render_inline_image(el, ctx)
+    if tag == "figure" and "panel-figure" in classes:
+        return render_panel_figure(el, ctx)
     if tag in HEADINGS:
         return render_heading(el, ctx)
     if "toc-cols" in classes:
@@ -780,12 +839,15 @@ def nav_xhtml(spec, toc, total):
 """
 
 
-def package_opf(spec, toc, total, modified, identifier, source_name, fonts=()):
+def package_opf(spec, toc, total, modified, identifier, source_name, fonts=(), images=()):
     manifest = ['    <item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>',
                 '    <item id="css" href="styles/reading.css" media-type="text/css"/>']
     for font in fonts:
         manifest.append(f'    <item id="{attr(font["id"])}" href="{attr(font["href"])}" '
                         f'media-type="{attr(font["media_type"])}"/>')
+    for n, name in enumerate(images, 1):
+        mime = "image/jpeg" if name.endswith((".jpg", ".jpeg")) else "image/png"
+        manifest.append(f'    <item id="img-{n:02d}" href="{attr(name)}" media-type="{mime}"/>')
     spine = []
     for page in range(1, total + 1):
         manifest.append(f'    <item id="page-{page:02d}" href="text/page-{page:02d}.xhtml" '
@@ -795,6 +857,7 @@ def package_opf(spec, toc, total, modified, identifier, source_name, fonts=()):
     summary = ("نسخة قراءة نصية مشتقة من الترميز نفسه الذي طُبع إلى PDF: العناوين والجداول والفهرس وترقيم "
                "الصفحات محفوظة دلاليًا، والنص العربي بترتيبه المنطقي، والقراءات اللاتينية معزولة.")
     author = getattr(spec, "DOC_AUTHOR", "")
+    access_visual = '\n    <meta property="schema:accessMode">visual</meta>' if images else ""
     return f"""<?xml version="1.0" encoding="utf-8"?>
 <package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="bookid" xml:lang="{language}">
   <metadata xmlns:dc="http://purl.org/dc/elements/1.1/">
@@ -807,7 +870,7 @@ def package_opf(spec, toc, total, modified, identifier, source_name, fonts=()):
     <meta property="dcterms:conformsTo">EPUB Accessibility 1.1 - WCAG 2.1 Level AA</meta>
     <meta property="a11y:certifiedBy">pdf-gold-standard reading-copy gate</meta>
     <meta property="pageBreakSource">{esc(source_name)}</meta>
-    <meta property="schema:accessMode">textual</meta>
+    <meta property="schema:accessMode">textual</meta>{access_visual}
     <meta property="schema:accessModeSufficient">textual</meta>
     <meta property="schema:accessibilityFeature">structuralNavigation</meta>
     <meta property="schema:accessibilityFeature">tableOfContents</meta>
@@ -944,10 +1007,11 @@ def _subset_font(source_path, chars):
     return buf.getvalue()
 
 
-def reading_css(fonts=()):
-    """Base CSS unchanged when no fonts are declared; with fonts, @font-face rules and a Najd-first body stack."""
+def reading_css(fonts=(), images=()):
+    """Base CSS unchanged when no fonts/images are declared; optional assets append their own rules."""
+    image_css = "\nfigure img { max-width: 100%; height: auto; }" if images else ""
     if not fonts:
-        return CSS
+        return CSS + image_css
     faces = "\n".join(
         FONT_FACE_TEMPLATE.format(family=font["family"], href=font["href"], weight=font["weight"], style=font["style"])
         for font in fonts)
@@ -955,7 +1019,7 @@ def reading_css(fonts=()):
     if body_marker not in CSS:
         raise ReadingCopyError("reading CSS body font-family marker not found")
     body = CSS.replace(body_marker, f'font-family: "{fonts[0]["family"]}", "Noto Naskh Arabic", "Amiri", "Geeza Pro", "Damascus", serif;', 1)
-    return faces + "\n" + body
+    return faces + "\n" + body + image_css
 
 
 def modified_from_pdf(pdf_path):
@@ -1053,10 +1117,16 @@ def build(pdf_path, out_path, spec_name):
     page_words = 0
     table_count = 0
     heading_count = 0
+    images = {}
     for number, page in enumerate(pages, 1):
         ctx = PageContext(spec=spec, page=number, total=page_count,
-                          title=toc[number][1], levels=plan_headings(page))
+                          title=toc[number][1], levels=plan_headings(page), images={})
         body = render_children(page, ctx)
+        for asset, payload in ctx.images.items():
+            if asset in files and files[asset] != payload:
+                raise ReadingCopyError(f"EPUB image asset collision: {asset}")
+            files[asset] = payload
+            images[asset[len("EPUB/"):]] = payload
         if not re.search(r"<h1[\s>]", body):
             body = f'<h1 class="page-title">{esc(toc[number][1])}</h1>\n{body}'
         if not re.sub(r"<[^>]+>", " ", body).strip():
@@ -1082,14 +1152,16 @@ def build(pdf_path, out_path, spec_name):
         for font in fonts:
             files["EPUB/" + font["href"]] = _subset_font(font["source"], chars)
     files["EPUB/package.opf"] = package_opf(spec, toc, page_count, modified, identifier, os.path.basename(pdf_path),
-                                            fonts=fonts)
-    files["EPUB/styles/reading.css"] = reading_css(fonts)
+                                            fonts=fonts, images=sorted(images))
+    files["EPUB/styles/reading.css"] = reading_css(fonts, images=sorted(images))
     write_epub(out_path, files, modified)
     result = {"pages": page_count, "tables": table_count, "headings": heading_count,
               "words": page_words, "bytes": os.path.getsize(out_path), "identifier": identifier,
               "modified": modified, "rendered_sha256": render_markup.markup_sha256(rendered)}
     if fonts:
         result["fonts"] = [font["href"] for font in fonts]
+    if images:
+        result["images"] = sorted(images)
     return result
 
 

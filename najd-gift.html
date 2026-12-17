@@ -141,26 +141,16 @@ bdi[dir="ltr"]{ white-space:nowrap; }
 .claim{ font-size:44pt; font-weight:900; color:var(--primary-ink); line-height:1.1; }
 .sanitizer{ font-size:11pt; font-weight:700; color:var(--primary-ink); margin:0.5mm 0 1.5mm; }
 .claimcap{ font-size:10.5pt; line-height:1.85; color:var(--ink); margin-top:2.5mm; }
-/* poster */
-.poster{ position:relative; border:0.4mm solid var(--line); border-radius:4mm; background:var(--card); overflow:hidden; margin:0 0 5mm; }
-.poster.light1{ height:186mm; text-align:center; }
-.poster.light1 .big{ font-size:150pt; font-weight:900; color:var(--primary-ink); line-height:1.25; margin-top:14mm; }
-.poster.light1 .tsub{ font-size:12pt; font-weight:500; color:var(--muted-ink); }
-.poster.light1 .rule2{ height:0.4mm; background:var(--primary); opacity:.55; margin:8mm 34mm; }
-.poster.light1 .mid{ font-size:26pt; font-weight:700; color:var(--primary-ink); }
-.poster.light1 .row5{ display:flex; justify-content:center; gap:9mm; margin-top:12mm; }
-.poster.light1 .row5 p{ font-size:54pt; line-height:1.2; color:var(--ink); }
-.poster.light1 .shurfat{ position:absolute; top:0; right:0; left:0; }
-.poster.light1 .furjat{ position:absolute; bottom:0; right:0; left:0; }
-.poster.light1 .cap2{ position:absolute; bottom:11mm; right:0; left:0; font-size:9.5pt; color:var(--muted-ink); }
-.poster.dark1{ height:196mm; text-align:center; background:var(--deep); border-color:var(--gold); }
-.poster.dark1 .big{ font-size:150pt; font-weight:900; color:var(--gold); line-height:1.25; margin-top:16mm; }
-.poster.dark1 .sub{ font-size:30pt; font-weight:300; color:var(--gypsum); margin-top:2mm; }
-.poster.dark1 .sadu{ position:absolute; top:0; right:20mm; left:20mm; width:auto; margin-top:10mm; }
-.poster.dark1 .mid{ font-size:24pt; font-weight:500; color:var(--gypsum); margin-top:12mm; }
-.poster.dark1 .wrow{ display:flex; justify-content:center; align-items:baseline; gap:7mm; margin-top:11mm; }
-.poster.dark1 .wrow p{ font-size:30pt; color:var(--gypsum); }
-.poster.dark1 .shurfat{ position:absolute; bottom:0; right:0; left:0; }
+/* poster: alternative A — full-bleed generated panel with real word over the sky */
+.poster{ position:relative; border:0.4mm solid var(--line); border-radius:4mm; overflow:hidden; margin:0 0 4mm; background:var(--card); }
+.poster.panel{ height:220mm; text-align:center; }
+.poster.panel img.panel-bleed{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:center top; display:block; }
+.poster.panel .big{ position:absolute; top:8mm; right:0; left:0; margin:0; font-size:150pt; font-weight:900; line-height:1.08; color:var(--primary-ink); z-index:2; }
+.poster.panel.night{ background:var(--deep); border-color:var(--gold); }
+.poster.panel.night .big{ top:6mm; font-size:112pt; color:var(--gold); }
+.panel-cap{ margin:0; text-align:center; font-size:9.5pt; line-height:1.5; color:var(--muted-ink); }
+figure.panel-figure{ margin:0; padding:0; }
+.page.dark .panel-cap{ color:var(--gypsum); }
 /* press */
 .press{ background:var(--card); border:0.35mm solid var(--line); border-radius:3mm; padding:6mm 6.5mm; margin:0 0 4.5mm; }
 .press .ph{ font-size:32pt; font-weight:900; color:var(--ink); line-height:1.3; }
@@ -393,7 +383,7 @@ bdi[dir="ltr"]{ white-space:nowrap; }
       <div class="card"><h2 class="ttl">ريال</h2><p class="tx">رمز الريال مبني على ميزان الحرف لا على علامة مستعارة، ويكتسب ثقله من ثقل السطر.</p></div>
       <div class="card"><h2 class="ttl">أقواس مزهرة</h2><p class="tx">القوسان المزهران يدخلان على الاقتباس فيحفظان للجملة حديها، ويأخذان من الزخرفة ما لا يشغلهما عن القراءة.</p></div>
     </div>
-    <p class="band">مصدر التسمية: وفق مرجع تخطيط النص العربي في رابطة الويب العالمية ومعيار يونيكود؛ المشرقية أرقام المشرق العربي، والغبارية أرقام المغرب والأندلس ومنها انتقلت إلى العالم.</p>
+    <p class="band">«المشرقية» و«الغبارية» تسميتان تراثيتان: المشرقية أرقام المشرق العربي، والغبارية أرقام المغرب والأندلس ومنها انتقلت إلى العالم. ويسمي يونيكود الأولى <bdi dir="ltr">Arabic-Indic digits</bdi>.</p>
   </div>
   <div class="foot" aria-hidden="true"><span>نجد · العدد التذكاري الخاص</span><span class="num">٩</span></div>
 </div>
@@ -422,44 +412,40 @@ bdi[dir="ltr"]{ white-space:nowrap; }
   <div class="foot" aria-hidden="true"><span>نجد · العدد التذكاري الخاص</span><span class="num">١٠</span></div>
 </div>
 
-<!-- ١١ · اللوحة الأولى (خانة المصمم محفوظة بلا صورة) -->
+<!-- ١١ · اللوحة الأولى -->
 <div class="page">
-  <div class="nav">
+<div class="nav">
     <i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#8C4E23" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg></i><i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#8C4E23" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5l7 7-7 7"/></svg></i><i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#8C4E23" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16"/><path d="M4 13h9"/></svg></i><i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#8C4E23" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7v10h-6v-6h-6v6H3z"/></svg></i>
   </div>
   <div class="content">
     <p class="eyebrow">القسم التاسع</p>
     <h1 class="page-t">لوحة نجد الأولى</h1>
-    <div class="poster light1 slot-designer-art">
-      <svg class="shurfat" viewBox="0 0 420 22" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect x="0" y="16" width="420" height="6"/><rect x="2" y="6" width="14" height="10"/><rect x="30" y="6" width="14" height="10"/><rect x="58" y="6" width="14" height="10"/><rect x="86" y="6" width="14" height="10"/><rect x="114" y="6" width="14" height="10"/><rect x="142" y="6" width="14" height="10"/><rect x="170" y="6" width="14" height="10"/><rect x="198" y="6" width="14" height="10"/><rect x="226" y="6" width="14" height="10"/><rect x="254" y="6" width="14" height="10"/><rect x="282" y="6" width="14" height="10"/><rect x="310" y="6" width="14" height="10"/><rect x="338" y="6" width="14" height="10"/><rect x="366" y="6" width="14" height="10"/><rect x="394" y="6" width="14" height="10"/></svg>
-      <p class="big">نجد</p>
-      <p class="tsub">خط عربي بروح العمارة النجدية</p>
-      <div class="rule2"></div>
-      <p class="mid">الكاف تمتد كالكشيدة</p>
-      <div class="row5"><p class="w300">حرف</p><p class="w500">طين</p><p class="w900">نجد</p></div>
-      <svg class="furjat" viewBox="0 0 420 14" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path d="M0 14 L16 0 L32 14 Z"/><path d="M32 14 L48 0 L64 14 Z"/><path d="M64 14 L80 0 L96 14 Z"/><path d="M96 14 L112 0 L128 14 Z"/><path d="M128 14 L144 0 L160 14 Z"/><path d="M160 14 L176 0 L192 14 Z"/><path d="M192 14 L208 0 L224 14 Z"/><path d="M224 14 L240 0 L256 14 Z"/><path d="M256 14 L272 0 L288 14 Z"/><path d="M288 14 L304 0 L320 14 Z"/><path d="M320 14 L336 0 L352 14 Z"/><path d="M352 14 L368 0 L384 14 Z"/><path d="M384 14 L400 0 L416 14 Z"/><path d="M416 14 L432 0 L448 14 Z"/></svg>
-      <p class="cap2">لوحة أولى: تكبير الحرف حتى يصير الحائط نفسه</p>
-    </div>
+    <figure class="panel-figure" role="group">
+      <div class="poster panel dawn">
+        <img class="panel-bleed" src="{{ART_GIFT_PANEL_DAWN}}" alt="سور طيني نجدي بشرفات مدرجة وفتحات مثلثة تحت سماء الفجر">
+        <p class="big">نجد</p>
+      </div>
+      <figcaption class="panel-cap">لوحة مستوحاة من خط نجد</figcaption>
+    </figure>
   </div>
   <div class="foot" aria-hidden="true"><span>نجد · العدد التذكاري الخاص</span><span class="num">١١</span></div>
 </div>
 
-<!-- ١٢ · اللوحة الثانية (خانة المصمم محفوظة بلا صورة) -->
+<!-- ١٢ · اللوحة الثانية -->
 <div class="page dark">
-  <div class="nav">
+<div class="nav">
     <i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#FAF4EA" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg></i><i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#FAF4EA" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5l7 7-7 7"/></svg></i><i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#FAF4EA" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16"/><path d="M4 13h9"/></svg></i><i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#FAF4EA" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7v10h-6v-6h-6v6H3z"/></svg></i>
   </div>
   <div class="content">
     <p class="eyebrow">القسم العاشر</p>
     <h1 class="page-t">لوحة نجد الثانية</h1>
-    <div class="poster dark1 slot-designer-art">
-      <svg class="sadu" viewBox="0 0 420 12" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect x="0" y="5.4" width="420" height="1.2"/><path d="M13 1 L18 6.0 L13 11 L8 6.0 Z"/><path d="M37 1 L42 6.0 L37 11 L32 6.0 Z"/><path d="M61 1 L66 6.0 L61 11 L56 6.0 Z"/><path d="M85 1 L90 6.0 L85 11 L80 6.0 Z"/><path d="M109 1 L114 6.0 L109 11 L104 6.0 Z"/><path d="M133 1 L138 6.0 L133 11 L128 6.0 Z"/><path d="M157 1 L162 6.0 L157 11 L152 6.0 Z"/><path d="M181 1 L186 6.0 L181 11 L176 6.0 Z"/><path d="M205 1 L210 6.0 L205 11 L200 6.0 Z"/><path d="M229 1 L234 6.0 L229 11 L224 6.0 Z"/><path d="M253 1 L258 6.0 L253 11 L248 6.0 Z"/><path d="M277 1 L282 6.0 L277 11 L272 6.0 Z"/><path d="M301 1 L306 6.0 L301 11 L296 6.0 Z"/><path d="M325 1 L330 6.0 L325 11 L320 6.0 Z"/><path d="M349 1 L354 6.0 L349 11 L344 6.0 Z"/><path d="M373 1 L378 6.0 L373 11 L368 6.0 Z"/><path d="M397 1 L402 6.0 L397 11 L392 6.0 Z"/></svg>
-      <p class="big">طين</p>
-      <p class="sub">نجد</p>
-      <p class="mid">حرف يمتد كالكشيدة</p>
-      <div class="wrow"><p class="w300">نجد</p><p class="w400">نجد</p><p class="w500">نجد</p><p class="w700">نجد</p><p class="w900">نجد</p></div>
-      <svg class="shurfat" viewBox="0 0 420 22" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect x="0" y="16" width="420" height="6"/><rect x="2" y="6" width="14" height="10"/><rect x="30" y="6" width="14" height="10"/><rect x="58" y="6" width="14" height="10"/><rect x="86" y="6" width="14" height="10"/><rect x="114" y="6" width="14" height="10"/><rect x="142" y="6" width="14" height="10"/><rect x="170" y="6" width="14" height="10"/><rect x="198" y="6" width="14" height="10"/><rect x="226" y="6" width="14" height="10"/><rect x="254" y="6" width="14" height="10"/><rect x="282" y="6" width="14" height="10"/><rect x="310" y="6" width="14" height="10"/><rect x="338" y="6" width="14" height="10"/><rect x="366" y="6" width="14" height="10"/><rect x="394" y="6" width="14" height="10"/></svg>
-    </div>
+    <figure class="panel-figure" role="group">
+      <div class="poster panel night">
+        <img class="panel-bleed" src="{{ART_GIFT_PANEL_NIGHT}}" alt="جدار حجري عصري بشرفات نجدية وفتحات مثلثة مضيئة ليلا">
+        <p class="big">طين</p>
+      </div>
+      <figcaption class="panel-cap">لوحة مستوحاة من خط نجد</figcaption>
+    </figure>
   </div>
   <div class="foot" aria-hidden="true"><span>نجد · العدد التذكاري الخاص</span><span class="num">١٢</span></div>
 </div>

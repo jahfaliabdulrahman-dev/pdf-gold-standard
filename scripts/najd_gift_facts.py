@@ -159,6 +159,16 @@ def cover_contrast():
     return result
 
 
+def _big_word(page, word: str) -> bool:
+    """True when `word` is painted as a >=100pt span, not merely present in the page title."""
+    for block in page.get_text("dict")["blocks"]:
+        for line in block.get("lines", []):
+            for span in line.get("spans", []):
+                if span.get("size", 0) >= 100 and span.get("text", "").strip() == word:
+                    return True
+    return False
+
+
 def geometry_facts(doc):
     """Row boxes, p7 guide lines, p8 verse padding, p9/p10/p14/p15 facts."""
     out = {}
@@ -245,9 +255,12 @@ def geometry_facts(doc):
         "الأرقام العربية المشرقية والغبارية", "والأحرف الإضافية",
         "وعلامة الريال والأقواس المزهرة")}
     out["p9_source_band"] = {k: (k in p9_norm) for k in (
-        "مصدر التسمية", "رابطة الويب العالمية", "معيار يونيكود",
-        "المشرقية أرقام", "المشرق العربي", "الغبارية أرقام المغرب والأندلس",
-        "ومنها انتقلت إلى العالم")}
+        "تسميتان تراثيتان", "المشرقية أرقام", "المشرق العربي",
+        "الغبارية أرقام المغرب والأندلس", "ومنها انتقلت إلى العالم")}
+    out["p9_source_attribution_removed"] = {
+        "no_alreq": "رابطة الويب العالمية" not in p9_norm,
+        "no_unicode_naming_source": "معيار يونيكود" not in p9_norm,
+    }
     p10 = doc[9].get_text()
     p10_norm = " ".join(p10.split())
     try:
@@ -256,6 +269,7 @@ def geometry_facts(doc):
     except Exception:
         pdfium_pages = []
     p10_pdfium = pdfium_pages[9] if len(pdfium_pages) > 9 else ""
+    out["p9_unicode_label"] = {"mupdf_exact": "Arabic-Indic digits" in p9_norm}
     out["p10_cards"] = {"weights": "خمسة أوزان وستة أنماط" in p10_norm, "coverage": "تغطية شاملة" in p10_norm}
     out["p10_sanitizer"] = {"heading": "OpenType Sanitizer" in p10,
                             "sentence": "كل ملفات الخط تجتاز هذا المدقق" in p10}
@@ -279,6 +293,14 @@ def geometry_facts(doc):
     out["p14_latin_absent"] = not re.search(r"[A-Za-z0-9]", t14)
     out["p14_arabic_digits"] = any("\u0660" <= ch <= "\u0669" for ch in t14)
     out["p14_widgets"] = sum(1 for _ in (p14.widgets() or []))
+    p11 = doc[10].get_text()
+    p12 = doc[11].get_text()
+    out["p11_panel"] = {"title": "لوحة نجد الأولى" in p11, "word": _big_word(doc[10], "نجد"),
+                        "caption": "لوحة مستوحاة من خط نجد" in p11,
+                        "latin_absent": not re.search(r"[A-Za-z0-9]", p11)}
+    out["p12_panel"] = {"title": "لوحة نجد الثانية" in p12, "word": _big_word(doc[11], "طين"),
+                        "caption": "لوحة مستوحاة من خط نجد" in p12,
+                        "latin_absent": not re.search(r"[A-Za-z0-9]", p12)}
     p15 = doc[14].get_text()
     out["p15"] = {
         "title": "المعيار الذهبي للنشر العربي" in p15,
@@ -346,6 +368,44 @@ def pure_line_problems(counts: dict | None = None, n_pages: int | None = None,
     return problems
 
 
+def panel_structure_facts(pdf) -> dict:
+    """Figure/Alt and Caption counts for the panels, using verify_pdf's one structure-tree walk."""
+    import verify_pdf as _gate
+    facts = _gate.figure_facts(pdf)
+    alts = [item["alt"] for item in facts["figures"]]
+    return {
+        "figure_tags": len(alts),
+        "p11_alt_present": any("سور طيني نجدي بشرفات مدرجة وفتحات مثلثة تحت سماء الفجر" == alt for alt in alts),
+        "p12_alt_present": any("جدار حجري عصري بشرفات نجدية وفتحات مثلثة مضيئة ليلا" == alt for alt in alts),
+        "caption_tags": facts["captions"],
+        "struct_error": "; ".join(facts["malformed"]),
+    }
+
+
+def panel_fact_problems(panel_struct: dict, facts: dict) -> list[str]:
+    """Fail-closed invariants for the panels and the p9 attribution correction."""
+    problems = []
+    if panel_struct.get("struct_error"):
+        problems.append(f"structure tree: {panel_struct['struct_error']}")
+    for key in ("p11_alt_present", "p12_alt_present"):
+        if panel_struct.get(key) is not True:
+            problems.append(f"{key} is not True")
+    if panel_struct.get("caption_tags") != 2:
+        problems.append(f"caption_tags={panel_struct.get('caption_tags')!r}, expected 2")
+    if panel_struct.get("figure_tags") != 5:
+        problems.append(f"figure_tags={panel_struct.get('figure_tags')!r}, expected 5")
+    for page in ("p11_panel", "p12_panel"):
+        for key, value in sorted((facts.get(page) or {}).items()):
+            if value is not True:
+                problems.append(f"{page}.{key}={value!r}")
+    for key, value in sorted((facts.get("p9_source_attribution_removed") or {}).items()):
+        if value is not True:
+            problems.append(f"p9_source_attribution_removed.{key}={value!r}")
+    if (facts.get("p9_unicode_label") or {}).get("mupdf_exact") is not True:
+        problems.append("p9_unicode_label.mupdf_exact is not True")
+    return problems
+
+
 def main() -> int:
     pdf_path = _ARGV[0] if len(_ARGV) > 0 else os.path.join(
         os.path.dirname(os.path.dirname(os.path.abspath(__file__))), spec_loader.default_pdf(NS))
@@ -367,6 +427,7 @@ def main() -> int:
         attachments = sorted(pdf.attachments.keys())
         print(f"attachments={attachments}")
         has_page_labels = "/PageLabels" in pdf.Root
+        panel_struct = panel_structure_facts(pdf)
     total, toc, nav, ref, leftover = link_breakdown(doc)
     uris = sorted({l.get("uri") for l in doc[NS.REF_PAGE].get_links() if l.get("kind") == fitz.LINK_URI})
     print(f"link annots={total}")
@@ -376,8 +437,12 @@ def main() -> int:
     print(f"links detail={toc} + {nav} + {ref} = {toc + nav + ref} (leftover={leftover})")
     print(f"uris={uris}")
     print(f"page_labels={has_page_labels}")
-    for key, value in geometry_facts(doc).items():
+    facts = geometry_facts(doc)
+    for key, value in facts.items():
         print(f"{key}={value}")
+    for key, value in panel_struct.items():
+        print(f"{key}={value}")
+    panel_problems = panel_fact_problems(panel_struct, facts)
     diac = source_diacritics()
     exempt = set(NS.PURE_LINE_VOCALISED_PAGES)
     print(f"source_diacritised_words_by_page={diac}")
@@ -398,7 +463,9 @@ def main() -> int:
         return 1
     for problem in pure_problems:
         print(f"ERROR: pure-line: {problem}", file=sys.stderr)
-    return 1 if pure_problems else 0
+    for problem in panel_problems:
+        print(f"ERROR: panel facts: {problem}", file=sys.stderr)
+    return 1 if (pure_problems or panel_problems) else 0
 
 
 if __name__ == "__main__":

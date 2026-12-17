@@ -11,6 +11,7 @@ THE 15 EPUB GUARDS (names are the contract; `--json` prints them verbatim)
   ocf-mimetype · ocf-container · ascii-filenames · xhtml5-wellformed · epubcheck-official ·
   a11y-opf-metadata · nav-tripartite-links · dpub-aria-pairing · heading-hierarchy · semantic-tables ·
   ace-by-daisy · rtl-lang-spine · arabic-css-hygiene · embedded-fonts · text-integrity
+An opt-in inline-images guard runs only when the spec declares EPUB_INLINE_IMAGES or the archive carries images.
 
 `epubcheck-official` and `ace-by-daisy` need Java/Node and are SKIPPED locally when no executable is supplied;
 CI runs both tools explicitly and fails on their output (`--epubcheck <jar>` and `--ace <bin>` wire them here).
@@ -25,6 +26,7 @@ import argparse
 import importlib
 import json
 import os
+import posixpath
 import re
 import shlex
 import shutil
@@ -879,6 +881,94 @@ def check_fonts(files, result, spec):
                       f"{len(declared)} embedded font(s) cover the text" if declared else "no fonts declared")
 
 
+IMAGE_SUFFIXES = {".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png"}
+
+
+def image_problems(files, spec):
+    """Inline images: declared once in package.opf, present, alt non-empty, hrefs resolve, visual access mode."""
+    problems = []
+    opt_in = bool(getattr(spec, "EPUB_INLINE_IMAGES", False))
+    archive = sorted(n for n in files if n.startswith("EPUB/")
+                     and os.path.splitext(n)[1].lower() in IMAGE_SUFFIXES)
+    if "EPUB/package.opf" not in files:
+        return ["EPUB/package.opf is missing; inline images cannot be declared"]
+    try:
+        opf = parse_xml(files["EPUB/package.opf"])
+    except ET.ParseError as exc:
+        return [f"package.opf is not well-formed: {exc}"]
+    manifest = {}
+    for item in opf.iter("{http://www.idpf.org/2007/opf}item"):
+        manifest[item.get("href", "")] = (item.get("id", ""), item.get("media-type", ""))
+    manifest_images = {href for href, (_id, media) in manifest.items()
+                       if media.startswith("image/") or os.path.splitext(href)[1].lower() in IMAGE_SUFFIXES}
+    actual = {name[len("EPUB/"):] for name in archive}
+    if not opt_in and (archive or manifest_images):
+        problems.append("image files present but the spec declares no EPUB_INLINE_IMAGES")
+    if opt_in and not archive:
+        problems.append("EPUB_INLINE_IMAGES declared but the archive has no image asset")
+    for href in sorted(manifest_images - actual):
+        problems.append(f"image {href} is listed in package.opf but missing from archive")
+    for href in sorted(actual - manifest_images):
+        problems.append(f"undeclared image file in archive: {href}")
+    for href in sorted(actual & manifest_images):
+        _id, media = manifest[href]
+        expected_media = IMAGE_SUFFIXES.get(os.path.splitext(href)[1].lower())
+        if expected_media is None:
+            problems.append(f"image {href} has an unsupported extension")
+        elif media != expected_media:
+            problems.append(f"image {href} manifest media-type {media!r} != {expected_media!r}")
+        if not _id:
+            problems.append(f"image {href} manifest item has no id")
+    for name, data in files.items():
+        if not name.endswith(".xhtml"):
+            continue
+        try:
+            root = parse_xml(data)
+        except ET.ParseError:
+            continue
+        for node in root.iter():
+            if str(node.tag).split("}")[-1] != "img":
+                continue
+            src = (node.get("src") or "").strip()
+            alt = (node.get("alt") or "").strip()
+            if not alt:
+                problems.append(f"{name}: <img> has empty alt")
+            if not src:
+                problems.append(f"{name}: <img> has no src")
+                continue
+            if src.startswith("data:"):
+                problems.append(f"{name}: inline <img> still uses a data URI")
+                continue
+            resolved = posixpath.normpath(posixpath.join(posixpath.dirname(name), src))
+            if resolved not in files:
+                problems.append(f"{name}: image href {src!r} does not resolve to an archive file")
+                continue
+            if not resolved.startswith("EPUB/"):
+                continue
+            rel = resolved[len("EPUB/"):]
+            if rel not in manifest_images:
+                problems.append(f"{name}: image href {src!r} is not listed in package.opf")
+    if archive:
+        modes = {meta.text.strip() for meta in opf.iter("{http://www.idpf.org/2007/opf}meta")
+                 if meta.get("property") == "schema:accessMode" and meta.text}
+        if "visual" not in modes:
+            problems.append("image assets present but schema:accessMode visual is missing")
+    return problems
+
+
+def check_images(files, result, spec):
+    has_images = any(n.startswith("EPUB/") and os.path.splitext(n)[1].lower() in IMAGE_SUFFIXES for n in files)
+    if not getattr(spec, "EPUB_INLINE_IMAGES", False) and not has_images:
+        return
+    problems = image_problems(files, spec)
+    if problems:
+        result.fail("inline-images", "; ".join(problems[:4]))
+    else:
+        count = len({n for n in files if n.startswith("EPUB/")
+                     and os.path.splitext(n)[1].lower() in IMAGE_SUFFIXES})
+        result.passed("inline-images", f"{count} image asset(s) declared and resolved")
+
+
 def check_text(files, result, source_pdf=None, spec_name=None):
     problems = []
     parsed_pages = []
@@ -1053,6 +1143,7 @@ def main():
     check_rtl(files, result)
     check_css(files, result)
     check_fonts(files, result, spec)
+    check_images(files, result, spec)
     check_text(files, result, args.source_pdf, args.spec)
     check_epubcheck(args.epub, result, args.epubcheck, spec)
     check_ace(args.epub, result, args.ace)
