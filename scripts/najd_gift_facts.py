@@ -271,8 +271,9 @@ def geometry_facts(doc):
     p10_pdfium = pdfium_pages[9] if len(pdfium_pages) > 9 else ""
     out["p9_unicode_label"] = {"mupdf_exact": "Arabic-Indic digits" in p9_norm}
     out["p10_cards"] = {"weights": "خمسة أوزان وستة أنماط" in p10_norm, "coverage": "تغطية شاملة" in p10_norm}
-    out["p10_sanitizer"] = {"heading": "OpenType Sanitizer" in p10,
+    out["p10_sanitizer"] = {"removed": "OpenType Sanitizer" not in p10,
                             "sentence": "كل ملفات الخط تجتاز هذا المدقق" in p10}
+    out["p10_latin_absent"] = not re.search(r"[A-Za-z0-9]", p10)
     out["p10_number"] = {"pdfium": "١٦٥٬٩٠٧" in p10_pdfium,
                          "mupdf_reversed": "٧٠٩٬٥٦١" in p10}
     out["p10_dev_words"] = {w: (w in p10) for w in ("فحصا", "عطلا", "طفرات", "check")}
@@ -403,6 +404,8 @@ def panel_fact_problems(panel_struct: dict, facts: dict) -> list[str]:
             problems.append(f"p9_source_attribution_removed.{key}={value!r}")
     if (facts.get("p9_unicode_label") or {}).get("mupdf_exact") is not True:
         problems.append("p9_unicode_label.mupdf_exact is not True")
+    if facts.get("p10_latin_absent") is not True:
+        problems.append("p10_latin_absent is not True")
     return problems
 
 

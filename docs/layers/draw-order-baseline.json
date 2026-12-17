@@ -67,9 +67,9 @@
     "same_line_rtl": 8,
     "document": "najd-gift.pdf",
     "measured": "2026-12-17",
-    "source_sha256": "2ea60ce549c7788e6effa0dd766f6a44ab1f8d8e952b6f7d8a2a507f59e12c3a",
+    "source_sha256": "9f3854a0289caea6ffdf706b1532e5b272fad941a45b5c9086d79bc52324735f",
     "previous": {
-      "source_sha256": "2de7df05968df0c54d474e3e8a0e1e80199307a557b5f2f5232411a88eadd8cd",
+      "source_sha256": "2ea60ce549c7788e6effa0dd766f6a44ab1f8d8e952b6f7d8a2a507f59e12c3a",
       "same_line_rtl": 8
     },
     "history": [
@@ -135,6 +135,11 @@
       },
       {
         "source_sha256": "2ea60ce549c7788e6effa0dd766f6a44ab1f8d8e952b6f7d8a2a507f59e12c3a",
+        "same_line_rtl": 8,
+        "date": "2026-12-17"
+      },
+      {
+        "source_sha256": "9f3854a0289caea6ffdf706b1532e5b272fad941a45b5c9086d79bc52324735f",
         "same_line_rtl": 8,
         "date": "2026-12-17"
       }

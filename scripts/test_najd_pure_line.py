@@ -66,6 +66,7 @@ class PanelFactGuard(unittest.TestCase):
             "p12_panel": {"title": True, "word": True, "caption": True, "latin_absent": True},
             "p9_source_attribution_removed": {"no_alreq": True, "no_unicode_naming_source": True},
             "p9_unicode_label": {"mupdf_exact": True},
+            "p10_latin_absent": True,
         }
         return panel, geometry
 
