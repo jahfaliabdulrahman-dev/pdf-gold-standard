@@ -16,18 +16,11 @@ counts as a catch.
 import os
 import re
 import shutil
-import sys
 import tempfile
 
 import pikepdf
 
-REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
-if REPO not in sys.path:
-    sys.path.insert(0, REPO)
-if os.path.join(REPO, "scripts") not in sys.path:
-    sys.path.insert(0, os.path.join(REPO, "scripts"))
-
-import pdfops
+from . import pdfops
 
 
 class _NA(Exception):
@@ -213,9 +206,7 @@ def _tu_fonts(pdf):
 
 
 def _rewrite_tu(pdf, font, mapping_fn) -> bool:
-    import sys
-    sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "scripts")))
-    from fix_text_layer import parse_tu, write_tu
+    from .cmap import parse_tu, write_tu
     cmap = parse_tu(font["/ToUnicode"].read_bytes().decode("latin-1"))
     new = mapping_fn(cmap)
     if new is None:
@@ -266,10 +257,8 @@ def m_drop_mark(src, dst):
     with pikepdf.open(src) as pdf:
         fonts = _tu_fonts(pdf)
         mark_codes = {}
+        from .cmap import parse_tu
         for name, font in fonts.items():
-            import sys
-            sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "scripts")))
-            from fix_text_layer import parse_tu
             for code, text in parse_tu(font["/ToUnicode"].read_bytes().decode("latin-1")).items():
                 if len(text) == 1 and 0x064B <= ord(text) <= 0x0652:
                     mark_codes.setdefault(name, set()).add(code)

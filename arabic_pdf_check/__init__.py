@@ -10,4 +10,11 @@ declared limits are imported, never re-implemented. Two modes:
 
 See `docs/checker-v0/` for the sources, the plan, the review rounds and the measurements.
 """
-__version__ = "0.1.0"
+try:
+    from conformance._version import __version__
+except ImportError:          # a developer checkout: the build-time version file is not in the source tree
+    from importlib.metadata import PackageNotFoundError, version
+    try:
+        __version__ = version("arabic-pdf-check")
+    except PackageNotFoundError:
+        __version__ = "0+unknown"

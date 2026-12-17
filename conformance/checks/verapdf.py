@@ -1,20 +1,15 @@
 """veraPDF, batched: one JVM for many files, the same guard the pipeline uses.
 
-The reader is `scripts/verapdf_json.guard` — the repository's one reader of a veraPDF report, which refuses a
-report that did not judge, judged another profile, or whose verdict disagrees with its rules. Nothing here
+The reader is `conformance.verapdf_json.guard` — the repository's one reader of a veraPDF report, which refuses
+a report that did not judge, judged another profile, or whose verdict disagrees with its rules. Nothing here
 re-implements that. What is added is batching: 54 cases × 2 flavours × one JVM each would cost more time than
 the builds themselves, so the files go in one call and the report's jobs are mapped back by item name.
 """
 import json
 import os
 import subprocess
-import sys
 
-REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
-if os.path.join(REPO, "scripts") not in sys.path:
-    sys.path.insert(0, os.path.join(REPO, "scripts"))
-
-from verapdf_json import PROFILE, _key, guard        # noqa: E402  (one reader, one key format)
+from ..verapdf_json import PROFILE, _key, guard
 
 FLAVOURS = ("ua1", "3b")
 _CACHE: dict = {}

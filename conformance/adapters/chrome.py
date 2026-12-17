@@ -13,6 +13,7 @@ to paper over.
 """
 import contextlib
 import hashlib
+import importlib.util
 import os
 import shutil
 import subprocess
@@ -21,20 +22,36 @@ import tempfile
 
 import pikepdf
 
-import chrome_pin
+from .. import chrome_pin
 
 from . import case_spec, fonts, html
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PROJ = os.path.abspath(os.path.join(HERE, "..", ".."))
-if os.path.join(PROJ, "scripts") not in sys.path:
-    sys.path.insert(0, os.path.join(PROJ, "scripts"))     # fix_text_layer lives with the pipeline
 FEATURES = os.path.join(HERE, "features.toml")
 HEADING_TAGS = {f"/H{i}": i for i in range(1, 7)}
 
 
 class BuildError(RuntimeError):
     """The engine did not produce the file the case asks for — refused by name, never published."""
+
+
+def _fix_text_layer_module():
+    """The pipeline's writer, loaded by path without putting `scripts/` on `sys.path`.
+
+    The checker wheel does not ship the producer stages; a build that needs them names that limit instead of
+    leaking a `sys.path` mutation into every importer (and a missing-module traceback into a customer's run).
+    """
+    path = os.path.join(PROJ, "scripts", "fix_text_layer.py")
+    if not os.path.isfile(path):
+        raise BuildError("fix_text_layer.py is not available — this build needs the repository producer "
+                         "modules, not the standalone checker wheel")
+    spec = importlib.util.spec_from_file_location("_conformance_fix_text_layer", path)
+    if spec is None or spec.loader is None:
+        raise BuildError("fix_text_layer.py could not be loaded")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
 
 
 def chrome_bin() -> tuple[str, str]:
@@ -81,8 +98,8 @@ def render_case(case: dict, out_pdf: str, engine: str = "chrome") -> dict:
     """Build one case. Returns the producer facts the certificate needs (no timings, no paths)."""
     if engine not in ("chrome", "chrome-raw"):
         raise BuildError(f"engine {engine!r} is not built by this adapter")
-    fonts.path(case["font"])                       # refuses a missing/wrong font before Chrome starts
     chrome, version = chrome_bin()
+    fonts.path(case["font"])                       # refuses a missing/wrong font before Chrome starts
     markup = html.render(case)
     work = tempfile.mkdtemp(prefix="conf-case-")
     try:
@@ -101,19 +118,17 @@ def render_case(case: dict, out_pdf: str, engine: str = "chrome") -> dict:
             shutil.copyfile(raw, out_pdf)
             producer["outline"] = "none"
             return producer
-        from fix_text_layer import process as fix_text_layer       # scripts/ is on sys.path via cli.py
+        ftl = _fix_text_layer_module()                 # loaded by path: no `scripts/` sys.path mutation
         fixed = os.path.join(work, "fixed.pdf")
         # `CONFORMANCE_NO_JOINERS=1` measures what the invisible U+200B/U+2060 cost: the review asked for an
         # A/B, not a preference. Nothing in the shipping pipeline reads this — it is the measurement switch, and
         # the flag exists in the adapter (never in `fix_text_layer`), so production behaviour cannot drift by it.
         if os.environ.get("CONFORMANCE_NO_JOINERS") == "1":
-            import contextlib
-            import fix_text_layer as _ftl
             with contextlib.ExitStack() as stack:
-                stack.enter_context(_patch(_ftl, "WJ", ""))
-                fix_text_layer(raw, fixed, strict_widths=True)
+                stack.enter_context(_patch(ftl, "WJ", ""))
+                ftl.process(raw, fixed, strict_widths=True)
         else:
-            fix_text_layer(raw, fixed, strict_widths=True)
+            ftl.process(raw, fixed, strict_widths=True)
         # Provenance exactly as build.py sets it: the markup hash the build handed the engine. postprocess
         # copies it into XMP (xmpMM:DocumentID) and removes the raw keys, so every case gets its own id.
         stamped = os.path.join(work, "stamped.pdf")
@@ -121,7 +136,11 @@ def render_case(case: dict, out_pdf: str, engine: str = "chrome") -> dict:
             pdf.docinfo["/SourceFile"] = f"{case['id']}.html"
             pdf.docinfo["/SourceSHA256"] = producer["markup_sha256"]
             pdf.save(stamped)
-        import postprocess
+        try:
+            import postprocess
+        except ImportError as exc:
+            raise BuildError("postprocess.py is not available — this build needs the repository producer "
+                             "modules, not the standalone checker wheel") from exc
         postprocess.apply(stamped, out_pdf, profile="web", features_path=FEATURES,
                           rendered_sha=producer["markup_sha256"], chrome_version=version,
                           doc_spec=case_spec.make(case))

@@ -28,9 +28,6 @@ import os
 import subprocess
 import sys
 
-REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".."))
-sys.path.insert(0, REPO)
-
 import pypdfium2
 
 from conformance.checks import metrics

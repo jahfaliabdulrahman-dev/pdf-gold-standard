@@ -12,7 +12,7 @@ file `render_document` (Path F) produces, a file a customer brings. This package
 
 Nothing here imports `nav_spec`, `report_spec`, `najd_spec`, `gate_policy` or any calibrated constant. What
 it does share with the pipeline is the *general* machinery: `pdfops` (what paints, where text lands, the
-declared model) and `scripts/verapdf_json.py` (the validator's report reader). One implementation, two
+declared model) and `conformance/verapdf_json.py` (the validator's report reader). One implementation, two
 consumers — the alternative is two readers that drift.
 
 Vocabulary that the code keeps distinct, because conflating them is how a gate lies:

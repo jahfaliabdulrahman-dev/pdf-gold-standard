@@ -90,7 +90,7 @@ def verify_command(a) -> int:
 
 
 def controls_command(a) -> int:
-    """Run the controls now and store them — the only command that launches Chrome or Swift."""
+    """Run the controls now and store them — the only command that runs the controls (readers and PDF tools)."""
     from conformance.readers import available, declared, limitations
     from conformance.readers.controls_runner import cache_root
     ok, _missing = available()
@@ -112,6 +112,18 @@ def controls_command(a) -> int:
                 refused += 1
                 print(f"FAIL {kind}:{name} {version} — {why}")
     print(f"controls: {stored} stored, {refused} refused · cache {cache_root()}")
+    return 0
+
+
+def install_pdfjs_command(a) -> int:
+    """Install the pinned pdf.js package into the cache with `npm ci` from the shipped lockfile."""
+    from conformance.readers import pdfjs
+    try:
+        target = pdfjs.install()
+    except Exception as exc:
+        print(f"REFUSED — {' '.join(str(exc).split())[:300]}")
+        return 2
+    print(f"pdf.js installed in {target} (npm ci from conformance/readers/package-lock.json)")
     return 0
 
 
@@ -169,6 +181,8 @@ def main(argv=None) -> int:
     m.add_argument("-o", "--out", default=None)
     ctl = sub.add_parser("controls", help="run and store the reader controls (check never runs them)")
     ctl.add_argument("--refresh", action="store_true", help="run every control now and store the result")
+    ip = sub.add_parser("install-pdfjs", help="install the pinned pdf.js reader into the cache (runs npm ci)")
+    ip.set_defaults(cmd="install-pdfjs")
     a = ap.parse_args(argv)
     if a.cmd == "check":
         return check_command(a)
@@ -176,6 +190,8 @@ def main(argv=None) -> int:
         return verify_command(a)
     if a.cmd == "controls":
         return controls_command(a)
+    if a.cmd == "install-pdfjs":
+        return install_pdfjs_command(a)
     return manifest_command(a)
 
 

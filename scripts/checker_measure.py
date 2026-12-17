@@ -44,7 +44,7 @@ from conformance.checks import lexical, mcid_text, metrics, structure, visual_or
 from conformance.checks import segment_order                                        # noqa: E402
 from conformance.readers import MATRIX, available, pages_many, text_many   # noqa: E402
 from conformance.corpus import cases as corpus_cases                          # noqa: E402
-import chrome_pin                                                             # noqa: E402
+from conformance import chrome_pin                                             # noqa: E402
 import checker_fixtures                                                       # noqa: E402
 
 DOCS = {"guide": "guide-v3-ar.pdf", "report": "report.pdf", "najd": "najd.pdf", "print": "report-print.pdf"}

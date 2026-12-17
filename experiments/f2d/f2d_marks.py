@@ -348,8 +348,7 @@ def verapdf_rules(path: str, flavours: tuple[str, ...] = ("3b", "ua1")) -> dict:
     too, so its exit code cannot distinguish "the mutation regressed" from "the baseline is stale".
     Comparing rule SETS before and after the mutation answers the question the gate cannot.
     """
-    sys.path.insert(0, os.path.join(PROJ, "scripts"))
-    from verapdf_json import guard, failing_rules
+    from conformance.verapdf_json import guard, failing_rules
 
     out: dict = {}
     for flavour in flavours:

@@ -4,7 +4,7 @@
 Two controls:
   1. an entry whose control script does not exist is refused (`DeclaredRefused`), never applied;
   2. the real entry (PDFium's RTL row order) holds only when its control reproduces on THIS install — the
-     control builds the row with the pinned engine, reads it with PDFium and must see value-before-label.
+     control reads the committed fixture with PDFium and must see value-before-label.
 A stale behaviour (control says false) is refused by the same path; the message names the reason.
 """
 import os

@@ -30,7 +30,7 @@ except ModuleNotFoundError as _exc:                      # a producer tool, not 
     raise SystemExit(f"the mutation selftest builds its inputs with the optional engine — {MUPDF_INSTALL}") from None
 import pikepdf  # noqa: E402
 
-import pdfops  # noqa: E402  (the key name the producer writes and this mutation must plant)
+from conformance import pdfops  # noqa: E402  (the key name the producer writes and this mutation must plant)
 import reversed_merge  # noqa: E402  (the one PDF content tokenizer; P-1's rule module)
 
 import spec_loader  # noqa: E402

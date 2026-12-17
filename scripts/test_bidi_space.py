@@ -23,7 +23,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.abspath(os.path.join(HERE, "..")))
 
 import postprocess  # noqa: E402
-import pdfops  # noqa: E402  (the key name the producer writes and this test must plant)
+from conformance import pdfops  # noqa: E402  (the key name the producer writes and this test must plant)
 
 FAILS = []
 

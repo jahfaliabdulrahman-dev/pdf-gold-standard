@@ -494,8 +494,7 @@ PY
 # 5) veraPDF counts for one file (ua1 and 3b); $WORK is a positional argument, not a quoted heredoc
 .venv/bin/python - "$WORK" <<'PY'
 import sys
-sys.path.insert(0, 'scripts')
-from verapdf_json import failing_rules_detail
+from conformance.verapdf_json import failing_rules_detail
 work = sys.argv[1]
 for f in ('ua1', '3b'):
     print(f, len(failing_rules_detail(f'{{work}}/L1/lever1.pdf', f)))
@@ -554,7 +553,7 @@ veraPDF {_esc(_verapdf_version(meta))}</div>
 {literals}
 
 <h2>٦ · veraPDF</h2>
-<div class="sub">الإصدار: <code>{_esc(_verapdf_version(meta))}</code>؛ القارئ واحد: <code>scripts/verapdf_json.py</code>؛ المطابقة على اسم الملف الشخصي بالضبط.</div>
+<div class="sub">الإصدار: <code>{_esc(_verapdf_version(meta))}</code>؛ القارئ واحد: <code>conformance/verapdf_json.py</code>؛ المطابقة على اسم الملف الشخصي بالضبط.</div>
 <table><thead><tr><th>المستند</th><th>الملف</th><th>ua1 · 3b</th></tr></thead><tbody>
 {''.join(vp_rows)}</tbody></table>
 

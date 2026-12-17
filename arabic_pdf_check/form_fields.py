@@ -46,7 +46,6 @@ Sources (all cited in the measurement README):
 import hashlib
 import numbers
 import os
-import sys
 import unicodedata
 from collections import Counter, defaultdict
 
@@ -55,10 +54,9 @@ from fontTools import agl
 from fontTools.encodings.StandardEncoding import StandardEncoding
 
 REPO = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
-sys.path.insert(0, REPO)
 
-from conformance.cmap import parse_tu_report  # noqa: E402
-from conformance.checks.metrics import ARABIC, is_presentation_form  # noqa: E402
+from conformance.cmap import parse_tu_report
+from conformance.checks.metrics import ARABIC, is_presentation_form
 
 DATA = os.path.join(REPO, "conformance", "data", "DerivedJoiningType-18.0.0.txt")
 DATA_SHA256 = "e2408ff2c92b175b0f7bf62c989bbb54c7b077528fe31f8d69b96fa09e7d61ed"

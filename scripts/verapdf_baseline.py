@@ -15,10 +15,10 @@ import os
 import sys
 import tomllib
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from verapdf_json import failing_rules  # noqa: E402  (the one reader of a veraPDF report)
-
 PROJ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+if PROJ not in sys.path:
+    sys.path.insert(0, PROJ)
+from conformance.verapdf_json import failing_rules  # noqa: E402  (the one reader of a veraPDF report)
 
 # document -> (built pdf, its baseline)
 DOCS = (
