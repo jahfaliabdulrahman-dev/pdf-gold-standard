@@ -279,3 +279,32 @@ FOOTER = {2: 3, 3: 4, 4: 5, 5: 6, 6: 7, 7: 8, 8: 9, 9: 10, 10: 11, 11: 12, 12: 1
 # >>> CALIBRATED EXPECTED_LINKS
 EXPECTED_LINKS = 61
 # <<< CALIBRATED EXPECTED_LINKS
+
+# Reflow-reader gate (scripts/reflow_gate.py). @Voice follows drawing order and font size and merges close
+# lines; these are the document's declared checks. REFLOW_WAIVERS records the three items whose removal needs
+# a visual gap (owner instruction 2026-12-17: stop and write the reason instead of implementing a visual
+# change): control PDFs outside the project reproduce the app-only merges (najd-gift-v2b-2026-12-17/controls).
+REFLOW_DOC = {
+    "panels": [
+        {"page": 11, "caption": "لوحة مستوحاة من خط نجد", "word": "نجد"},
+        {"page": 12, "caption": "لوحة مستوحاة من خط نجد", "word": "طين"},
+    ],
+    "display_numbers": [{"page": 10, "text": "١٦٥٬٩٠٧", "min_size": 40}],
+    "verse_pages": [8],
+    "back_cover": [{"page": 16, "title": "نجد", "min_size": 80}],
+    "headings": [
+        {"page": 10, "text": "مدقق الملفات", "min_size": 20, "body": "كل ملفات الخط"},
+        {"page": 10, "text": "OpenType Sanitizer", "min_size": 17},
+    ],
+}
+REFLOW_WAIVERS = [
+    {"rule": "display-number-separation", "page": 10,
+     "reason": "visual-change-required: separating the 44 pt number from its 10.5 pt sentence needs a vertical gap; "
+               "the app-only merge is reproduced by an external control PDF (owner instruction 2026-12-17: stop)"},
+    {"rule": "verse-line-separation", "page": 8,
+     "reason": "visual-change-required: separating the verse lines needs a layout change; the app-only merge is "
+               "reproduced by an external control PDF (owner instruction 2026-12-17: stop)"},
+    {"rule": "back-cover-title-separation", "page": 16,
+     "reason": "visual-change-required: separating the 96 pt title from its 15 pt subtitle needs a vertical gap; "
+               "the app-only merge is reproduced by an external control PDF (owner instruction 2026-12-17: stop)"},
+]
