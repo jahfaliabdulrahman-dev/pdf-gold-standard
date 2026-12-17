@@ -16,7 +16,7 @@ import pikepdf
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from pdfops import model_boundary  # noqa: E402
+from conformance.pdfops import model_boundary  # noqa: E402
 
 
 def _pdf(content: bytes, forms=None, page_forms=None):

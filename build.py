@@ -19,7 +19,7 @@ import tempfile
 
 import fitz  # PyMuPDF
 
-import chrome_pin
+from conformance import chrome_pin
 import spec_base
 import spec_loader
 from render_markup import rendered_markup, markup_sha256

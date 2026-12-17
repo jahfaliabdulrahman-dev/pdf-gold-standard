@@ -17,7 +17,7 @@ import pikepdf
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.dirname(HERE))
-from pdfops import model_stats  # noqa: E402
+from conformance.pdfops import model_stats  # noqa: E402
 
 COLS = ("document", "forms@1", "nested", "text-in-form", "Ts", "rotated cm", "verdict")
 

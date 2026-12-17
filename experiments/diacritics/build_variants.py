@@ -26,7 +26,7 @@ sys.path.insert(0, ROOT)
 import fitz  # noqa: E402
 import pikepdf  # noqa: E402
 
-import chrome_pin  # noqa: E402
+from conformance import chrome_pin  # noqa: E402
 import fix_text_layer as F  # noqa: E402
 
 

@@ -10,7 +10,6 @@ It builds the wheel with pip (about two seconds, no install) and reads the archi
 the artifact a user receives, not about the source tree.
 """
 import importlib.metadata as md
-import json
 import os
 import re
 import subprocess
@@ -21,17 +20,22 @@ import zipfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.abspath(os.path.join(HERE, "..", ".."))
+sys.path.insert(0, REPO)
+from conformance.licensing import AGPL, GPL, audit_node_modules  # noqa: E402
+
+# Proved against the expression itself before it is trusted; test vectors live with the test, not the wheel.
+SPELLINGS = (("GPL-3.0", True), ("GPL 3.0", True), ("GPLv3", True), ("GNU General Public License v3.0", True),
+             ("GNU General Public Licence", True), ("General Public License v3", True),
+             ("General  Public License v3", True),
+             ("GNU Library General Public License", False),
+             ("GNU Lesser General Public License", False), ("GNU Lesser  General Public License", False),
+             ("GNU Lesser\nGeneral Public License", False), ("LGPL-2.1", False), ("AGPL-3.0", False))
+AGPL_SPELLINGS = (("AGPL-3.0", True), ("AGPLv3", True), ("GNU Affero General Public License v3.0", True),
+                  ("GNU Affero General Public Licence", True), ("GPL-3.0", False),
+                  ("LGPL-2.1", False), ("GNU Library General Public License", False))
+from conformance.readers import cache_dir  # noqa: E402  (the one cache-root definition, same as controls/pdfjs)
 
 fails = []
-# Copyleft is refused in the shipped set — AGPL because network use is the obligation the product cannot pass
-# on, and plain GPL because a closed product cannot ship it either (this repository already refused `qalam` for
-# being GPL-3). LGPL is a different obligation (relinking) and is explicitly out, as is AGPL inside GPL's arm.
-# A name deny-list would be a word list the next package walks past, so the test reads the installed METADATA —
-# the licence itself, not the name — and both spells the common forms: `GPLv3`, `GPL-3.0`,
-# `GNU General Public License v3.0` all match, `LGPL-2.1` and `GNU Lesser General Public License` do not.
-AGPL = re.compile(r"agpl|affero", re.I)
-GPL = re.compile(r"(?<![la])(?:\bgpl\b|gpl-?v?[23])"
-                 r"|(?<![Ll]esser )(?<![Aa]ffero )general public license", re.I)
 
 
 def check(name, ok, detail=""):
@@ -166,39 +170,29 @@ for name in sorted(who):
         gpl.append(f"{name}: {joined[:60]}")
 check("no-agpl-in-the-installed-closure", not agpl, "; ".join(agpl))
 check("no-gpl-in-the-installed-closure", not gpl, "; ".join(gpl))
-# The expression itself is the gate, so it is proved against the five spellings before it is trusted.
-SPELLINGS = {("GPL-3.0", True), ("GPLv3", True), ("GNU General Public License v3.0", True),
-             ("LGPL-2.1", False), ("AGPL-3.0", False)}
-check("gpl-expression-catches-the-five-spellings",
+# The expression itself is the gate, so it is proved against the known spellings before it is trusted.
+check("gpl-expression-catches-its-spellings",
       all(bool(GPL.search(text)) == want for text, want in SPELLINGS),
       str({text: bool(GPL.search(text)) for text, _ in SPELLINGS}))
+check("agpl-expression-catches-its-spellings",
+      all(bool(AGPL.search(text)) == want for text, want in AGPL_SPELLINGS),
+      str({text: bool(AGPL.search(text)) for text, _ in AGPL_SPELLINGS}))
 check("every-distribution-declares-its-licence", not unknown,
       f"no licence metadata (add a pinned override): {unknown}")
 print(f"     licences read for {scanned} installed distribution(s) reachable from {len(directs)} direct "
       f"dependencies, extras excluded")
 # The same refusal for the OPTIONAL JavaScript reader: `pdfjs-dist` is npm, not PyPI, so its licence is read from
 # the installed package's own `package.json` — the licence itself, not a name list. Not installed is not a pass:
-# it says «not installed» and names the command.
-NODEMODULES = os.path.join(REPO, "conformance", "readers", "node_modules")
+# it says «not installed» and names the command. The one install location is the shared cache root
+# (`conformance.readers.cache_dir()`), written by `arabic-pdf-check install-pdfjs`.
+NODEMODULES = os.path.join(cache_dir(), "pdfjs", "node_modules")
 if os.path.isdir(NODEMODULES):
-    npm_bad, npm_seen = [], []
-    # A closure, not a listing: `os.listdir` sees `@napi-rs` as one directory and would have claimed «1 package»
-    # while `pdfjs-dist` pulls its own tree. Every `package.json` under node_modules/ is read, scopes included.
-    for root, dirs, files in os.walk(NODEMODULES):
-        dirs[:] = [d for d in dirs if d != ".bin"]
-        if "package.json" not in files:
-            continue
-        meta_path = os.path.join(root, "package.json")
-        meta = json.load(open(meta_path, encoding="utf-8"))
-        name, lic = meta.get("name", os.path.basename(root)), str(meta.get("license") or meta.get("licenses") or "")
-        npm_seen.append(f"{name} {meta.get('version', '?')}")
-        if AGPL.search(lic) or GPL.search(lic) or not lic.strip():
-            npm_bad.append(f"{name}: {lic or 'NO LICENCE FIELD'}")
-    check("no-copyleft-in-the-node-closure", not npm_bad, "; ".join(npm_bad))
-    print(f"     npm licences read for {len(npm_seen)} package(s): {', '.join(npm_seen)}")
+    audit = audit_node_modules(NODEMODULES)
+    check("no-copyleft-in-the-node-closure", not audit["bad"], "; ".join(audit["bad"]))
+    print(f"     npm licences read for {len(audit['seen'])} package(s): {', '.join(audit['seen'])}")
 else:
-    print("SKIP no-copyleft-in-the-node-closure — conformance/readers/node_modules is absent "
-          "(run `npm ci` in conformance/readers)")
+    print("SKIP no-copyleft-in-the-node-closure — pdf.js is not installed in the cache "
+          "(run `arabic-pdf-check install-pdfjs`)")
 
 notice = os.path.join(REPO, "conformance", "data", "LICENSE-ar_words.txt")
 check("notice-exists", os.path.isfile(notice))

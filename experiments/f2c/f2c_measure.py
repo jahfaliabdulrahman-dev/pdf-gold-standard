@@ -138,7 +138,7 @@ def verapdf_version() -> str:
 
 
 def verapdf_counts(path: str) -> dict:
-    from verapdf_json import failing_rules_detail
+    from conformance.verapdf_json import failing_rules_detail
     out = {}
     for flavour in ("ua1", "3b"):
         try:

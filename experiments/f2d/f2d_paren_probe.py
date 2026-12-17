@@ -61,7 +61,7 @@ def codepoints(text: str) -> str:
 
 
 def chrome() -> str:
-    import chrome_pin
+    from conformance import chrome_pin
 
     path = os.environ.get("CHROME_PATH", "")
     if not path or not os.path.exists(path):

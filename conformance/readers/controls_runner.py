@@ -26,7 +26,9 @@ import sys
 import tempfile
 from datetime import datetime, timezone
 
+import conformance
 from ..hashing import sha256_file
+from . import cache_dir
 
 SCHEMA = "arabic-pdf-check-control/1"
 
@@ -55,22 +57,20 @@ def _why_line(text, limit: int = 300) -> str:
 
 
 def cache_root() -> str:
-    root = os.environ.get("ARABIC_PDF_CHECK_CACHE")
-    if not root:
-        base = os.environ.get("XDG_CACHE_HOME") or os.path.expanduser("~/.cache")
-        root = os.path.join(base, "arabic-pdf-check")
-    return os.path.join(root, "controls")
+    return os.path.join(cache_dir(), "controls")
 
 
-def repo_root(controls_dir: str) -> str:
-    return os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(controls_dir))))
+def repo_root() -> str:
+    return os.path.dirname(os.path.dirname(os.path.abspath(conformance.__file__)))
 
 
 _FINGERPRINT: dict[str, str] = {}
 
 
 def repo_fingerprint(controls_dir: str) -> str:
-    """A hash of every repo file a control imports, its Chrome pin, and the fonts it renders with.
+    """A hash of every repository file a control may read: scripts, registries, fixtures, adapters,
+    reader assets and fonts (extensions .py/.json/.pdf/.toml/.mjs/.swift/.gz/.txt; tests, corpus and
+    node_modules are excluded).
 
     The reader version alone is not enough: PR-1 changes `normalize`, the control scripts import it, and a
     cache keyed only by (reader, version, script) would serve a result proved against the old code. The
@@ -81,7 +81,7 @@ def repo_fingerprint(controls_dir: str) -> str:
     key = root
     if key in _FINGERPRINT:
         return _FINGERPRINT[key]
-    repo = repo_root(controls_dir)
+    repo = repo_root()
     h = hashlib.sha256()
     files = []
 
@@ -91,17 +91,13 @@ def repo_fingerprint(controls_dir: str) -> str:
             # The fingerprint covers the code a control imports, not the tests and corpus that describe it:
             # hashing `conformance/tests/**` made a test edit invalidate every stored control, so `check`
             # refused every limit for a change that cannot alter a reader's behaviour.
-            if name in ("__pycache__", "tests", "corpus"):
+            if name in ("__pycache__", "tests", "corpus", "node_modules"):
                 continue
             if os.path.isdir(path):
                 walk(path)
-            elif name.endswith((".py", ".json")):
+            elif name.endswith((".py", ".json", ".pdf", ".toml", ".mjs", ".swift", ".gz", ".txt")):
                 files.append(path)
     walk(os.path.join(repo, "conformance"))
-    for extra in ("chrome_pin.py",):
-        path = os.path.join(repo, extra)
-        if os.path.exists(path):
-            files.append(path)
     fonts = os.path.join(repo, "fonts")
     if os.path.isdir(fonts):
         for name in sorted(os.listdir(fonts)):
@@ -131,9 +127,10 @@ def run_control(entry: dict, controls_dir: str) -> dict:
     path = os.path.join(controls_dir, os.path.basename(script))
     if not script or not os.path.exists(path):
         raise ControlRefused(f"{entry['id']}: control script {script!r} does not exist")
-    repo = repo_root(controls_dir)
+    repo = repo_root()
+    module = "conformance.readers.controls." + os.path.splitext(os.path.basename(script))[0]
     try:
-        r = subprocess.run([sys.executable, path], capture_output=True, text=True, timeout=600,
+        r = subprocess.run([sys.executable, "-m", module], capture_output=True, text=True, timeout=600,
                            cwd=repo)
     except subprocess.TimeoutExpired:
         raise ControlRefused(f"{entry['id']}: control timed out (600 s)") from None

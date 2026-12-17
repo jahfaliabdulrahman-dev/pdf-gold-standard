@@ -20,7 +20,9 @@ controls run in `run` and `certify`, and a limit whose control stopped reproduci
 import hashlib
 import json
 import os
+import re
 import subprocess
+import tomllib
 
 import pikepdf
 
@@ -38,10 +40,11 @@ MATTERHORN = {
             "judgment are outside it by construction.",
 }
 
+_COMMIT_RE = re.compile(r"^[0-9a-f]{40}$")
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 SCHEMA = os.path.join(HERE, "schema", "certificate.v1.json")
 SCHEMA_V2 = os.path.join(HERE, "schema", "certificate.v2.json")
-REPO = os.path.abspath(os.path.join(HERE, ".."))
 
 
 class CertError(RuntimeError):
@@ -52,17 +55,68 @@ def _sha256(path: str) -> str:
     return sha256_file(path)
 
 
-def _git(*args) -> str:
-    r = subprocess.run(["git", "-C", REPO, *args], capture_output=True, text=True, timeout=60)
-    return r.stdout.strip() if r.returncode == 0 else ""
+def _stamped_commit() -> tuple[str, bool] | None:
+    """The commit and dirty bit setuptools-scm stamped into the wheel at build time — read from the package, never git."""
+    try:
+        from . import _version
+    except ImportError:
+        return None
+    raw = getattr(_version, "commit_id", None) or getattr(_version, "__commit_id__", None)
+    if not raw:
+        return None
+    node = str(raw).strip()
+    if node.startswith("g"):
+        node = node[1:]
+    commit = node.split(".", 1)[0]
+    if not _COMMIT_RE.fullmatch(commit):
+        return None
+    dirty = bool(getattr(_version, "dirty", getattr(_version, "__dirty__", False)))
+    if ".d" in node:
+        dirty = True
+    return commit, dirty
+
+
+def _own_checkout_commit() -> tuple[str, bool] | None:
+    """Developer checkout only: read git AFTER proving the package root is our own repository root.
+
+    `git -C` climbs to the nearest repository; without the top-level equality and the project-name check, a
+    wheel installed inside a customer's repository would name the customer's HEAD as our code. A wheel in
+    site-packages has no root `pyproject.toml`, so `pipeline_commit()` skips this path and reads its stamped
+    `_version.py` commit; no subprocess is spawned in an installed wheel.
+    """
+    root = os.path.dirname(HERE)
+    try:
+        with open(os.path.join(root, "pyproject.toml"), "rb") as fh:
+            if (tomllib.load(fh).get("project") or {}).get("name") != "arabic-pdf-check":
+                return None
+        top = subprocess.run(["git", "-C", root, "rev-parse", "--show-toplevel"],
+                             capture_output=True, text=True, timeout=60)
+        if top.returncode != 0 or os.path.realpath(top.stdout.strip()) != os.path.realpath(root):
+            return None
+        head = subprocess.run(["git", "-C", root, "rev-parse", "HEAD"],
+                              capture_output=True, text=True, timeout=60)
+        if head.returncode != 0 or not _COMMIT_RE.fullmatch(head.stdout.strip()):
+            return None
+        status = subprocess.run(["git", "-C", root, "status", "--porcelain", "--untracked-files=no"],
+                                capture_output=True, text=True, timeout=60)
+        if status.returncode != 0:
+            return None
+        return head.stdout.strip(), bool(status.stdout.strip())
+    except Exception:
+        return None
 
 
 def pipeline_commit() -> tuple[str, bool]:
-    commit = _git("rev-parse", "HEAD")
-    if not commit:
-        raise CertError("the pipeline commit cannot be read (git rev-parse HEAD) — a certificate must name its code")
-    dirty = bool(_git("status", "--porcelain", "--untracked-files=no"))
-    return commit, dirty
+    """Own checkout first (git after proof), then the build stamp; a wheel in site-packages has no own
+    checkout and never reads an enclosing repository."""
+    own = _own_checkout_commit()
+    if own is not None:
+        return own
+    stamped = _stamped_commit()
+    if stamped is not None:
+        return stamped
+    raise CertError("the pipeline commit cannot be read: this install carries no stamped build commit, and the "
+                    "code is not a checkout of our repository (git is never read from an enclosing repository)")
 
 
 def certify(pdf_path: str, case_id: str | None = None, engine: str = "unknown",
@@ -153,6 +207,8 @@ def certify(pdf_path: str, case_id: str | None = None, engine: str = "unknown",
         # instead of silently re-judging an old certificate against new floors.
         "ratchet_sha256": _sha256(ratchet.FILE) if os.path.exists(ratchet.FILE) else None,
         "tools": {"verapdf": _verapdf_version(),
+                  # certificate/2's tools object is sealed (additionalProperties false) and has no pdfjs slot;
+                  # the pdf.js version is recorded under readers. Adding it would change the report shape.
                   **{n: (readers[n]["version"] if n in readers else None)
                      for n in ("pdfium", "mupdf", "poppler", "pdfminer", "pdfkit")}},
         "claims": claims,

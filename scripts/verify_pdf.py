@@ -806,10 +806,10 @@ def _parent_tree(pdf) -> dict:
     return table
 
 
-from pdfops import (PAINT_OPS, artifact_shows, form_resolver, model_stats, outside_bands, private_keys, props_of,
+from conformance.pdfops import (PAINT_OPS, artifact_shows, form_resolver, model_stats, outside_bands, private_keys, props_of,
                     tiled_pattern_images)  # noqa: E402
 from gate_policy import LINE_ORDER_FLOOR  # noqa: E402
-import chrome_pin  # noqa: E402  (the engine every number here was measured on)
+from conformance import chrome_pin  # noqa: E402  (the engine every number here was measured on)
 
 
 def untagged_runs(pdf) -> list[str]:

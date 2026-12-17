@@ -27,6 +27,8 @@ env:
   # recorded per version, so an unpinned source turns every upstream bump into a red main. The version below
   # is the one whose floors the ratchet holds, and the step refuses any other by name.
   POPPLER_VERSION: "26.12.0"
+  # ONE Node pin for every job; the setup-node steps read this value.
+  NODE_VERSION: "22"
 
 jobs:
   changes:
@@ -277,7 +279,7 @@ jobs:
           java-version: '21'
       - uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version: ${{ env.NODE_VERSION }}
 
       - name: Install the producer's dependencies
         run: python3 -m pip install --disable-pip-version-check -r requirements.txt
@@ -391,10 +393,10 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version: ${{ env.NODE_VERSION }}
 
-      - name: pdf.js — the fourth required reader, from the lockfile
-        run: npm ci --prefix conformance/readers --ignore-scripts
+      - name: pdf.js — the fourth required reader, from the shipped lockfile into the cache
+        run: python3 -m arabic_pdf_check install-pdfjs
 
       - uses: actions/download-artifact@v5
         with:
@@ -562,6 +564,10 @@ jobs:
           fetch-tags: true
           fetch-depth: 0
 
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
       - uses: ./.github/actions/setup-mac-env
         with:
           chrome-version: ${{ env.CHROME_VERSION }}
@@ -586,6 +592,7 @@ jobs:
       - name: Fonts and reader controls — run once, store; the check path reads them and never launches a tool
         run: |
           python3 -m conformance.adapters.fetch_fonts
+          python3 -m arabic_pdf_check install-pdfjs
           python3 -m arabic_pdf_check controls --refresh
 
       - name: The checker — isolation, schema, thresholds, pages, privacy, reference and blind acceptance
@@ -606,6 +613,8 @@ jobs:
           python3 conformance/tests/test_pdfium_close.py
           python3 conformance/tests/test_reader_isolation.py
           python3 conformance/tests/test_poppler_dash.py
+          python3 conformance/tests/test_build_identity.py
+          python3 conformance/tests/test_pdfjs_cache.py
           python3 arabic_pdf_check/tests/test_isolation.py
           python3 arabic_pdf_check/tests/test_fonts.py
           python3 arabic_pdf_check/tests/test_schema.py
@@ -919,12 +928,12 @@ jobs:
         # docs/checker-v0/measurements/pr5b + pr5c, and gated on a copy from Firefox (pr5c/firefox-compare.json).
         uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version: ${{ env.NODE_VERSION }}
       - name: Install pdf.js and assert the four-reader verdict
         run: |
           set -euo pipefail
-          npm ci --prefix conformance/readers --ignore-scripts
           export ARABIC_PDF_CHECK_CACHE="$RUNNER_TEMP/bare-cache"
+          "$RUNNER_TEMP/bare/bin/python" -m arabic_pdf_check install-pdfjs
           "$RUNNER_TEMP/bare/bin/python" -m arabic_pdf_check check tests/vocalised_raw.pdf \
             -o "$RUNNER_TEMP/r4.json" --md "$RUNNER_TEMP/r4.md"
           "$RUNNER_TEMP/bare/bin/python" - "$RUNNER_TEMP/r4.json" "$RUNNER_TEMP/r4.md" <<'PY'
@@ -990,6 +999,100 @@ jobs:
                 f"structure {len(checks)} check(s) · certificate {len(cert['checks'])} check(s)")
           PY
 
+  checker-wheel:
+    # The checker as a wheel on both operating systems: build it, install it in a clean venv nested inside a
+    # FOREIGN git repository (an old `git -C REPO` would climb to that repository and stamp its HEAD), copy the
+    # guide in, and run check/verify/controls from an empty directory with no checkout on sys.path. Linux has
+    # four readers (PDFKit must be absent); macOS adds PDFKit and still issues the file verdict.
+    needs: [changes, build-guide]
+    if: needs.changes.outputs.docs_only != 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - name: Poppler reader (system)
+        run: |
+          if [ "${{ runner.os }}" = "macOS" ]; then
+            brew list poppler >/dev/null 2>&1 || brew install poppler
+          else
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq poppler-utils
+          fi
+      - name: Build the wheel
+        run: |
+          set -euo pipefail
+          WHEEL_DIR="$RUNNER_TEMP/wheel"
+          mkdir -p "$WHEEL_DIR"
+          python3 -m pip wheel . --no-deps -w "$WHEEL_DIR"
+          WHEEL_PATH="$(find "$WHEEL_DIR" -maxdepth 1 -name '*.whl' | head -1)"
+          test -n "$WHEEL_PATH"
+          echo "WHEEL_PATH=$WHEEL_PATH" >> "$GITHUB_ENV"
+          echo "EXPECTED_COMMIT=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
+          echo "LICENSING_SHA256=$(python3 -c 'import hashlib,pathlib;print(hashlib.sha256(pathlib.Path("conformance/licensing.py").read_bytes()).hexdigest())')" >> "$GITHUB_ENV"
+          echo "wheel: $WHEEL_PATH · commit $(git rev-parse HEAD)"
+      - name: Install in a clean venv inside a foreign repository
+        run: |
+          set -euo pipefail
+          FOREIGN="$RUNNER_TEMP/foreign-repo"
+          rm -rf "$FOREIGN"
+          mkdir -p "$FOREIGN"
+          cd "$FOREIGN"
+          git init -q
+          git config user.email foreign@example.invalid
+          git config user.name foreign
+          echo "a repository that is not this project" > README.md
+          git add README.md
+          git commit -qm "foreign repository commit"
+          echo "FOREIGN_COMMIT=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
+          python3 -m venv "$FOREIGN/.venv"
+          "$FOREIGN/.venv/bin/python" -m pip install --quiet --upgrade pip
+          "$FOREIGN/.venv/bin/python" -m pip install --quiet "$WHEEL_PATH"
+          echo "VENV_PYTHON=$FOREIGN/.venv/bin/python" >> "$GITHUB_ENV"
+      - name: Download the built guide (the Arabic document this job judges)
+        uses: actions/download-artifact@v5
+        with:
+          name: guide-v3-pdf
+          path: ${{ runner.temp }}/empty
+      - name: check, verify and controls from an empty directory with no repository on the path
+        run: |
+          set -euo pipefail
+          EMPTY="$RUNNER_TEMP/empty"
+          mkdir -p "$EMPTY"
+          cp tests/vocalised_raw.pdf tests/vocalised_truth.txt "$EMPTY/"
+          cp scripts/verify_standalone_wheel.py "$EMPTY/"
+          cd "$EMPTY"
+          unset PYTHONPATH || true
+          unset CHROME_PATH || true
+          if [ "${{ runner.os }}" = "macOS" ]; then
+            REQ="pdfium,poppler,pdfminer,pdfjs,pdfkit"
+            FORBID=""
+          else
+            REQ="pdfium,poppler,pdfminer,pdfjs"
+            FORBID="pdfkit"
+          fi
+          "$VENV_PYTHON" verify_standalone_wheel.py \
+            --empty-dir "$EMPTY" \
+            --pdf "$EMPTY/guide-v3-ar.pdf" \
+            --truth-pdf "$EMPTY/vocalised_raw.pdf" \
+            --truth "$EMPTY/vocalised_truth.txt" \
+            --expected-commit "$EXPECTED_COMMIT" \
+            --licensing-sha256 "$LICENSING_SHA256" \
+            --foreign-commit "$FOREIGN_COMMIT" \
+            --require-readers "$REQ" \
+            --forbid-readers "$FORBID"
+
   build:
     name: build
     runs-on: ubuntu-latest
@@ -1005,6 +1108,7 @@ jobs:
       - build-checker-measure
       - checker-bare
       - checker-linux
+      - checker-wheel
     if: always()
     steps:
       - name: Verify required CI path succeeded
@@ -1021,6 +1125,7 @@ jobs:
           CHECKER_MEASURE_RESULT: ${{ needs.build-checker-measure.result }}
           CHECKER_BARE_RESULT: ${{ needs.checker-bare.result }}
           CHECKER_LINUX_RESULT: ${{ needs.checker-linux.result }}
+          CHECKER_WHEEL_RESULT: ${{ needs.checker-wheel.result }}
         run: |
           if [ "$CHANGES_RESULT" != "success" ]; then
             echo "::error::changes classifier failed ($CHANGES_RESULT)"
@@ -1040,7 +1145,8 @@ jobs:
             "build-checker-tests=$CHECKER_TESTS_RESULT" \
             "build-checker-measure=$CHECKER_MEASURE_RESULT" \
             "checker-bare=$CHECKER_BARE_RESULT" \
-            "checker-linux=$CHECKER_LINUX_RESULT"; do
+            "checker-linux=$CHECKER_LINUX_RESULT" \
+            "checker-wheel=$CHECKER_WHEEL_RESULT"; do
             if [ "${name_val#*=}" != "success" ]; then
               echo "::error::Required job $name_val did not succeed"
               exit 1

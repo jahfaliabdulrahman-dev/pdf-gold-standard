@@ -25,11 +25,12 @@
 ## مصفوفة القرّاء
 
 - **Linux (افتراضي):** PDFium وpoppler وpdfminer، من `dependencies` في `pyproject.toml` — وهو ما يُثبَّته
-  `pip install -e .`. **MuPDF** صار extra اختياريًا (`mupdf`) لأن ترخيصه AGPLv3 أو تجاري، فلا يُشحن مع الأداة؛
+  `pip install .` (أو `pip install -e .` للمطوّر). **MuPDF** صار extra اختياريًا (`mupdf`) لأن ترخيصه AGPLv3 أو تجاري، فلا يُشحن مع الأداة؛
   يُعدّ مشاركًا حين يُثبَّت، ويُعلَن غائبًا حين لا. (تعديل ٢٦ نوفمبر — التفصيل والأدلة في
   `11-licensing-2026-11-26.md`.)
-- **pdf.js (القارئ الرابع على Linux، ٢٧ نوفمبر):** `pdfjs-dist` المثبّت (Apache-2.0) عبر Node، ويُثبَّت بـ
-  `npm ci --prefix conformance/readers`. به يصير Linux العاري أربعة قرّاء (PDFium وpoppler وpdfminer وpdf.js)
+- **pdf.js (القارئ الرابع على Linux، ٢٧ نوفمبر):** `pdfjs-dist` المثبّت (Apache-2.0) عبر Node، ويُثبَّت بأمر
+  صريح `arabic-pdf-check install-pdfjs` الذي يشغّل `npm ci` من القفل المشحون في مجلد الكاش (لا داخل
+  `site-packages` ولا تنزيل أثناء `check`). به يصير Linux العاري أربعة قرّاء (PDFium وpoppler وpdfminer وpdf.js)
   فيصدر حكم الملف؛ وبدونه ثلاثة، فيُحجب الحكم بسببه المكتوب. القياس على ١٤٩ ملفًا وبوابة Firefox في
   `measurements/pr5b/` و`measurements/pr5c/`؛ عتبة لام-ألف أُعيد اشتقاقها بالقاعدة نفسها إلى 8.7.
 - **macOS:** Preview (PDFKit) يُضاف تلقائيًا حين يتوفر، ويُعلَن إصداره.

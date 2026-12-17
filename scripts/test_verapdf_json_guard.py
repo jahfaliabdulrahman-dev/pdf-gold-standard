@@ -15,8 +15,8 @@ import tempfile
 
 import fitz
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "scripts"))
-import verapdf_json as VJ  # noqa: E402  (the reader under test, called in-process on a REAL report)
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+import conformance.verapdf_json as VJ  # noqa: E402  (the reader under test, called in-process on a REAL report)
 
 PROJ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SHIM = '''#!/usr/bin/env python3
