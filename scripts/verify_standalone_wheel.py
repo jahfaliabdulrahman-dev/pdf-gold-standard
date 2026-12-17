@@ -134,15 +134,17 @@ def main() -> int:
     refused_lines = [line for line in lines if line.startswith("FAIL ")]
     counts = re.search(r"controls: (\d+) stored, (\d+) refused", controls_out)
     check("controls-refresh-counts",
-          bool(counts) and int(counts.group(1)) == len(stored_lines)
-          and int(counts.group(2)) == len(refused_lines) and len(stored_lines) >= 1,
+          bool(counts) and int(counts.group(1)) == len(stored_lines) == 2
+          and int(counts.group(2)) == len(refused_lines) == 0,
           controls_out[-500:])
     check("refusals-are-named",
           all(" — " in line and "Traceback" not in line and "No module named" not in line
               for line in refused_lines)
-          and (not refused_lines or any("CHROME_PATH" in line or "producer" in line for line in refused_lines)),
+          and not refused_lines,
           "; ".join(refused_lines)[-400:] or controls_out[-400:])
     check("poppler-limit-control-stored", any(line.startswith("PASS limit:") for line in stored_lines),
+          controls_out[-400:])
+    check("pdfium-behaviour-control-stored", any(line.startswith("PASS behaviour:pdfium") for line in stored_lines),
           controls_out[-400:])
     r = run([sys.executable, "-m", "arabic_pdf_check", "controls"], empty, env, timeout=120)
     check("controls-cached-exit", r.returncode == 0 and "cache:" in r.stdout, (r.stdout + r.stderr)[-300:])
@@ -162,6 +164,15 @@ def main() -> int:
     check("check-guide-issues-a-file-verdict",
           file_risk.get("level") in ("low", "medium") and not file_risk.get("withheld"),
           str(file_risk))
+    known_limits = report.get("known_limits") or []
+    guide_text = guide_report.read_text(encoding="utf-8") if guide_report.exists() else ""
+    check("guide-limits-all-proven",
+          bool(known_limits)
+          and all(lim.get("applies") is True for lim in known_limits)
+          and not any(str(lim.get("kind", "")).endswith("-refused") for lim in known_limits)
+          and any(lim.get("id") == "pdfium-rtl-row-order" for lim in known_limits)
+          and "حدود القرّاء غير مثبتة" not in guide_text,
+          f"known_limits={known_limits}")
 
     cert_path = empty / "verdict.cert.json"
     r = run([sys.executable, "-m", "arabic_pdf_check", "verify", a.truth_pdf, "--truth", a.truth,

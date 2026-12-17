@@ -90,7 +90,7 @@ def verify_command(a) -> int:
 
 
 def controls_command(a) -> int:
-    """Run the controls now and store them — the only command that launches Chrome or Swift."""
+    """Run the controls now and store them — the only command that runs the controls (readers and PDF tools)."""
     from conformance.readers import available, declared, limitations
     from conformance.readers.controls_runner import cache_root
     ok, _missing = available()

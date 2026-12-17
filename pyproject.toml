@@ -72,12 +72,14 @@ write_to_source = false
 # break the byte-equality checks. `--abbrev=40` keeps the node (after the `g` prefix) a full commit id with
 # or without a tag.
 scm.git.describe_command = ["git", "describe", "--long", "--abbrev=40", "--dirty", "--tags", "--match", "checker-v*"]
+# LIMIT (measured 2026-12-17, setuptools-scm 10.3.4): SETUPTOOLS_SCM_PRETEND_VERSION=9.9 in a git-less copy builds a wheel with __commit_id__ = None; setuptools-scm has no option to require a node under that override, and such a wheel is refused at runtime by certificate.pipeline_commit (CertError), not at build time.
 
 [tool.setuptools]
 # The checker is a self-contained wheel: `conformance.pdfops`, `conformance.verapdf_json` and
 # `conformance.chrome_pin` live inside the package. The producer-only stages (`postprocess.py`,
-# `scripts/fix_text_layer.py`) are not shipped; the control that builds a corpus case with Chrome refuses them
-# by name when they are absent, while `check`/`verify` never need them.
+# `scripts/fix_text_layer.py`) are not shipped; the `pdfium-rtl-row-order` control reads its committed fixture
+# at runtime (no Chrome, no producer modules), while regenerating that fixture (`--write-fixture`) or building a
+# corpus case with Chrome needs them by name; `check`/`verify` never need them.
 # include-package-data is off: setuptools-scm's tracked-file finder otherwise sweeps `tests/` (which import
 # repo-only scripts) and `corpus/invoices/` into the wheel; the explicit package-data below is the complete
 # runtime payload.

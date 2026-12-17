@@ -15,7 +15,9 @@ import re
 # `Affero General Public` fall through into GPL.
 AGPL = re.compile(r"agpl|affero", re.I)
 GPL = re.compile(r"(?<![a-z])gpl(?:\s*v?\s*[-]?\s*[23](?:\.\d+)?)?\b"
-                 r"|\bgnu\s+general\s+public\s+licen[cs]e", re.I)
+                 r"|\bgnu\s+general\s+public\s+licen[cs]e(?:\s*v?\s*[-]?\s*[23](?:\.\d+)?)?\b"
+                 r"|(?<!lesser )(?<!library )(?<!affero )\bgeneral\s+public\s+licen[cs]e"
+                 r"(?:\s*v?\s*[-]?\s*[23](?:\.\d+)?)?\b", re.I)
 
 
 def audit_node_modules(node_modules: str) -> dict:

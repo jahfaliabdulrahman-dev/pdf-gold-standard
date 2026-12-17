@@ -33,9 +33,10 @@ arabic-pdf-check manifest                            # العتبات وأمر �
 ```
 
 إن غاب `node`/`npm` يقول `install-pdfjs` ورسالة القارئ ما ينقص وكيف يُثبَّت. ضابط `pdfium-rtl-row-order`
-يُبنى بأدوات المنتِج: يحتاج Chrome (`CHROME_PATH`) و`scripts/fix_text_layer.py` و`postprocess.py`،
-فيُشغَّل في نسخة المستودع؛ وفي الـwheel المستقل يُرفض بسبب واضح (أدوات المنتِج ليست ضمن الحزمة) ولا يُطبَّق
-سلوك غير مُثبت. عند غياب Chrome يُرفض بسبب واضح يسمّي `CHROME_PATH`.
+يقرأ ملف ضابط محفوظًا ومشحونًا (`conformance/readers/controls/pdfium-row-order-fixture.pdf`) وبصمته
+ثابتة، فلا يحتاج Chrome ولا أدوات المنتِج وقت `--refresh`؛ لذلك يعمل الضابطان في الـwheel المستقل ويعيد
+`controls --refresh` النتيجة `2 stored, 0 refused`. إعادة توليد الملف (`--write-fixture`) إجراء منتِج
+على نسخة المستودع فقط ويحتاج Chrome (`CHROME_PATH`) و`scripts/fix_text_layer.py` و`postprocess.py`.
 
 هوية الكود: الـwheel يختم رقم الالتزام وقت البناء (عبر `setuptools-scm`) في `conformance/_version.py`
 ويقرؤه وقت التشغيل؛ لا يقرأ git أبدًا. نسخة المطوّر (بلا ملف مخزون) تقرأ git فقط بعد التحقق أن جذر المستودع
