@@ -137,11 +137,6 @@ def main() -> int:
           bool(counts) and int(counts.group(1)) == len(stored_lines) == 2
           and int(counts.group(2)) == len(refused_lines) == 0,
           controls_out[-500:])
-    check("refusals-are-named",
-          all(" — " in line and "Traceback" not in line and "No module named" not in line
-              for line in refused_lines)
-          and not refused_lines,
-          "; ".join(refused_lines)[-400:] or controls_out[-400:])
     check("poppler-limit-control-stored", any(line.startswith("PASS limit:") for line in stored_lines),
           controls_out[-400:])
     check("pdfium-behaviour-control-stored", any(line.startswith("PASS behaviour:pdfium") for line in stored_lines),

@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """Control for `pdfium-rtl-row-order`: does THIS PDFium still read the row value-before-label?
 
-The input is a **committed fixture** (`pdfium-row-order-fixture.pdf`, 22,462 bytes) built once from the declared
-CASE by Chrome for Testing 157.0.8103.78 through `chrome.render_case`, then stored with its sha256 below. The
-control reads the committed file and never builds it: the shipped wheel has no Chrome, no `scripts/fix_text_layer.py`
+The input is a **committed fixture** (`pdfium-row-order-fixture.pdf`) built once from the declared CASE by the
+pinned Chrome for Testing through `chrome.render_case`, then stored with the sha256 constant below. The control
+reads the committed file and never builds it: the shipped wheel has no Chrome, no `scripts/fix_text_layer.py`
 and no `postprocess.py`, so a control that needed them could not refresh on a clean install. The file is still
-one this pipeline wrote; the sha256 is what makes every re-run the same bytes.
+one this pipeline wrote; `FIXTURE_SHA256` is its single authoritative identity.
 
 Regenerating the fixture (`--write-fixture`) is a producer action on a checkout: it needs Chrome (`CHROME_PATH`)
 and the repository producer modules, exactly like a corpus build. It is never part of `controls --refresh`.
@@ -22,7 +22,7 @@ from conformance.readers import pdfium
 
 FIXTURE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "pdfium-row-order-fixture.pdf")
 FIXTURE_SHA256 = "e6925db468b1c3d068f38b1f8a376764b3090160f415b5b27b653f78bf43aaa8"
-PRODUCED_BY = "Chrome for Testing 157.0.8103.78 · render_case(CASE) on checkout"
+PRODUCED_BY = "pinned Chrome for Testing · render_case(CASE) on checkout"
 CASE = {
     "id": "pdfium-row-control",
     "category": "table-rtl",
@@ -37,11 +37,16 @@ CASE = {
 }
 
 
+def _sha256(path: str) -> str:
+    with open(path, "rb") as fh:
+        return hashlib.sha256(fh.read()).hexdigest()
+
+
 def write_fixture() -> int:
     """Re-create the input on a checkout (producer action; needs Chrome and the producer stages)."""
     from conformance.adapters import chrome
     producer = chrome.render_case(CASE, FIXTURE, "chrome")
-    digest = hashlib.sha256(open(FIXTURE, "rb").read()).hexdigest()
+    digest = _sha256(FIXTURE)
     print(json.dumps({"written": FIXTURE, "sha256": digest, "bytes": os.path.getsize(FIXTURE),
                       "producer": PRODUCED_BY, "producer_detail": producer,
                       "note": "update FIXTURE_SHA256 and re-measure the declaration in the same commit"},
@@ -57,7 +62,7 @@ def main() -> int:
                           "reader_version": pdfium.version(),
                           "detail": {"error": f"fixture missing: {FIXTURE}"}}, ensure_ascii=False))
         return 0
-    digest = hashlib.sha256(open(FIXTURE, "rb").read()).hexdigest()
+    digest = _sha256(FIXTURE)
     if digest != FIXTURE_SHA256:
         print(json.dumps({"reproduces": False, "reader": "pdfium",
                           "reader_version": pdfium.version(),

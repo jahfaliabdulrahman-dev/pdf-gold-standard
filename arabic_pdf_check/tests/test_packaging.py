@@ -26,8 +26,10 @@ from conformance.licensing import AGPL, GPL, audit_node_modules  # noqa: E402
 # Proved against the expression itself before it is trusted; test vectors live with the test, not the wheel.
 SPELLINGS = (("GPL-3.0", True), ("GPL 3.0", True), ("GPLv3", True), ("GNU General Public License v3.0", True),
              ("GNU General Public Licence", True), ("General Public License v3", True),
+             ("General  Public License v3", True),
              ("GNU Library General Public License", False),
-             ("GNU Lesser General Public License", False), ("LGPL-2.1", False), ("AGPL-3.0", False))
+             ("GNU Lesser General Public License", False), ("GNU Lesser  General Public License", False),
+             ("GNU Lesser\nGeneral Public License", False), ("LGPL-2.1", False), ("AGPL-3.0", False))
 AGPL_SPELLINGS = (("AGPL-3.0", True), ("AGPLv3", True), ("GNU Affero General Public License v3.0", True),
                   ("GNU Affero General Public Licence", True), ("GPL-3.0", False),
                   ("LGPL-2.1", False), ("GNU Library General Public License", False))

@@ -13,12 +13,26 @@ import re
 # walks past, so the gates read the licence itself. The regexes match both American and British spellings,
 # the `GPLv3` / `GPL-3.0` tokens, and prose names without letting `LGPL` / `Library General Public` or
 # `Affero General Public` fall through into GPL.
-AGPL = re.compile(r"agpl|affero", re.I)
-GPL = re.compile(r"(?<![a-z])gpl(?:\s*v?\s*[-]?\s*[23](?:\.\d+)?)?\b"
-                 r"|\bgnu\s+general\s+public\s+licen[cs]e(?:\s*v?\s*[-]?\s*[23](?:\.\d+)?)?\b"
-                 r"|(?<!lesser )(?<!library )(?<!affero )\bgeneral\s+public\s+licen[cs]e"
-                 r"(?:\s*v?\s*[-]?\s*[23](?:\.\d+)?)?\b", re.I)
+class _LicenceRegex:
+    """Case-insensitive licence search over whitespace-normalised text.
 
+    A regex cannot express a variable-width negative lookbehind, so a qualifier exclusion written as
+    `(?<!lesser )` would miss `Lesser\nGeneral…` or `Lesser  General…`. Normalising every whitespace run to
+    one space before matching keeps the exclusions honest for wrapped and double-spaced metadata.
+    """
+
+    def __init__(self, pattern: str):
+        self._compiled = re.compile(pattern, re.I)
+
+    def search(self, text: str) -> re.Match | None:
+        return self._compiled.search(re.sub(r"\s+", " ", str(text)))
+
+
+AGPL = _LicenceRegex(r"agpl|affero")
+GPL = _LicenceRegex(r"(?<![a-z])gpl(?:\s*v?\s*[-]?\s*[23](?:\.\d+)?)?\b"
+                    r"|\bgnu\s+general\s+public\s+licen[cs]e(?:\s*v?\s*[-]?\s*[23](?:\.\d+)?)?\b"
+                    r"|(?<!lesser )(?<!library )(?<!affero )\bgeneral\s+public\s+licen[cs]e"
+                    r"(?:\s*v?\s*[-]?\s*[23](?:\.\d+)?)?\b")
 
 def audit_node_modules(node_modules: str) -> dict:
     """Read every package.json under node_modules (scopes included, .bin skipped).
