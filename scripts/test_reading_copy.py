@@ -7,7 +7,7 @@ the clean checker passes, then mutates ONE thing per case and demands `FAIL <che
 `scripts/check_reading_copy.py` (a subprocess — the checker never imports the generator). The audit categories and
 the @Voice calibration path get the same treatment on small synthetic PDFs/EPUBs.
 
-THE 15 EPUB GUARDS + 7 AUDIT CATEGORIES
+THE 15 EPUB GUARDS + OPT-IN inline-images + 7 AUDIT CATEGORIES
   ocf-mimetype · ocf-container · ascii-filenames · xhtml5-wellformed · epubcheck-official ·
   a11y-opf-metadata · nav-tripartite-links · dpub-aria-pairing · heading-hierarchy · semantic-tables ·
   ace-by-daisy · rtl-lang-spine · arabic-css-hygiene · embedded-fonts · text-integrity
@@ -34,6 +34,7 @@ for path in (ROOT, HERE):
 import pikepdf  # noqa: E402
 
 import reading_copy  # noqa: E402
+import check_reading_copy  # noqa: E402
 
 
 def run_checker(epub, source_pdf, spec, extra=(), allow_skip=True):
@@ -175,6 +176,34 @@ def audit_json(pdf, extra=()):
 def audit_counts(pdf):
     _, data = audit_json(pdf)
     return {key: len(value) for key, value in data.get("findings", {}).items()}
+
+
+class _ImageSpec:
+    EPUB_INLINE_IMAGES = True
+
+
+def image_fixture():
+    """A minimal opt-in reading copy for the image guard's negative controls (independent of any built PDF)."""
+    opf = (
+        '<?xml version="1.0" encoding="utf-8"?>\n'
+        '<package xmlns="http://www.idpf.org/2007/opf" version="3.0">\n'
+        '  <metadata><meta property="schema:accessMode">visual</meta></metadata>\n'
+        '  <manifest>\n'
+        '    <item id="img1" href="images/panel.jpg" media-type="image/jpeg"/>\n'
+        '    <item id="p1" href="text/page-01.xhtml" media-type="application/xhtml+xml"/>\n'
+        '  </manifest>\n'
+        '</package>'
+    )
+    xhtml = (
+        '<html xmlns="http://www.w3.org/1999/xhtml"><body>'
+        '<img src="../images/panel.jpg" alt="لوحة نجد"/>'
+        '</body></html>'
+    )
+    return {
+        "EPUB/package.opf": opf.encode("utf-8"),
+        "EPUB/text/page-01.xhtml": xhtml.encode("utf-8"),
+        "EPUB/images/panel.jpg": b"jpeg-bytes",
+    }
 
 
 def main() -> int:
@@ -453,6 +482,34 @@ def main() -> int:
                               capture_output=True, text=True)
         key_ok = done.returncode != 0 and "no entry" in (done.stdout + done.stderr)
         record("baseline-missing-key", "exit 1", key_ok)
+
+        # --- inline-image guard: synthetic fixtures, runs in CI without the owner's PDF -----------------
+        clean_images = image_fixture()
+        clean_problems = check_reading_copy.image_problems(clean_images, _ImageSpec)
+        record("image-guard-clean", "image_problems([])", not clean_problems)
+        alt_bad = image_fixture()
+        alt_bad["EPUB/text/page-01.xhtml"] = alt_bad["EPUB/text/page-01.xhtml"].replace(
+            'alt="لوحة نجد"'.encode("utf-8"), b'alt=""')
+        record("mut-image-empty-alt", "inline-images",
+               any("empty alt" in p for p in check_reading_copy.image_problems(alt_bad, _ImageSpec)))
+        missing_bad = image_fixture()
+        del missing_bad["EPUB/images/panel.jpg"]
+        record("mut-image-archive-missing", "inline-images",
+               any("missing from archive" in p for p in check_reading_copy.image_problems(missing_bad, _ImageSpec)))
+        manifest_bad = image_fixture()
+        manifest_bad["EPUB/images/extra.jpg"] = b"extra"
+        record("mut-image-undeclared", "inline-images",
+               any("undeclared image file" in p for p in check_reading_copy.image_problems(manifest_bad, _ImageSpec)))
+        href_bad = image_fixture()
+        href_bad["EPUB/text/page-01.xhtml"] = href_bad["EPUB/text/page-01.xhtml"].replace(
+            b"../images/panel.jpg", b"../images/none.jpg")
+        record("mut-image-href-broken", "inline-images",
+               any("does not resolve" in p for p in check_reading_copy.image_problems(href_bad, _ImageSpec)))
+        visual_bad = image_fixture()
+        visual_bad["EPUB/package.opf"] = visual_bad["EPUB/package.opf"].replace(
+            b'<meta property="schema:accessMode">visual</meta>', b"")
+        record("mut-image-no-visual", "inline-images",
+               any("accessMode visual is missing" in p for p in check_reading_copy.image_problems(visual_bad, _ImageSpec)))
 
         # --- optional embedded-font path (local only: najd-gift.pdf + najd_gift_spec) -------------------
         if args.embed_pdf:

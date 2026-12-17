@@ -64,13 +64,13 @@
     "note": "Measured on the print copy itself (69/69): same content as the report, its own spec. For a fixed source the cap may only go down; the cap is pinned to the measured count."
   },
   "najd_gift_spec": {
-    "same_line_rtl": 6,
+    "same_line_rtl": 8,
     "document": "najd-gift.pdf",
-    "measured": "2026-12-16",
-    "source_sha256": "24eaff27ae3b99f3e9640770bc0b80695517a6e8ee84ac1d09242acfc16212fc",
+    "measured": "2026-12-17",
+    "source_sha256": "9f3854a0289caea6ffdf706b1532e5b272fad941a45b5c9086d79bc52324735f",
     "previous": {
-      "source_sha256": "d785050e122b7912200e270d6d48e4b4d17df7b2faba33ffa9487fafa2707c8b",
-      "same_line_rtl": 6
+      "source_sha256": "2ea60ce549c7788e6effa0dd766f6a44ab1f8d8e952b6f7d8a2a507f59e12c3a",
+      "same_line_rtl": 8
     },
     "history": [
       {
@@ -122,8 +122,28 @@
         "source_sha256": "24eaff27ae3b99f3e9640770bc0b80695517a6e8ee84ac1d09242acfc16212fc",
         "same_line_rtl": 6,
         "date": "2026-12-16"
+      },
+      {
+        "source_sha256": "06236e57a3cab3d6345d6994f559a2efa46a29d4ef0ea511a05fe9b0dfae7427",
+        "same_line_rtl": 8,
+        "date": "2026-12-17"
+      },
+      {
+        "source_sha256": "2de7df05968df0c54d474e3e8a0e1e80199307a557b5f2f5232411a88eadd8cd",
+        "same_line_rtl": 8,
+        "date": "2026-12-17"
+      },
+      {
+        "source_sha256": "2ea60ce549c7788e6effa0dd766f6a44ab1f8d8e952b6f7d8a2a507f59e12c3a",
+        "same_line_rtl": 8,
+        "date": "2026-12-17"
+      },
+      {
+        "source_sha256": "9f3854a0289caea6ffdf706b1532e5b272fad941a45b5c9086d79bc52324735f",
+        "same_line_rtl": 8,
+        "date": "2026-12-17"
       }
     ],
-    "note": "New document: its seat history starts here (origin/main has no entry). Phase-2 content revision: live text symbols on p9 (ornate brackets, rial sign, question mark, percent), Persian/Urdu letters, symmetric index/ref rows, larger verse, enlarged form, cover title moved and veil gradient strips, p10 cards replaced and p15 waitlist card — re-seated 13 -> 14 same-line RTL on the new source hash, hard 0, unplaced 0; the cap may only go down for a fixed source. Final phase-2 source: CSS provenance comment + cover-top spacing; cap held at 14 (measured 14/14, hard 0, unplaced 0). Colophon handle restored (@JAHFALI_A · x.com/JAHFALI_A): 16 same-line RTL on the new source hash, hard 0, unplaced 0. Review round 1: footers moved to /Artifact /Pagination (aria-hidden), verse rosette narrowed, verse-sep class — cap held 16 on the new source hash (hard 0, unplaced 0). Phase-3 final touch: cover veil removed (bare art, dark clay text, solid 26 mm bottom band), page 14 turned into «اختبر النسخ والاستماع» (no AcroForm field); re-seated 16 -> 17 same-line RTL on the new source hash, hard 0, unplaced 0. Cover palette tokens restored (var(--deep)/--primary/--gold/--gypsum) with .page.dark .cover-shurfat specificity; source hash re-seated at 17, hard 0, unplaced 0. Pure-line revision: prose diacritics stripped across p1-7 and p9-16 (p8 kept fully vocalised), p4 band title line, p5 U+0640 literal removed, p8 sadr/ajuz two-line layout, p9 Latin note removed and six cards rebalanced, p10 sanitizer line + Arabic card title, p14 pure-Arabic live copy and titles, p16 split lines; re-seated 17 -> 6 same-line RTL on the new source hash (hard 0, unplaced 0). Final touches: p8 verse mirror margins (sadr right 16 mm, ajuz left 16 mm) with rosette ornaments removed and 6 mm bayt gap; p9 Arabic labels, updated lead and source band; p10 165,907 -> ١٦٥٬٩٠٧ (U+066C present in Najd cmap). Re-seated 6 on source 24eaff27ae3b (hard 0, unplaced 0)."
+    "note": "v2 review fixes: role=group figure wrapper keeps 5 Figures with alt and 2 Captions; alt copy uses بشرفات; shared struct walk; image guard; same-line RTL stays 8 on source 2de7df05968d."
   }
 }

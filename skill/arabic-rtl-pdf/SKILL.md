@@ -1,7 +1,7 @@
 ---
 name: arabic-rtl-pdf
 description: "Use when producing an Arabic/RTL PDF report or fixing broken Arabic in a PDF (عربي — تقرير PDF عربي): Chrome print, PyMuPDF bookmarks and nav buttons, and a delivery gate proven able to fail. House gold standard."
-version: 1.3.13
+version: 1.3.14
 metadata:
   hermes:
     tags: [pdf, arabic, rtl, report, chrome, weasyprint, pymupdf, interactive, bookmarks, gold-standard]
@@ -66,6 +66,7 @@ real regressions, cheapest first:
   when it is below the threshold AND carries no image, or a figure page fails the build.
 - **Preview, Acrobat & fast iteration**: see `references/print-render-pitfalls.md` for macOS Preview's bordered-table copy crash (use borderless zebra rows), inline diacritic selection limits, `/PageLabels` prefix hygiene, and `--fast` preview vs full gated builds.
 - **Pure-Line Authoring Standard (قانون السطر الصافي)**: see `references/print-render-pitfalls.md` — one line = one direction and weight; sadr/ajuz on staggered, mirrored lines with no ornament; one digit system in running text with `٫`/`٬` checked in the `cmap`, and digit names never attributed to W3C/Unicode; strip prose diacritics; confine full vocalisation and mixed-script reading to the EPUB 3.3 companion.
+- **Reflow-reader order (@Voice / قارئات إعادة التدفق)**: see `references/reflow-reader-order.md` — a reader that ignores the tag tree follows **draw order**, infers headings from **font size**, and merges close lines. Draw order = reading order per block: caption after its image, overlay word after its image, heading clearly larger on its own line, every verse hemistich its own line. Gate it with `scripts/reflow_gate.py` (PDFium + pdf.js), not only the tag tree.
 
 ### Hardening the gate itself (do this the first time, not after a bug ships)
 
@@ -508,6 +509,37 @@ correct document. Measurements, commands and the decision rule:
    the page stays vector, and the gate sees no foreign font. Measured on a production
    report: the same figure went from a font-gate failure to a clean build with a
    smaller PDF.
+
+## Reflow-reader order — what @Voice reads (قارئات إعادة التدفق)
+
+**Rule:** a reflow reader does not read the tag tree. It follows **draw order**, infers headings from **font
+size**, and merges vertically close lines into one paragraph. Tag-only gates (Acrobat, screen-reader structure
+checks) can be green while @Voice hears a caption before its image, a 12 pt card heading as body text, a
+display number inside its sentence, or two verse hemistichs as one line.
+
+**Binding rules (all four):**
+1. **Draw order = reading order for every block.** A caption is painted **after** its image; a word overlaid on
+   an image is painted **after** the image; the caption comes after both. Never let the caption paint first.
+2. **A heading is clearly larger than its text and sits on its own line.** A Latin line belonging to a heading
+   gets its own line below it, at a size that fits the card without wrapping.
+3. **Every verse hemistich is its own line with a separator that does not merge** — no close baseline grid.
+4. **Text over an image never precedes the image**; paint image → overlay text → caption.
+
+**Sources:** ISO 32000-1 §14.8.2.3.3 (`/ReversedChars` — a marked-content tag for glyphs painted in reverse
+order; it does not oblige a reader to reorder); PDF Association, *Tagged PDF Best Practice Guide: Syntax*
+v1.0.1 (2023), **Caption** — “a brief portion of text describing a table or figure”, placed first or last
+inside the parent; the guide defines semantic order in the tree and does not claim every reader honours it;
+@Voice Aloud Reader (`com.hyperionics.avar` 41.6.3, https://hyperionics.com/), whose APK carries xpdf 4.x
+(`libHyperionics_pdf.so`) and PDFBox (`com.tom_roush.pdfbox`); measured 2026-12-17 — its “HTML with images”
+converter reads draw order and merges close blocks, independent of tags.
+
+**Gate:** `scripts/reflow_gate.py` extracts blocks in **draw order with font size** with two engines —
+**PDFium** (`pypdfium2` through `scripts/reading_pdf.py`) and **pdf.js** (`scripts/pdfjs_reflow.mjs`,
+`pdfjs-dist 6.5.438`) — and checks `figure-caption-order`, `caption-text`, `display-number-separation`,
+`verse-line-separation`, `back-cover-title-separation`, `heading-size-floor`. A finding may be waived only
+by a written `REFLOW_WAIVERS` entry in the document spec (the gate prints WAIVED and still exits 0 only when
+no unwaived finding remains). Planted-defect tests: `scripts/test_reflow_gate.py` (wired in CI). Details and
+the @Voice measurements on Najd pp.8/10/11/12/16 are in `references/reflow-reader-order.md`.
 
 ## Agent notes — the only agent-specific part of this skill
 

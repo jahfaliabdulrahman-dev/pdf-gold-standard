@@ -22,6 +22,7 @@ import ctrl_chars  # noqa: E402
 import page_text  # noqa: E402
 import screen_reader as sr  # noqa: E402
 import structure_repair  # noqa: E402
+import verify_pdf  # noqa: E402
 
 FAILED = []
 
@@ -695,6 +696,19 @@ edge = page_text.edge_mcids({0: [9, 10, 11, 2, 5, 6, 7, 8]}, {0: {2, 5, 6, 7, 8}
 check("header-artifact: a tagged copy behind untagged MCIDs is still found",
       sr.tagged_header_copies({0: {2: header}}, edge, {" ".join(sr.words(header))})
       == [(1, 2, " ".join(sr.words(header)))])
+
+# ---- ltr-runs: an RTL final period sits at the visual line edge before a sentence-final LTR run.
+_ltr = verify_pdf._assigned_occurrences(
+    [".Arabic-Indic digits ىلوألا دوكينوي يمسيو .ملاعلا ىلإ تلقتنا اهنمو"], ["Arabic-Indic digits"])
+check("ltr-runs: edge sentence punctuation does not hide an LTR segment", _ltr["Arabic-Indic digits"] == 1)
+_ltr = verify_pdf._assigned_occurrences(["xes-ecaraxe"], ["axe"])
+check("ltr-runs: an LTR segment inside a larger token is still rejected", _ltr["axe"] == 0)
+_ltr = verify_pdf._assigned_occurrences(["PD", "F"], ["PDF"])
+check("ltr-runs: an LTR segment in a split token is still rejected", _ltr["PDF"] == 0)
+_ltr = verify_pdf._assigned_occurrences(["PDF/A-3b"], ["PDF"])
+check("ltr-runs: an internal slash still keeps PDF out of PDF/A-3b", _ltr["PDF"] == 0)
+_ltr = verify_pdf._assigned_occurrences(["pdf.js"], ["pdf"])
+check("ltr-runs: an internal dot still keeps pdf out of pdf.js", _ltr["pdf"] == 0)
 
 if FAILED:
     print("\n%d check(s) failed: %s" % (len(FAILED), ", ".join(FAILED)))
