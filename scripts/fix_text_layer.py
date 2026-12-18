@@ -1748,7 +1748,8 @@ def merge_raised_short_blocks(src, dst):
                     merged.extend(inner[bts[0] + 1:ets[0]])
                     merged.append(ops[u["close"]])
                 merged.append(pikepdf.ContentStreamInstruction([], pikepdf.Operator("ET")))
-                merged.extend(gsigs[end + 1])
+                if end + 1 < len(gsigs):
+                    merged.extend(gsigs[end + 1])
                 new_ops[start:end + 1] = merged
                 changed += 1
                 stats["groups_merged"] += 1; stats["units"] += len(grp)

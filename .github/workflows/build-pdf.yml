@@ -480,6 +480,8 @@ jobs:
           python3 scripts/test_digit_value.py
           python3 scripts/test_baseline_guard.py
           python3 scripts/test_pdf_model.py
+          # type-4 guard mutation: merge disabled -> line-order guard fails; merged -> passes
+          python3 scripts/test_raised_short_guard.py
           # P-1: the reversed-run rule, and the postprocess call site that applies it
           python3 scripts/test_reversed_merge.py
           python3 scripts/test_postprocess_reversed.py

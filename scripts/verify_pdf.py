@@ -1712,8 +1712,23 @@ def gate(doc) -> list[str]:
     if float(NS.LINE_ORDER_MIN) < LINE_ORDER_FLOOR:
         raise GateInput(f"LINE_ORDER_MIN {NS.LINE_ORDER_MIN} is below the {LINE_ORDER_FLOOR} floor: refused, not clamped")
     mmin = float(NS.LINE_ORDER_MIN)
-    check("line-order", mseq is not None and mseq >= mmin,
-          f"MuPDF sequence {mseq:.3f} (min {mmin:.3f})" if mseq is not None else "could not read source HTML or PDF text")
+    raised_bad = []
+    try:
+        from raised_short import raised_short_violations
+        xp = pikepdf_open(doc)
+        try:
+            raised_bad = raised_short_violations(xp)
+        finally:
+            xp.close()
+    except GateInput:
+        raise
+    except Exception as exc:
+        raised_bad = [f"cannot read raised short blocks: {exc}"]
+    ok_line = mseq is not None and mseq >= mmin and not raised_bad
+    detail_line = f"MuPDF sequence {mseq:.3f} (min {mmin:.3f})" if mseq is not None else "could not read source HTML or PDF text"
+    if raised_bad:
+        detail_line += " · unmerged raised short block(s): " + "; ".join(raised_bad[:3])
+    check("line-order", ok_line, detail_line)
 
     # 13. vocalised text: the basmala must copy exactly, marks on their letters (PDFium and MuPDF)
     import unicodedata as _ud
