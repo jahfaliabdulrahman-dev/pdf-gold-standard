@@ -175,6 +175,8 @@ if __name__ == "__main__":
     if not SKIP_TABLE_SEPARATOR:
         from table_separator import apply as apply_table_separators
         print("[4d] table separators:", apply_table_separators(PARTIAL, PARTIAL), "cell(s)")
+    from fix_text_layer import merge_raised_short_blocks
+    print("[4e] raised short blocks merged:", merge_raised_short_blocks(PARTIAL, PARTIAL))
     if FAST:
         os.replace(PARTIAL, OUT)
         print(f"[5/5] FAST PREVIEW (--fast) — delivery gate skipped (run without --fast before shipping): {OUT}")
