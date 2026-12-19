@@ -1296,6 +1296,16 @@ def direction_marks(data, fontmap, st_of, stats):
             if left_attached: a -= 1
             if right_attached: b += 1
             if left_attached: ins.append((line[a], 0, LRM))
+            # A PREFIX SIGN ATTACHED TO THE HEAD OF AN L-RUN MID-LINE (guide p13 `@Voice`): UAX#9 lets the
+            # leading neutral follow the surrounding RTL context, so PDFKit drops the sign to the far side
+            # (`Voice@` — measured with PDFKit selection on guide p13). An LRM in front of the sign pins the
+            # token into an L run: synthetic page 3 of round 2026-12-19c `at-voice-encodings.pdf` reads
+            # `@Voice` with it and `Voice@` without it. Skip when a direction mark already precedes the sign:
+            # the PR #94 lines (`#593…` after their RLM) read correctly as they stand.
+            if (a > 0 and _prefix_attached(line[a - 1], line[a])
+                    and unicodedata.bidirectional(line[a][2][:1]) == "L"
+                    and any(k == "R" for k in kinds)):
+                ins.append((line[a - 1], 0, LRM))
             if right_attached: ins.append((line[b], 1, LRM))
             # A SIGNED NUMBER closes with an LRM drawn in a TEXT OBJECT OF ITS OWN (see `objs`).
             # Measured four ways: an LRM inside the amount's own `Tj` extends that run's bounding box, and
