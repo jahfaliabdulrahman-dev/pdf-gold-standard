@@ -115,6 +115,12 @@ Edition 3.1 content sync); the `report` and `report-print` goldens are unchanged
 The p13 correction (2026-12-14) re-seats the guide golden again (`guide-v3.html` typo «يحرس» and
 Arabic-Indic «١٤ حارسا» replacing the bdi-wrapped 14): pass 3 equals pass 2 and the second pass renders
 SAME 17/17 at 150 dpi; report and report-print are untouched and keep their goldens.
+
+The attached-prefix direction-mark fix (2026-12-19) re-seats the guide golden only: a neutral prefix sign
+(`# @ $ € £ ¥`) attached with no gap to an LTR run no longer takes the LRM before the run in
+`direction_marks`' left-edge punctuation branch (`\u200f#\u200e593…` → `\u200f#593…` on p6 and p14).
+Pass 3 equals pass 2, pixel diff is zero on all 17 pages, and report/report-print have no such line and
+keep their goldens byte-for-byte.
 """
 import hashlib
 import os
@@ -129,7 +135,7 @@ sys.path.insert(0, HERE)
 from layer_sha import layer_hash  # noqa: E402  (the one text-layer hash, shared with the invoice seal)
 
 GOLDEN = {
-    "guide-v3-ar": "4fefccf0255830af1b7aa3a37db65a604e262b06ed0c773ef5476a9c850ef00d",
+    "guide-v3-ar": "592c03e2e53f0a0c6108eaf14211cba78a4a2198f441241bd45bb33361004082",
     "report": "12387dbc531f2a166ad45ba48e97fe47b6bec3056ef2cad906f5cc7ca959e653",
     "najd": "3bf33c1c8df96a140253b6d2b735a9293848e87a02916182fb31947b4f096f00",
     "report-print": "fc774e4f9ab05c5a1f6adb9f7b201702719bb972263301a4f6dc0aa8d452f9c0",
