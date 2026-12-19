@@ -1161,7 +1161,7 @@ def build(pdf_path, out_path, spec_name):
         if not re.sub(r"<[^>]+>", " ", body).strip():
             raise ReadingCopyError(f"page {number} rendered empty — refusing to ship a blank reading page")
         page_words += len(re.sub(r"<[^>]+>", " ", body).split())
-        table_count += body.count("<table>")
+        table_count += len(re.findall(r"<table[\s>]", body))
         heading_count += len(re.findall(r"<h[1-6][ >]", body))
         files[f"EPUB/text/page-{number:02d}.xhtml"] = page_xhtml(
             number, body, spec, toc, page_count, aria_title=getattr(ctx, "labelled_title", None))
