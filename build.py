@@ -2,12 +2,10 @@
 """PDF Gold Standard — build pipeline.
 HTML (designed pages) -> Chrome headless print -> PyMuPDF interactivity layer.
 
-Usage:  python3 build.py [source.html] [output.pdf] [--fast] [--no-table-separator]
+Usage:  python3 build.py [source.html] [output.pdf] [--fast]
 Defaults: guide-v3.html -> ./out.pdf
 
---no-table-separator builds a copy WITHOUT the F-5 table separator.  It exists
-only so the independent checker and the mutation controls can be handed the
-pre-separator base; a normal build always applies the separator at step [4d].
+The F-5 invisible table separator was deleted (owner decision 2026-12-19): the build no longer emits it.
 """
 import atexit
 import hashlib
@@ -27,9 +25,8 @@ from render_markup import rendered_markup, markup_sha256
 NS, _ARGV = spec_loader.for_cli()
 
 PROJ = os.path.dirname(os.path.abspath(__file__))
-_CLI_ARGS = [a for a in _ARGV if a not in ("--fast", "--no-table-separator")]
+_CLI_ARGS = [a for a in _ARGV if a not in ("--fast",)]
 FAST = "--fast" in _ARGV
-SKIP_TABLE_SEPARATOR = "--no-table-separator" in _ARGV
 SRC = _CLI_ARGS[0] if len(_CLI_ARGS) > 0 else os.path.join(PROJ, NS.SOURCE_HTML)
 OUT = _CLI_ARGS[1] if len(_CLI_ARGS) > 1 else os.path.join(os.getcwd(), spec_loader.default_pdf(NS))
 # Build into a sibling .partial.pdf; only a gate PASS replaces OUT (a failed run never clobbers the last good file).
@@ -170,11 +167,7 @@ if __name__ == "__main__":
     post = PARTIAL[:-4] + ".post.pdf"
     print("[4c] postprocess:", ", ".join(postprocess(PARTIAL, post, prof, rendered_sha=rendered_sha, chrome_version=CHROME_VERSION, doc_spec=NS)) or "none")
     os.replace(post, PARTIAL)
-    # stage 4d: the F-5 table separator, after postprocess and before the gate (and before --fast).
-    # The same rule runs for every document; a document with no TH/TD returns 0 and is left untouched.
-    if not SKIP_TABLE_SEPARATOR:
-        from table_separator import apply as apply_table_separators
-        print("[4d] table separators:", apply_table_separators(PARTIAL, PARTIAL), "cell(s)")
+    # stage 4d was the F-5 table separator: deleted 2026-12-19 (the build no longer adds invisible text).
     from fix_text_layer import merge_raised_short_blocks
     print("[4e] raised short blocks merged:", merge_raised_short_blocks(PARTIAL, PARTIAL))
     if FAST:
