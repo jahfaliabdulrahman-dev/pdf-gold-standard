@@ -1642,8 +1642,11 @@ def merge_raised_short_blocks(src, dst):
         line band but not on the line's baseline;
       * it is horizontally adjacent to that line (gap ≤ 2.5 × font size).
     The short unit and the same-baseline line units it touches (connected by horizontal gaps
-    ≤ 2.5 × font size) become one BT in x order, preserving each unit's MCID BDC and restoring
-    graphics state per unit. Same-baseline tables (0 offset) are never touched.
+    ≤ 2.5 × font size) become one BT in x order, restoring graphics state per unit.  The short
+    unit's MCID BDC opens first and wraps the nested line-unit BDCs; the short unit's own glyphs are
+    drawn last, so the glyph sequence is the x-order merge that fixes the copy while the badge's
+    MCID stays ahead in draw order (the screen-reader draw-order gate compares structure to draw).
+    Same-baseline tables (0 offset) are never touched.
     """
     import os, tempfile, shutil
     from stream_ops import unparse_hex_text
@@ -1737,16 +1740,30 @@ def merge_raised_short_blocks(src, dst):
                 # do not swallow any non-grouped unit inside the span
                 inside_ids = {id(unit_at[k]) for k in unit_at if start <= k <= end}
                 if inside_ids - {id(u) for u in grp}: continue
-                merged = [pikepdf.ContentStreamInstruction([], pikepdf.Operator("BT"))]
-                for u in grp:
-                    n = u["n"]
-                    merged.extend(gsigs[u["open"]])
-                    merged.append(ops[u["open"]])
+                def _inner_text(u):
                     inner = ops[u["open"] + 1:u["close"]]
                     bts = [k for k, x in enumerate(inner) if str(x.operator) == "BT"]
                     ets = [k for k, x in enumerate(inner) if str(x.operator) == "ET"]
-                    merged.extend(inner[bts[0] + 1:ets[0]])
+                    return inner[bts[0] + 1:ets[0]]
+
+                merged = [pikepdf.ContentStreamInstruction([], pikepdf.Operator("BT"))]
+                short = m["short"]
+                # Open the short unit's marked-content first (its MCID stays ahead in draw order, so the
+                # structure tree and the paint order keep the badge before the line it introduces), nest the
+                # same-baseline line units inside it, then draw the short unit's own glyphs last — the glyph
+                # sequence is the x-order merge that fixes the copy; only the BDC nesting order changes.
+                merged.extend(gsigs[short["open"]])
+                merged.append(ops[short["open"]])
+                for u in grp:
+                    if u is short:
+                        continue
+                    merged.extend(gsigs[u["open"]])
+                    merged.append(ops[u["open"]])
+                    merged.extend(_inner_text(u))
                     merged.append(ops[u["close"]])
+                merged.extend(gsigs[short["open"]])
+                merged.extend(_inner_text(short))
+                merged.append(ops[short["close"]])
                 merged.append(pikepdf.ContentStreamInstruction([], pikepdf.Operator("ET")))
                 if end + 1 < len(gsigs):
                     merged.extend(gsigs[end + 1])

@@ -96,6 +96,13 @@ was removed from the build by owner decision (VoiceOver reading in Preview ident
 it; zero pixel change). The goldens below are the second-pass hashes after the deletion; najd has no
 tagged table cells and keeps its golden.
 
+The raised-badge merge (2026-12-19) re-seats the guide golden only: `merge_raised_short_blocks` now opens
+the short unit's marked-content first and nests the same-baseline line units inside it, drawing the short
+unit's own glyphs last, so the glyph order stays the x-order merge that fixes the copy while the badge's
+MCID stays ahead in draw order (screen-reader draw-order: declared same-line RTL 76/76, hard 0).
+Pass 3 equals pass 2 (4fefccf0…) and the second pass renders SAME 17/17 at 150 dpi against the branch
+build; report/report-print merge zero groups and keep their goldens.
+
 F-5 (2026-12-13) re-seats guide/report/report-print: the approved table separator adds one invisible
 `3 Tr` text object per TH/TD (28/48/48). `fix_text_layer` masks those blocks from the pen and glyph
 walks and leaves them byte-for-byte in the output; measured after the second pass: separator count and
@@ -122,7 +129,7 @@ sys.path.insert(0, HERE)
 from layer_sha import layer_hash  # noqa: E402  (the one text-layer hash, shared with the invoice seal)
 
 GOLDEN = {
-    "guide-v3-ar": "1516746d878ef535bd3390b0845a591b74aee3a0d3521b380c085be63a94c15f",
+    "guide-v3-ar": "4fefccf0255830af1b7aa3a37db65a604e262b06ed0c773ef5476a9c850ef00d",
     "report": "12387dbc531f2a166ad45ba48e97fe47b6bec3056ef2cad906f5cc7ca959e653",
     "najd": "3bf33c1c8df96a140253b6d2b735a9293848e87a02916182fb31947b4f096f00",
     "report-print": "fc774e4f9ab05c5a1f6adb9f7b201702719bb972263301a4f6dc0aa8d452f9c0",
