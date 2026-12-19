@@ -121,6 +121,13 @@ The attached-prefix direction-mark fix (2026-12-19) re-seats the guide golden on
 `direction_marks`' left-edge punctuation branch (`\u200f#\u200e593…` → `\u200f#593…` on p6 and p14).
 Pass 3 equals pass 2, pixel diff is zero on all 17 pages, and report/report-print have no such line and
 keep their goldens byte-for-byte.
+
+The RTL-context prefix LRM (2026-12-19d) re-seats the guide golden once more: a prefix sign attached to a
+Latin LETTER token inside a line that carries RTL letters gets an LRM directly before the sign (`@Voice`
+p13 — PDFKit read `Voice@` without it; measured `1573 → 1571` preview errors, 0 pixel diff). Report and
+report-print keep their goldens byte-for-byte (no such line). The same rule also fixes najd p1
+(`aziz4ai@` → `@aziz4ai`, preview 491 → 489, pixel diff 0 on 16 pages); najd's golden is re-seated to the
+hash measured locally (`b53e01ef…`) since CI does not build najd.
 """
 import hashlib
 import os
@@ -135,9 +142,9 @@ sys.path.insert(0, HERE)
 from layer_sha import layer_hash  # noqa: E402  (the one text-layer hash, shared with the invoice seal)
 
 GOLDEN = {
-    "guide-v3-ar": "592c03e2e53f0a0c6108eaf14211cba78a4a2198f441241bd45bb33361004082",
+    "guide-v3-ar": "0e061c78a238463744bd52237ea06f88e735b99b5848306792081923fc27a3df",
     "report": "12387dbc531f2a166ad45ba48e97fe47b6bec3056ef2cad906f5cc7ca959e653",
-    "najd": "3bf33c1c8df96a140253b6d2b735a9293848e87a02916182fb31947b4f096f00",
+    "najd": "b53e01efb9e73c0714046822ab2faa8a9f0d23107a838289baacf4631b10bc60",
     "report-print": "fc774e4f9ab05c5a1f6adb9f7b201702719bb972263301a4f6dc0aa8d452f9c0",
 }
 
