@@ -16,8 +16,10 @@ bug-report rows, reference cards, live reference links, real form controls, and 
 dropped by the same class list the print source uses (`.nav`, `.nav-lbls`, `.running-cat`, `.foot`, `.corner`,
 `.light-rule`, `.artbg`, `.cover-veil`, `.div-veil`, `.orn*`, `.tail`, `<svg>`, `aria-hidden="true"`).
 `glyphbox` parts — including the dashed `.glyphbox.ghost` boxes, which are visible explanatory content, not
-duplicates — are kept and delimited in parentheses; a dropped operation arrow becomes the text `←`, so a
-merged-shape figure row is not read as a raw letter run.
+duplicates — are kept; their parentheses are visual only (`reading.css` ::before/::after), never readable text,
+so the DOM text equals the authored source.  Decorative operation arrows are dropped, not turned into text.
+The text is byte-exact with the rendered source after the checker's normalization N: no synthesized captions,
+colons, bullets, page titles or glyph-box parentheses; accessible names live in aria-label instead.
 """
 from __future__ import annotations
 
@@ -90,7 +92,8 @@ def is_skipped(el):
 
 
 # One token: a word/identifier/number, allowing internal connectors only when an alphanumeric follows
-# (`PDF/A-3b`, `pdf.js`, `#22695`, `3b`, `4.5:1`, `0/0/0`); trailing punctuation stays outside.
+# (`PDF/A-3b`, `pdf.js`, `#22695`, `3b`, `4.5:1`, `0/0/0`).  Sentence punctuation directly after an
+# LTR-edged phrase is absorbed into an rtl isolate (same glyph order; no tag boundary before punctuation).
 LATIN_TOKEN = r"#?[A-Za-z0-9](?:[A-Za-z0-9]|[._/:+\-](?=[A-Za-z0-9]))*"
 # A phrase is one or more tokens joined by whitespace or a visible separator (· → — –); parentheses
 # wrapping a phrase stay inside it so `Preview (PDFKit)` reads as one LTR unit (W3C inline bidi markup:
@@ -99,6 +102,8 @@ LATIN_RUN = re.compile(
     rf"(?<![A-Za-z0-9])(?P<phrase>\(?{LATIN_TOKEN}(?:(?:\s+|[ \t]*[·→—–][ \t]*)\(?{LATIN_TOKEN}\)?)*\)?)"
 )
 ARABIC = re.compile(r"[\u0600-\u06FF]")
+PUNCT_AFTER = ".,،;:!?"
+LTR_EDGE = re.compile(r"^[A-Za-z0-9\u00C0-\u024F\u1E00-\u1EFF].*[A-Za-z0-9\u00C0-\u024F\u1E00-\u1EFF]$")
 # Latin letters (incl. accented Latin) and Western digits: a <bdi dir="ltr"> carrying these needs lang=en.
 WESTERN = re.compile(r"[A-Za-z0-9\u00C0-\u024F\u1E00-\u1EFF]")
 
@@ -126,10 +131,28 @@ def isolate_latin(text):
             continue
         pieces.append(esc(text[position:start + left]))
         lang = ' lang="en" xml:lang="en"' if WESTERN.search(token) else ""
-        pieces.append(f'<bdi dir="ltr"{lang}>{esc(token)}</bdi>')
-        position = end - right
+        stop = end - right
+        direction = "ltr"
+        if right == 0 and stop < len(text) and text[stop] in PUNCT_AFTER and LTR_EDGE.match(token):
+            # Keep sentence punctuation inside the isolate: a tag boundary right before punctuation makes
+            # tag-stripping text extraction emit "digits ." instead of "digits."; dir=rtl renders identically
+            # to the trailing outside-bdi punctuation for LTR-edged phrases (measured: same glyph order).
+            token += text[stop]
+            stop += 1
+            direction = "rtl"
+        pieces.append(f'<bdi dir="{direction}"{lang}>{esc(token)}</bdi>')
+        position = stop
     pieces.append(esc(text[position:]))
     return "".join(pieces)
+
+
+def take_trailing_punct(el):
+    """Move a punctuation char immediately after an inline element into it (no tag boundary before .،:)."""
+    tail = el.tail or ""
+    if tail[:1] and tail[0] in PUNCT_AFTER:
+        el.tail = tail[1:]
+        return tail[0]
+    return ""
 
 
 def inline(node, code=False, isolate=True):
@@ -186,13 +209,8 @@ def inline(node, code=False, isolate=True):
                 if following.strip():
                     pending.append(" — ")
             if tail:
-                if not code and tag == "svg" and before and tail.strip() and not is_sep:
-                    pending.append(" → ")
-                    tail = tail.lstrip()
-                elif not code and not before and tail.lstrip().startswith("·"):
-                    tail = tail.lstrip()[1:]
-                    if tail.startswith(" "):
-                        tail = tail[1:]
+                if not code and not before and tail.strip() == "·":
+                    tail = ""
                 add_text(tail)
             continue
         if tag == "br":
@@ -202,7 +220,8 @@ def inline(node, code=False, isolate=True):
             content = inline(child, code)
             if content.strip():
                 flush()
-                out.append(f"<{tag}>{content}</{tag}>")
+                p = take_trailing_punct(child) if not code else ""
+                out.append(f"<{tag}>{content}{esc(p)}</{tag}>")
         elif tag == "code":
             text = child.text_content()
             if text:
@@ -213,8 +232,11 @@ def inline(node, code=False, isolate=True):
                 content = inline(child, code, isolate=False)
                 if content.strip():
                     flush()
-                    lang = ' lang="en" xml:lang="en"' if WESTERN.search(child.text_content()) else ""
-                    out.append(f'<bdi dir="ltr"{lang}>{content}</bdi>')
+                    text = child.text_content()
+                    lang = ' lang="en" xml:lang="en"' if WESTERN.search(text) else ""
+                    punct = take_trailing_punct(child) if not code and LTR_EDGE.match(text.strip()) else ""
+                    direction = "rtl" if punct else "ltr"
+                    out.append(f'<bdi dir="{direction}"{lang}>{content}{esc(punct)}</bdi>')
             else:
                 content = inline(child, code)
                 if "c" in classes and code:
@@ -233,7 +255,9 @@ def inline(node, code=False, isolate=True):
                 flush()
                 text = child.text_content()
                 lang = ' lang="en" xml:lang="en"' if WESTERN.search(text) else ""
-                out.append(f'<bdi dir="ltr"{lang}>{content}</bdi>')
+                punct = take_trailing_punct(child) if not code and LTR_EDGE.match(text.strip()) else ""
+                direction = "rtl" if punct else "ltr"
+                out.append(f'<bdi dir="{direction}"{lang}>{content}{esc(punct)}</bdi>')
         elif tag == "a":
             content = inline(child, code)
             if content.strip():
@@ -382,8 +406,11 @@ def render_table(el, ctx):
     label = (el.get("aria-label") or "").strip()
     generated = not label
     caption = label or ctx.title
-    caption_attr = ' data-generated="true"' if generated else f' data-source="{attr(label)}"'
-    out = ['<div class="table-wrap" dir="rtl">', "<table>", f"<caption{caption_attr}>{esc(caption)}</caption>"]
+    caption_attr = 'data-generated="true"' if generated else f'data-source="{attr(label)}"'
+    # Accessible name via aria-label on the table; the caption element stays empty so no title text the
+    # author did not print becomes readable text (the source tables carry aria-label/role=table, not captions).
+    out = ['<div class="table-wrap" dir="rtl">', f'<table aria-label="{attr(caption)}">',
+           f"<caption {caption_attr}></caption>"]
     header = rows[0]
     header_cells = [c for c in header if isinstance(c.tag, str) and c.tag in ("div", "td", "th")]
     is_header = "h" in (header.get("class") or "").split() or any(
@@ -462,9 +489,9 @@ def render_ref_item(row, url=None):
 def render_ts_row(row):
     """A type-scale row: the sample text is the term, its `.spec` the definition, on one continuous line.
 
-    A `<dt>`/`<dd>` pair left the `<dd>` shifted by the browser default `margin-inline-start: 40px` in Android
-    WebView/@Voice; one `<li><b>term:</b> definition</li>` keeps the sample and its description together
-    (WCAG 1.3.1 meaningful relationship, no visual gap).
+    A    `<dt>`/`<dd>` pair left the `<dd>` shifted by the browser default `margin-inline-start: 40px` in Android
+    WebView/@Voice; one `<li><b>term</b> definition</li>` keeps the sample and its description together
+    (WCAG 1.3.1 meaningful relationship, no visual gap) without adding punctuation to the authored text.
     """
     spec = next((c for c in row if isinstance(c.tag, str) and "spec" in (c.get("class") or "").split()), None)
     if spec is None:
@@ -484,7 +511,7 @@ def render_ts_row(row):
     description = collapse(inline(spec))
     if not name or not description:
         return ""
-    return f"<li><b>{name}:</b> {description}</li>"
+    return f"<li><b>{name}</b> {description}</li>"
 
 
 def _descendant_by_class(el, name):
@@ -496,8 +523,8 @@ def render_clean_list(items, list_class):
     return f'<ul class="{list_class}">\n' + "\n".join(items) + "\n</ul>" if items else ""
 
 
-def render_pairs(el, list_class, label_name, value_name, sep=":", strict=False):
-    """Short label/value cards merge into one clean list (`<li><b>label:</b> value</li>`); metrics use sep=""."""
+def render_pairs(el, list_class, label_name, value_name, sep="", strict=False):
+    """Short label/value cards merge into one clean list (`<li><b>label</b> value</li>`); no added punctuation."""
     items = []
     for child in el:
         if not isinstance(child.tag, str):
@@ -532,13 +559,10 @@ def render_figure(el):
             if "glyphbox" in classes:
                 value = collapse(inline(child))
                 if value:
-                    pieces.append(f'<span class="glyphbox">({value})</span>')
+                    pieces.append(f'<span class="glyphbox">{value}</span>')
                 continue
             if "op" in classes:
-                has_arrow = any(isinstance(d.tag, str) and d.tag == "svg" for d in child.iter())
                 value = collapse(inline(child))
-                if has_arrow:
-                    value = f"← {value}".strip()
                 if value:
                     pieces.append(f'<span class="op">{value}</span>')
                 continue
@@ -566,7 +590,7 @@ def render_cover_chips(el):
 def render_cover_tags(el):
     parts = [collapse(inline(child)) for child in el if isinstance(child.tag, str)]
     parts = [part for part in parts if part]
-    return f'<p class="tags">{" · ".join(parts)}</p>' if parts else ""
+    return f'<p class="tags">{" ".join(parts)}</p>' if parts else ""
 
 
 def render_joined(el, cls):
@@ -748,11 +772,12 @@ def page_kind(page_number, total, toc):
     return "chapter"
 
 
-def page_xhtml(page_number, body, spec, toc, total):
+def page_xhtml(page_number, body, spec, toc, total, aria_title=None):
     kind = page_kind(page_number, total, toc)
     title = toc.get(page_number, (0, f"{spec.DOC_TITLE} — صفحة {page_number}"))[1]
     label = str(page_number).translate(ARABIC_DIGITS)
     role_attr = f' role="doc-{kind}"' if kind in ("chapter", "part") else ""
+    aria_attr = f' aria-label="{attr(aria_title)}"' if aria_title else ""
     return f"""<?xml version="1.0" encoding="utf-8"?>
 <html xmlns="{XHTML_NS}" xmlns:epub="{EPUB_NS}" lang="ar" xml:lang="ar" dir="rtl">
 <head>
@@ -763,7 +788,7 @@ def page_xhtml(page_number, body, spec, toc, total):
 <body>
 <section epub:type="{kind}"{role_attr}>
   <span epub:type="pagebreak" role="doc-pagebreak" aria-label="صفحة {label}" id="page-{page_number}"></span>
-  <main>
+  <main{aria_attr}>
 {body}
   </main>
 </section>
@@ -916,6 +941,8 @@ code { font-family: "SFMono-Regular", "Menlo", monospace; }
 figure { margin: 1em 0; }
 figcaption { font-weight: bold; margin-bottom: 0.5em; }
 .fig-row { line-height: 1.9; }
+.glyphbox::before { content: "("; }
+.glyphbox::after { content: ")"; }
 .field-label { font-weight: bold; margin-top: 1em; }
 .toc-page { margin-inline-start: 0.6em; font-weight: bold; }
 .toc-num { margin-inline-end: 0.4em; }
@@ -1128,13 +1155,16 @@ def build(pdf_path, out_path, spec_name):
             files[asset] = payload
             images[asset[len("EPUB/"):]] = payload
         if not re.search(r"<h1[\s>]", body):
-            body = f'<h1 class="page-title">{esc(toc[number][1])}</h1>\n{body}'
+            # The TOC title names the page for assistive tech (aria-label), never as readable text the
+            # author did not write (najd back cover "الغلاف الخلفي", basmala pages).
+            ctx.labelled_title = toc[number][1]
         if not re.sub(r"<[^>]+>", " ", body).strip():
             raise ReadingCopyError(f"page {number} rendered empty — refusing to ship a blank reading page")
         page_words += len(re.sub(r"<[^>]+>", " ", body).split())
-        table_count += body.count("<table>")
+        table_count += len(re.findall(r"<table[\s>]", body))
         heading_count += len(re.findall(r"<h[1-6][ >]", body))
-        files[f"EPUB/text/page-{number:02d}.xhtml"] = page_xhtml(number, body, spec, toc, page_count)
+        files[f"EPUB/text/page-{number:02d}.xhtml"] = page_xhtml(
+            number, body, spec, toc, page_count, aria_title=getattr(ctx, "labelled_title", None))
 
     identifier = f"urn:uuid:{uuid5(NAMESPACE_URL, f'pdf-gold-standard:{spec.DOC_TITLE}:{digest}')}"
     modified = modified_from_pdf(pdf_path)

@@ -69,7 +69,7 @@ def structure_problems(root, name):
                             f"{XHTML}h1", f"{XHTML}h2", f"{XHTML}h3", f"{XHTML}h4",
                             f"{XHTML}h5", f"{XHTML}h6"}:
             continue
-        if _text(node).lstrip().startswith("·"):
+        if _text(node).strip() == "·":
             problems.append(f"{name}: dangling separator '·' at block start: {_text(node)[:30]!r}")
             break
 
@@ -78,12 +78,7 @@ def structure_problems(root, name):
             continue
         boxes = [c for c in row.iter(f"{XHTML}span") if "glyphbox" in _classes(c)]
         if not boxes:
-            problems.append(f"{name}: figure row has no delimited glyph boxes: {_text(row)[:30]!r}")
-            break
-        bad = next((box for box in boxes if not (
-            _text(box).strip().startswith("(") and _text(box).strip().endswith(")"))), None)
-        if bad is not None:
-            problems.append(f"{name}: glyph box is not delimited: {_text(bad).strip()[:20]!r}")
+            problems.append(f"{name}: figure row has no glyph boxes: {_text(row)[:30]!r}")
             break
 
     for li in root.iter(f"{XHTML}li"):
@@ -198,6 +193,10 @@ def visual_problems(pages, files):
     body = rule.group(1) if rule else ""
     if not (re.search(r"margin\s*:\s*0\s*;", body) and re.search(r"padding\s*:\s*0\s*;", body)):
         problems.append("EPUB/styles/reading.css: missing dl/dt/dd margin:0 padding:0 reset")
+    for sel, ch, label in ((".glyphbox::before", "(", "before"), (".glyphbox::after", ")", "after")):
+        block = re.search(re.escape(sel) + r"\s*\{([^}]*)\}", css)
+        if not block or not re.search(r"content\s*:\s*" + re.escape('"' + ch + '"'), block.group(1)):
+            problems.append(f"EPUB/styles/reading.css: glyph box is not delimited ({label} missing)")
     for name, root in pages:
         for node in root.iter(f"{XHTML}p"):
             classes = _classes(node)

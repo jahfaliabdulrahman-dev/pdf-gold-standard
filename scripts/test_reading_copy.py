@@ -7,10 +7,10 @@ the clean checker passes, then mutates ONE thing per case and demands `FAIL <che
 `scripts/check_reading_copy.py` (a subprocess — the checker never imports the generator). The audit categories and
 the @Voice calibration path get the same treatment on small synthetic PDFs/EPUBs.
 
-THE 15 EPUB GUARDS + OPT-IN inline-images + 7 AUDIT CATEGORIES
+THE 16 EPUB GUARDS + OPT-IN inline-images + 7 AUDIT CATEGORIES
   ocf-mimetype · ocf-container · ascii-filenames · xhtml5-wellformed · epubcheck-official ·
   a11y-opf-metadata · nav-tripartite-links · dpub-aria-pairing · heading-hierarchy · semantic-tables ·
-  ace-by-daisy · rtl-lang-spine · arabic-css-hygiene · embedded-fonts · text-integrity
+  ace-by-daisy · rtl-lang-spine · arabic-css-hygiene · embedded-fonts · text-integrity · source-text-exact
   lone-punctuation · orphan-fragment · rotated-text-drop-risk · late-heading · sibling-split-risk ·
   weird-char · missing-source-text
 A SKIP is printed but never counted as a PASS. The temporary directory is removed on every exit path.
@@ -308,7 +308,7 @@ def main() -> int:
             require="U+FFFD")
         expect("mut-arabic-span-split", "text-integrity", mutate_named(clean, "span",
             edit_text(lambda name, text: text.replace("<main>", "<main>\n<p><span>المل</span>ف</p>", 1)
-                      if name.endswith("page-02.xhtml") else text)),
+                      if name.endswith("page-05.xhtml") else text)),
             require="splits an Arabic word")
         expect("mut-split-ltr-bdi", "text-integrity", mutate_named(clean, "splitbdi",
             edit_text(lambda name, text: text.replace(
@@ -328,8 +328,8 @@ def main() -> int:
                       if name.endswith("page-02.xhtml") else text)),
             require="empty inline")
         expect("mut-orphan-separator", "text-integrity", mutate_named(clean, "dot",
-            edit_text(lambda name, text: text.replace('<p class="ttl">التالي</p>',
-                                                      '<p class="ttl">· التالي</p>', 1)
+            edit_text(lambda name, text: text.replace('<p class="ttl">· التالي</p>',
+                                                      '<p class="ttl">·</p>', 1)
                       if name.endswith("page-07.xhtml") else text)),
             require="dangling separator")
         expect("mut-split-lists", "text-integrity", mutate_named(clean, "splitlist",
@@ -404,10 +404,21 @@ def main() -> int:
                    source=args.report_pdf, spec="report_spec", require="words missing")
             expect("mut-glyphbox-undelimited", "text-integrity",
                    epub=mutate_named(clean_report, "glyphbox",
-                       edit_text(lambda name, text: text.replace('<span class="glyphbox">(ل)</span>',
-                                                                  '<span class="glyphbox">ل</span>', 1)
-                                 if name.endswith("page-09.xhtml") else text)),
+                       edit_text(lambda name, text: text.replace('.glyphbox::before { content: "("; }',
+                                                                  '.glyphbox::before { content: ""; }', 1)
+                                 if name.endswith("styles/reading.css") else text)),
                    source=args.report_pdf, spec="report_spec", require="glyph box is not delimited")
+            expect("mut-extra-letter", "source-text-exact",
+                   epub=mutate_named(clean, "extraletter",
+                       edit_text(lambda name, text: text.replace("الوثيقة المرجعية العليا",
+                                                                  "الوثيقة المرجعيةة العليا", 1)
+                                 if name.endswith("page-01.xhtml") else text)),
+                   require="extra 1")
+            expect("mut-space-before-punctuation", "source-text-exact",
+                   epub=mutate_named(clean_report, "spacepunct",
+                       edit_text(lambda name, text: text.replace(">Bleed،</bdi>", ">Bleed ،</bdi>", 1)
+                                 if name.endswith("page-13.xhtml") else text)),
+                   source=args.report_pdf, spec="report_spec", require="extra 1")
             expect("mut-dropped-ref-link", "text-integrity",
                    epub=mutate_named(clean_report, "reflink",
                        edit_text(lambda name, text: re.sub(
