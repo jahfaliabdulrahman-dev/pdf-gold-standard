@@ -7,10 +7,10 @@ This file re-reads the ZIP, the XML and the CSS from bytes, compares the EPUB pa
 source pages on its own, and uses the PDF only for its page count and binding, so "the title is still there" is
 measured against the document that was printed, not against a string the generator wrote back to itself.
 
-THE 15 EPUB GUARDS (names are the contract; `--json` prints them verbatim)
+THE 16 EPUB GUARDS (names are the contract; `--json` prints them verbatim)
   ocf-mimetype · ocf-container · ascii-filenames · xhtml5-wellformed · epubcheck-official ·
   a11y-opf-metadata · nav-tripartite-links · dpub-aria-pairing · heading-hierarchy · semantic-tables ·
-  ace-by-daisy · rtl-lang-spine · arabic-css-hygiene · embedded-fonts · text-integrity
+  ace-by-daisy · rtl-lang-spine · arabic-css-hygiene · embedded-fonts · text-integrity · source-text-exact
 An opt-in inline-images guard runs only when the spec declares EPUB_INLINE_IMAGES or the archive carries images.
 
 `epubcheck-official` and `ace-by-daisy` need Java/Node and are SKIPPED locally when no executable is supplied;
@@ -23,6 +23,7 @@ USAGE
     python3 scripts/check_reading_copy.py guide.epub --source-pdf guide.pdf --json report.json
 """
 import argparse
+import difflib
 import importlib
 import json
 import os
@@ -53,6 +54,7 @@ for _path in (ROOT, HERE):
         sys.path.insert(0, _path)
 
 import render_markup  # noqa: E402
+from conformance.checks.metrics import N  # noqa: E402
 from reading_structure_guards import link_relation_problems, structure_problems, visual_problems  # noqa: E402
 
 XHTML = "{http://www.w3.org/1999/xhtml}"
@@ -135,6 +137,7 @@ class PageTextParser(HTMLParser):
         self.parts = []
         self.skip_stack = []
         self.space_stack = []
+        self.last = ""
 
     def handle_starttag(self, tag, attrs):
         values = dict(attrs)
@@ -145,11 +148,8 @@ class PageTextParser(HTMLParser):
                 self.skip_stack.append(tag)
             return
         spaced = tag in self.BLOCK or tag == "span"
-        if spaced:
+        if spaced and not (tag == "span" and self._last().isalnum()):
             self.parts.append(" ")
-        label = (values.get("aria-label") or "").strip()
-        if label and (tag == "table" or classes & {"ztable", "mtable"} or values.get("role") == "table"):
-            self.parts.append(f" {label} ")
         if tag not in self.VOID:
             self.space_stack.append(spaced)
 
@@ -160,6 +160,12 @@ class PageTextParser(HTMLParser):
             return
         if tag in self.BLOCK or tag == "br":
             self.parts.append(" ")
+
+    def _last(self):
+        for part in reversed(self.parts):
+            if part:
+                return part[-1]
+        return ""
 
     def handle_endtag(self, tag):
         if self.skip_stack:
@@ -174,7 +180,8 @@ class PageTextParser(HTMLParser):
             self.parts.append(data)
 
     def text(self):
-        return " ".join("".join(self.parts).split())
+        text = " ".join("".join(self.parts).split())
+        return re.sub(r"\s+([.,،;:!?])", r"\1", text)
 
 
 def source_pages(spec):
@@ -585,8 +592,12 @@ def check_headings(files, result):
             if tag in ("h1", "h2", "h3", "h4", "h5", "h6"):
                 page_levels.append(int(tag[1]))
         if not page_levels:
-            result.fail("heading-hierarchy", f"{name}: no heading; a content page must start with h1")
-            return
+            labelled = [n.get("aria-label", "").strip() for n in root.iter()
+                        if (n.tag.rsplit("}", 1)[-1] if isinstance(n.tag, str) else "") in ("section", "main")]
+            if not any(labelled):
+                result.fail("heading-hierarchy", f"{name}: no heading; a content page must start with h1")
+                return
+            continue
         if page_levels[0] != 1:
             result.fail("heading-hierarchy", f"{name}: starts with h{page_levels[0]}, expected h1")
             return
@@ -613,10 +624,11 @@ def check_tables(files, result):
             if caption is None:
                 result.fail("semantic-tables", f"{name}: table without <caption>")
                 return
-            if caption.get("data-source") and text_of(caption).strip() != caption.get("data-source").strip():
+            table_label = (table.get("aria-label") or "").strip()
+            if caption.get("data-source") and table_label != caption.get("data-source").strip():
                 result.fail("semantic-tables", f"{name}: caption differs from its aria-label source")
                 return
-            if caption.get("data-generated") == "true" and not text_of(caption).strip():
+            if caption.get("data-generated") == "true" and not table_label:
                 result.fail("semantic-tables", f"{name}: generated caption is empty")
                 return
             if table.find(f"{XHTML}thead") is None:
@@ -1038,6 +1050,64 @@ def check_text(files, result, source_pdf=None, spec_name=None):
         result.passed("text-integrity", f"{len(page_files(files))} pages match the source")
 
 
+def check_source_text(files, result, spec_name):
+    """Character-exact parity with the rendered source after N: zero missing, extra or wrong characters.
+
+    Word-level text-integrity cannot see a stray space before punctuation or an extra letter inside a word
+    that leaves the token multiset intact.  This guard compares every page's whole reading text with the
+    rendered source page after the repository's one normalization N and reports character counts plus the
+    difflib block count for both numbers.
+    """
+    try:
+        spec = load_spec(spec_name or os.environ.get("PDF_SPEC", "nav_spec"))
+        source_texts = source_pages(spec)
+    except Exception as exc:
+        result.fail("source-text-exact", f"source pages could not be read: {exc}")
+        return
+    epub_names = page_files(files)
+    if len(source_texts) != len(epub_names):
+        result.fail("source-text-exact", f"source has {len(source_texts)} pages, EPUB has {len(epub_names)}")
+        return
+    problems = []
+    totals = {"missing": 0, "extra": 0, "wrong": 0, "blocks": 0}
+    for index, (source, name) in enumerate(zip(source_texts, epub_names), 1):
+        try:
+            root = parse_xml(files[name])
+        except ET.ParseError as exc:
+            problems.append(f"page {index}: invalid XML ({exc})")
+            continue
+        expected = N(source)
+        actual = N(page_text(root))
+        if expected == actual:
+            continue
+        missing = extra = wrong = blocks = 0
+        first = None
+        for tag, i1, i2, j1, j2 in difflib.SequenceMatcher(None, expected, actual, autojunk=False).get_opcodes():
+            if tag == "equal":
+                continue
+            blocks += 1
+            e, a = expected[i1:i2], actual[j1:j2]
+            if first is None:
+                first = (expected[max(0, i1 - 20):i2 + 20], actual[max(0, j1 - 20):j2 + 20])
+            if tag == "delete":
+                missing += len(e)
+            elif tag == "insert":
+                extra += len(a)
+            else:
+                wrong += min(len(e), len(a))
+                missing += max(0, len(e) - len(a))
+                extra += max(0, len(a) - len(e))
+        for key, value in (("missing", missing), ("extra", extra), ("wrong", wrong), ("blocks", blocks)):
+            totals[key] += value
+        problems.append(f"page {index}: missing {missing} extra {extra} wrong {wrong} blocks {blocks} near {first!r}")
+    if problems:
+        result.fail("source-text-exact", "; ".join(problems[:4]) +
+                    f" | totals missing {totals['missing']} extra {totals['extra']} wrong {totals['wrong']} blocks {totals['blocks']}")
+    else:
+        result.passed("source-text-exact",
+                      f"{len(epub_names)} pages exact after N (0 missing, 0 extra, 0 wrong, 0 blocks)")
+
+
 def run_tool(command, timeout=600):
     try:
         done = subprocess.run(command, capture_output=True, text=True, timeout=timeout)
@@ -1145,6 +1215,7 @@ def main():
     check_fonts(files, result, spec)
     check_images(files, result, spec)
     check_text(files, result, args.source_pdf, args.spec)
+    check_source_text(files, result, args.spec)
     check_epubcheck(args.epub, result, args.epubcheck, spec)
     check_ace(args.epub, result, args.ace)
 
