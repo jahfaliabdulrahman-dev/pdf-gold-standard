@@ -689,6 +689,17 @@ def tail_extents(rows, index: int):
 # and treating it as a sign marked `dig-percent` as a signed amount and cost Preview's reading
 # (measured: pdfkit exact 1.0 -> 0.0, and the mark landed where the percent glyph was).
 SIGNS = set("+-\u2212")
+#: Neutral prefix signs that, attached with no gap to an LTR run, are part of that run (see direction_marks).
+ATTACHED_PREFIX = set("#@$€£¥")
+
+
+def _prefix_attached(g_neutral, g_run) -> bool:
+    """True when the neutral glyph `g_neutral` is an attached prefix sign of the L-run starting at `g_run`."""
+    ch = g_neutral[2].strip()[:1]
+    if ch not in ATTACHED_PREFIX:
+        return False
+    _, x, size, adv = _view(g_neutral)
+    return _view(g_run)[1] - (x + adv) <= 0.1 * size
 
 
 def bidi_kind(txt):
@@ -1307,7 +1318,13 @@ def direction_marks(data, fontmap, st_of, stats):
                 if k < 0 and a > 0 and any(kinds[m] == "N" for m in range(a)):
                     first = next(m for m in range(a) if kinds[m] == "N")
                     ins.append((line[first], 0, RLM))
-                    if not left_attached: ins.append((line[a], 0, LRM))
+                    # A PREFIX SIGN ATTACHED TO THE HEAD OF THE L-RUN (`#593531962`, `@Voice`, `$12`, `€5`)
+                    # is part of the token, not sentence punctuation: RLM before it is kept (the token keeps
+                    # its own line/run), but the LRM before the run is NOT added. Measured 2026-12-19 on
+                    # guide p14: with the LRM, Preview and PDFium read `593531962 #`; without it, both read
+                    # `#593531962` in order while MuPDF keeps the code on its own line as before.
+                    if not left_attached and not _prefix_attached(line[first], line[a]):
+                        ins.append((line[a], 0, LRM))
             i = j + 1
     # THE ADDRESS TAIL (see `tail_extents`): one RLM at each edge of a run that carries no strong RTL
     # letter, so UAX #9 P2/P3 gives the run a right-to-left direction and a reader reverses it once.

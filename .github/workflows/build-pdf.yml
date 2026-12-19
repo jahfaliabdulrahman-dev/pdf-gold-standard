@@ -131,6 +131,9 @@ jobs:
       - name: Text-layer parity — the new ToUnicode parser reproduces the old layer
         run: python3 scripts/test_fix_text_layer_parity.py
 
+      - name: Attached-prefix direction marks — no LRM between #/@/$/€/£/¥ and its token
+        run: python3 scripts/test_attached_prefix_marks.py guide-v3-ar.pdf
+
       - name: Form font override and Najd gift glyph features (the glyph proof skips by name without the font)
         run: python3 -m unittest scripts/test_form_font_override.py scripts/test_najd_gift_glyphs.py scripts/test_najd_pure_line.py
 
