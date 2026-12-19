@@ -87,10 +87,8 @@ jobs:
       - name: Build — designed HTML -> Chrome headless -> PyMuPDF -> gate -> publish
         run: python3 build.py guide-v3.html guide-v3-ar.pdf
 
-      - name: F-5 table separator — independent checker (guide)
-        run: |
-          python3 build.py guide-v3.html /tmp/guide-table-base.pdf --no-table-separator
-          python3 scripts/check_table_separators.py /tmp/guide-table-base.pdf guide-v3-ar.pdf --sep comma
+      - name: Invisible-text guard — no hidden text object (guide)
+        run: python3 scripts/check_table_separators.py guide-v3-ar.pdf
 
       - name: WCAG contrast — axe-core on the source HTML (zero serious/critical)
         run: |
@@ -191,13 +189,11 @@ jobs:
           # C1: the report's second-pass layer is pinned here, not only in build-guide (where report.pdf is absent)
           python3 scripts/test_fix_text_layer_parity.py
 
-      - name: F-5 table separator — independent checker (report)
-        run: |
-          PDF_SPEC=report_spec python3 build.py report-v1.html /tmp/report-table-base.pdf --no-table-separator
-          python3 scripts/check_table_separators.py /tmp/report-table-base.pdf report.pdf --sep comma
+      - name: Invisible-text guard — no hidden text object (report)
+        run: python3 scripts/check_table_separators.py report.pdf
 
-      - name: F-5 table separator — mutation controls (report)
-        run: python3 scripts/test_table_separator.py /tmp/report-table-base.pdf report.pdf --sep comma
+      - name: Invisible-text guard — mutation controls
+        run: python3 scripts/test_invisible_text_guard.py
 
       - name: Outline gate — source titles, distinct destinations, negative proof
         run: PDF_SPEC=report_spec python3 scripts/test_outline_gate.py report.pdf
@@ -243,10 +239,8 @@ jobs:
           PDF_SPEC=report_print_spec python3 scripts/artifact_inventory.py report-print.pdf
           python3 scripts/constructs.py report-print.pdf
 
-      - name: F-5 table separator — independent checker (print copy)
-        run: |
-          PDF_SPEC=report_print_spec python3 build.py report-v1.html /tmp/report-print-table-base.pdf --no-table-separator
-          python3 scripts/check_table_separators.py /tmp/report-print-table-base.pdf report-print.pdf --sep comma
+      - name: Invisible-text guard — no hidden text object (print copy)
+        run: python3 scripts/check_table_separators.py report-print.pdf
 
       - name: Outline gate — source titles, distinct destinations, negative proof
         run: PDF_SPEC=report_print_spec python3 scripts/test_outline_gate.py report-print.pdf
@@ -480,6 +474,9 @@ jobs:
           python3 scripts/test_digit_value.py
           python3 scripts/test_baseline_guard.py
           python3 scripts/test_pdf_model.py
+          # type-4 guard mutation: merge disabled -> line-order guard fails; merged -> passes
+          python3 scripts/test_raised_short_guard.py
+          python3 scripts/test_invisible_text_guard.py
           # P-1: the reversed-run rule, and the postprocess call site that applies it
           python3 scripts/test_reversed_merge.py
           python3 scripts/test_postprocess_reversed.py

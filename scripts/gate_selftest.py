@@ -217,12 +217,15 @@ def drop_divider_art(doc):
 
 
 def drop_image_object(doc):
-    # one of the four QR codes on the references page disappears; its text link is untouched
-    p = doc[NS.REF_PAGE]
-    ims = p.get_images()
-    if not ims:
-        return NA
-    p.delete_image(ims[0][0])
+    # one raster image object disappears (the first page that still draws one loses its first image);
+    # the page-images gate must name that page.  QR symbols are vector since aa6d819, so the old
+    # references-page target no longer carries an image object and the mutation would be a no-op.
+    for p in doc:
+        ims = p.get_images()
+        if ims:
+            p.delete_image(ims[0][0])
+            return
+    return NA
 
 
 def rasterised_gradient(doc):

@@ -90,12 +90,11 @@ VERSION_SPOTS = [("cover", COVER), ("back", PAGES - 1)]
 PRINTED_COUNTS_PAGE = 7             # the page that prints «٣٦ فحصا» and «٤٩ عطلا»
 PRINTS_LINK_COUNT = False
 GATE_CHECKS = len(_gate_base.CHECK_NAMES)           # derived from the gate's contract, not typed
-# Five of the suite's mutations cannot be caught on this specimen (no divider art, no QR refs, no form
-# fields, no basmala line, and a measured blind spot in line order); the reasons are measured, not
-# assumed, and gate_selftest fails if one of them applies after all.
+# Four of the suite's mutations cannot be caught on this specimen (no divider art, no form fields, no
+# basmala line, and a measured blind spot in line order); the reasons are measured, not assumed, and
+# gate_selftest fails if one of them applies after all.
 GATE_NA = {
     "drop_divider_art": "the divider page carries no art",
-    "drop_image_object": "the references page carries no QR image",
     "field_without_tu": "the specimen has no AcroForm fields",
     "wrong_mark": "no basmala line in this document, and VOCALISED_CLAIM is False besides",
     "split_text_objects": "measured blind spot: splitting its single-direction lines moves MuPDF order 0.929 → 0.925, "

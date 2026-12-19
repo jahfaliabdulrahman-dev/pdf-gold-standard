@@ -1,6 +1,16 @@
 #!/usr/bin/env python3
-"""Invisible, valid separator after every tagged table cell (P2-1, F-5).
+"""RETIRED — F-5 invisible table separator (deleted 2026-12-19).
 
+The F-5 separator (an invisible ``3 Tr`` U+060C text object after every tagged
+cell) was removed from the build by owner decision on 2026-12-19: the owner
+listened to VoiceOver in Preview with and without it and the reading was
+identical, while deleting it removes 76 invisible characters from copied table
+text and changes zero pixels.  ``build.py`` no longer calls this module;
+``apply()`` refuses to run.  The active rule is the inverse guard in
+``scripts/check_table_separators.py``: fail if any invisible text remains in
+the text layer.  See ``docs/layers/CONTRACT.md`` § L4b.
+
+Historical implementation (kept only for reference; not called):
 A separator is a real text object, never a ``Tj`` outside ``BT``/``ET``:
 ``q BT /F 1 Tf 3 Tr 1 0 0 1 x y Tm /ReversedChars BMC <code> Tj EMC ET Q``
 (ISO 32000-1 §9.4.1, §9.3.6; /ReversedChars §14.8.2.3.3).  Cells are keyed by
@@ -610,7 +620,10 @@ def insert(pdf, doc, cells, denominator, sep):
 
 
 def apply(in_pdf, out_pdf, sep="comma"):
-    """Apply the approved separator; return the number of cells touched.
+    """Refuse: F-5 was deleted on 2026-12-19; the build no longer adds invisible text."""
+    raise RuntimeError("F-5 table separator is retired (deleted 2026-12-19); apply() is disabled")
+    """
+    Accept the approved separator; return the number of cells touched.
 
     ``in_pdf == out_pdf`` is supported (the build's [4d] step writes in
     place): the document is saved to a sibling temp and atomically replaced,
