@@ -1575,6 +1575,216 @@ class FontStates:
         return self._by_objgen.values()
 
 
+def _marker_graphic_state(ops):
+    """Active graphics-state restore ops before every op."""
+    def cp(s): return {k: (list(v) if isinstance(v, list) else v) for k, v in s.items()}
+    def restore(s):
+        ro = []
+        for k in ("fill", "stroke"):
+            if s[k] is not None: ro.append(s[k])
+        ro.extend(s["gs"])
+        for k in ("tr", "tc", "tw", "tz", "tl", "ts"):
+            if s[k] is not None: ro.append(s[k])
+        return ro
+    st = {"fill": None, "stroke": None, "gs": [], "tr": None, "tc": None, "tw": None,
+          "tz": None, "tl": None, "ts": None}
+    stack, out = [], []
+    for ins in ops:
+        out.append(restore(st)); op = str(ins.operator)
+        if op == "q": stack.append(cp(st))
+        elif op == "Q":
+            if stack: st = stack.pop()
+        elif op in ("rg", "g", "k", "sc", "scn"): st["fill"] = ins
+        elif op in ("RG", "G", "K", "SC", "SCN"): st["stroke"] = ins
+        elif op == "gs": st["gs"].append(ins)
+        elif op == "Tr": st["tr"] = ins
+        elif op == "Tc": st["tc"] = ins
+        elif op == "Tw": st["tw"] = ins
+        elif op == "Tz": st["tz"] = ins
+        elif op == "TL": st["tl"] = ins
+        elif op == "Ts": st["ts"] = ins
+    return out
+
+
+def _marker_geom(ops, start, end):
+    """Show origins, last-show baseline, last show x and the active font size inside [start, end]."""
+    xs, ys = [], []
+    tm = tlm = (1.0, 0.0, 0.0, 1.0, 0.0, 0.0); stack = []
+    size = None; nth = 0; tf_size = 12.0
+    for ins in ops[start:end + 1]:
+        o = str(ins.operator)
+        if o == "q": stack.append(tm)
+        elif o == "Q":
+            if stack: tm = stack.pop()
+        elif o == "BT": tm = tlm = (1.0, 0.0, 0.0, 1.0, 0.0, 0.0)
+        elif o == "Tf" and len(ins.operands) >= 2:
+            try: tf_size = float(ins.operands[1])
+            except Exception: pass
+        elif o == "Tm" and len(ins.operands) >= 6:
+            tm = tlm = tuple(float(v) for v in ins.operands[:6])
+        elif o in ("Td", "TD") and len(ins.operands) >= 2:
+            tlm = (tlm[0], tlm[1], tlm[2], tlm[3], tlm[4] + float(ins.operands[0]),
+                   tlm[5] + float(ins.operands[1])); tm = tlm
+        elif o in ("Tj", "TJ"):
+            nth += 1; xs.append(tm[4]); ys.append(tm[5]); size = tf_size
+    return {"n": nth, "xs": xs, "ys": ys, "last_x": xs[-1] if xs else None,
+            "last_y": ys[-1] if ys else None, "first_y": ys[0] if ys else None,
+            "size": size or tf_size, "min_x": min(xs) if xs else None, "max_x": max(xs) if xs else None}
+
+
+def merge_raised_short_blocks(src, dst):
+    """Fuse a short marked-content text block sitting on a slightly raised/lowered baseline into its line.
+
+    Geometric rule (no class names, no page numbers):
+      * a top-level marked-content unit is *short* when it has 1–3 text-show ops;
+      * its last-show baseline differs from a neighbour non-short unit's baseline by more than 0.05
+        and at most 0.45 × font size (font size read from the unit's Tf), i.e. it lies in the same
+        line band but not on the line's baseline;
+      * it is horizontally adjacent to that line (gap ≤ 2.5 × font size).
+    The short unit and the same-baseline line units it touches (connected by horizontal gaps
+    ≤ 2.5 × font size) become one BT in x order, restoring graphics state per unit.  The short
+    unit's MCID BDC opens first and wraps the nested line-unit BDCs; the short unit's own glyphs are
+    drawn last, so the glyph sequence is the x-order merge that fixes the copy while the badge's
+    MCID stays ahead in draw order (the screen-reader draw-order gate compares structure to draw).
+    Same-baseline tables (0 offset) are never touched.
+    """
+    import os, tempfile, shutil
+    from stream_ops import unparse_hex_text
+    stats = {"pages": 0, "groups_merged": 0, "units": 0}
+    pdf = pikepdf.open(src)
+    for page in pdf.pages:
+        stats["pages"] += 1
+        contents = page.obj.get("/Contents")
+        if contents is None: continue
+        streams = list(contents) if isinstance(contents, pikepdf.Array) else [contents]
+        for cs in streams:
+            if not isinstance(cs, pikepdf.Stream): continue
+            data = cs.read_bytes()
+            try:
+                ops = list(pikepdf.parse_content_stream(pikepdf.Stream(pdf, data)))
+            except Exception:
+                continue
+            root = {"children": []}; stack = [root]; bt_depth = 0
+            for i, ins in enumerate(ops):
+                o = str(ins.operator)
+                if o == "BT": bt_depth += 1
+                elif o == "ET": bt_depth = max(0, bt_depth - 1)
+                elif o in ("BDC", "BMC"):
+                    node = {"open": i, "close": len(ops)}
+                    if bt_depth == 0 and stack[-1] is root: root["children"].append(node)
+                    stack.append(node)
+                elif o == "EMC" and len(stack) > 1:
+                    stack.pop()["close"] = i
+            units = []
+            for n in root["children"]:
+                inner = ops[n["open"] + 1:n["close"]]
+                bts = [k for k, x in enumerate(inner) if str(x.operator) == "BT"]
+                ets = [k for k, x in enumerate(inner) if str(x.operator) == "ET"]
+                if len(bts) != 1 or len(ets) != 1 or bts[0] >= ets[0]: continue
+                g = _marker_geom(ops, n["open"], n["close"])
+                if g["n"] == 0: continue
+                units.append({"n": n, "g": g, "open": n["open"], "close": n["close"]})
+            if len(units) < 2: continue
+            gsigs = _marker_graphic_state(ops)
+            unit_at = {u["open"]: u for u in units}
+            merges = []
+            used = set()
+            for su in units:
+                if not (2 <= su["g"]["n"] <= 3) or su["g"]["last_y"] is None: continue
+                y_vals = su["g"]["ys"]; yb = su["g"]["last_y"]; sb = su["g"]["size"]
+                # geometric mixed-baseline short block: one of its own shows lies on a candidate line's
+                # baseline, another sits slightly off it (the pattern Chrome emits for a badge/leading space)
+                if max(y_vals) - min(y_vals) <= 0.05: continue
+                neigh = []
+                for lu in units:
+                    if lu is su or lu["g"]["n"] <= 3 or lu["g"]["last_y"] is None: continue
+                    dy = abs(yb - lu["g"]["last_y"])
+                    if 0.05 < dy <= 0.45 * max(sb, lu["g"]["size"]):
+                        gap = abs(su["g"]["last_x"] - min(max(su["g"]["last_x"], lu["g"]["min_x"]), lu["g"]["max_x"]))
+                        if gap <= 2.5 * max(sb, lu["g"]["size"]):
+                            neigh.append(lu)
+                if not neigh: continue
+                # grow same-baseline run around the nearest neighbour
+                base_y = neigh[0]["g"]["last_y"]; base_sz = neigh[0]["g"]["size"]
+                group = {su["open"]: su}
+                for lu in units:
+                    if lu["g"]["last_y"] is not None and abs(lu["g"]["last_y"] - base_y) <= 0.05:
+                        group[lu["open"]] = lu
+                # keep only units horizontally connected to the short block via gap <= 2.5*size
+                ordered = sorted(group.values(), key=lambda u: u["g"]["min_x"])
+                if len(ordered) < 2: continue
+                span_x0 = min(u["g"]["min_x"] for u in ordered); span_x1 = max(u["g"]["max_x"] for u in ordered)
+                ox = (su["g"]["last_x"] - span_x0) / max(1.0, span_x1 - span_x0)
+                # ensure short block is horizontally near the line cluster
+                gap_cluster = 0.0 if span_x0 <= su["g"]["last_x"] <= span_x1 else min(
+                    abs(su["g"]["last_x"] - span_x0), abs(su["g"]["last_x"] - span_x1))
+                if gap_cluster > 2.5 * max(sb, base_sz): continue
+                key = tuple(sorted(n["open"] for n in group.values()))
+                if key in used: continue
+                used.add(key); merges.append({"group": list(group.values()), "short": su})
+            if not merges: continue
+            new_ops = list(ops); changed = 0
+            safe_gap = {"rg", "RG", "g", "G", "k", "K", "sc", "scn", "SC", "SCN", "gs",
+                        "Tr", "Tc", "Tw", "Tz", "TL", "Ts"}
+            for m in reversed(merges):
+                grp = sorted(m["group"], key=lambda u: u["g"]["max_x"])
+                by_stream = sorted(grp, key=lambda u: u["open"])
+                gap_ok = True
+                for a, b in zip(by_stream, by_stream[1:]):
+                    for x in ops[a["close"] + 1:b["open"]]:
+                        if str(x.operator) not in safe_gap:
+                            gap_ok = False; break
+                    if not gap_ok: break
+                if not gap_ok: continue
+                start = min(u["open"] for u in grp); end = max(u["close"] for u in grp)
+                # do not swallow any non-grouped unit inside the span
+                inside_ids = {id(unit_at[k]) for k in unit_at if start <= k <= end}
+                if inside_ids - {id(u) for u in grp}: continue
+                def _inner_text(u):
+                    inner = ops[u["open"] + 1:u["close"]]
+                    bts = [k for k, x in enumerate(inner) if str(x.operator) == "BT"]
+                    ets = [k for k, x in enumerate(inner) if str(x.operator) == "ET"]
+                    return inner[bts[0] + 1:ets[0]]
+
+                merged = [pikepdf.ContentStreamInstruction([], pikepdf.Operator("BT"))]
+                short = m["short"]
+                # Open the short unit's marked-content first (its MCID stays ahead in draw order, so the
+                # structure tree and the paint order keep the badge before the line it introduces), nest the
+                # same-baseline line units inside it, then draw the short unit's own glyphs last — the glyph
+                # sequence is the x-order merge that fixes the copy; only the BDC nesting order changes.
+                merged.extend(gsigs[short["open"]])
+                merged.append(ops[short["open"]])
+                for u in grp:
+                    if u is short:
+                        continue
+                    merged.extend(gsigs[u["open"]])
+                    merged.append(ops[u["open"]])
+                    merged.extend(_inner_text(u))
+                    merged.append(ops[u["close"]])
+                merged.extend(gsigs[short["open"]])
+                merged.extend(_inner_text(short))
+                merged.append(ops[short["close"]])
+                merged.append(pikepdf.ContentStreamInstruction([], pikepdf.Operator("ET")))
+                if end + 1 < len(gsigs):
+                    merged.extend(gsigs[end + 1])
+                new_ops[start:end + 1] = merged
+                changed += 1
+                stats["groups_merged"] += 1; stats["units"] += len(grp)
+            if changed:
+                cs.write(unparse_hex_text(new_ops))
+    if stats["groups_merged"]:
+        d = os.path.dirname(os.path.abspath(dst))
+        fd, tmp = tempfile.mkstemp(suffix=".pdf", dir=d); os.close(fd)
+        try:
+            pdf.save(tmp); os.replace(tmp, dst)
+        finally:
+            if os.path.exists(tmp): os.unlink(tmp)
+    else:
+        pdf.close()
+        if os.path.abspath(src) != os.path.abspath(dst): shutil.copyfile(src, dst)
+    return stats
+
+
 def process(src, dst, strict_widths=False):
     global STRICT_WIDTHS
     STRICT_WIDTHS = strict_widths

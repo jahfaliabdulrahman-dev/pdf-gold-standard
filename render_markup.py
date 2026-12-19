@@ -43,8 +43,8 @@ def _qr_datauri(url: str, dark: str = "#3d1a9e", light: str = "#ffffff") -> str:
     import segno
     q = segno.make(url, error="m")
     buf = io.BytesIO()
-    q.save(buf, kind="png", scale=10, border=2, dark=dark, light=light)
-    return "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode()
+    q.save(buf, kind="svg", scale=10, border=2, dark=dark, light=light)
+    return "data:image/svg+xml;base64," + base64.b64encode(buf.getvalue()).decode()
 
 
 def _art_for_print(path: str) -> bytes:
