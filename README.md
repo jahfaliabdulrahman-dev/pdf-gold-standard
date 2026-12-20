@@ -6,7 +6,7 @@
 [![Build PDF](https://github.com/jahfaliabdulrahman-dev/pdf-gold-standard/actions/workflows/build-pdf.yml/badge.svg)](https://github.com/jahfaliabdulrahman-dev/pdf-gold-standard/actions/workflows/build-pdf.yml)
 
 **⬇️ التحميل المباشر:**
-[الدليل المرجعي — الإصدار ٣٫١ (PDF)](https://github.com/jahfaliabdulrahman-dev/pdf-gold-standard/releases/latest/download/guide-v3-ar.pdf) ·
+[الدليل المرجعي — الإصدار ٣٫٢ (PDF)](https://github.com/jahfaliabdulrahman-dev/pdf-gold-standard/releases/latest/download/guide-v3-ar.pdf) ·
 [الدليل المرجعي — نسخة القراءة الصوتية (EPUB 3.3)](https://github.com/jahfaliabdulrahman-dev/pdf-gold-standard/releases/latest/download/guide-reading-copy.epub) ·
 [«الحرف المقلوب» — التقرير (PDF)](https://github.com/jahfaliabdulrahman-dev/pdf-gold-standard/releases/latest/download/report.pdf) ·
 [«الحرف المقلوب» — نسخة القراءة الصوتية (EPUB 3.3)](https://github.com/jahfaliabdulrahman-dev/pdf-gold-standard/releases/latest/download/report-reading-copy.epub)
@@ -124,7 +124,7 @@ PDF_SPEC=najd_gift_spec python3 scripts/najd_gift_facts.py
 - **صفحات مستقلة** (`/SinglePage`) + اتجاه قراءة `R2L` مثل المرجع الأصلي
 - **Tagged PDF** (`/MarkInfo Marked` + شجرة بنية + `Lang=ar`) و**نسخ عربي سليم**: `scripts/fix_text_layer.py` يعيد بناء طبقة النص بعد Chrome (كل شكل يحمل حرفاً واحداً) دون تغيير الرسم — ٩٨٫٨٪ من الكلمات بترتيبها في Preview (استدعاء 0.988 وتسلسل 0.949، ومصفوفة 6 قراء مع محرك `MuPDF` بتسلسل 0.924). الحدود الباقية في ROADMAP
 - **فن مولّد**: غلاف وأغلفة فواصل وحقيبة خلفية بهوية الزمرد والذهب المعتّق والورق العاجي ضمن عائلة بصرية واحدة
-- **مطابقة مُعلنة ومُثبتة**: الدليل (الإصدار ٣٫١) و«الحرف المقلوب» وعيّنة نجد جميعها تعلن `PDF/A-3b` و`PDF/UA-1` في XMP، و`veraPDF` يعطيها **صفر مخالفة** تحت الادعاءين — والبوابة ترفض أي إعلان ما دام خط الأساس يسجّل مخالفة
+- **مطابقة مُعلنة ومُثبتة**: الدليل (الإصدار ٣٫٢) و«الحرف المقلوب» وعيّنة نجد جميعها تعلن `PDF/A-3b` و`PDF/UA-1` في XMP، و`veraPDF` يعطيها **صفر مخالفة** تحت الادعاءين — والبوابة ترفض أي إعلان ما دام خط الأساس يسجّل مخالفة
 
 ## المهارتان الجاهزتان (Hermes + Gemini CLI + Claude)
 
@@ -157,7 +157,7 @@ PDF_SPEC=najd_gift_spec    python build.py najd-gift.html najd-gift.pdf     # ه
 
 Arabic-first pipeline producing genuinely interactive PDFs (nav buttons, a two-level 17-entry bookmark
 index, RTL reading direction) from designed HTML: HTML → Chrome headless → PyMuPDF interactivity layer.
-Content-deterministic, offline, font-embedded. A delivery gate (42 checks, 65 planted faults in the self-test + 4 isolated phase-2 faults and 1 positive control; the reading-copy negative-mutation suite adds the embedded-font controls — 66/66 negative controls on the embedded run) and veraPDF baselines per document guard every build; the Guide (Edition 3.1, `guide-v3-ar.pdf`),
+Content-deterministic, offline, font-embedded. A delivery gate (42 checks, 65 planted faults in the self-test + 4 isolated phase-2 faults and 1 positive control; the reading-copy negative-mutation suite adds the embedded-font controls — 66/66 negative controls on the embedded run) and veraPDF baselines per document guard every build; the Guide (Edition 3.2, `guide-v3-ar.pdf`),
 the Report, the Najd specimen, and the Najd gift magazine all declare PDF/A-3b + PDF/UA-1 and measure zero violations.
 The same source derives EPUB 3.3 + Accessibility 1.1 reading copies (`guide-reading-copy.epub` /
 `report-reading-copy.epub`) checked by 15 independent guards, EPUBCheck 5.4.0 (`0/0/0`; CSS-028-only usage notices are permitted when a spec declares `EPUB_EMBED_FONTS`, w3c/epubcheck#1741) and

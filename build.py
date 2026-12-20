@@ -122,6 +122,12 @@ def interactivize() -> None:
         rect = fitz.Rect(x0, top, x1, top + 22 * MM)
         doc[NS.REF_PAGE].insert_link({"kind": fitz.LINK_URI, "from": rect, "uri": url})
 
+    # reading-copy route on the data page (built from the spec, like every other link in this file)
+    if getattr(NS, "READING_COPY_URL", None):
+        x0, top, x1, bottom = NS.READING_COPY_BOX_MM
+        rect = fitz.Rect(x0 * MM, top * MM, x1 * MM, bottom * MM)
+        doc[NS.READING_COPY_PAGE].insert_link({"kind": fitz.LINK_URI, "from": rect, "uri": NS.READING_COPY_URL})
+
     # Title/author/subject/keywords belong to the DOCUMENT (its spec), not to the pipeline: a second
     # document must not inherit the first one's identity.
     doc.set_metadata({
@@ -198,6 +204,13 @@ if __name__ == "__main__":
             raise SystemExit("EMBEDDED READING COPY FAILED — " + ", ".join(failed_embed))
         print("embedded reading copy guard: PASS — embedded EPUB bytes == pre-PDF EPUB "
               f"({os.path.basename(EPUB_PATH)})")
+    if getattr(NS, "READING_COPY_URL", None):
+        import check_reading_copy_qr as qr_guard
+        rows = qr_guard.evaluate(PARTIAL, NS)
+        failed_qr = [name for name, ok, _ in rows if not ok]
+        if failed_qr:
+            raise SystemExit("READING COPY QR FAILED — " + ", ".join(failed_qr))
+        print("reading-copy QR guard: PASS — QR decodes and link points to the pinned release URL")
     if FAST:
         os.replace(PARTIAL, OUT)
         print(f"[5/5] FAST PREVIEW (--fast) — delivery gate skipped (run without --fast before shipping): {OUT}")

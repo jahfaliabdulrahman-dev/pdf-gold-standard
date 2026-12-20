@@ -1,4 +1,4 @@
-# veraPDF baseline for «دليل المعيار — الإصدار ٣٫١» (guide-v3.html), measured with its own build.
+# veraPDF baseline for «دليل المعيار — الإصدار ٣٫٢» (guide-v3.html), measured with its own build.
 # 3b is EMPTY: the file declares PDF/A-3b, and the gate refuses a claim whose baseline lists a failure.
 # ua1 is EMPTY too: the file declares PDF/UA-1, and the gate refuses a claim whose baseline lists a failure.
 # failing = clause-testNumber (e.g. 6.6.4-1), derived by scripts/verapdf_baseline.py --write.

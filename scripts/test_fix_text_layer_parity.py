@@ -128,6 +128,13 @@ p13 — PDFKit read `Voice@` without it; measured `1573 → 1571` preview errors
 report-print keep their goldens byte-for-byte (no such line). The same rule also fixes najd p1
 (`aziz4ai@` → `@aziz4ai`, preview 491 → 489, pixel diff 0 on 16 pages); najd's golden is re-seated to the
 hash measured locally (`b53e01ef…`) since CI does not build najd.
+
+The v3.2.0 release preparation (2026-12-20) re-seats guide/report/report-print: the reading-copy route on
+page 15 (Arabic sentence + vector QR) adds one semantic paragraph and one Figure with Alt to the guides, the
+Edition 3.2 version text changes the guide cover/back, and the printed link-count claims change on guide p13
+and report p12. The writer itself did not move: a second pass over each build is idempotent (p3 == p2:
+0583bb7a…, 742b0eb3…, 3643ac21…) and renders SAME on all 17 pages at 150 dpi; the goldens below are the
+second-pass hashes of those builds. najd was not rebuilt and keeps its golden.
 """
 import hashlib
 import os
@@ -142,10 +149,10 @@ sys.path.insert(0, HERE)
 from layer_sha import layer_hash  # noqa: E402  (the one text-layer hash, shared with the invoice seal)
 
 GOLDEN = {
-    "guide-v3-ar": "0e061c78a238463744bd52237ea06f88e735b99b5848306792081923fc27a3df",
-    "report": "12387dbc531f2a166ad45ba48e97fe47b6bec3056ef2cad906f5cc7ca959e653",
+    "guide-v3-ar": "0583bb7a5f6bf77c1e49275d87ef33435d22ac208fa3420dad91674f29eac299",
+    "report": "742b0eb378807905b970a80ddbec2fe457dfcd61acbb78f2af6585f6450efaba",
     "najd": "b53e01efb9e73c0714046822ab2faa8a9f0d23107a838289baacf4631b10bc60",
-    "report-print": "fc774e4f9ab05c5a1f6adb9f7b201702719bb972263301a4f6dc0aa8d452f9c0",
+    "report-print": "3643ac21a3d13c5663750602fc66842825debed6e37b634081eb10807ffabac6",
 }
 
 fails = []

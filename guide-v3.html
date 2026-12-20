@@ -408,6 +408,20 @@
   .form-note{
     position:absolute; right:20.46mm; left:20.46mm; top:198mm;
   }
+  /* Reading-copy route (page 15 data card; design approved by the owner, 2026-12-20):
+     the sentence is the link's text layer, the vector QR and the URI both carry READING_COPY_URL. */
+  .reading-copy{
+    position:absolute; top:244mm; right:20.46mm; left:20.46mm; height:25mm; box-sizing:border-box;
+    display:flex; align-items:center; justify-content:center; padding:2.2mm 4.5mm;
+    text-decoration:none; direction:rtl; background:#FFFDF8;
+    border:0.35mm solid rgba(15,53,43,.38); border-radius:3mm; color:#0F352B;
+  }
+  .reading-copy .rc-row{ display:flex; align-items:center; justify-content:center; gap:4mm; line-height:1.45; }
+  .reading-copy .rc-label{ font-size:10.2pt; font-weight:700; color:#0F352B; }
+  .reading-copy .rc-qr{
+    width:15.5mm; height:15.5mm; flex:0 0 auto; background:#fff; padding:0.6mm;
+    border-radius:1.4mm; box-sizing:border-box;
+  }
 
   /* References Page (exact geometry matching build.py) */
   .ref-row{
@@ -481,7 +495,7 @@
   <div class="cover-chips"><p>أزرار تنقل دائمة</p><p>طبقة نص عربية صحيحة</p><p><bdi dir="ltr">PDF/A-3b</bdi> و<bdi dir="ltr">PDF/UA-1</bdi></p><p>بوابة تسليم آلية</p></div>
 
   <p class="cover-tags">
-    <span class="ver-tag">الإصدار ٣٫١</span>
+    <span class="ver-tag">الإصدار ٣٫٢</span>
     <span>ديسمبر ٢٠٢٦</span>
     <span>إعداد: م. عبدالرحمن جحفلي</span>
   </p>
@@ -1019,6 +1033,12 @@
   <div class="form-note">
     <div class="band"><h2 class="band-h">لماذا تكتب هذه الحقول كل حرف عربي بسلاسة؟</h2><p class="band-tx">لأن محرك الطباعة يقتطع خطوط الصفحة على حروف النص المرسوم فقط، أما خط الحقول عندنا فيحقن كاملا بجدول عروضه وخريطة حروفه ويرتبط بشجرة الإتاحة.</p></div>
   </div>
+  <div class="reading-copy">
+    <span class="rc-row">
+      <span class="rc-label" role="paragraph">نسخة نصية سليمة للنسخ والبحث وقارئ الشاشة</span>
+      <img class="rc-qr" src="{{QR_READING_COPY}}" alt="رمز استجابة سريعة — نسخة القراءة النصية">
+    </span>
+  </div>
   <div class="foot" aria-hidden="true"><span>معيار الوثائق الذهبي — بطاقة المراجعة التفاعلية</span><span class="num">15</span></div>
 </div>
 
@@ -1077,7 +1097,7 @@
   <div class="back-center">
     <div class="bchip">
       <h2>معيار <bdi dir="ltr">PDF</bdi> الذهبي</h2>
-      <p class="s1">الإصدار ٣٫١</p>
+      <p class="s1">الإصدار ٣٫٢</p>
       <div class="s1-date" role="paragraph">ديسمبر ٢٠٢٦ · ١٤٤٨هـ</div>
       <svg class="cover-orn" viewBox="0 0 200 14" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" style="margin:4mm auto;">
         <line x1="0" y1="7" x2="82" y2="7" stroke="#D9B266" stroke-width="0.8" stroke-opacity="0.65"/>

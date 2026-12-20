@@ -1,4 +1,4 @@
-"""Single source of truth for the Gold Standard Guide (Edition 3.1).
+"""Single source of truth for the Gold Standard Guide (Edition 3.2).
 
 build.py injects links FROM these numbers and scripts/verify_pdf.py checks the PDF AGAINST them,
 so a geometry or target change happens in one place (house rule: CSS, rects and gate share one set
@@ -28,7 +28,7 @@ PAGE_H_MM = 296.8
 
 # The version printed on the cover, the back cover and in the PDF title. A release tag vX.Y.Z must start with it
 # (CI checks the tag, the gate checks the title and the cover).
-GUIDE_VERSION = "3.1"
+GUIDE_VERSION = "3.2"
 # Metadata is part of the document, not of the pipeline (build.py reads these).
 DOC_TITLE = "معيار PDF الذهبي — دليل المعيار"
 DOC_SUBJECT = "المعيار المرجعي الشامل لإنتاج مستندات PDF العربية التفاعلية والمطابقة للأرشفة والإتاحة"
@@ -122,6 +122,18 @@ READING_COPY_EMBED = {
     "name": "guide-reading-copy.epub",
     "description": "نسخة القراءة النصية الكاملة للدليل — EPUB 3.3 للبحث والنسخ وقارئ الشاشة",
 }
+# Visible clean-text route on the data page (page 15): Arabic anchor text + a vector QR whose payload is
+# the pinned release asset URL. The release tag is derived from GUIDE_VERSION (never typed per release):
+# v3.2.0, v3.3.0, ... share the same expression.
+RELEASE_TAG = f"v{GUIDE_VERSION}.0"
+READING_COPY_URL = (
+    "https://github.com/jahfaliabdulrahman-dev/pdf-gold-standard/releases/download/"
+    f"{RELEASE_TAG}/guide-reading-copy.epub"
+)
+READING_COPY_PAGE = 14
+READING_COPY_TEXT = "نسخة نصية سليمة للنسخ والبحث وقارئ الشاشة"
+READING_COPY_BOX_MM = (20.46, 244, 189.54, 269)   # x0, top, x1, bottom (matches .reading-copy CSS)
+QR_FIXED = [("{{QR_READING_COPY}}", READING_COPY_URL)]
 
 # Text on light paper uses the dark on-hue ink; --c-gold stays for ornament only (measured 2026-12-09).
 # scripts/axe_gate.py refuses any `color:var(--c-gold)` left in the source and the mutation reverts the value.
@@ -163,14 +175,14 @@ PAGE_INK = {
     11: (0.1067, (0.1086, 0.1646, 0.1763, 0.1272, 0.1923, 0.3121, 0.303, 0.2159, 0.0072, 0.0208, 0.0411, 0.0265, 0.001, 0.0, 0.0037, 0.0052)),
     12: (0.0468, (0.0186, 0.0362, 0.0537, 0.0441, 0.0209, 0.0733, 0.0773, 0.0519, 0.0262, 0.0602, 0.0837, 0.0404, 0.0198, 0.0673, 0.0363, 0.0385)),
     13: (0.0354, (0.0246, 0.0429, 0.0608, 0.046, 0.0277, 0.0329, 0.0382, 0.0342, 0.0294, 0.0435, 0.06, 0.0482, 0.0078, 0.0129, 0.0297, 0.0277)),
-    14: (0.0168, (0.0175, 0.0262, 0.0541, 0.0494, 0.0036, 0.0047, 0.0059, 0.0197, 0.008, 0.0133, 0.0306, 0.019, 0.001, 0.0, 0.0067, 0.0092)),
+    14: (0.0203, (0.0175, 0.0262, 0.0554, 0.0517, 0.0036, 0.0047, 0.0059, 0.0197, 0.008, 0.0133, 0.0306, 0.019, 0.001, 0.0392, 0.0203, 0.0092)),
     15: (0.0304, (0.0165, 0.0233, 0.0423, 0.0525, 0.0024, 0.0109, 0.0786, 0.1164, 0.0057, 0.0191, 0.0475, 0.0634, 0.001, 0.0, 0.0017, 0.005)),
     16: (0.0355, (0.0, 0.0136, 0.0124, 0.0, 0.001, 0.0282, 0.0284, 0.0014, 0.0, 0.1876, 0.0825, 0.0, 0.0027, 0.1161, 0.0896, 0.0038)),
 }
 # <<< CALIBRATED PAGE_INK
 
 # >>> CALIBRATED PAGE_WORDS
-PAGE_WORDS = {0: 59, 1: 70, 2: 91, 3: 30, 4: 232, 5: 209, 6: 241, 7: 34, 8: 240, 9: 215, 10: 25, 11: 193, 12: 356, 13: 243, 14: 92, 15: 126, 16: 57}
+PAGE_WORDS = {0: 59, 1: 70, 2: 91, 3: 30, 4: 232, 5: 209, 6: 241, 7: 34, 8: 240, 9: 215, 10: 25, 11: 193, 12: 356, 13: 243, 14: 99, 15: 126, 16: 57}
 # <<< CALIBRATED PAGE_WORDS
 
 # >>> CALIBRATED IMAGE_PAGES
@@ -250,7 +262,7 @@ ART_DPI_DECLARED = {}
 ART_PAGE_SHARE = 0.30
 
 PRINTS_LINK_COUNT = True
-LINKS_CLAIM = "و٦٤ رابطا حيا"
+LINKS_CLAIM = "و٦٥ رابطا حيا"
 GATE_NA = {}
 GATE_CHECKS = len(_gate_base.CHECK_NAMES)
 GATE_MUTATIONS = _gate_base.MUTATION_SUITE_SIZE - len(GATE_NA)
@@ -307,5 +319,5 @@ ACROFORM_FIELDS = [
 ]
 
 # >>> CALIBRATED EXPECTED_LINKS
-EXPECTED_LINKS = 64
+EXPECTED_LINKS = 65
 # <<< CALIBRATED EXPECTED_LINKS

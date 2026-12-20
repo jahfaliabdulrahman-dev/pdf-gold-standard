@@ -114,6 +114,17 @@ READING_COPY_EMBED = {
     "name": "report-reading-copy.epub",
     "description": "نسخة القراءة النصية الكاملة للتقرير — EPUB 3.3 للبحث والنسخ وقارئ الشاشة",
 }
+# The release tag is the guide edition's tag (v3.2.0): the public release carries both reading copies.
+# Derived once in nav_spec from GUIDE_VERSION; never typed into the URL or the markup.
+from nav_spec import RELEASE_TAG  # noqa: E402  (single source of the release tag)
+READING_COPY_URL = (
+    "https://github.com/jahfaliabdulrahman-dev/pdf-gold-standard/releases/download/"
+    f"{RELEASE_TAG}/report-reading-copy.epub"
+)
+READING_COPY_PAGE = 14
+READING_COPY_TEXT = "نسخة نصية سليمة للنسخ والبحث وقارئ الشاشة"
+READING_COPY_BOX_MM = (20.46, 243, 189.54, 265)   # x0, top, x1, bottom (matches .reading-copy CSS)
+QR_FIXED = [("{{QR_READING_COPY}}", READING_COPY_URL)]
 # The MuPDF word-order floor for THIS document: calibrated by scripts/calibrate.py --write as
 # max(gate_policy.LINE_ORDER_FLOOR, measured - gate_policy.LINE_ORDER_DRIFT), and the gate refuses any
 # value below the floor. The two numbers live in gate_policy.py, not in this comment.
@@ -147,14 +158,14 @@ PAGE_INK = {
     11: (0.0208, (0.0137, 0.0368, 0.0453, 0.0383, 0.0086, 0.052, 0.0636, 0.0235, 0.0065, 0.0123, 0.0143, 0.0144, 0.0025, 0.0, 0.0, 0.0008)),
     12: (0.023, (0.0125, 0.0309, 0.0506, 0.0392, 0.0186, 0.0473, 0.0582, 0.0273, 0.0067, 0.0143, 0.0395, 0.0194, 0.0025, 0.0, 0.0, 0.0008)),
     13: (0.016, (0.0168, 0.0243, 0.0306, 0.0361, 0.0068, 0.0048, 0.0259, 0.0357, 0.008, 0.0146, 0.0265, 0.0223, 0.0025, 0.0, 0.0, 0.0009)),
-    14: (0.0167, (0.0296, 0.0515, 0.0481, 0.0488, 0.0, 0.0, 0.0, 0.0109, 0.0057, 0.0123, 0.0143, 0.0094, 0.0032, 0.0121, 0.0131, 0.0085)),
+    14: (0.0199, (0.0296, 0.0515, 0.0481, 0.0488, 0.0, 0.0, 0.0, 0.0109, 0.0057, 0.0123, 0.0143, 0.0094, 0.0032, 0.0502, 0.0256, 0.0085)),
     15: (0.0199, (0.0063, 0.0182, 0.0284, 0.043, 0.0, 0.0023, 0.0429, 0.1056, 0.0, 0.0, 0.0181, 0.0386, 0.0023, 0.0052, 0.0061, 0.0008)),
     16: (0.173, (0.0, 0.0, 0.0, 0.0, 0.0024, 0.0338, 0.0355, 0.0017, 0.0935, 0.5271, 0.5167, 0.103, 0.1202, 0.5878, 0.5939, 0.1485)),
 }
 # <<< CALIBRATED PAGE_INK
 
 # >>> CALIBRATED PAGE_WORDS
-PAGE_WORDS = {0: 44, 1: 38, 2: 71, 3: 10, 4: 156, 5: 160, 6: 11, 7: 155, 8: 142, 9: 105, 10: 154, 11: 132, 12: 123, 13: 96, 14: 87, 15: 67, 16: 19}
+PAGE_WORDS = {0: 44, 1: 38, 2: 71, 3: 10, 4: 156, 5: 160, 6: 11, 7: 155, 8: 142, 9: 105, 10: 154, 11: 132, 12: 123, 13: 96, 14: 94, 15: 67, 16: 19}
 # <<< CALIBRATED PAGE_WORDS
 
 # >>> CALIBRATED IMAGE_PAGES
@@ -177,8 +188,8 @@ ART_FILES = [
     ("{{ART_BACK}}", "embed-back.jpg"),
 ]
 
-PRINTS_LINK_COUNT = True     # page 12 prints «٦٣ رابطا»; the gate parses and compares it
-LINKS_CLAIM = "و٦٣ رابطا حيا"   # injected into {{LINKS_CLAIM}}; the print variant states its own truth
+PRINTS_LINK_COUNT = True     # page 12 prints «٦٤ رابطا»; the gate parses and compares it
+LINKS_CLAIM = "و٦٤ رابطا حيا"   # injected into {{LINKS_CLAIM}}; the print variant states its own truth
 GATE_NA = {}                                   # every mutation applies to this document
 GATE_MUTATIONS = _gate_base.MUTATION_SUITE_SIZE - len(GATE_NA)
 # Measured 2026-11-17 by scripts/claim_probe.py on this build: zero rules remain under either claim.
@@ -222,5 +233,5 @@ ACROFORM_FIELDS = [
 ]
 
 # >>> CALIBRATED EXPECTED_LINKS
-EXPECTED_LINKS = 63
+EXPECTED_LINKS = 64
 # <<< CALIBRATED EXPECTED_LINKS
