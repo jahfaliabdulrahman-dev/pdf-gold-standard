@@ -128,6 +128,19 @@ p13 — PDFKit read `Voice@` without it; measured `1573 → 1571` preview errors
 report-print keep their goldens byte-for-byte (no such line). The same rule also fixes najd p1
 (`aziz4ai@` → `@aziz4ai`, preview 491 → 489, pixel diff 0 on 16 pages); najd's golden is re-seated to the
 hash measured locally (`b53e01ef…`) since CI does not build najd.
+
+The v3.2.0 release preparation (2026-12-20) re-seats guide/report/report-print: the reading-copy route on
+page 15 (Arabic sentence + vector QR) adds one semantic paragraph and one Figure with Alt to the guides, the
+Edition 3.2 version text changes the guide cover/back, and the printed link-count claims change on guide p13
+and report p12. The writer itself did not move: a second pass over each build is idempotent (p3 == p2:
+0583bb7a…, 742b0eb3…, 3643ac21…) and renders SAME on all 17 pages at 150 dpi; the goldens below are the
+second-pass hashes of those builds. najd was not rebuilt and keeps its golden.
+
+The QR-artifact round (2026-12-20) re-seats all three again: the five QR images in each document became
+source-level Artifacts (`alt="" role="presentation" aria-hidden="true"`), so their content streams now wrap
+the vector painting in `/Artifact` instead of `/Figure <</MCID>>`; glyphs and pixels did not move. Pass 3
+equals pass 2 (d856babb…, b5248b14…, 5ed05595…) and the second pass renders SAME on 17/17 pages at 150 dpi;
+the goldens below are these second-pass hashes. najd was not rebuilt and keeps its golden.
 """
 import hashlib
 import os
@@ -142,10 +155,10 @@ sys.path.insert(0, HERE)
 from layer_sha import layer_hash  # noqa: E402  (the one text-layer hash, shared with the invoice seal)
 
 GOLDEN = {
-    "guide-v3-ar": "0e061c78a238463744bd52237ea06f88e735b99b5848306792081923fc27a3df",
-    "report": "12387dbc531f2a166ad45ba48e97fe47b6bec3056ef2cad906f5cc7ca959e653",
+    "guide-v3-ar": "d856babbbfa5e99a3789c266b1ff57c24dd35c4171138ca8ccbc48f8e552d6ba",
+    "report": "b5248b1405e12d42199bf8cb7e39cccc70ee5174193850f6e1b2814915c17fbf",
     "najd": "b53e01efb9e73c0714046822ab2faa8a9f0d23107a838289baacf4631b10bc60",
-    "report-print": "fc774e4f9ab05c5a1f6adb9f7b201702719bb972263301a4f6dc0aa8d452f9c0",
+    "report-print": "5ed05595f69da33173dc7542d92fea53952f4bf9fad66b00b2fc0f7b00f61455",
 }
 
 fails = []

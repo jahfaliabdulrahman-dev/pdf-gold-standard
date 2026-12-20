@@ -2,11 +2,11 @@
   "nav_spec": {
     "same_line_rtl": 76,
     "document": "guide-v3-ar.pdf",
-    "measured": "2026-12-14",
-    "source_sha256": "ee2b11d53d48d7ca72e45fdcdaa0edf8bcf267896f8d507ec3e885eb175dfe33",
+    "measured": "2026-12-20",
+    "source_sha256": "f3dadcff30e84df8ed4760c425ed7a6da24e68bff78a339b210759a76bd816ac",
     "previous": {
-      "source_sha256": "623208159f703bac4f13c9538cb8cba0bc200c30cc6d50cf6eb36cdf0f575053",
-      "same_line_rtl": 78
+      "source_sha256": "92ef0b25bd570c07b04c733d4bc2ef4d2c38679b6d4fadf64979b96f0e8f36bc",
+      "same_line_rtl": 76
     },
     "history": [
       {
@@ -23,17 +23,27 @@
         "source_sha256": "ee2b11d53d48d7ca72e45fdcdaa0edf8bcf267896f8d507ec3e885eb175dfe33",
         "same_line_rtl": 76,
         "date": "2026-12-14"
+      },
+      {
+        "source_sha256": "92ef0b25bd570c07b04c733d4bc2ef4d2c38679b6d4fadf64979b96f0e8f36bc",
+        "same_line_rtl": 76,
+        "date": "2026-12-20"
+      },
+      {
+        "source_sha256": "f3dadcff30e84df8ed4760c425ed7a6da24e68bff78a339b210759a76bd816ac",
+        "same_line_rtl": 76,
+        "date": "2026-12-20"
       }
     ],
-    "note": "Declared cap, not a pass: Chrome paints an Arabic line left-to-right while the tree reads it right-to-left. A tag-aware reader ignores this; a paint-order reader (MuPDF) hears it reversed. Hard inversions (cross-line or same-line left-to-right) are zero and fail the gate. The 2026-12-11 rule stands: for a fixed source the cap may only go down; the gate pins the cap to the measured count, requires the last history seat to match, and refuses a rise between two seats on the same source. Re-seated 51 -> 78 for the v3.1.0 content sync bound to guide-v3.html sha256 623208159f70 (previous ee7f4487df28 at 51), then 78 -> 76 for the p13 text correction (Arabic-Indic ١٤ replacing the bdi-wrapped 14 and the \"يحرس\" typo) bound to guide-v3.html sha256 ee2b11d53d48 (previous 623208159f70 at 78). The owner approved the source-bound re-seat principle; the new seat is recorded for the owner's final sign-off on the draft PR."
+    "note": "Declared cap, not a pass: Chrome paints an Arabic line left-to-right while the tree reads it right-to-left. A tag-aware reader ignores this; a paint-order reader (MuPDF) hears it reversed. Hard inversions (cross-line or same-line left-to-right) are zero and fail the gate. The 2026-12-11 rule stands: for a fixed source the cap may only go down; the gate pins the cap to the measured count, requires the last history seat to match, and refuses a rise between two seats on the same source. Re-seated 51 -> 78 -> 76 for v3.1.0; re-seated 76 -> 76 for v3.2.0 (QR route on page 15 + Edition 3.2 text) bound to guide-v3.html sha256 92ef0b25bd57; re-seated 76 -> 76 when QR symbols became source-level Artifacts (alt=\"\" role=\"presentation\" aria-hidden=\"true\") bound to guide-v3.html sha256 f3dadcff30e8."
   },
   "report_spec": {
     "same_line_rtl": 69,
     "document": "report.pdf and report-print.pdf",
-    "measured": "2026-12-11",
-    "source_sha256": "b25a57d8263783df9e49ec95fd70cd884b5829e9c8168770b29aecda63a1a749",
+    "measured": "2026-12-20",
+    "source_sha256": "23abe8a269fe142f8083f0bfd0aad10a0daa2454592bcdeb2a3d7510a16d8fc4",
     "previous": {
-      "source_sha256": "b25a57d8263783df9e49ec95fd70cd884b5829e9c8168770b29aecda63a1a749",
+      "source_sha256": "6702cc7bf6a23514a30483cf26fc35bf2a7edec99dae336290f7e6c3ac2e957b",
       "same_line_rtl": 69
     },
     "history": [
@@ -41,17 +51,27 @@
         "source_sha256": "b25a57d8263783df9e49ec95fd70cd884b5829e9c8168770b29aecda63a1a749",
         "same_line_rtl": 69,
         "date": "2026-12-11"
+      },
+      {
+        "source_sha256": "6702cc7bf6a23514a30483cf26fc35bf2a7edec99dae336290f7e6c3ac2e957b",
+        "same_line_rtl": 69,
+        "date": "2026-12-20"
+      },
+      {
+        "source_sha256": "23abe8a269fe142f8083f0bfd0aad10a0daa2454592bcdeb2a3d7510a16d8fc4",
+        "same_line_rtl": 69,
+        "date": "2026-12-20"
       }
     ],
-    "note": "Same class as nav_spec; measured on the post-processed report and print builds. For a fixed source the cap may only go down; the cap is pinned to the measured count."
+    "note": "Same class as nav_spec; measured on the post-processed report and print builds. Re-seated 69 -> 69 for v3.2.0 (QR route on page 15) bound to report-v1.html sha256 6702cc7bf6a2; re-seated 69 -> 69 when QR symbols became source-level Artifacts bound to report-v1.html sha256 23abe8a269fe. For a fixed source the cap may only go down; the cap is pinned to the measured count."
   },
   "report_print_spec": {
     "same_line_rtl": 69,
     "document": "report-print.pdf",
-    "measured": "2026-12-11",
-    "source_sha256": "b25a57d8263783df9e49ec95fd70cd884b5829e9c8168770b29aecda63a1a749",
+    "measured": "2026-12-20",
+    "source_sha256": "23abe8a269fe142f8083f0bfd0aad10a0daa2454592bcdeb2a3d7510a16d8fc4",
     "previous": {
-      "source_sha256": "b25a57d8263783df9e49ec95fd70cd884b5829e9c8168770b29aecda63a1a749",
+      "source_sha256": "6702cc7bf6a23514a30483cf26fc35bf2a7edec99dae336290f7e6c3ac2e957b",
       "same_line_rtl": 69
     },
     "history": [
@@ -59,9 +79,19 @@
         "source_sha256": "b25a57d8263783df9e49ec95fd70cd884b5829e9c8168770b29aecda63a1a749",
         "same_line_rtl": 69,
         "date": "2026-12-11"
+      },
+      {
+        "source_sha256": "6702cc7bf6a23514a30483cf26fc35bf2a7edec99dae336290f7e6c3ac2e957b",
+        "same_line_rtl": 69,
+        "date": "2026-12-20"
+      },
+      {
+        "source_sha256": "23abe8a269fe142f8083f0bfd0aad10a0daa2454592bcdeb2a3d7510a16d8fc4",
+        "same_line_rtl": 69,
+        "date": "2026-12-20"
       }
     ],
-    "note": "Measured on the print copy itself (69/69): same content as the report, its own spec. For a fixed source the cap may only go down; the cap is pinned to the measured count."
+    "note": "Same class as nav_spec; measured on the post-processed report and print builds. Re-seated 69 -> 69 for v3.2.0 (QR route on page 15) bound to report-v1.html sha256 6702cc7bf6a2; re-seated 69 -> 69 when QR symbols became source-level Artifacts bound to report-v1.html sha256 23abe8a269fe. For a fixed source the cap may only go down; the cap is pinned to the measured count."
   },
   "najd_gift_spec": {
     "same_line_rtl": 8,

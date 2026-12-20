@@ -549,5 +549,3 @@ def feature_actualtext(pdf, spec=None) -> None:
     skipped = len(targets) - applied
     print(f"      actualtext: {applied} block(s) wrapped in /Span /ActualText"
           + (f" · {skipped} target(s) had another /K and were left alone" if skipped else ""))
-
-

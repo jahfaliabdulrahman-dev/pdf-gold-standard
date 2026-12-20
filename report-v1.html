@@ -135,6 +135,19 @@
   .flabel{ font-size:9.5pt; font-weight:600; color:var(--c-muted); margin-bottom:1.5mm; }
   .fline{ border-bottom:0.35mm solid #b9a6f2; height:12mm; margin-bottom:8mm; }
   .fbox{ border:0.35mm solid #b9a6f2; border-radius:2mm; height:45mm; }
+  /* Reading-copy route (page 15 form card): same design as the guide's data page. */
+  .reading-copy{
+    position:absolute; top:243mm; right:20.46mm; left:20.46mm; height:22mm; box-sizing:border-box;
+    display:flex; align-items:center; justify-content:center; padding:1.6mm 4.5mm;
+    text-decoration:none; direction:rtl; background:#FFFFFF;
+    border:0.35mm solid rgba(30,150,140,.5); border-radius:3mm; color:#0d6b63;
+  }
+  .reading-copy .rc-row{ display:flex; align-items:center; justify-content:center; gap:4mm; line-height:1.45; }
+  .reading-copy .rc-label{ font-size:10.2pt; font-weight:700; color:#0d6b63; }
+  .reading-copy .rc-qr{
+    width:15.5mm; height:15.5mm; flex:0 0 auto; background:#fff; padding:0.6mm;
+    border-radius:1.4mm; box-sizing:border-box;
+  }
   /* references */
   .ref-row{ position:absolute; right:20.46mm; width:158mm; height:22mm; background:#fff; border:0.35mm solid var(--c-line);
     border-radius:3mm; display:flex; align-items:center; gap:5mm; padding:0 5mm; }
@@ -475,6 +488,12 @@ for glyph in drawn_glyphs(page):
     <div class="fbox" style="position:absolute;top:144mm;right:20.46mm;left:20.46mm;"></div>
   </div>
   <div class="band" style="position:absolute;top:206mm;right:20.46mm;left:20.46mm;" role="paragraph"><b>لماذا نموذج في تقرير؟</b> لأنه أقصى اختبار للبنية: الحقل كائن تفاعلي داخل شجرة وسوم، وله اسم وصول عربي، وخط مدمج، وترتيب تبويب. والمعيار الذي لا يستوعب نموذجًا عربيًا لا يستوعب تقريرًا.</div>
+  <div class="reading-copy">
+    <span class="rc-row">
+      <span class="rc-label" role="paragraph">نسخة نصية سليمة للنسخ والبحث وقارئ الشاشة</span>
+      <img class="rc-qr" src="{{QR_READING_COPY}}" alt="" role="presentation" aria-hidden="true">
+    </span>
+  </div>
   <div class="tail"><i></i><i class="c"></i><i></i></div>
   <div class="foot" aria-hidden="true"><span class="num">15</span><span>الحرف المقلوب — تقرير إثبات</span></div>
 </div>
@@ -492,19 +511,19 @@ for glyph in drawn_glyphs(page):
     <p class="lead" style="margin-bottom:6mm;">الأدوات الأربع التي بُني بها هذا الملف — كل صف رابط حي، ورمزه يفتح المصدر.</p>
   </div>
   <div class="ref-row" style="top:66mm;">
-    <img class="qr" src="{{QR_1}}" alt="QR — IBM Plex">
+    <img class="qr" src="{{QR_1}}" alt="" role="presentation" aria-hidden="true">
     <div class="meta" role="paragraph"><div class="nm" role="paragraph">IBM Plex Sans Arabic</div><div class="sb" role="paragraph">عائلة الخطوط مفتوحة المصدر، مدمجة في الملف بخمسة أوزان</div></div>
   </div>
   <div class="ref-row" style="top:92mm;">
-    <img class="qr" src="{{QR_2}}" alt="QR — PyMuPDF">
+    <img class="qr" src="{{QR_2}}" alt="" role="presentation" aria-hidden="true">
     <div class="meta" role="paragraph"><div class="nm" role="paragraph">PyMuPDF</div><div class="sb" role="paragraph">محرك الطبقة التفاعلية: الأزرار والروابط والفهرس</div></div>
   </div>
   <div class="ref-row" style="top:118mm;">
-    <img class="qr" src="{{QR_3}}" alt="QR — veraPDF">
+    <img class="qr" src="{{QR_3}}" alt="" role="presentation" aria-hidden="true">
     <div class="meta" role="paragraph"><div class="nm" role="paragraph">veraPDF</div><div class="sb" role="paragraph">الحكم في المطابقة: PDF/A-3b بصفر مخالفة</div></div>
   </div>
   <div class="ref-row" style="top:144mm;">
-    <img class="qr" src="{{QR_4}}" alt="QR — Chrome Headless">
+    <img class="qr" src="{{QR_4}}" alt="" role="presentation" aria-hidden="true">
     <div class="meta" role="paragraph"><div class="nm" role="paragraph">Chrome Headless</div><div class="sb" role="paragraph">محرك تحويل التصميم إلى PDF بدقة الطباعة</div></div>
   </div>
   <div class="ref-note" role="paragraph">كل الروابط أعلاه حية داخل هذا الملف — جربها الآن</div>

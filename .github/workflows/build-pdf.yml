@@ -90,6 +90,11 @@ jobs:
       - name: Embedded reading copy guard — embedded EPUB hash equals the published EPUB
         run: python3 scripts/check_embedded_reading_copy.py --spec nav_spec --pdf guide-v3-ar.pdf --epub guide-reading-copy.epub
 
+      - name: Reading-copy QR guard — zxingcpp decodes the pinned release URL; version derived from GUIDE_VERSION
+        run: |
+          python3 scripts/check_reading_copy_qr.py --spec nav_spec --pdf guide-v3-ar.pdf
+          python3 scripts/test_reading_copy_qr.py
+
       - name: Invisible-text guard — no hidden text object (guide)
         run: python3 scripts/check_table_separators.py guide-v3-ar.pdf
 
@@ -178,6 +183,7 @@ jobs:
         run: |
           PDF_SPEC=report_spec python3 build.py report-v1.html report.pdf
           PDF_SPEC=report_spec python3 scripts/check_embedded_reading_copy.py --spec report_spec --pdf report.pdf --epub report-reading-copy.epub
+          PDF_SPEC=report_spec python3 scripts/check_reading_copy_qr.py --spec report_spec --pdf report.pdf
           PDF_SPEC=report_spec python3 scripts/axe_gate.py --json axe-report.json
           PDF_SPEC=report_spec python3 scripts/verify_pdf.py report.pdf
           PDF_SPEC=report_spec python3 scripts/gate_selftest.py report.pdf
@@ -237,6 +243,7 @@ jobs:
           # its own. Its line-order floor is the tightest in the repo (measured 0.750), which is why it enters
           # CI only now that the engine is pinned (B11).
           PDF_SPEC=report_print_spec python3 build.py report-v1.html report-print.pdf
+          PDF_SPEC=report_print_spec python3 scripts/check_reading_copy_qr.py --spec report_print_spec --pdf report-print.pdf
           PDF_SPEC=report_print_spec python3 scripts/axe_gate.py --json axe-report-print.json
           PDF_SPEC=report_print_spec python3 scripts/verify_pdf.py report-print.pdf
           PDF_SPEC=report_print_spec python3 scripts/gate_selftest.py report-print.pdf

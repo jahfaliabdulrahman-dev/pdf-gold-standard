@@ -2,7 +2,7 @@
  "nav_spec": {
   "document": "guide-v3-ar.pdf",
   "at_read": {
-   "blocks": 374,
+   "blocks": 371,
    "sequence": "0.984",
    "controls": 0,
    "bad": [
@@ -32,7 +32,7 @@
  "report_spec": {
   "document": "report.pdf",
   "at_read": {
-   "blocks": 313,
+   "blocks": 310,
    "sequence": "0.991",
    "controls": 0,
    "bad": [
@@ -82,7 +82,7 @@
  "report_print_spec": {
   "document": "report-print.pdf",
   "at_read": {
-   "blocks": 313,
+   "blocks": 310,
    "sequence": "0.991",
    "controls": 0,
    "bad": [
