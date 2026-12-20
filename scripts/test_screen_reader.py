@@ -710,25 +710,6 @@ check("ltr-runs: an internal slash still keeps PDF out of PDF/A-3b", _ltr["PDF"]
 _ltr = verify_pdf._assigned_occurrences(["pdf.js"], ["pdf"])
 check("ltr-runs: an internal dot still keeps pdf out of pdf.js", _ltr["pdf"] == 0)
 
-# ---- Formula alt: vector QR graphics are tagged /Formula (Preview U+FFFC fix) and keep their Alt.
-fp = pikepdf.new()
-fpage = fp.add_blank_page(page_size=(100, 100))
-froot = fp.make_indirect(pikepdf.Dictionary(Type=pikepdf.Name.StructTreeRoot))
-fmcr = pikepdf.Dictionary(Type=pikepdf.Name.MCR, Pg=fpage.obj, MCID=0)
-felem = fp.make_indirect(pikepdf.Dictionary(
-    Type=pikepdf.Name.StructElem, S=pikepdf.Name.Formula, P=froot, Pg=fpage.obj,
-    K=fmcr, Alt=pikepdf.String("رمز استجابة سريعة")))
-froot["/K"] = pikepdf.Array([felem])
-fp.Root.StructTreeRoot = froot
-funit = [u for u in sr.struct_units(fp) if u["source"] == "figure-alt"]
-check("at-read: a /Formula Alt is one structure override",
-      len(funit) == 1 and funit[0]["text"] == "رمز استجابة سريعة" and funit[0]["role"] == "/Formula")
-fmissing = fp.make_indirect(pikepdf.Dictionary(
-    Type=pikepdf.Name.StructElem, S=pikepdf.Name.Formula, P=froot, Pg=fpage.obj, K=fmcr))
-froot["/K"] = pikepdf.Array([fmissing])
-check("pdfua: a /Formula without /Alt is rejected",
-      any("Formula" in problem for problem in verify_pdf.figure_alt_problems(fp)))
-
 if FAILED:
     print("\n%d check(s) failed: %s" % (len(FAILED), ", ".join(FAILED)))
     raise SystemExit(1)

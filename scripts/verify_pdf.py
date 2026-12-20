@@ -901,11 +901,7 @@ def untagged_runs(pdf) -> list[str]:
 
 
 def figure_facts(pdf) -> dict:
-    """One owned walk of the structure tree: Figure/Formula alts, Caption count, and malformed nodes.
-
-    /Formula is included with /Figure: vector-only QR figures are tagged /Formula so PDFKit's Preview
-    extraction does not turn them into U+FFFC; their /Alt remains part of the accessible tag tree.
-    """
+    """One owned walk of the structure tree: Figure alts, Caption count, and malformed nodes."""
     figures, captions, malformed = [], 0, []
 
     def walk(node):
@@ -924,9 +920,9 @@ def figure_facts(pdf) -> dict:
         except Exception as exc:
             malformed.append(f"structure node /S unreadable: {type(exc).__name__}")
             return
-        if kind in ("/Figure", "/Formula"):
+        if kind == "/Figure":
             alt = str(node.get("/Alt", "")).strip() or str(node.get("/ActualText", "")).strip()
-            figures.append({"alt": alt, "objgen": list(node.objgen), "role": kind})
+            figures.append({"alt": alt, "objgen": list(node.objgen)})
         elif kind == "/Caption":
             captions += 1
         if "/K" in node:
@@ -944,10 +940,9 @@ def figure_facts(pdf) -> dict:
 
 
 def figure_alt_problems(pdf) -> list[str]:
-    """A Figure or Formula without /Alt is a graphic a screen reader must skip or guess."""
+    """A Figure without /Alt is an image a screen reader must skip or guess."""
     facts = figure_facts(pdf)
-    bad = [f"{item.get('role', 'Figure').lstrip('/')} {tuple(item['objgen'])} has no /Alt"
-           for item in facts["figures"] if not item["alt"]]
+    bad = [f"Figure {tuple(item['objgen'])} has no /Alt" for item in facts["figures"] if not item["alt"]]
     bad.extend(facts["malformed"])
     return bad
 

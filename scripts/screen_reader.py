@@ -435,10 +435,7 @@ def struct_units(pdf):
             return
         role = str(node["/S"]) if "/S" in node else role
         actual = _text_value(node["/ActualText"]) if "/ActualText" in node else None
-        # /Formula carries the same Alt contract as /Figure: vector QR graphics are tagged /Formula so
-        # PDFKit's Preview extraction stops returning U+FFFC (measured 2026-12-20); the tag tree still
-        # announces the alternative text. Keep the source name for the existing at-read contract.
-        if actual is None and role in ("/Figure", "/Formula") and "/Alt" in node:
+        if actual is None and role == "/Figure" and "/Alt" in node:
             actual = _text_value(node["/Alt"])
         if actual is not None:
             units.append({"page": page, "mcid": _first_mcid(node), "role": role, "text": actual,

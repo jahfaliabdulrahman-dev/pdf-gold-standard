@@ -135,6 +135,12 @@ Edition 3.2 version text changes the guide cover/back, and the printed link-coun
 and report p12. The writer itself did not move: a second pass over each build is idempotent (p3 == p2:
 0583bb7a…, 742b0eb3…, 3643ac21…) and renders SAME on all 17 pages at 150 dpi; the goldens below are the
 second-pass hashes of those builds. najd was not rebuilt and keeps its golden.
+
+The QR-artifact round (2026-12-20) re-seats all three again: the five QR images in each document became
+source-level Artifacts (`alt="" role="presentation" aria-hidden="true"`), so their content streams now wrap
+the vector painting in `/Artifact` instead of `/Figure <</MCID>>`; glyphs and pixels did not move. Pass 3
+equals pass 2 (d856babb…, b5248b14…, 5ed05595…) and the second pass renders SAME on 17/17 pages at 150 dpi;
+the goldens below are these second-pass hashes. najd was not rebuilt and keeps its golden.
 """
 import hashlib
 import os
@@ -149,10 +155,10 @@ sys.path.insert(0, HERE)
 from layer_sha import layer_hash  # noqa: E402  (the one text-layer hash, shared with the invoice seal)
 
 GOLDEN = {
-    "guide-v3-ar": "0583bb7a5f6bf77c1e49275d87ef33435d22ac208fa3420dad91674f29eac299",
-    "report": "742b0eb378807905b970a80ddbec2fe457dfcd61acbb78f2af6585f6450efaba",
+    "guide-v3-ar": "d856babbbfa5e99a3789c266b1ff57c24dd35c4171138ca8ccbc48f8e552d6ba",
+    "report": "b5248b1405e12d42199bf8cb7e39cccc70ee5174193850f6e1b2814915c17fbf",
     "najd": "b53e01efb9e73c0714046822ab2faa8a9f0d23107a838289baacf4631b10bc60",
-    "report-print": "3643ac21a3d13c5663750602fc66842825debed6e37b634081eb10807ffabac6",
+    "report-print": "5ed05595f69da33173dc7542d92fea53952f4bf9fad66b00b2fc0f7b00f61455",
 }
 
 fails = []

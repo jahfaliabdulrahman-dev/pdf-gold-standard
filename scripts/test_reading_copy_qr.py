@@ -12,6 +12,7 @@ import sys
 import tempfile
 import types
 
+import pikepdf
 import pymupdf
 import segno
 
@@ -40,7 +41,13 @@ def fixture_spec(url=GOOD_URL, tag=nav_spec.RELEASE_TAG):
     )
 
 
-def make_fixture(path, qr_url=GOOD_URL, link_url=GOOD_URL, *, qr=True):
+def make_fixture(path, qr_url=GOOD_URL, link_url=GOOD_URL, *, qr=True,
+                 qr_artifact=True, qr_role=None, tagged_text=True):
+    """One-page fixture with a real vector QR and real URI link.
+
+    The clean fixture mirrors the production contract: QR painting inside /Artifact, the link
+    annotation covers both QR and label, and the label is a tagged /P MCID in a valid structure tree.
+    """
     doc = pymupdf.open()
     page = doc.new_page(width=300, height=300)
     if qr:
@@ -59,12 +66,62 @@ def make_fixture(path, qr_url=GOOD_URL, link_url=GOOD_URL, *, qr=True):
                         pymupdf.Rect(x0 + (col + border) * cell, y0 + (row + border) * cell,
                                      x0 + (col + border + 1) * cell, y0 + (row + border + 1) * cell),
                         color=None, fill=(0, 0, 0))
-    page.insert_text((50, 30), TEXT, fontsize=12, fontname="helv")
+    font = os.path.join(ROOT, "fonts", "IBMPlexSansArabic-Regular.ttf")
+    page.insert_text((50, 30), TEXT, fontsize=12, fontfile=font, fontname="Plex")
     if link_url:
-        page.insert_link({"kind": pymupdf.LINK_URI, "from": pymupdf.Rect(50, 50, 200, 200),
+        page.insert_link({"kind": pymupdf.LINK_URI, "from": pymupdf.Rect(40, 15, 220, 205),
                           "uri": link_url})
     doc.save(path)
     doc.close()
+
+    with pikepdf.open(path, allow_overwriting_input=True) as pdf:
+        pg = pdf.pages[0]
+        contents = pg.obj.Contents
+        data = (contents.read_bytes() if not isinstance(contents, pikepdf.Array)
+                else b"\n".join(c.read_bytes() for c in contents))
+        pg.obj.Contents = pdf.make_stream(data)
+        instructions = [(operands, str(operator)) for operands, operator in pikepdf.parse_content_stream(pg)]
+        first_bt = next(i for i, (_o, op) in enumerate(instructions) if op == "BT")
+        last_et = max(i for i, (_o, op) in enumerate(instructions) if op == "ET")
+
+        def ins(operands, operator):
+            return pikepdf.ContentStreamInstruction(operands, pikepdf.Operator(operator))
+
+        out = []
+        if qr and qr_role:
+            out.append(ins([pikepdf.Name("/" + qr_role.lstrip("/")),
+                            pikepdf.Dictionary(MCID=1)], "BDC"))
+        elif qr and qr_artifact:
+            out.append(ins([pikepdf.Name("/Artifact")], "BMC"))
+        for index, (operands, operator) in enumerate(instructions):
+            if index == first_bt:
+                if qr and (qr_artifact or qr_role):
+                    out.append(ins([], "EMC"))
+                if tagged_text:
+                    out.append(ins([pikepdf.Name("/P"), pikepdf.Dictionary(MCID=0)], "BDC"))
+            out.append(ins(operands, operator))
+            if index == last_et and tagged_text:
+                out.append(ins([], "EMC"))
+        pg.obj.Contents = pdf.make_stream(pikepdf.unparse_content_stream(out))
+
+        root = pdf.make_indirect(pikepdf.Dictionary(Type=pikepdf.Name.StructTreeRoot))
+        entries = [None, None]
+        if tagged_text:
+            entries[0] = pdf.make_indirect(pikepdf.Dictionary(
+                Type=pikepdf.Name.StructElem, S=pikepdf.Name.P, P=root, Pg=pg.obj, K=0))
+        if qr and qr_role:
+            entries[1] = pdf.make_indirect(pikepdf.Dictionary(
+                Type=pikepdf.Name.StructElem, S=pikepdf.Name("/" + qr_role.lstrip("/")),
+                P=root, Pg=pg.obj, K=1, Alt=pikepdf.String("QR")))
+        kids = [entry for entry in entries if entry is not None]
+        root["/K"] = pikepdf.Array(kids)
+        if kids:
+            nums = [0, pikepdf.Array(entries)] if qr and qr_role else [0, pikepdf.Array(kids)]
+            root["/ParentTree"] = pdf.make_indirect(pikepdf.Dictionary(Nums=pikepdf.Array(nums)))
+            root["/ParentTreeNextKey"] = 1
+            pg.obj.StructParents = 0
+        pdf.Root.StructTreeRoot = root
+        pdf.save(path)
 
 
 def failed_names(pdf, spec=None, guide_version=None):
@@ -110,6 +167,14 @@ def main() -> int:
              spec=fixture_spec(url=OLD_URL, tag=nav_spec.RELEASE_TAG))
         case("mut-spec-url-latest", "spec-url-not-latest",
              spec=fixture_spec(url=LATEST_URL, tag=nav_spec.RELEASE_TAG))
+        case("mut-artifact-no-text-link", "qr-text-links",
+             lambda p: make_fixture(p, link_url=None))
+        case("mut-text-link-differs", "qr-text-links",
+             lambda p: make_fixture(p, link_url=OLD_URL))
+        case("mut-link-text-untagged", "qr-text-links",
+             lambda p: make_fixture(p, tagged_text=False))
+        case("mut-qr-tagged-not-artifact", "qr-artifacts",
+             lambda p: make_fixture(p, qr_role="/Figure"))
 
         # Planted Preview defect on the QR page: U+FFFC in the selection text must fail by name.
         preview_pdf = os.path.join(tmp, "mut-preview-fffc.pdf")
