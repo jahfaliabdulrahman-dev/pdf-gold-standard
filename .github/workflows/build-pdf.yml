@@ -87,6 +87,9 @@ jobs:
       - name: Build — designed HTML -> Chrome headless -> PyMuPDF -> gate -> publish
         run: python3 build.py guide-v3.html guide-v3-ar.pdf
 
+      - name: Embedded reading copy guard — embedded EPUB hash equals the published EPUB
+        run: python3 scripts/check_embedded_reading_copy.py --spec nav_spec --pdf guide-v3-ar.pdf --epub guide-reading-copy.epub
+
       - name: Invisible-text guard — no hidden text object (guide)
         run: python3 scripts/check_table_separators.py guide-v3-ar.pdf
 
@@ -174,6 +177,7 @@ jobs:
       - name: Second document — build and gate the report from its own spec
         run: |
           PDF_SPEC=report_spec python3 build.py report-v1.html report.pdf
+          PDF_SPEC=report_spec python3 scripts/check_embedded_reading_copy.py --spec report_spec --pdf report.pdf --epub report-reading-copy.epub
           PDF_SPEC=report_spec python3 scripts/axe_gate.py --json axe-report.json
           PDF_SPEC=report_spec python3 scripts/verify_pdf.py report.pdf
           PDF_SPEC=report_spec python3 scripts/gate_selftest.py report.pdf
@@ -304,6 +308,12 @@ jobs:
           python3 scripts/reading_copy.py dist/guide/guide-v3-ar.pdf dist/guide.epub --spec nav_spec
           PDF_SPEC=report_spec python3 scripts/reading_copy.py dist/report/report.pdf dist/report.epub --spec report_spec
           PDF_SPEC=report_print_spec python3 scripts/reading_copy.py dist/report-print/report-print.pdf dist/report-print.epub --spec report_print_spec
+
+      - name: Embedded reading copy guard — release EPUB is the bytes embedded in each PDF
+        run: |
+          set -euo pipefail
+          python3 scripts/check_embedded_reading_copy.py --spec nav_spec --pdf dist/guide/guide-v3-ar.pdf --epub dist/guide.epub
+          PDF_SPEC=report_spec python3 scripts/check_embedded_reading_copy.py --spec report_spec --pdf dist/report/report.pdf --epub dist/report.epub
 
       - name: EPUBCheck 5.4.0 (pinned by SHA-256)
         run: |
@@ -466,6 +476,8 @@ jobs:
           python3 scripts/test_ci_test_list.py
           # the release job publishes the four exact asset names from three named artifacts (dry static check)
           python3 scripts/test_release_assets.py
+          # embedded reading copy: missing attachment / changed hash / relationship must fail by name
+          python3 scripts/test_embedded_reading_copy.py
           # the space repair is decided by a published name, not by counting draws (no engine, two pages)
           python3 scripts/test_bidi_space.py
           python3 scripts/test_fix_text_layer_span.py
@@ -1168,6 +1180,15 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+
+      - name: Install pikepdf for the embedded-attachment guard
+        run: python3 -m pip install --disable-pip-version-check pikepdf==10.18.1
+
       - uses: actions/download-artifact@v5
         with:
           name: guide-v3-pdf
@@ -1190,6 +1211,12 @@ jobs:
             test -s "$f"
           done
           ls -l guide-v3-ar.pdf guide-reading-copy.epub report.pdf report-reading-copy.epub
+
+      - name: Embedded reading copy guard — published EPUB equals the PDF attachment
+        run: |
+          set -euo pipefail
+          python3 scripts/check_embedded_reading_copy.py --spec nav_spec --pdf guide-v3-ar.pdf --epub guide-reading-copy.epub
+          PDF_SPEC=report_spec python3 scripts/check_embedded_reading_copy.py --spec report_spec --pdf report.pdf --epub report-reading-copy.epub
 
       - name: Publish release
         env:

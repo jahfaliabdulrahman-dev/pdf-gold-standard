@@ -50,6 +50,9 @@ guide-check.pdf
 
 # the guide build output (a release artifact, not a source)
 guide-v3-ar.pdf
+# reading copies generated before the PDF and embedded in it (release artifacts, not sources)
+/guide-reading-copy.epub
+/report-reading-copy.epub
 
 # local editable install
 *.egg-info/

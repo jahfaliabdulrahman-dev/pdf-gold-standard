@@ -1121,10 +1121,7 @@ def write_epub(out_path, files, modified):
             zf.writestr(info, data.encode("utf-8") if isinstance(data, str) else data)
 
 
-def build(pdf_path, out_path, spec_name):
-    spec = load_spec(spec_name)
-    if not os.path.isfile(pdf_path):
-        raise ReadingCopyError(f"PDF not found: {pdf_path}")
+def _source_ready(spec, spec_name):
     source_path = os.path.join(ROOT, getattr(spec, "SOURCE_HTML", ""))
     if not os.path.isfile(source_path):
         raise ReadingCopyError(f"{spec_name}.SOURCE_HTML not found: {source_path}")
@@ -1132,14 +1129,15 @@ def build(pdf_path, out_path, spec_name):
     rendered = render_markup.rendered_markup(spec, raw_html)
     if "{{" in rendered:
         raise ReadingCopyError("rendered markup still carries an unresolved {{placeholder}}")
-
     document = lxml_html.fromstring(rendered)
     pages = document.xpath('//div[contains(concat(" ", normalize-space(@class), " "), " page ")]')
-    page_count, digest = read_binding(pdf_path, spec, rendered, pages)
+    return rendered, pages
+
+
+def _write_epub(out_path, spec, spec_name, rendered, pages, page_count, source_name, identifier, modified):
     toc = {int(page): (int(level), str(title)) for level, title, page in spec.TOC}
     if sorted(toc) != list(range(1, page_count + 1)):
         raise ReadingCopyError(f"{spec_name}.TOC does not cover every page: {sorted(toc)}")
-
     files = {}
     page_words = 0
     table_count = 0
@@ -1165,9 +1163,6 @@ def build(pdf_path, out_path, spec_name):
         heading_count += len(re.findall(r"<h[1-6][ >]", body))
         files[f"EPUB/text/page-{number:02d}.xhtml"] = page_xhtml(
             number, body, spec, toc, page_count, aria_title=getattr(ctx, "labelled_title", None))
-
-    identifier = f"urn:uuid:{uuid5(NAMESPACE_URL, f'pdf-gold-standard:{spec.DOC_TITLE}:{digest}')}"
-    modified = modified_from_pdf(pdf_path)
     files["META-INF/container.xml"] = (
         '<?xml version="1.0" encoding="utf-8"?>\n'
         '<container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container">\n'
@@ -1181,7 +1176,7 @@ def build(pdf_path, out_path, spec_name):
         chars = _xhtml_chars(files)
         for font in fonts:
             files["EPUB/" + font["href"]] = _subset_font(font["source"], chars)
-    files["EPUB/package.opf"] = package_opf(spec, toc, page_count, modified, identifier, os.path.basename(pdf_path),
+    files["EPUB/package.opf"] = package_opf(spec, toc, page_count, modified, identifier, source_name,
                                             fonts=fonts, images=sorted(images))
     files["EPUB/styles/reading.css"] = reading_css(fonts, images=sorted(images))
     write_epub(out_path, files, modified)
@@ -1193,6 +1188,45 @@ def build(pdf_path, out_path, spec_name):
     if images:
         result["images"] = sorted(images)
     return result
+
+
+def build_from_source(out_path, spec_name, pdf_name):
+    """Build the reading copy from the rendered source BEFORE any PDF exists (embedded in the PDF).
+
+    Identity and date are deterministic (rendered-markup hash + spec.EPUB_MODIFIED), so this EPUB is
+    byte-identical to the copy the post-PDF reading-copy job regenerates for release.
+    """
+    spec = load_spec(spec_name)
+    if not getattr(spec, "EPUB_MODIFIED", None):
+        raise ReadingCopyError(f"{spec_name} declares no EPUB_MODIFIED — a pre-PDF reading copy has no "
+                               "PDF to take its identifier/date from")
+    rendered, pages = _source_ready(spec, spec_name)
+    page_count = len(pages)
+    declared = int(getattr(spec, "PAGES", 0))
+    if not (page_count == declared == len(spec.TOC)):
+        raise ReadingCopyError(f"page counts differ: spec.PAGES={declared} html={page_count} "
+                               f"TOC={len(spec.TOC)} — refusing to map pages by guess")
+    identifier = render_markup.reading_copy_identifier(spec, rendered)
+    modified = render_markup.reading_copy_modified(spec)
+    return _write_epub(out_path, spec, spec_name, rendered, pages, page_count, os.path.basename(pdf_name),
+                       identifier, modified)
+
+
+def build(pdf_path, out_path, spec_name):
+    spec = load_spec(spec_name)
+    if not os.path.isfile(pdf_path):
+        raise ReadingCopyError(f"PDF not found: {pdf_path}")
+    rendered, pages = _source_ready(spec, spec_name)
+    page_count, digest = read_binding(pdf_path, spec, rendered, pages)
+    if getattr(spec, "EPUB_MODIFIED", None):
+        # Source-derived identity: the same bytes as build_from_source before the PDF was printed.
+        identifier = render_markup.reading_copy_identifier(spec, rendered)
+        modified = render_markup.reading_copy_modified(spec)
+    else:
+        identifier = f"urn:uuid:{uuid5(NAMESPACE_URL, f'pdf-gold-standard:{spec.DOC_TITLE}:{digest}')}"
+        modified = modified_from_pdf(pdf_path)
+    return _write_epub(out_path, spec, spec_name, rendered, pages, page_count, os.path.basename(pdf_path),
+                       identifier, modified)
 
 
 def main() -> int:

@@ -605,7 +605,8 @@ def attachment_problems(pdf) -> list[str]:
     declared = getattr(NS, "ATTACHMENT_FILES", None)
     if not declared:
         return ["the spec declares no ATTACHMENT_FILES: a file cannot be judged on a list the code assumes"]
-    want = [f[0] for f in declared]
+    embed = getattr(NS, "READING_COPY_EMBED", None)
+    want = [f[0] for f in declared] + ([embed["name"]] if embed else [])
     for name, spec in pdf.attachments.items():
         try:
             data = spec.get_file().read_bytes()
@@ -618,6 +619,24 @@ def attachment_problems(pdf) -> list[str]:
         got[name] = len(data)
     if sorted(got) != sorted(want):
         bad.append(f"attachments {sorted(got)}, expected {sorted(want)}")
+    if embed and embed["name"] in pdf.attachments:
+        spec = pdf.attachments[embed["name"]]
+        role = str(spec.obj.get("/AFRelationship", ""))
+        if role != "/Alternative":
+            bad.append(f"{embed['name']}: AFRelationship {role or 'missing'} != /Alternative")
+        desc = str(spec.obj.get("/Desc", "") or "")
+        if not desc or not any("\u0600" <= ch <= "\u06ff" for ch in desc):
+            bad.append(f"{embed['name']}: missing Arabic /Desc")
+        try:
+            subtype = str(spec.obj["/EF"]["/F"].get("/Subtype", ""))
+        except Exception:
+            subtype = ""
+        if subtype != "/application/epub+zip":
+            bad.append(f"{embed['name']}: Subtype {subtype or 'missing'} != /application/epub+zip")
+        af = pdf.Root.get("/AF")
+        af_objs = {a.objgen for a in af if hasattr(a, "objgen")} if isinstance(af, pikepdf.Array) else set()
+        if spec.obj.objgen not in af_objs:
+            bad.append(f"{embed['name']}: not listed in catalog /AF")
     return bad
 
 

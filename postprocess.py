@@ -406,12 +406,23 @@ def feature_attachments(pdf, spec, ctx=None) -> None:
     payloads = []
     for name, rel, mime, relationship in declared:
         if rel is None:
-            payloads.append((name, json.dumps(manifest, ensure_ascii=False, indent=1).encode(), mime, relationship))
+            payloads.append((name, json.dumps(manifest, ensure_ascii=False, indent=1).encode(), mime, relationship, None))
         else:
-            payloads.append((name, open(os.path.join(PROJ, rel), "rb").read(), mime, relationship))
-    for name, payload, mime, relationship in payloads:
+            payloads.append((name, open(os.path.join(PROJ, rel), "rb").read(), mime, relationship, None))
+    embed = getattr(NS, "READING_COPY_EMBED", None)
+    if embed:
+        epub_path = (ctx or {}).get("reading_copy_path")
+        if not epub_path or not os.path.isfile(epub_path):
+            raise SystemExit("postprocess: the spec declares READING_COPY_EMBED but the reading copy was "
+                             "not built before the PDF (reading_copy_path missing)")
+        name = embed["name"]
+        payloads.append((name, open(epub_path, "rb").read(), "application/epub+zip", "Alternative",
+                         embed.get("description") or "نسخة القراءة النصية"))
+    for name, payload, mime, relationship, description in payloads:
         spec_obj = pikepdf.AttachedFileSpec(pdf, payload, mime_type=mime, filename=name)
         spec_obj.obj["/AFRelationship"] = pikepdf.Name("/" + relationship)
+        if description:
+            spec_obj.obj["/Desc"] = pikepdf.String(description)
         spec_obj.obj["/Params"] = pikepdf.Dictionary(ModDate=pikepdf.String("D:20261114210000+03'00'"))
         pdf.attachments[name] = spec_obj
     # /AF on the document lists the associated files (PDF/A-3 asks for it)
@@ -856,7 +867,7 @@ def merge_reversed_regions(pdf):
 
 def apply(src: str, dst: str, profile: str = "web", features_path: str = None,
           rendered_sha: str | None = None, chrome_version: str | None = None,
-          doc_spec=None) -> list[str]:
+          doc_spec=None, reading_copy_path: str | None = None) -> list[str]:
     """Apply every declared stage-5 feature allowed in `profile`; returns the names applied, in order.
 
     `rendered_sha` is the hash of the markup this build handed to Chrome. The producer passes it; the
@@ -891,7 +902,8 @@ def apply(src: str, dst: str, profile: str = "web", features_path: str = None,
             if name not in STAGE5:
                 raise SystemExit(f"postprocess: feature {name!r} is declared but has no implementation")
             # One signature for every feature; only `attachments` reads the build context.
-            STAGE5[name](pdf, doc_spec or f, {"rendered_sha": rendered_sha, "chrome_version": chrome_version})
+            STAGE5[name](pdf, doc_spec or f, {"rendered_sha": rendered_sha, "chrome_version": chrome_version,
+                                              "reading_copy_path": reading_copy_path})
             applied.append(name)
         for k in ("/SourceFile", "/SourceSHA256"):
             if k in pdf.docinfo:

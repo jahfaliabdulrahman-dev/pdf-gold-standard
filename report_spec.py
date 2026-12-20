@@ -107,6 +107,13 @@ HOUSE_FONT_PREFIX = "IBMPlexSansArabic"
 BASMALA_FACES = {"GeezaPro"}
 
 SOURCE_HTML = "report-v1.html"
+
+# Pre-PDF reading copy (same contract as nav_spec): deterministic identity from the rendered markup.
+EPUB_MODIFIED = "2026-12-19T00:00:00Z"
+READING_COPY_EMBED = {
+    "name": "report-reading-copy.epub",
+    "description": "نسخة القراءة النصية الكاملة للتقرير — EPUB 3.3 للبحث والنسخ وقارئ الشاشة",
+}
 # The MuPDF word-order floor for THIS document: calibrated by scripts/calibrate.py --write as
 # max(gate_policy.LINE_ORDER_FLOOR, measured - gate_policy.LINE_ORDER_DRIFT), and the gate refuses any
 # value below the floor. The two numbers live in gate_policy.py, not in this comment.

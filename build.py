@@ -148,7 +148,26 @@ def interactivize() -> None:
     print("[3/4] interactivity injected + saved:", PARTIAL, os.path.getsize(PARTIAL), "bytes")
 
 
+def build_reading_copy() -> str | None:
+    """Build the reading-copy EPUB BEFORE Chrome prints, so the PDF can embed those exact bytes.
+
+    Specs that declare READING_COPY_EMBED opt in; the EPUB is written beside the PDF under its release
+    name (e.g. guide-reading-copy.epub) and its hash is verified against the attachment by the gate.
+    """
+    embed = getattr(NS, "READING_COPY_EMBED", None)
+    if not embed:
+        return None
+    sys.path.insert(0, os.path.join(PROJ, "scripts"))
+    import reading_copy
+    epub_path = os.path.join(os.path.dirname(os.path.abspath(OUT)), embed["name"])
+    result = reading_copy.build_from_source(epub_path, NS.__name__, os.path.basename(OUT))
+    print(f"[0/5] reading copy built before PDF: {epub_path} ({result['bytes']} bytes, "
+          f"{result['pages']} pages, rendered={result['rendered_sha256'][:12]})")
+    return epub_path
+
+
 if __name__ == "__main__":
+    EPUB_PATH = build_reading_copy()
     html = build_html()
     # The hash of the markup this build handed to Chrome, computed from the string (the same function the
     # gate uses): a file from another build cannot stand in.
@@ -165,11 +184,20 @@ if __name__ == "__main__":
     from postprocess import apply as postprocess
     prof = os.environ.get("PDF_PROFILE", "web")
     post = PARTIAL[:-4] + ".post.pdf"
-    print("[4c] postprocess:", ", ".join(postprocess(PARTIAL, post, prof, rendered_sha=rendered_sha, chrome_version=CHROME_VERSION, doc_spec=NS)) or "none")
+    print("[4c] postprocess:", ", ".join(postprocess(PARTIAL, post, prof, rendered_sha=rendered_sha, chrome_version=CHROME_VERSION, doc_spec=NS, reading_copy_path=EPUB_PATH)) or "none")
     os.replace(post, PARTIAL)
     # stage 4d was the F-5 table separator: deleted 2026-12-19 (the build no longer adds invisible text).
     from fix_text_layer import merge_raised_short_blocks
     print("[4e] raised short blocks merged:", merge_raised_short_blocks(PARTIAL, PARTIAL))
+    if EPUB_PATH:
+        sys.path.insert(0, os.path.join(PROJ, "scripts"))
+        import check_embedded_reading_copy as embedded_guard
+        rows = embedded_guard.evaluate(PARTIAL, EPUB_PATH, NS)
+        failed_embed = [name for name, ok, _ in rows if not ok]
+        if failed_embed:
+            raise SystemExit("EMBEDDED READING COPY FAILED — " + ", ".join(failed_embed))
+        print("embedded reading copy guard: PASS — embedded EPUB bytes == pre-PDF EPUB "
+              f"({os.path.basename(EPUB_PATH)})")
     if FAST:
         os.replace(PARTIAL, OUT)
         print(f"[5/5] FAST PREVIEW (--fast) — delivery gate skipped (run without --fast before shipping): {OUT}")
