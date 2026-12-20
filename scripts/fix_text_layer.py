@@ -386,8 +386,9 @@ HT = re.compile(rb"(/F\w+)\s+([\d.]+)\s+Tf|(1 0 0 -1 -?[\d.]+ -?[\d.]+ Tm)|(-?[\
 
 def hoist_marks(data, fontmap, st_of, stats):
     """Tashkeel glyphs are drawn above/below the letters, inside the line's glyph sequence; poppler and PDFium then
-    cut the line at every mark. Paint the marks from a text object of their own BEFORE the line (same positions, so
-    same pixels) and leave only letters and their invisible on-baseline mark copies in the line itself."""
+    cut the line at every mark. Paint the marks from a text object of their own (same positions, so same pixels)
+    and leave only letters and their invisible on-baseline mark copies in the line itself. join_lines() may
+    paint the marks object one object earlier, in front of a punctuation glyph (see there for why)."""
     def one(m):
         body = m.group(0)
         if VM not in body: return body
@@ -1418,6 +1419,7 @@ TM_Y = re.compile(rb"1 0 0 -1 [\d.]+ ([\d.]+) Tm")
 ONE_TJ = re.compile(rb"<([0-9A-Fa-f]{4})> Tj")
 # EMC, then one space drawn on its own (Tm + Td/Tj), then the next reversed run
 RUN_GAP = re.compile(rb"EMC\n\s*((?:1 0 0 -1 [\d.]+ [\d.]+ Tm\n)?-?[\d.]+ -?[\d.]+ Td\s+(?:3 Tr )?<[0-9A-Fa-f]{4}> Tj(?: 0 Tr)?\n)\s*/ReversedChars BMC\n")
+MC_TOK = re.compile(rb"^(/[A-Za-z][^\n]*? (?:BDC|BMC)|EMC)\n", re.M)    # one marked-content open or close per line
 
 
 def join_lines(data, fontmap, st_of, stats):
@@ -1443,6 +1445,31 @@ def join_lines(data, fontmap, st_of, stats):
 
     def flush():
         if len(group) > 1:
+            # A TEXT SHOW BETWEEN A PUNCTUATION MARK AND ITS WORD MAKES PREVIEW READ A SPACE THERE.
+            # Chrome paints a punctuation mark in a text object of its own right before the word it follows,
+            # so a hoisted-marks object left before that word sits exactly between the two: PDFKit `selection`
+            # returned `ليُنسخ :` instead of `ليُنسخ:` and `أصلًا .` instead of `أصلًا.` (report p6), and the
+            # same split appears on every word carrying a mark that is followed by punctuation. When the
+            # object before a marks object ends in a punctuation glyph, paint the marks object one object
+            # EARLIER: in front of that punctuation. The mark stays before its own letters (same paint
+            # order -> no pixel moves; every position is an absolute Tm/Td), and the punctuation stays
+            # adjacent to its word because the marks object no longer lands between them. Moving marks
+            # more widely reorders lines for PDFKit's run builder and scrambled the paragraph order on
+            # report p6 (measured).
+            order, i = [], 0
+            while i < len(group):
+                if (i + 1 < len(group) and HM in group[i + 1][0] and HM not in group[i][0]
+                        and (text_of(group[i][0], group[i][1])[0].rstrip()[-1:] or "x") in ".:،؛؟!…"):
+                    # the word's own block can itself open with a zero-width RLM glyph that hoist_marks put
+                    # before a mark-first block: that show would sit between the punctuation and the word
+                    if i + 2 < len(group) and text_of(group[i + 2][0], group[i + 2][1])[0].startswith(RLM):
+                        m_rl = re.search(rb"3 Tr <[0-9A-Fa-f]{4}> Tj \d+ Tr\n", group[i + 2][0])
+                        if m_rl:
+                            group[i + 2][0] = group[i + 2][0][:m_rl.start()] + group[i + 2][0][m_rl.end():]
+                            stats["rlm_line_start"] -= 1
+                    order += [i + 1, i]; i += 2
+                else:
+                    order.append(i); i += 1
             seen = [False]                                           # is the font in force known from a Tf inside this line?
             for g in group: seen.append(seen[-1] or bool(TF.search(g[0])))
             for i, g in enumerate(group):
@@ -1492,13 +1519,19 @@ def join_lines(data, fontmap, st_of, stats):
                 if last and size:
                     g[0] = (g[0][:-7] + b"0 %.7f Td 3 Tr <%s> Tj %d Tr\nEMC\nET\n"
                             % (-max(SEP_MIN * size, SEP_W * w) - y, last, restore_mode(g[0], len(g[0]) - 7)))
+            seen_order = {}                                              # font known before block i, in paint order
+            known = False
+            for i in order:
+                seen_order[i] = known
+                known = known or bool(TF.search(group[i][0]))
             # every block must start in the font it originally started in, and the line must leave the font state
             # it originally left; then drop each Tf that changes nothing (pdf.js starts a new item at every Tf)
             parts, actual, changed = [], None, False
-            for i, g in enumerate(group):
+            for i in order:
+                g = group[i]
                 first_tf, first_tj = TF.search(g[0]), TJ.search(g[0])
                 own = first_tf and first_tj and first_tf.start() < first_tj.start()
-                if changed and seen[i] and not own and actual != g[1]:
+                if changed and seen_order[i] and not own and actual != g[1]:
                     parts.append(b"%s %s Tf\n" % (g[1][0].encode(), g[1][1].encode())); actual = g[1]
                 for t in TF.finditer(g[0]): actual = (t.group(1).decode(), t.group(2).decode())
                 if len(g) > 5: changed = True
@@ -1513,8 +1546,20 @@ def join_lines(data, fontmap, st_of, stats):
                 if f != cur: keep.append(t.group(0)); cur = f
                 elif merged[p:p + 1] == b"\n": p += 1
             keep.append(merged[p:]); merged = b"".join(keep)
-            # one /ReversedChars region per run of Arabic words: a region boundary also starts a new pdf.js item
-            merged, n = RUN_GAP.subn(lambda m: m.group(1), merged)
+            # one /ReversedChars region per run of Arabic words: a region boundary also starts a new pdf.js item.
+            # The EMC the pattern consumes must close a /ReversedChars region: a hoisted-marks /Span now ends
+            # right before the space of the next run, and consuming its EMC would leave the Span open over the
+            # rest of the line (the reader would take everything after the mark as ActualText).
+            kept, p, sc, stk, n = [], 0, 0, [], 0
+            for m in RUN_GAP.finditer(merged):
+                for t in MC_TOK.finditer(merged, sc, m.start()):
+                    if t.group(1) == b"EMC":
+                        if stk: stk.pop()
+                    else: stk.append(t.group(0).split(b" ")[0])
+                sc = m.start()
+                if stk and stk[-1] == b"/ReversedChars":
+                    kept.append(merged[p:m.start()]); kept.append(m.group(1)); p = m.end(); n += 1
+            kept.append(merged[p:]); merged = b"".join(kept)
             out.append(merged); stats["lines_joined"] += 1; stats["rtl_runs_joined"] += n
         else:
             out.extend(g[0] for g in group)

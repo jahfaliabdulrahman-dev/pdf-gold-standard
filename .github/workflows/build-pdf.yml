@@ -116,6 +116,9 @@ jobs:
       - name: Gate — verify against nav_spec (explicit, same script build.py ran)
         run: python3 scripts/verify_pdf.py guide-v3-ar.pdf
 
+      - name: Preview punctuation guard — no space before punctuation in PDFKit selection
+        run: python3 scripts/check_preview_punctuation.py guide-v3-ar.pdf
+
       - name: Outline gate — source titles, distinct destinations, negative proof
         run: python3 scripts/test_outline_gate.py guide-v3-ar.pdf
 
@@ -186,6 +189,7 @@ jobs:
           PDF_SPEC=report_spec python3 scripts/check_reading_copy_qr.py --spec report_spec --pdf report.pdf
           PDF_SPEC=report_spec python3 scripts/axe_gate.py --json axe-report.json
           PDF_SPEC=report_spec python3 scripts/verify_pdf.py report.pdf
+          PDF_SPEC=report_spec python3 scripts/check_preview_punctuation.py report.pdf
           PDF_SPEC=report_spec python3 scripts/gate_selftest.py report.pdf
           PDF_SPEC=report_spec python3 scripts/test_gate_mutations_extra.py report.pdf
           # 4f is the binding flavour for a file with attachments, the same rule as the guide.
@@ -246,6 +250,7 @@ jobs:
           PDF_SPEC=report_print_spec python3 scripts/check_reading_copy_qr.py --spec report_print_spec --pdf report-print.pdf
           PDF_SPEC=report_print_spec python3 scripts/axe_gate.py --json axe-report-print.json
           PDF_SPEC=report_print_spec python3 scripts/verify_pdf.py report-print.pdf
+          PDF_SPEC=report_print_spec python3 scripts/check_preview_punctuation.py report-print.pdf
           PDF_SPEC=report_print_spec python3 scripts/gate_selftest.py report-print.pdf
           PDF_SPEC=report_print_spec python3 scripts/test_gate_mutations_extra.py report-print.pdf
           # the copy declares PDF/A-3b and PDF/UA-1: a claim CI does not measure is a claim that rots
