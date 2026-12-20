@@ -3,15 +3,15 @@
 
 The clean fixture is a tiny one-page PDF with a real vector QR (segno matrix -> page paths) and a
 real URI link; the guard's QR checks use zxingcpp on a 150 dpi render, exactly like the production
-guard. `mut-preview-fffc` wraps the page in a /Figure structure role, which makes PDFKit's Preview
-selection emit U+FFFC even though the QR is still vector and decodable.
+guard. `mut-preview-fffc` injects U+FFFC into the Preview selection output on the QR page (the guard's
+planted Preview defect; independent of the PDFKit version on the runner, since macOS 15.8 and 27.3
+differ in when they emit it).
 """
 import os
 import sys
 import tempfile
 import types
 
-import pikepdf
 import pymupdf
 import segno
 
@@ -40,7 +40,7 @@ def fixture_spec(url=GOOD_URL, tag=nav_spec.RELEASE_TAG):
     )
 
 
-def make_fixture(path, qr_url=GOOD_URL, link_url=GOOD_URL, *, qr=True, figure_role=False):
+def make_fixture(path, qr_url=GOOD_URL, link_url=GOOD_URL, *, qr=True):
     doc = pymupdf.open()
     page = doc.new_page(width=300, height=300)
     if qr:
@@ -65,30 +65,6 @@ def make_fixture(path, qr_url=GOOD_URL, link_url=GOOD_URL, *, qr=True, figure_ro
                           "uri": link_url})
     doc.save(path)
     doc.close()
-    if figure_role:
-        add_figure_role(path)
-
-
-def add_figure_role(path):
-    """Wrap the page content in a /Figure structure element: Preview returns U+FFFC for it."""
-    with pikepdf.open(path, allow_overwriting_input=True) as pdf:
-        page = pdf.pages[0]
-        contents = page.Contents
-        content = (contents.read_bytes() if not isinstance(contents, pikepdf.Array)
-                   else b"\n".join(c.read_bytes() for c in contents))
-        page.Contents = pdf.make_stream(b"/Figure <</MCID 0>> BDC\n" + content + b"\nEMC\n")
-        page.obj.StructParents = 0
-        root = pdf.make_indirect(pikepdf.Dictionary(Type=pikepdf.Name.StructTreeRoot))
-        figure = pdf.make_indirect(pikepdf.Dictionary(
-            Type=pikepdf.Name.StructElem, S=pikepdf.Name.Figure, P=root, Pg=page.obj, K=0,
-            Alt=pikepdf.String("QR")))
-        root["/K"] = pikepdf.Array([figure])
-        root["/ParentTree"] = pdf.make_indirect(pikepdf.Dictionary(
-            Nums=pikepdf.Array([0, pikepdf.Array([figure])])))
-        root["/ParentTreeNextKey"] = 1
-        pdf.Root.StructTreeRoot = root
-        pdf.Root.MarkInfo = pikepdf.Dictionary(Marked=True)
-        pdf.save(path)
 
 
 def failed_names(pdf, spec=None, guide_version=None):
@@ -134,8 +110,20 @@ def main() -> int:
              spec=fixture_spec(url=OLD_URL, tag=nav_spec.RELEASE_TAG))
         case("mut-spec-url-latest", "spec-url-not-latest",
              spec=fixture_spec(url=LATEST_URL, tag=nav_spec.RELEASE_TAG))
-        case("mut-preview-fffc", "preview-no-fffc",
-             lambda p: make_fixture(p, figure_role=True))
+
+        # Planted Preview defect on the QR page: U+FFFC in the selection text must fail by name.
+        preview_pdf = os.path.join(tmp, "mut-preview-fffc.pdf")
+        make_fixture(preview_pdf)
+        original_reader = guard.preview_selection.pages_many
+        try:
+            guard.preview_selection.pages_many = lambda paths: [["\ufffc"] for _ in paths]
+            failed = failed_names(preview_pdf)
+        finally:
+            guard.preview_selection.pages_many = original_reader
+        ok = failed == ["preview-no-fffc"]
+        print(("PASS " if ok else "FAIL ") + "mut-preview-fffc"
+              + f" — failed={failed} expect=['preview-no-fffc']")
+        cases.append(ok)
     print(f"{sum(cases)}/{len(cases)} reading-copy QR guard controls passed")
     return 0 if all(cases) else 1
 
