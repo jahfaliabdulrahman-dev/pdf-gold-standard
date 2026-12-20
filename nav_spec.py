@@ -115,6 +115,14 @@ BASMALA_FACES = {"GeezaPro"}
 
 SOURCE_HTML = "guide-v3.html"
 
+# Pre-PDF reading copy: build.py builds this EPUB from the same rendered markup BEFORE printing,
+# embeds it as /EmbeddedFiles entry with relationship /Alternative, and names it for the release.
+EPUB_MODIFIED = "2026-12-19T00:00:00Z"
+READING_COPY_EMBED = {
+    "name": "guide-reading-copy.epub",
+    "description": "نسخة القراءة النصية الكاملة للدليل — EPUB 3.3 للبحث والنسخ وقارئ الشاشة",
+}
+
 # Text on light paper uses the dark on-hue ink; --c-gold stays for ornament only (measured 2026-12-09).
 # scripts/axe_gate.py refuses any `color:var(--c-gold)` left in the source and the mutation reverts the value.
 TEXT_INK_TOKENS = {"--c-gold": "--c-gold-ink"}

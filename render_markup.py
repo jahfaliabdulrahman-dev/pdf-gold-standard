@@ -71,6 +71,29 @@ def markup_sha256(markup: str) -> str:
     return hashlib.sha256(markup.encode("utf-8")).hexdigest()
 
 
+# A reading copy built BEFORE the PDF (so the PDF can embed it) cannot take its UUID or dcterms:modified
+# from the PDF: the PDF does not exist yet, and the EPUB bytes are part of the PDF that would be hashed.
+# Specs that embed the EPUB declare `EPUB_MODIFIED`; its identity is the rendered-markup hash that the
+# manifest already binds to this build. One contract, read by the producer and the independent checker.
+def reading_copy_identifier(spec, rendered: str) -> str:
+    from uuid import NAMESPACE_URL, uuid5
+    return f"urn:uuid:{uuid5(NAMESPACE_URL, f'pdf-gold-standard:{spec.DOC_TITLE}:{markup_sha256(rendered)}')}"
+
+
+def reading_copy_identifier_from_sha(spec, rendered_sha: str) -> str:
+    from uuid import NAMESPACE_URL, uuid5
+    return f"urn:uuid:{uuid5(NAMESPACE_URL, f'pdf-gold-standard:{spec.DOC_TITLE}:{rendered_sha}')}"
+
+
+def reading_copy_modified(spec) -> str:
+    """The deterministic EPUB dcterms:modified declared by a pre-PDF reading-copy spec."""
+    value = str(getattr(spec, "EPUB_MODIFIED", "") or "")
+    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z", value):
+        raise ValueError(f"{getattr(spec, '__name__', spec)!r} declares no valid EPUB_MODIFIED "
+                         f"(YYYY-MM-DDThh:mm:ssZ): {value!r}")
+    return value
+
+
 # The pure, expensive steps are cached by their arguments. A file replaced inside one process is out of
 # scope: a build reads each font/art file once, and nothing rewrites them mid-run.
 _embed_css = functools.lru_cache(maxsize=8)(_embed_css)

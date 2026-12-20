@@ -359,7 +359,13 @@ def pdf_binding(pdf_path, spec):
     if manifest.get("pages") not in (None, page_count):
         raise ValueError(f"manifest pages {manifest.get('pages')} != PDF pages {page_count}")
     digest = hashlib.sha256(open(pdf_path, "rb").read()).hexdigest()
-    expected = f"urn:uuid:{uuid5(NAMESPACE_URL, f'pdf-gold-standard:{spec.DOC_TITLE}:{digest}')}"
+    if getattr(spec, "EPUB_MODIFIED", None):
+        # Pre-PDF reading copy: identity comes from the rendered markup (validated above against
+        # spec.SOURCE_HTML), and the date from the spec — no PDF digest in the EPUB bytes.
+        expected = render_markup.reading_copy_identifier_from_sha(spec, rendered)
+        modified = render_markup.reading_copy_modified(spec)
+    else:
+        expected = f"urn:uuid:{uuid5(NAMESPACE_URL, f'pdf-gold-standard:{spec.DOC_TITLE}:{digest}')}"
     return expected, page_count, modified
 
 
@@ -389,7 +395,7 @@ def check_opf(files, result, spec=None, source_pdf=None):
             result.fail("a11y-opf-metadata", f"PDF binding could not be read: {exc}")
             return
         if identifier != expected:
-            result.fail("a11y-opf-metadata", f"dc:identifier {identifier!r} != digest-derived {expected!r}")
+            result.fail("a11y-opf-metadata", f"dc:identifier {identifier!r} != expected {expected!r}")
             return
         if int(getattr(spec, "PAGES", 0)) != page_count:
             result.fail("a11y-opf-metadata", f"spec.PAGES {getattr(spec, 'PAGES', '?')} != PDF pages {page_count}")
