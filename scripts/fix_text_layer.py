@@ -1461,12 +1461,22 @@ def join_lines(data, fontmap, st_of, stats):
                 if (i + 1 < len(group) and HM in group[i + 1][0] and HM not in group[i][0]
                         and (text_of(group[i][0], group[i][1])[0].rstrip()[-1:] or "x") in ".:،؛؟!…"):
                     # the word's own block can itself open with a zero-width RLM glyph that hoist_marks put
-                    # before a mark-first block: that show would sit between the punctuation and the word
+                    # before a mark-first block: that show would sit between the punctuation and the word.
+                    # It is MOVED, not dropped, to just before the word's first glyph show (after its Td
+                    # positioning, where the mark glyphs are): deleting it let PDFium's bidi segmenter
+                    # read the punctuation and the mark's letter as one LeftWeak run and reverse them —
+                    # `ثانٍ.` came out `ثان.ٍ` (report p12, measured: 41 → 42). In front of the mark show
+                    # the RLM is still the punctuation/letter boundary, and Preview no longer reads a
+                    # space there (`preview_hits` 0; PDFium p12: 40 — better than main's 41).
                     if i + 2 < len(group) and text_of(group[i + 2][0], group[i + 2][1])[0].startswith(RLM):
                         m_rl = re.search(rb"3 Tr <[0-9A-Fa-f]{4}> Tj \d+ Tr\n", group[i + 2][0])
                         if m_rl:
-                            group[i + 2][0] = group[i + 2][0][:m_rl.start()] + group[i + 2][0][m_rl.end():]
-                            stats["rlm_line_start"] -= 1
+                            body = group[i + 2][0][:m_rl.start()] + group[i + 2][0][m_rl.end():]
+                            m_show = re.search(rb"(?:3 Tr )?<[0-9A-Fa-f]{4}> Tj", body)
+                            if m_show:
+                                body = body[:m_show.start()] + m_rl.group(0) + body[m_show.start():]
+                                stats["rlm_line_start"] -= 1
+                            group[i + 2][0] = body
                     order += [i + 1, i]; i += 2
                 else:
                     order.append(i); i += 1

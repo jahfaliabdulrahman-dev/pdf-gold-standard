@@ -151,6 +151,16 @@ both builds render SAME against the previous build on 17/17 pages at 150 dpi (`r
 second pass over each build is idempotent (pass 3 equals pass 2: 526a23e2…, 3f1cdbf3…) and renders SAME
 17/17; the goldens below are these second-pass hashes. The guide is unchanged byte-for-byte and keeps its
 golden; najd was not rebuilt and keeps its golden.
+
+The preview-punctuation follow-up (2026-12-21, audit of PR #99) re-seats report and report-print once more:
+the zero-width RLM show that `hoist_marks` put at the start of a mark-first word block is MOVED (not
+dropped) to just before the word's first glyph show when that block is painted in front of punctuation —
+dropping it left PDFium's bidi segmenter with no RLM between the punctuation and the mark's letter, and it
+read `ثانٍ.` as `ثان.ٍ` (report p12: 41 → 42). Moved, the boundary is back (PDFium p12: 40) and Preview
+stays clean (`preview_hits` 0). Glyphs moved nowhere: `render_sha.py --same` SAME 17/17 at 150 dpi; the
+second pass over each build is idempotent (pass 3 equals pass 2: da951e6b…, 2c2f03d5…) and the goldens
+below are these second-pass hashes. The guide is unchanged byte-for-byte and keeps its golden; najd was
+not rebuilt and keeps its golden.
 """
 import hashlib
 import os
@@ -166,9 +176,9 @@ from layer_sha import layer_hash  # noqa: E402  (the one text-layer hash, shared
 
 GOLDEN = {
     "guide-v3-ar": "d856babbbfa5e99a3789c266b1ff57c24dd35c4171138ca8ccbc48f8e552d6ba",
-    "report": "526a23e2212b5740822e749e51f7bf28f6f80ac8edc7d04d13183455149e32e6",
+    "report": "da951e6b3270d99270f172728b2bde9e31ba9feb8ad38a6d3e09d54356daaab4",
     "najd": "b53e01efb9e73c0714046822ab2faa8a9f0d23107a838289baacf4631b10bc60",
-    "report-print": "3f1cdbf320b9c2240aa0fc8a98e6313d83fbc44bed4043ec9efc56467bdbee13",
+    "report-print": "2c2f03d594f8c3ab5cb5e51a90c81a651c2197da528f531914d8f7f7e759cdf3",
 }
 
 fails = []

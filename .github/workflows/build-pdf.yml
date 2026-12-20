@@ -119,6 +119,9 @@ jobs:
       - name: Preview punctuation guard — no space before punctuation in PDFKit selection
         run: python3 scripts/check_preview_punctuation.py guide-v3-ar.pdf
 
+      - name: Preview punctuation guard — mutations (no file / missing file must fail, the source decides)
+        run: python3 scripts/check_preview_punctuation.py --self-test
+
       - name: Outline gate — source titles, distinct destinations, negative proof
         run: python3 scripts/test_outline_gate.py guide-v3-ar.pdf
 
