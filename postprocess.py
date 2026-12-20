@@ -78,8 +78,8 @@ def feature_named_destinations(pdf, spec, ctx=None) -> None:
 
 from conformance.pdfops import PAINT_OPS, TEXT_OPS, MARK_CIDS_KEY, model_boundary, text_shows, outside_bands  # noqa: E402  (one definition, shared with the gate)
 from stream_ops import unparse_hex_text as _unparse_hex_text  # noqa: E402
-from structure_repair import (feature_actualtext, feature_header_artifact, page_index as _page_index,  # noqa: E402
-                              _parent_array, split_shared_annotations)
+from structure_repair import (feature_actualtext, feature_header_artifact, feature_vector_figure_role,
+                              page_index as _page_index, _parent_array, split_shared_annotations)
 
 
 def _wrap_untagged(instructions, bands=None, page_no=0):
@@ -912,6 +912,10 @@ def apply(src: str, dst: str, profile: str = "web", features_path: str = None,
         normalise(pdf)
         feature_bidi_space(pdf)
         feature_structure_semantics(pdf, doc_spec)
+        # PDFKit maps /Figure to U+FFFC regardless of inline paths or Form XObject (measured 2026-12-20).
+        # A vector-only Figure with Alt is tagged with the standard /Formula role so it stays real content
+        # with its Alt in the tree; raster Figures keep /Figure. Run before header/actualtext/pdfua.
+        feature_vector_figure_role(pdf, doc_spec)
         # The running header is furniture, not content: after the tree is complete (so its owner is known)
         # and before pdfua (which must not see it as untagged body text).
         feature_header_artifact(pdf, doc_spec)

@@ -7,6 +7,8 @@ Source of truth:
   * zxingcpp decodes the QR from a 150 dpi render to the literal expected URL
   * neither the spec URL nor the QR/link payload may point to `latest`
   * the link's visible sentence is present in the text layer
+  * Preview (PDFKit) selection text on every page that contains a QR has zero U+FFFC
+    (the `aa6d819` promise; PDFKit returns U+FFFC for /Figure-role MCIDs, independently of XObjects)
 
 Exit 0 only when every row passes; every failure is named on stdout.
 """
@@ -21,8 +23,12 @@ import zxingcpp
 from PIL import Image
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-if ROOT not in sys.path:
-    sys.path.insert(0, ROOT)
+HERE = os.path.dirname(os.path.abspath(__file__))
+for _path in (ROOT, HERE):
+    if _path not in sys.path:
+        sys.path.insert(0, _path)
+
+import preview_selection  # noqa: E402
 
 RELEASE_BASE = "https://github.com/jahfaliabdulrahman-dev/pdf-gold-standard/releases/download/"
 RELEASE_RE = re.compile(r"/releases/download/(v[^/]+)/")
@@ -81,6 +87,13 @@ def evaluate(pdf_path, spec, guide_version: str | None = None):
             return rows
         page = doc[page_index]
         decoded = _barcodes(page)
+        qr_pages = []
+        for index in range(doc.page_count):
+            if index == page_index:
+                if decoded:
+                    qr_pages.append(index)
+            elif _barcodes(doc[index]):
+                qr_pages.append(index)
         page_text = " ".join(page.get_text().split())
         add("label-text", bool(text) and " ".join(text.split()) in page_text, text or "missing")
         add("qr-present", bool(decoded), f"barcodes on page {page_index + 1}: {decoded}")
@@ -95,6 +108,15 @@ def evaluate(pdf_path, spec, guide_version: str | None = None):
             add("qr-version", got_tag == want_tag, f"QR release {got_tag or 'unknown'} vs {want_tag}")
         else:
             add("qr-version", decoded == [want], f"QR release {want_tag}")
+        try:
+            preview_pages = preview_selection.pages_many([pdf_path])[0]
+            offenders = [i + 1 for i in qr_pages
+                         if i < len(preview_pages) and "\ufffc" in preview_pages[i]]
+            detail = (f"QR pages {[i + 1 for i in qr_pages]}: Preview U+FFFC on {offenders}"
+                      if offenders else f"QR pages {[i + 1 for i in qr_pages]}: 0 U+FFFC")
+            add("preview-no-fffc", bool(qr_pages) and not offenders, detail)
+        except Exception as exc:
+            add("preview-no-fffc", False, f"Preview selection reader failed: {exc}")
     finally:
         doc.close()
     return rows
