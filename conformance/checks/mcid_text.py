@@ -24,6 +24,9 @@ from conformance.cmap import parse_tu_report
 from conformance import pdfops
 
 TEXT_OPS = {"Tj", "TJ", "'", '"'}
+# The four invisible format characters the file-level check `invisible-format` names (U+200B, U+200C, U+200D,
+# U+2060). Counted here only to split the as-read text: inside an /ActualText value vs outside any scope.
+ZW_CHARS = "\u200b\u200c\u200d\u2060"
 
 
 class _Font:
@@ -204,14 +207,16 @@ def _fonts(resources) -> dict:
 
 
 def _walk(instructions, resources, page_no, out: dict, stats: dict, depth=0, props=None, pag=None,
-          blocks=None, untagged=None, nesting=None, ctx=None):
+          blocks=None, untagged=None, nesting=None, ctx=None, read=None, act=None):
     fonts = _fonts(resources)
     font = None
-    # [MCID or None, /Artifact kind or None, text buffer or None, opened inside marked text]
+    # [MCID or None, /Artifact kind or None, text buffer or None, opened inside marked text,
+    #  /ActualText of this scope or None, the MCID the scope actually covers (set by its shows)]
     frames: list = []
     outer_marked = bool(ctx and ctx.get("marked"))
     outer_artifact = bool(ctx and ctx.get("artifact"))
     outer_pagination = bool(ctx and ctx.get("pagination"))
+    outer_actual = ctx.get("actual") if ctx else None
     for ins in instructions:
         op, operands = str(ins.operator), ins.operands
         if op == "Tf" and operands:
@@ -219,6 +224,7 @@ def _walk(instructions, resources, page_no, out: dict, stats: dict, depth=0, pro
         elif op in ("BMC", "BDC"):
             mcid = None
             kind = None
+            actual = None
             if op == "BDC" and len(operands) > 1:
                 d = operands[1]
                 if isinstance(d, str) and props:
@@ -228,6 +234,18 @@ def _walk(instructions, resources, page_no, out: dict, stats: dict, depth=0, pro
                         mcid = int(d.get("/MCID")) if d.get("/MCID") is not None else None
                     except Exception:
                         mcid = None
+                    # /ActualText on the marked-content properties: the scope's text as read is this value,
+                    # NOT the glyph text drawn inside it (PDF 32000-1 §14.9.4). Kept on the frame so the
+                    # shows inside skip the glyph text and the close appends the value — one walk, no
+                    # second reading of the stream.
+                    try:
+                        at = d.get("/ActualText")
+                    except Exception:
+                        at = None
+                    if at is not None:
+                        actual = str(at)
+                        if act is not None:
+                            act["scopes"] += 1
                 # the ONE classifier (conformance.pdfops, shared with the band gate): an /Artifact with
                 # /Type /Pagination is `pagination`, any other /Artifact is `artifact`, a tagged block None
                 kind = pdfops.marked_kind(operands[0], operands[1], props)
@@ -237,18 +255,43 @@ def _walk(instructions, resources, page_no, out: dict, stats: dict, depth=0, pro
             # sequence that carries an /MCID is the nesting defect (`artifact-nesting`), even when the
             # innermost frame is something else.
             inside_marked = outer_marked or any(f[0] is not None for f in frames)
-            frames.append([mcid, kind, [] if kind is not None else None, inside_marked])
+            frames.append([mcid, kind, [] if kind is not None else None, inside_marked, actual, None])
         elif op == "EMC":
             if frames:
                 fr = frames.pop()
                 if fr[1] is not None:
-                    text = "".join(fr[2])
+                    # an /Artifact frame that itself carries /ActualText: its block text is the value, not
+                    # the glyph text drawn inside (that text was kept out of the buffer — see below)
+                    text = fr[4] if fr[4] is not None else "".join(fr[2])
                     if text.strip():
                         if blocks is not None:
                             blocks.setdefault(page_no, []).append({"kind": fr[1], "text": text})
                         if fr[3] and nesting is not None:
                             nesting.setdefault(page_no, []).append(
                                 {"kind": "artifact-in-marked", "text": text})
+                    if fr[4] is not None and fr[1] == pdfops.PAGINATION and pag is not None:
+                        pag.setdefault(page_no, []).append(text)
+                # the /ActualText scope closes: its value is the text as read for what it covered
+                if fr[4] is not None:
+                    if read is not None:
+                        cur = next((f[0] for f in reversed(frames) if f[0] is not None), None)
+                        target = fr[5] if fr[5] is not None else (cur if cur is not None else -1)
+                        read.setdefault((page_no, target), []).append(fr[4])
+                    if act is not None:
+                        act["hidden_in_values"] += sum(fr[4].count(c) for c in ZW_CHARS)
+                    # the value counts in the /Artifact header/footer text it was drawn inside — exactly
+                    # where its glyphs would have: a scope inside a Form XObject under /Artifact
+                    # /Pagination (the kind/type arrived through `ctx`), or a scope on the page wrapping
+                    # the `Do` call (its value crosses into the form through `ctx["actual"]`)
+                    if fr[1] is None:
+                        in_pag_close = outer_pagination or any(f[1] == pdfops.PAGINATION for f in frames)
+                        if in_pag_close and pag is not None:
+                            pag.setdefault(page_no, []).append(fr[4])
+                        enc = next((f for f in reversed(frames) if f[1] is not None), None)
+                        if enc is not None:
+                            enc[2].append(fr[4])
+                        elif ctx is not None and ctx.get("buffer") is not None:
+                            ctx["buffer"].append(fr[4])
         elif op in TEXT_OPS and font is not None:
             current = next((f[0] for f in reversed(frames) if f[0] is not None), None)
             in_pagination = outer_pagination or any(f[1] == pdfops.PAGINATION for f in frames)
@@ -272,15 +315,32 @@ def _walk(instructions, resources, page_no, out: dict, stats: dict, depth=0, pro
                 text, counts = font.decode(_string_bytes(o))
                 if counts["codes"]:
                     out.setdefault(key, []).append(text)
-                    if in_pagination and pag is not None:
-                        pag.setdefault(page_no, []).append(text)
-                    if in_artifact is not None:
-                        in_artifact[2].append(text)
-                    elif ctx is not None and ctx.get("buffer") is not None:
-                        # drawn inside an /Artifact frame opened in an enclosing content stream (a Form
-                        # XObject called from it): its text belongs to that /Artifact block, so
-                        # `pagination`/`artifact_blocks` keep the whole block's text
-                        ctx["buffer"].append(text)
+                    here_actual = next((f[4] for f in reversed(frames) if f[4] is not None), outer_actual)
+                    # THE TEXT AS READ: inside a closed /ActualText scope the drawn glyph text is replaced by
+                    # the scope's value (appended at its EMC); outside every scope it is the glyph text itself.
+                    if read is not None:
+                        if here_actual is None:
+                            read.setdefault(key, []).append(text)
+                        else:
+                            if act is not None:
+                                act["hidden_replaced"] += sum(text.count(c) for c in ZW_CHARS)
+                            for f in reversed(frames):
+                                if f[4] is not None:
+                                    f[5] = current if current is not None else -1
+                                    break
+                    # the glyph text inside an /ActualText scope is NOT the text any reader sees: it is
+                    # kept out of the /Artifact header/footer reading too — the scope's value lands there
+                    # when the scope closes, exactly where this show would have appended
+                    if here_actual is None:
+                        if in_pagination and pag is not None:
+                            pag.setdefault(page_no, []).append(text)
+                        if in_artifact is not None:
+                            in_artifact[2].append(text)
+                        elif ctx is not None and ctx.get("buffer") is not None:
+                            # drawn inside an /Artifact frame opened in an enclosing content stream (a Form
+                            # XObject called from it): its text belongs to that /Artifact block, so
+                            # `pagination`/`artifact_blocks` keep the whole block's text
+                            ctx["buffer"].append(text)
                     # text that carries an /MCID AND sits inside an /Artifact sequence: the two markings
                     # contradict each other — `artifact-nesting` names it (word, page), never a silent pass
                     if marked_here and artifact_here and nesting is not None:
@@ -348,7 +408,15 @@ def _walk(instructions, resources, page_no, out: dict, stats: dict, depth=0, pro
                    "artifact": outer_artifact or any(f[1] is not None for f in frames),
                    "pagination": outer_pagination or any(f[1] == pdfops.PAGINATION for f in frames),
                    "buffer": enc_artifact[2] if enc_artifact is not None
-                   else (ctx.get("buffer") if ctx else None)})
+                   else (ctx.get("buffer") if ctx else None),
+                   "actual": next((f[4] for f in reversed(frames) if f[4] is not None), outer_actual)},
+                  read, act)
+    # an /ActualText scope still open when the content ends never got its replacement: its drawn text
+    # would be dropped, so it covers only part of it — named defect, never a silent pass
+    if act is not None:
+        for f in frames:
+            if f[4] is not None:
+                act["unclosed"] += 1
 
 
 def scan(pdf_path: str) -> dict:
@@ -372,12 +440,22 @@ def scan(pdf_path: str) -> dict:
       · `nesting` = {page: [{'kind': 'mcid-in-artifact'|'artifact-in-marked', 'text': str}]} — marked content
         and `/Artifact` nested either way, read from EVERY frame of the stack (not the nearest one);
         `artifact-nesting` fails on it by name.
+      · `text_read` = {(page, mcid): str} — THE TEXT AS READ: the same walk, but a closed marked-content
+        sequence carrying `/ActualText` contributes its value and its drawn glyph text is replaced (PDF
+        32000-1 §14.9.4). `invisible-format` counts hidden characters on this reading, so an /ActualText
+        scope (the hoisted-marks span the text-layer repair writes) is judged the way a reader copies it;
+      · `actualtext` = {'scopes', 'hidden_replaced', 'hidden_in_values', 'unclosed'} — the /ActualText
+        accounting behind that reading: hidden characters the scopes replaced, hidden characters inside the
+        values themselves (still fail), and scopes never closed in the content (they cover only part of the
+        drawn text — still fail).
     """
     out: dict = {}
     pag: dict = {}
     blocks: dict = {}
     untagged: dict = {}
     nest: dict = {}
+    read: dict = {}
+    act = {"scopes": 0, "hidden_replaced": 0, "hidden_in_values": 0, "unclosed": 0}
     stats = {"notdef": 0, "missing_unicode": 0, "missing_in_word": 0, "codes": 0, "pua": 0,
              "replacement": 0, "zero_value": 0, "bom": 0, "fonts": {}}
     with pikepdf.open(pdf_path) as pdf:
@@ -405,8 +483,10 @@ def scan(pdf_path: str) -> dict:
                 props = {str(k): v for k, v in (res or {}).get("/Properties", {}).items()}
             except Exception:
                 pass
-            _walk(instructions, res, page_no, out, stats, 0, props, pag, blocks, untagged, nest)
+            _walk(instructions, res, page_no, out, stats, 0, props, pag, blocks, untagged, nest, read=read, act=act)
     return {"text": {k: "".join(v) for k, v in out.items()},
+            "text_read": {k: "".join(v) for k, v in read.items()},
+            "actualtext": dict(act),
             "pagination": {k: "".join(v) for k, v in pag.items()},
             "artifact_blocks": {k: list(v) for k, v in blocks.items()},
             "untagged_text": {k: "".join(v) for k, v in untagged.items()},

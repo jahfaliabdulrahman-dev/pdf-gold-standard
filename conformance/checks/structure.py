@@ -444,11 +444,33 @@ def file_checks(pdf, pdf_path: str, scan: dict, producer: dict | None = None,
 
     add("notdef", scan["notdef"] == 0,
         "no glyph 0 drawn" if scan["notdef"] == 0 else f"{scan['notdef']} .notdef glyph(s) drawn")
-    invisible = sum(1 for ch in file_text if 0x200B <= ord(ch) <= 0x200D or ord(ch) == 0x2060)
-    add("invisible-format", invisible == 0,
-        "no invisible joiner in the text layer" if invisible == 0 else
-        f"{invisible} U+200B/200C/200D/2060 in the layer — the producer inserted them and a copy-paste "
-        f"carries them")
+    # Invisible format characters are judged on THE TEXT AS READ: a closed marked-content scope carrying
+    # /ActualText contributes the value, not the glyph text drawn inside it (PDF 32000-1 §14.9.4 — the
+    # text-layer repair wraps the hoisted marks in `/Span /ActualText <FEFF0009>`, and the readers copy the
+    # value, not the U+200B the drawn mark glyphs decode to). Three cases still fail, by name in the reason:
+    # a hidden character outside any /ActualText scope; a hidden character inside the value itself; and a
+    # scope never closed in the content (it would replace only part of its drawn text).
+    if "text_read" in scan:
+        read_text = "\n".join(scan["text_read"].values())
+    else:                                       # a scan built by hand before this reading existed
+        read_text = file_text
+    act = scan.get("actualtext") or {}
+    invisible = sum(1 for ch in read_text if 0x200B <= ord(ch) <= 0x200D or ord(ch) == 0x2060)
+    unclosed = int(act.get("unclosed") or 0)
+    if invisible == 0 and not unclosed:
+        add("invisible-format", True,
+            "no invisible joiner in the text as read (an /ActualText scope is read by its value)")
+    else:
+        inside = min(invisible, int(act.get("hidden_in_values") or 0))
+        outside = invisible - inside
+        bits = []
+        if invisible:
+            bits.append(f"{invisible} U+200B/200C/200D/2060 in the text as read — {outside} outside any "
+                        f"/ActualText scope, {inside} inside an /ActualText value")
+        if unclosed:
+            bits.append(f"{unclosed} /ActualText scope(s) not closed when the content ends — it covers only "
+                        f"part of the drawn text")
+        add("invisible-format", False, " · ".join(bits))
     core = metrics.PRESENTATION_FORM
     forms = sum(1 for ch in file_text
                 if core[0] <= ord(ch) <= core[1] or core[2] <= ord(ch) <= core[3])
