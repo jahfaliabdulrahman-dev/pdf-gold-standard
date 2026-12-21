@@ -28,9 +28,17 @@ arabic-pdf-check install-pdfjs يعمل على macOS/Linux؛ على Windows يُ
 
 arabic-pdf-check check invoice.pdf -o invoice.report.json --md invoice.report.md
 arabic-pdf-check verify invoice.pdf --truth invoice.txt -o invoice.cert.json --md invoice.cert.md
+arabic-pdf-check verify invoice.pdf --truth invoice.txt \
+    --furniture-truth header-footer.txt -o invoice.cert.json   # TXT-7: نصّ الرأس/التذييل وحده
 arabic-pdf-check controls --refresh                   # يشغّل الضوابط مرة ويخزّنها؛ `check` لا يشغّلها
 arabic-pdf-check manifest                            # العتبات وأمر إنتاجها + حالة ضوابط الحدود
 ```
+
+**TXT-7 في `verify`:** نصّ ما هو موسوم `/Artifact` بنوع `/Pagination` (الرأس والتذييل الجاريان) يُستبعد من
+المقارنة الحرفية — بشرط أن يبقى نصّ القارئ مطابقًا للمرجع بالترتيب وأن يكون الفارق في المحارف هو محارف
+الأثاث بالضبط؛ ومحتوى حقيقي وُسم زخرفة يرسب ويُسمّى (`pagination-content`). ويُفحص نصّ الرأس/التذييل وحده
+بالتطابق نفسه مقابل `--furniture-truth FILE`؛ **بلا مرجع تكون الحالة `pagination-text: na` («لم يُفحص») لا
+`pass`** (CHK-2، AGT-6). `pagination-excluded` يطبع في تقرير Markdown ما استُبعد لكل صفحة بنصّه.
 
 إن غاب `node`/`npm` يقول `install-pdfjs` ورسالة القارئ ما ينقص وكيف يُثبَّت. ضابط `pdfium-rtl-row-order`
 يقرأ ملف ضابط محفوظًا ومشحونًا (`conformance/readers/controls/pdfium-row-order-fixture.pdf`) وبصمته
