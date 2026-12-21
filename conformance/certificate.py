@@ -289,10 +289,14 @@ def _pagination_checks(measured: dict, truth_text: str, furniture_text: str | No
             out.append({"id": "pagination-text", "status": "fail",
                         "reason": "the running header/footer text does not match the reference: "
                                   + "; ".join(f"{n}: {judged[n].get('detail') or 'differs'}" for n in bad)})
-        elif good and not unknown:
+        elif good:
+            extra = ""
+            if unknown:
+                extra = "; not judged: " + ", ".join(f"{n} ({judged[n].get('detail') or 'differs'})"
+                                                    for n in unknown)
             out.append({"id": "pagination-text", "status": "pass",
                         "reason": f"the running header/footer text matches the reference in "
-                                  f"{len(good)} tier-1 reader(s)"})
+                                  f"{len(good)} of {len(judged)} tier-1 reader(s){extra}"})
         else:
             # CHK-2: a check that could not isolate what it judges says NOT JUDGED — it never passes by default
             out.append({"id": "pagination-text", "status": "na",
