@@ -35,6 +35,11 @@ Controls, each of which fails by name (and on the verdict where the audit asked 
      greedy embedding would refuse it); with a transposed letter FAILS.
  14. (ج) HEADER WHOSE TITLE CHANGES FROM PAGE TO PAGE — PASS with its reference; transposed letter FAILS.
  15. THE REPORT lists the excluded text page by page and names the one-page block with its page.
+ 16. HEADER IN A FORM XOBJECT — the marking lives in the caller (`BDC /Artifact /Pagination` around `/Fm Do`),
+     the shows in the form: the kind crosses `Do`. Header with its reference PASSES; a transposed letter in
+     the same XObject header FAILS.
+ 17. REAL PARAGRAPH ONLY IN AN XOBJECT UNDER A BARE /Artifact — its /MCID kept: FAIL from `artifact-nesting`;
+     plain shows with no /MCID: FAIL from `pagination-content`, naming the word and the page.
 """
 import os
 import sys
@@ -120,6 +125,43 @@ def with_header(instr, rng, header, dy=100):
     """The page content with the header block inserted right after `rng`, translated `dy` points up."""
     return (list(instr[:rng[1] + 1]) + [ins("q"), ins("cm", 1, 0, 0, 1, 0, dy)] + header + [ins("Q")]
             + list(instr[rng[1] + 1:]))
+
+
+def inner_block(instr, rng):
+    """The drawing operations of the block at `rng` without its BDC..EMC wrapper (so no /MCID, no Artifact)."""
+    return list(instr[rng[0] + 1:rng[1]])
+
+
+def swap_tj(ops, a=1, b=2):
+    """The operations with the 2nd and 3rd glyph shows transposed (a letter reversed inside the text)."""
+    ops = list(ops)
+    idx = [i for i, x in enumerate(ops) if str(x.operator) == "Tj"]
+    ops[idx[a]], ops[idx[b]] = ins("Tj", ops[idx[b]].operands[0]), ins("Tj", ops[idx[a]].operands[0])
+    return ops
+
+
+def add_form(pdf, name, content, bbox=(0, 0, 2000, 200)):
+    """A Form XObject `name` holding `content`, with the page resources — drawn later by `/name Do`."""
+    fm = pdf.make_stream(pikepdf.unparse_content_stream(content))
+    fm["/Type"] = pikepdf.Name("/XObject")
+    fm["/Subtype"] = pikepdf.Name("/Form")
+    fm["/BBox"] = pikepdf.Array(bbox)
+    fm["/Resources"] = pdf.pages[0].obj["/Resources"]
+    res = pdf.pages[0].obj["/Resources"]
+    if "/XObject" not in res:
+        res["/XObject"] = pdf.make_indirect(pikepdf.Dictionary())
+    res["/XObject"][pikepdf.Name(name)] = fm
+    return fm
+
+
+def with_form_header(instr, rng, name="/Fm0", wrapper="pagination", dy=100):
+    """The page content with `/name Do` drawn right after `rng` inside `/Artifact` (typed /Pagination or bare)."""
+    if wrapper == "pagination":
+        open_mark = ins("BDC", pikepdf.Name("/Artifact"), pikepdf.Dictionary(Type=pikepdf.Name("/Pagination")))
+    else:
+        open_mark = ins("BMC", pikepdf.Name("/Artifact"))
+    return (list(instr[:rng[1] + 1]) + [ins("q"), ins("cm", 1, 0, 0, 1, 0, dy), open_mark,
+            ins("Do", pikepdf.Name(name)), ins("EMC"), ins("Q")] + list(instr[rng[1] + 1:]))
 
 
 def two_page(pdf, page1_instr, path, page2_instr=None):
@@ -281,6 +323,30 @@ with pikepdf.open(base) as pdf:
     paths["nested_art"] = os.path.join(tmp, "nested-art.pdf")
     single_page(pdf, page_w, paths["nested_art"])
 
+# ---- Form XObject fixtures: the header, and real text, drawn inside a Form XObject called by `Do` ----
+# header in an XObject, typed /Artifact /Pagination opened in the page content around the Do call
+with pikepdf.open(base) as pdf:
+    add_form(pdf, "/Fm0", inner_block(instr, rng0))
+    paths["xgood"] = os.path.join(tmp, "xgood.pdf")
+    two_page(pdf, with_form_header(instr, rng0), paths["xgood"])
+# the same XObject header with a letter transposed
+with pikepdf.open(base) as pdf:
+    add_form(pdf, "/Fm0", swap_tj(inner_block(instr, rng0)))
+    paths["xrev"] = os.path.join(tmp, "xrev.pdf")
+    two_page(pdf, with_form_header(instr, rng0), paths["xrev"])
+# the paragraph drawn ONLY inside an XObject under a bare /Artifact, its /MCID kept (nesting)
+with pikepdf.open(base) as pdf:
+    add_form(pdf, "/Fm1", list(instr[rng1[0]:rng1[1] + 1]), bbox=(0, 0, 2000, 200))
+    paths["xbare_mcid"] = os.path.join(tmp, "xbare-mcid.pdf")
+    single_page(pdf, with_form_header(drop(instr, rng1), rng0, name="/Fm1", wrapper="bare"),
+                paths["xbare_mcid"])
+# the paragraph drawn ONLY inside an XObject under a bare /Artifact, no /MCID at all (content)
+with pikepdf.open(base) as pdf:
+    add_form(pdf, "/Fm1", inner_block(instr, rng1))
+    paths["xbare_plain"] = os.path.join(tmp, "xbare-plain.pdf")
+    single_page(pdf, with_form_header(drop(instr, rng1), rng0, name="/Fm1", wrapper="bare"),
+                paths["xbare_plain"])
+
 # ============================================================== custom fixtures (own text, own truth)
 # (ج) single page with a footer: «تقرير قصير» is the footer text, the body is «نص القسم الأول.»
 f_onepage = os.path.join(tmp, "one-page-base.pdf")
@@ -430,6 +496,33 @@ check("report:lists-excluded-text", "pagination-excluded" in md and "p1 «" in m
       "the human report lists the excluded text page by page")
 check("report:names-one-page-block", "one page only" in md and "p1 «" in md,
       "the block drawn on one page is named with its page for a human to review")
+
+# ============================================================== 16. FORM XOBJECT: the kind crosses `Do`
+# A header drawn inside a Form XObject called by `/Fm Do` while the page stream holds
+# `BDC /Artifact <</Type /Pagination>> … EMC`: the marking is in the caller, the shows are in the form.
+xscan = mcid_text.scan(paths["xgood"])
+head_chars = sum(pagination._nonspace(metrics.N(case["blocks"][0]["text"])).values()) * 2
+check("xobject:header-in-bag", sum(pagination.bag(xscan).values()) == head_chars,
+      f"bag {sum(pagination.bag(xscan).values())} == {head_chars} — the XObject header is /Pagination text")
+xgood = certificate.certify(paths["xgood"], truth_text=truth2, furniture_text=REF2)
+check("xobject:verdict-pass-with-reference", xgood["verdict"] == "PASS"
+      and status(xgood, "all-text-tagged") == "pass" and status(xgood, "pagination-text") == "pass",
+      xgood["verdict_detail"][:120])
+xrev = certificate.certify(paths["xrev"], truth_text=truth2, furniture_text=REF2)
+check("xobject:reversed-header-fails", xrev["verdict"] == "FAIL" and status(xrev, "pagination-text") == "fail",
+      statuses(xrev).get("pagination-text", ("", ""))[1][:100])
+# a real paragraph drawn ONLY inside an XObject under a bare /Artifact — its /MCID kept: nesting
+xb_mcid = certificate.certify(paths["xbare_mcid"], truth_text=truth)
+xbm_reason = next((c["reason"] for c in xb_mcid["checks"] if c["id"] == "artifact-nesting"), "")
+check("xobject:bare-mcid-fails-by-nesting", xb_mcid["verdict"] == "FAIL"
+      and status(xb_mcid, "artifact-nesting") == "fail" and "mcid-in-artifact" in xbm_reason
+      and "«" in xbm_reason, xbm_reason[:130])
+# the same paragraph as plain shows (no /MCID): only the /Artifact text — content lives in decoration
+xb_plain = certificate.certify(paths["xbare_plain"], truth_text=truth)
+xbp_reason = statuses(xb_plain).get("pagination-content", ("", ""))[1]
+check("xobject:bare-plain-fails-by-content", xb_plain["verdict"] == "FAIL"
+      and status(xb_plain, "pagination-content") == "fail" and "فقرة" in xbp_reason and "p1" in xbp_reason,
+      xbp_reason[:130])
 
 print(f"\nTXT-7 CONTROLS: {len(ran)} checked · base case {case['id']!r} · fixture {os.path.basename(tmp)}")
 if fails:
