@@ -211,6 +211,7 @@ def _walk(instructions, resources, page_no, out: dict, stats: dict, depth=0, pro
     frames: list = []
     outer_marked = bool(ctx and ctx.get("marked"))
     outer_artifact = bool(ctx and ctx.get("artifact"))
+    outer_pagination = bool(ctx and ctx.get("pagination"))
     for ins in instructions:
         op, operands = str(ins.operator), ins.operands
         if op == "Tf" and operands:
@@ -250,7 +251,7 @@ def _walk(instructions, resources, page_no, out: dict, stats: dict, depth=0, pro
                                 {"kind": "artifact-in-marked", "text": text})
         elif op in TEXT_OPS and font is not None:
             current = next((f[0] for f in reversed(frames) if f[0] is not None), None)
-            in_pagination = any(f[1] == pdfops.PAGINATION for f in frames)
+            in_pagination = outer_pagination or any(f[1] == pdfops.PAGINATION for f in frames)
             in_artifact = next((f for f in reversed(frames) if f[1] is not None), None)
             marked_here = current is not None or outer_marked
             artifact_here = in_artifact is not None or outer_artifact
@@ -275,6 +276,11 @@ def _walk(instructions, resources, page_no, out: dict, stats: dict, depth=0, pro
                         pag.setdefault(page_no, []).append(text)
                     if in_artifact is not None:
                         in_artifact[2].append(text)
+                    elif ctx is not None and ctx.get("buffer") is not None:
+                        # drawn inside an /Artifact frame opened in an enclosing content stream (a Form
+                        # XObject called from it): its text belongs to that /Artifact block, so
+                        # `pagination`/`artifact_blocks` keep the whole block's text
+                        ctx["buffer"].append(text)
                     # text that carries an /MCID AND sits inside an /Artifact sequence: the two markings
                     # contradict each other — `artifact-nesting` names it (word, page), never a silent pass
                     if marked_here and artifact_here and nesting is not None:
@@ -331,9 +337,18 @@ def _walk(instructions, resources, page_no, out: dict, stats: dict, depth=0, pro
                 sub_props = {str(k): v for k, v in (sub_res or {}).get("/Properties", {}).items()}
             except Exception:
                 pass
+            # the enclosing state goes into the XObject through the same classifier: whether text is
+            # marked, whether it sits inside an /Artifact (any kind), and whether that Artifact is
+            # /Type /Pagination — an /Artifact /Pagination header drawn in a Form XObject keeps its kind
+            # (all-text-tagged passes it, pagination bag counts it), a bare /Artifact does not become
+            # pagination just because it lives in a form.
+            enc_artifact = next((f for f in reversed(frames) if f[1] is not None), None)
             _walk(sub, sub_res, page_no, out, stats, depth + 1, sub_props, pag, blocks, untagged, nesting,
                   {"marked": outer_marked or any(f[0] is not None for f in frames),
-                   "artifact": outer_artifact or any(f[1] is not None for f in frames)})
+                   "artifact": outer_artifact or any(f[1] is not None for f in frames),
+                   "pagination": outer_pagination or any(f[1] == pdfops.PAGINATION for f in frames),
+                   "buffer": enc_artifact[2] if enc_artifact is not None
+                   else (ctx.get("buffer") if ctx else None)})
 
 
 def scan(pdf_path: str) -> dict:
