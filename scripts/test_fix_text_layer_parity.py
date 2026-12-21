@@ -141,6 +141,26 @@ source-level Artifacts (`alt="" role="presentation" aria-hidden="true"`), so the
 the vector painting in `/Artifact` instead of `/Figure <</MCID>>`; glyphs and pixels did not move. Pass 3
 equals pass 2 (d856babb…, b5248b14…, 5ed05595…) and the second pass renders SAME on 17/17 pages at 150 dpi;
 the goldens below are these second-pass hashes. najd was not rebuilt and keeps its golden.
+
+The preview-punctuation fix (2026-12-21) re-seats report and report-print only: where a hoisted-marks
+object sits after an object that ends in a punctuation glyph, the marks object is painted before that
+punctuation (join_lines), so no text show sits between a punctuation mark and its word — PDFKit `selection`
+read `ليُنسخ :` and `أصلًا .` on report p6 (13 such splits in report/report-print, 0 in guide) and now
+reads all 13 attached; the word's own leading RLM show is dropped in the same step. Glyphs moved nowhere:
+both builds render SAME against the previous build on 17/17 pages at 150 dpi (`render_sha.py --same`), the
+second pass over each build is idempotent (pass 3 equals pass 2: 526a23e2…, 3f1cdbf3…) and renders SAME
+17/17; the goldens below are these second-pass hashes. The guide is unchanged byte-for-byte and keeps its
+golden; najd was not rebuilt and keeps its golden.
+
+The preview-punctuation follow-up (2026-12-21, audit of PR #99) re-seats report and report-print once more:
+the zero-width RLM show that `hoist_marks` put at the start of a mark-first word block is MOVED (not
+dropped) to just before the word's first glyph show when that block is painted in front of punctuation —
+dropping it left PDFium's bidi segmenter with no RLM between the punctuation and the mark's letter, and it
+read `ثانٍ.` as `ثان.ٍ` (report p12: 41 → 42). Moved, the boundary is back (PDFium p12: 40) and Preview
+stays clean (`preview_hits` 0). Glyphs moved nowhere: `render_sha.py --same` SAME 17/17 at 150 dpi; the
+second pass over each build is idempotent (pass 3 equals pass 2: da951e6b…, 2c2f03d5…) and the goldens
+below are these second-pass hashes. The guide is unchanged byte-for-byte and keeps its golden; najd was
+not rebuilt and keeps its golden.
 """
 import hashlib
 import os
@@ -156,9 +176,9 @@ from layer_sha import layer_hash  # noqa: E402  (the one text-layer hash, shared
 
 GOLDEN = {
     "guide-v3-ar": "d856babbbfa5e99a3789c266b1ff57c24dd35c4171138ca8ccbc48f8e552d6ba",
-    "report": "b5248b1405e12d42199bf8cb7e39cccc70ee5174193850f6e1b2814915c17fbf",
+    "report": "da951e6b3270d99270f172728b2bde9e31ba9feb8ad38a6d3e09d54356daaab4",
     "najd": "b53e01efb9e73c0714046822ab2faa8a9f0d23107a838289baacf4631b10bc60",
-    "report-print": "5ed05595f69da33173dc7542d92fea53952f4bf9fad66b00b2fc0f7b00f61455",
+    "report-print": "2c2f03d594f8c3ab5cb5e51a90c81a651c2197da528f531914d8f7f7e759cdf3",
 }
 
 fails = []
