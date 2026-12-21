@@ -6,20 +6,17 @@ What the rule allows, no more:
     the one classifier of the gate (`conformance.pdfops.marked_kind`); a bare `/Artifact`, an untyped one,
     or a `/Pagination` block that is not inside `/Artifact` is NOT excluded. There is no word list here and
     no page position: a header is furniture because the file marks it so — not because it sits at the top.
-  · "excluded" is COUNTED. The reader's words must equal the reference words in order (a token-subsequence
-    of the reader's reading), and the characters left over — multiset of the reader's non-space characters
-    minus the reference's — must be exactly the characters the `/Artifact /Pagination` shows draw: not one
-    more (a real paragraph tagged as furniture leaves a larger multiset -> fails) and not one less (a header
-    the reader dropped -> fails). Identical characters may sit anywhere in the reading: readers place the
-    running head where they place it. Removing exactly those characters anywhere leaves `N(truth)` — which
-    is what "excluded from the comparison" means.
-  · the header/footer text is then checked ON ITS OWN, by the same exact match, against a reference text the
-    user supplies (`furniture_text`). Without that reference the result is `not checked` — never `pass`
-    (CHK-2, AGT-6): the characters a reader loses from the furniture are not "checked" just because the
-    rest of the document matched.
-  · a real paragraph marked `/Artifact /Pagination` is caught by name: its words are in the reference, are
-    absent from the file's tagged text, and are present inside the pagination text. The check names them,
-    and the page they were found on.
+  · only the RUNNING header/footer: a `/Artifact /Pagination` sequence whose text (page-number-only tokens
+    removed) appears on ONE page only is kept in the comparison (`allowed_blocks` / `held_blocks`). A block
+    that is only the page number is allowed — the number differs per page by design. This is the rule the
+    standard's word «المتكرران» asks for; it is stated in `docs/checker-v0/pagination-rule.md`.
+  · "excluded" is COUNTED and, on its own, it never makes a reading exact: `exact` is granted only when the
+    excess (what the reader carries beyond the reference, in order) equals the user's header/footer
+    reference told to us (`furniture_text`). Without that reference a file with furniture is NOT JUDGED —
+    never exact, never PASS (CHK-2, AGT-6).
+  · a real paragraph marked `/Artifact` (typed or bare) is caught by name: its words are in the reference,
+    are absent from the file's tagged text, and are present inside an `/Artifact` sequence. The check names
+    them, and the page they were found on.
 
 What is NOT claimed: which occurrence of a character belongs to the header. The predicate is an existence
 statement over character multisets — it asks whether removing exactly the artifact's characters yields the
@@ -30,13 +27,92 @@ from collections import Counter
 from . import metrics
 
 
-def page_texts(scan: dict) -> dict:
-    """{page_no: the decoded /Artifact /Pagination text of that page, in content order}."""
+_DIGITS = frozenset("0123456789٠١٢٣٤٥٦٧٨٩")
+
+
+def blocks(scan: dict) -> dict:
+    """{page_no: [{'kind': 'pagination'|'artifact', 'text': str}]} — every /Artifact sequence the scan read."""
+    return {int(k): list(v) for k, v in (scan.get("artifact_blocks") or {}).items()}
+
+
+def block_key(text: str) -> str:
+    """The block's text with the page number alone removed (a digit-only token is not part of the text).
+
+    TXT-7 excludes «the running header/footer»; the page number inside it changes every page and is not what
+    makes it running. `2 الحرف المقلوب — تقرير إثبات` and `5 الحرف المقلوب — تقرير إثبات` share the key
+    `الحرف المقلوب — تقرير إثبات`. A block that is ONLY the number keys to ''.
+    """
+    return " ".join(w for w in metrics.N(text).split() if not all(ch in _DIGITS for ch in w))
+
+
+def _pages_of(scan: dict) -> dict:
+    """{key: set(pages)} over the `/Artifact /Pagination` blocks."""
+    pages: dict = {}
+    for page, items in blocks(scan).items():
+        for b in items:
+            if b["kind"] != "pagination":
+                continue
+            pages.setdefault(block_key(b["text"]), set()).add(page)
+    return pages
+
+
+def allowed_blocks(scan: dict) -> dict:
+    """{page_no: [text]} — the `/Artifact /Pagination` blocks TXT-7 may exclude, and only those.
+
+    The rule added to the check (the standard excludes «the running header/footer» — the REPEATED one):
+    a pagination block whose key (`block_key`) appears on ONE page only is not running — a text drawn once
+    is kept in the comparison (the `held` list names it). A block whose key is empty (the page number
+    alone) is always allowed: the number differs per page by design.
+    """
+    pages = _pages_of(scan)
+    out: dict = {}
+    for page, items in blocks(scan).items():
+        for b in items:
+            if b["kind"] != "pagination":
+                continue
+            key = block_key(b["text"])
+            if key == "" or len(pages.get(key, ())) >= 2:
+                out.setdefault(page, []).append(b["text"])
+    return out
+
+
+def held_blocks(scan: dict) -> list:
+    """[(page, text)] — /Artifact /Pagination blocks NOT excluded: their text is drawn on one page only."""
+    pages = _pages_of(scan)
+    out = []
+    for page, items in sorted(blocks(scan).items()):
+        for b in items:
+            if b["kind"] == "pagination" and block_key(b["text"]) and len(pages.get(block_key(b["text"]), ())) < 2:
+                out.append((page, b["text"]))
+    return out
+
+
+def raw_pages(scan: dict) -> dict:
+    """{page_no: the decoded /Artifact /Pagination text of that page, in content order} (before the rule)."""
     return {int(k): v for k, v in (scan.get("pagination") or {}).items()}
 
 
+def page_texts(scan: dict) -> dict:
+    """{page_no: the EXCLUDED /Artifact /Pagination text of that page} — allowed blocks only (see allowed_blocks)."""
+    if "artifact_blocks" not in scan:              # a scan made before blocks existed: no rule to apply
+        return raw_pages(scan)
+    return {p: " ".join(ts) for p, ts in allowed_blocks(scan).items()}
+
+
+def artifact_pages(scan: dict) -> dict:
+    """{page_no: text of EVERY /Artifact block} — typed or bare (for `pagination-content`)."""
+    if "artifact_blocks" not in scan:
+        return raw_pages(scan)
+    out: dict = {}
+    for page, items in blocks(scan).items():
+        texts = [b["text"] for b in items]
+        if texts:
+            out[page] = " ".join(texts)
+    return out
+
+
 def bag(scan: dict) -> Counter:
-    """The character multiset (non-space) the /Artifact /Pagination shows draw, the whole document."""
+    """The character multiset (non-space) the EXCLUDED /Artifact /Pagination shows draw, the whole document."""
     return Counter(ch for text in page_texts(scan).values() for ch in text if not ch.isspace())
 
 
@@ -114,10 +190,9 @@ def furniture_check(reading: str, truth_text: str, furniture_text: str, bag_: Co
 
 
 def excluded_report(scan: dict, limit: int = 6) -> str:
-    """One line a human can review: what was excluded, page by page, in its own text."""
+    """One line a human can review: what was excluded, page by page, in its own text — and what was held."""
     pages = page_texts(scan)
-    if not pages:
-        return "no /Artifact /Pagination text in the file — nothing was excluded"
+    held = held_blocks(scan)
     parts = []
     for page in sorted(pages):
         text = metrics.N(pages[page])
@@ -125,20 +200,28 @@ def excluded_report(scan: dict, limit: int = 6) -> str:
     head = " · ".join(parts[:limit])
     if len(parts) > limit:
         head += f" · … {len(parts) - limit} more page(s)"
+    if not parts:
+        head = "no /Artifact /Pagination text in the file — nothing was excluded"
+    if held:
+        shown = ", ".join(f"p{p} «{metrics.N(t)[:40]}»" for p, t in held[:limit])
+        head += (f" · held (drawn on one page only — not «running», kept in the comparison): {shown}"
+                 + (f" · … {len(held) - limit} more" if len(held) > limit else ""))
     return head
 
 
 def content_in_artifacts(scan: dict, truth_text: str, limit: int = 12) -> list:
-    """Reference words that live in the file only inside /Artifact /Pagination text.
+    """Reference words that live in the file only inside `/Artifact` text — typed OR bare.
 
     A real paragraph tagged as decoration is a defect TXT-7 names: its words are in the reference, they are
-    absent from the file's TAGGED text (the text with an MCID), and they are present in the pagination text.
+    absent from the file's TAGGED text (the text with an MCID), and they are present in an `/Artifact`
+    sequence. That is read from EVERY `/Artifact` block (`artifact_pages`), not only `/Type /Pagination`:
+    a paragraph in a bare `/Artifact` is the same defect with the type left off.
     The structure's own text comes out character-reversed for RTL runs (Chrome writes visual order), so a
     word counts as present in either direction.
 
     Returns [{'word', 'page'}]; empty is the clean state.
     """
-    pages = page_texts(scan)
+    pages = artifact_pages(scan)
     if not pages:
         return []
     tagged = "\n".join(v for k, v in scan.get("text", {}).items() if k[1] >= 0)

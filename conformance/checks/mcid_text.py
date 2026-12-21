@@ -203,10 +203,11 @@ def _fonts(resources) -> dict:
     return out
 
 
-def _walk(instructions, resources, page_no, out: dict, stats: dict, depth=0, props=None, pag=None):
+def _walk(instructions, resources, page_no, out: dict, stats: dict, depth=0, props=None, pag=None,
+          blocks=None, untagged=None):
     fonts = _fonts(resources)
     font = None
-    frames: list = []                             # (MCID or None, /Artifact kind or None) per open sequence
+    frames: list = []                             # [MCID or None, /Artifact kind or None, text buffer or None]
     for ins in instructions:
         op, operands = str(ins.operator), ins.operands
         if op == "Tf" and operands:
@@ -228,13 +229,18 @@ def _walk(instructions, resources, page_no, out: dict, stats: dict, depth=0, pro
                 kind = pdfops.marked_kind(operands[0], operands[1], props)
             elif op == "BMC" and operands:
                 kind = pdfops.marked_kind(operands[0], None, None)
-            frames.append((mcid, kind))
+            frames.append([mcid, kind, [] if kind is not None else None])
         elif op == "EMC":
             if frames:
-                frames.pop()
+                fr = frames.pop()
+                if fr[1] is not None and blocks is not None:
+                    text = "".join(fr[2])
+                    if text.strip():
+                        blocks.setdefault(page_no, []).append({"kind": fr[1], "text": text})
         elif op in TEXT_OPS and font is not None:
-            current = next((m for m, _k in reversed(frames) if m is not None), None)
-            in_pagination = any(k == pdfops.PAGINATION for _m, k in reversed(frames))
+            current = next((f[0] for f in reversed(frames) if f[0] is not None), None)
+            in_pagination = any(f[1] == pdfops.PAGINATION for f in frames)
+            in_artifact = next((f for f in reversed(frames) if f[1] is not None), None)
             key = (page_no, current if current is not None else -1)
             # A `TJ` operand is ONE array (`[(...)-120(...)]TJ`), not a list of operands: iterating `operands`
             # handed the array itself to the decoder, which returned b"" and a silent empty string. Our own
@@ -254,6 +260,12 @@ def _walk(instructions, resources, page_no, out: dict, stats: dict, depth=0, pro
                     out.setdefault(key, []).append(text)
                     if in_pagination and pag is not None:
                         pag.setdefault(page_no, []).append(text)
+                    if in_artifact is not None:
+                        in_artifact[2].append(text)
+                    # untagged text that is NOT `/Artifact /Pagination`: what `all-text-tagged` must still
+                    # fail on (a bare `/Artifact` block and a plain unmarked show both land here)
+                    if current is None and not in_pagination and untagged is not None:
+                        untagged.setdefault(page_no, []).append(text)
                     for k in ("notdef", "missing_unicode", "pua", "replacement", "zero_value", "bom", "codes",
                               "missing_in_word"):
                         stats[k] += counts[k]
@@ -302,7 +314,7 @@ def _walk(instructions, resources, page_no, out: dict, stats: dict, depth=0, pro
                 sub_props = {str(k): v for k, v in (sub_res or {}).get("/Properties", {}).items()}
             except Exception:
                 pass
-            _walk(sub, sub_res, page_no, out, stats, depth + 1, sub_props, pag)
+            _walk(sub, sub_res, page_no, out, stats, depth + 1, sub_props, pag, blocks, untagged)
 
 
 def scan(pdf_path: str) -> dict:
@@ -316,9 +328,19 @@ def scan(pdf_path: str) -> dict:
     running header/footer TXT-7 lets a comparison exclude (and only that). The kind comes from the one
     classifier in `conformance.pdfops`; a block with no `/MCID` still lands in `text` under key `-1`
     exactly as before, so every existing count reads the same file the same way.
+
+    Two more readings the checks consume, both accumulated in the same walk:
+      · `artifact_blocks` = {page: [{'kind': 'pagination'|'artifact', 'text': str}]} — one entry per
+        non-empty `/Artifact` marked-content sequence (typed or bare). `pagination.py` decides from these
+        which sequence is a RUNNING header/footer (repeated across pages), and `pagination-content` reads
+        ALL of them (a real paragraph in a bare `/Artifact` is caught there);
+      · `untagged_text` = {page: str} — text shows that carry no `/MCID` and are NOT `/Artifact /Pagination`.
+        `all-text-tagged` reads this instead of `text[(page, -1)]`, which also holds the pagination text.
     """
     out: dict = {}
     pag: dict = {}
+    blocks: dict = {}
+    untagged: dict = {}
     stats = {"notdef": 0, "missing_unicode": 0, "missing_in_word": 0, "codes": 0, "pua": 0,
              "replacement": 0, "zero_value": 0, "bom": 0, "fonts": {}}
     with pikepdf.open(pdf_path) as pdf:
@@ -346,9 +368,12 @@ def scan(pdf_path: str) -> dict:
                 props = {str(k): v for k, v in (res or {}).get("/Properties", {}).items()}
             except Exception:
                 pass
-            _walk(instructions, res, page_no, out, stats, 0, props, pag)
+            _walk(instructions, res, page_no, out, stats, 0, props, pag, blocks, untagged)
     return {"text": {k: "".join(v) for k, v in out.items()},
-            "pagination": {k: "".join(v) for k, v in pag.items()}, **stats}
+            "pagination": {k: "".join(v) for k, v in pag.items()},
+            "artifact_blocks": {k: list(v) for k, v in blocks.items()},
+            "untagged_text": {k: "".join(v) for k, v in untagged.items()},
+            **stats}
 
 
 def mcid_text(pdf_path: str) -> dict:

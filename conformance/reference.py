@@ -41,7 +41,7 @@ def file_block(scan: dict) -> dict:
             "untagged_chars": len("".join(v for k, v in scan["text"].items() if k[1] < 0))}
 
 
-def measure_readings(scan: dict, readings: dict, truth_text: str) -> dict:
+def measure_readings(scan: dict, readings: dict, truth_text: str, furniture_text: str | None = None) -> dict:
     """The single per-reader loop: metrics, limits applied, limits refused.
 
     `readings` is `{reader_name: extracted_text}` for ONE file — batched by the caller when it measures many
@@ -52,6 +52,11 @@ def measure_readings(scan: dict, readings: dict, truth_text: str) -> dict:
     `/Pagination` blocks (`conformance.checks.pagination`, read from the file's structure) are excluded from
     the comparison. With no such block the predicate is the plain `N(out) == N(truth)` — the empty bag makes
     `strip_check` reduce to equality (`conformance/tests/test_pagination.py` proves that equivalence).
+
+    The exclusion alone NEVER makes a reading exact: the excess the reader carries beyond the reference must
+    equal the user's header/footer reference (`furniture_text`), checked by the same exact match, in the same
+    reader. Without that reference a file with excluded text is NOT JUDGED — `exact` stays 0 and
+    `pagination-text` says `na` (CHK-2, AGT-6: a not-approved check never turns into `exact 1`).
     """
     if not isinstance(truth_text, str):
         raise TypeError("measure_readings needs the truth text (str); measuring without it is not a comparison")
@@ -67,8 +72,18 @@ def measure_readings(scan: dict, readings: dict, truth_text: str) -> dict:
         limits, refused, controls = limitations.usable(name, version, mode="live")
         result = metrics.measure(reading, truth_text, floor_bidi)
         # TXT-7: the running header/footer marked /Artifact /Pagination is out of the comparison; the rest
-        # of the reading must be the reference, word for word in order.
-        result["metrics"]["exact"] = 1.0 if pagination.strip_check(reading, truth_text, bag)["ok"] else 0.0
+        # of the reading must be the reference, word for word in order. And the excluded part must be the
+        # header/footer the user names: without that reference there is no exact match to grant.
+        if not pagination.strip_check(reading, truth_text, bag)["ok"]:
+            exact = 0.0
+        elif not bag:
+            exact = 1.0
+        elif furniture_text is None:
+            exact = 0.0                            # NOT JUDGED — the exclusion alone is not a proof
+        else:
+            exact = 1.0 if pagination.furniture_check(
+                reading, truth_text, furniture_text, bag)["ok"] is True else 0.0
+        result["metrics"]["exact"] = exact
         applied = [limitations.apply(lim, truth_text, reading, result, control, floor_bidi)
                    for lim, control in zip(limits, controls)]
         block[name] = {
@@ -152,10 +167,13 @@ def measure_text(pdf_path: str, truth_text: str, reader_names=None, furniture_te
         else:
             got = pagination.furniture_check(reading, truth_text, furniture_text, bag)
             furniture[name] = {"ok": got["ok"], "detail": got["detail"]}
-    return {"readers": measure_readings(scan, readings, truth_text),
+    held = pagination.held_blocks(scan)
+    return {"readers": measure_readings(scan, readings, truth_text, furniture_text=furniture_text),
             "readings": readings, "missing": missing, "file": file_block(scan), "scan": scan,
             "pagination": {"bag_chars": sum(bag.values()),
                            "pages": pagination.page_texts(scan),
+                           "raw_pages": pagination.raw_pages(scan),
+                           "held": [{"page": p, "text": t} for p, t in held],
                            "reference_supplied": furniture_text is not None,
                            "readers": furniture}}
 

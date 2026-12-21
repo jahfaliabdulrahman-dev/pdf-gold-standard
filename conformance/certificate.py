@@ -268,8 +268,9 @@ def _pagination_checks(measured: dict, truth_text: str, furniture_text: str | No
     scan = measured.get("scan") or {}
     pg = measured.get("pagination") or {}
     pages = pg.get("pages") or {}
+    raw_pages = pg.get("raw_pages") or {}
     out: list[dict] = []
-    if pages:
+    if raw_pages:
         out.append({"id": "pagination-excluded", "status": "pass",
                     "reason": pagination.excluded_report(scan)})
     else:
@@ -280,7 +281,9 @@ def _pagination_checks(measured: dict, truth_text: str, furniture_text: str | No
     if furniture_text is None:
         out.append({"id": "pagination-text", "status": "na",
                     "reason": "NOT CHECKED — no reference text for the running header/footer was supplied "
-                              "(TXT-7 requires the header/footer text to be checked on its own; CHK-2, AGT-6)"})
+                              "(TXT-7 requires the header/footer text to be checked on its own; CHK-2, "
+                              "AGT-6). A reader's text is not counted as exact on the exclusion alone: "
+                              "no reader is exact while the header/footer text is unchecked"})
     else:
         bad = [n for n, v in judged.items() if v.get("ok") is False]
         good = [n for n, v in judged.items() if v.get("ok") is True]
