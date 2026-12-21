@@ -47,18 +47,28 @@ def measure_readings(scan: dict, readings: dict, truth_text: str) -> dict:
     `readings` is `{reader_name: extracted_text}` for ONE file — batched by the caller when it measures many
     files. `truth_text` is REQUIRED: a measurement without a truth is `exact 0` by construction, and a
     function that silently produced that would be a trap for the next caller.
+
+    `exact` is TXT-7's exact match with its ONE exclusion: the characters drawn inside `/Artifact`
+    `/Pagination` blocks (`conformance.checks.pagination`, read from the file's structure) are excluded from
+    the comparison. With no such block the predicate is the plain `N(out) == N(truth)` — the empty bag makes
+    `strip_check` reduce to equality (`conformance/tests/test_pagination.py` proves that equivalence).
     """
     if not isinstance(truth_text, str):
         raise TypeError("measure_readings needs the truth text (str); measuring without it is not a comparison")
     from .readers import limitations, load
+    from .checks import pagination
 
     floor_bidi = metrics.bidi_count("\n".join(scan["text"].values()))
+    bag = pagination.bag(scan)
     block = {}
     for name, reading in readings.items():
         mod = load(name)
         version = mod.version()
         limits, refused, controls = limitations.usable(name, version, mode="live")
         result = metrics.measure(reading, truth_text, floor_bidi)
+        # TXT-7: the running header/footer marked /Artifact /Pagination is out of the comparison; the rest
+        # of the reading must be the reference, word for word in order.
+        result["metrics"]["exact"] = 1.0 if pagination.strip_check(reading, truth_text, bag)["ok"] else 0.0
         applied = [limitations.apply(lim, truth_text, reading, result, control, floor_bidi)
                    for lim, control in zip(limits, controls)]
         block[name] = {
@@ -110,19 +120,22 @@ def mismatch_examples(truth_text: str, reading: str, limit: int = 5) -> list[dic
     return out
 
 
-def measure_text(pdf_path: str, truth_text: str, reader_names=None) -> dict:
+def measure_text(pdf_path: str, truth_text: str, reader_names=None, furniture_text: str | None = None) -> dict:
     """Measure every available reader on one file against one truth text.
 
-    Returns `{"readers": {...}, "readings": {...}, "missing": {...}, "file": {...}, "scan": {...}}`.
-    `readings` carries the extracted text per reader for the caller's examples (never serialized as-is);
-    `scan` is returned so a certificate can run its structure checks on the SAME parse instead of opening
-    the file a second time.
+    Returns `{"readers": {...}, "readings": {...}, "missing": {...}, "file": {...}, "scan": {...},
+    "pagination": {...}}`. `readings` carries the extracted text per reader for the caller's examples (never
+    serialized as-is); `scan` is returned so a certificate can run its structure checks on the SAME parse
+    instead of opening the file a second time.
+
+    `furniture_text` is the user's reference for the running header/footer — the text TXT-7 checks on its
+    own after excluding it. Without it the per-reader `ok` is `None`: NOT CHECKED, never a silent pass.
 
     A reader that fails on the file raises (poppler's own behaviour): a tool that could not read a file is
     not a reader that read zero characters, and an exact 0 attributed to it would enter a floor as that
     reader's number.
     """
-    from .checks import mcid_text
+    from .checks import mcid_text, pagination
     from .readers import available, text_many
 
     ok, missing = available()
@@ -131,8 +144,20 @@ def measure_text(pdf_path: str, truth_text: str, reader_names=None) -> dict:
 
     scan = mcid_text.scan(pdf_path)
     readings = {name: text_many(name, [pdf_path])[0] for name in ok}
+    bag = pagination.bag(scan)
+    furniture = {}
+    for name, reading in readings.items():
+        if furniture_text is None:
+            furniture[name] = {"ok": None, "detail": "not checked — no reference text for the running header/footer"}
+        else:
+            got = pagination.furniture_check(reading, truth_text, furniture_text, bag)
+            furniture[name] = {"ok": got["ok"], "detail": got["detail"]}
     return {"readers": measure_readings(scan, readings, truth_text),
-            "readings": readings, "missing": missing, "file": file_block(scan), "scan": scan}
+            "readings": readings, "missing": missing, "file": file_block(scan), "scan": scan,
+            "pagination": {"bag_chars": sum(bag.values()),
+                           "pages": pagination.page_texts(scan),
+                           "reference_supplied": furniture_text is not None,
+                           "readers": furniture}}
 
 
 def page_count(pdf_path: str) -> int:

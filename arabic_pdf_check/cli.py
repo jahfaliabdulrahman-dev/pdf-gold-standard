@@ -66,8 +66,16 @@ def verify_command(a) -> int:
     except OSError as exc:
         print(f"REFUSED — the truth file cannot be read: {exc}")
         return 2
+    furniture_text = None
+    if getattr(a, "furniture_truth", None):
+        try:
+            furniture_text = open(a.furniture_truth, encoding="utf-8-sig").read()
+        except OSError as exc:
+            print(f"REFUSED — the header/footer reference file cannot be read: {exc}")
+            return 2
     try:
-        cert = certificate.certify(a.pdf, truth_text=truth, truth_name=os.path.basename(a.truth))
+        cert = certificate.certify(a.pdf, truth_text=truth, truth_name=os.path.basename(a.truth),
+                                   furniture_text=furniture_text)
     except (certificate.CertError, RuntimeError) as exc:
         print(f"REFUSED — {exc}")
         return 2
@@ -175,6 +183,9 @@ def main(argv=None) -> int:
     v = sub.add_parser("verify", help="reference: a certificate/2 against a UTF-8 truth text")
     v.add_argument("pdf")
     v.add_argument("--truth", required=True, help="the UTF-8 text the file must reproduce")
+    v.add_argument("--furniture-truth", default=None,
+                   help="UTF-8 text: the reference of the running header/footer only (TXT-7). Without it the "
+                        "header/footer text is reported NOT CHECKED — never `pass`")
     v.add_argument("-o", "--out", default=None, help="write the certificate JSON here")
     v.add_argument("--md", default=None, help="write the Arabic Markdown certificate here (else printed)")
     m = sub.add_parser("manifest", help="the thresholds, the readers and the controls they rest on")

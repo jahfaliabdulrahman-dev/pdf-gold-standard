@@ -21,6 +21,7 @@ import sys
 import pikepdf
 
 from conformance.cmap import parse_tu_report
+from conformance import pdfops
 
 TEXT_OPS = {"Tj", "TJ", "'", '"'}
 
@@ -202,16 +203,17 @@ def _fonts(resources) -> dict:
     return out
 
 
-def _walk(instructions, resources, page_no, out: dict, stats: dict, depth=0, props=None):
+def _walk(instructions, resources, page_no, out: dict, stats: dict, depth=0, props=None, pag=None):
     fonts = _fonts(resources)
     font = None
-    frames: list = []                             # MCID (or None) per open marked-content sequence
+    frames: list = []                             # (MCID or None, /Artifact kind or None) per open sequence
     for ins in instructions:
         op, operands = str(ins.operator), ins.operands
         if op == "Tf" and operands:
             font = fonts.get(str(operands[0]))
         elif op in ("BMC", "BDC"):
             mcid = None
+            kind = None
             if op == "BDC" and len(operands) > 1:
                 d = operands[1]
                 if isinstance(d, str) and props:
@@ -221,12 +223,18 @@ def _walk(instructions, resources, page_no, out: dict, stats: dict, depth=0, pro
                         mcid = int(d.get("/MCID")) if d.get("/MCID") is not None else None
                     except Exception:
                         mcid = None
-            frames.append(mcid)
+                # the ONE classifier (conformance.pdfops, shared with the band gate): an /Artifact with
+                # /Type /Pagination is `pagination`, any other /Artifact is `artifact`, a tagged block None
+                kind = pdfops.marked_kind(operands[0], operands[1], props)
+            elif op == "BMC" and operands:
+                kind = pdfops.marked_kind(operands[0], None, None)
+            frames.append((mcid, kind))
         elif op == "EMC":
             if frames:
                 frames.pop()
         elif op in TEXT_OPS and font is not None:
-            current = next((m for m in reversed(frames) if m is not None), None)
+            current = next((m for m, _k in reversed(frames) if m is not None), None)
+            in_pagination = any(k == pdfops.PAGINATION for _m, k in reversed(frames))
             key = (page_no, current if current is not None else -1)
             # A `TJ` operand is ONE array (`[(...)-120(...)]TJ`), not a list of operands: iterating `operands`
             # handed the array itself to the decoder, which returned b"" and a silent empty string. Our own
@@ -244,6 +252,8 @@ def _walk(instructions, resources, page_no, out: dict, stats: dict, depth=0, pro
                 text, counts = font.decode(_string_bytes(o))
                 if counts["codes"]:
                     out.setdefault(key, []).append(text)
+                    if in_pagination and pag is not None:
+                        pag.setdefault(page_no, []).append(text)
                     for k in ("notdef", "missing_unicode", "pua", "replacement", "zero_value", "bom", "codes",
                               "missing_in_word"):
                         stats[k] += counts[k]
@@ -292,17 +302,23 @@ def _walk(instructions, resources, page_no, out: dict, stats: dict, depth=0, pro
                 sub_props = {str(k): v for k, v in (sub_res or {}).get("/Properties", {}).items()}
             except Exception:
                 pass
-            _walk(sub, sub_res, page_no, out, stats, depth + 1, sub_props)
+            _walk(sub, sub_res, page_no, out, stats, depth + 1, sub_props, pag)
 
 
 def scan(pdf_path: str) -> dict:
-    """{'text': {(page, mcid): str}, 'fonts': {key: row}, 'notdef', 'missing_unicode', 'missing_in_word',
-    'pua', 'replacement', 'zero_value', 'bom', 'codes'} for one file.
+    """{'text': {(page, mcid): str}, 'pagination': {page: str}, 'fonts': {key: row}, 'notdef',
+    'missing_unicode', 'missing_in_word', 'pua', 'replacement', 'zero_value', 'bom', 'codes'} for one file.
 
     The per-font rows are the numbers the checker reports: a composite font that draws codes its ToUnicode
     does not name is the failure ISO 32000-1 §14.8.2.4.2 forbids, and it is invisible in a merged total.
+
+    `pagination` is the decoded text of every text show inside `/Artifact` with `/Type /Pagination` — the
+    running header/footer TXT-7 lets a comparison exclude (and only that). The kind comes from the one
+    classifier in `conformance.pdfops`; a block with no `/MCID` still lands in `text` under key `-1`
+    exactly as before, so every existing count reads the same file the same way.
     """
     out: dict = {}
+    pag: dict = {}
     stats = {"notdef": 0, "missing_unicode": 0, "missing_in_word": 0, "codes": 0, "pua": 0,
              "replacement": 0, "zero_value": 0, "bom": 0, "fonts": {}}
     with pikepdf.open(pdf_path) as pdf:
@@ -330,8 +346,9 @@ def scan(pdf_path: str) -> dict:
                 props = {str(k): v for k, v in (res or {}).get("/Properties", {}).items()}
             except Exception:
                 pass
-            _walk(instructions, res, page_no, out, stats, 0, props)
-    return {"text": {k: "".join(v) for k, v in out.items()}, **stats}
+            _walk(instructions, res, page_no, out, stats, 0, props, pag)
+    return {"text": {k: "".join(v) for k, v in out.items()},
+            "pagination": {k: "".join(v) for k, v in pag.items()}, **stats}
 
 
 def mcid_text(pdf_path: str) -> dict:
