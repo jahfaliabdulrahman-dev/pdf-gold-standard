@@ -38,9 +38,11 @@ from conformance.checks import metrics, mcid_text, pagination, structure  # noqa
 from conformance.corpus import cases as corpus_cases  # noqa: E402
 
 fails = []
+ran = []
 
 
 def check(name, ok, detail=""):
+    ran.append(name)
     print(("PASS " if ok else "FAIL ") + name + (" - " + detail if detail else ""))
     if not ok:
         fails.append(name)
@@ -216,7 +218,7 @@ md = markdown.render_reference(good)
 check("report:lists-excluded-text", "pagination-excluded" in md and "p1 «" in md,
       "the human report lists the excluded text page by page")
 
-print(f"\nTXT-7 CONTROLS: {len(PAIRS) + 12} checked · corpus case {case['id']!r} · fixture {os.path.basename(tmp)}")
+print(f"\nTXT-7 CONTROLS: {len(ran)} checked · corpus case {case['id']!r} · fixture {os.path.basename(tmp)}")
 if fails:
     print(f"TEST FAILED — {fails}")
     raise SystemExit(1)
