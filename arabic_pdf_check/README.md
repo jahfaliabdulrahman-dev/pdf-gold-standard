@@ -28,9 +28,20 @@ arabic-pdf-check install-pdfjs يعمل على macOS/Linux؛ على Windows يُ
 
 arabic-pdf-check check invoice.pdf -o invoice.report.json --md invoice.report.md
 arabic-pdf-check verify invoice.pdf --truth invoice.txt -o invoice.cert.json --md invoice.cert.md
+arabic-pdf-check verify invoice.pdf --truth invoice.txt \
+    --furniture-truth header-footer.txt -o invoice.cert.json   # TXT-7: نصّ الرأس/التذييل وحده
 arabic-pdf-check controls --refresh                   # يشغّل الضوابط مرة ويخزّنها؛ `check` لا يشغّلها
 arabic-pdf-check manifest                            # العتبات وأمر إنتاجها + حالة ضوابط الحدود
 ```
+
+**TXT-7 في `verify`:** نصّ ما هو موسوم `/Artifact` بنوع `/Pagination` (الرأس والتذييل) يُستبعد من المقارنة
+الحرفية — بشرط أن يطابق نصُّه **وحده** نصًّا مرجعيًّا مستقلًّا (`--furniture-truth FILE`) بالتطابق نفسه: كلمات
+القارئ تشابكٌ (interleaving) لكلمات النص المرجعي وكلمات مرجع الرأس/التذييل، كلٌّ بترتيبه، بلا زيادة ولا نقص،
+وأحرف المرجع = أحرف ما دخل `/Artifact /Pagination` في الملف. **وبلا هذا المرجع لا تُدّعى المطابقة**: `exact`
+يبقى 0 و`pagination-text: na` («لم يُفحص») والحكم ليس PASS (CHK-2، AGT-6). لا شرط تكرار: ما يظهر على صفحة
+واحدة يُستبعد كذلك ويُسمّى في التقرير باسمه وصفحته للمراجعة (`pagination-excluded`). ومحتوى حقيقي وُسم زخرفة
+يرسب: `pagination-content` (كل `/Artifact` ولو بلا نوع) و`artifact-nesting` (نصّ يحمل `/MCID` داخل `/Artifact`
+أو `/Artifact` داخل نص موسوم). القاعدة في `docs/checker-v0/pagination.md`.
 
 إن غاب `node`/`npm` يقول `install-pdfjs` ورسالة القارئ ما ينقص وكيف يُثبَّت. ضابط `pdfium-rtl-row-order`
 يقرأ ملف ضابط محفوظًا ومشحونًا (`conformance/readers/controls/pdfium-row-order-fixture.pdf`) وبصمته

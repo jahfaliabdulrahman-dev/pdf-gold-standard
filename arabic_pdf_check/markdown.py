@@ -251,7 +251,11 @@ def render_reference(cert: dict) -> str:
             lines.append(f"- `{name}`: " + " · ".join(f"«{ex['text']}»" for ex in r["examples"]))
     lines += ["", "## الفحوص", "", "| الفحص | الحالة | البيان |", "|---|---|---|"]
     for c in cert["checks"]:
-        lines.append(f"| `{c['id']}` | {c['status']} | {_cell(c['reason'][:160])} |")
+        # the TXT-7 checks print in full: `pagination-excluded` IS the per-page list of what was excluded,
+        # and a human is asked to review it (the 160-char cap is for one-line reasons elsewhere);
+        # `artifact-nesting` names the words too.
+        limit = len(c["reason"]) if (c["id"].startswith("pagination") or c["id"] == "artifact-nesting") else 160
+        lines.append(f"| `{c['id']}` | {c['status']} | {_cell(c['reason'][:limit])} |")
     if cert.get("claims"):
         lines += ["", "## الادعاءات المقاسة", "",
                   f"PDF/UA-1: {cert['claims']['pdfua']} · PDF/A: {cert['claims']['pdfa']}"]

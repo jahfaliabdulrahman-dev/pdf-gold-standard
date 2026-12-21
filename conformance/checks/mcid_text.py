@@ -21,6 +21,7 @@ import sys
 import pikepdf
 
 from conformance.cmap import parse_tu_report
+from conformance import pdfops
 
 TEXT_OPS = {"Tj", "TJ", "'", '"'}
 
@@ -202,16 +203,21 @@ def _fonts(resources) -> dict:
     return out
 
 
-def _walk(instructions, resources, page_no, out: dict, stats: dict, depth=0, props=None):
+def _walk(instructions, resources, page_no, out: dict, stats: dict, depth=0, props=None, pag=None,
+          blocks=None, untagged=None, nesting=None, ctx=None):
     fonts = _fonts(resources)
     font = None
-    frames: list = []                             # MCID (or None) per open marked-content sequence
+    # [MCID or None, /Artifact kind or None, text buffer or None, opened inside marked text]
+    frames: list = []
+    outer_marked = bool(ctx and ctx.get("marked"))
+    outer_artifact = bool(ctx and ctx.get("artifact"))
     for ins in instructions:
         op, operands = str(ins.operator), ins.operands
         if op == "Tf" and operands:
             font = fonts.get(str(operands[0]))
         elif op in ("BMC", "BDC"):
             mcid = None
+            kind = None
             if op == "BDC" and len(operands) > 1:
                 d = operands[1]
                 if isinstance(d, str) and props:
@@ -221,12 +227,33 @@ def _walk(instructions, resources, page_no, out: dict, stats: dict, depth=0, pro
                         mcid = int(d.get("/MCID")) if d.get("/MCID") is not None else None
                     except Exception:
                         mcid = None
-            frames.append(mcid)
+                # the ONE classifier (conformance.pdfops, shared with the band gate): an /Artifact with
+                # /Type /Pagination is `pagination`, any other /Artifact is `artifact`, a tagged block None
+                kind = pdfops.marked_kind(operands[0], operands[1], props)
+            elif op == "BMC" and operands:
+                kind = pdfops.marked_kind(operands[0], None, None)
+            # EVERY enclosing frame is read, not the nearest: an /Artifact opened inside any marked-content
+            # sequence that carries an /MCID is the nesting defect (`artifact-nesting`), even when the
+            # innermost frame is something else.
+            inside_marked = outer_marked or any(f[0] is not None for f in frames)
+            frames.append([mcid, kind, [] if kind is not None else None, inside_marked])
         elif op == "EMC":
             if frames:
-                frames.pop()
+                fr = frames.pop()
+                if fr[1] is not None:
+                    text = "".join(fr[2])
+                    if text.strip():
+                        if blocks is not None:
+                            blocks.setdefault(page_no, []).append({"kind": fr[1], "text": text})
+                        if fr[3] and nesting is not None:
+                            nesting.setdefault(page_no, []).append(
+                                {"kind": "artifact-in-marked", "text": text})
         elif op in TEXT_OPS and font is not None:
-            current = next((m for m in reversed(frames) if m is not None), None)
+            current = next((f[0] for f in reversed(frames) if f[0] is not None), None)
+            in_pagination = any(f[1] == pdfops.PAGINATION for f in frames)
+            in_artifact = next((f for f in reversed(frames) if f[1] is not None), None)
+            marked_here = current is not None or outer_marked
+            artifact_here = in_artifact is not None or outer_artifact
             key = (page_no, current if current is not None else -1)
             # A `TJ` operand is ONE array (`[(...)-120(...)]TJ`), not a list of operands: iterating `operands`
             # handed the array itself to the decoder, which returned b"" and a silent empty string. Our own
@@ -244,6 +271,18 @@ def _walk(instructions, resources, page_no, out: dict, stats: dict, depth=0, pro
                 text, counts = font.decode(_string_bytes(o))
                 if counts["codes"]:
                     out.setdefault(key, []).append(text)
+                    if in_pagination and pag is not None:
+                        pag.setdefault(page_no, []).append(text)
+                    if in_artifact is not None:
+                        in_artifact[2].append(text)
+                    # text that carries an /MCID AND sits inside an /Artifact sequence: the two markings
+                    # contradict each other — `artifact-nesting` names it (word, page), never a silent pass
+                    if marked_here and artifact_here and nesting is not None:
+                        nesting.setdefault(page_no, []).append({"kind": "mcid-in-artifact", "text": text})
+                    # untagged text that is NOT `/Artifact /Pagination`: what `all-text-tagged` must still
+                    # fail on (a bare `/Artifact` block and a plain unmarked show both land here)
+                    if current is None and not in_pagination and untagged is not None:
+                        untagged.setdefault(page_no, []).append(text)
                     for k in ("notdef", "missing_unicode", "pua", "replacement", "zero_value", "bom", "codes",
                               "missing_in_word"):
                         stats[k] += counts[k]
@@ -292,17 +331,38 @@ def _walk(instructions, resources, page_no, out: dict, stats: dict, depth=0, pro
                 sub_props = {str(k): v for k, v in (sub_res or {}).get("/Properties", {}).items()}
             except Exception:
                 pass
-            _walk(sub, sub_res, page_no, out, stats, depth + 1, sub_props)
+            _walk(sub, sub_res, page_no, out, stats, depth + 1, sub_props, pag, blocks, untagged, nesting,
+                  {"marked": outer_marked or any(f[0] is not None for f in frames),
+                   "artifact": outer_artifact or any(f[1] is not None for f in frames)})
 
 
 def scan(pdf_path: str) -> dict:
-    """{'text': {(page, mcid): str}, 'fonts': {key: row}, 'notdef', 'missing_unicode', 'missing_in_word',
-    'pua', 'replacement', 'zero_value', 'bom', 'codes'} for one file.
+    """{'text': {(page, mcid): str}, 'pagination': {page: str}, 'fonts': {key: row}, 'notdef',
+    'missing_unicode', 'missing_in_word', 'pua', 'replacement', 'zero_value', 'bom', 'codes'} for one file.
 
     The per-font rows are the numbers the checker reports: a composite font that draws codes its ToUnicode
     does not name is the failure ISO 32000-1 §14.8.2.4.2 forbids, and it is invisible in a merged total.
+
+    `pagination` is the decoded text of every text show inside `/Artifact` with `/Type /Pagination` — the
+    running header/footer TXT-7 lets a comparison exclude (and only that). The kind comes from the one
+    classifier in `conformance.pdfops`; a block with no `/MCID` still lands in `text` under key `-1`
+    exactly as before, so every existing count reads the same file the same way.
+
+    More readings the checks consume, all accumulated in the same walk:
+      · `artifact_blocks` = {page: [{'kind': 'pagination'|'artifact', 'text': str}]} — one entry per
+        non-empty `/Artifact` marked-content sequence (typed or bare); `pagination-content` reads ALL of
+        them (a real paragraph in a bare `/Artifact` is caught there);
+      · `untagged_text` = {page: str} — text shows that carry no `/MCID` and are NOT `/Artifact /Pagination`.
+        `all-text-tagged` reads this instead of `text[(page, -1)]`, which also holds the pagination text;
+      · `nesting` = {page: [{'kind': 'mcid-in-artifact'|'artifact-in-marked', 'text': str}]} — marked content
+        and `/Artifact` nested either way, read from EVERY frame of the stack (not the nearest one);
+        `artifact-nesting` fails on it by name.
     """
     out: dict = {}
+    pag: dict = {}
+    blocks: dict = {}
+    untagged: dict = {}
+    nest: dict = {}
     stats = {"notdef": 0, "missing_unicode": 0, "missing_in_word": 0, "codes": 0, "pua": 0,
              "replacement": 0, "zero_value": 0, "bom": 0, "fonts": {}}
     with pikepdf.open(pdf_path) as pdf:
@@ -330,8 +390,13 @@ def scan(pdf_path: str) -> dict:
                 props = {str(k): v for k, v in (res or {}).get("/Properties", {}).items()}
             except Exception:
                 pass
-            _walk(instructions, res, page_no, out, stats, 0, props)
-    return {"text": {k: "".join(v) for k, v in out.items()}, **stats}
+            _walk(instructions, res, page_no, out, stats, 0, props, pag, blocks, untagged, nest)
+    return {"text": {k: "".join(v) for k, v in out.items()},
+            "pagination": {k: "".join(v) for k, v in pag.items()},
+            "artifact_blocks": {k: list(v) for k, v in blocks.items()},
+            "untagged_text": {k: "".join(v) for k, v in untagged.items()},
+            "nesting": {k: list(v) for k, v in nest.items()},
+            **stats}
 
 
 def mcid_text(pdf_path: str) -> dict:

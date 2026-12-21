@@ -58,6 +58,15 @@ def _kind(tag, operand, props):
         return ARTIFACT
 
 
+def marked_kind(tag, operand=None, props=None):
+    """Public name of the ONE classifier of a marked-content tag: 'pagination' | 'artifact' | None.
+
+    `text_shows` (the band gate) and `mcid_text.scan` (the text the certificate compares) both call this
+    function, so the two cannot disagree about which shows are /Artifact /Pagination.
+    """
+    return _kind(tag, operand, props)
+
+
 def text_shows(instructions, resolve=None, props=None):
     """(kind, x, y, size, marked_depth) for every text show: kind is None, 'artifact' or 'pagination'.
 

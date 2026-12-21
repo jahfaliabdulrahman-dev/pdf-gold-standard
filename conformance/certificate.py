@@ -120,13 +120,17 @@ def pipeline_commit() -> tuple[str, bool]:
 
 
 def certify(pdf_path: str, case_id: str | None = None, engine: str = "unknown",
-            truth_text: str | None = None, truth_name: str | None = None) -> dict:
+            truth_text: str | None = None, truth_name: str | None = None,
+            furniture_text: str | None = None) -> dict:
     """Issue a certificate for a corpus case OR for a free text — one rule, one measurement path.
 
     The second form is the generalization the checker needs: the same certificate, with `source` naming the
     truth text instead of a corpus case. The checks that need a case (headings, tables, block order, outline,
     the case's font family) cannot run against free text and are ABSENT from `checks` there — a reader of the
     certificate sees exactly what ran, and `not_checked` says what a machine cannot claim at all.
+
+    `furniture_text` is the reference text of the running header/footer (TXT-7). Without it the TXT-7
+    furniture check is `na` — «not checked» — and never `pass` (CHK-2, AGT-6).
     """
     from . import ratchet, reference
     from .checks import structure
@@ -164,7 +168,7 @@ def certify(pdf_path: str, case_id: str | None = None, engine: str = "unknown",
     commit, dirty = pipeline_commit()
     # One measurement path (`conformance/reference.py`): the checker measures a free text with the same
     # function, so a corpus case and a customer's file cannot be scored by two different loops.
-    measured = reference.measure_text(pdf_path, truth)
+    measured = reference.measure_text(pdf_path, truth, furniture_text=furniture_text)
     readers = measured["readers"]
     unavailable = [{"reader": name, "reason": reason}
                    for name, reason in measured["missing"].items() if name in TIER1]
@@ -196,6 +200,7 @@ def certify(pdf_path: str, case_id: str | None = None, engine: str = "unknown",
         with pikepdf.open(pdf_path) as pdf:
             checks, _tree = structure.file_checks(pdf, pdf_path, measured["scan"], producer)
         claims = None
+    checks = list(checks) + _pagination_checks(measured, truth, furniture_text)
     verdict, detail = decide(checks, readers, unavailable, floors, case_id)
     cert = {
         "schema_version": "certificate/2",
@@ -249,6 +254,79 @@ def _verapdf_version() -> str:
         return f"unavailable ({type(exc).__name__})"
 
 
+def _pagination_checks(measured: dict, truth_text: str, furniture_text: str | None) -> list[dict]:
+    """The TXT-7 checks: what was excluded (page by page, in its own text, and what appears on one page only),
+    the header/footer text checked alone against the user's independent reference, reference text found only
+    inside /Artifact, and marked content nested with /Artifact.
+
+    The header/footer check is judged on the tier-1 readers (pdfium, pdfkit) — the two TXT-6 requires at
+    least — because `recheck` re-reads exactly those two; a check whose status depended on a reader the
+    recheck never runs could not be re-derived (and `validate --recheck` would refuse an honest
+    certificate). Without a reference text the status is `na`: «not checked», never `pass` (CHK-2, AGT-6).
+    """
+    from .checks import pagination
+
+    scan = measured.get("scan") or {}
+    pg = measured.get("pagination") or {}
+    raw_pages = pg.get("raw_pages") or {}
+    out: list[dict] = []
+    if raw_pages:
+        out.append({"id": "pagination-excluded", "status": "pass",
+                    "reason": pagination.excluded_report(scan)})
+    else:
+        out.append({"id": "pagination-excluded", "status": "na",
+                    "reason": "no /Artifact /Pagination text in the file — nothing was excluded"})
+    readers = pg.get("readers") or {}
+    judged = {n: v for n, v in readers.items() if n in ("pdfium", "pdfkit")} or readers
+    if furniture_text is None:
+        out.append({"id": "pagination-text", "status": "na",
+                    "reason": "NOT CHECKED — no reference text for the header/footer was supplied "
+                              "(TXT-7 requires the header/footer text to be checked on its own; CHK-2, "
+                              "AGT-6). A reader's text is not counted as exact on the exclusion alone: "
+                              "no reader is exact while the header/footer text is unchecked"})
+    else:
+        bad = [n for n, v in judged.items() if v.get("ok") is False]
+        good = [n for n, v in judged.items() if v.get("ok") is True]
+        unknown = [n for n, v in judged.items() if v.get("ok") is None]
+        if bad:
+            out.append({"id": "pagination-text", "status": "fail",
+                        "reason": "the header/footer text does not match the reference: "
+                                  + "; ".join(f"{n}: {judged[n].get('detail') or 'differs'}" for n in bad)})
+        elif good:
+            extra = ""
+            if unknown:
+                extra = "; not judged: " + ", ".join(f"{n} ({judged[n].get('detail') or 'differs'})"
+                                                    for n in unknown)
+            out.append({"id": "pagination-text", "status": "pass",
+                        "reason": f"the header/footer text matches the reference in "
+                                  f"{len(good)} of {len(judged)} tier-1 reader(s){extra}"})
+        else:
+            # CHK-2: a check that could not isolate what it judges says NOT JUDGED — it never passes by default
+            out.append({"id": "pagination-text", "status": "na",
+                        "reason": "not judged — the reader's words are not an interleaving of the reference "
+                                  "words and the header/footer reference words, so the header/footer cannot "
+                                  "be told apart from the other differences: "
+                                  + "; ".join(f"{n}: {judged[n].get('detail') or 'differs'}"
+                                              for n in sorted(set(bad + unknown)))})
+    suspects = pagination.content_in_artifacts(scan, truth_text)
+    if suspects:
+        out.append({"id": "pagination-content", "status": "fail",
+                    "reason": "text of the reference exists in the file only inside /Artifact: "
+                              + ", ".join(f"p{s['page']} «{s['word']}»" for s in suspects[:8])})
+    else:
+        out.append({"id": "pagination-content", "status": "pass",
+                    "reason": "no reference word lives in the file only inside /Artifact"})
+    nests = pagination.nesting(scan)
+    if nests:
+        named = ", ".join(f"p{n['page']} {n['kind']} «{metrics.N(n['text'])[:40]}»" for n in nests[:8])
+        out.append({"id": "artifact-nesting", "status": "fail",
+                    "reason": "marked content and /Artifact are nested — text cannot be both: " + named})
+    else:
+        out.append({"id": "artifact-nesting", "status": "pass",
+                    "reason": "no text with an /MCID inside /Artifact and no /Artifact inside marked text"})
+    return out
+
+
 def decide(checks: list[dict], readers: dict, unavailable: list[dict], floors: dict,
            case_id: str | None) -> tuple[str, str]:
     """The one rule. Re-derived by `validate`; never taken from the file being checked."""
@@ -278,12 +356,15 @@ def decide(checks: list[dict], readers: dict, unavailable: list[dict], floors: d
     return "PASS", "PASS (both tier-1 readers exact, every check passed)"
 
 
-def recheck(pdf_path: str, cert: dict, truth_text: str | None = None) -> list[str]:
+def recheck(pdf_path: str, cert: dict, truth_text: str | None = None,
+            furniture_text: str | None = None) -> list[str]:
     """Re-measure the file and compare with what the certificate claims. A forged reading has no place to hide.
 
     Works for both sources: a corpus case (its truth is derived here) and a free text (the caller must pass
     the same text — a certificate cannot re-measure a truth it does not carry, and inventing one would be the
-    defect this function exists to catch).
+    defect this function exists to catch). `furniture_text` is the same reference the certificate was issued
+    with: the TXT-7 furniture check is re-run from it, so a certificate issued with `pagination-text: pass`
+    and rechecked without the reference is refused by name (the same rule for both).
     """
     from . import ratchet, reference
     from .checks import metrics as metrics_mod
@@ -311,7 +392,7 @@ def recheck(pdf_path: str, cert: dict, truth_text: str | None = None) -> list[st
 
     ok, _missing = available()
     names = [n for n in ("pdfium", "pdfkit") if n in ok]
-    measured = reference.measure_text(pdf_path, truth, reader_names=names)
+    measured = reference.measure_text(pdf_path, truth, reader_names=names, furniture_text=furniture_text)
     for name, live in measured["readers"].items():
         stored = cert["readers"].get(name)
         if stored is None:
@@ -334,6 +415,7 @@ def recheck(pdf_path: str, cert: dict, truth_text: str | None = None) -> list[st
     else:
         with pikepdf.open(pdf_path) as pdf:
             live_checks, _tree = structure.file_checks(pdf, pdf_path, measured["scan"], producer)
+    live_checks = list(live_checks) + _pagination_checks(measured, truth, furniture_text)
     stored_checks = {c["id"]: c["status"] for c in cert["checks"]}
     live_ids = {c["id"] for c in live_checks}
     for chk in live_checks:
@@ -355,7 +437,7 @@ def recheck(pdf_path: str, cert: dict, truth_text: str | None = None) -> list[st
 
 
 def validate(cert_path: str, pdf_path: str, do_recheck: bool = False,
-             truth_path: str | None = None) -> list[str]:
+             truth_path: str | None = None, furniture_path: str | None = None) -> list[str]:
     """[] means valid. Every refusal names its reason — schema, file hash, verdict, or a limit's evidence.
 
     `certificate/1` (corpus only) and `certificate/2` (case or free text) are both accepted: an issued
@@ -416,7 +498,12 @@ def validate(cert_path: str, pdf_path: str, do_recheck: bool = False,
             if not os.path.exists(truth_path):
                 return problems + [f"the truth file is missing: {truth_path}"]
             truth_text = open(truth_path, encoding="utf-8-sig").read()
-        problems.extend(recheck(pdf_path, cert, truth_text))
+        furniture_text = None
+        if furniture_path:
+            if not os.path.exists(furniture_path):
+                return problems + [f"the furniture reference file is missing: {furniture_path}"]
+            furniture_text = open(furniture_path, encoding="utf-8-sig").read()
+        problems.extend(recheck(pdf_path, cert, truth_text, furniture_text))
     # A limit must name an evidence-carrying entry for this reader, at the version the control was measured on.
     from .readers import limitations
     known = {lim["id"]: lim for lim in limitations.load()}

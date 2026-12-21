@@ -54,6 +54,14 @@ def ratchet_command(a) -> int:
     return 0
 
 
+def _read_optional(path):
+    """Read an optional UTF-8 reference file; `None` when not given (a BOM is not a character of the text)."""
+    if not path:
+        return None
+    with open(path, encoding="utf-8-sig") as fh:
+        return fh.read()
+
+
 def certify_command(a) -> int:
     from . import certificate
     from .corpus.cases import CaseError
@@ -68,10 +76,16 @@ def certify_command(a) -> int:
             print(f"REFUSED — the truth file cannot be read: {exc}")
             return 2
     try:
+        furniture_text = _read_optional(getattr(a, "furniture_truth", None))
+    except OSError as exc:
+        print(f"REFUSED — the header/footer reference file cannot be read: {exc}")
+        return 2
+    try:
         cert = certificate.certify(a.pdf, getattr(a, "case", None), a.engine,
                                    truth_text=truth_text,
                                    truth_name=(getattr(a, "truth_name", None)
-                                               or (os.path.basename(a.truth) if truth_text is not None else None)))
+                                               or (os.path.basename(a.truth) if truth_text is not None else None)),
+                                   furniture_text=furniture_text)
     except (certificate.CertError, CaseError, LimitRefused) as exc:
         print(f"REFUSED — {exc}")
         return 2
@@ -89,7 +103,8 @@ def validate_command(a) -> int:
     # is checked against itself. The flag existed in the parser but was never passed here — a command that
     # re-validates without re-measuring is not the control its name promises.
     problems = certificate.validate(a.cert, a.pdf, do_recheck=getattr(a, "recheck", False),
-                                    truth_path=getattr(a, "truth", None))
+                                    truth_path=getattr(a, "truth", None),
+                                    furniture_path=getattr(a, "furniture_truth", None))
     if problems:
         print("INVALID CERTIFICATE:\n  " + "\n  ".join(problems))
         return 1

@@ -429,10 +429,17 @@ def file_checks(pdf, pdf_path: str, scan: dict, producer: dict | None = None,
         add("tagged", True, "structure tree present and readable")
 
     # --- every character is tagged (no text outside any MCID) ---------------------------------------
-    untagged = {k: v for k, v in scan["text"].items() if k[1] < 0}
+    # TXT-7: a show inside `/Artifact` with `/Type /Pagination` is marked content the standard names — it
+    # carries no MCID but it is not loose text, so it is accepted here. A bare `/Artifact` (no `/Type`) and
+    # a show outside any sequence have no such standing: the scan carries them in `untagged_text`, and they
+    # fail. (A scan made before `untagged_text` existed falls back to the old count.)
+    if "untagged_text" in scan:
+        untagged = scan["untagged_text"]
+    else:
+        untagged = {k: v for k, v in scan["text"].items() if k[1] < 0}
     untagged_words = sum(len(metrics.N(v).split()) for v in untagged.values())
     add("all-text-tagged", untagged_words == 0,
-        "every text show carries an MCID" if untagged_words == 0 else
+        "every text show carries an MCID (or is /Artifact /Pagination)" if untagged_words == 0 else
         f"{untagged_words} word(s) sit outside every marked-content sequence")
 
     add("notdef", scan["notdef"] == 0,
