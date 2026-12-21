@@ -1,26 +1,29 @@
-"""TXT-7 — the running header/footer (`/Artifact` with `/Type /Pagination`) is excluded from the comparison,
-and its own text is checked by the same exact match.
+"""TXT-7 — the header and footer (`/Artifact` with `/Type /Pagination`) are excluded from the comparison,
+and their own text is checked on its own by the same exact match.
 
-What the rule allows, no more:
-  · only text drawn inside an `/Artifact` block **typed** `/Pagination` is furniture. The classification is
-    the one classifier of the gate (`conformance.pdfops.marked_kind`); a bare `/Artifact`, an untyped one,
-    or a `/Pagination` block that is not inside `/Artifact` is NOT excluded. There is no word list here and
-    no page position: a header is furniture because the file marks it so — not because it sits at the top.
-  · only the RUNNING header/footer: a `/Artifact /Pagination` sequence whose text (page-number-only tokens
-    removed) appears on ONE page only is kept in the comparison (`allowed_blocks` / `held_blocks`). A block
-    that is only the page number is allowed — the number differs per page by design. This is the rule the
-    standard's word «المتكرران» asks for; it is stated in `docs/checker-v0/pagination-rule.md`.
-  · "excluded" is COUNTED and, on its own, it never makes a reading exact: `exact` is granted only when the
-    excess (what the reader carries beyond the reference, in order) equals the user's header/footer
-    reference told to us (`furniture_text`). Without that reference a file with furniture is NOT JUDGED —
-    never exact, never PASS (CHK-2, AGT-6).
-  · a real paragraph marked `/Artifact` (typed or bare) is caught by name: its words are in the reference,
-    are absent from the file's tagged text, and are present inside an `/Artifact` sequence. The check names
-    them, and the page they were found on.
+The standard (draft 0.4, amended 21 Dec 2026, §TXT-7):
 
-What is NOT claimed: which occurrence of a character belongs to the header. The predicate is an existence
-statement over character multisets — it asks whether removing exactly the artifact's characters yields the
-reference, and the token sequence fixes the word order the characters must keep.
+    «يُستبعد من المقارنة رأس الصفحة وتذييلها فقط، بشرط أن يكونا موسومين `/Artifact` بنوع `/Pagination`،
+    وأن يطابق نصهما وحده نصًّا مرجعيًّا مستقلًّا لهما بالتطابق نفسه. وبلا هذا المرجع لا تُدّعى المطابقة.
+    وما يظهر منهما في صفحة واحدة يُذكر في التقرير باسمه وصفحته.»
+
+How the checker reads that, no more:
+
+  · WHICH text is the header/footer is the file's own marking: text drawn inside `/Artifact` blocks typed
+    `/Pagination` — the one classifier `conformance.pdfops.marked_kind`, read from the content stream. No
+    word list, no page position, and no «repeated only» condition: the single-page case is met by naming it
+    in the report, not by holding it back. (The repetition rule of round 2 is gone with the amended text.)
+  · THE ONE PREDICATE — `interleave_check`: the reader's words are an INTERLEAVING (shuffle) of the
+    reference text's words and the header/footer reference's words — each sequence in its own order, no word
+    added and none lost. Decided by the classic dynamic program (`_interleaves`, O(|reference|·|header/footer|)
+    states, one row of memory). No greedy embedding and no tie-breaking: a header that starts with the same
+    word as the body is an ordinary interleaving, not a special case.
+  · TIED TO THE FILE: the header/footer reference's characters (no spaces) must be exactly the characters
+    drawn inside `/Artifact /Pagination` — a reference larger or smaller than the marked text is not it.
+  · WITHOUT THE REFERENCE there is no exact match: the exclusion alone never grants `exact` (CHK-2, AGT-6).
+  · A REAL PARAGRAPH marked `/Artifact` (typed or bare) fails by name (`content_in_artifacts`); so does
+    marked text nested inside `/Artifact`, or `/Artifact` nested inside marked text — read from EVERY frame
+    of the marked-content stack (`mcid_text.scan["nesting"]`), not only the nearest one.
 """
 from collections import Counter
 
@@ -35,68 +38,14 @@ def blocks(scan: dict) -> dict:
     return {int(k): list(v) for k, v in (scan.get("artifact_blocks") or {}).items()}
 
 
-def block_key(text: str) -> str:
-    """The block's text with the page number alone removed (a digit-only token is not part of the text).
-
-    TXT-7 excludes «the running header/footer»; the page number inside it changes every page and is not what
-    makes it running. `2 الحرف المقلوب — تقرير إثبات` and `5 الحرف المقلوب — تقرير إثبات` share the key
-    `الحرف المقلوب — تقرير إثبات`. A block that is ONLY the number keys to ''.
-    """
-    return " ".join(w for w in metrics.N(text).split() if not all(ch in _DIGITS for ch in w))
-
-
-def _pages_of(scan: dict) -> dict:
-    """{key: set(pages)} over the `/Artifact /Pagination` blocks."""
-    pages: dict = {}
-    for page, items in blocks(scan).items():
-        for b in items:
-            if b["kind"] != "pagination":
-                continue
-            pages.setdefault(block_key(b["text"]), set()).add(page)
-    return pages
-
-
-def allowed_blocks(scan: dict) -> dict:
-    """{page_no: [text]} — the `/Artifact /Pagination` blocks TXT-7 may exclude, and only those.
-
-    The rule added to the check (the standard excludes «the running header/footer» — the REPEATED one):
-    a pagination block whose key (`block_key`) appears on ONE page only is not running — a text drawn once
-    is kept in the comparison (the `held` list names it). A block whose key is empty (the page number
-    alone) is always allowed: the number differs per page by design.
-    """
-    pages = _pages_of(scan)
-    out: dict = {}
-    for page, items in blocks(scan).items():
-        for b in items:
-            if b["kind"] != "pagination":
-                continue
-            key = block_key(b["text"])
-            if key == "" or len(pages.get(key, ())) >= 2:
-                out.setdefault(page, []).append(b["text"])
-    return out
-
-
-def held_blocks(scan: dict) -> list:
-    """[(page, text)] — /Artifact /Pagination blocks NOT excluded: their text is drawn on one page only."""
-    pages = _pages_of(scan)
-    out = []
-    for page, items in sorted(blocks(scan).items()):
-        for b in items:
-            if b["kind"] == "pagination" and block_key(b["text"]) and len(pages.get(block_key(b["text"]), ())) < 2:
-                out.append((page, b["text"]))
-    return out
-
-
 def raw_pages(scan: dict) -> dict:
-    """{page_no: the decoded /Artifact /Pagination text of that page, in content order} (before the rule)."""
+    """{page_no: the decoded /Artifact /Pagination text of that page, in content order}."""
     return {int(k): v for k, v in (scan.get("pagination") or {}).items()}
 
 
 def page_texts(scan: dict) -> dict:
-    """{page_no: the EXCLUDED /Artifact /Pagination text of that page} — allowed blocks only (see allowed_blocks)."""
-    if "artifact_blocks" not in scan:              # a scan made before blocks existed: no rule to apply
-        return raw_pages(scan)
-    return {p: " ".join(ts) for p, ts in allowed_blocks(scan).items()}
+    """{page_no: the excluded /Artifact /Pagination text of that page} — the same text `raw_pages` reads."""
+    return raw_pages(scan)
 
 
 def artifact_pages(scan: dict) -> dict:
@@ -112,7 +61,7 @@ def artifact_pages(scan: dict) -> dict:
 
 
 def bag(scan: dict) -> Counter:
-    """The character multiset (non-space) the EXCLUDED /Artifact /Pagination shows draw, the whole document."""
+    """The character multiset (non-space) the excluded /Artifact /Pagination shows draw, the whole document."""
     return Counter(ch for text in page_texts(scan).values() for ch in text if not ch.isspace())
 
 
@@ -120,79 +69,124 @@ def _nonspace(text: str) -> Counter:
     return Counter(ch for ch in text if not ch.isspace())
 
 
-def _is_subsequence(needle: list, haystack: list) -> bool:
-    """True when `needle` appears in `haystack` in order (not necessarily contiguously)."""
-    i = 0
-    n = len(needle)
-    for item in haystack:
-        if i < n and item == needle[i]:
-            i += 1
-    return i == n
+def _is_digit_token(word: str) -> bool:
+    return bool(word) and all(ch in _DIGITS for ch in word)
 
 
-def strip_check(reading: str, truth_text: str, bag_: Counter) -> dict:
-    """Does `reading` equal `truth_text` once the `/Artifact /Pagination` characters are excluded?
+def _key(text: str) -> str:
+    """The block's text with page-number-only words set aside (for the one-page listing only)."""
+    return " ".join(w for w in metrics.N(text).split() if not _is_digit_token(w))
 
-    Returns {'ok', 'short', 'extra', 'ordered'}: `short` are furniture characters the reading does not carry
-    beyond the truth, `extra` are characters the reading carries that the furniture does not account for.
-    The multiset difference is computed after `metrics.N` on both sides, so it is the one normalization the
-    standard defines — nothing else is folded.
+
+def one_page_blocks(scan: dict) -> list:
+    """[(page, text)] — /Artifact /Pagination blocks whose text (page-number-only words set aside) is drawn
+    on ONE page only.
+
+    Report only: the amended TXT-7 asks that «what of them appears on one page be named in the report with
+    its page». It does NOT change the comparison: the block is still excluded when the reference matches it.
     """
-    out_n, truth_n = metrics.N(reading), metrics.N(truth_text)
-    delta = _nonspace(out_n) - _nonspace(truth_n)
-    short = bag_ - delta
-    extra = delta - bag_
-    ordered = _is_subsequence(truth_n.split(), out_n.split())
-    return {"ok": not short and not extra and ordered,
-            "short": short, "extra": extra, "ordered": ordered}
+    pages: dict = {}
+    for page, items in blocks(scan).items():
+        for b in items:
+            if b["kind"] == "pagination":
+                pages.setdefault(_key(b["text"]), set()).add(page)
+    out = []
+    for page, items in sorted(blocks(scan).items()):
+        for b in items:
+            if b["kind"] == "pagination":
+                k = _key(b["text"])
+                if k and len(pages.get(k, ())) == 1:
+                    out.append((page, b["text"]))
+    return out
 
 
-def _embedding(reading: str, truth_text: str) -> tuple[list, bool]:
-    """The words the reader carries beyond the reference, in order, and whether the reference was found.
+def nesting(scan: dict) -> list:
+    """[{'page', 'kind', 'text'}] — marked content nested with /Artifact (either way), from the scan.
 
-    Greedy left-to-right embedding of the reference words in the reader's words: every reference word is
-    matched to the earliest reader word that equals it, and what is left over is the reader's excess — once
-    the exclusion holds, that excess is the header/footer reading, in the reader's own order. A reader that
-    did not carry every reference word in order leaves `found=False` and the leftover is not furniture.
+    `kind` is 'mcid-in-artifact' (a show carrying an /MCID inside an /Artifact sequence) or
+    'artifact-in-marked' (an /Artifact sequence opened inside marked content). The chunks of one page and
+    kind are joined back into the text that was drawn. Empty is the clean state.
     """
-    out_tokens = metrics.N(reading).split()
-    truth_tokens = metrics.N(truth_text).split()
-    i, rest = 0, []
-    for token in out_tokens:
-        if i < len(truth_tokens) and token == truth_tokens[i]:
-            i += 1
+    out = []
+    for page, items in sorted((scan.get("nesting") or {}).items()):
+        merged: dict = {}
+        for item in items:
+            merged[item["kind"]] = merged.get(item["kind"], "") + item["text"]
+        for kind, text in merged.items():
+            out.append({"page": int(page), "kind": kind, "text": text})
+    return out
+
+
+def _interleaves(r: list, t: list, f: list) -> bool:
+    """True when `r` is an interleaving (shuffle) of `t` and `f`: each of the two keeps its own order.
+
+    Classic dynamic program. A[i][j] = «r[:i+j] is a shuffle of t[:i] and f[:j]»; the last word of r[:i+j] is
+    either t[i-1] (then A[i-1][j]) or f[j-1] (then A[i][j-1]). One row of memory, O(|t|·|f|) time.
+    """
+    if len(r) != len(t) + len(f):
+        return False
+    row = [False] * (len(f) + 1)
+    row[0] = True
+    for j in range(1, len(f) + 1):                      # i = 0: f alone
+        row[j] = row[j - 1] and r[j - 1] == f[j - 1]
+    for i in range(1, len(t) + 1):
+        cur = [False] * (len(f) + 1)
+        cur[0] = row[0] and r[i - 1] == t[i - 1]        # j = 0: t alone
+        for j in range(1, len(f) + 1):
+            k = i + j - 1
+            cur[j] = (cur[j - 1] and r[k] == f[j - 1]) or (row[j] and r[k] == t[i - 1])
+        row = cur
+    return row[len(f)]
+
+
+def interleave_check(reading: str, truth_text: str, furniture_text: str, bag_: Counter) -> dict:
+    """TXT-7's one predicate: are the reader's words a shuffle of the reference's and the header/footer's?
+
+    Returns {'ok', 'chars', 'order', 'detail'}:
+      · `chars` — the tie to the file's structure: the header/footer reference's characters (no spaces) are
+        exactly the characters drawn inside `/Artifact /Pagination` (`bag_`);
+      · `order` — the dynamic program's answer: the reader's word list is an interleaving of the reference's
+        words and the header/footer reference's words (both in their own order, nothing extra, nothing lost).
+    `ok` is `chars and order`. There is no greedy step anywhere: any ambiguity is decided by searching all
+    interleavings, not by taking the first matching word.
+    """
+    ref_chars = _nonspace(metrics.N(furniture_text))
+    chars = ref_chars == bag_
+    r = metrics.N(reading).split()
+    t = metrics.N(truth_text).split()
+    f = metrics.N(furniture_text).split()
+    order = _interleaves(r, t, f) if chars else False
+    ok = bool(chars and order)
+    detail = ""
+    if not ok:
+        if not chars:
+            detail = ("the header/footer reference's characters are not the characters inside "
+                      f"/Artifact /Pagination ({sum(ref_chars.values())} vs {sum(bag_.values())})")
         else:
-            rest.append(token)
-    return rest, i == len(truth_tokens)
+            detail = ("the reader's words are not an interleaving of the reference words and the "
+                      f"header/footer reference words ({len(r)} read · {len(t)} reference · {len(f)} header/footer)")
+    return {"ok": ok, "chars": chars, "order": order, "detail": detail}
 
 
 def furniture_check(reading: str, truth_text: str, furniture_text: str, bag_: Counter) -> dict:
-    """The header/footer text alone, by the same exact match, against the user's reference.
+    """The header/footer text checked on its own, against the user's independent reference.
 
-    Only meaningful when the exclusion itself holds (the reading is the reference plus exactly the
-    /Artifact /Pagination characters): then the excess is the header/footer as the reader read it, and it
-    must equal the reference after `N` — word for word, in order. A reader that read one letter in the
-    footer swapped has the same character multiset (so the exclusion still holds) and fails HERE: the
-    excessive text is not the reference. When the reading is not exact after exclusion, ok is None —
-    «not judged» — because the header/footer cannot be told apart from the other differences (never pass).
+    `ok` is True/False by `interleave_check`; None when there is nothing to judge — no /Artifact /Pagination
+    text in the file (nothing was excluded) — «not judged», never a silent pass (CHK-2, AGT-6).
     """
-    stripped = strip_check(reading, truth_text, bag_)
-    if not stripped["ok"]:
-        return {"ok": None, "same_multiset": None, "ordered": None,
-                "detail": "not judged — the reader's text is not the reference after the exclusion"}
-    rest, found = _embedding(reading, truth_text)
-    excess = metrics.N(" ".join(rest))
-    same = _nonspace(excess) == bag_
-    equals = excess == metrics.N(furniture_text)
-    return {"ok": bool(found and same and equals), "same_multiset": same, "ordered": equals,
-            "detail": "" if (found and same and equals) else
-            f"the header/footer read is «{excess[:60]}»"}
+    if not bag_:
+        return {"ok": None, "chars": None, "order": None,
+                "detail": "no /Artifact /Pagination text in the file — nothing was excluded"}
+    got = interleave_check(reading, truth_text, furniture_text, bag_)
+    return {"ok": got["ok"], "chars": got["chars"], "order": got["order"], "detail": got["detail"]}
 
 
 def excluded_report(scan: dict, limit: int = 6) -> str:
-    """One line a human can review: what was excluded, page by page, in its own text — and what was held."""
+    """One line a human can review: what was excluded, page by page, in its own text — and what appears on
+    one page only (named with its page, as the amended TXT-7 asks; it is still excluded if the reference
+    matches it)."""
     pages = page_texts(scan)
-    held = held_blocks(scan)
+    single = one_page_blocks(scan)
     parts = []
     for page in sorted(pages):
         text = metrics.N(pages[page])
@@ -202,10 +196,10 @@ def excluded_report(scan: dict, limit: int = 6) -> str:
         head += f" · … {len(parts) - limit} more page(s)"
     if not parts:
         head = "no /Artifact /Pagination text in the file — nothing was excluded"
-    if held:
-        shown = ", ".join(f"p{p} «{metrics.N(t)[:40]}»" for p, t in held[:limit])
-        head += (f" · held (drawn on one page only — not «running», kept in the comparison): {shown}"
-                 + (f" · … {len(held) - limit} more" if len(held) > limit else ""))
+    if single:
+        shown = ", ".join(f"p{p} «{metrics.N(t)[:40]}»" for p, t in single[:limit])
+        head += (" · drawn on one page only (named for a human to review, still excluded only when the "
+                 "reference matches it): " + shown + (f" · … {len(single) - limit} more" if len(single) > limit else ""))
     return head
 
 

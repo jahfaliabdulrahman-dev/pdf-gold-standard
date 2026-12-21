@@ -255,8 +255,9 @@ def _verapdf_version() -> str:
 
 
 def _pagination_checks(measured: dict, truth_text: str, furniture_text: str | None) -> list[dict]:
-    """The TXT-7 checks: what was excluded (page by page, in its own text), the header/footer text checked
-    alone against the user's reference, and reference text found only inside /Artifact.
+    """The TXT-7 checks: what was excluded (page by page, in its own text, and what appears on one page only),
+    the header/footer text checked alone against the user's independent reference, reference text found only
+    inside /Artifact, and marked content nested with /Artifact.
 
     The header/footer check is judged on the tier-1 readers (pdfium, pdfkit) — the two TXT-6 requires at
     least — because `recheck` re-reads exactly those two; a check whose status depended on a reader the
@@ -267,7 +268,6 @@ def _pagination_checks(measured: dict, truth_text: str, furniture_text: str | No
 
     scan = measured.get("scan") or {}
     pg = measured.get("pagination") or {}
-    pages = pg.get("pages") or {}
     raw_pages = pg.get("raw_pages") or {}
     out: list[dict] = []
     if raw_pages:
@@ -280,7 +280,7 @@ def _pagination_checks(measured: dict, truth_text: str, furniture_text: str | No
     judged = {n: v for n, v in readers.items() if n in ("pdfium", "pdfkit")} or readers
     if furniture_text is None:
         out.append({"id": "pagination-text", "status": "na",
-                    "reason": "NOT CHECKED — no reference text for the running header/footer was supplied "
+                    "reason": "NOT CHECKED — no reference text for the header/footer was supplied "
                               "(TXT-7 requires the header/footer text to be checked on its own; CHK-2, "
                               "AGT-6). A reader's text is not counted as exact on the exclusion alone: "
                               "no reader is exact while the header/footer text is unchecked"})
@@ -290,7 +290,7 @@ def _pagination_checks(measured: dict, truth_text: str, furniture_text: str | No
         unknown = [n for n, v in judged.items() if v.get("ok") is None]
         if bad:
             out.append({"id": "pagination-text", "status": "fail",
-                        "reason": "the running header/footer text does not match the reference: "
+                        "reason": "the header/footer text does not match the reference: "
                                   + "; ".join(f"{n}: {judged[n].get('detail') or 'differs'}" for n in bad)})
         elif good:
             extra = ""
@@ -298,13 +298,14 @@ def _pagination_checks(measured: dict, truth_text: str, furniture_text: str | No
                 extra = "; not judged: " + ", ".join(f"{n} ({judged[n].get('detail') or 'differs'})"
                                                     for n in unknown)
             out.append({"id": "pagination-text", "status": "pass",
-                        "reason": f"the running header/footer text matches the reference in "
+                        "reason": f"the header/footer text matches the reference in "
                                   f"{len(good)} of {len(judged)} tier-1 reader(s){extra}"})
         else:
             # CHK-2: a check that could not isolate what it judges says NOT JUDGED — it never passes by default
             out.append({"id": "pagination-text", "status": "na",
-                        "reason": "not judged — the reader's text is not the reference after the exclusion, "
-                                  "so the header/footer cannot be told apart from the other differences: "
+                        "reason": "not judged — the reader's words are not an interleaving of the reference "
+                                  "words and the header/footer reference words, so the header/footer cannot "
+                                  "be told apart from the other differences: "
                                   + "; ".join(f"{n}: {judged[n].get('detail') or 'differs'}"
                                               for n in sorted(set(bad + unknown)))})
     suspects = pagination.content_in_artifacts(scan, truth_text)
@@ -315,6 +316,14 @@ def _pagination_checks(measured: dict, truth_text: str, furniture_text: str | No
     else:
         out.append({"id": "pagination-content", "status": "pass",
                     "reason": "no reference word lives in the file only inside /Artifact"})
+    nests = pagination.nesting(scan)
+    if nests:
+        named = ", ".join(f"p{n['page']} {n['kind']} «{metrics.N(n['text'])[:40]}»" for n in nests[:8])
+        out.append({"id": "artifact-nesting", "status": "fail",
+                    "reason": "marked content and /Artifact are nested — text cannot be both: " + named})
+    else:
+        out.append({"id": "artifact-nesting", "status": "pass",
+                    "reason": "no text with an /MCID inside /Artifact and no /Artifact inside marked text"})
     return out
 
 

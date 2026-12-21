@@ -48,15 +48,16 @@ def measure_readings(scan: dict, readings: dict, truth_text: str, furniture_text
     files. `truth_text` is REQUIRED: a measurement without a truth is `exact 0` by construction, and a
     function that silently produced that would be a trap for the next caller.
 
-    `exact` is TXT-7's exact match with its ONE exclusion: the characters drawn inside `/Artifact`
-    `/Pagination` blocks (`conformance.checks.pagination`, read from the file's structure) are excluded from
-    the comparison. With no such block the predicate is the plain `N(out) == N(truth)` — the empty bag makes
-    `strip_check` reduce to equality (`conformance/tests/test_pagination.py` proves that equivalence).
+    `exact` is TXT-7's exact match with its ONE exclusion: the text drawn inside `/Artifact` `/Pagination`
+    blocks (`conformance.checks.pagination`, read from the file's structure) is excluded from the comparison.
+    With no such block the predicate is the plain `N(out) == N(truth)`; with one, `exact` is granted only by
+    `interleave_check`: the reader's words are an interleaving of the reference's words and the header/footer
+    reference's words, and the reference's characters are the characters drawn inside `/Artifact /Pagination`.
 
-    The exclusion alone NEVER makes a reading exact: the excess the reader carries beyond the reference must
-    equal the user's header/footer reference (`furniture_text`), checked by the same exact match, in the same
-    reader. Without that reference a file with excluded text is NOT JUDGED — `exact` stays 0 and
-    `pagination-text` says `na` (CHK-2, AGT-6: a not-approved check never turns into `exact 1`).
+    The exclusion alone NEVER makes a reading exact: the header/footer text must match the user's independent
+    reference (`furniture_text`), in the same reader. Without that reference a file with excluded text is NOT
+    JUDGED — `exact` stays 0 and `pagination-text` says `na` (CHK-2, AGT-6: a not-approved check never turns
+    into `exact 1`).
     """
     if not isinstance(truth_text, str):
         raise TypeError("measure_readings needs the truth text (str); measuring without it is not a comparison")
@@ -71,19 +72,16 @@ def measure_readings(scan: dict, readings: dict, truth_text: str, furniture_text
         version = mod.version()
         limits, refused, controls = limitations.usable(name, version, mode="live")
         result = metrics.measure(reading, truth_text, floor_bidi)
-        # TXT-7: the running header/footer marked /Artifact /Pagination is out of the comparison; the rest
-        # of the reading must be the reference, word for word in order. And the excluded part must be the
+        # TXT-7: the header/footer marked /Artifact /Pagination is out of the comparison; the rest of the
+        # reading must be the reference, word for word in order. And the excluded part must be the
         # header/footer the user names: without that reference there is no exact match to grant.
-        if not pagination.strip_check(reading, truth_text, bag)["ok"]:
-            exact = 0.0
-        elif not bag:
-            exact = 1.0
-        elif furniture_text is None:
-            exact = 0.0                            # NOT JUDGED — the exclusion alone is not a proof
-        else:
-            exact = 1.0 if pagination.furniture_check(
-                reading, truth_text, furniture_text, bag)["ok"] is True else 0.0
-        result["metrics"]["exact"] = exact
+        if bag:
+            if furniture_text is None:
+                exact = 0.0                    # NOT JUDGED — the exclusion alone is not a proof
+            else:
+                exact = 1.0 if pagination.interleave_check(
+                    reading, truth_text, furniture_text, bag)["ok"] else 0.0
+            result["metrics"]["exact"] = exact
         applied = [limitations.apply(lim, truth_text, reading, result, control, floor_bidi)
                    for lim, control in zip(limits, controls)]
         block[name] = {
@@ -143,8 +141,8 @@ def measure_text(pdf_path: str, truth_text: str, reader_names=None, furniture_te
     serialized as-is); `scan` is returned so a certificate can run its structure checks on the SAME parse
     instead of opening the file a second time.
 
-    `furniture_text` is the user's reference for the running header/footer — the text TXT-7 checks on its
-    own after excluding it. Without it the per-reader `ok` is `None`: NOT CHECKED, never a silent pass.
+    `furniture_text` is the user's reference for the header/footer — the text TXT-7 checks on its own after
+    excluding it. Without it the per-reader `ok` is `None`: NOT CHECKED, never a silent pass.
 
     A reader that fails on the file raises (poppler's own behaviour): a tool that could not read a file is
     not a reader that read zero characters, and an exact 0 attributed to it would enter a floor as that
@@ -163,17 +161,17 @@ def measure_text(pdf_path: str, truth_text: str, reader_names=None, furniture_te
     furniture = {}
     for name, reading in readings.items():
         if furniture_text is None:
-            furniture[name] = {"ok": None, "detail": "not checked — no reference text for the running header/footer"}
+            furniture[name] = {"ok": None, "detail": "not checked — no reference text for the header/footer"}
         else:
             got = pagination.furniture_check(reading, truth_text, furniture_text, bag)
             furniture[name] = {"ok": got["ok"], "detail": got["detail"]}
-    held = pagination.held_blocks(scan)
+    single_page = pagination.one_page_blocks(scan)
     return {"readers": measure_readings(scan, readings, truth_text, furniture_text=furniture_text),
             "readings": readings, "missing": missing, "file": file_block(scan), "scan": scan,
             "pagination": {"bag_chars": sum(bag.values()),
                            "pages": pagination.page_texts(scan),
                            "raw_pages": pagination.raw_pages(scan),
-                           "held": [{"page": p, "text": t} for p, t in held],
+                           "single_page": [{"page": p, "text": t} for p, t in single_page],
                            "reference_supplied": furniture_text is not None,
                            "readers": furniture}}
 

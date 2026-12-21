@@ -183,7 +183,7 @@ for text, want, why in (
     got = gate_structure.mixed_numbers(text)
     check(f"numerals-token:{text}", got == want, "" if got == want else f"{got!r} != {want!r} — {why}")
 
-check("checks:count", len(cert["checks"]) == 23, f"{len(cert['checks'])} checks in the certificate")
+check("checks:count", len(cert["checks"]) == 24, f"{len(cert['checks'])} checks in the certificate")
 
 shutil.rmtree(tmp, ignore_errors=True)
 print(f"\nCHECKS IN CERTIFICATE: {len(cert['checks'])} · READERS: {len(cert['readers'])} · "

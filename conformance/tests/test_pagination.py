@@ -1,27 +1,40 @@
 #!/usr/bin/env python3
-"""TXT-7 guard: the RUNNING header/footer — `/Artifact` with `/Type /Pagination` — is excluded, and only it.
+"""TXT-7 guard: the header/footer — `/Artifact` with `/Type /Pagination` — is excluded only by the ONE
+predicate, and the exclusion never stands without its own independent reference.
 
-The rule (standard §TXT-7): the running header/footer is excluded from the exact match ONLY when the file
-marks it `/Artifact` with `/Type /Pagination` AND it is running (its text repeats across pages; a block
-drawn on one page only is held back into the comparison); its text is then checked on its own against the
-user's reference, and the exclusion alone NEVER makes a reading exact — the excess the reader carries must
-equal that reference, or the result is «not judged» (CHK-2, AGT-6). A real paragraph marked `/Artifact`
-(typed or bare) fails by name.
+The amended standard (draft 0.4, §TXT-7, 21 December 2026): the header/footer is excluded from the
+comparison ONLY when it is marked `/Artifact` with `/Type /Pagination` AND its own text matches an
+independent reference text by the same exact match; without that reference no match is claimed; what of it
+appears on one page is named in the report with its page. The «repeated only» condition of round 2 is gone.
+
+The predicate is an INTERLEAVING: the reader's words are a shuffle of the reference text's words and the
+header/footer reference's words, each sequence in its own order, nothing added, nothing lost — decided by a
+dynamic program (`pagination._interleaves`), never by a greedy embedding. Tied to the file: the reference's
+characters are the characters drawn inside `/Artifact /Pagination`.
 
 Controls, each of which fails by name (and on the verdict where the audit asked for the verdict):
-  1. EMPTY BAG IS THE PLAIN EXACT MATCH — a file with no `/Artifact /Pagination` text is `N(out) == N(truth)`.
-  2. GOOD RUNNING HEADER + ITS REFERENCE = PASS — the two-page fixture with a clean repeated header: the raw
-     reading is NOT N-equal to the reference; the exclusion + the reference make it PASS. (Positive control.)
-  3. SAME GOOD HEADER, NO REFERENCE — NOT PASS: `exact` stays 0 and `pagination-text` says NOT CHECKED.
-  4. BROKEN BODY, HEADER REPEATS THE BODY LINE — with the reference FAIL (`pagination-text` fails: the excess
-     is not the reference), without the reference NOT PASS — even though the exclusion predicate alone
-     (multiset + order) would accept the reading.
-  5. LETTER TRANSPOSED INSIDE THE FOOTER — FAIL: the exclusion holds (same multiset) and the header/footer
-     text read is not the reference.
-  6. HEADER WITHOUT `/Type /Pagination` (bare `/Artifact`) — not excluded: `exact` 0, FAIL.
-  7. REAL PARAGRAPH IN A BARE `/Artifact` — FAIL from `pagination-content`, naming word and page.
-  8. TEXT WITH NO MARKING AT ALL — FAIL from `all-text-tagged`.
-  9. SINGLE-PAGE `/Pagination` HEADER — not running: held, not excluded, FAIL.
+  1. THE DP AND ITS TIES — ambiguous prefix accepted (truth «نص القسم الأول.» with a header «نص الفرع
+     الأول.» repeated at the top: a greedy embedding fails on it, the interleaving accepts it); wrong order,
+     wrong length and mismatched characters rejected; an empty header reference is the plain exact match.
+  2. BASE FIXTURE `bld-heading` (both tier-1 readers exact) — no `/Artifact /Pagination` text: the bag is
+     empty and the verdict is unchanged (PASS, exact = N(out) == N(truth) for every reader).
+  3. GOOD RUNNING HEADER + REFERENCE = PASS; the raw reading is NOT N-equal (the exclusion is what passes it).
+  4. SAME GOOD HEADER, NO REFERENCE — NOT PASS: `exact` stays 0, `pagination-text` says NOT CHECKED.
+  5. BROKEN BODY, HEADER REPEATS THE BODY LINE — the character multiset alone would accept it; the verdict
+     is FAIL with the reference (`pagination-text` fails) and FAIL without it.
+  6. LETTER TRANSPOSED IN THE HEADER — FAIL (same multiset, the reference catches it).
+  7. HEADER WITHOUT `/Type /Pagination` (bare `/Artifact`) — not excluded: `exact` 0, FAIL.
+  8. REAL PARAGRAPH IN A BARE `/Artifact` — FAIL from `pagination-content`, naming word and page.
+  9. TEXT WITH NO MARKING AT ALL — FAIL from `all-text-tagged`.
+ 10. (أ) PARAGRAPH CARRYING ITS /MCID INSIDE `/Artifact` — FAIL from `artifact-nesting`, naming the words
+     and the page (the verdict-level gap of round 2).
+ 11. `/Artifact` INSIDE MARKED TEXT — FAIL from `artifact-nesting` too.
+ 12. (ج) SINGLE-PAGE DOCUMENT WITH A HEADER/FOOTER AND ITS REFERENCE — PASS (was FAIL under the «repeated»
+     rule); a transposed letter in it FAILS; without the reference NOT PASS.
+ 13. (ب) HEADER THAT STARTS WITH THE WORD THE BODY STARTS WITH — PASS with its reference (see 1 for why a
+     greedy embedding would refuse it); with a transposed letter FAILS.
+ 14. (ج) HEADER WHOSE TITLE CHANGES FROM PAGE TO PAGE — PASS with its reference; transposed letter FAILS.
+ 15. THE REPORT lists the excluded text page by page and names the one-page block with its page.
 """
 import os
 import sys
@@ -37,7 +50,7 @@ os.chdir(REPO)
 
 from conformance import certificate  # noqa: E402
 from conformance.adapters import chrome  # noqa: E402
-from conformance.checks import metrics, mcid_text, pagination, structure  # noqa: E402
+from conformance.checks import metrics, mcid_text, pagination  # noqa: E402
 from conformance.corpus import cases as corpus_cases  # noqa: E402
 from conformance.readers import text_many  # noqa: E402
 
@@ -79,7 +92,7 @@ def block_range(instr, mcid):
 
 def copy_block(instr, rng, kind="pagination", swap=False):
     """The block re-marked as a /Artifact: 'pagination' -> BDC /Type /Pagination; 'bare' -> BMC /Artifact.
-    `swap` transposes the 2nd and 3rd glyph shows (a letter reversed inside the running text)."""
+    `swap` transposes the 2nd and 3rd glyph shows (a letter reversed inside the text)."""
     blk = list(instr[rng[0]:rng[1] + 1])
     if kind == "pagination":
         blk[0] = ins("BDC", pikepdf.Name("/Artifact"), pikepdf.Dictionary(Type=pikepdf.Name("/Pagination")))
@@ -92,26 +105,47 @@ def copy_block(instr, rng, kind="pagination", swap=False):
     return blk
 
 
+def remark(instr, rng, kind="pagination", swap=False):
+    """The stream with the block at `rng` re-marked in place (same length)."""
+    blk = copy_block(instr, rng, kind=kind, swap=swap)
+    return list(instr[:rng[0]]) + blk + list(instr[rng[1] + 1:])
+
+
+def drop(instr, rng):
+    """The stream without the block at `rng` (the structure tree is left as it is: only the stream is read)."""
+    return list(instr[:rng[0]]) + list(instr[rng[1] + 1:])
+
+
 def with_header(instr, rng, header, dy=100):
     """The page content with the header block inserted right after `rng`, translated `dy` points up."""
     return (list(instr[:rng[1] + 1]) + [ins("q"), ins("cm", 1, 0, 0, 1, 0, dy)] + header + [ins("Q")]
             + list(instr[rng[1] + 1:]))
 
 
-def two_page(pdf, page1_instr, path):
-    """Page 1 as given; page 2 the same content (so the header really runs on two pages and both readers
-    read it the way they already read page 1 — a lone drawn line is read unreliably by both)."""
+def two_page(pdf, page1_instr, path, page2_instr=None):
+    """Page 1 as given; page 2 the same content unless `page2_instr` says otherwise (so a header really runs
+    on two pages and both readers read it the way they already read page 1 — a lone drawn line is read
+    unreliably by both)."""
+    page2_instr = page1_instr if page2_instr is None else page2_instr
     pdf.pages[0].obj["/Contents"] = pdf.make_stream(pikepdf.unparse_content_stream(page1_instr))
     mb = pdf.pages[0].MediaBox
     p2 = pdf.add_blank_page(page_size=(float(mb[2]), float(mb[3])))
     p2.obj["/Resources"] = pdf.pages[0].obj["/Resources"]
-    p2.obj["/Contents"] = pdf.make_stream(pikepdf.unparse_content_stream(page1_instr))
+    p2.obj["/Contents"] = pdf.make_stream(pikepdf.unparse_content_stream(page2_instr))
     pdf.save(path)
 
 
 def single_page(pdf, content, path):
     pdf.pages[0].obj["/Contents"] = pdf.make_stream(pikepdf.unparse_content_stream(content))
     pdf.save(path)
+
+
+def custom_case(cid, paragraphs, path):
+    """One rendered case of plain paragraphs (chrome + the pipeline's text layer), the way the corpus is built."""
+    case = {"id": cid, "category": "pagination", "lang": "ar", "font": "amiri",
+            "blocks": [{"type": "paragraph", "text": t} for t in paragraphs]}
+    chrome.render_case(case, path, "chrome")
+    return case
 
 
 def statuses(cert, prefix="pagination"):
@@ -122,9 +156,7 @@ def status(cert, cid):
     return next((c["status"] for c in cert["checks"] if c["id"] == cid), None)
 
 
-# ---------------------------------------------------------------- 1. with no pagination text the predicate
-# is the plain exact match: N(out) == N(truth). The cases include the two traps — a space moved, and a word
-# glued — where a character-multiset approach would be fooled.
+# ============================================================== 1. THE PREDICATE — interleaving, by DP
 PAIRS = [
     ("مرحبا بالعالم", "مرحبا بالعالم", True),
     ("مرحبا  بالعالم", "مرحبا بالعالم", True),          # N collapses whitespace
@@ -134,17 +166,52 @@ PAIRS = [
     ("ب مرحبا", "مرحبا ب", False),                      # order changed
 ]
 bad = []
-for out, truth, want in PAIRS:
-    got = pagination.strip_check(out, truth, Counter())["ok"]
+for out, truth_i, want in PAIRS:
+    got = pagination.interleave_check(out, truth_i, "", Counter())["ok"]
     if got != want:
-        bad.append((out, truth, want, got))
-check("empty-bag-is-plain-exact", not bad, str(bad[:3]))
+        bad.append((out, truth_i, want, got))
+check("empty-bag-plain-exact", not bad, str(bad[:3]))
 
-# ---------------------------------------------------------------- the base fixture: `bld-heading`, a corpus
+# (ب) the ambiguous prefix: truth starts with «نص», the header also starts with «نص» and differs after it.
+# A greedy embedding of the truth in the reading takes the header's «نص» for truth's first word and leaves a
+# leftover that is not the reference; the interleaving DP finds the assignment.
+T_PREFIX, F_PREFIX = "نص القسم الأول.", "نص الفرع الأول."
+R_PREFIX = metrics.N(F_PREFIX + " " + T_PREFIX)          # header drawn first (top of page), then the body
+prefix_ok = pagination.interleave_check(R_PREFIX, T_PREFIX, F_PREFIX, pagination._nonspace(F_PREFIX))
+check("shuffle:ambiguous-prefix-accepted", prefix_ok["ok"] is True and prefix_ok["chars"] is True,
+      "the DP accepts header-then-body with a shared first word")
+# the greedy embedding (round 2's `_embedding`) would have failed on exactly this reading
+g_out = metrics.N(R_PREFIX).split()
+g_truth = metrics.N(T_PREFIX).split()
+gi, g_rest = 0, []
+for tok in g_out:
+    if gi < len(g_truth) and tok == g_truth[gi]:
+        gi += 1
+    else:
+        g_rest.append(tok)
+check("shuffle:greedy-embedding-would-reject", " ".join(g_rest) != metrics.N(F_PREFIX),
+      f"greedy leftover «{' '.join(g_rest)}» is not the reference — why the DP replaced it")
+
+# wrong order: the same words, but the header's second word appears before its first
+r_wrong = metrics.N("الفرع نص الأول. نص القسم الأول.")
+check("shuffle:wrong-order-rejected",
+      pagination.interleave_check(r_wrong, T_PREFIX, F_PREFIX,
+                                  pagination._nonspace(F_PREFIX))["ok"] is False, "")
+# a word lost / added
+check("shuffle:length-rejected",
+      pagination.interleave_check(metrics.N(F_PREFIX + " زائد " + T_PREFIX), T_PREFIX, F_PREFIX,
+                                  pagination._nonspace(F_PREFIX))["ok"] is False, "")
+# characters tied to the file: an interleaving whose reference characters are not the ones drawn is refused
+check("shuffle:chars-tied-to-file",
+      pagination.interleave_check(R_PREFIX, T_PREFIX, F_PREFIX, Counter())["chars"] is False
+      and pagination.interleave_check(R_PREFIX, T_PREFIX, F_PREFIX,
+                                      pagination._nonspace(F_PREFIX))["chars"] is True, "")
+
+# ============================================================== the base fixture: `bld-heading`, a corpus
 # case both tier-1 readers read exactly (CI report 2026-12-21: exact 1 in PDFium and PDFKit).
 tmp = tempfile.mkdtemp(prefix="pag-txt7-")
 case = corpus_cases.by_id(["bld-heading"])[0]
-truth = structure._truth_text(case)
+truth = "\n".join(b["text"] for b in case["blocks"])
 base = os.path.join(tmp, "case.pdf")
 chrome.render_case(case, base, "chrome")
 truth2 = truth + "\n" + truth                        # the two-page fixture repeats the case content
@@ -161,33 +228,33 @@ for name, blk in base_cert["readers"].items():
 check("no-pagination-same-verdict", not mism and base_cert["verdict"] == "PASS",
       "readers whose exact moved: " + ", ".join(mism) + f" · verdict {base_cert['verdict']}")
 
-# ---------------------------------------------------------------- fixtures
+# ============================================================== fixtures on the base case
 with pikepdf.open(base) as pdf:
     instr = list(pikepdf.parse_content_stream(pdf.pages[0]))
 rng0 = block_range(instr, 0)                          # the heading «عنوان عريض»
 rng1 = block_range(instr, 1)                          # the paragraph «فقرة تحت العنوان العريض.»
 paths = {}
 
-# 2. good running header: two pages, clean header copy of the heading
+# good running header: two pages, clean header copy of the heading
 with pikepdf.open(base) as pdf:
     paths["good"] = os.path.join(tmp, "good.pdf")
     two_page(pdf, with_header(instr, rng0, copy_block(instr, rng0)), paths["good"])
-# 3. broken body: the body heading transposed (same characters, wrong word), header keeps the clean line
+# broken body: the body heading transposed (same characters, wrong word), header keeps the clean line
 with pikepdf.open(base) as pdf:
     tjs = [i for i in range(rng0[0], rng0[1] + 1) if str(instr[i].operator) == "Tj"]
     body = list(instr)
     body[tjs[1]], body[tjs[2]] = ins("Tj", instr[tjs[2]].operands[0]), ins("Tj", instr[tjs[1]].operands[0])
     paths["broken"] = os.path.join(tmp, "broken.pdf")
     two_page(pdf, with_header(body, rng0, copy_block(instr, rng0)), paths["broken"])
-# 4. reversed letter inside the footer (the header copy itself transposed)
+# reversed letter inside the header (the header copy itself transposed)
 with pikepdf.open(base) as pdf:
     paths["rev"] = os.path.join(tmp, "rev.pdf")
     two_page(pdf, with_header(instr, rng0, copy_block(instr, rng0, swap=True)), paths["rev"])
-# 5. header in a bare /Artifact (no /Type /Pagination): never excluded
+# header in a bare /Artifact (no /Type /Pagination): never excluded
 with pikepdf.open(base) as pdf:
     paths["bare"] = os.path.join(tmp, "bare.pdf")
     two_page(pdf, with_header(instr, rng0, copy_block(instr, rng0, kind="bare")), paths["bare"])
-# 6. a real paragraph in a bare /Artifact (plus a good running header)
+# a real paragraph in a bare /Artifact (plus a good header)
 with pikepdf.open(base) as pdf:
     body = list(instr)
     body[rng1[0]] = ins("BMC", pikepdf.Name("/Artifact"))
@@ -195,17 +262,69 @@ with pikepdf.open(base) as pdf:
              + copy_block(instr, rng0) + [ins("Q")] + body[rng1[1] + 1:])
     paths["barepara"] = os.path.join(tmp, "barepara.pdf")
     two_page(pdf, page1, paths["barepara"])
-# 7. text with no marking at all: the heading's BDC/EMC dropped
+# text with no marking at all: the heading's BDC/EMC dropped
 with pikepdf.open(base) as pdf:
     paths["unmarked"] = os.path.join(tmp, "unmarked.pdf")
     single_page(pdf, list(instr[:rng0[0]]) + list(instr[rng0[0] + 1:rng0[1]]) + list(instr[rng0[1] + 1:]),
                 paths["unmarked"])
-# 8. a /Pagination header on ONE page only — not running, held
+# (أ) a paragraph that keeps its /MCID but is wrapped in a bare /Artifact
 with pikepdf.open(base) as pdf:
-    paths["onepage"] = os.path.join(tmp, "onepage.pdf")
-    single_page(pdf, with_header(instr, rng0, copy_block(instr, rng0)), paths["onepage"])
+    wrapped = ([ins("BMC", pikepdf.Name("/Artifact"))] + list(instr[rng1[0]:rng1[1] + 1]) + [ins("EMC")])
+    paths["nested_mcid"] = os.path.join(tmp, "nested-mcid.pdf")
+    single_page(pdf, list(instr[:rng1[0]]) + wrapped + list(instr[rng1[1] + 1:]), paths["nested_mcid"])
+# an /Artifact (the header) opened inside marked text that carries an /MCID
+with pikepdf.open(base) as pdf:
+    hdr = copy_block(instr, rng0)
+    page_w = (list(instr[:rng0[1] + 1]) + [ins("q"), ins("cm", 1, 0, 0, 1, 0, 100),
+              ins("BDC", pikepdf.Name("/Span"), pikepdf.Dictionary(MCID=900))] + hdr
+              + [ins("EMC"), ins("Q")] + list(instr[rng0[1] + 1:]))
+    paths["nested_art"] = os.path.join(tmp, "nested-art.pdf")
+    single_page(pdf, page_w, paths["nested_art"])
 
-# ---------------------------------------------------------------- 2. GOOD RUNNING HEADER + REFERENCE = PASS
+# ============================================================== custom fixtures (own text, own truth)
+# (ج) single page with a footer: «تقرير قصير» is the footer text, the body is «نص القسم الأول.»
+f_onepage = os.path.join(tmp, "one-page-base.pdf")
+custom_case("pag-onepage", ["تقرير قصير", "نص القسم الأول."], f_onepage)
+with pikepdf.open(f_onepage) as pdf:
+    ci = list(pikepdf.parse_content_stream(pdf.pages[0]))
+o_r0, o_r1 = block_range(ci, 0), block_range(ci, 1)
+paths["onepage"] = os.path.join(tmp, "one-page.pdf")
+paths["onepage_rev"] = os.path.join(tmp, "one-page-rev.pdf")
+with pikepdf.open(f_onepage) as pdf:
+    single_page(pdf, remark(ci, o_r0), paths["onepage"])
+with pikepdf.open(f_onepage) as pdf:
+    single_page(pdf, remark(ci, o_r0, swap=True), paths["onepage_rev"])
+
+# (ب) header whose first word is the body's first word
+f_prefix = os.path.join(tmp, "prefix-base.pdf")
+custom_case("pag-prefix", [F_PREFIX, T_PREFIX], f_prefix)
+with pikepdf.open(f_prefix) as pdf:
+    ci_p = list(pikepdf.parse_content_stream(pdf.pages[0]))
+p_r0, p_r1 = block_range(ci_p, 0), block_range(ci_p, 1)
+paths["prefix"] = os.path.join(tmp, "prefix.pdf")
+paths["prefix_rev"] = os.path.join(tmp, "prefix-rev.pdf")
+with pikepdf.open(f_prefix) as pdf:
+    single_page(pdf, remark(ci_p, p_r0), paths["prefix"])
+with pikepdf.open(f_prefix) as pdf:
+    single_page(pdf, remark(ci_p, p_r0, swap=True), paths["prefix_rev"])
+
+# (ج) header whose title changes from page to page
+f_vary = os.path.join(tmp, "vary-base.pdf")
+custom_case("pag-vary", ["عنوان الفصل الأول", "عنوان الفصل الثاني", "نص القسم الأول."], f_vary)
+with pikepdf.open(f_vary) as pdf:
+    ci_v = list(pikepdf.parse_content_stream(pdf.pages[0]))
+v_r0, v_r1, v_r2 = block_range(ci_v, 0), block_range(ci_v, 1), block_range(ci_v, 2)
+paths["vary"] = os.path.join(tmp, "vary.pdf")
+paths["vary_rev"] = os.path.join(tmp, "vary-rev.pdf")
+vary_p1 = remark(drop(ci_v, v_r1), v_r0)               # p1: title 1 (as the header) + body
+vary_p2 = drop(remark(ci_v, v_r1), v_r0)               # p2: title 2 (as the header) + body
+vary_p1_rev = remark(drop(ci_v, v_r1), v_r0, swap=True)
+with pikepdf.open(f_vary) as pdf:
+    two_page(pdf, vary_p1, paths["vary"], vary_p2)
+with pikepdf.open(f_vary) as pdf:
+    two_page(pdf, vary_p1_rev, paths["vary_rev"], vary_p2)
+
+# ============================================================== 3. GOOD RUNNING HEADER + REFERENCE = PASS
 good = certificate.certify(paths["good"], truth_text=truth2, furniture_text=REF2)
 good_reading = text_many("pdfium", [paths["good"]])[0]
 check("good:raw-reading-differs", metrics.N(good_reading) != metrics.N(truth2),
@@ -214,7 +333,7 @@ check("good:verdict-pass-with-reference", good["verdict"] == "PASS", good["verdi
 check("good:furniture-text-passes", status(good, "pagination-text") == "pass",
       statuses(good).get("pagination-text", ("", ""))[1][:80])
 
-# ---------------------------------------------------------------- 3. GOOD HEADER, NO REFERENCE: NOT PASS
+# ============================================================== 4. GOOD HEADER, NO REFERENCE: NOT PASS
 good_noref = certificate.certify(paths["good"], truth_text=truth2)
 check("good:no-reference-not-pass", good_noref["verdict"] != "PASS"
       and good_noref["readers"]["pdfium"]["exact"] == 0
@@ -222,12 +341,13 @@ check("good:no-reference-not-pass", good_noref["verdict"] != "PASS"
       and "NOT CHECKED" in statuses(good_noref).get("pagination-text", ("", ""))[1],
       good_noref["verdict_detail"][:100] + " · " + statuses(good_noref).get("pagination-text", ("", ""))[1][:60])
 
-# ---------------------------------------------------------------- 4. BROKEN BODY, HEADER REPEATS THE LINE
+# ============================================================== 5. BROKEN BODY, HEADER REPEATS THE LINE
 broken_scan = mcid_text.scan(paths["broken"])
-broken_bag = pagination.bag(broken_scan)
-broken_strip = pagination.strip_check(text_many("pdfium", [paths["broken"]])[0], truth2, broken_bag)
-check("broken:exclusion-predicate-alone-would-accept", broken_strip["ok"],
-      "multiset + order alone say ok — which is why the reference is required")
+broken_reading = text_many("pdfium", [paths["broken"]])[0]
+broken_multiset_ok = (Counter(ch for ch in metrics.N(broken_reading) if not ch.isspace())
+                      == Counter(ch for ch in metrics.N(truth2) if not ch.isspace()) + pagination.bag(broken_scan))
+check("broken:multiset-alone-would-accept", broken_multiset_ok,
+      "the character multiset (and the old bag) would accept it — the interleaving refuses it")
 broken_ref = certificate.certify(paths["broken"], truth_text=truth2, furniture_text=REF2)
 check("broken:with-reference-fails", broken_ref["verdict"] == "FAIL"
       and status(broken_ref, "pagination-text") == "fail",
@@ -236,44 +356,80 @@ broken_noref = certificate.certify(paths["broken"], truth_text=truth2)
 check("broken:no-reference-not-pass", broken_noref["verdict"] == "FAIL",
       broken_noref["verdict_detail"][:110])
 
-# ---------------------------------------------------------------- 5. A LETTER TRANSPOSED IN THE FOOTER
+# ============================================================== 6. A LETTER TRANSPOSED IN THE HEADER
 rev = certificate.certify(paths["rev"], truth_text=truth2, furniture_text=REF2)
-check("rev:exclusion-holds", rev["readers"]["pdfium"]["exact"] == 0 and
-      pagination.strip_check(text_many("pdfium", [paths["rev"]])[0], truth2, pagination.bag(mcid_text.scan(paths["rev"])))["ok"],
-      "the multiset is unchanged, so the exclusion predicate still holds — only the reference catches it")
 check("rev:furniture-text-fails", rev["verdict"] == "FAIL" and status(rev, "pagination-text") == "fail",
       statuses(rev).get("pagination-text", ("", ""))[1][:100])
 
-# ---------------------------------------------------------------- 6. HEADER WITHOUT /Pagination: NOT excluded
+# ============================================================== 7. HEADER WITHOUT /Pagination: NOT excluded
 bare = certificate.certify(paths["bare"], truth_text=truth2, furniture_text=REF2)
 check("bare:not-excluded", bare["readers"]["pdfium"]["exact"] == 0 and bare["verdict"] == "FAIL",
       bare["verdict_detail"][:110])
 
-# ---------------------------------------------------------------- 7. PARAGRAPH IN A BARE /Artifact
+# ============================================================== 8. PARAGRAPH IN A BARE /Artifact
 barepara = certificate.certify(paths["barepara"], truth_text=truth2, furniture_text=REF2)
 bp_reason = statuses(barepara).get("pagination-content", ("", ""))[1]
 check("barepara:content-fails-by-name", barepara["verdict"] == "FAIL"
       and status(barepara, "pagination-content") == "fail" and "فقرة" in bp_reason and "p1" in bp_reason,
       bp_reason[:130])
 
-# ---------------------------------------------------------------- 8. UNMARKED TEXT: all-text-tagged fails
+# ============================================================== 9. UNMARKED TEXT: all-text-tagged fails
 unmarked = certificate.certify(paths["unmarked"], truth_text=truth)
 check("unmarked:all-text-tagged-fails", unmarked["verdict"] == "FAIL"
       and status(unmarked, "all-text-tagged") == "fail",
       next((c["reason"] for c in unmarked["checks"] if c["id"] == "all-text-tagged"), "")[:90])
 
-# ---------------------------------------------------------------- 9. SINGLE-PAGE /Pagination: NOT RUNNING
-onepage = certificate.certify(paths["onepage"], truth_text=truth, furniture_text="عنوان عريض")
-op_excl = statuses(onepage).get("pagination-excluded", ("", ""))[1]
-check("onepage:not-running-held", onepage["verdict"] == "FAIL" and "held" in op_excl
-      and onepage["readers"]["pdfium"]["exact"] == 0,
-      op_excl[:120])
+# ============================================================== 10. (أ) /MCID INSIDE /Artifact: FAIL by name
+nested_mcid = certificate.certify(paths["nested_mcid"], truth_text=truth)
+nm_reason = next((c["reason"] for c in nested_mcid["checks"] if c["id"] == "artifact-nesting"), "")
+check("nested:mcid-in-artifact-fails", nested_mcid["verdict"] == "FAIL"
+      and status(nested_mcid, "artifact-nesting") == "fail" and "mcid-in-artifact" in nm_reason
+      and "p1" in nm_reason and "«" in nm_reason, nm_reason[:130])
 
-# ---------------------------------------------------------------- the markdown report carries what was excluded
+# ============================================================== 11. /Artifact INSIDE MARKED TEXT: FAIL
+nested_art = certificate.certify(paths["nested_art"], truth_text=truth, furniture_text="عنوان عريض")
+na_reason = next((c["reason"] for c in nested_art["checks"] if c["id"] == "artifact-nesting"), "")
+check("nested:artifact-in-marked-fails", nested_art["verdict"] == "FAIL"
+      and status(nested_art, "artifact-nesting") == "fail" and "artifact-in-marked" in na_reason,
+      na_reason[:130])
+
+# ============================================================== 12. (ج) SINGLE-PAGE DOCUMENT WITH ITS REFERENCE
+T_ONE, F_ONE = "نص القسم الأول.", "تقرير قصير"
+onepage = certificate.certify(paths["onepage"], truth_text=T_ONE, furniture_text=F_ONE)
+check("onepage:verdict-pass-with-reference", onepage["verdict"] == "PASS", onepage["verdict_detail"][:120])
+onepage_rev = certificate.certify(paths["onepage_rev"], truth_text=T_ONE, furniture_text=F_ONE)
+check("onepage:reversed-header-fails", onepage_rev["verdict"] == "FAIL"
+      and status(onepage_rev, "pagination-text") == "fail",
+      statuses(onepage_rev).get("pagination-text", ("", ""))[1][:100])
+onepage_noref = certificate.certify(paths["onepage"], truth_text=T_ONE)
+check("onepage:no-reference-not-pass", onepage_noref["verdict"] != "PASS"
+      and status(onepage_noref, "pagination-text") == "na", onepage_noref["verdict_detail"][:100])
+
+# ============================================================== 13. (ب) SHARED FIRST WORD
+prefix = certificate.certify(paths["prefix"], truth_text=T_PREFIX, furniture_text=F_PREFIX)
+check("prefix:verdict-pass-with-reference", prefix["verdict"] == "PASS", prefix["verdict_detail"][:120])
+prefix_rev = certificate.certify(paths["prefix_rev"], truth_text=T_PREFIX, furniture_text=F_PREFIX)
+check("prefix:reversed-header-fails", prefix_rev["verdict"] == "FAIL"
+      and status(prefix_rev, "pagination-text") == "fail",
+      statuses(prefix_rev).get("pagination-text", ("", ""))[1][:100])
+
+# ============================================================== 14. (ج) HEADER TITLE CHANGES PER PAGE
+T_VARY = "نص القسم الأول.\nنص القسم الأول."
+F_VARY = "عنوان الفصل الأول\nعنوان الفصل الثاني"
+vary = certificate.certify(paths["vary"], truth_text=T_VARY, furniture_text=F_VARY)
+check("varying:verdict-pass-with-reference", vary["verdict"] == "PASS", vary["verdict_detail"][:120])
+vary_rev = certificate.certify(paths["vary_rev"], truth_text=T_VARY, furniture_text=F_VARY)
+check("varying:reversed-header-fails", vary_rev["verdict"] == "FAIL"
+      and status(vary_rev, "pagination-text") == "fail",
+      statuses(vary_rev).get("pagination-text", ("", ""))[1][:100])
+
+# ============================================================== 15. THE REPORT
 from arabic_pdf_check import markdown  # noqa: E402
-md = markdown.render_reference(good)
+md = markdown.render_reference(onepage)
 check("report:lists-excluded-text", "pagination-excluded" in md and "p1 «" in md,
       "the human report lists the excluded text page by page")
+check("report:names-one-page-block", "one page only" in md and "p1 «" in md,
+      "the block drawn on one page is named with its page for a human to review")
 
 print(f"\nTXT-7 CONTROLS: {len(ran)} checked · base case {case['id']!r} · fixture {os.path.basename(tmp)}")
 if fails:
