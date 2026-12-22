@@ -571,6 +571,7 @@ jobs:
           python3 conformance/tests/test_a3b_claim.py
           python3 conformance/tests/test_private_keys.py
           python3 conformance/tests/test_pagination.py
+          python3 conformance/tests/test_invisible_actualtext.py
 
       # The run's raw numbers are what a floors acceptance is made from: a version with no floors fails the
       # step above, and this artifact is the input to `conformance ratchet accept --from results.json`.
