@@ -791,16 +791,21 @@ check("block-text: the healthy page-17 line passes",
       sr.block_text_problems({"/P": [_page17_source]}, {"/P": [_page17_source]}) == [])
 
 # the numbered list: the attribute is required by the gate, and deleting it is caught.
-def _numbered_tree(label, numbering):
+def _numbered_tree(label, numbering, wrap=False):
     pdf = pikepdf.new()
     pdf.add_blank_page()
 
     def element(role, **extra):
         return pdf.make_indirect(pikepdf.Dictionary(Type=pikepdf.Name("/StructElem"), S=pikepdf.Name(role), **extra))
 
-    item = element("/LI", K=pikepdf.Array([element("/Lbl", ActualText=pikepdf.String(label)),
-                                           element("/LBody", ActualText=pikepdf.String("متن"))]))
-    listing = element("/L", K=pikepdf.Array([item]))
+    lbl, body = element("/Lbl", ActualText=pikepdf.String(label)), element("/LBody", ActualText=pikepdf.String("متن"))
+    item = element("/LI", K=pikepdf.Array([lbl, body]))
+    lbl["/P"] = body["/P"] = item
+    holder = element("/Div", K=pikepdf.Array([item])) if wrap else None
+    listing = element("/L", K=pikepdf.Array([holder if wrap else item]))
+    item["/P"] = holder if wrap else listing
+    if wrap:
+        holder["/P"] = listing
     if numbering:
         listing["/A"] = pikepdf.Array([pikepdf.Dictionary(O=pikepdf.Name("/List"),
                                                           ListNumbering=pikepdf.Name(numbering))])
@@ -812,6 +817,9 @@ def _numbered_tree(label, numbering):
 check("numbering: a numbered list with /Decimal passes", sr.numbering_problems(_numbered_tree("١", "/Decimal"), {}) == [])
 check("numbering mutation: deleting ListNumbering fails", bool(sr.numbering_problems(_numbered_tree("١", None), {})))
 check("numbering mutation: /Disc on a numbered list fails", bool(sr.numbering_problems(_numbered_tree("١", "/Disc"), {})))
+check("numbering: a wrapped item (/L → /Div → /LI) is still required to be /Decimal",
+      bool(sr.numbering_problems(_numbered_tree("١", None, wrap=True), {})))
+check("numbering: a label «١.» is a number too", bool(sr.numbering_problems(_numbered_tree("١.", None), {})))
 check("numbering: a bulleted list is left alone", sr.numbering_problems(_numbered_tree("•", "/Disc"), {}) == [])
 check("dom-blocks: an item with no body text is no /LBody run",
       sr.dom_blocks('<ul><li><span data-list-label>١</span></li></ul>')["/LBody"] == [])
@@ -834,6 +842,33 @@ finally:
     readers_module.load = _real_load
 check("mark-position mutation: a failed reader is named and the check is not a PASS",
       _row["ok"] is False and "required reader failed: mupdf" in _row["detail"])
+
+
+# label-position through the check itself, with planted readers: its verdict is what the gate prints.
+_LABELLED = "<ol><li><span data-list-label>٢</span> القارئ يعكس المجموعة فيصل الأتمتة</li></ol>"
+_OUTSIDE, _INSIDE = "٢ القارئ يعكس المجموعة فيصل الأتمتة", "القارئ يعكس ٢ المجموعة فيصل الأتمتة"
+
+
+def _label_row(text, failing=None):
+    def load(name):
+        if name == failing:
+            raise RuntimeError("planted")
+        return type("Reader", (), {"pages_many": staticmethod(lambda paths: [[text] for _ in paths])})
+
+    readers_module.load = load
+    try:
+        return sr.check_label_position("unused.pdf", _LABELLED, spec="a_spec_with_no_declaration")
+    finally:
+        readers_module.load = _real_load
+
+
+check("label-position: a number before its sentence passes", _label_row(_OUTSIDE)["ok"] is True)
+check("label-position mutation: a number inside its sentence is not a PASS", _label_row(_INSIDE)["ok"] is False)
+_row = _label_row(_OUTSIDE, failing="mupdf")
+check("label-position mutation: a failed reader is named and the check is not a PASS",
+      _row["ok"] is False and "required reader failed: mupdf" in _row["detail"])
+check("numbering is part of roles", any("ListNumbering" in problem for problem in sr.check_roles(
+    _numbered_tree("١", None), "<p>x</p>")["data"].get("problems", [])))
 
 
 # property-based: shuffle the children of any block; every order that changes the word sequence must fail.

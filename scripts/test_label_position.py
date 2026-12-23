@@ -3,10 +3,12 @@
 
 Usage: python3 scripts/test_label_position.py report.pdf      (needs CHROME_PATH and the required readers)
 
-Part 1: synthetic pages — every status, both directions of the declared list, and a reader that glues the
-number to a word. Part 2, on the BUILT report: it passes; the same report rebuilt WITHOUT the line-end
-placement (`LINE_END_SPACE_SAME_BASELINE`, fix_text_layer.space_wrapped_lines) fails on exactly the ten
-positions that round measured — five in MuPDF, five in pdf.js. A check that cannot name them is not guarding.
+Part 1: synthetic pages — every status and the reason `problems()` gives for it, both directions of the
+declared list, and the traps a shortest window falls into. Part 2, on the BUILT report: it passes; the same
+report rebuilt WITHOUT the line-end placement (`LINE_END_SPACE_SAME_BASELINE`,
+fix_text_layer.space_wrapped_lines) fails on exactly the ten positions that round measured — five in MuPDF,
+five in pdf.js — and the gate's own command line says so. Part 3: the gate's command line also refuses the
+built report once ListNumbering is deleted from it.
 """
 import os
 import subprocess
@@ -18,12 +20,17 @@ PROJ = os.path.abspath(os.path.join(HERE, ".."))
 sys.path[:0] = [HERE, PROJ]
 
 import label_position as lp  # noqa: E402
+import screen_reader  # noqa: E402
 import spec_loader  # noqa: E402
 from conformance import readers  # noqa: E402
 from render_markup import rendered_markup  # noqa: E402
+import pikepdf  # noqa: E402
 
-#: the declared positions may only disappear: raising one of these is a reviewer's written decision
-CEILING = {"report_spec": 5, "report_print_spec": 5, "nav_spec": 8}
+#: the declared positions, one by one: they may only disappear. A new or different one needs the reviewer's
+#: written decision, and then this set changes with it, in the same diff.
+_PDFIUM = {("pdfium", 5, "٣"), ("pdfium", 8, "١"), ("pdfium", 8, "٢"), ("pdfium", 9, "٢"), ("pdfium", 11, "٢")}
+ALLOWED = {"report_spec": _PDFIUM, "report_print_spec": _PDFIUM,
+           "nav_spec": {(reader, 5, label) for reader in ("mupdf", "pdfjs") for label in "١٢٣٤"}}
 #: what the unfixed build does (reviewer's measurement on PR #104, reproduced on macOS)
 BROKEN = {(reader, page, label) for reader in ("mupdf", "pdfjs")
           for page, label in ((5, "٢"), (9, "١"), (9, "٢"), (11, "١"), (11, "٢"))}
@@ -47,32 +54,73 @@ def page(before="", middle="", after=""):
                                 "خاتمة"] if x)
 
 
-def status(text):
-    return lp.measure(MARKUP, {"r": [text]})[0]["status"]
+def rows(*texts, markup=MARKUP, reader="r"):
+    return lp.measure(markup, {reader: list(texts)})
+
+
+def status(text, markup=MARKUP):
+    return rows(text, markup=markup)[0]["status"]
+
+
+def says(rows_, limits, fragment, measured=("r",)):
+    return any(fragment in problem for problem in lp.problems(rows_, limits, set(measured)))
 
 
 check("number before its sentence is outside", status(page(before="٢")) == "outside", status(page(before="٢")))
 check("number after its sentence is outside", status(page(after="٢")) == "outside", status(page(after="٢")))
 check("number between two words of its sentence is inside", status(page(middle="٢")) == "inside")
 check("a number glued to a word inside the sentence is still seen", status(page(middle="٢" + "تم")) == "inside")
-check("a number that vanished is not a pass", status(page()) == "missing", status(page()))
-check("a sentence that cannot be located is not a pass", status("٢ نص آخر لا يشبهه") == "unlocated")
+check("a number that vanished is missing, and that is a problem",
+      status(page()) == "missing" and says(rows(page()), [], "missing: "), status(page()))
+check("a sentence that cannot be located is a problem",
+      status("٢ نص آخر لا يشبهه") == "unlocated" and says(rows("٢ نص آخر لا يشبهه"), [], "unlocated: "))
 glued = lp.page_words("١تسلسل وبياناتsRGB")
 check("glued digit and Latin runs are split", glued == ["١", "تسلسل", "وبيانات", "sRGB"], glued)
 
-inside_rows = lp.measure(MARKUP, {"r": [page(middle="٢")]})
-declared = [{key: inside_rows[0][key] for key in ("reader", "page", "label", "item")}]
-check("an undeclared inside position fails", any("inside its own sentence" in p
-                                                  for p in lp.problems(inside_rows, [])))
-check("a declared inside position passes", lp.problems(inside_rows, declared) == [])
-check("a declared position that no longer occurs fails",
-      any("no longer occurs" in p for p in lp.problems(lp.measure(MARKUP, {"r": [page(before="٢")]}), declared)))
-check("one declaration does not cover two identical positions",
-      any("inside its own sentence" in p for p in lp.problems(inside_rows * 2, declared)))
+# the traps of a shortest window: a repeated first word, a split word at the edge, two identical sentences
+REPEAT = '<ol><li><span data-list-label>٢</span> لا نكسر قارئا لنصلح آخر</li></ol>'
+check("a repeated word after the sentence does not hide a number inside it",
+      status("لا ٢ نكسر قارئا لنصلح آخر لا شيء", REPEAT) == "inside")
+SPLIT = '<ol><li><span data-list-label>٢</span> الحقيقة تقاس ولا تقال أبدا</li></ol>'
+check("a number after a split first word is inside", status("الحق يقة ٢ تقاس ولا تقال أبدا", SPLIT) == "inside")
+check("a number between the two halves of a word is inside", status("الحق ٢ يقة تقاس ولا تقال أبدا", SPLIT) == "inside")
+check("a split word alone does not accuse a number outside", status("٢ الحق يقة تقاس ولا تقال أبدا", SPLIT) == "outside")
+# measured on report p8 (pdf.js): the number opens its line, and the line above ends with a word the sentence
+# also holds further on — a window stretched back to it would call this number «inside»
+EARLIER = '<ol><li><span data-list-label>٢</span> حبر شفاف وضع الرسم بنفس الحدود</li></ol>'
+check("a word of the sentence found on the line above does not pull the number inside",
+      status("المقارنة على الرسم ٢ بنفس الحدود وضع الرسم حبر شفاف", EARLIER) == "outside",
+      status("المقارنة على الرسم ٢ بنفس الحدود وضع الرسم حبر شفاف", EARLIER))
+TWINS = "<ol>%s%s</ol>" % (('<li><span data-list-label>٢</span> %s</li>' % " ".join(BODY),) * 2)
+twins = rows(page(before="٢"), page(middle="٢"), markup=TWINS)
+check("two items with the same sentence are judged on two different places",
+      sorted(row["status"] for row in twins) == ["inside", "outside"], [row["status"] for row in twins])
+same = MARKUP + "<p>مقدمة</p>"
+two = lp.measure(same, {"a": [page(before="٢") + " ٢"], "b": [page() + " ٢"]})
+check("a copy of the number elsewhere does not hide one lost by a reader",
+      {row["reader"]: row["status"] for row in two} == {"a": "outside", "b": "missing"},
+      {row["reader"]: row["status"] for row in two})
+check("a labelled item with no sentence is not a false failure",
+      lp.measure('<ul><li><span data-list-label>١</span></li></ul>', {"r": ["١"]}) == [])
 
-for spec_name, ceiling in CEILING.items():
-    count = len(lp.declared_limits(spec_name))
-    check("declared positions of %s do not exceed %d" % (spec_name, ceiling), count <= ceiling, count)
+inside_rows = rows(page(middle="٢"))
+declared = [{key: inside_rows[0][key] for key in ("reader", "page", "label", "item")}]
+check("an undeclared inside position fails", says(inside_rows, [], "inside its own sentence"))
+check("a declared inside position passes", lp.problems(inside_rows, declared, {"r"}) == [])
+check("a declared position that no longer occurs fails",
+      says(rows(page(before="٢")), declared, "no longer occurs"))
+check("a source with no labelled item does not keep its declarations", says([], declared, "no longer occurs"))
+check("a declaration naming a reader that did not run fails", says([], declared, "was not measured", measured=()))
+for field, other in (("page", 9), ("item", "جملة أخرى"), ("label", "٣"), ("reader", "s")):
+    check("a declaration for another %s does not cover this position" % field,
+          says(inside_rows, [{**declared[0], field: other}], "inside its own sentence", measured=("r", "s")))
+check("one declaration does not cover two identical positions",
+      says(inside_rows * 2, declared, "inside its own sentence"))
+
+for spec_name, allowed in ALLOWED.items():
+    listed = {(r["reader"], r["page"], r["label"]) for r in lp.declared_limits(spec_name)}
+    check("declared positions of %s are within the accepted set" % spec_name, listed <= allowed,
+          sorted(listed - allowed))
 
 # --- the built document ---------------------------------------------------------------------------------
 if len(sys.argv) < 2:
@@ -82,14 +130,21 @@ built = os.path.abspath(sys.argv[1])
 spec = spec_loader.load("report_spec")
 with open(os.path.join(PROJ, spec.SOURCE_HTML), encoding="utf-8") as handle:
     markup = rendered_markup(spec, handle.read(), PROJ)
-REQUIRED = ("pdfium", "mupdf", "poppler", "pdfjs")
+REQUIRED = screen_reader.REQUIRED_READERS
 
 
 def rows_of(path):
     return lp.measure(markup, {n: readers.load(n).pages_many([path])[0] for n in REQUIRED})
 
 
-healthy = lp.problems(rows_of(built), lp.declared_limits("report_spec"))
+def gate(path):
+    """The gate's own command line: what CI reads."""
+    run = subprocess.run([sys.executable, os.path.join(HERE, "screen_reader.py"), path], cwd=PROJ,
+                         capture_output=True, text=True, timeout=900, env={**os.environ, "PDF_SPEC": "report_spec"})
+    return run.returncode, run.stdout
+
+
+healthy = lp.problems(rows_of(built), lp.declared_limits("report_spec"), set(REQUIRED))
 check("the built report passes", not healthy, healthy[:4])
 
 with tempfile.TemporaryDirectory(prefix="label-mutation-") as tmp:
@@ -105,14 +160,30 @@ with tempfile.TemporaryDirectory(prefix="label-mutation-") as tmp:
     check("the unfixed report builds", run.returncode == 0 and os.path.exists(broken),
           (run.stderr or run.stdout)[-400:])
     if os.path.exists(broken):
-        rows = rows_of(broken)
+        found = rows_of(broken)
         known = {(r["reader"], r["page"], r["label"]) for r in lp.declared_limits("report_spec")}
-        new = {(r["reader"], r["page"], r["label"]) for r in rows if r["status"] == "inside"} - known
+        new = {(r["reader"], r["page"], r["label"]) for r in found if r["status"] == "inside"} - known
         check("mutation: without the line-end placement exactly the ten measured positions appear",
               new == BROKEN, "extra %s · missing %s" % (sorted(new - BROKEN), sorted(BROKEN - new)))
-        check("mutation: the check fails on that build",
-              any("inside its own sentence" in p
-                  for p in lp.problems(rows, lp.declared_limits("report_spec"))))
+        code, out = gate(broken)
+        check("mutation: the gate's command line fails that build on label-position",
+              code != 0 and "FAIL label-position" in out, (code, out[-400:]))
+
+    # part 3: the numbering rule is part of `roles`, on a real document
+    unnumbered = os.path.join(tmp, "unnumbered.pdf")
+    removed = 0
+    with pikepdf.open(built) as pdf:
+        for obj in pdf.objects:
+            if isinstance(obj, pikepdf.Dictionary) and str(obj.get("/S", "")) == "/L" and "/A" in obj:
+                attrs = obj["/A"]
+                for entry in (attrs if isinstance(attrs, pikepdf.Array) else [attrs]):
+                    if str(entry.get("/ListNumbering", "")) == "/Decimal":
+                        del entry["/ListNumbering"]
+                        removed += 1
+        pdf.save(unnumbered)
+    code, out = gate(unnumbered)
+    check("mutation: deleting ListNumbering fails the gate's roles check",
+          removed > 0 and code != 0 and "FAIL roles" in out and "ListNumbering" in out, (removed, code, out[-300:]))
 
 if fails:
     print("\nLABEL POSITION FAILED — %s" % fails)

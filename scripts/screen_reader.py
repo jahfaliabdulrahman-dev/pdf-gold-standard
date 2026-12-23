@@ -82,6 +82,7 @@ import logical_order  # noqa: E402
 import page_text  # noqa: E402  (one PDF-side text reader, shared with the producer)
 import render_markup  # noqa: E402
 import spec_loader  # noqa: E402
+import structure_repair  # noqa: E402
 import label_position  # noqa: E402
 import text_contract  # noqa: E402
 
@@ -207,43 +208,23 @@ def tree_blocks(pdf, texts) -> dict:
 
 
 def numbering_problems(pdf, texts) -> list[str]:
-    """An /L whose items carry a NUMBER as their /Lbl is a numbered list: ListNumbering /Decimal (§5.2.1)."""
-    labels = {node.objgen: text.strip() for role, _page, text, node in walk_blocks(pdf, texts) if role == "/Lbl"}
-    problems = []
-
-    def kids_of(node):
-        kids = node.get("/K", [])
-        return list(kids) if isinstance(kids, pikepdf.Array) else [kids]
-
-    def numbered(listing):
-        for item in kids_of(listing):
-            if isinstance(item, pikepdf.Dictionary) and str(item.get("/S")) == "/LI":
-                for kid in kids_of(item):
-                    if (isinstance(kid, pikepdf.Dictionary) and str(kid.get("/S")) == "/Lbl"
-                            and labels.get(kid.objgen, "").isdigit()):
-                        return labels[kid.objgen]
-        return ""
-
-    def walk(node):
-        if isinstance(node, pikepdf.Array):
-            for child in node:
-                walk(child)
-            return
-        if not isinstance(node, pikepdf.Dictionary) or str(node.get("/Type", "")) in ("/MCR", "/OBJR"):
-            return
-        first = numbered(node) if str(node.get("/S")) == "/L" else ""
-        if first:
-            attrs = node.get("/A")
-            entries = list(attrs) if isinstance(attrs, pikepdf.Array) else ([attrs] if attrs is not None else [])
-            declared = [str(e.get("/ListNumbering")) for e in entries
-                        if isinstance(e, pikepdf.Dictionary) and str(e.get("/O", "")) == "/List"]
-            if declared != ["/Decimal"]:
-                problems.append("numbered list (label %s) without ListNumbering /Decimal: %s"
-                                % (first, declared or "no /List attribute"))
-        if "/K" in node:
-            walk(node["/K"])
-
-    walk(pdf.Root.StructTreeRoot["/K"])
+    """An /L whose items carry a NUMBER as their /Lbl is a numbered list: ListNumbering /Decimal (§5.2.1).
+    Each numeric /Lbl is followed up to its own list, through any wrapper between them."""
+    problems, seen = [], set()
+    for role, _page, text, node in walk_blocks(pdf, texts):
+        if role != "/Lbl" or not text_contract.is_number_label(text):
+            continue
+        listing = structure_repair.enclosing_list(node)
+        if listing is None or (listing.objgen != (0, 0) and listing.objgen in seen):
+            continue
+        seen.add(listing.objgen)
+        attrs = listing.get("/A")
+        entries = list(attrs) if isinstance(attrs, pikepdf.Array) else ([attrs] if attrs is not None else [])
+        declared = [str(e.get("/ListNumbering")) for e in entries
+                    if isinstance(e, pikepdf.Dictionary) and str(e.get("/O", "")) == "/List"]
+        if declared != ["/Decimal"]:
+            problems.append("numbered list (label %s) without ListNumbering /Decimal: %s"
+                            % (text.strip(), declared or "no /List attribute"))
     return problems
 
 
@@ -1342,23 +1323,33 @@ def _mark_stats(text: str) -> dict:
             "brackets_ok": pair_ok, "brackets_mirrored": pair_mirrored, "brackets_other": pair_other}
 
 
+def _required_pages(pdf_path):
+    """({reader: its page texts}, {reader: why it failed}) over the required readers."""
+    pages, errors = {}, {}
+    for name in REQUIRED_READERS:
+        try:
+            from conformance import readers
+            module = readers.load(name)
+            pages[name] = module.pages_many([pdf_path])[0] if hasattr(module, "pages_many") else [module.text(pdf_path)]
+        except Exception as exc:
+            errors[name] = "%s: %s" % (type(exc).__name__, exc)
+    return pages, errors
+
+
+def _failed_readers(errors):
+    return ["required reader failed: %s (%s)" % (name, why) for name, why in errors.items()]
+
+
 def check_mark_position(pdf_path, markup):
     """A DECLARED MEASUREMENT, not a success condition: where each reader's copy puts the percent sign
     and the guillemets relative to the source. PDFium copies «٥٩٪» as «٪٥٩» (report p6) and «الأتمتة» as
     »الأتمتة«, and no check caught it; the numbers are reported for the reviewer to decide on."""
     source = _mark_stats(dom_text(markup))
-    measured = {}
-    for name in REQUIRED_READERS:
-        try:
-            from conformance import readers
-            module = readers.load(name)
-            pages = module.pages_many([pdf_path])[0] if hasattr(module, "pages_many") else [module.text(pdf_path)]
-            measured[name] = _mark_stats("\n".join(pages))
-        except Exception as exc:
-            measured[name] = {"error": "%s: %s" % (type(exc).__name__, exc)}
-    failed = ["required reader failed: %s (%s)" % (name, row["error"])
-              for name, row in measured.items() if "error" in row]
-    measured_rows = {name: row for name, row in measured.items() if "error" not in row}
+    pages, errors = _required_pages(pdf_path)
+    measured = {name: _mark_stats("\n".join(text)) for name, text in pages.items()}
+    failed = _failed_readers(errors)
+    measured_rows = dict(measured)
+    measured.update({name: {"error": why} for name, why in errors.items()})
     detail = ("declared measurement (not a condition) · source percent %d ok · brackets «» %d ok · "
               % (source["percent_ok"], source["brackets_ok"])
               + " · ".join("%s pct reversed %d, brackets mirrored %d"
@@ -1372,16 +1363,10 @@ def check_mark_position(pdf_path, markup):
 
 def check_label_position(pdf_path, markup, spec=None):
     """A declared list number never lands inside its own sentence, in any required reader's copy."""
-    from conformance import readers
-    pages, failed = {}, []
-    for name in REQUIRED_READERS:
-        try:
-            pages[name] = readers.load(name).pages_many([pdf_path])[0]
-        except Exception as exc:
-            failed.append("required reader failed: %s (%s)" % (name, type(exc).__name__))
+    pages, errors = _required_pages(pdf_path)
     rows = label_position.measure(markup, pages)
     limits = label_position.declared_limits(spec or spec_name())
-    problems = failed + label_position.problems(rows, limits)
+    problems = _failed_readers(errors) + label_position.problems(rows, limits, set(pages))
     detail = ("; ".join(problems[:6]) + (" … %d more" % (len(problems) - 6) if len(problems) > 6 else "")
               if problems else "%d labelled item(s) × %d reader(s) · declared positions: %d"
               % (len(label_position.labelled_items(markup)), len(pages), len(limits)))
