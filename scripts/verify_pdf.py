@@ -427,7 +427,8 @@ def source_ltr_segments() -> list[str]:
     html = _COMMENT.sub("", html)
     out = []
     for raw in _BDI_LTR.findall(html):
-        text = re.sub(r"\s+", " ", unescape(_TAG.sub("", raw))).strip()
+        # `_visual_lines` drops direction marks from the page, so the source drops them too (`&rlm;HTML`).
+        text = re.sub(r"\s+", " ", BIDI.sub("", unescape(_TAG.sub("", raw)))).strip()
         if text:
             out.append(text)
     return out

@@ -711,6 +711,13 @@ _ltr = verify_pdf._assigned_occurrences(["PDF/A-3b"], ["PDF"])
 check("ltr-runs: an internal slash still keeps PDF out of PDF/A-3b", _ltr["PDF"] == 0)
 _ltr = verify_pdf._assigned_occurrences(["pdf.js"], ["pdf"])
 check("ltr-runs: an internal dot still keeps pdf out of pdf.js", _ltr["pdf"] == 0)
+_source_text = verify_pdf.source_text
+verify_pdf.source_text = lambda: '<body><bdi dir="ltr">&rlm;HTML</bdi> <bdi dir="ltr">PyMuPDF</bdi></body>'
+try:
+    check("ltr-runs: a direction mark in the source is not part of the segment",
+          verify_pdf.source_ltr_segments() == ["HTML", "PyMuPDF"])
+finally:
+    verify_pdf.source_text = _source_text
 
 if FAILED:
     print("\n%d check(s) failed: %s" % (len(FAILED), ", ".join(FAILED)))
