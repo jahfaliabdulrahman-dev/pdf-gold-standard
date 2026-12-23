@@ -420,13 +420,15 @@ def hoist_marks(data, fontmap, st_of, stats):
         pre.append(b"EMC\nET\n"); stats["marks_hoisted"] += len(marks)
         line = b"".join(out)
         # MuPDF starts every BT with "no direction": a line that begins with a mark copy would leave that mark
-        # outside the RTL run. Start the line with an invisible zero-width RLM.
+        # outside the RTL run. Start the line with an invisible zero-width RLM — shown AT the mark's own place
+        # (after the `Td` that puts the mark there). At the line origin it stood a fraction of a point to the right
+        # of the mark, and PDFium, which orders a line by x, copied it between the letter and its mark («مر‏ّ»).
         f1, tm1, tj1 = HT.search(line), re.search(rb"1 0 0 -1 -?[\d.]+ -?[\d.]+ Tm\n", line), re.search(rb"<([0-9A-Fa-f]{4})", line)
         if f1 and f1.group(1) and tm1 and tj1:
             st = st_of(fontmap.get(f1.group(1).decode())); c0 = int(tj1.group(1), 16)
             if all(is_mark(ch) for ch in st.map.get(c0, "x")):
                 rl = st.want(c0, RLM, width=0.0)
-                at = tm1.end()
+                at = tj1.start()
                 line = (line[:at] + b"3 Tr <%04X> Tj %d Tr\n" % (rl, restore_mode(line, at)) + line[at:])
                 stats["rlm_line_start"] += 1
         return b"".join(pre) + line

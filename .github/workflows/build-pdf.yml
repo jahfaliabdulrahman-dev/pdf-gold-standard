@@ -155,7 +155,10 @@ jobs:
         run: python3 -m unittest scripts/test_form_font_override.py scripts/test_najd_gift_glyphs.py scripts/test_najd_pure_line.py
 
       - name: Vocalised paragraphs — raw Chrome output must fail, the rebuilt text layer must copy exactly
-        run: python3 scripts/test_vocalised.py
+        run: |
+          python3 scripts/test_vocalised.py
+          # a line that ends in a marked word keeps the writer's direction mark outside the word
+          python3 scripts/test_line_end_marks.py
 
       - name: Upload partial on failure (for inspection)
         if: failure()

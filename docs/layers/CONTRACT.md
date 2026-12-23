@@ -443,6 +443,7 @@ pdf.js يعيد صفرًا لأنه يُسقط المحرف قبل النص، ل
 | القاعدة (قواعد مشروع مقيسة، لا مواصفة) | أين | الحارس |
 | :-- | :-- | :-- |
 | **الاسم ليس أمرًا** (ISO 32000-1 §7.3.5): `/TD <<…>> BDC` وسم خلية، و`0 -12 TD` أمر. لا يطابق تعبيرٌ أمرًا يسبقه `/`. | `fix_text_layer.OP` | `test_operator_names.py` |
+| **علامة الاتجاه المخفية** في أول سطرٍ يبدأ بحركة تُرسم **في موضع الحركة نفسه** لا عند أصل السطر: PDFium يرتب السطر بالموضع الأفقي، فكان ينسخها بين الحرف وحركته («مر‏ّ») وتوقف `no-ctrl-in-word` البناء. | `fix_text_layer.hoist_marks` | `test_line_end_marks.py` (Chrome المثبّت) |
 | **هوية نص البند** حروفه وأرقامه وحركاته بعد NFD، بلا تقطيع إلى كلمات: الشجرة تحمل النص بترتيب الرسم، فتسبق الحركةُ حرفها. | `text_contract.characters` · `structure_repair._char_signature` | `test_list_labels.py` |
 
 **الحارس:** `copied-words` (`scripts/copied_words.py`، والتعريف في `conformance/checks/copied_words.py`، وفي الأداة

@@ -559,6 +559,9 @@ violation.
 2. **In a content-stream regex a NAME is not an operator:** `\bTD\b` matches the tag in `/TD <<…>> BDC`.
 3. **Text read from the structure tree is in drawing order** (a mark can precede its letter): compare characters,
    not words.
+4. **An invisible direction mark stands AT the glyph it guards**, never at the line origin beside it: PDFium
+   orders a line by x and copied an RLM between a letter and its mark, which stops the build on a line that ends
+   in a marked word.
 
 ## Reflow-reader order — what @Voice reads (قارئات إعادة التدفق)
 
