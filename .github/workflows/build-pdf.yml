@@ -463,6 +463,9 @@ jobs:
       - name: copied-words bites — every planted join and cut is found in PDFium's words
         run: PDF_SPEC=report_spec python3 scripts/test_copied_words.py report.pdf
 
+      - name: No glyph beside a word space is over PDFium's threshold, in all three documents
+        run: python3 scripts/test_pdfium_layout.py guide-v3-ar.pdf report.pdf report-print.pdf
+
       - name: Upload the copied-words reports (always — a red row must be readable)
         if: always()
         uses: actions/upload-artifact@v5
@@ -561,6 +564,8 @@ jobs:
           # a declared list label is built or the build says which one was not: no document, so an unbuilt
           # label that stops the builds cannot also skip its own test
           python3 scripts/test_list_labels.py
+          # PDFium's line-layout guesses (a glyph's advance is fitted to them): pages built in memory
+          python3 scripts/test_pdfium_layout.py
           # the guards for a drawing inside a sentence
           python3 scripts/test_source_spacing.py
           # a content-stream name (/TD) is not the operator TD

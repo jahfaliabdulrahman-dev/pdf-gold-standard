@@ -556,13 +556,17 @@ violation.
 1. **Gate the words, not the letters.** Compare each page's words with each reader's, both directions. A check
    that joins a reader's pieces with a space hides exactly this defect. PDFium: zero glued, zero split, and the
    same word count; every other reader's remaining position listed by name, a fixed one removed.
-2. **A space alone between an element and `<svg>` is not tagged by Chrome.** Write `&nbsp;` (a `margin` removes
+2. **A space is read only if the gap beats the wider neighbour's advance ÷ 2, 4, 5 or 6** (below 400, 700, 800,
+   above). A merged ligature of 1426 units asks for 237.7 while the space is 236. Narrow that glyph's ADVANCE
+   (a copied glyph, so `/W` equals `hmtx`), never below where its hidden letters start.
+3. **Never move ink to fix copy.** Only advances change; a show with no `Td` of its own gets one so it stays put.
+4. **A space alone between an element and `<svg>` is not tagged by Chrome.** Write `&nbsp;` (a `margin` removes
    the space from the text). Inside a sentence, a drawing is `aria-hidden="true"`: `role="img"` reorders the
    sentence in Preview and pastes `U+FFFC`.
-3. **In a content-stream regex a NAME is not an operator:** `\bTD\b` matches the tag in `/TD <<…>> BDC`.
-4. **Text read from the structure tree is in drawing order** (a mark can precede its letter): compare characters,
+5. **In a content-stream regex a NAME is not an operator:** `\bTD\b` matches the tag in `/TD <<…>> BDC`.
+6. **Text read from the structure tree is in drawing order** (a mark can precede its letter): compare characters,
    not words.
-5. **An invisible direction mark stands AT the glyph it guards**, never at the line origin beside it: PDFium
+7. **An invisible direction mark stands AT the glyph it guards**, never at the line origin beside it: PDFium
    orders a line by x and copied an RLM between a letter and its mark, which stops the build on a line that ends
    in a marked word.
 
