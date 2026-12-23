@@ -59,6 +59,15 @@ def empty_pages(pages, summaries):
     return [page for page in pages if not summaries.get(page)]
 
 
+def updated_entry(golden, spec_name, document, summaries):
+    """(the new golden entry, []) — or (None, the pages that would be written empty)."""
+    pages = golden.get(spec_name, {}).get("pages", list(summaries))
+    empty = empty_pages(pages, summaries)
+    if empty or not pages:
+        return None, empty or ["no page at all"]
+    return {"document": document, "pages": {page: summaries[page] for page in pages}}, []
+
+
 def control_problems(expected_pages, summaries):
     """The judge seen failing, on every run: a tampered golden, a vanished page and an empty update."""
     page = next(iter(expected_pages))
@@ -67,8 +76,10 @@ def control_problems(expected_pages, summaries):
         problems.append("a golden with a planted line passed")
     if not differences(expected_pages, {key: value for key, value in summaries.items() if key != page}):
         problems.append("a build missing page %s passed" % page)
-    if not empty_pages(list(expected_pages), {}):
+    if updated_entry({"doc": {"pages": expected_pages}}, "doc", "x.pdf", {})[0] is not None:
         problems.append("an update from an empty extraction would be written")
+    if updated_entry({}, "doc", "x.pdf", {})[0] is not None:
+        problems.append("a first golden from an empty extraction would be written")
     return problems
 
 
@@ -83,13 +94,11 @@ def main() -> int:
     with open(GOLDEN_PATH, encoding="utf-8") as handle:
         golden = json.load(handle)
     if args.update:
-        pages = golden.get(spec_name, {}).get("pages", list(summaries))
-        empty = empty_pages(pages, summaries)
-        if empty or not pages:
-            print("FAIL tree-golden - refusing to write an empty page: %s" % (", ".join(empty) or "no page at all"))
+        entry, empty = updated_entry(golden, spec_name, os.path.basename(args.pdf), summaries)
+        if entry is None:
+            print("FAIL tree-golden - refusing to write an empty page: %s" % ", ".join(empty))
             return 1
-        golden[spec_name] = {"document": os.path.basename(args.pdf),
-                             "pages": {page: summaries.get(page, []) for page in pages}}
+        golden[spec_name] = entry
         with open(GOLDEN_PATH, "w", encoding="utf-8") as handle:
             json.dump(golden, handle, ensure_ascii=False, indent=1)
         print("golden written: %s -> %s (%d page(s))" % (spec_name, GOLDEN_PATH, len(golden[spec_name]["pages"])))
