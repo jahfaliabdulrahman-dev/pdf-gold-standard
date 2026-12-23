@@ -155,6 +155,21 @@ def take_trailing_punct(el):
     return ""
 
 
+ADJACENT_LTR = re.compile(r'(<bdi dir="ltr"(?: lang="en" xml:lang="en")?>)((?:(?!</?bdi\b).)*)</bdi>(\s*)\1', re.S)
+
+
+def merge_ltr_phrase(markup):
+    """Join LTR isolates that only whitespace separates: one phrase, one isolate.
+
+    The print source isolates each name of an arrow chain so the arrows keep the line's direction. The reading
+    copy drops the arrows, so the names are one phrase again (`structure_problems` rejects a split one).
+    """
+    merged = None
+    while merged != markup:
+        merged, markup = markup, ADJACENT_LTR.sub(r"\1\2\3", markup)
+    return markup
+
+
 def inline(node, code=False, isolate=True):
     """Inline XHTML for one element: phrases isolated, known inline tags preserved.
 
@@ -271,7 +286,7 @@ def inline(node, code=False, isolate=True):
         if child.tail:
             add_text(child.tail)
     flush()
-    return "".join(out)
+    return merge_ltr_phrase("".join(out))
 
 
 def collapse(markup):
