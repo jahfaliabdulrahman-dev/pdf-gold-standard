@@ -163,11 +163,13 @@ below are these second-pass hashes. The guide is unchanged byte-for-byte and kee
 not rebuilt and keeps its golden.
 
 The page-17 chain fix (2026-12-23) re-seats report and report-print only: each Latin name in the colophon
-chain is isolated with `<bdi>` in `report-v1.html`, so the line prints in source order. A Linux before/after
+chain is isolated with `<bdi>` in `report-v1.html`, so the line prints in source order, and the two names before an
+arrow carry an `&rlm;`, so PDFKit copies the chain in order. Chrome draws that mark as a space; the writer now keeps
+the space and restores the mark beside it (`source_marks`: 2 here, 0 in guide and najd). A Linux before/after
 build of report changes the content stream and the pixels of page 17 alone; on Linux the second pass over both
 documents is idempotent (pass 3 equals pass 2) and renders SAME 17/17 at 150 dpi. The layer hash differs
 between Linux and macOS builds, so the goldens below are the second-pass hashes of the macOS CI build (run
-51258511705). The writer did not change; guide and najd keep their goldens.
+51265443474). Guide and najd keep their goldens.
 """
 import hashlib
 import os
@@ -183,9 +185,9 @@ from layer_sha import layer_hash  # noqa: E402  (the one text-layer hash, shared
 
 GOLDEN = {
     "guide-v3-ar": "d856babbbfa5e99a3789c266b1ff57c24dd35c4171138ca8ccbc48f8e552d6ba",
-    "report": "5b45970710c7932b5f00e15da3fcfb313412eb994189cc280fd4e77cea899621",
+    "report": "d2764946e47074379b4404828fb2b1ea879591fd06fdd7d20faae145a96c79e1",
     "najd": "b53e01efb9e73c0714046822ab2faa8a9f0d23107a838289baacf4631b10bc60",
-    "report-print": "c04fc1b5cf75b68f07ac893dbd55769e9f8546850214356f73701dcb01fcf58b",
+    "report-print": "7108a9c492166e16a94ad66df29360a876ae08f79e1bb348148f027816ecf054",
 }
 
 fails = []
