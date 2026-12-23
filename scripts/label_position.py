@@ -11,6 +11,7 @@ label is `inside` when that window holds more copies of the label than the body 
 cannot be located fails. A label is `missing` when its page holds no copy beyond the body's own, or fewer
 copies than another required reader finds there. NOT seen: a number lost by every reader alike (the tree and
 render checks cover that side), and an item whose sentence breaks across two pages (it fails as unlocated).
+Nor is a number that lands far from its own sentence, or inside ANOTHER item's: this asks about its own.
 
 Positions that are inside today and may not be repaired yet are declared ONE BY ONE, by name, in
 `docs/layers/label-position-limits.json`. A declared position that no longer occurs is refused as well, so the
@@ -34,19 +35,32 @@ MIN_COVERAGE = 0.7
 #: a reader glues a list number, or a Latin name, to the Arabic word beside it («١تسلسل», «وبياناتsRGB»), so a
 #: word is compared as its runs of one script — the same split on the source side and on the reader side
 SCRIPT_RUN = re.compile("[\u0660-\u0669]+|[0-9]+|[A-Za-z]+|[^\u0660-\u06690-9A-Za-z]+")
+#: MuPDF copies EVERY multi-digit Arabic-Indic number reversed («٤٢» as «٢٤»; 45/45 on main's report). That is
+#: a copy defect of its own, not this check's question; the digits are turned back so the POSITION can be judged.
+#: test_label_position.py fails the day MuPDF stops doing it.
+REVERSES_DIGITS = ("mupdf",)
+ARABIC_NUMBER = re.compile("[\u0660-\u0669]{2,}")
 
 
 def runs(words) -> list[str]:
     return [part for word in words for part in SCRIPT_RUN.findall(word)]
 
 
-def page_words(page: str) -> list[str]:
-    return runs(text_contract.words(BIDI.sub("", page)))
+def digits_as_read(words, reader=None) -> list[str]:
+    """Turn a reversing reader's numbers back.  Its own inverse."""
+    if reader not in REVERSES_DIGITS:
+        return words
+    return [word[::-1] if ARABIC_NUMBER.fullmatch(word) else word for word in words]
+
+
+def page_words(page: str, reader=None) -> list[str]:
+    return digits_as_read(runs(text_contract.words(BIDI.sub("", page))), reader)
 
 
 def rejoin(page, body, label):
-    """Join the halves of a word a reader split; True when the label sits between the two halves."""
-    need, out, between, i = set(body), [], False, 0
+    """Join the halves of a word a reader split; also where (index of the first half in the new list) the
+    label sat between two halves."""
+    need, out, between, i = set(body), [], [], 0
     while i < len(page):
         word = page[i]
         if word not in need:
@@ -55,7 +69,7 @@ def rejoin(page, body, label):
                 i += 2
                 continue
             if i + 2 < len(page) and page[i + 1] in label and word + page[i + 2] in need:
-                between = True
+                between.append(len(out))
         out.append(word)
         i += 1
     return out, between
@@ -90,9 +104,10 @@ def windows(body, page):
                     yield found, start, end
 
 
-def judge(label, body, pages, used=()):
+def judge(label, body, pages, used=(), alone=True):
     """(status, page number, (start, end)) for one item in one reader: outside | inside | missing |
-    unlocated. `used` holds the windows already given to an item with the SAME sentence."""
+    unlocated. `used` holds the windows already given to an item with the SAME sentence; `alone` says no
+    other item has it, so EVERY separate complete copy of the sentence must be free of the number."""
     own = Counter(body)
     scored = []
     for number, page in enumerate(pages, 1):
@@ -103,16 +118,25 @@ def judge(label, body, pages, used=()):
     if not body or most < MIN_COVERAGE * len(body):
         return "unlocated", (scored[0][1] if scored else 1), None
 
-    def rank(row):
-        _found, number, start, end, page, between = row
+    def holds(row):
+        _found, _number, start, end, page, between = row
         window = page[start:end + 1]
-        held = between or any(window.count(mark) > own[mark] for mark in label)
-        return in_order(body, window), start - end, held, -number, -start
+        # the split word may be the one the window could not count: touching its halves is enough
+        return (any(start <= at + 3 and end >= at - 1 for at in between)
+                or any(window.count(mark) > own[mark] for mark in label))
 
-    _found, number, start, end, page, between = max((row for row in scored if row[0] == most), key=rank)
-    window = page[start:end + 1]
-    if between or any(window.count(mark) > own[mark] for mark in label):
+    complete = [(in_order(body, row[4][row[2]:row[3] + 1]), row) for row in scored if row[0] == most]
+    order, best = max(complete, key=lambda pair: (pair[0], pair[1][2] - pair[1][3], holds(pair[1]),
+                                                  -pair[1][1], -pair[1][2]))
+    _found, number, start, end, page, _between = best
+    if holds(best):
         return "inside", number, (start, end)
+    if alone:
+        # the same sentence also stands elsewhere (quoted in prose): a shorter clean copy must not answer for it
+        for other_order, row in complete:
+            apart = row[1] != number or row[3] < start or row[2] > end
+            if other_order == order and apart and holds(row):
+                return "inside", row[1], (row[2], row[3])
     if any(page.count(mark) <= own[mark] for mark in label):
         return "missing", number, (start, end)
     return "outside", number, (start, end)
@@ -129,14 +153,15 @@ def item_name(item) -> str:
 
 def measure(markup: str, reader_pages: dict) -> list[dict]:
     """One row per (reader, labelled item)."""
-    words = {reader: [page_words(page) for page in pages] for reader, pages in sorted(reader_pages.items())}
+    words = {reader: [page_words(page, reader) for page in pages] for reader, pages in sorted(reader_pages.items())}
+    sentences = Counter(tuple(runs(item["body"])) for item in labelled_items(markup))
     rows = []
     for reader, pages in words.items():
         used = {}                                        # sentence -> windows already taken in this reader
         for item in labelled_items(markup):
             label, body = runs(item["label"]), runs(item["body"])
             taken = used.setdefault(tuple(body), [])
-            status, page, span = judge(label, body, pages, taken)
+            status, page, span = judge(label, body, pages, taken, alone=sentences[tuple(body)] == 1)
             if span:
                 taken.append((page,) + span)
             if status == "outside" and any(

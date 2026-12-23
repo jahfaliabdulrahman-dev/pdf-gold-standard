@@ -14,6 +14,7 @@ import os
 import subprocess
 import sys
 import tempfile
+from collections import Counter
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PROJ = os.path.abspath(os.path.join(HERE, ".."))
@@ -28,9 +29,19 @@ import pikepdf  # noqa: E402
 
 #: the declared positions, one by one: they may only disappear. A new or different one needs the reviewer's
 #: written decision, and then this set changes with it, in the same diff.
-_PDFIUM = {("pdfium", 5, "٣"), ("pdfium", 8, "١"), ("pdfium", 8, "٢"), ("pdfium", 9, "٢"), ("pdfium", 11, "٢")}
+_PDFIUM = Counter([("pdfium", 5, "٣", "ليس كل الحروف العطب"), ("pdfium", 8, "١", "الرسم لا يُمس المقارنة"),
+                   ("pdfium", 8, "٢", "النسخة المخفية تُخفي ولا"), ("pdfium", 9, "٢", "العرض ليس تفصيلًا PDF"),
+                   ("pdfium", 11, "٢", "ما بقي مفتوحًا pdf")])
+_GUIDE = {"١": "الأصالة قبل الزخرفة اتجاه", "٢": "الحقيقة بالقياس لا بالانطباع", "٣": "مصدر واحد للحقيقة مواصفات",
+          "٤": "محرك مثبت ونتائج حتمية"}
 ALLOWED = {"report_spec": _PDFIUM, "report_print_spec": _PDFIUM,
-           "nav_spec": {(reader, 5, label) for reader in ("mupdf", "pdfjs") for label in "١٢٣٤"}}
+           "nav_spec": Counter((reader, 5, label, item) for reader in ("mupdf", "pdfjs")
+                               for label, item in _GUIDE.items())}
+
+
+def beyond(limits, allowed):
+    """Declared entries the accepted set does not hold — a second copy of an accepted one is one of them."""
+    return Counter((r["reader"], r["page"], r["label"], r["item"]) for r in limits) - allowed
 #: what the unfixed build does (reviewer's measurement on PR #104, reproduced on macOS)
 BROKEN = {(reader, page, label) for reader in ("mupdf", "pdfjs")
           for page, label in ((5, "٢"), (9, "١"), (9, "٢"), (11, "١"), (11, "٢"))}
@@ -95,6 +106,16 @@ TWINS = "<ol>%s%s</ol>" % (('<li><span data-list-label>٢</span> %s</li>' % " ".
 twins = rows(page(before="٢"), page(middle="٢"), markup=TWINS)
 check("two items with the same sentence are judged on two different places",
       sorted(row["status"] for row in twins) == ["inside", "outside"], [row["status"] for row in twins])
+quoted = status(page(before="٢") + " فقرة أخرى تنقل الجملة " + page(middle="٢"))
+check("a clean copy of the sentence quoted elsewhere does not answer for the item", quoted == "inside", quoted)
+apart = status("الحق ٢ يقة سطر آخر كلام كلام كلام كلام كلام كلام كلام ٢ الحقيقة تقاس ولا تقال أبدا", SPLIT)
+check("a number between the halves of a split word ELSEWHERE does not accuse the sentence", apart == "outside", apart)
+TEN = '<ol><li><span data-list-label>١٠</span> %s</li></ol>' % " ".join(BODY)
+check("MuPDF's reversed two-digit number is judged by its place",
+      rows(page(before="٠١"), markup=TEN, reader="mupdf")[0]["status"] == "outside"
+      and rows(page(middle="٠١"), markup=TEN, reader="mupdf")[0]["status"] == "inside")
+check("...and only MuPDF's: another reader's «٠١» is not the number «١٠»",
+      rows(page(before="٠١"), markup=TEN, reader="pdfium")[0]["status"] == "missing")
 same = MARKUP + "<p>مقدمة</p>"
 two = lp.measure(same, {"a": [page(before="٢") + " ٢"], "b": [page() + " ٢"]})
 check("a copy of the number elsewhere does not hide one lost by a reader",
@@ -118,9 +139,11 @@ check("one declaration does not cover two identical positions",
       says(inside_rows * 2, declared, "inside its own sentence"))
 
 for spec_name, allowed in ALLOWED.items():
-    listed = {(r["reader"], r["page"], r["label"]) for r in lp.declared_limits(spec_name)}
-    check("declared positions of %s are within the accepted set" % spec_name, listed <= allowed,
-          sorted(listed - allowed))
+    listed = lp.declared_limits(spec_name)
+    check("declared positions of %s are within the accepted set" % spec_name, not beyond(listed, allowed),
+          sorted(beyond(listed, allowed)))
+    check("mutation: a second copy of an accepted position of %s is refused" % spec_name,
+          bool(beyond(listed + listed[:1], allowed)))
 
 # --- the built document ---------------------------------------------------------------------------------
 if len(sys.argv) < 2:
@@ -143,6 +166,10 @@ def gate(path):
                          capture_output=True, text=True, timeout=900, env={**os.environ, "PDF_SPEC": "report_spec"})
     return run.returncode, run.stdout
 
+
+# the reason for REVERSES_DIGITS, checked on the built report: the day MuPDF copies numbers straight, this fails
+_copied = " ".join(readers.load("mupdf").pages_many([built])[0])
+check("MuPDF still copies «٤٢» as «٢٤» — the digits must still be turned back", "٢٤" in _copied and "٤٢" not in _copied)
 
 healthy = lp.problems(rows_of(built), lp.declared_limits("report_spec"), set(REQUIRED))
 check("the built report passes", not healthy, healthy[:4])

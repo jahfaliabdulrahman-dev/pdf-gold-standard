@@ -535,7 +535,7 @@ content — inline or complex — in `<LBody>`), §5.2.1 (`ListNumbering`).
 6. **The step number is `Lbl` and its text is `LBody`.** Chrome emits `/Lbl` and `/LBody` only for
    native list markers, not from ARIA (Chromium 389991132). Declare the label in the source
    (`data-list-label` on the number span) and build `/Lbl` + `/LBody` in `postprocess.py`
-   (`feature_structure_semantics`) with `ListNumbering /Decimal` on the `/L`; do not leave a labelled
+   (`feature_structure_semantics`, `structure_repair.py`) with `ListNumbering /Decimal` on the `/L`; do not leave a labelled
    `role="listitem"` as a `/LI` with no `Lbl`. Gate: `screen_reader.py` compares every block role
    (`P`, `LI`, `Lbl`, `LBody`, `H1`–`H6`, `TH`, `TD`), refuses a `/P` that merges source blocks and a
    list item split across blocks, and reports mark positions (`٪`, `«»`) as a declared measurement. A
