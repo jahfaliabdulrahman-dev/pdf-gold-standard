@@ -35,6 +35,16 @@ def words(text: str) -> list[str]:
     return WORD_RUN.findall(unicodedata.normalize("NFC", text))
 
 
+def characters(text: str) -> list[str]:
+    """Every letter, digit and combining mark of `text`, after NFD — no word boundaries, so no order either.
+
+    The structure tree holds a block's text in DRAWING order, where a mark can stand before its own letter.
+    `words()` cannot start a word with a mark, so it dropped that mark and a sound item («مرّ», «كتابٌ») lost one
+    character against its source: `no /Lbl built`, and the build stopped.
+    """
+    return [ch for ch in unicodedata.normalize("NFD", text) if unicodedata.category(ch)[0] in "LNM"]
+
+
 def _strip_blocks(markup: str, classes) -> str:
     for name in classes:
         markup = re.sub(r'<div[^>]*class="[^"]*\b%s\b[^"]*"[^>]*>.*?</div>' % re.escape(name),

@@ -557,6 +557,8 @@ violation.
    that joins a reader's pieces with a space hides exactly this defect. PDFium: zero glued, zero split, and the
    same word count; every other reader's remaining position listed by name, a fixed one removed.
 2. **In a content-stream regex a NAME is not an operator:** `\bTD\b` matches the tag in `/TD <<…>> BDC`.
+3. **Text read from the structure tree is in drawing order** (a mark can precede its letter): compare characters,
+   not words.
 
 ## Reflow-reader order — what @Voice reads (قارئات إعادة التدفق)
 
