@@ -136,6 +136,17 @@ check("a sound declaration is not a problem", text_contract.label_declaration_pr
 check("«١»، «2.» and «(٣)» are numbers, a bullet and a letter are not",
       [text_contract.is_number_label(x) for x in ("١", "2.", "(٣)", "•", "أ")] == [True, True, True, False, False])
 
+# HTML lets </li> be left out: the items, their labels and their declarations are all still there
+for name, html in (("a new <li> closes the open one", "<ol><li><span data-list-label>١</span> أ<li><span data-list-label>٢</span> ب</ol>"),
+                   ("the end of the list closes it", "<ul><li><span data-list-label>١</span> أ<li><span data-list-label>٢</span> ب</ul>"),
+                   ("the end of the document closes it", "<ol><li><span data-list-label>١</span> أ<li><span data-list-label>٢</span> ب")):
+    got = [(i["label"], i["body"]) for i in items(html)]
+    check("unclosed list items are read, each with its own words only: %s" % name,
+          got == [(("١",), ("أ",)), (("٢",), ("ب",))], got)
+inner = items("<ul><li>خارجي<ul><li>داخلي</li></ul></li></ul>")
+check("a nested list's <li> does not close the outer one", [i["body"] for i in inner] == [("خارجي", "داخلي"), ("داخلي",)],
+      [i["body"] for i in inner])
+
 # /Decimal reaches the list through a wrapper (Chrome: /L → /Div → /LI)
 _pdf, wrapped = build([("١", "نص واحد")], "<ol>%s</ol>" % good, wrap=True)
 entries = [str(e.get("/ListNumbering")) for e in wrapped.get("/A", []) if str(e.get("/O")) == "/List"]

@@ -107,6 +107,13 @@ def _parse_list_items(markup: str):
         def handle_starttag(self, tag, attrs):
             attrs = dict(attrs)
             role = (attrs.get("role") or "").strip().lower()
+            if tag == "li":                     # HTML: a new <li> closes the open one of the same list
+                for frame in reversed(self.stack):
+                    if frame["tag"] in ("ul", "ol", "menu"):
+                        break
+                    if frame["tag"] == "li":
+                        self.handle_endtag("li")
+                        break
             if tag in ("style", "script", "svg"):
                 self.skip += 1
             self._space()
@@ -131,18 +138,22 @@ def _parse_list_items(markup: str):
             self._space()
             for index in range(len(self.stack) - 1, -1, -1):
                 if self.stack[index]["tag"] == tag:
-                    frame = self.stack[index]
+                    closed = self.stack[index:]
                     del self.stack[index:]
-                    if frame["item"]:
-                        label = tuple(words(" ".join(frame["label_text"])))
-                        if frame["declared"] and (frame["declared"] > 1 or not label):
-                            self.problems.append(
-                                "list item «%s»: %d data-list-label element(s) giving %d label word(s)"
-                                % (" ".join(words(" ".join(frame["body"]))[:4]), frame["declared"], len(label)))
-                        self.items.append({"order": frame["order"], "words": tuple(words(" ".join(frame["text"]))),
-                                           "label": label, "body": tuple(words(" ".join(frame["body"]))),
-                                           "has_label": bool(label)})
+                    for frame in reversed(closed):      # what was left open closes with it, innermost first
+                        self.record(frame)
                     break
+
+        def record(self, frame):
+            if not frame["item"]:
+                return
+            label = tuple(words(" ".join(frame["label_text"])))
+            if frame["declared"] and (frame["declared"] > 1 or not label):
+                self.problems.append("list item «%s»: %d data-list-label element(s) giving %d label word(s)"
+                                     % (" ".join(words(" ".join(frame["body"]))[:4]), frame["declared"], len(label)))
+            self.items.append({"order": frame["order"], "words": tuple(words(" ".join(frame["text"]))),
+                               "label": label, "body": tuple(words(" ".join(frame["body"]))),
+                               "has_label": bool(label)})
 
         def handle_data(self, data):
             if self.skip:
@@ -165,5 +176,8 @@ def _parse_list_items(markup: str):
 
     parser = _ItemParser()
     parser.feed(markup)
+    parser.close()
+    for frame in reversed(parser.stack):                 # an item the document never closed is still an item
+        parser.record(frame)
     return sorted(parser.items, key=lambda item: item["order"]), parser.problems
 
