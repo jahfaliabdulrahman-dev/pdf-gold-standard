@@ -172,7 +172,8 @@ between Linux and macOS builds, so the goldens below are the second-pass hashes 
 51265443474). Guide and najd keep their goldens.
 
 The x-ray tag round (2026-12-23b) re-seats report and report-print only. Against `main` (a32adf8), measured
-per page: the same glyphs with the same text at the same places on 17/17 pages; the DRAW ORDER differs on
+per page: the same characters at the same places on 17/17 pages (four zero-ink spaces on
+pages 5 and 13 take another font: the one of the show they are written beside); the DRAW ORDER differs on
 pages 5, 13 and 15, where the writer now puts a wrapped line's trailing space beside a show on the line's own
 baseline (`LINE_END_SPACE_SAME_BASELINE`, passed to this second pass from the same spec), and the new list
 tags add marked-content operators. `render_sha.py --same` is SAME 17/17 at 150 dpi. The guide does not declare
