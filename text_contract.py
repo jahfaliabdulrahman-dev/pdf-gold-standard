@@ -56,6 +56,12 @@ def dom_text(markup: str, keep_furniture: bool = False) -> str:
     return html.unescape(re.sub(r"<[^>]+>", " ", markup))
 
 
+def is_number_label(text: str) -> bool:
+    """«١», «2.» and «(٣)» number an item; a bullet or a letter does not.  Shared by the producer (which
+    sets ListNumbering /Decimal) and the gate (which requires it)."""
+    return "".join(words(text)).isdigit()
+
+
 def list_item_blocks(markup: str) -> list[dict]:
     """Word runs of every list item in the source, in DOCUMENT order (the order the items open): its full
     run and — when the item declares its label with `data-list-label` — the label run and the remaining
@@ -66,6 +72,16 @@ def list_item_blocks(markup: str) -> list[dict]:
     (screen_reader compares the tree's list blocks against it). A list item is `<li>` or any element
     with role="listitem"; the label is the element carrying `data-list-label` inside it.
     """
+    return _parse_list_items(markup)[0]
+
+
+def label_declaration_problems(markup: str) -> list[str]:
+    """Every `data-list-label` that can never become an /Lbl, named: on the item itself, outside any item,
+    on an element with no words, or a second one in the same item."""
+    return _parse_list_items(markup)[1]
+
+
+def _parse_list_items(markup: str):
     class _ItemParser(HTMLParser):
         def __init__(self):
             super().__init__(convert_charrefs=True)
@@ -73,6 +89,14 @@ def list_item_blocks(markup: str) -> list[dict]:
             self.items = []
             self.opened = 0
             self.skip = 0
+            self.problems = []
+
+        def _declare(self, tag):
+            owner = next((frame for frame in reversed(self.stack) if frame["item"]), None)
+            if owner is None:
+                self.problems.append("data-list-label on <%s> outside any list item" % tag)
+            else:
+                owner["declared"] += 1
 
         def _space(self):
             for frame in self.stack:
@@ -87,11 +111,18 @@ def list_item_blocks(markup: str) -> list[dict]:
                 self.skip += 1
             self._space()
             self.opened += 1
-            self.stack.append({"tag": tag, "item": tag == "li" or role == "listitem",
-                               "label": "data-list-label" in attrs, "text": [], "body": [],
-                               "label_text": [], "order": self.opened})
+            item = tag == "li" or role == "listitem"
+            label = "data-list-label" in attrs
+            if label and item:
+                self.problems.append("data-list-label on the list item <%s> itself, not on its number" % tag)
+            elif label:
+                self._declare(tag)
+            self.stack.append({"tag": tag, "item": item, "label": label and not item, "text": [], "body": [],
+                               "label_text": [], "order": self.opened, "declared": 0})
 
         def handle_startendtag(self, tag, attrs):
+            if "data-list-label" in dict(attrs):
+                self.problems.append("data-list-label on an empty <%s/>" % tag)
             self._space()
 
         def handle_endtag(self, tag):
@@ -104,6 +135,10 @@ def list_item_blocks(markup: str) -> list[dict]:
                     del self.stack[index:]
                     if frame["item"]:
                         label = tuple(words(" ".join(frame["label_text"])))
+                        if frame["declared"] and (frame["declared"] > 1 or not label):
+                            self.problems.append(
+                                "list item «%s»: %d data-list-label element(s) giving %d label word(s)"
+                                % (" ".join(words(" ".join(frame["body"]))[:4]), frame["declared"], len(label)))
                         self.items.append({"order": frame["order"], "words": tuple(words(" ".join(frame["text"]))),
                                            "label": label, "body": tuple(words(" ".join(frame["body"]))),
                                            "has_label": bool(label)})
@@ -130,5 +165,5 @@ def list_item_blocks(markup: str) -> list[dict]:
 
     parser = _ItemParser()
     parser.feed(markup)
-    return sorted(parser.items, key=lambda item: item["order"])
+    return sorted(parser.items, key=lambda item: item["order"]), parser.problems
 

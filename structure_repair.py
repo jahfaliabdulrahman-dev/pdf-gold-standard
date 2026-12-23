@@ -549,3 +549,15 @@ def feature_actualtext(pdf, spec=None) -> None:
     skipped = len(targets) - applied
     print(f"      actualtext: {applied} block(s) wrapped in /Span /ActualText"
           + (f" · {skipped} target(s) had another /K and were left alone" if skipped else ""))
+
+
+def enclosing_list(node):
+    """The nearest /L above a structure element, through wrappers (Chrome builds /L → /Div → /LI for a
+    role="group" inside a role="list"); None when there is none."""
+    for _depth in range(64):
+        node = node.get("/P")
+        if node is None:
+            return None
+        if str(node.get("/S", "")) == "/L":
+            return node
+    return None

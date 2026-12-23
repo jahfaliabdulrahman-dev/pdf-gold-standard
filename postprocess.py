@@ -78,8 +78,8 @@ def feature_named_destinations(pdf, spec, ctx=None) -> None:
 
 from conformance.pdfops import PAINT_OPS, TEXT_OPS, MARK_CIDS_KEY, model_boundary, text_shows, outside_bands  # noqa: E402  (one definition, shared with the gate)
 from stream_ops import unparse_hex_text as _unparse_hex_text  # noqa: E402
-from structure_repair import (feature_actualtext, feature_header_artifact, page_index as _page_index,  # noqa: E402
-                              _parent_array, split_shared_annotations)
+from structure_repair import (enclosing_list, feature_actualtext, feature_header_artifact,  # noqa: E402
+                              page_index as _page_index, _parent_array, split_shared_annotations)
 
 
 def _wrap_untagged(instructions, bands=None, page_no=0):
@@ -824,6 +824,9 @@ def _declared_list_items(NS, text_contract, render_markup):
     if not getattr(NS, "SOURCE_HTML", "") or not os.path.exists(source):
         return []
     markup = render_markup.rendered_markup(NS, open(source, encoding="utf-8").read(), PROJ)
+    problems = text_contract.label_declaration_problems(markup)
+    if problems:
+        raise SystemExit("postprocess: declared list label(s) not built:\n  " + "\n  ".join(problems[:8]))
     items = text_contract.list_item_blocks(markup)
     return items if any(item["has_label"] for item in items) else []
 
@@ -930,8 +933,9 @@ def feature_structure_semantics(pdf, spec=None) -> None:
                         label_source = kids[0]
                         if isinstance(kids[0], pikepdf.Dictionary):
                             kids[0]["/P"] = label
-                        if parent is not None and str(parent.get("/S", "")) == "/L":
-                            mark_decimal(parent)
+                        listing = enclosing_list(node)
+                        if listing is not None and text_contract.is_number_label(" ".join(item["label"])):
+                            mark_decimal(listing)
                 moved = [kid for kid in kids if kid is not label and kid is not label_source]
                 body = pdf.make_indirect(pikepdf.Dictionary(Type=pikepdf.Name("/StructElem"),
                                                              S=pikepdf.Name("/LBody"), P=node))

@@ -9,6 +9,8 @@ text differs each stop the build. Plus the source side: a nested item's number b
 """
 import os
 import sys
+import tempfile
+import types
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PROJ = os.path.abspath(os.path.join(HERE, ".."))
@@ -32,7 +34,7 @@ def items(html):
     return text_contract.list_item_blocks(html)
 
 
-def build(tree_items, source_html):
+def build(tree_items, source_html, wrap=False):
     """Run the stage over a synthetic /L; returns (pdf, list node) or raises SystemExit."""
     pdf = pikepdf.new()
     pdf.add_blank_page()
@@ -43,12 +45,15 @@ def build(tree_items, source_html):
 
     root = pdf.make_indirect(pikepdf.Dictionary(Type=pikepdf.Name("/StructTreeRoot")))
     listing = element("/L", root)
+    holder = element("/Div", listing) if wrap else listing
     entries = []
     for parts in tree_items:
-        li = element("/LI", listing)
+        li = element("/LI", holder)
         li["/K"] = pikepdf.Array([element("/NonStruct", li, ActualText=pikepdf.String(text)) for text in parts])
         entries.append(li)
-    listing["/K"] = pikepdf.Array(entries)
+    holder["/K"] = pikepdf.Array(entries)
+    if wrap:
+        listing["/K"] = pikepdf.Array([holder])
     root["/K"] = pikepdf.Array([listing])
     pdf.Root["/StructTreeRoot"] = root
     declared = items(source_html)
@@ -93,6 +98,48 @@ message = stops([("١", "نص واحد"), ("١", "نص آخر")], SOURCE)
 check("an item whose text differs stops the build", "list item 2" in message, message)
 check("a list that declares no label is left alone",
       stops([("أ", "ب")], "<ul><li>أ ب</li></ul>") == "")
+
+message = stops([("١", "نص واحد"), ("١", "نص واحد"), ("٣", "زائد")], SOURCE)
+check("a tree with more items than the source stops the build", "3 list item(s), the source 2" in message, message)
+
+# every declaration is accounted for — and the real reader of the source is the one that refuses
+AS_WRITTEN = types.SimpleNamespace(rendered_markup=lambda _spec, html, _proj: html)
+good = li("١", "نص واحد")
+for name, html, fragment in (
+        ("on the item itself", "<ol><li data-list-label>١ نص</li>%s</ol>" % good, "on the list item"),
+        ("outside any item", "<div data-list-label>٩</div><ol>%s</ol>" % good, "outside any list item"),
+        ("on an element with no words", "<ol><li><span data-list-label></span> نص</li>%s</ol>" % good,
+         "giving 0 label word(s)"),
+        ("twice in one item", "<ol><li><b data-list-label>١</b><b data-list-label>٢</b> نص</li></ol>",
+         "2 data-list-label"),
+        ("on a self-closed element", "<ol><li><span data-list-label/>نص</li>%s</ol>" % good, "empty <span/>")):
+    problems = text_contract.label_declaration_problems(html)
+    check("a declaration %s is named" % name, any(fragment in p for p in problems), problems)
+    with tempfile.TemporaryDirectory() as tmp:
+        path = os.path.join(tmp, "source.html")
+        with open(path, "w", encoding="utf-8") as handle:
+            handle.write(html)
+        try:
+            postprocess._declared_list_items(types.SimpleNamespace(SOURCE_HTML=path), text_contract, AS_WRITTEN)
+            stopped = ""
+        except SystemExit as exc:
+            stopped = str(exc)
+    check("...and it stops the build (%s)" % name, fragment in stopped, stopped)
+with tempfile.TemporaryDirectory() as tmp:
+    path = os.path.join(tmp, "source.html")
+    with open(path, "w", encoding="utf-8") as handle:
+        handle.write("<ol>%s</ol>" % good)
+    read_back = postprocess._declared_list_items(types.SimpleNamespace(SOURCE_HTML=path), text_contract, AS_WRITTEN)
+check("the real reader of the source returns the sound declarations",
+      [(i["label"], i["body"]) for i in read_back] == [(("١",), ("نص", "واحد"))], read_back)
+check("a sound declaration is not a problem", text_contract.label_declaration_problems("<ol>%s</ol>" % good) == [])
+check("«١»، «2.» and «(٣)» are numbers, a bullet and a letter are not",
+      [text_contract.is_number_label(x) for x in ("١", "2.", "(٣)", "•", "أ")] == [True, True, True, False, False])
+
+# /Decimal reaches the list through a wrapper (Chrome: /L → /Div → /LI)
+_pdf, wrapped = build([("١", "نص واحد")], "<ol>%s</ol>" % good, wrap=True)
+entries = [str(e.get("/ListNumbering")) for e in wrapped.get("/A", []) if str(e.get("/O")) == "/List"]
+check("a wrapped item still numbers its list", entries == ["/Decimal"], entries)
 
 nested = items("<ul>%s</ul>" % li("١", "خارجي<ul>%s</ul>" % li("٢", "داخلي")))
 check("a nested item's number is its own, and body text of the outer one",
