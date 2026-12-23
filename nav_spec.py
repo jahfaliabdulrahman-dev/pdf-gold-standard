@@ -36,6 +36,10 @@ DOC_KEYWORDS = "PDF, Arabic, RTL, PDF/A-3b, PDF/UA-1, ZATCA, معيار PDF ال
 GUIDE_VERSION_AR = GUIDE_VERSION.translate(str.maketrans("0123456789.", "٠١٢٣٤٥٦٧٨٩٫"))
 
 PAGES = 17
+# Deliberately OFF for the guide (reviewer's decision on PR #104): the report's placement repairs MuPDF here
+# too, but splits «الصفحة» for PDFium on page 5 and glues a number to the line's end for Preview on page 13.
+# No reader is broken to repair another, so the guide's text layer stays as published.
+LINE_END_SPACE_SAME_BASELINE = False
 BASMALA, CONTENTS = 1, 2
 VOCALISED_PAGES = {1}
 

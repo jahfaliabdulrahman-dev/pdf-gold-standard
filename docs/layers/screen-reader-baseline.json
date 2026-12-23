@@ -32,8 +32,8 @@
  "report_spec": {
   "document": "report.pdf",
   "at_read": {
-   "blocks": 310,
-   "sequence": "0.991",
+   "blocks": 312,
+   "sequence": "0.992",
    "controls": 0,
    "bad": [
     {
@@ -42,18 +42,13 @@
      "why": "does not round-trip"
     },
     {
-     "page": 13,
-     "mcid": 1,
-     "why": "does not round-trip"
-    },
-    {
      "page": 17,
-     "mcid": 6,
+     "mcid": 7,
      "why": "block words are not contiguous in the DOM"
     },
     {
      "page": 17,
-     "mcid": 7,
+     "mcid": 6,
      "why": "block words are not contiguous in the DOM"
     },
     {
@@ -82,8 +77,8 @@
  "report_print_spec": {
   "document": "report-print.pdf",
   "at_read": {
-   "blocks": 310,
-   "sequence": "0.991",
+   "blocks": 312,
+   "sequence": "0.992",
    "controls": 0,
    "bad": [
     {
@@ -92,18 +87,13 @@
      "why": "does not round-trip"
     },
     {
-     "page": 13,
-     "mcid": 1,
-     "why": "does not round-trip"
-    },
-    {
      "page": 17,
-     "mcid": 6,
+     "mcid": 7,
      "why": "block words are not contiguous in the DOM"
     },
     {
      "page": 17,
-     "mcid": 7,
+     "mcid": 6,
      "why": "block words are not contiguous in the DOM"
     },
     {

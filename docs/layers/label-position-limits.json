@@ -1,0 +1,134 @@
+{
+ "report_spec": [
+  {
+   "reader": "pdfium",
+   "page": 5,
+   "label": "٣",
+   "item": "ليس كل الحروف العطب",
+   "why": "already so on main a32adf8 (measured on its CI build); not repaired in this round"
+  },
+  {
+   "reader": "pdfium",
+   "page": 8,
+   "label": "١",
+   "item": "الرسم لا يُمس المقارنة",
+   "why": "already so on main a32adf8 (measured on its CI build); not repaired in this round"
+  },
+  {
+   "reader": "pdfium",
+   "page": 8,
+   "label": "٢",
+   "item": "النسخة المخفية تُخفي ولا",
+   "why": "already so on main a32adf8 (measured on its CI build); not repaired in this round"
+  },
+  {
+   "reader": "pdfium",
+   "page": 9,
+   "label": "٢",
+   "item": "العرض ليس تفصيلًا PDF",
+   "why": "already so on main a32adf8 (measured on its CI build); not repaired in this round"
+  },
+  {
+   "reader": "pdfium",
+   "page": 11,
+   "label": "٢",
+   "item": "ما بقي مفتوحًا pdf",
+   "why": "already so on main a32adf8 (measured on its CI build); not repaired in this round"
+  }
+ ],
+ "report_print_spec": [
+  {
+   "reader": "pdfium",
+   "page": 5,
+   "label": "٣",
+   "item": "ليس كل الحروف العطب",
+   "why": "already so on main a32adf8 (measured on its CI build); not repaired in this round"
+  },
+  {
+   "reader": "pdfium",
+   "page": 8,
+   "label": "١",
+   "item": "الرسم لا يُمس المقارنة",
+   "why": "already so on main a32adf8 (measured on its CI build); not repaired in this round"
+  },
+  {
+   "reader": "pdfium",
+   "page": 8,
+   "label": "٢",
+   "item": "النسخة المخفية تُخفي ولا",
+   "why": "already so on main a32adf8 (measured on its CI build); not repaired in this round"
+  },
+  {
+   "reader": "pdfium",
+   "page": 9,
+   "label": "٢",
+   "item": "العرض ليس تفصيلًا PDF",
+   "why": "already so on main a32adf8 (measured on its CI build); not repaired in this round"
+  },
+  {
+   "reader": "pdfium",
+   "page": 11,
+   "label": "٢",
+   "item": "ما بقي مفتوحًا pdf",
+   "why": "already so on main a32adf8 (measured on its CI build); not repaired in this round"
+  }
+ ],
+ "nav_spec": [
+  {
+   "reader": "mupdf",
+   "page": 5,
+   "label": "١",
+   "item": "الأصالة قبل الزخرفة اتجاه",
+   "why": "already so on main a32adf8 (measured on its CI build); not repaired in this round"
+  },
+  {
+   "reader": "mupdf",
+   "page": 5,
+   "label": "٢",
+   "item": "الحقيقة بالقياس لا بالانطباع",
+   "why": "already so on main a32adf8 (measured on its CI build); not repaired in this round"
+  },
+  {
+   "reader": "mupdf",
+   "page": 5,
+   "label": "٣",
+   "item": "مصدر واحد للحقيقة مواصفات",
+   "why": "already so on main a32adf8 (measured on its CI build); not repaired in this round"
+  },
+  {
+   "reader": "mupdf",
+   "page": 5,
+   "label": "٤",
+   "item": "محرك مثبت ونتائج حتمية",
+   "why": "already so on main a32adf8 (measured on its CI build); not repaired in this round"
+  },
+  {
+   "reader": "pdfjs",
+   "page": 5,
+   "label": "١",
+   "item": "الأصالة قبل الزخرفة اتجاه",
+   "why": "already so on main a32adf8 (measured on its CI build); not repaired in this round"
+  },
+  {
+   "reader": "pdfjs",
+   "page": 5,
+   "label": "٢",
+   "item": "الحقيقة بالقياس لا بالانطباع",
+   "why": "already so on main a32adf8 (measured on its CI build); not repaired in this round"
+  },
+  {
+   "reader": "pdfjs",
+   "page": 5,
+   "label": "٣",
+   "item": "مصدر واحد للحقيقة مواصفات",
+   "why": "already so on main a32adf8 (measured on its CI build); not repaired in this round"
+  },
+  {
+   "reader": "pdfjs",
+   "page": 5,
+   "label": "٤",
+   "item": "محرك مثبت ونتائج حتمية",
+   "why": "already so on main a32adf8 (measured on its CI build); not repaired in this round"
+  }
+ ]
+}

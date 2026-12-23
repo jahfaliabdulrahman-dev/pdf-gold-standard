@@ -510,6 +510,42 @@ correct document. Measurements, commands and the decision rule:
    report: the same figure went from a font-gate failure to a clean build with a
    smaller PDF.
 
+## Tag tree and mixed-direction lines — binding rules
+
+Sources: PDF Association, *Tagged PDF Best Practice Guide: Syntax* v1.0.1 (2023), §3.2.1 (semantic
+appropriateness: the list marker goes in `<Lbl>`, not `<LBody>`; a `<TH>` needs `Scope`), §4.2.1.2 (`<P>`
+must not enclose several paragraphs), §4.2.2.3 (a sidebar title may be `<P>`; we use `<H2>` to match our
+guide), §4.2.4.1 (`<L> > <LI> > <Lbl> + <LBody>`), §4.2.5.2 (the list marker in `<Lbl>`, the item's
+content — inline or complex — in `<LBody>`), §5.2.1 (`ListNumbering`).
+
+1. **Never declare an order exception before comparing the printed page with the source.** A declared
+   "reader limit" hid the page-17 footer line: the Latin names were re-ordered in our own tags, not by
+   the reader. Compare the printed page with the source first; an exception needs a written reviewer
+   decision plus the page image and the source side by side.
+2. **Latin names in a row separated by a neutral symbol (arrow, image):** isolate each name in
+   `<bdi dir="ltr">`, and write `&rlm;` **inside** the `<bdi>` at the start of every name followed by a
+   symbol. Isolation alone fixes the display and PDFium, but Preview copies the names reversed. A mark
+   outside the `<bdi>` produces an empty span.
+3. **Every order fix is measured in Preview on macOS too — never in PDFium alone.** PDFKit and PDFium
+   disagree on a mixed-direction line; a fix only PDFium reads right is half a fix.
+4. **One paragraph per independent block.** Do not wrap chips, badges or separate labels in one `P`:
+   three chips are `role="list"` with three `role="listitem"`; two metadata lines are two `P`s.
+5. **The number and its explanation are one list item.** A `.big` number and its `.cap` caption are one
+   `LI` (one card = one item) — never two paragraphs.
+6. **The step number is `Lbl` and its text is `LBody`.** Chrome emits `/Lbl` and `/LBody` only for
+   native list markers, not from ARIA (Chromium 389991132). Declare the label in the source
+   (`data-list-label` on the number span) and build `/Lbl` + `/LBody` in `postprocess.py`
+   (`feature_structure_semantics`, `structure_repair.py`) with `ListNumbering /Decimal` on the `/L`; do not leave a labelled
+   `role="listitem"` as a `/LI` with no `Lbl`. Gate: `screen_reader.py` compares every block role
+   (`P`, `LI`, `Lbl`, `LBody`, `H1`–`H6`, `TH`, `TD`), refuses a `/P` that merges source blocks and a
+   list item split across blocks, and reports mark positions (`٪`, `«»`) as a declared measurement. A
+   declared label that gets no `/Lbl` stops the build by name.
+7. **A tag change can change what readers copy, because the text-layer passes read the structure tree.**
+   Making a number and its text one item moved the line-end space into the number's text object, and the
+   number was then drawn last: two readers copied it inside its own sentence while every tag was right.
+   After every tag change, compare the copy of every page in every required reader (and `pdftotext -raw`)
+   with the previous build. Gate: `label-position` (list numbers only — the full comparison is still yours).
+
 ## Reflow-reader order — what @Voice reads (قارئات إعادة التدفق)
 
 **Rule:** a reflow reader does not read the tag tree. It follows **draw order**, infers headings from **font

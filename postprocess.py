@@ -14,7 +14,6 @@ import json
 import os
 import tomllib
 import types
-from collections import Counter, defaultdict
 
 import pikepdf
 
@@ -78,8 +77,8 @@ def feature_named_destinations(pdf, spec, ctx=None) -> None:
 
 from conformance.pdfops import PAINT_OPS, TEXT_OPS, MARK_CIDS_KEY, model_boundary, text_shows, outside_bands  # noqa: E402  (one definition, shared with the gate)
 from stream_ops import unparse_hex_text as _unparse_hex_text  # noqa: E402
-from structure_repair import (feature_actualtext, feature_header_artifact, page_index as _page_index,  # noqa: E402
-                              _parent_array, split_shared_annotations)
+from structure_repair import (feature_actualtext, feature_header_artifact,  # noqa: E402
+                              feature_structure_semantics, split_shared_annotations)
 
 
 def _wrap_untagged(instructions, bands=None, page_no=0):
@@ -769,76 +768,6 @@ def normalise(pdf) -> None:
         if k in pdf.docinfo:
             del pdf.docinfo[k]
     assert "/SourceFile" not in pdf.docinfo and "/SourceSHA256" not in pdf.docinfo
-
-
-def feature_structure_semantics(pdf, spec=None) -> None:
-    """Fill the semantics Chrome's role mapping leaves implicit: /TH needs /Scope, /LI needs /LBody.
-
-    Measured on the role=table/list build: 4/4 TH had no /Scope and 53/53 LI had no /LBody, and veraPDF
-    UA-1 reported 7.2-20. The text and the drawing are untouched; only the structure tree changes.
-    """
-    st = pdf.Root.get("/StructTreeRoot")
-    if st is None or "/K" not in st:
-        return
-    index_of = _page_index(pdf)
-    pages = list(pdf.pages)
-
-    def page_for(node, current=None):
-        if isinstance(node, pikepdf.Dictionary) and "/Pg" in node:
-            try:
-                return index_of.get(node["/Pg"].objgen, current)
-            except Exception:
-                return current
-        return current
-
-    def walk(node, page=None):
-        if isinstance(node, pikepdf.Array):
-            for child in node:
-                walk(child, page)
-            return
-        if not isinstance(node, pikepdf.Dictionary):
-            return
-        page = page_for(node, page)
-        role = str(node.get("/S")) if "/S" in node else None
-        if role == "/TH" and "/Scope" not in node:
-            node["/Scope"] = pikepdf.Name("/Column")
-        if role == "/LI":
-            kids = node.get("/K", [])
-            kids = list(kids) if isinstance(kids, pikepdf.Array) else [kids]
-            if not any(isinstance(kid, pikepdf.Dictionary) and str(kid.get("/S")) == "/LBody" for kid in kids):
-                label = next((kid for kid in kids
-                              if isinstance(kid, pikepdf.Dictionary) and str(kid.get("/S")) == "/Lbl"), None)
-                moved = [kid for kid in kids if kid is not label]
-                body = pdf.make_indirect(pikepdf.Dictionary(Type=pikepdf.Name("/StructElem"),
-                                                             S=pikepdf.Name("/LBody"), P=node))
-                if page is not None and page < len(pages):
-                    body["/Pg"] = pages[page].obj
-                body["/K"] = moved[0] if len(moved) == 1 else pikepdf.Array(moved)
-                for child in moved:
-                    if (isinstance(child, pikepdf.Dictionary)
-                            and (str(child.get("/Type", "")) == "/StructElem" or "/S" in child)):
-                        child["/P"] = body
-                node["/K"] = pikepdf.Array([label, body]) if label is not None else body
-                mcids = []
-                # Only the MCIDs whose DIRECT parent is the new LBody move with it. A nested struct element
-                # (/NonStruct, /Figure) keeps its own children: recursing into it corrupted 182 entries.
-                body_kids = body.get("/K", [])
-                body_kids = list(body_kids) if isinstance(body_kids, pikepdf.Array) else [body_kids]
-                for kid in body_kids:
-                    if isinstance(kid, int):
-                        mcids.append((page, int(kid)))
-                    elif isinstance(kid, pikepdf.Dictionary) and "/MCID" in kid:
-                        mcids.append((page_for(kid, page), int(kid.MCID)))
-                for mcid_page, mcid in mcids:
-                    if mcid_page is None or mcid_page >= len(pages):
-                        continue
-                    parent_array = _parent_array(pdf, pages[mcid_page])
-                    if parent_array is not None and mcid < len(parent_array):
-                        parent_array[mcid] = body
-        if "/K" in node:
-            walk(node["/K"], page)
-
-    walk(st["/K"])
 
 
 def merge_reversed_regions(pdf):

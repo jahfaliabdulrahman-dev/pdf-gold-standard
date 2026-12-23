@@ -9,6 +9,7 @@ document, so it can run while the base is red by design.
 """
 import json
 import os
+import random
 import sys
 from collections import Counter
 
@@ -22,6 +23,7 @@ import ctrl_chars  # noqa: E402
 import page_text  # noqa: E402
 import screen_reader as sr  # noqa: E402
 import structure_repair  # noqa: E402
+from conformance import readers as readers_module  # noqa: E402
 import verify_pdf  # noqa: E402
 
 FAILED = []
@@ -718,6 +720,182 @@ try:
           verify_pdf.source_ltr_segments() == ["HTML", "PyMuPDF"])
 finally:
     verify_pdf.source_text = _source_text
+
+# ---- block-text + block-granularity: every block role is guarded, not /P alone (x-ray 2026-12-23).
+# A source block that turns into a list item or a heading must not leave the guard the moment its role
+# changes. Each mutation below is named and held to the check that must name it.
+_clean_blocks = {"/P": [("الحرف", "المقلوب", "في", "المصدر")]}
+check("block-text: the clean block passes",
+      sr.block_text_problems(_clean_blocks, _clean_blocks) == [])
+
+_swapped_p = {"/P": [("الحرف", "في", "المقلوب", "المصدر")]}
+check("mutation: swapping two children inside a /P fails block-text",
+      any(p.startswith("/P ") for p in sr.block_text_problems(_clean_blocks, _swapped_p)))
+
+_lbl_lbody_source = {"/Lbl": [("٣",)], "/LBody": [("الرسم", "بالترتيب", "البصري")]}
+_lbl_lbody_swapped = {"/Lbl": [("الرسم", "بالترتيب", "البصري")], "/LBody": [("٣",)]}
+_swap_problems = sr.block_text_problems(_lbl_lbody_source, _lbl_lbody_swapped)
+check("mutation: swapping /Lbl and /LBody fails block-text",
+      any(p.startswith("/Lbl ") for p in _swap_problems)
+      and any(p.startswith("/LBody ") for p in _swap_problems))
+
+_two_chips_source = {"/LI": [("خمسة", "قراء"), ("صفر", "بكسل", "تغير"), ("٤٢", "فحصا")]}
+_two_chips_tree = {"/P": [("خمسة", "قراء", "صفر", "بكسل", "تغير", "٤٢", "فحصا")]}
+check("mutation: two chips merged into one /P fail block-granularity",
+      any("merges" in p for p in sr.block_granularity_problems(_two_chips_source, _two_chips_tree)))
+check("mutation: two chips merged into one /P also fail block-text",
+      any(p.startswith("/LI ") for p in sr.block_text_problems(_two_chips_source, _two_chips_tree)))
+
+_card_source = {"/LI": [("٨١٪", "كلمات", "مقطوعة")]}
+_card_split = {"/P": [("٨١٪",), ("كلمات", "مقطوعة")]}
+check("mutation: a card number separated from its caption fails block-granularity",
+      any("split" in p for p in sr.block_granularity_problems(_card_source, _card_split)))
+check("mutation: a card number separated from its caption also fails block-text",
+      any(p.startswith("/LI ") for p in sr.block_text_problems(_card_source, _card_split)))
+check("block-granularity: the clean list passes",
+      sr.block_granularity_problems(_card_source, {"/LI": [("٨١٪", "كلمات", "مقطوعة")],
+                                                   "/LBody": [("٨١٪", "كلمات", "مقطوعة")]}) == [])
+
+# The most important one: the page-17 footer line as PR #103 found it — the Latin runs re-ordered by the
+# raw reader, hidden by a declared reader limit until the printed page was compared with the source.
+# Reverting the line to that shape must fail the block comparison WITH the limits the gate really loads:
+# a mutation that skips them stays green while the old exception is put back in the file.
+_page17_source = ("وُلد", "بهذه", "السلسلة", "HTML", "Chrome", "PyMuPDF", "بلا", "أدوات", "نشر", "تجارية")
+_page17_before_103 = ("HTML", "وُلد", "بهذه", "السلسلة", "Chrome", "بلا", "أدوات", "نشر", "تجارية", "PyMuPDF")
+for _spec in ("report_spec", "report_print_spec"):
+    check("mutation: restoring the page-17 line to its pre-PR-103 order fails block-text (%s limits)" % _spec,
+          any(p.startswith("/P ") for p in sr.block_text_problems(
+              {"/P": [_page17_source]}, {"/P": [_page17_before_103]}, sr.paragraph_limits(_spec))))
+
+
+# The one reading-order exception that may exist: the TOC row «المطابقة: PDF/A-3b». Any other entry, in any
+# document, needs the reviewer's written decision — and then this control changes with it, in the same diff.
+_TOC_ROW = ["٥", "المطابقة", "PDF", "A", "3b", "١٣"]
+
+
+def _only_the_toc_row(declared):
+    return all(entry["source"] == _TOC_ROW for entries in declared.values() for entry in entries)
+
+
+with open(sr.PARAGRAPH_LIMITS_PATH, encoding="utf-8") as _handle:
+    _declared_limits = json.load(_handle)
+check("the declared reading-order exceptions are the TOC row and nothing else",
+      _only_the_toc_row(_declared_limits))
+_old_exception = {"source": list(_page17_source), "tree": list(_page17_before_103), "why": "pre-#103"}
+_reinstated = {**_declared_limits, "report_spec": _declared_limits["report_spec"] + [_old_exception]}
+check("mutation: reinstating the old page-17 exception is refused", not _only_the_toc_row(_reinstated))
+check("...and that exception is what would have hidden the line",
+      sr.block_text_problems({"/P": [_page17_source]}, {"/P": [_page17_before_103]},
+                             _reinstated["report_spec"]) == [])
+check("block-text: the healthy page-17 line passes",
+      sr.block_text_problems({"/P": [_page17_source]}, {"/P": [_page17_source]}) == [])
+
+# the numbered list: the attribute is required by the gate, and deleting it is caught.
+def _numbered_tree(label, numbering, wrap=False):
+    pdf = pikepdf.new()
+    pdf.add_blank_page()
+
+    def element(role, **extra):
+        return pdf.make_indirect(pikepdf.Dictionary(Type=pikepdf.Name("/StructElem"), S=pikepdf.Name(role), **extra))
+
+    lbl, body = element("/Lbl", ActualText=pikepdf.String(label)), element("/LBody", ActualText=pikepdf.String("متن"))
+    item = element("/LI", K=pikepdf.Array([lbl, body]))
+    lbl["/P"] = body["/P"] = item
+    holder = element("/Div", K=pikepdf.Array([item])) if wrap else None
+    listing = element("/L", K=pikepdf.Array([holder if wrap else item]))
+    item["/P"] = holder if wrap else listing
+    if wrap:
+        holder["/P"] = listing
+    if numbering:
+        listing["/A"] = pikepdf.Array([pikepdf.Dictionary(O=pikepdf.Name("/List"),
+                                                          ListNumbering=pikepdf.Name(numbering))])
+    pdf.Root["/StructTreeRoot"] = pdf.make_indirect(pikepdf.Dictionary(Type=pikepdf.Name("/StructTreeRoot"),
+                                                                       K=pikepdf.Array([listing])))
+    return pdf
+
+
+check("numbering: a numbered list with /Decimal passes", sr.numbering_problems(_numbered_tree("١", "/Decimal"), {}) == [])
+check("numbering mutation: deleting ListNumbering fails", bool(sr.numbering_problems(_numbered_tree("١", None), {})))
+check("numbering mutation: /Disc on a numbered list fails", bool(sr.numbering_problems(_numbered_tree("١", "/Disc"), {})))
+check("numbering: a wrapped item (/L → /Div → /LI) is still required to be /Decimal",
+      bool(sr.numbering_problems(_numbered_tree("١", None, wrap=True), {})))
+check("numbering: a label «١.» is a number too", bool(sr.numbering_problems(_numbered_tree("١.", None), {})))
+check("numbering: a bulleted list is left alone", sr.numbering_problems(_numbered_tree("•", "/Disc"), {}) == [])
+check("dom-blocks: an item with no body text is no /LBody run",
+      sr.dom_blocks('<ul><li><span data-list-label>١</span></li></ul>')["/LBody"] == [])
+
+
+# mark-position measures, but a reader that did not run is named and the row is not a PASS.
+_real_load = readers_module.load
+
+
+def _load_failing(name):
+    if name == "mupdf":
+        raise RuntimeError("planted")
+    return type("Reader", (), {"pages_many": staticmethod(lambda paths: [["٥٠٪"] for _ in paths])})
+
+
+readers_module.load = _load_failing
+try:
+    _row = sr.check_mark_position("unused.pdf", "<p>٥٠٪</p>")
+finally:
+    readers_module.load = _real_load
+check("mark-position mutation: a failed reader is named and the check is not a PASS",
+      _row["ok"] is False and "required reader failed: mupdf" in _row["detail"])
+
+
+# label-position through the check itself, with planted readers: its verdict is what the gate prints.
+_LABELLED = "<ol><li><span data-list-label>٢</span> القارئ يعكس المجموعة فيصل الأتمتة</li></ol>"
+_OUTSIDE, _INSIDE = "٢ القارئ يعكس المجموعة فيصل الأتمتة", "القارئ يعكس ٢ المجموعة فيصل الأتمتة"
+
+
+def _label_row(text, failing=None):
+    def load(name):
+        if name == failing:
+            raise RuntimeError("planted")
+        return type("Reader", (), {"pages_many": staticmethod(lambda paths: [[text] for _ in paths])})
+
+    readers_module.load = load
+    try:
+        return sr.check_label_position("unused.pdf", _LABELLED, spec="a_spec_with_no_declaration")
+    finally:
+        readers_module.load = _real_load
+
+
+check("label-position: a number before its sentence passes", _label_row(_OUTSIDE)["ok"] is True)
+check("label-position mutation: a number inside its sentence is not a PASS", _label_row(_INSIDE)["ok"] is False)
+_row = _label_row(_OUTSIDE, failing="mupdf")
+check("label-position mutation: a failed reader is named and the check is not a PASS",
+      _row["ok"] is False and "required reader failed: mupdf" in _row["detail"])
+check("numbering is part of roles", any("ListNumbering" in problem for problem in sr.check_roles(
+    _numbered_tree("١", None), "<p>x</p>")["data"].get("problems", [])))
+
+
+# property-based: shuffle the children of any block; every order that changes the word sequence must fail.
+_rng = random.Random(20261223)
+_property_words = ("وُلد", "بهذه", "السلسلة", "HTML", "Chrome", "PyMuPDF", "بلا", "أدوات")
+_property_misses = []
+for _role in sr.BLOCK_ROLES:
+    for _attempt in range(8):
+        _shuffled = list(_property_words)
+        _rng.shuffle(_shuffled)
+        if tuple(_shuffled) == _property_words:
+            continue
+        if not any(p.startswith(_role + " ")
+                   for p in sr.block_text_problems({_role: [_property_words]}, {_role: [tuple(_shuffled)]})):
+            _property_misses.append((_role, " ".join(_shuffled)))
+check("property: any shuffled block whose word sequence changes fails block-text",
+      not _property_misses, str(_property_misses[:2]))
+
+_markup = ('<div role="list"><div role="listitem"><span data-list-label>٤</span>'
+           '<span>نص الشرح</span></div></div>')
+_dom = sr.dom_blocks(_markup)
+check("dom-blocks: a declared label splits the item into /Lbl and /LBody",
+      _dom["/Lbl"] == [("٤",)] and _dom["/LBody"] == [("نص", "الشرح")]
+      and _dom["/LI"] == [("٤", "نص", "الشرح")])
+check("concatenates: one run is not a merge, two runs are",
+      not sr._concatenates(("أ", "ب", "ج"), [("أ", "ب", "ج")])
+      and sr._concatenates(("أ", "ب", "ج"), [("أ",), ("ب", "ج")]))
 
 if FAILED:
     print("\n%d check(s) failed: %s" % (len(FAILED), ", ".join(FAILED)))

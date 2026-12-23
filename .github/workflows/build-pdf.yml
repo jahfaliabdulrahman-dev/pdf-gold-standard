@@ -125,6 +125,9 @@ jobs:
       - name: Outline gate — source titles, distinct destinations, negative proof
         run: python3 scripts/test_outline_gate.py guide-v3-ar.pdf
 
+      - name: Tag-tree golden — the changed pages of the 2026-12-23 x-ray round
+        run: PDF_SPEC=nav_spec python3 scripts/test_tree_golden.py guide-v3-ar.pdf
+
       - name: Derived printed claims — guide mutations must drop gate-claims (and ltr-runs)
         run: python3 scripts/test_guide_claims.py guide-v3-ar.pdf
 
@@ -221,6 +224,9 @@ jobs:
       - name: Outline gate — source titles, distinct destinations, negative proof
         run: PDF_SPEC=report_spec python3 scripts/test_outline_gate.py report.pdf
 
+      - name: Tag-tree golden — the changed pages of the 2026-12-23 x-ray round
+        run: PDF_SPEC=report_spec python3 scripts/test_tree_golden.py report.pdf
+
       - name: Upload report artifact
         uses: actions/upload-artifact@v5
         with:
@@ -269,6 +275,9 @@ jobs:
 
       - name: Outline gate — source titles, distinct destinations, negative proof
         run: PDF_SPEC=report_print_spec python3 scripts/test_outline_gate.py report-print.pdf
+
+      - name: Tag-tree golden — the changed pages of the 2026-12-23 x-ray round
+        run: PDF_SPEC=report_print_spec python3 scripts/test_tree_golden.py report-print.pdf
 
       - name: Upload print report artifact
         uses: actions/upload-artifact@v5
@@ -441,6 +450,9 @@ jobs:
       - name: The gate's own planted defects — a new block or a higher count must fail
         run: python3 scripts/test_screen_reader.py
 
+      - name: A list number never lands inside its sentence — the built report passes, the unfixed build fails
+        run: PDF_SPEC=report_spec python3 scripts/test_label_position.py report.pdf
+
       - name: Screen-reader gate — at-read, actualtext-exact, no-ctrl, draw-order, roles, parent-tree
         # Every document is measured even when an earlier one is red: the three rows are the evidence, and
         # `set -e` would hide two of them behind the first. The step fails if any document fails.
@@ -483,6 +495,9 @@ jobs:
           # the screen-reader gate's planted defects: no built document is needed, so this runs even while
           # the guide/report builds are red by design (U+2060 stage)
           python3 scripts/test_screen_reader.py
+          # a declared list label is built or the build says which one was not: no document, so an unbuilt
+          # label that stops the builds cannot also skip its own test
+          python3 scripts/test_list_labels.py
           # the reflow-reader gate (PDFium + pdf.js shapes): planted defects, no document needed
           python3 scripts/test_reflow_gate.py
           # the Acrobat gate's decision logic (reverse/repeat/split); Acrobat itself is macOS-only, not CI
