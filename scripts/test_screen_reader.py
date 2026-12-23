@@ -23,6 +23,7 @@ import ctrl_chars  # noqa: E402
 import page_text  # noqa: E402
 import screen_reader as sr  # noqa: E402
 import structure_repair  # noqa: E402
+from conformance import readers as readers_module  # noqa: E402
 import verify_pdf  # noqa: E402
 
 FAILED = []
@@ -788,6 +789,52 @@ check("...and that exception is what would have hidden the line",
                              _reinstated["report_spec"]) == [])
 check("block-text: the healthy page-17 line passes",
       sr.block_text_problems({"/P": [_page17_source]}, {"/P": [_page17_source]}) == [])
+
+# the numbered list: the attribute is required by the gate, and deleting it is caught.
+def _numbered_tree(label, numbering):
+    pdf = pikepdf.new()
+    pdf.add_blank_page()
+
+    def element(role, **extra):
+        return pdf.make_indirect(pikepdf.Dictionary(Type=pikepdf.Name("/StructElem"), S=pikepdf.Name(role), **extra))
+
+    item = element("/LI", K=pikepdf.Array([element("/Lbl", ActualText=pikepdf.String(label)),
+                                           element("/LBody", ActualText=pikepdf.String("متن"))]))
+    listing = element("/L", K=pikepdf.Array([item]))
+    if numbering:
+        listing["/A"] = pikepdf.Array([pikepdf.Dictionary(O=pikepdf.Name("/List"),
+                                                          ListNumbering=pikepdf.Name(numbering))])
+    pdf.Root["/StructTreeRoot"] = pdf.make_indirect(pikepdf.Dictionary(Type=pikepdf.Name("/StructTreeRoot"),
+                                                                       K=pikepdf.Array([listing])))
+    return pdf
+
+
+check("numbering: a numbered list with /Decimal passes", sr.numbering_problems(_numbered_tree("١", "/Decimal"), {}) == [])
+check("numbering mutation: deleting ListNumbering fails", bool(sr.numbering_problems(_numbered_tree("١", None), {})))
+check("numbering mutation: /Disc on a numbered list fails", bool(sr.numbering_problems(_numbered_tree("١", "/Disc"), {})))
+check("numbering: a bulleted list is left alone", sr.numbering_problems(_numbered_tree("•", "/Disc"), {}) == [])
+check("dom-blocks: an item with no body text is no /LBody run",
+      sr.dom_blocks('<ul><li><span data-list-label>١</span></li></ul>')["/LBody"] == [])
+
+
+# mark-position measures, but a reader that did not run is named and the row is not a PASS.
+_real_load = readers_module.load
+
+
+def _load_failing(name):
+    if name == "mupdf":
+        raise RuntimeError("planted")
+    return type("Reader", (), {"pages_many": staticmethod(lambda paths: [["٥٠٪"] for _ in paths])})
+
+
+readers_module.load = _load_failing
+try:
+    _row = sr.check_mark_position("unused.pdf", "<p>٥٠٪</p>")
+finally:
+    readers_module.load = _real_load
+check("mark-position mutation: a failed reader is named and the check is not a PASS",
+      _row["ok"] is False and "required reader failed: mupdf" in _row["detail"])
+
 
 # property-based: shuffle the children of any block; every order that changes the word sequence must fail.
 _rng = random.Random(20261223)

@@ -21,10 +21,8 @@ REPO = os.path.abspath(os.path.join(HERE, ".."))
 sys.path.insert(0, HERE)
 sys.path.insert(0, REPO)
 
-import logical_order  # noqa: E402
 import spec_loader  # noqa: E402
 
-BLOCK_ROLES = ("/P", "/LI", "/Lbl", "/LBody", "/H1", "/H2", "/H3", "/H4", "/H5", "/H6", "/TH", "/TD")
 GOLDEN_PATH = os.path.join(REPO, "docs", "layers", "tree-golden.json")
 
 
@@ -33,71 +31,45 @@ def words(text):
 
 
 def page_summaries(pdf_path):
-    """Per page (1-based): ``ROLE words`` for every block-role structure element, in tree order."""
+    """Per page (1-based): ``ROLE words`` for every block-role structure element, from the gate's own walker."""
     import page_text
     import screen_reader
-    pdf = pikepdf.open(pdf_path)
-    texts = page_text.read_pages(pdf)[2]
-    pages = list(pdf.pages)
-    page_index = {page.obj.objgen: index for index, page in enumerate(pages)}
     out = defaultdict(list)
-
-    def walk(node, page, stack):
-        if isinstance(node, pikepdf.Array):
-            for child in node:
-                walk(child, page, stack)
-            return
-        if isinstance(node, int):
-            if stack:
-                raw = texts.get(page, {}).get(int(node), "")
-                if raw.strip():
-                    logical, _why = logical_order.invert_verified(raw)
-                    for buffer, _p in stack:
-                        buffer.append(logical if logical is not None else raw)
-            return
-        if not isinstance(node, pikepdf.Dictionary):
-            return
-        if "/Pg" in node:
-            try:
-                page = page_index.get(node["/Pg"].objgen, page)
-            except Exception:
-                pass
-        kind = str(node.get("/Type", ""))
-        if kind == "/OBJR":
-            return
-        if kind == "/MCR":
-            if "/MCID" in node and stack:
-                raw = texts.get(page, {}).get(int(node.MCID), "")
-                if raw.strip():
-                    logical, _why = logical_order.invert_verified(raw)
-                    for buffer, _p in stack:
-                        buffer.append(logical if logical is not None else raw)
-            return
-        role = str(node["/S"]) if "/S" in node else None
-        opened = role in BLOCK_ROLES
-        if opened:
-            stack.append(([], page))
-        actual = screen_reader._text_value(node["/ActualText"]) if "/ActualText" in node else None
-        if actual is not None:
-            for buffer, _p in stack:
-                buffer.append(actual)
-        else:
-            if "/MCID" in node and stack:
-                raw = texts.get(page, {}).get(int(node.MCID), "")
-                if raw.strip():
-                    logical, _why = logical_order.invert_verified(raw)
-                    for buffer, _p in stack:
-                        buffer.append(logical if logical is not None else raw)
-            if "/K" in node:
-                walk(node["/K"], page, stack)
-        if opened:
-            buffer, opened_page = stack.pop()
-            value = words(" ".join(buffer))
-            if value and opened_page is not None:
-                out[opened_page + 1].append("%s %s" % (role, " ".join(value)))
-
-    walk(pdf.Root.StructTreeRoot["/K"], None, [])
+    with pikepdf.open(pdf_path) as pdf:
+        texts = page_text.read_pages(pdf)[2]
+        for role, page, text, _node in screen_reader.walk_blocks(pdf, texts):
+            value = words(text)
+            if value and page is not None:
+                out[page + 1].append("%s %s" % (role, " ".join(value)))
     return {str(page): lines for page, lines in sorted(out.items())}
+
+
+def differences(expected_pages, summaries):
+    """[(page, only in the golden, only in the build)] for every listed page that differs."""
+    out = []
+    for page, expected in expected_pages.items():
+        got = summaries.get(page, [])
+        if got != expected:
+            out.append((page, [x for x in expected if x not in got], [x for x in got if x not in expected]))
+    return out
+
+
+def empty_pages(pages, summaries):
+    """Listed pages the build yields nothing for: writing them would make the golden pass on nothing."""
+    return [page for page in pages if not summaries.get(page)]
+
+
+def control_problems(expected_pages, summaries):
+    """The judge seen failing, on every run: a tampered golden, a vanished page and an empty update."""
+    page = next(iter(expected_pages))
+    problems = []
+    if not differences({**expected_pages, page: expected_pages[page] + ["/P مزروع"]}, summaries):
+        problems.append("a golden with a planted line passed")
+    if not differences(expected_pages, {key: value for key, value in summaries.items() if key != page}):
+        problems.append("a build missing page %s passed" % page)
+    if not empty_pages(list(expected_pages), {}):
+        problems.append("an update from an empty extraction would be written")
+    return problems
 
 
 def main() -> int:
@@ -112,6 +84,10 @@ def main() -> int:
         golden = json.load(handle)
     if args.update:
         pages = golden.get(spec_name, {}).get("pages", list(summaries))
+        empty = empty_pages(pages, summaries)
+        if empty or not pages:
+            print("FAIL tree-golden - refusing to write an empty page: %s" % (", ".join(empty) or "no page at all"))
+            return 1
         golden[spec_name] = {"document": os.path.basename(args.pdf),
                              "pages": {page: summaries.get(page, []) for page in pages}}
         with open(GOLDEN_PATH, "w", encoding="utf-8") as handle:
@@ -122,24 +98,23 @@ def main() -> int:
     if not entry:
         print("FAIL tree-golden - no golden for %s in %s" % (spec_name, GOLDEN_PATH))
         return 1
-    bad = 0
-    for page, expected in entry["pages"].items():
-        got = summaries.get(page, [])
-        if got != expected:
-            bad += 1
-            print("FAIL tree-golden - %s page %s" % (os.path.basename(args.pdf), page))
-            for line in expected:
-                if line not in got:
-                    print("   golden %s" % line[:160])
-            for line in got:
-                if line not in expected:
-                    print("   built  %s" % line[:160])
-    if bad:
-        print("\nTREE GOLDEN FAILED — %d page(s) differ" % bad)
+    broken = control_problems(entry["pages"], summaries)
+    if broken:
+        print("FAIL tree-golden - its own controls: %s" % "; ".join(broken))
         return 1
-    print("PASS tree-golden - %s: %d page summary(ies) unchanged" % (os.path.basename(args.pdf), len(entry["pages"])))
+    failures = differences(entry["pages"], summaries)
+    for page, only_golden, only_built in failures:
+        print("FAIL tree-golden - %s page %s" % (os.path.basename(args.pdf), page))
+        for line in only_golden:
+            print("   golden %s" % line[:160])
+        for line in only_built:
+            print("   built  %s" % line[:160])
+    if failures:
+        print("\nTREE GOLDEN FAILED — %d page(s) differ" % len(failures))
+        return 1
+    print("PASS tree-golden - %s: %d page summary(ies) unchanged · controls bite" % (os.path.basename(args.pdf),
+                                                                                  len(entry["pages"])))
     return 0
-
 
 if __name__ == "__main__":
     raise SystemExit(main())

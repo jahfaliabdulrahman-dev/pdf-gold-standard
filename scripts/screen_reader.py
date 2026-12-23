@@ -129,76 +129,28 @@ def dom_semantics(markup: str) -> dict:
     return tags
 
 
-def dom_paragraphs(markup: str) -> list[tuple[str, ...]]:
-    """The word runs of every source paragraph: <p> and every role="paragraph" element, in source order.
-
-    A paragraph's text includes nested inline text; a nested paragraph starts its own run, so the invalid
-    `<p><span role="paragraph">…</span></p>` shape is visible instead of silently merging. A tag boundary
-    becomes a space, matching `text_contract.dom_text` (two block elements do not make one word).
-    """
-    class _ParagraphParser(HTMLParser):
-        def __init__(self):
-            super().__init__(convert_charrefs=True)
-            self.elements = []          # [tag, is_paragraph, text_buffer]
-            self.paragraphs = []
-            self.skip = 0               # inside style/script/svg
-
-        def _add(self, value):
-            for _tag, is_paragraph, buffer in reversed(self.elements):
-                if is_paragraph:
-                    buffer.append(value)
-                    return
-
-        def handle_starttag(self, tag, attrs):
-            role = dict(attrs).get("role", "").strip().lower()
-            if tag in ("style", "script", "svg"):
-                self.skip += 1
-            self._add(" ")
-            self.elements.append([tag, tag == "p" or role == "paragraph", []])
-            if self.elements[-1][1]:
-                self.paragraphs.append(self.elements[-1][2])
-
-        def handle_startendtag(self, tag, attrs):
-            self._add(" ")
-
-        def handle_endtag(self, tag):
-            if tag in ("style", "script", "svg"):
-                self.skip = max(0, self.skip - 1)
-            self._add(" ")
-            for index in range(len(self.elements) - 1, -1, -1):
-                if self.elements[index][0] == tag:
-                    del self.elements[index:]
-                    break
-
-        def handle_data(self, data):
-            if not self.skip:
-                self._add(data)
-
-    parser = _ParagraphParser()
-    parser.feed(markup)
-    runs = []
-    for buffer in parser.paragraphs:
-        value = tuple(words(" ".join(buffer)))
-        if value:
-            runs.append(value)
-    return runs
-
-
 BLOCK_ROLES = ("/P", "/LI", "/Lbl", "/LBody", "/H1", "/H2", "/H3", "/H4", "/H5", "/H6", "/TH", "/TD")
 
 
-def tree_blocks(pdf, texts) -> dict:
-    """Word runs of every block-role structure element (BLOCK_ROLES) in depth-first structure order.
+def walk_blocks(pdf, texts):
+    """[(role, page index where it opens, text, node)] for every BLOCK_ROLES element, in closing order.
 
-    A block's run is its whole subtree as a reader hears it: a structure-level /ActualText replaces its
-    descendants, a raw MCID is converted with the same logical-order conversion as at-read, and a nested
-    block's text belongs to both the nested block and its ancestor (an /LI reads its /Lbl and /LBody).
-    Comparing only /P let a heading, a table cell or a list item leave the guard the moment the source
-    marks it as one; the block roles are one population, not a paragraph-only check.
+    The one reader of the tag tree's blocks: `tree_blocks`, the list-numbering rule and the tree golden all
+    take it, so a role or a walking rule cannot change in one and not in the others. A block's text is its
+    whole subtree as a reader hears it: a structure-level /ActualText replaces its descendants, a raw MCID is
+    converted with the same logical-order conversion as at-read, and a nested block's text belongs to the
+    nested block and to its ancestor (an /LI reads its /Lbl and /LBody). Each caller normalises the text.
     """
     pages = list(pdf.pages)
     page_index = {page.obj.objgen: index for index, page in enumerate(pages)}
-    found = {role: [] for role in BLOCK_ROLES}
+    found = []
+
+    def add(stack, page, mcid):
+        raw = texts.get(page, {}).get(mcid, "")
+        if raw.strip():
+            logical, _why = logical_order.invert_verified(raw)
+            for buffer in stack:
+                buffer.append(logical if logical is not None else raw)
 
     def collect(node, page, stack):
         if isinstance(node, pikepdf.Array):
@@ -207,11 +159,7 @@ def tree_blocks(pdf, texts) -> dict:
             return
         if isinstance(node, int):
             if stack:
-                raw = texts.get(page, {}).get(int(node), "")
-                if raw.strip():
-                    logical, _why = logical_order.invert_verified(raw)
-                    for buffer in stack:
-                        buffer.append(logical if logical is not None else raw)
+                add(stack, page, int(node))
             return
         if not isinstance(node, pikepdf.Dictionary):
             return
@@ -225,11 +173,7 @@ def tree_blocks(pdf, texts) -> dict:
             return
         if kind == "/MCR":
             if "/MCID" in node and stack:
-                raw = texts.get(page, {}).get(int(node.MCID), "")
-                if raw.strip():
-                    logical, _why = logical_order.invert_verified(raw)
-                    for buffer in stack:
-                        buffer.append(logical if logical is not None else raw)
+                add(stack, page, int(node.MCID))
             return
         role = str(node["/S"]) if "/S" in node else None
         opened = role in BLOCK_ROLES
@@ -241,26 +185,66 @@ def tree_blocks(pdf, texts) -> dict:
                 buffer.append(actual)
         else:
             if "/MCID" in node and stack:
-                raw = texts.get(page, {}).get(int(node.MCID), "")
-                if raw.strip():
-                    logical, _why = logical_order.invert_verified(raw)
-                    for buffer in stack:
-                        buffer.append(logical if logical is not None else raw)
+                add(stack, page, int(node.MCID))
             if "/K" in node:
                 collect(node["/K"], page, stack)
         if opened:
-            buffer = stack.pop()
-            runs = tuple(words(" ".join(buffer)))
-            if runs:
-                found[role].append(runs)
+            found.append((role, page, " ".join(stack.pop()), node))
 
     collect(pdf.Root.StructTreeRoot["/K"], None, [])
     return found
 
 
-def tree_paragraphs(pdf, texts) -> list[tuple[str, ...]]:
-    """The word runs of every /P element (the former paragraph-only view of `tree_blocks`)."""
-    return tree_blocks(pdf, texts).get("/P", [])
+def tree_blocks(pdf, texts) -> dict:
+    """Word runs per block role. Comparing only /P let a heading, a table cell or a list item leave the guard
+    the moment the source marks it as one; the block roles are one population, not a paragraph-only check."""
+    found = {role: [] for role in BLOCK_ROLES}
+    for role, _page, text, _node in walk_blocks(pdf, texts):
+        runs = tuple(words(text))
+        if runs:
+            found[role].append(runs)
+    return found
+
+
+def numbering_problems(pdf, texts) -> list[str]:
+    """An /L whose items carry a NUMBER as their /Lbl is a numbered list: ListNumbering /Decimal (§5.2.1)."""
+    labels = {node.objgen: text.strip() for role, _page, text, node in walk_blocks(pdf, texts) if role == "/Lbl"}
+    problems = []
+
+    def kids_of(node):
+        kids = node.get("/K", [])
+        return list(kids) if isinstance(kids, pikepdf.Array) else [kids]
+
+    def numbered(listing):
+        for item in kids_of(listing):
+            if isinstance(item, pikepdf.Dictionary) and str(item.get("/S")) == "/LI":
+                for kid in kids_of(item):
+                    if (isinstance(kid, pikepdf.Dictionary) and str(kid.get("/S")) == "/Lbl"
+                            and labels.get(kid.objgen, "").isdigit()):
+                        return labels[kid.objgen]
+        return ""
+
+    def walk(node):
+        if isinstance(node, pikepdf.Array):
+            for child in node:
+                walk(child)
+            return
+        if not isinstance(node, pikepdf.Dictionary) or str(node.get("/Type", "")) in ("/MCR", "/OBJR"):
+            return
+        first = numbered(node) if str(node.get("/S")) == "/L" else ""
+        if first:
+            attrs = node.get("/A")
+            entries = list(attrs) if isinstance(attrs, pikepdf.Array) else ([attrs] if attrs is not None else [])
+            declared = [str(e.get("/ListNumbering")) for e in entries
+                        if isinstance(e, pikepdf.Dictionary) and str(e.get("/O", "")) == "/List"]
+            if declared != ["/Decimal"]:
+                problems.append("numbered list (label %s) without ListNumbering /Decimal: %s"
+                                % (first, declared or "no /List attribute"))
+        if "/K" in node:
+            walk(node["/K"])
+
+    walk(pdf.Root.StructTreeRoot["/K"])
+    return problems
 
 
 def dom_blocks(markup: str) -> dict:
@@ -327,7 +311,7 @@ def dom_blocks(markup: str) -> dict:
             out[role].append(value)
     items = text_contract.list_item_blocks(markup)
     out["/Lbl"] = [tuple(item["label"]) for item in items if item["has_label"]]
-    out["/LBody"] = [tuple(item["body"]) for item in items]
+    out["/LBody"] = [tuple(item["body"]) for item in items if item["body"]]
     return out
 
 
@@ -1298,6 +1282,7 @@ def check_roles(pdf, markup, limits=None):
     paragraph_headings = paragraph_heading_problems(pdf)
     problems = role_problems(semantic, roles, table_rows, list_items, furniture, len(without_semantic),
                              paragraph_mismatches, len(paragraph_headings))
+    problems += numbering_problems(pdf, texts)
     ok = not problems
     detail = "; ".join(problems) or (
         "every text MCID has a semantic ancestor · p %d vs /P %d · every block's words match the tree · "
@@ -1371,12 +1356,17 @@ def check_mark_position(pdf_path, markup):
             measured[name] = _mark_stats("\n".join(pages))
         except Exception as exc:
             measured[name] = {"error": "%s: %s" % (type(exc).__name__, exc)}
+    failed = ["required reader failed: %s (%s)" % (name, row["error"])
+              for name, row in measured.items() if "error" in row]
+    measured_rows = {name: row for name, row in measured.items() if "error" not in row}
     detail = ("declared measurement (not a condition) · source percent %d ok · brackets «» %d ok · "
               % (source["percent_ok"], source["brackets_ok"])
               + " · ".join("%s pct reversed %d, brackets mirrored %d"
                            % (name, row.get("percent_reversed", -1), row.get("brackets_mirrored", -1))
-                           for name, row in measured.items()))
-    return {"name": "mark-position", "ok": True, "detail": detail,
+                           for name, row in measured_rows.items()))
+    if failed:
+        detail = "; ".join(failed) + " · " + detail
+    return {"name": "mark-position", "ok": not failed, "detail": detail,
             "data": {"source": source, "readers": measured, "condition": False}}
 
 
