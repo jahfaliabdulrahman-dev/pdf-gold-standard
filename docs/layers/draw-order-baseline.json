@@ -38,12 +38,12 @@
     "note": "Declared cap, not a pass: Chrome paints an Arabic line left-to-right while the tree reads it right-to-left. A tag-aware reader ignores this; a paint-order reader (MuPDF) hears it reversed. Hard inversions (cross-line or same-line left-to-right) are zero and fail the gate. The 2026-12-11 rule stands: for a fixed source the cap may only go down; the gate pins the cap to the measured count, requires the last history seat to match, and refuses a rise between two seats on the same source. Re-seated 51 -> 78 -> 76 for v3.1.0; re-seated 76 -> 76 for v3.2.0 (QR route on page 15 + Edition 3.2 text) bound to guide-v3.html sha256 92ef0b25bd57; re-seated 76 -> 76 when QR symbols became source-level Artifacts (alt=\"\" role=\"presentation\" aria-hidden=\"true\") bound to guide-v3.html sha256 f3dadcff30e8."
   },
   "report_spec": {
-    "same_line_rtl": 69,
+    "same_line_rtl": 71,
     "document": "report.pdf and report-print.pdf",
-    "measured": "2026-12-20",
-    "source_sha256": "23abe8a269fe142f8083f0bfd0aad10a0daa2454592bcdeb2a3d7510a16d8fc4",
+    "measured": "2026-12-23",
+    "source_sha256": "1f5ec18e32577c8a450fb0f1bf392d2c3973ecb6846e09dfa5c0407b34099b36",
     "previous": {
-      "source_sha256": "6702cc7bf6a23514a30483cf26fc35bf2a7edec99dae336290f7e6c3ac2e957b",
+      "source_sha256": "23abe8a269fe142f8083f0bfd0aad10a0daa2454592bcdeb2a3d7510a16d8fc4",
       "same_line_rtl": 69
     },
     "history": [
@@ -61,17 +61,22 @@
         "source_sha256": "23abe8a269fe142f8083f0bfd0aad10a0daa2454592bcdeb2a3d7510a16d8fc4",
         "same_line_rtl": 69,
         "date": "2026-12-20"
+      },
+      {
+        "source_sha256": "1f5ec18e32577c8a450fb0f1bf392d2c3973ecb6846e09dfa5c0407b34099b36",
+        "same_line_rtl": 71,
+        "date": "2026-12-23"
       }
     ],
-    "note": "Same class as nav_spec; measured on the post-processed report and print builds. Re-seated 69 -> 69 for v3.2.0 (QR route on page 15) bound to report-v1.html sha256 6702cc7bf6a2; re-seated 69 -> 69 when QR symbols became source-level Artifacts bound to report-v1.html sha256 23abe8a269fe. For a fixed source the cap may only go down; the cap is pinned to the measured count."
+    "note": "Same class as nav_spec; measured on the post-processed report and print builds. Re-seated 69 -> 69 for v3.2.0 (QR route on page 15) bound to report-v1.html sha256 6702cc7bf6a2; re-seated 69 -> 69 when QR symbols became source-level Artifacts bound to report-v1.html sha256 23abe8a269fe. For a fixed source the cap may only go down; the cap is pinned to the measured count. Re-seated 69 -> 71 when the page-17 chain names were isolated with <bdi>: the tag tree now reads that line right to left as the source does, so two more same-line pairs differ from Chrome's left-to-right paint; bound to report-v1.html sha256 1f5ec18e3257."
   },
   "report_print_spec": {
-    "same_line_rtl": 69,
+    "same_line_rtl": 71,
     "document": "report-print.pdf",
-    "measured": "2026-12-20",
-    "source_sha256": "23abe8a269fe142f8083f0bfd0aad10a0daa2454592bcdeb2a3d7510a16d8fc4",
+    "measured": "2026-12-23",
+    "source_sha256": "1f5ec18e32577c8a450fb0f1bf392d2c3973ecb6846e09dfa5c0407b34099b36",
     "previous": {
-      "source_sha256": "6702cc7bf6a23514a30483cf26fc35bf2a7edec99dae336290f7e6c3ac2e957b",
+      "source_sha256": "23abe8a269fe142f8083f0bfd0aad10a0daa2454592bcdeb2a3d7510a16d8fc4",
       "same_line_rtl": 69
     },
     "history": [
@@ -89,9 +94,14 @@
         "source_sha256": "23abe8a269fe142f8083f0bfd0aad10a0daa2454592bcdeb2a3d7510a16d8fc4",
         "same_line_rtl": 69,
         "date": "2026-12-20"
+      },
+      {
+        "source_sha256": "1f5ec18e32577c8a450fb0f1bf392d2c3973ecb6846e09dfa5c0407b34099b36",
+        "same_line_rtl": 71,
+        "date": "2026-12-23"
       }
     ],
-    "note": "Same class as nav_spec; measured on the post-processed report and print builds. Re-seated 69 -> 69 for v3.2.0 (QR route on page 15) bound to report-v1.html sha256 6702cc7bf6a2; re-seated 69 -> 69 when QR symbols became source-level Artifacts bound to report-v1.html sha256 23abe8a269fe. For a fixed source the cap may only go down; the cap is pinned to the measured count."
+    "note": "Same class as nav_spec; measured on the post-processed report and print builds. Re-seated 69 -> 69 for v3.2.0 (QR route on page 15) bound to report-v1.html sha256 6702cc7bf6a2; re-seated 69 -> 69 when QR symbols became source-level Artifacts bound to report-v1.html sha256 23abe8a269fe. For a fixed source the cap may only go down; the cap is pinned to the measured count. Re-seated 69 -> 71 when the page-17 chain names were isolated with <bdi>: the tag tree now reads that line right to left as the source does, so two more same-line pairs differ from Chrome's left-to-right paint; bound to report-v1.html sha256 1f5ec18e3257."
   },
   "najd_gift_spec": {
     "same_line_rtl": 8,

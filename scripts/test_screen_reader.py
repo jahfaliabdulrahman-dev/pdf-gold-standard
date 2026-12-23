@@ -175,9 +175,11 @@ check("draw-order baseline: an absent anchor accepts the seat verified by the me
       not sr.draw_order_baseline_problems(_absent_entry, current_sha="ab" * 32,
                                           base={"absent": True, "history": []}, declared=13))
 _committed_path = os.path.join(os.path.dirname(sr.__file__), "..", "docs", "layers", "draw-order-baseline.json")
-_committed = json.load(open(_committed_path, encoding="utf-8"))["nav_spec"]
+_caps = json.load(open(_committed_path, encoding="utf-8"))
+_committed = _caps["nav_spec"]
 _nav_cap = _committed["same_line_rtl"]
-for _env_spec, _target, _cap in (("nav_spec", "report_spec", 69), ("report_spec", "nav_spec", _nav_cap)):
+_report_cap = _caps["report_spec"]["same_line_rtl"]
+for _env_spec, _target, _cap in (("nav_spec", "report_spec", _report_cap), ("report_spec", "nav_spec", _nav_cap)):
     _old_env = os.environ.get("PDF_SPEC")
     os.environ["PDF_SPEC"] = _env_spec
     try:
