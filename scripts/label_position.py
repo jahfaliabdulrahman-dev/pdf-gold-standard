@@ -118,12 +118,15 @@ def judge(label, body, pages, used=(), alone=True):
     if not body or most < MIN_COVERAGE * len(body):
         return "unlocated", (scored[0][1] if scored else 1), None
 
-    def holds(row):
-        _found, _number, start, end, page, between = row
-        window = page[start:end + 1]
+    def split_by_label(row):
+        _found, _number, start, end, _page, between = row
         # the split word may be the one the window could not count: touching its halves is enough
-        return (any(start <= at + 3 and end >= at - 1 for at in between)
-                or any(window.count(mark) > own[mark] for mark in label))
+        return any(start <= at + 3 and end >= at - 1 for at in between)
+
+    def holds(row):
+        _found, _number, start, end, page, _between = row
+        window = page[start:end + 1]
+        return split_by_label(row) or any(window.count(mark) > own[mark] for mark in label)
 
     complete = [(in_order(body, row[4][row[2]:row[3] + 1]), row) for row in scored if row[0] == most]
     order, best = max(complete, key=lambda pair: (pair[0], pair[1][2] - pair[1][3], holds(pair[1]),
@@ -133,9 +136,14 @@ def judge(label, body, pages, used=(), alone=True):
         return "inside", number, (start, end)
     if alone:
         # the same sentence also stands elsewhere (quoted in prose): a shorter clean copy must not answer for it
+        def apart(row):
+            return row[1] != number or row[3] < start or row[2] > end
+
         for other_order, row in complete:
-            apart = row[1] != number or row[3] < start or row[2] > end
-            if other_order == order and apart and holds(row):
+            if other_order == order and apart(row) and holds(row):
+                return "inside", row[1], (row[2], row[3])
+        for row in scored:                # a copy whose split word the number cut reads one word short
+            if row[0] >= most - 1 and apart(row) and split_by_label(row):
                 return "inside", row[1], (row[2], row[3])
     if any(page.count(mark) <= own[mark] for mark in label):
         return "missing", number, (start, end)

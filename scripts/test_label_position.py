@@ -95,6 +95,10 @@ check("a repeated word after the sentence does not hide a number inside it",
 SPLIT = '<ol><li><span data-list-label>٢</span> الحقيقة تقاس ولا تقال أبدا</li></ol>'
 check("a number after a split first word is inside", status("الحق يقة ٢ تقاس ولا تقال أبدا", SPLIT) == "inside")
 check("a number between the two halves of a word is inside", status("الحق ٢ يقة تقاس ولا تقال أبدا", SPLIT) == "inside")
+check("a number between the halves of the LAST word is inside",
+      status("الحقيقة تقاس ولا تقال أب ٢ دا", SPLIT) == "inside", status("الحقيقة تقاس ولا تقال أب ٢ دا", SPLIT))
+far = "الحق ٢ يقة تقاس ولا تقال أبدا سطر آخر كلام كلام كلام كلام كلام كلام كلام ٢ الحقيقة تقاس ولا تقال أبدا"
+check("a clean copy does not answer for the copy the number split", status(far, SPLIT) == "inside", status(far, SPLIT))
 check("a split word alone does not accuse a number outside", status("٢ الحق يقة تقاس ولا تقال أبدا", SPLIT) == "outside")
 # measured on report p8 (pdf.js): the number opens its line, and the line above ends with a word the sentence
 # also holds further on — a window stretched back to it would call this number «inside»
@@ -104,8 +108,9 @@ check("a word of the sentence found on the line above does not pull the number i
       status("المقارنة على الرسم ٢ بنفس الحدود وضع الرسم حبر شفاف", EARLIER))
 TWINS = "<ol>%s%s</ol>" % (('<li><span data-list-label>٢</span> %s</li>' % " ".join(BODY),) * 2)
 twins = rows(page(before="٢"), page(middle="٢"), markup=TWINS)
-check("two items with the same sentence are judged on two different places",
-      sorted(row["status"] for row in twins) == ["inside", "outside"], [row["status"] for row in twins])
+check("two items with the same sentence are judged on two different places, each on its own",
+      [(row["page"], row["status"]) for row in twins] == [(1, "outside"), (2, "inside")],
+      [(row["page"], row["status"]) for row in twins])
 quoted = status(page(before="٢") + " فقرة أخرى تنقل الجملة " + page(middle="٢"))
 check("a clean copy of the sentence quoted elsewhere does not answer for the item", quoted == "inside", quoted)
 apart = status("الحق ٢ يقة سطر آخر كلام كلام كلام كلام كلام كلام كلام ٢ الحقيقة تقاس ولا تقال أبدا", SPLIT)
@@ -142,8 +147,9 @@ for spec_name, allowed in ALLOWED.items():
     listed = lp.declared_limits(spec_name)
     check("declared positions of %s are within the accepted set" % spec_name, not beyond(listed, allowed),
           sorted(beyond(listed, allowed)))
+    accepted = [dict(zip(("reader", "page", "label", "item"), key)) for key in allowed.elements()]
     check("mutation: a second copy of an accepted position of %s is refused" % spec_name,
-          bool(beyond(listed + listed[:1], allowed)))
+          bool(beyond(accepted + accepted[:1], allowed)))
 
 # --- the built document ---------------------------------------------------------------------------------
 if len(sys.argv) < 2:
@@ -167,9 +173,16 @@ def gate(path):
     return run.returncode, run.stdout
 
 
-# the reason for REVERSES_DIGITS, checked on the built report: the day MuPDF copies numbers straight, this fails
-_copied = " ".join(readers.load("mupdf").pages_many([built])[0])
-check("MuPDF still copies «٤٢» as «٢٤» — the digits must still be turned back", "٢٤" in _copied and "٤٢" not in _copied)
+# the reason for REVERSES_DIGITS, checked on the built report: the day MuPDF copies numbers straight, this fails.
+# It compares every number with PDFium's, so no figure the report prints (the gate's check count) is baked in.
+def _numbers(reader):
+    return Counter(lp.ARABIC_NUMBER.findall(" ".join(readers.load(reader).pages_many([built])[0])))
+
+
+_straight, _mupdf = _numbers("pdfium"), _numbers("mupdf")
+check("MuPDF still copies every multi-digit number reversed — the digits must still be turned back",
+      _mupdf == Counter({number[::-1]: count for number, count in _straight.items()}) and _mupdf != _straight,
+      (sorted((_mupdf - _straight).elements())[:4], sorted((_straight - _mupdf).elements())[:4]))
 
 healthy = lp.problems(rows_of(built), lp.declared_limits("report_spec"), set(REQUIRED))
 check("the built report passes", not healthy, healthy[:4])

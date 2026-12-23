@@ -109,7 +109,7 @@ def _parse_list_items(markup: str):
             role = (attrs.get("role") or "").strip().lower()
             if tag == "li":                     # HTML: a new <li> closes the open one of the same list
                 for frame in reversed(self.stack):
-                    if frame["tag"] in ("ul", "ol", "menu"):
+                    if frame["tag"] in ("ul", "ol", "menu", "template"):
                         break
                     if frame["tag"] == "li":
                         self.handle_endtag("li")

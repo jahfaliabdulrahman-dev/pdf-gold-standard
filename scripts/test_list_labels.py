@@ -147,6 +147,10 @@ inner = items("<ul><li>خارجي<ul><li>داخلي</li></ul></li></ul>")
 check("a nested list's <li> does not close the outer one", [i["body"] for i in inner] == [("خارجي", "داخلي"), ("داخلي",)],
       [i["body"] for i in inner])
 
+templated = items("<ul><li>أ<template><li>ب</li></template> ج</li></ul>")
+check("a <li> inside a <template> does not close the item around it", templated[0]["body"] == ("أ", "ب", "ج"),
+      [i["body"] for i in templated])
+
 # /Decimal reaches the list through a wrapper (Chrome: /L → /Div → /LI)
 _pdf, wrapped = build([("١", "نص واحد")], "<ol>%s</ol>" % good, wrap=True)
 entries = [str(e.get("/ListNumbering")) for e in wrapped.get("/A", []) if str(e.get("/O")) == "/List"]
