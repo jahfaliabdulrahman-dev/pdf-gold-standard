@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""A declared list label is built, or the build stops and names it (postprocess.feature_structure_semantics).
+"""A declared list label is built, or the build stops and names it (structure_repair.feature_structure_semantics).
 
 Usage: python3 scripts/test_list_labels.py
 
@@ -18,7 +18,7 @@ sys.path[:0] = [HERE, PROJ]
 
 import pikepdf  # noqa: E402
 
-import postprocess  # noqa: E402
+import structure_repair  # noqa: E402
 import text_contract  # noqa: E402
 
 fails = []
@@ -57,12 +57,12 @@ def build(tree_items, source_html, wrap=False):
     root["/K"] = pikepdf.Array([listing])
     pdf.Root["/StructTreeRoot"] = root
     declared = items(source_html)
-    original = postprocess._declared_list_items
-    postprocess._declared_list_items = lambda *_args: declared if any(i["has_label"] for i in declared) else []
+    original = structure_repair._declared_list_items
+    structure_repair._declared_list_items = lambda *_args: declared if any(i["has_label"] for i in declared) else []
     try:
-        postprocess.feature_structure_semantics(pdf, None)
+        structure_repair.feature_structure_semantics(pdf, None)
     finally:
-        postprocess._declared_list_items = original
+        structure_repair._declared_list_items = original
     return pdf, listing
 
 
@@ -120,7 +120,7 @@ for name, html, fragment in (
         with open(path, "w", encoding="utf-8") as handle:
             handle.write(html)
         try:
-            postprocess._declared_list_items(types.SimpleNamespace(SOURCE_HTML=path), text_contract, AS_WRITTEN)
+            structure_repair._declared_list_items(types.SimpleNamespace(SOURCE_HTML=path), text_contract, AS_WRITTEN)
             stopped = ""
         except SystemExit as exc:
             stopped = str(exc)
@@ -129,7 +129,7 @@ with tempfile.TemporaryDirectory() as tmp:
     path = os.path.join(tmp, "source.html")
     with open(path, "w", encoding="utf-8") as handle:
         handle.write("<ol>%s</ol>" % good)
-    read_back = postprocess._declared_list_items(types.SimpleNamespace(SOURCE_HTML=path), text_contract, AS_WRITTEN)
+    read_back = structure_repair._declared_list_items(types.SimpleNamespace(SOURCE_HTML=path), text_contract, AS_WRITTEN)
 check("the real reader of the source returns the sound declarations",
       [(i["label"], i["body"]) for i in read_back] == [(("١",), ("نص", "واحد"))], read_back)
 check("a sound declaration is not a problem", text_contract.label_declaration_problems("<ol>%s</ol>" % good) == [])

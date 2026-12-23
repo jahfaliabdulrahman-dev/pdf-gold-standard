@@ -214,7 +214,7 @@ PDFium وMuPDF وpoppler يقرآن النص نفسه صحيحًا. لا است�
 وعناوين الأشرطة الجانبية الأربعة فقرات. صارت: `L` فيها 3 `LI` للشارات · فقرتان لسطرَي الإصدار · `L`/`LI` لكل بطاقة ·
 `L`/`LI` فيها `Lbl` (الرقم) و`LBody` (النص) مع `ListNumbering /Decimal` لكل بصيرة · `H2` للعناوين الأربعة. Chrome
 لا يُخرج `Lbl`/`LBody` من ARIA — بل من علامات القوائم الأصلية فقط (Chromium 389991132) — فبناهما
-`feature_structure_semantics` في `postprocess.py` من إعلان `data-list-label` في المصدر. الأعداد بعد البناء —
+`feature_structure_semantics` في `structure_repair.py` من إعلان `data-list-label` في المصدر. الأعداد بعد البناء —
 التقرير: `/P` 124 ← 78 · `/H2` 4 ← 8 · `/L` 0 ← 9 · `/LI` 0 ← 24 · `/Lbl` 0 ← 12 · `/LBody` 0 ← 24؛ الدليل:
 `/P` 75 ← 71 · `/L` 15 ← 16 · `/LI` 57 ← 61 · `/Lbl` 0 ← 4. عنوان ص13 «المطابقة: PDF/A-3b» عُزل لاتينيه في
 `<bdi dir="ltr">` فصار يُقرأ في الشجرة (وأُزيل من قائمة at-read المكسورة: 5 ← 4)، وصعد `draw-order` 71 ← 72
