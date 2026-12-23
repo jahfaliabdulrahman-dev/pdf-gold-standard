@@ -161,6 +161,13 @@ stays clean (`preview_hits` 0). Glyphs moved nowhere: `render_sha.py --same` SAM
 second pass over each build is idempotent (pass 3 equals pass 2: da951e6b…, 2c2f03d5…) and the goldens
 below are these second-pass hashes. The guide is unchanged byte-for-byte and keeps its golden; najd was
 not rebuilt and keeps its golden.
+
+The page-17 chain fix (2026-12-23) re-seats report and report-print only: each Latin name in the colophon
+chain is isolated with `<bdi>` in `report-v1.html`, so the line prints in source order. A Linux before/after
+build of report changes the content stream and the pixels of page 17 alone; on Linux the second pass over both
+documents is idempotent (pass 3 equals pass 2) and renders SAME 17/17 at 150 dpi. The layer hash differs
+between Linux and macOS builds, so the goldens below are the second-pass hashes of the macOS CI build (run
+51258511705). The writer did not change; guide and najd keep their goldens.
 """
 import hashlib
 import os
@@ -176,9 +183,9 @@ from layer_sha import layer_hash  # noqa: E402  (the one text-layer hash, shared
 
 GOLDEN = {
     "guide-v3-ar": "d856babbbfa5e99a3789c266b1ff57c24dd35c4171138ca8ccbc48f8e552d6ba",
-    "report": "da951e6b3270d99270f172728b2bde9e31ba9feb8ad38a6d3e09d54356daaab4",
+    "report": "5b45970710c7932b5f00e15da3fcfb313412eb994189cc280fd4e77cea899621",
     "najd": "b53e01efb9e73c0714046822ab2faa8a9f0d23107a838289baacf4631b10bc60",
-    "report-print": "2c2f03d594f8c3ab5cb5e51a90c81a651c2197da528f531914d8f7f7e759cdf3",
+    "report-print": "c04fc1b5cf75b68f07ac893dbd55769e9f8546850214356f73701dcb01fcf58b",
 }
 
 fails = []
