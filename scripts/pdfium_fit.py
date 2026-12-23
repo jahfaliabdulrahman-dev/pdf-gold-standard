@@ -139,9 +139,12 @@ def _word_space(left, right, near):
 
 
 def _set_advance(show, index, units):
+    """Change one glyph. Where the show ENDS is what PDFium judges the next space from: a SPLIT does not move it (the
+    rest of the show is put back at its own place with a `Td`), so only the last glyph's change moves the end."""
     show["units"][index] = units
     show["first"], show["last"] = show["units"][0], show["units"][-1]
-    show["end"] = show["x"] + _advance_on_page(show, sum(show["units"]))
+    if index == len(show["units"]) - 1:
+        show["end"] = show["x"] + _advance_on_page(show, sum(show["units"]))
 
 
 def _fit_word_spaces(shows, ends, changed, stats):

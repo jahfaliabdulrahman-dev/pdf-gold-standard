@@ -558,7 +558,10 @@ violation.
    lost while others appear (a join and a cut can hand each other's words), and the same word count; every other
    reader's remaining position listed by name, a fixed one removed.
    The source is not above suspicion: two Arabic words touching at an inline element's edge (`</b>مقابل`) are a
-   space left out, so the truth splits them there — a faithful copy of a typo must fail.
+   space left out, so the truth splits them there — a faithful copy of a typo must fail. What Arabic writes onto one
+   word stays joined: a proclitic chain (`وبالتالي`, `ولذلك`), an ending (`مكتبة`, `مهندسون`, `أخبرني`), a single
+   letter either side, a tatweel — but a pronoun after a definite noun (`الصحيح|كما`) is a word, because Arabic does
+   not attach one there.
 2. **A space is read only if the gap beats the wider neighbour's advance ÷ 2, 4, 5 or 6** (below 400, 700, 800,
    above). A merged ligature of 1426 units asks for 237.7 while the space is 236. Narrow that glyph's ADVANCE
    (a copied glyph, so `/W` equals `hmtx`), never below where its hidden letters start.

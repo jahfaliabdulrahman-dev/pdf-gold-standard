@@ -54,9 +54,11 @@ for name, inner in (("&nbsp; on both sides", "المسار: <bdi>Chrome</bdi>&nb
 for name, inner in (
         ("white space at the start of a paragraph that opens with an icon", "\n      %s النص هنا" % SVG),
         ("a line break before </p> after an icon", "انظر&nbsp;%s\n    " % SVG),
-        ("a chip: an icon and a label in a box with no text of its own", None)):
+        ("a chip: an icon and a label in a box with no text of its own", None),
+        ("a list item laid out as a box: an icon and a label, no words of its own", "li")):
     html = ('<div class="page"><div class="chip">%s <span>الحالة</span></div></div>' % SVG if inner is None
-            else '<div class="page"><p>%s</p></div>' % inner)
+            else '<div class="page"><ul><li style="display:flex">\n  %s\n  <span>الحالة</span>\n</li></ul></div>' % SVG
+            if inner == "li" else '<div class="page"><p>%s</p></div>' % inner)
     check("accepted: " + name, text_contract.svg_spacing_problems(html) == [],
           text_contract.svg_spacing_problems(html))
 for name, html in (

@@ -243,6 +243,20 @@ def two_glyph_shows(folder: str) -> None:
         check("...with nothing moved (pixels)", pixels(on) == pixels(os.path.join(folder, "two-%s.pdf" % name)))
 
 
+def split_show_keeps_its_end(folder: str) -> None:
+    """A tight space on BOTH sides of one two-glyph show: narrowing its first glyph (a split) must not move where the
+    show ends, or the second space is measured from the wrong place and left pasted."""
+    x, y = 100.0, 100.0
+    middle = x + advance(2) + advance(1)
+    second = middle + 2 * advance(3)
+    content = shows((2, x, y), (1, x + advance(2), y), ((3, 3), middle, y), (1, second, y),
+                    (5, second + advance(1), y))
+    off, on = written(folder, "split", content, False), written(folder, "split", content, True)
+    check("two tight spaces around a two-glyph show: pasted without the fit", " " not in read(off), repr(read(off)))
+    check("...and both read with it", len(read(on).split()) == 3, repr(read(on)))
+    check("...with nothing moved (pixels)", pixels(on) == pixels(os.path.join(folder, "split.pdf")))
+
+
 def marks_are_not_neighbours(folder: str) -> None:
     """A mark over the gap, or one of the line above, is no end of a word."""
     x, y = 100.0, 100.0
@@ -327,6 +341,7 @@ def main() -> int:
         pen_is_kept(folder)
         list_number(folder)
         two_glyph_shows(folder)
+        split_show_keeps_its_end(folder)
         marks_are_not_neighbours(folder)
         columns_and_rotation(folder)
     names_are_not_operators()

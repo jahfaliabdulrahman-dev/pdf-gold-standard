@@ -78,6 +78,20 @@ def cancellations() -> None:
           cw.page_findings(cw.keys("ثم pdf.js هنا"), cw.keys("ثم jspdf هنا"), strict=True) == [])
 
 
+def edge_rule() -> None:
+    """`separate_abutting` on the shapes of real markup: a word written across two elements stays one word."""
+    join = gate.EDGE.join
+    for left, right in (("وبال", "تالي"), ("وب", "الرابط"), ("ول", "ذلك"), ("وس", "يتم"), ("مكتب", "ة"),
+                        ("مهندس", "ون"), ("المهندس", "ون"), ("أخبر", "ني"), ("م", "حمد"), ("كتاب", "هم"),
+                        ("بـ", "نص"), ("و", "نسبة")):
+        got = gate.separate_abutting(join((left, right)))
+        check("one word across two elements: %s|%s" % (left, right), got == left + right, got)
+    for left, right in (("الصحيح", "مقابل"), ("الجدول:", "أكبر"), ("الصحيح", "كما"), ("بالملف", "هم"),
+                        ("الملف", "تم"), ("كتب", "الطالب")):
+        got = gate.separate_abutting(join((left, right)))
+        check("two words with the space left out: %s|%s" % (left, right), got == left + " " + right, got)
+
+
 def source_boundaries() -> None:
     """Two Arabic words that touch at an element edge are two words whose space was left out (the owner's file E:
     «<b>…الصحيح</b>مقابل» and «<b>…الجدول:</b>أكبر»). What Arabic writes onto its neighbour stays joined."""
@@ -165,6 +179,7 @@ def plant(source: list[list[str]], pages: list[list[str]], strict: bool) -> dict
 def main() -> int:
     rules()
     cancellations()
+    edge_rule()
     source_boundaries()
     declarations()
     if len(sys.argv) < 2:

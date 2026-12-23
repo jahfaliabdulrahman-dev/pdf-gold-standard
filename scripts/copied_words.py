@@ -70,9 +70,14 @@ WALK = """<script>addEventListener('load', () => {
 
 #: the mark the walker leaves at each edge of an inline element
 EDGE = "\x01"
-#: what Arabic writes onto the word after it, and onto the word before it: such a run stays joined across an edge
-PROCLITICS = frozenset("و ف ب ل ك س ال وال فال بال كال لل ولل فلل".split())
-ENCLITICS = frozenset("ه ها هم هن هما ك كم كن كما نا ي".split())
+#: a proclitic chain: conjunction, then س or a preposition, then the article — «وبالتالي», «ولذلك», «وسيتم». Arabic
+#: writes it onto the word, so a run matching it whole is not a word of its own.
+PROCLITIC = re.compile(r"[وف]?(?:س|[بكل])?(?:ال|لل)?\Z")
+#: endings Arabic writes onto the word before: a run that is only one of them is not a word of its own. «تم» is not
+#: here — it is also a common word on its own, and joining it would hide a space left out before it.
+ENCLITICS = frozenset("ه ها هم هن هما ك كم كن كما نا ي ة ات ون ين ان وا ني".split())
+#: a definite noun never takes an attached pronoun, so after «ال»/«لل» these begin a word of their own
+PRONOUNS = frozenset("هم كما كم كن هن هما نا تم".split())
 
 
 def _letters(chunk: str) -> str:
@@ -83,15 +88,26 @@ def _arabic(ch: str) -> bool:
     return unicodedata.name(ch, "").startswith("ARABIC LETTER")
 
 
+def _definite(word: str) -> bool:
+    return bool(re.match(r"[وف]?[بك]?(?:ال|لل)", word))
+
+
 def separate_abutting(page: str) -> str:
-    """`page` without its edge marks, with a space where two Arabic words touch at one."""
+    """`page` without its edge marks, with a space where two Arabic words touch at one.
+
+    Two whole words: a proclitic chain on the left, an ending on the right, or one letter either side are one word
+    of the source, so they stay joined. After a definite noun a pronoun cannot be attached, so it is a word.
+    """
     parts = re.split(EDGE + "+", page)
     out = parts[0]
     for part in parts[1:]:
         left, right = re.search(r"\S*\Z", out).group(0), re.match(r"\S*", part).group(0)
         before, after = _letters(left), _letters(right)
-        if (before and after and _arabic(before[-1]) and _arabic(after[0]) and not left.endswith("\u0640")
-                and before not in PROCLITICS and after not in ENCLITICS):
+        # a pronoun after a definite noun is a word of its own, though it is one of the endings above
+        if _definite(before) and after in PRONOUNS:
+            out += " "
+        elif (len(before) > 1 and len(after) > 1 and _arabic(before[-1]) and _arabic(after[0])
+              and not left.endswith("\u0640") and not PROCLITIC.match(before) and after not in ENCLITICS):
             out += " "
         out += part
     return out

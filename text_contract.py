@@ -139,8 +139,9 @@ _PHRASING = frozenset("a abbr b bdi bdo cite code em font i label mark q s small
 _TEXT_BLOCKS = frozenset("p li td th h1 h2 h3 h4 h5 h6 caption figcaption dd dt blockquote".split())
 
 
-def _around(drawing) -> tuple[str, str, bool]:
-    """(text before, text after, is it a sentence) in the block that holds the drawing, in document order."""
+def _around(drawing) -> tuple[str, str, bool, bool]:
+    """(text before, text after, the block has words of its own, is it a sentence) around the drawing, in
+    document order."""
     node = drawing
     while node.parent.parent is not None and node.parent.tag in _PHRASING:
         node = node.parent
@@ -156,9 +157,9 @@ def _around(drawing) -> tuple[str, str, bool]:
                 walk(child)
 
     walk(block)
-    # a sentence: a text block, or a box with words — or a written &nbsp; — of its own
+    # its own words: written straight into the block, not held in an element (a `&nbsp;` counts)
     own = any(isinstance(c, str) and c.strip(_COLLAPSIBLE) for c in block.children)
-    return "".join(parts[0]), "".join(parts[1]), own or block.tag in _TEXT_BLOCKS
+    return "".join(parts[0]), "".join(parts[1]), own, own or block.tag in _TEXT_BLOCKS
 
 
 def svg_spacing_problems(markup: str) -> list[str]:
@@ -169,10 +170,11 @@ def svg_spacing_problems(markup: str) -> list[str]:
       `<svg role="img">` mid-sentence  Preview reorders the sentence around it and pastes U+FFFC. A drawing that
                                     repeats what the sentence says is decorative: `aria-hidden="true"`.
 
-    "Inside a sentence" is judged from the block around the drawing (past <span>, <b> and the like): a text block,
-    or a box with words of its own. White space at the start or end of an element, and between the items of a box
-    with no words of its own, is not painted; a space Chrome does paint outside every tag is refused after printing
-    (`postprocess.refuse_untagged_spaces`), so this check refuses only what it can tell from the source.
+    "Inside a sentence" is judged from the block around the drawing (past <span>, <b> and the like). A lone space
+    must sit between words of that block — written into it, not only held in elements: the box of a chip, or a list
+    item laid out as one, paints none. `role="img"` takes a text block or a box with words of its own. White space
+    at the start or end of an element is not painted; a space Chrome does paint outside every tag is refused after
+    printing (`postprocess.refuse_untagged_spaces`), so this check refuses only what it can tell from the source.
     """
     tree = _Tree()
     tree.feed(markup)
@@ -182,7 +184,7 @@ def svg_spacing_problems(markup: str) -> list[str]:
         parent = drawing.parent
         siblings = parent.children
         at = next(i for i, child in enumerate(siblings) if child is drawing)
-        before, after, sentence = _around(drawing)
+        before, after, own, sentence = _around(drawing)
         said = " ".join(parent.text().split())[:60]
         where = "الصفحة %d" % drawing.page if drawing.page else "خارج الصفحات"
         for step in (-1, 1):
@@ -190,7 +192,7 @@ def svg_spacing_problems(markup: str) -> list[str]:
             if not (0 <= i < len(siblings)) or not _is_blank(siblings[i]):
                 continue
             beyond = siblings[i + step] if 0 <= i + step < len(siblings) else None
-            if sentence and beyond is not None:
+            if own and beyond is not None:
                 out.append("%s: مسافة منفردة بجانب <svg>، اكتب &nbsp; — «%s»" % (where, said))
                 break
         hidden = drawing.attrs.get("aria-hidden") == "true"
