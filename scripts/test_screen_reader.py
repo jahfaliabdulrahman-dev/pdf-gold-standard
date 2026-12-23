@@ -757,12 +757,35 @@ check("block-granularity: the clean list passes",
 
 # The most important one: the page-17 footer line as PR #103 found it — the Latin runs re-ordered by the
 # raw reader, hidden by a declared reader limit until the printed page was compared with the source.
-# Reverting the line to that shape must fail the ordinary block comparison (no limit covers it now).
+# Reverting the line to that shape must fail the block comparison WITH the limits the gate really loads:
+# a mutation that skips them stays green while the old exception is put back in the file.
 _page17_source = ("وُلد", "بهذه", "السلسلة", "HTML", "Chrome", "PyMuPDF", "بلا", "أدوات", "نشر", "تجارية")
 _page17_before_103 = ("HTML", "وُلد", "بهذه", "السلسلة", "Chrome", "بلا", "أدوات", "نشر", "تجارية", "PyMuPDF")
-check("mutation: restoring the page-17 line to its pre-PR-103 order fails block-text",
-      any(p.startswith("/P ")
-          for p in sr.block_text_problems({"/P": [_page17_source]}, {"/P": [_page17_before_103]})))
+for _spec in ("report_spec", "report_print_spec"):
+    check("mutation: restoring the page-17 line to its pre-PR-103 order fails block-text (%s limits)" % _spec,
+          any(p.startswith("/P ") for p in sr.block_text_problems(
+              {"/P": [_page17_source]}, {"/P": [_page17_before_103]}, sr.paragraph_limits(_spec))))
+
+
+# The one reading-order exception that may exist: the TOC row «المطابقة: PDF/A-3b». Any other entry, in any
+# document, needs the reviewer's written decision — and then this control changes with it, in the same diff.
+_TOC_ROW = ["٥", "المطابقة", "PDF", "A", "3b", "١٣"]
+
+
+def _only_the_toc_row(declared):
+    return all(entry["source"] == _TOC_ROW for entries in declared.values() for entry in entries)
+
+
+with open(sr.PARAGRAPH_LIMITS_PATH, encoding="utf-8") as _handle:
+    _declared_limits = json.load(_handle)
+check("the declared reading-order exceptions are the TOC row and nothing else",
+      _only_the_toc_row(_declared_limits))
+_old_exception = {"source": list(_page17_source), "tree": list(_page17_before_103), "why": "pre-#103"}
+_reinstated = {**_declared_limits, "report_spec": _declared_limits["report_spec"] + [_old_exception]}
+check("mutation: reinstating the old page-17 exception is refused", not _only_the_toc_row(_reinstated))
+check("...and that exception is what would have hidden the line",
+      sr.block_text_problems({"/P": [_page17_source]}, {"/P": [_page17_before_103]},
+                             _reinstated["report_spec"]) == [])
 check("block-text: the healthy page-17 line passes",
       sr.block_text_problems({"/P": [_page17_source]}, {"/P": [_page17_source]}) == [])
 
