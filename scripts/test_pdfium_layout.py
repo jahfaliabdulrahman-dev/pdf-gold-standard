@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The writer fits glyph advances to PDFium's two line-layout guesses (`fix_text_layer.fit_pdfium_layout`).
+"""The writer fits glyph advances to PDFium's two line-layout guesses (`pdfium_fit`).
 
 Usage: python3 scripts/test_pdfium_layout.py [built.pdf ...]
 
@@ -31,6 +31,7 @@ sys.path.insert(0, os.path.abspath(os.path.join(HERE, "..")))
 sys.path.insert(0, HERE)
 
 import fix_text_layer  # noqa: E402
+import pdfium_fit  # noqa: E402
 from conformance import pdfium_layout  # noqa: E402
 from conformance.cmap import parse_tu  # noqa: E402
 
@@ -106,13 +107,14 @@ def write_page(path: str, content: bytes) -> None:
     pdf.save(path)
 
 
-def shows(*items: tuple[int, float, float], hidden: tuple[int, ...] = ()) -> bytes:
-    """One BT block: (cid, x, y) in stream order, each placed by a `Td` from the line origin."""
+def shows(*items: tuple, hidden: tuple[int, ...] = ()) -> bytes:
+    """One BT block: (cid or (cid, cid, …), x, y) in stream order, each show placed by a `Td` from the line origin."""
     out, origin = [b"BT\n/F1 %d Tf\n1 0 0 -1 0 0 Tm\n" % SIZE], (0.0, 0.0)
     for index, (cid, x, y) in enumerate(items):
         out.append(b"%.6f %.6f Td " % (x - origin[0], -(y - origin[1])))
         origin = (x, y)
-        out.append((b"3 Tr " if index in hidden else b"") + b"<%04X> Tj" % cid
+        codes = cid if isinstance(cid, tuple) else (cid,)
+        out.append((b"3 Tr " if index in hidden else b"") + b"<%s> Tj" % b"".join(b"%04X" % c for c in codes)
                    + (b" 0 Tr\n" if index in hidden else b"\n"))
     return b"".join(out) + b"ET\n"
 
@@ -218,6 +220,64 @@ def list_number(folder: str) -> None:
         check("...and nothing moved (pixels)", pixels(on) == pixels(os.path.join(folder, name + ".pdf")))
 
 
+def narrowed_or_widened(path: str) -> list[float]:
+    """The /W entries the writer added: empty when the fit changed no advance."""
+    with pikepdf.open(path) as pdf:
+        font = pdf.pages[0].Resources.Font.F1
+        widths = fix_text_layer.parse_w(font.DescendantFonts[0].W)
+    return [w for cid, w in widths.items() if cid > max(GLYPHS)]
+
+
+def two_glyph_shows(folder: str) -> None:
+    """PDFium measures a text object by its first and last glyph, and an object may hold several glyphs."""
+    x, y = 100.0, 100.0
+    lig = x + 2 * advance(2) + advance(1)
+    right = shows((2, x, y), (2, x + advance(2), y), (1, x + 2 * advance(2), y), ((3, 2), lig, y))
+    space = x + advance(2) + advance(3)
+    left = shows(((2, 3), x, y), (1, space, y), (2, space + advance(1), y))
+    for name, content, side in (("right", right, "first"), ("left", left, "last")):
+        off, on = written(folder, "two-" + name, content, False), written(folder, "two-" + name, content, True)
+        check("the wide glyph is the %s of a two-glyph show: pasted without the fit" % side, " " not in read(off),
+              repr(read(off)))
+        check("...and read as two words with it", len(read(on).split()) == 2, repr(read(on)))
+        check("...with nothing moved (pixels)", pixels(on) == pixels(os.path.join(folder, "two-%s.pdf" % name)))
+
+
+def marks_are_not_neighbours(folder: str) -> None:
+    """A mark over the gap, or one of the line above, is no end of a word."""
+    x, y = 100.0, 100.0
+    gap_at = x + 2 * advance(2)
+    lig = gap_at + advance(1)
+    words = shows((2, x, y), (2, x + advance(2), y), (1, gap_at, y), (3, lig, y))
+    for name, mark in (("over the gap", hoisted(gap_at + 1.0, y - 2.4)), ("of the line above", hoisted(gap_at, y - 6.0))):
+        key = "mark-" + name.split()[0]
+        on = written(folder, key, words + mark, True)
+        check("a mark %s does not stop the space being fitted" % name, len(read(on).split()) == 2, repr(read(on)))
+        check("...with nothing moved (pixels)", pixels(on) == pixels(os.path.join(folder, key + ".pdf")))
+
+
+def columns_and_rotation(folder: str) -> None:
+    x, y = 100.0, 100.0
+    letters = [x + i * advance(7) for i in range(4)]
+    number = letters[-1] + advance(7) + 8
+    line = shows((5, number, y)) + hoisted(letters[1], y - 2.4) + shows(*[(7, at, y) for at in letters])
+    other = shows(*[(7, at + 250, y) for at in letters])
+    on = written(folder, "columns", line + other, True)
+    check("text in another column at the same height does not disable the line fit",
+          "\u0663" + "\u0644" * 4 in read(on).replace(" ", ""), repr(read(on)))
+    check("...with nothing moved (pixels)", pixels(on) == pixels(os.path.join(folder, "columns.pdf")))
+    turned = b"q\n0 1 -1 0 400 0 cm\n" + line + b"Q\n"
+    on = written(folder, "rotated", turned, True)
+    check("a rotated label is left as it is: no advance is changed", not narrowed_or_widened(on),
+          narrowed_or_widened(on))
+
+
+def names_are_not_operators() -> None:
+    stream = b"/G-Q gs /A-BT Do /X-q sh /Y-ET gs"
+    found = [m.group(8) for m in fix_text_layer.LAYOUT_TOK.finditer(stream) if m.group(8)]
+    check("the layout walker reads no operator inside a name", not found, found)
+
+
 class Finished:
     """What `layout_shows` needs of a font, read back from a finished file (its CIDs are no longer the glyphs)."""
 
@@ -245,16 +305,14 @@ def unread_spaces(path: str) -> list[tuple[int, str, str]]:
             all_shows = fix_text_layer.layout_shows(
                 fix_text_layer.mask_f5_separators(data), fonts,
                 lambda font: states.setdefault(font.objgen, Finished(font)))
-            inked = [s for s in all_shows if s["inked"]]
+            ends = [s for s in all_shows if pdfium_fit.is_word_end(s)]
             for space in all_shows:
-                if space["inked"] or space["text"] != " ":
+                if space["inked"] or space["text"] != " " or not space["upright"]:
                     continue
-                near = [s for s in inked if fix_text_layer._same_line(s, space)]
-                left = max((s for s in near if s["x"] < space["x"] - 0.01), key=lambda s: s["x"], default=None)
-                right = min((s for s in near if s["x"] >= space["x"] - 0.01), key=lambda s: s["x"], default=None)
+                left, right, _near = pdfium_fit.neighbours(space, ends)
                 if left is None or right is None:
                     continue
-                gap = right["x"] - left["x"] - left["last"] * left["size"] / 1000
+                gap = right["x"] - left["end"]
                 if (gap >= pdfium_layout.WORD_GAP * max(left["size"], right["size"])
                         and not pdfium_layout.reads_a_space(gap, left["last"], left["size"], right["first"],
                                                             right["size"])):
@@ -268,6 +326,10 @@ def main() -> int:
         word_space(folder)
         pen_is_kept(folder)
         list_number(folder)
+        two_glyph_shows(folder)
+        marks_are_not_neighbours(folder)
+        columns_and_rotation(folder)
+    names_are_not_operators()
     for path in sys.argv[1:]:
         unread = unread_spaces(path)
         check("%s: no glyph beside a word space is over PDFium's threshold" % os.path.basename(path), not unread,

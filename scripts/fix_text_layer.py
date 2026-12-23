@@ -57,7 +57,8 @@ _ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if _ROOT not in sys.path:
     sys.path.insert(0, _ROOT)
 from conformance.cmap import CMapError, parse_tu, parse_tu_report, write_tu  # noqa: E402,F401
-from conformance import pdfium_layout  # noqa: E402
+from conformance.pdfops import OP  # noqa: E402
+from pdfium_fit import LAYOUT_TOK, fit_pdfium_layout, layout_shows  # noqa: E402,F401
 
 def parse_w(W):
     w, i, W = {}, 0, list(W)
@@ -89,10 +90,6 @@ def parse_w(W):
 # 521.08, i.e. 2.87 pt to the left of its own glyph. PDFium orders a line's text objects by `GetPos().x`
 # (`core/fpdftext/cpdf_textpage.cpp:949-959`) and `GetPos()` is the pen, so the copy came out `االختبار` for
 # `الاختبار`: the lam entered the buffer before the glyph that carries the alef, and the RTL reversal swapped them.
-#: Where an operator may start: at the start of the stream, or after white space or a closing delimiter. A `\b`
-#: is not enough — a NAME is a `/` and regular characters (ISO 32000-1 §7.3.5), so `\bTD\b` matched the table-cell
-#: tag in `/TD <</MCID 6>> BDC` and the writer refused the page for an operator it did not contain.
-OP = rb"(?<![^\s)\]>])"
 PEN_TOK = re.compile(rb"(-?[\d.]+) (-?[\d.]+) (-?[\d.]+) (-?[\d.]+) (-?[\d.]+) (-?[\d.]+) Tm"
                      rb"|(-?[\d.]+) (-?[\d.]+) (?:Td|TD)\b|" + OP + rb"T\*"
                      rb"|(/F\w+)\s+([\d.]+)\s+Tf|<([0-9A-Fa-f]+)>\s*Tj|\[([^\]]*)\]\s*TJ|" + OP + rb"(?:BT|ET)\b")
@@ -1885,244 +1882,6 @@ def merge_raised_short_blocks(src, dst):
     return stats
 
 
-# --- fitting PDFium's two line-layout guesses ------------------------------------------------------------
-#
-# `conformance/pdfium_layout.py` states the two rules. Both are answered the same way: a glyph's ADVANCE is
-# changed (an alias CID over a copy of the outline, so /W and hmtx agree) while every show stays at the same
-# position. Nothing moves on the page and nothing moves in the stream, so the other readers see the same file.
-LAYOUT_TOK = re.compile(
-    rb"(/F\w+)\s+([\d.]+)\s+Tf|((?:-?[\d.]+\s+){6})Tm\b|((?:-?[\d.]+\s+){6})cm\b|(-?[\d.]+) (-?[\d.]+) Td\b"
-    rb"|<([0-9A-Fa-f]+)>\s*Tj\b|(?<![/\w.])(BT|ET|q|Q)(?![\w*])")
-
-
-def _matmul(a, b):
-    """`a` then `b`, both PDF matrices [a b c d e f]."""
-    return (a[0] * b[0] + a[1] * b[2], a[0] * b[1] + a[1] * b[3], a[2] * b[0] + a[3] * b[2],
-            a[2] * b[1] + a[3] * b[3], a[4] * b[0] + a[5] * b[2] + b[4], a[4] * b[1] + a[5] * b[3] + b[5])
-
-
-def _inked(st, cid):
-    """Does the glyph this CID draws have an outline? PDFium skips a text object of no width, and a blank
-    glyph's box has none (measured on the guide and the report: the two agree on every one of 24,089 shows)."""
-    gid = st.gid.get(cid, cid)
-    order = st.tt.getGlyphOrder()
-    return gid >= len(order) or st.tt["glyf"][order[gid]].numberOfContours != 0
-
-
-def layout_shows(data, fontmap, st_of):
-    """Every show of one content stream in stream order, in page space: what PDFium's line layout reads."""
-    identity = (1, 0, 0, 1, 0, 0)
-    ctm, stack, line, pen, size, st, moved, out = identity, [], identity, 0.0, 0.0, None, True, []
-    for t in LAYOUT_TOK.finditer(data):
-        if t.group(1):
-            F = fontmap.get(t.group(1).decode())
-            st = st_of(F) if F is not None and F.get("/Subtype") == "/Type0" else None
-            size = float(t.group(2))
-        elif t.group(3):
-            line, pen, moved = tuple(float(v) for v in t.group(3).split()), 0.0, True
-        elif t.group(4):
-            ctm = _matmul(tuple(float(v) for v in t.group(4).split()), ctm)
-        elif t.group(5):
-            line, pen, moved = _matmul((1, 0, 0, 1, float(t.group(5)), float(t.group(6))), line), 0.0, True
-        elif t.group(7):
-            if st is not None:
-                codes = [int(t.group(7)[i:i + 4], 16) for i in range(0, len(t.group(7)), 4)]
-                units = [st.neww.get(c, st.width.get(c, st.dw)) for c in codes]
-                page = _matmul(_matmul((1, 0, 0, 1, pen, 0), line), ctm)
-                scale = (page[0] ** 2 + page[1] ** 2) ** 0.5
-                out.append({
-                    "at": t.start(7) - 1, "hex": t.start(7), "st": st, "codes": codes, "tf": size,
-                    "size": abs(size) * scale, "x": page[4], "y": page[5], "first": units[0], "last": units[-1],
-                    "pen": pen, "moved": moved, "inked": any(_inked(st, c) for c in codes),
-                    "text": "".join(st.map[c] if c in st.map else st.base(c) for c in codes)})
-                pen += sum(units) / 1000 * size
-            moved = False
-        elif t.group(8) == b"BT":
-            line, pen, moved = identity, 0.0, True
-        elif t.group(8) == b"q":
-            stack.append(ctm)
-        elif t.group(8) == b"Q" and stack:
-            ctm = stack.pop()
-    return out
-
-
-def _same_line(a, b):
-    return abs(a["y"] - b["y"]) <= pdfium_layout.LINE_BAND * max(a["size"], b["size"])
-
-
-def _advance_on_page(show, units=None):
-    return (show["last"] if units is None else units) * show["size"] / 1000
-
-
-def _fit_word_spaces(shows, inked, stats):
-    """Where PDFium would not read the space between two words, narrow the wider neighbour's advance.
-
-    The threshold grows with the wider glyph (a merged «صي» of 1426 units asks for 237.7 and the space is 236),
-    so the advance that makes PDFium read the space follows from the threshold itself. The narrowed glyph still
-    reaches its own hidden letters at its right edge: a gap opened there would be read as a space inside the word.
-    """
-    changed = {}
-    for space in shows:
-        if space["inked"] or space["text"] != " ":
-            continue
-        near = [s for s in inked if _same_line(s, space)]
-        left = max((s for s in near if s["x"] < space["x"] - 0.01), key=lambda s: s["x"], default=None)
-        right = min((s for s in near if s["x"] >= space["x"] - 0.01), key=lambda s: s["x"], default=None)
-        if left is None or right is None:
-            continue
-        # a space written over a glyph (the one added at a wrapped line's end) separates nothing on this line
-        if right["x"] - left["x"] - _advance_on_page(left) < pdfium_layout.WORD_GAP * max(left["size"], right["size"]):
-            continue
-
-        def sides(target, units):
-            lu = units if target is left else left["last"]
-            ru = units if target is right else right["first"]
-            return right["x"] - left["x"] - _advance_on_page(left, lu), lu, ru
-
-        gap, lu, ru = sides(None, 0)
-        if pdfium_layout.reads_a_space(gap, lu, left["size"], ru, right["size"]):
-            continue
-        target = left if left["last"] >= right["first"] else right
-        width = target["last"] if target is left else target["first"]
-        inside = [s for s in near if 0.01 < s["x"] - target["x"] < _advance_on_page(target, width) - 0.01
-                  and s["x"] - target["x"] > _advance_on_page(target, width) / 2]
-        floor = min((s["x"] - target["x"] for s in inside), default=0.0) * 1000 / target["size"]
-        units = pdfium_layout.widest_that_reads(
-            lambda u: sides(target, u)[0],
-            lambda u: pdfium_layout.space_threshold(sides(target, u)[1], left["size"], sides(target, u)[2],
-                                                    right["size"]),
-            width, floor)
-        if units is None:
-            stats["word_space_unfitted"] += 1
-            continue
-        if target is right:          # its next letter must not now be read as another word
-            after = min((s for s in near if s["x"] > target["x"] + 0.01), key=lambda s: s["x"], default=None)
-            if after is not None and pdfium_layout.reads_a_space(
-                    after["x"] - target["x"] - _advance_on_page(target, units), units, target["size"],
-                    after["first"], after["size"]):
-                stats["word_space_unfitted"] += 1
-                continue
-        target["first"] = target["last"] = units
-        changed[id(target)] = (target, units)
-        stats["word_space_fitted"] += 1
-    return changed
-
-
-def _line_carriers(shows):
-    """{id(show): the letter or digit that says which line the show is on}.
-
-    A mark can be drawn most of an em below its baseline (a kasratan under its letter: 9 pt at 12 pt, measured),
-    farther than `LINE_BAND`, so its own height does not say its line. Anything that is not a letter or a digit
-    takes the line of the letter drawn just before or just after it in the stream, whichever is nearer in height.
-    """
-    carriers, waiting, last = {}, [], None
-    for show in shows:
-        if any(unicodedata.category(ch)[0] in "LN" for ch in show["text"]):
-            for other in waiting:
-                carriers[id(other)] = min((c for c in (last, show) if c is not None),
-                                          key=lambda c: abs(c["y"] - other["y"]))
-            carriers[id(show)], waiting, last = show, [], show
-        else:
-            waiting.append(show)
-    for other in waiting:
-        carriers[id(other)] = last or other
-    return carriers
-
-
-def _fit_line_anchors(inked, stats):
-    """Where PDFium would cut a line in two, widen the glyph it measures the line against.
-
-    Every later object is compared with the line's rightmost one: one further above or below than half the wider
-    advance starts a new group, and the groups are then joined in the wrong order (a list number pasted inside its
-    own sentence, the last letter of a word copied elsewhere). A raised tashkeel mark is enough. The rightmost
-    glyph of a line has nothing to its right, so a wider advance there touches no word space; the space on its
-    left is checked before the change is made.
-    """
-    changed, group = {}, []
-    carrier = _line_carriers(inked)
-
-    def on_line(a, b):
-        return _same_line(carrier[id(a)], carrier[id(b)])
-
-    for show in inked:
-        if not group:
-            group = [show]
-            continue
-        anchor = group[-1]
-        dy = abs(show["y"] - anchor["y"])
-        if pdfium_layout.cuts_line(dy, anchor["last"], anchor["size"], show["first"], show["size"]):
-            units = int(2 * dy * 1000 / anchor["size"]) + 2
-            usable = (len(anchor["codes"]) == 1 and on_line(show, anchor)
-                      and any(unicodedata.category(ch)[0] in "LN" for ch in anchor["text"])
-                      and not any(o["x"] > anchor["x"] + 0.01 and on_line(o, anchor) for o in inked))
-            if usable:
-                left = max((o for o in inked if o["x"] < anchor["x"] - 0.01 and o["last"] > 0 and on_line(o, anchor)),
-                           key=lambda o: o["x"], default=None)
-                if left is not None:
-                    gap = anchor["x"] - left["x"] - _advance_on_page(left)
-                    read = [pdfium_layout.reads_a_space(gap, left["last"], left["size"], u, anchor["size"])
-                            for u in (anchor["first"], units)]
-                    usable = read[1] or not read[0]
-            if not usable:
-                group = [show]
-                continue
-            anchor["first"] = anchor["last"] = units
-            changed[id(anchor)] = (anchor, units)
-            stats["line_anchor_fitted"] += 1
-        for i in range(len(group), 0, -1):
-            if show["x"] >= group[i - 1]["x"]:
-                group.insert(i, show)
-                break
-        else:
-            group.insert(0, show)
-    return changed
-
-
-def _with_advances(data, shows, changed):
-    """`data` with the changed shows re-addressed, and every show left exactly where it was.
-
-    A show with no `Td` of its own stands at the pen, and the pen moves by the advance. Where an advance changed,
-    such a show gets a `Td` to its old position, and the next `Td` — measured from the line's origin — is
-    corrected by the same amount.
-    """
-    edits, shift, pen_moved = [], 0.0, False          # shift = new line origin − old line origin, text space
-    events = sorted([(s["at"], "show", s) for s in shows]
-                    + [(t.start(), "td" if t.group(5) else "reset", t) for t in LAYOUT_TOK.finditer(data)
-                       if t.group(3) or t.group(5) or t.group(8) == b"BT"], key=lambda e: e[0])
-    for at, kind, what in events:
-        if kind == "reset":
-            shift, pen_moved = 0.0, False
-        elif kind == "td":
-            if shift:
-                edits.append((at, what.end() - at, b"%.6f %s Td" % (float(what.group(5)) - shift, what.group(6))))
-            shift, pen_moved = 0.0, False
-        else:
-            if pen_moved and not what["moved"]:
-                edits.append((at, 0, b"%.6f 0 Td " % (what["pen"] - shift)))
-                shift, pen_moved = what["pen"], False
-            if id(what) in changed:
-                units = changed[id(what)][1]
-                st, code = what["st"], what["codes"][-1]
-                text = st.map[code] if code in st.map else st.base(code)
-                advance = -int(-units * st.upem // 1000)          # round UP to a whole font unit
-                alias = st.want(code, text, width=advance * 1000 / st.upem)
-                edits.append((what["hex"] + 4 * (len(what["codes"]) - 1), 4, b"%04X" % alias))
-                pen_moved = True
-    out = bytearray(data)
-    for at, length, new in sorted(edits, key=lambda e: (e[0], e[1]), reverse=True):
-        out[at:at + length] = new
-    return bytes(out)
-
-
-def fit_pdfium_layout(data, fontmap, st_of, stats):
-    """The last pass over a stream: word spaces first, then whole lines (a narrowed glyph is part of the line)."""
-    shows = layout_shows(mask_f5_separators(data), fontmap, st_of)
-    inked = [s for s in shows if s["inked"]]
-    changed = _fit_word_spaces(shows, inked, stats)
-    changed.update(_fit_line_anchors(inked, stats))
-    return _with_advances(data, shows, changed) if changed else data
-
-
 def process(src, dst, strict_widths=False, same_baseline=False):
     global STRICT_WIDTHS
     STRICT_WIDTHS = strict_widths
@@ -2413,10 +2172,14 @@ def process(src, dst, strict_widths=False, same_baseline=False):
             out.append(new[pos:])
             laid = space_wrapped_lines(join_lines(direction_marks(close_gaps(hoist_marks(b"".join(out), fontmap, st_of, stats), fontmap, st_of, stats), fontmap, st_of, stats), fontmap, st_of, stats), fontmap, st_of, stats, page=page, element=elements,
                                        same_baseline=same_baseline)
-            cs.write(fit_pdfium_layout(laid, fontmap, st_of, stats))
+            cs.write(fit_pdfium_layout(laid, mask_f5_separators(laid), fontmap, st_of, stats))
     for st in states.values():
         st.finish(pdf)
     pdf.save(dst)
+    # an unread word space is two words pasted; a line cut left as it is (also counted) mostly changes nothing
+    if stats["word_space_unfitted"]:
+        print("WARNING pdfium-fit: %d word space(s) PDFium will not read were left as they are"
+              % stats["word_space_unfitted"])
     return dict(stats)
 
 

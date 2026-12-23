@@ -186,6 +186,8 @@ letter or number is widened where a mark would have cut the line, and the invisi
 stands at the mark instead of the line origin. Against `main` (454a3af): no pixel moved on any page of the three
 (110 dpi), and over each new build pass 3 equals pass 2 with SAME pixels. The report's source also changed on
 page 17 (`&nbsp;` beside the drawn arrows). najd's second-pass layer is the same before and after this change.
+After the review of the same day the fit became `pdfium_fit.py` (a show's true end; the glyph PDFium measures;
+marks and rotated text left out): report and report-print re-seated again, readers' text identical, 0 pixels.
 """
 import hashlib
 import os
@@ -206,9 +208,9 @@ SPECS = {"guide-v3-ar": "nav_spec", "report": "report_spec", "najd": "najd_spec"
 
 GOLDEN = {
     "guide-v3-ar": "72a619d2778a57aacd189b24abbf0297c7e02d7c8f85272745e32d3696f1acf1",
-    "report": "8f3be4f0da7e4701dffb80af505971a8fa74f60f64f96954666dc9863d79d56e",
+    "report": "4b87ef9bc56714478923d8630b7a3676ea783666090099f22720dc1a82894029",
     "najd": "b53e01efb9e73c0714046822ab2faa8a9f0d23107a838289baacf4631b10bc60",
-    "report-print": "2f742012431fef2741638df36f854e63a5620aa2d64f674775560a7a5d218e0a",
+    "report-print": "288ce0d100fdd8e3a0f33ec9a5c8d11eaba3c68624e0dd1cf6cb441695d19475",
 }
 
 fails = []

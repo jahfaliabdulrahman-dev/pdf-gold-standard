@@ -1,5 +1,5 @@
 {
  "case": "standard-no-crn.xml",
- "sha256": "edcf7a87a66f3f08ea12a6dd708df34d41d20b96243e62e2869dce98d8aa0a51",
- "because": "PDFium copy faults (2026-12-24): the advance of a line's rightmost letter or number is widened so a raised or lowered mark no longer cuts the line (the address label of all 19 corpus invoices was copied inside its own line). 25 invoice pages unchanged at 110 dpi; only PDFium's copied lines differ."
+ "sha256": "3568c26b5b5fc579c28ea0691bcc2cbf0dd3c4151ca02f513490673447f04926",
+ "because": "review of the copy-fault round (2026-12-24): the fit reads a show's true end and widens the line's measured glyph even when other text sits further along the line; the buyer's address label is now read on its own line, like the seller's. 25 invoice pages unchanged at 110 dpi; no word lost or added; only PDFium's copied lines differ."
 }
