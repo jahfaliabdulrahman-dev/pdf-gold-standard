@@ -1125,7 +1125,7 @@ def _space_already_at(glyphs, y, x, size, rtl):
 SITE_LOG = None
 
 
-def space_wrapped_lines(data, fontmap, st_of, stats, page=None, element=None, sites=None):
+def space_wrapped_lines(data, fontmap, st_of, stats, page=None, element=None, sites=None, same_baseline=False):
     """Put one mapped U+0020 at the logical end of every wrapped line whose source carries a space.
 
     The rule is the source's: a line break inside ONE text block (see `_line_block`) is where the browser
@@ -1134,6 +1134,14 @@ def space_wrapped_lines(data, fontmap, st_of, stats, page=None, element=None, si
 
     WHERE the glyph goes: before the line's own first show (see the comment at the insertion), at the
     line's edge and baseline, in the line's own font and size.
+
+    `same_baseline` (declared per document: `LINE_END_SPACE_SAME_BASELINE`) narrows «the line's own first
+    show» to the shows on the SAME baseline as the line's end. A visual line also holds a list number set a
+    unit off its text (`_visual_lines`). Once number and text are one list item, the first show in stream
+    order is the number: the line-end space lands inside the number's text object, that object then spans two
+    baselines, `merge_raised_short_blocks` takes it for a raised short block and draws the number last —
+    inside its own sentence for a reader that follows draw order (measured on the report: 5 numbers in
+    MuPDF, 5 in pdf.js).
     """
     if sites is None:
         sites = SITE_LOG
@@ -1190,7 +1198,8 @@ def space_wrapped_lines(data, fontmap, st_of, stats, page=None, element=None, si
             # the line's last logical character. Measured the other two ways: after the leftmost show's
             # bytes the space landed BETWEEN the last two letters (MuPDF read «الوثائق» as «الوثائ ق»),
             # and at the object's ET it belonged to the line drawn before (P2-8: two cells became one line).
-            first = min(upper, key=lambda g: g[4])
+            first = min((g for g in upper if not same_baseline or abs(g[0] - end[0]) <= 0.05),
+                        key=lambda g: g[4])
             pre = data[max(0, first[4] - 400):first[4]]
             tms = list(re.finditer(rb"1 0 0 -1 [\d.]+ [\d.]+ Tm\n", pre))
             if not tms:
@@ -1867,7 +1876,7 @@ def merge_raised_short_blocks(src, dst):
     return stats
 
 
-def process(src, dst, strict_widths=False):
+def process(src, dst, strict_widths=False, same_baseline=False):
     global STRICT_WIDTHS
     STRICT_WIDTHS = strict_widths
     pdf = pikepdf.open(src)
@@ -2155,7 +2164,8 @@ def process(src, dst, strict_widths=False):
                 else:
                     out.append(t.group(0)); pending = 0.0            # ET / Tm reset the line origin
             out.append(new[pos:])
-            cs.write(space_wrapped_lines(join_lines(direction_marks(close_gaps(hoist_marks(b"".join(out), fontmap, st_of, stats), fontmap, st_of, stats), fontmap, st_of, stats), fontmap, st_of, stats), fontmap, st_of, stats, page=page, element=elements))
+            cs.write(space_wrapped_lines(join_lines(direction_marks(close_gaps(hoist_marks(b"".join(out), fontmap, st_of, stats), fontmap, st_of, stats), fontmap, st_of, stats), fontmap, st_of, stats), fontmap, st_of, stats, page=page, element=elements,
+                                         same_baseline=same_baseline))
     for st in states.values():
         st.finish(pdf)
     pdf.save(dst)
@@ -2163,5 +2173,7 @@ def process(src, dst, strict_widths=False):
 
 
 if __name__ == "__main__":
-    args = [a for a in sys.argv[1:] if a != "--strict-widths"]
-    print(process(args[0], args[1], strict_widths="--strict-widths" in sys.argv))
+    flags = ("--strict-widths", "--line-end-space-same-baseline")
+    args = [a for a in sys.argv[1:] if a not in flags]
+    print(process(args[0], args[1], strict_widths="--strict-widths" in sys.argv,
+                  same_baseline="--line-end-space-same-baseline" in sys.argv))

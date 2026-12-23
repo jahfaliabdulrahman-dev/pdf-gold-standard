@@ -171,11 +171,13 @@ documents is idempotent (pass 3 equals pass 2) and renders SAME 17/17 at 150 dpi
 between Linux and macOS builds, so the goldens below are the second-pass hashes of the macOS CI build (run
 51265443474). Guide and najd keep their goldens.
 
-The x-ray tag round (2026-12-23b) re-seats report and report-print only: the chips, number cards, insights and
-the four sidebar titles are now a list / list item / heading each, so Chrome writes different BDC/EMC markers in
-the content streams (no glyph operator moved; `render_sha.py --same` SAME 17/17 at 150 dpi; the content-stream
-bytes differ only in the marked-content tags and the second pass over each build is idempotent). The guide's
-text layer is unchanged (same layer hash) and keeps its golden; najd was not rebuilt and keeps its golden.
+The x-ray tag round (2026-12-23b) re-seats report and report-print only. Against `main` (a32adf8), measured
+per page: the same glyphs with the same text at the same places on 17/17 pages; the DRAW ORDER differs on
+pages 5, 13 and 15, where the writer now puts a wrapped line's trailing space beside a show on the line's own
+baseline (`LINE_END_SPACE_SAME_BASELINE`, passed to this second pass from the same spec), and the new list
+tags add marked-content operators. `render_sha.py --same` is SAME 17/17 at 150 dpi. The guide does not declare
+the rule: its text layer is byte for byte the one on `main` and keeps its golden; najd was not rebuilt and
+keeps its golden.
 """
 import hashlib
 import os
@@ -186,14 +188,19 @@ import tempfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.abspath(os.path.join(HERE, ".."))
 sys.path.insert(0, HERE)
+sys.path.insert(0, REPO)
 
 from layer_sha import layer_hash  # noqa: E402  (the one text-layer hash, shared with the invoice seal)
+import spec_loader  # noqa: E402
+
+# The second pass must run the writer the way the build ran it: each document's rules come from its spec.
+SPECS = {"guide-v3-ar": "nav_spec", "report": "report_spec", "najd": "najd_spec", "report-print": "report_print_spec"}
 
 GOLDEN = {
     "guide-v3-ar": "d856babbbfa5e99a3789c266b1ff57c24dd35c4171138ca8ccbc48f8e552d6ba",
-    "report": "61fd7b9ed059e0c3459936383ff8f3bd1796006f4c283e8ce3f8f3d08af8a219",
+    "report": "4f3f4ee62ce0e109d5dd33d8011bafc67b6b267b4dc34307b6f4f7a26b76d0e3",
     "najd": "b53e01efb9e73c0714046822ab2faa8a9f0d23107a838289baacf4631b10bc60",
-    "report-print": "65de47413644dd9706dd66d84bfbdfb30146b065aa2aee84af10d401529f854f",
+    "report-print": "a0c3583cac03b5676fb59b85ff5068ab09dd6616e6515cb019528d5c9e50bc6c",
 }
 
 fails = []
@@ -225,8 +232,10 @@ with tempfile.TemporaryDirectory(prefix="ftl-parity-") as tmp:
             print(f"SKIP {name}: the built PDF is absent (najd is not built in CI; measured locally)")
             continue
         out = os.path.join(tmp, name + ".pdf")
-        r = subprocess.run([sys.executable, os.path.join(HERE, "fix_text_layer.py"), source, out],
-                           cwd=REPO, capture_output=True, text=True, timeout=600)
+        command = [sys.executable, os.path.join(HERE, "fix_text_layer.py"), source, out]
+        if getattr(spec_loader.load(SPECS[name]), "LINE_END_SPACE_SAME_BASELINE", False):
+            command.append("--line-end-space-same-baseline")
+        r = subprocess.run(command, cwd=REPO, capture_output=True, text=True, timeout=600)
         check(f"{name}:writer-exit", r.returncode == 0, (r.stderr or r.stdout)[-300:])
         if r.returncode == 0:
             compared += 1

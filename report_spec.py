@@ -39,6 +39,11 @@ DOC_KEYWORDS = "PDF, Arabic, RTL, PDF/A-3b, طبقة النص, إثبات"
 GUIDE_VERSION_AR = GUIDE_VERSION.translate(str.maketrans("0123456789.", "٠١٢٣٤٥٦٧٨٩٫"))
 
 PAGES = 17
+# Where the writer puts a wrapped line's trailing space (fix_text_layer.space_wrapped_lines): beside a show on
+# the SAME baseline as the line's end, so a list number drawn a unit off its text is not pulled into two
+# baselines and repainted last. Reviewer's decision on PR #104 (23 December 2026): the report and its print
+# copy only — see nav_spec and docs/layers/CONTRACT.md for why the guide differs.
+LINE_END_SPACE_SAME_BASELINE = True
 BASMALA, CONTENTS = 1, 2
 # Pages that set vocalised text in the macOS system face (webfont subsets misplace tashkeel in Chrome).
 VOCALISED_PAGES = {1, 9}
