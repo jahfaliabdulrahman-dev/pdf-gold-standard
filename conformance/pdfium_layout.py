@@ -45,6 +45,11 @@ def reads_a_space(gap: float, left_units: float, left_size: float, right_units: 
     return gap > space_threshold(left_units, left_size, right_units, right_size)
 
 
+def cuts_line(dy: float, rightmost_units: float, rightmost_size: float, units: float, size: float) -> bool:
+    """`ProcessTextObject`: a text object this far above or below the line's rightmost one starts a new group."""
+    return dy > max(rightmost_units * rightmost_size, units * size) / 1000 / 2
+
+
 def widest_that_reads(gap_of, threshold_of, current: int, floor: float) -> int | None:
     """The largest whole width in [floor, current) whose threshold stays under its gap, or None.
 

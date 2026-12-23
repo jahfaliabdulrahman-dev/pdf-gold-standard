@@ -29,12 +29,10 @@ import pikepdf  # noqa: E402
 
 #: the declared positions, one by one: they may only disappear. A new or different one needs the reviewer's
 #: written decision, and then this set changes with it, in the same diff.
-_PDFIUM = Counter([("pdfium", 5, "٣", "ليس كل الحروف العطب"), ("pdfium", 8, "١", "الرسم لا يُمس المقارنة"),
-                   ("pdfium", 8, "٢", "النسخة المخفية تُخفي ولا"), ("pdfium", 9, "٢", "العرض ليس تفصيلًا PDF"),
-                   ("pdfium", 11, "٢", "ما بقي مفتوحًا pdf")])
 _GUIDE = {"١": "الأصالة قبل الزخرفة اتجاه", "٢": "الحقيقة بالقياس لا بالانطباع", "٣": "مصدر واحد للحقيقة مواصفات",
           "٤": "محرك مثبت ونتائج حتمية"}
-ALLOWED = {"report_spec": _PDFIUM, "report_print_spec": _PDFIUM,
+#: the report's five PDFium positions are gone (the line-anchor fit): none may come back
+ALLOWED = {"report_spec": Counter(), "report_print_spec": Counter(),
            "nav_spec": Counter((reader, 5, label, item) for reader in ("mupdf", "pdfjs")
                                for label, item in _GUIDE.items())}
 
@@ -149,7 +147,8 @@ for spec_name, allowed in ALLOWED.items():
           sorted(beyond(listed, allowed)))
     accepted = [dict(zip(("reader", "page", "label", "item"), key)) for key in allowed.elements()]
     check("mutation: a second copy of an accepted position of %s is refused" % spec_name,
-          bool(beyond(accepted + accepted[:1], allowed)))
+          bool(beyond(accepted + accepted[:1], allowed)) if accepted else
+          bool(beyond([{"reader": "pdfium", "page": 5, "label": "٣", "item": "ليس كل الحروف العطب"}], allowed)))
 
 # --- the built document ---------------------------------------------------------------------------------
 if len(sys.argv) < 2:

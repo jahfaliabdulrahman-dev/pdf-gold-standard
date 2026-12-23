@@ -2008,6 +2008,76 @@ def _fit_word_spaces(shows, inked, stats):
     return changed
 
 
+def _line_carriers(shows):
+    """{id(show): the letter or digit that says which line the show is on}.
+
+    A mark can be drawn most of an em below its baseline (a kasratan under its letter: 9 pt at 12 pt, measured),
+    farther than `LINE_BAND`, so its own height does not say its line. Anything that is not a letter or a digit
+    takes the line of the letter drawn just before or just after it in the stream, whichever is nearer in height.
+    """
+    carriers, waiting, last = {}, [], None
+    for show in shows:
+        if any(unicodedata.category(ch)[0] in "LN" for ch in show["text"]):
+            for other in waiting:
+                carriers[id(other)] = min((c for c in (last, show) if c is not None),
+                                          key=lambda c: abs(c["y"] - other["y"]))
+            carriers[id(show)], waiting, last = show, [], show
+        else:
+            waiting.append(show)
+    for other in waiting:
+        carriers[id(other)] = last or other
+    return carriers
+
+
+def _fit_line_anchors(inked, stats):
+    """Where PDFium would cut a line in two, widen the glyph it measures the line against.
+
+    Every later object is compared with the line's rightmost one: one further above or below than half the wider
+    advance starts a new group, and the groups are then joined in the wrong order (a list number pasted inside its
+    own sentence, the last letter of a word copied elsewhere). A raised tashkeel mark is enough. The rightmost
+    glyph of a line has nothing to its right, so a wider advance there touches no word space; the space on its
+    left is checked before the change is made.
+    """
+    changed, group = {}, []
+    carrier = _line_carriers(inked)
+
+    def on_line(a, b):
+        return _same_line(carrier[id(a)], carrier[id(b)])
+
+    for show in inked:
+        if not group:
+            group = [show]
+            continue
+        anchor = group[-1]
+        dy = abs(show["y"] - anchor["y"])
+        if pdfium_layout.cuts_line(dy, anchor["last"], anchor["size"], show["first"], show["size"]):
+            units = int(2 * dy * 1000 / anchor["size"]) + 2
+            usable = (len(anchor["codes"]) == 1 and on_line(show, anchor)
+                      and any(unicodedata.category(ch)[0] in "LN" for ch in anchor["text"])
+                      and not any(o["x"] > anchor["x"] + 0.01 and on_line(o, anchor) for o in inked))
+            if usable:
+                left = max((o for o in inked if o["x"] < anchor["x"] - 0.01 and o["last"] > 0 and on_line(o, anchor)),
+                           key=lambda o: o["x"], default=None)
+                if left is not None:
+                    gap = anchor["x"] - left["x"] - _advance_on_page(left)
+                    read = [pdfium_layout.reads_a_space(gap, left["last"], left["size"], u, anchor["size"])
+                            for u in (anchor["first"], units)]
+                    usable = read[1] or not read[0]
+            if not usable:
+                group = [show]
+                continue
+            anchor["first"] = anchor["last"] = units
+            changed[id(anchor)] = (anchor, units)
+            stats["line_anchor_fitted"] += 1
+        for i in range(len(group), 0, -1):
+            if show["x"] >= group[i - 1]["x"]:
+                group.insert(i, show)
+                break
+        else:
+            group.insert(0, show)
+    return changed
+
+
 def _with_advances(data, shows, changed):
     """`data` with the changed shows re-addressed, and every show left exactly where it was.
 
@@ -2045,10 +2115,11 @@ def _with_advances(data, shows, changed):
 
 
 def fit_pdfium_layout(data, fontmap, st_of, stats):
-    """The last pass over a stream: the word spaces PDFium would not read."""
+    """The last pass over a stream: word spaces first, then whole lines (a narrowed glyph is part of the line)."""
     shows = layout_shows(mask_f5_separators(data), fontmap, st_of)
     inked = [s for s in shows if s["inked"]]
     changed = _fit_word_spaces(shows, inked, stats)
+    changed.update(_fit_line_anchors(inked, stats))
     return _with_advances(data, shows, changed) if changed else data
 
 

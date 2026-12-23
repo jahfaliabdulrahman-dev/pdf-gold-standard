@@ -8,6 +8,7 @@ PDFium twice — as the writer ships it, and with the fit switched off — so th
 to be there, and shown to be gone:
 
   1. a merged glyph of 1426 units beside a space of 236: PDFium asks for 237.7 and pastes the two words
+  2. a list number on a line with a raised mark: PDFium cuts the line and puts the number inside the sentence
 
 Nothing may move: the fitted page renders pixel for pixel like the page it was written from. A finished document
 given on the command line is measured too: no word space in it is one PDFium cannot read.
@@ -161,6 +162,8 @@ def rules() -> None:
           < pdfium_layout.normalize_threshold(widest + 1), widest)
     check("no width below the floor is offered",
           pdfium_layout.widest_that_reads(lambda _w: 236.0, pdfium_layout.normalize_threshold, 1426, 1400) is None)
+    check("a mark 4 pt above a 3.6 pt glyph cuts the line, and does not once the glyph is 8 pt wide",
+          pdfium_layout.cuts_line(4.0, 300, 12, 300, 12) and not pdfium_layout.cuts_line(4.0, 700, 12, 300, 12))
 
 
 def word_space(folder: str) -> None:
@@ -195,6 +198,24 @@ def pen_is_kept(folder: str) -> None:
           (len(read(off).split()), len(read(on).split())) == (2, 3) and lig > x, repr((read(off), read(on))))
     check("the narrowed glyph leaves every later glyph where it was (pixels)",
           pixels(on) == pixels(os.path.join(folder, "pen.pdf")))
+
+
+def list_number(folder: str) -> None:
+    x, y = 100.0, 100.0
+    letters = [x + i * advance(7) for i in range(4)]
+    number = letters[-1] + advance(7) + 8
+    sentence = shows(*[(7, at, y) for at in letters])
+    # the stream's order: the number (its own element), the mark hoisted out of the line, the sentence. A mark
+    # above its letter, and one under it — whose origin is farther from the baseline than LINE_BAND
+    for name, depth in (("above", -2.4), ("below", 9.0)):
+        content = shows((5, number, y)) + hoisted(letters[1], y + depth) + sentence
+        off, on = written(folder, name, content, False), written(folder, name, content, True)
+        check("a mark %s the line: without the fit the number is not the first thing read" % name,
+              not read(off).startswith("\u0663"), repr(read(off)))
+        check("...and with it the number opens its line", read(on).startswith("\u0663"), repr(read(on)))
+        check("...the sentence is read whole, right after it", read(on).replace(" ", "") == "\u0663" + "\u0644" * 4,
+              repr(read(on)))
+        check("...and nothing moved (pixels)", pixels(on) == pixels(os.path.join(folder, name + ".pdf")))
 
 
 class Finished:
@@ -246,6 +267,7 @@ def main() -> int:
     with tempfile.TemporaryDirectory(prefix="pdfium-layout-") as folder:
         word_space(folder)
         pen_is_kept(folder)
+        list_number(folder)
     for path in sys.argv[1:]:
         unread = unread_spaces(path)
         check("%s: no glyph beside a word space is over PDFium's threshold" % os.path.basename(path), not unread,
