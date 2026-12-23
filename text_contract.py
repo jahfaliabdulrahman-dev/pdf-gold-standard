@@ -8,6 +8,7 @@ import html
 import re
 import unicodedata
 from collections import Counter
+from html.parser import HTMLParser
 
 FURNITURE_CLASSES = ("running-cat", "foot")
 # Roles that give a text run a substantive meaning (WTPDF 1.0 §8.5.2: an element carrying /ActualText must be,
@@ -53,3 +54,71 @@ def dom_text(markup: str, keep_furniture: bool = False) -> str:
                     lambda tag: " " + " ".join(re.findall(r'\b(?:alt|aria-label)="([^"]*)"', tag.group(0))) + " ",
                     markup)
     return html.unescape(re.sub(r"<[^>]+>", " ", markup))
+
+
+def list_item_blocks(markup: str) -> list[dict]:
+    """Word runs of every list item in the source: its full run and — when the item declares its label
+    with `data-list-label` — the label run and the remaining body run.
+
+    One definition for the producer (postprocess builds /Lbl and /LBody from it) and the gate
+    (screen_reader compares the tree's list blocks against it). A list item is `<li>` or any element
+    with role="listitem"; the label is the element carrying `data-list-label` inside it.
+    """
+    class _ItemParser(HTMLParser):
+        def __init__(self):
+            super().__init__(convert_charrefs=True)
+            self.stack = []
+            self.items = []
+            self.skip = 0
+
+        def _space(self):
+            for frame in self.stack:
+                if frame["item"]:
+                    frame["text"].append(" ")
+                    frame["body"].append(" ")
+
+        def handle_starttag(self, tag, attrs):
+            attrs = dict(attrs)
+            role = (attrs.get("role") or "").strip().lower()
+            if tag in ("style", "script", "svg"):
+                self.skip += 1
+            self._space()
+            self.stack.append({"tag": tag, "item": tag == "li" or role == "listitem",
+                               "label": "data-list-label" in attrs, "text": [], "body": [],
+                               "label_text": []})
+
+        def handle_startendtag(self, tag, attrs):
+            self._space()
+
+        def handle_endtag(self, tag):
+            if tag in ("style", "script", "svg"):
+                self.skip = max(0, self.skip - 1)
+            self._space()
+            for index in range(len(self.stack) - 1, -1, -1):
+                if self.stack[index]["tag"] == tag:
+                    frame = self.stack[index]
+                    del self.stack[index:]
+                    if frame["item"]:
+                        label = tuple(words(" ".join(frame["label_text"])))
+                        self.items.append({"words": tuple(words(" ".join(frame["text"]))),
+                                           "label": label, "body": tuple(words(" ".join(frame["body"]))),
+                                           "has_label": bool(label)})
+                    break
+
+        def handle_data(self, data):
+            if self.skip:
+                return
+            for index, frame in enumerate(self.stack):
+                if not frame["item"]:
+                    continue
+                frame["text"].append(data)
+                inside_label = any(open_frame["label"] for open_frame in self.stack[index + 1:])
+                if inside_label:
+                    frame["label_text"].append(data)
+                else:
+                    frame["body"].append(data)
+
+    parser = _ItemParser()
+    parser.feed(markup)
+    return parser.items
+

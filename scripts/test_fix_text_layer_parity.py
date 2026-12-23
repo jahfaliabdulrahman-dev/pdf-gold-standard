@@ -170,6 +170,12 @@ build of report changes the content stream and the pixels of page 17 alone; on L
 documents is idempotent (pass 3 equals pass 2) and renders SAME 17/17 at 150 dpi. The layer hash differs
 between Linux and macOS builds, so the goldens below are the second-pass hashes of the macOS CI build (run
 51265443474). Guide and najd keep their goldens.
+
+The x-ray tag round (2026-12-23b) re-seats report and report-print only: the chips, number cards, insights and
+the four sidebar titles are now a list / list item / heading each, so Chrome writes different BDC/EMC markers in
+the content streams (no glyph operator moved; `render_sha.py --same` SAME 17/17 at 150 dpi; the content-stream
+bytes differ only in the marked-content tags and the second pass over each build is idempotent). The guide's
+text layer is unchanged (same layer hash) and keeps its golden; najd was not rebuilt and keeps its golden.
 """
 import hashlib
 import os
@@ -185,9 +191,9 @@ from layer_sha import layer_hash  # noqa: E402  (the one text-layer hash, shared
 
 GOLDEN = {
     "guide-v3-ar": "d856babbbfa5e99a3789c266b1ff57c24dd35c4171138ca8ccbc48f8e552d6ba",
-    "report": "d2764946e47074379b4404828fb2b1ea879591fd06fdd7d20faae145a96c79e1",
+    "report": "61fd7b9ed059e0c3459936383ff8f3bd1796006f4c283e8ce3f8f3d08af8a219",
     "najd": "b53e01efb9e73c0714046822ab2faa8a9f0d23107a838289baacf4631b10bc60",
-    "report-print": "7108a9c492166e16a94ad66df29360a876ae08f79e1bb348148f027816ecf054",
+    "report-print": "65de47413644dd9706dd66d84bfbdfb30146b065aa2aee84af10d401529f854f",
 }
 
 fails = []

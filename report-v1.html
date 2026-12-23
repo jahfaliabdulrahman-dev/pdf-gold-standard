@@ -54,7 +54,7 @@
   .card{ background:#fff; border:0.35mm solid var(--c-line); border-radius:3mm; padding:7mm 6mm; }
   .card .big{ font-size:28pt; font-weight:700; color:var(--c-violeting); line-height:1; font-variant-numeric:tabular-nums; }
   .card .cap{ font-size:10.5pt; color:var(--c-muted); margin-top:3mm; line-height:1.7; }
-  .card .ttl{ font-size:12.5pt; font-weight:600; color:var(--c-violeting); margin-bottom:2mm; }
+  .card .ttl{ font-size:12.5pt; font-weight:600; color:var(--c-violeting); margin:0 0 2mm; line-height:normal; }
   .card .tx{ font-size:11pt; line-height:1.85; color:var(--c-ink); }
   .insight{ display:flex; gap:4.5mm; margin:0 0 8.5mm; align-items:flex-start; }
   .insight .b{ flex:0 0 auto; width:7mm; height:7mm; border-radius:50%; background:rgba(87,227,216,.25); border:0.3mm solid rgba(30,150,140,.4);
@@ -169,12 +169,12 @@
     <h1>الحرف <span class="loz">المقلوب</span></h1>
     <p class="sub">طبقة النص العربية في <span class="latin">PDF</span>: لماذا تعود الكلمة مقلوبة عند النسخ،<br>وكيف أعدنا بناءها، وما الذي يثبته هذا الملف عن نفسه.</p>
   </div>
-  <div class="cover-chips" role="paragraph">
-    <span>خمسة قرّاء</span><span>صفر بكسل تغيّر</span><span>{{CHECKS_CLAIM}} فحصا آليا</span>
+  <div class="cover-chips" role="list">
+    <span role="listitem">خمسة قرّاء</span><span role="listitem">صفر بكسل تغيّر</span><span role="listitem">{{CHECKS_CLAIM}} فحصا آليا</span>
   </div>
-  <div class="cover-tags" role="paragraph">
-    <span>الإصدار ١٫٤ · نوفمبر ٢٠٢٦</span>
-    <span>إعداد: م. عبدالرحمن جحفلي</span>
+  <div class="cover-tags">
+    <span role="paragraph">الإصدار ١٫٤ · نوفمبر ٢٠٢٦</span>
+    <span role="paragraph">إعداد: م. عبدالرحمن جحفلي</span>
   </div>
 </div>
 
@@ -238,14 +238,16 @@
   <div class="content">
     <h1 class="page-t">لماذا يُقلب الحرف؟</h1>
     <p class="lead">الملف يبدو سليما على الشاشة: الشكل مرسوم بدقة، والتشكيل في موضعه. لكن جرّب أن تنسخ كلمة، أو أن يقرأه محرك بحث — فتعود الحروف مقلوبة. العطب ليس في الرسم، بل في <b>الطبقة التي يقرؤها الحاسوب</b>.</p>
-    <div class="cards3">
-      <div class="card"><div class="big" role="paragraph">٨١٪</div><div class="cap" role="paragraph">كلمات Preview بترتيبها قبل الإصلاح</div></div>
-      <div class="card"><div class="big" role="paragraph">٣٧٪</div><div class="cap" role="paragraph">كلمات محرك Chrome بترتيبها قبل الإصلاح</div></div>
-      <div class="card"><div class="big" role="paragraph">١٢٪</div><div class="cap" role="paragraph">كلمات pdf.js بترتيبها قبل الإصلاح</div></div>
+    <div class="cards3" role="list">
+      <div class="card" role="listitem"><div class="big">٨١٪</div><div class="cap">كلمات Preview بترتيبها قبل الإصلاح</div></div>
+      <div class="card" role="listitem"><div class="big">٣٧٪</div><div class="cap">كلمات محرك Chrome بترتيبها قبل الإصلاح</div></div>
+      <div class="card" role="listitem"><div class="big">١٢٪</div><div class="cap">كلمات pdf.js بترتيبها قبل الإصلاح</div></div>
     </div>
-    <div class="insight"><span class="b" role="paragraph">١</span><span class="x" role="paragraph"><b>الرسم بالترتيب البصري:</b> سكيا (Skia) — محرك الرسم داخل Chrome — يرسم السطر من اليسار إلى اليمين كما تراه العين، ويخزّن الحرفين المدموجين (لأ، لا، في) بترتيب القراءة داخل سطر مخزّن بترتيب الرسم.</span></div>
-    <div class="insight"><span class="b" role="paragraph">٢</span><span class="x" role="paragraph"><b>القارئ يعكس المجموعة:</b> فيصل «الأتمتة» إلى الحافظة «األتمتة»، و«في» تصل «يف». الشكل أمامك صحيح؛ الخطأ في ترتيب ما يُستخرج.</span></div>
-    <div class="insight"><span class="b" role="paragraph">٣</span><span class="x" role="paragraph"><b>ليس كل الحروف:</b> العطب محصور في الأشكال المدموجة — اثنان وعشرون شكلًا، في مئة وتسعة وثلاثين موضعًا من الدليل المرجعي الذي قِسنا عليه.</span></div>
+    <div class="insights" role="list">
+    <div class="insight" role="listitem"><span class="b" data-list-label>١</span><span class="x"><b>الرسم بالترتيب البصري:</b> سكيا (Skia) — محرك الرسم داخل Chrome — يرسم السطر من اليسار إلى اليمين كما تراه العين، ويخزّن الحرفين المدموجين (لأ، لا، في) بترتيب القراءة داخل سطر مخزّن بترتيب الرسم.</span></div>
+    <div class="insight" role="listitem"><span class="b" data-list-label>٢</span><span class="x"><b>القارئ يعكس المجموعة:</b> فيصل «الأتمتة» إلى الحافظة «األتمتة»، و«في» تصل «يف». الشكل أمامك صحيح؛ الخطأ في ترتيب ما يُستخرج.</span></div>
+    <div class="insight" role="listitem"><span class="b" data-list-label>٣</span><span class="x"><b>ليس كل الحروف:</b> العطب محصور في الأشكال المدموجة — اثنان وعشرون شكلًا، في مئة وتسعة وثلاثين موضعًا من الدليل المرجعي الذي قِسنا عليه.</span></div>
+    </div>
     <div class="band" role="paragraph"><b>القاعدة التي بنينا عليها:</b> لا نقيس متوسطًا عامًّا، بل كل قارئ وحده — لأن المتوسط يخفي قارئا كاملًا يقرأ الصفحة مقلوبة.</div>
   </div>
   <div class="tail"><i></i><i class="c"></i><i></i></div>
@@ -272,8 +274,8 @@
       <div class="mr" role="row"><div class="mc" role="cell">poppler (pdftotext)</div><div class="mc n before" role="cell">٧٨</div><div class="mc n after" role="cell">٩٥</div><div class="mc s" role="cell">خط أنابيب المؤسسات</div></div>
     </div>
     <div class="cards2">
-      <div class="card"><div class="ttl" role="paragraph">ماذا نقيس بالضبط؟</div><div class="tx" role="paragraph">كلمات في ترتيبها، لا حروفًا متفرقة: النص المستخرج يُقارن بكلمات المصدر بترتيبها، فالكلمة المقلوبة تُحسب خطأً حتى لو كانت حروفها كلها موجودة.</div></div>
-      <div class="card"><div class="ttl" role="paragraph">لماذا «قبل» رقم صادم؟</div><div class="tx" role="paragraph">لأن مخرج Chrome الخام لم يُصمم ليُنسخ: هو سليم للطباعة، فاسد للاستخراج. الفارق بين ١٢٪ و٥٩٪ هو ما يدفع ثمنه من يبني بحثًا أو أرشفة فوق هذه الملفات.</div></div>
+      <div class="card"><h2 class="ttl">ماذا نقيس بالضبط؟</h2><div class="tx" role="paragraph">كلمات في ترتيبها، لا حروفًا متفرقة: النص المستخرج يُقارن بكلمات المصدر بترتيبها، فالكلمة المقلوبة تُحسب خطأً حتى لو كانت حروفها كلها موجودة.</div></div>
+      <div class="card"><h2 class="ttl">لماذا «قبل» رقم صادم؟</h2><div class="tx" role="paragraph">لأن مخرج Chrome الخام لم يُصمم ليُنسخ: هو سليم للطباعة، فاسد للاستخراج. الفارق بين ١٢٪ و٥٩٪ هو ما يدفع ثمنه من يبني بحثًا أو أرشفة فوق هذه الملفات.</div></div>
     </div>
     <div class="band" role="paragraph"><b>كيف نقرأ الجدول:</b> أكبر مكسب عند القارئ الأضعف — pdf.js من ١٢٪ إلى ٥٩٪ — وأصغر فارق عند Preview لأنه كان الأفضل أصلًا. المتوسط لوحده كان سيخفي كليهما.</div>
   </div>
@@ -316,8 +318,10 @@ for glyph in drawn_glyphs(page):
             draw_hidden(glyph, letter, dx=-0.02 * em)  <span class="c"># invisible copy</span>
     else:
         map_to_one_base_codepoint(glyph)</div>
-    <div class="insight"><span class="b" role="paragraph">١</span><span class="x" role="paragraph"><b>الرسم لا يُمس:</b> المقارنة على ٣٠٠ نقطة/بوصة بين البناءين أظهرت <b>صفر بكسل مختلف</b> في كل صفحة.</span></div>
-    <div class="insight"><span class="b" role="paragraph">٢</span><span class="x" role="paragraph"><b>النسخة المخفية تُخفي ولا تُلغى:</b> حبر شفاف (وضع الرسم ٣) بنفس الحدود، فالبحث والحافظة يجدا الحرف، والعين لا ترى إلا الشكل.</span></div>
+    <div class="insights" role="list">
+    <div class="insight" role="listitem"><span class="b" data-list-label>١</span><span class="x"><b>الرسم لا يُمس:</b> المقارنة على ٣٠٠ نقطة/بوصة بين البناءين أظهرت <b>صفر بكسل مختلف</b> في كل صفحة.</span></div>
+    <div class="insight" role="listitem"><span class="b" data-list-label>٢</span><span class="x"><b>النسخة المخفية تُخفي ولا تُلغى:</b> حبر شفاف (وضع الرسم ٣) بنفس الحدود، فالبحث والحافظة يجدا الحرف، والعين لا ترى إلا الشكل.</span></div>
+    </div>
     <div class="band" role="paragraph"><b>الحد الذي اكتشفناه بالقياس:</b> القفزة من نهاية الشكل إلى النسخة المخفية يجب أن تبقى تحت ٠٫٢ من وحدة الحرف — عند ٠٫٣٢ قُطع السطر في pdf.js عند «لله».</div>
   </div>
   <div class="tail"><i></i><i class="c"></i><i></i></div>
@@ -340,8 +344,10 @@ for glyph in drawn_glyphs(page):
       <div class="fig-row" role="paragraph"><span class="lbl">قبل</span><span class="glyphbox">لا</span><span class="op"><svg viewBox="0 0 20 10" width="16" height="8" aria-hidden="true" style="vertical-align:middle"><path d="M19 5H2M6 1L2 5l4 4" fill="none" stroke="#6d3ff0" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="glyphbox ghost">ل</span><span class="glyphbox ghost">ا</span><span class="op">مرسوم واحد، حرفان في الترميز</span></div>
       <div class="fig-row" role="paragraph"><span class="lbl">بعد</span><span class="glyphbox">لا</span><span class="op"><svg viewBox="0 0 20 10" width="16" height="8" aria-hidden="true" style="vertical-align:middle"><path d="M19 5H2M6 1L2 5l4 4" fill="none" stroke="#6d3ff0" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="glyphbox ghost">ا</span><span class="glyphbox ghost">ل</span><span class="op">الشكل نفسه، وخلفه حرفان بترتيب القراءة</span></div>
     </div>
-    <div class="insight"><span class="b" role="paragraph">١</span><span class="x" role="paragraph"><b>الترتيب معكوس عن العين:</b> تسلسل الرسم يسير من اليمين إلى اليسار، فتكتب النسخ المخفية من اليسار إلى اليمين لتصل بترتيبها الصحيح.</span></div>
-    <div class="insight"><span class="b" role="paragraph">٢</span><span class="x" role="paragraph"><b>العرض ليس تفصيلًا:</b> PDF/A يطالب بأن يساوي عرض الشكل في القاموس عرضه في برنامج الخط. فحص veraPDF كشف ٢٢ شكلا مخالفا؛ أُغلق العدد إلى واحد، وإلى صفر مع الخيار الصارم.</span></div>
+    <div class="insights" role="list">
+    <div class="insight" role="listitem"><span class="b" data-list-label>١</span><span class="x"><b>الترتيب معكوس عن العين:</b> تسلسل الرسم يسير من اليمين إلى اليسار، فتكتب النسخ المخفية من اليسار إلى اليمين لتصل بترتيبها الصحيح.</span></div>
+    <div class="insight" role="listitem"><span class="b" data-list-label>٢</span><span class="x"><b>العرض ليس تفصيلًا:</b> PDF/A يطالب بأن يساوي عرض الشكل في القاموس عرضه في برنامج الخط. فحص veraPDF كشف ٢٢ شكلا مخالفا؛ أُغلق العدد إلى واحد، وإلى صفر مع الخيار الصارم.</span></div>
+    </div>
     <div class="band" role="paragraph"><b>الدرس:</b> الإصلاح الذي لا يُقاس بالأرقام يتحول إلى عيب مؤجل — كل شكل أُصلح صار له فحص يمشي في كل بناء.</div>
   </div>
   <div class="tail"><i></i><i class="c"></i><i></i></div>
@@ -363,10 +369,10 @@ for glyph in drawn_glyphs(page):
     <div class="ayah" role="paragraph">وَلَلْءَاخِرَةُ خَيْرٌ لَّكَ مِنَ ٱلْأُولَىٰ</div>
     <div class="ayah" role="paragraph">وَلَسَوْفَ يُعْطِيكَ رَبُّكَ فَتَرْضَىٰٓ</div>
     <p class="lead" style="margin-top:6mm;">الحركات تُرسم داخل تسلسل الحروف، فيقطع القارئ السطر عند كل حركة، ويصل النص إلى الحافظة مفرّغًا أو مقلوبًا. الحل نقل الحركات المرسومة إلى كائن نص مستقل بنفس المواضع، مع نسخة مخفية من حركات كل حرف على السطر يساره.</p>
-    <div class="cards3">
-      <div class="card"><div class="big" role="paragraph">١٠٠٪</div><div class="cap" role="paragraph">Preview · PDFium · MuPDF بعد الإصلاح</div></div>
-      <div class="card"><div class="big" role="paragraph">٩٣٪</div><div class="cap" role="paragraph">poppler على فقرات كاملة</div></div>
-      <div class="card"><div class="big" role="paragraph">٢٥٪</div><div class="cap" role="paragraph">pdf.js — حد معروف لم يُغلق</div></div>
+    <div class="cards3" role="list">
+      <div class="card" role="listitem"><div class="big">١٠٠٪</div><div class="cap">Preview · PDFium · MuPDF بعد الإصلاح</div></div>
+      <div class="card" role="listitem"><div class="big">٩٣٪</div><div class="cap">poppler على فقرات كاملة</div></div>
+      <div class="card" role="listitem"><div class="big">٢٥٪</div><div class="cap">pdf.js — حد معروف لم يُغلق</div></div>
     </div>
     <div class="band" role="paragraph"><b>الحكم:</b> صفر بكسل تغيّر عند ٣٠٠ نقطة/بوصة، والنص المشكول يُنقل حرفًا بحرف في ثلاثة قرّاء. ما بقي في pdf.js مسجّل في صفحة الحدود، لا مخفي.</div>
   </div>
@@ -386,11 +392,13 @@ for glyph in drawn_glyphs(page):
     <h1 class="page-t">إصلاح ٤ — ترتيب السطر واللاتينية</h1>
     <p class="lead">المشكلة الثالثة ليست في الحرف بل في السطر: سكيا يرسم <b>كائن نص مستقل لكل كلمة</b>، وMuPDF يبدأ الاتجاه من جديد عند كل كائن، فتخرج كلمات السطر الواحد معكوسة. ولاحظ العبارة اللاتينية نفسها في هذا السطر: <bdi>(Business Process Model and Notation)</bdi> — اختبرناها عمدًا داخل نص عربي.</p>
     <div class="cards2">
-      <div class="card"><div class="ttl" role="paragraph">ما فعلناه</div><div class="tx" role="paragraph">دمج كائنات النص لكل سطر، ورسم المسافة بشكل فارغ من خط الكلمة المجاورة، وحذف تبديلات الخط الزائدة، ووصل المناطق المعكوسة عبر المسافات.</div></div>
-      <div class="card"><div class="ttl" role="paragraph">ماذا تغيّر</div><div class="tx" role="paragraph">MuPDF من ١٦٪ إلى ٨٠٪، وpdf.js من ١٧٪ إلى ٥٩٪، وPreview لم يتغير عند ٩٨٫٨٪ — أي أن الإصلاح لم يكلّف القارئ الأفضل شيئًا.</div></div>
+      <div class="card"><h2 class="ttl">ما فعلناه</h2><div class="tx" role="paragraph">دمج كائنات النص لكل سطر، ورسم المسافة بشكل فارغ من خط الكلمة المجاورة، وحذف تبديلات الخط الزائدة، ووصل المناطق المعكوسة عبر المسافات.</div></div>
+      <div class="card"><h2 class="ttl">ماذا تغيّر</h2><div class="tx" role="paragraph">MuPDF من ١٦٪ إلى ٨٠٪، وpdf.js من ١٧٪ إلى ٥٩٪، وPreview لم يتغير عند ٩٨٫٨٪ — أي أن الإصلاح لم يكلّف القارئ الأفضل شيئًا.</div></div>
     </div>
-    <div class="insight"><span class="b" role="paragraph">١</span><span class="x" role="paragraph"><b>العلامة تحمي الأقواس:</b> عبارة لاتينية داخل سطر عربي تحتاج علامة اتجاه مخفية خارج القوس، وإلا نقل Preview القوس إلى الطرف الآخر.</span></div>
-    <div class="insight"><span class="b" role="paragraph">٢</span><span class="x" role="paragraph"><b>ما بقي مفتوحًا:</b> pdf.js وMuPDF يقطعون السطر عند علامات الترقيم والكلمات اللاتينية، وMuPDF يعكس الأرقام الهندية. مسجّل هنا، ومقاس، ولا يُدّعى غيره.</span></div>
+    <div class="insights" role="list">
+    <div class="insight" role="listitem"><span class="b" data-list-label>١</span><span class="x"><b>العلامة تحمي الأقواس:</b> عبارة لاتينية داخل سطر عربي تحتاج علامة اتجاه مخفية خارج القوس، وإلا نقل Preview القوس إلى الطرف الآخر.</span></div>
+    <div class="insight" role="listitem"><span class="b" data-list-label>٢</span><span class="x"><b>ما بقي مفتوحًا:</b> pdf.js وMuPDF يقطعون السطر عند علامات الترقيم والكلمات اللاتينية، وMuPDF يعكس الأرقام الهندية. مسجّل هنا، ومقاس، ولا يُدّعى غيره.</span></div>
+    </div>
   </div>
   <div class="tail"><i></i><i class="c"></i><i></i></div>
   <div class="foot" aria-hidden="true"><span class="num">11</span><span>الحرف المقلوب — تقرير إثبات</span></div>
@@ -429,16 +437,18 @@ for glyph in drawn_glyphs(page):
     <i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#6d3ff0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7v10h-6v-6h-6v6H3z"/></svg></i>
   </div>
   <div class="content">
-    <h1 class="page-t">المطابقة: PDF/A-3b</h1>
+    <h1 class="page-t">المطابقة: <bdi dir="ltr">PDF/A-3b</bdi></h1>
     <p class="lead">هذا الملف يعلن مطابقة <span class="latin">PDF/A-3b</span> في بياناته الوصفية، ولا يعلنها إلا لأن <span class="latin">veraPDF</span> أعطى <b>صفر مخالفة</b> بعد الإعلان. القاعدة عندنا: لا شعار مطابقة بلا عدّاد فارغ.</p>
-    <div class="cards3">
-      <div class="card"><div class="big" role="paragraph">٠</div><div class="cap" role="paragraph">مخالفة 3b على هذا البناء</div></div>
-      <div class="card"><div class="big" role="paragraph">{{ATTACHMENTS_CLAIM}}</div><div class="cap" role="paragraph">ملفات مرفقة داخل الملف نفسه</div></div>
-      <div class="card"><div class="big" role="paragraph">١٧</div><div class="cap" role="paragraph">صفحة بعلامات صفحات وأسماء وجهات</div></div>
+    <div class="cards3" role="list">
+      <div class="card" role="listitem"><div class="big">٠</div><div class="cap">مخالفة 3b على هذا البناء</div></div>
+      <div class="card" role="listitem"><div class="big">{{ATTACHMENTS_CLAIM}}</div><div class="cap">ملفات مرفقة داخل الملف نفسه</div></div>
+      <div class="card" role="listitem"><div class="big">١٧</div><div class="cap">صفحة بعلامات صفحات وأسماء وجهات</div></div>
     </div>
-    <div class="insight"><span class="b" role="paragraph">١</span><span class="x" role="paragraph"><b>ما يجعل الأرشفة ممكنة:</b> تعريف لون <span class="latin">sRGB</span> كامل، وبيانات <span class="latin">XMP</span> بالعنوان واللغة وأداة الإنشاء، وصناديق <span class="latin">Trim</span> و<span class="latin">Bleed</span>، وعلامات صفحات يقرؤها القارئ.</span></div>
-    <div class="insight"><span class="b" role="paragraph">٢</span><span class="x" role="paragraph"><b>الملف يحمل بيانات بنائه:</b> المرفقات تشمل البيان وملف الميزات وخط الأساس — فإعادة إنتاج هذا الملف ليست وعدًا، بل خطوة موثقة.</span></div>
-    <div class="insight"><span class="b" role="paragraph">٣</span><span class="x" role="paragraph"><b>ولماذا PDF/UA الآن؟</b> لأن كل محتوى زخرفي صار Artifact، وكل تشغيل نصّي حمل MCID؛ نعلن المطابقة بعد أن صار خط أساسها صفرًا، لا قبله.</span></div>
+    <div class="insights" role="list">
+    <div class="insight" role="listitem"><span class="b" data-list-label>١</span><span class="x"><b>ما يجعل الأرشفة ممكنة:</b> تعريف لون <span class="latin">sRGB</span> كامل، وبيانات <span class="latin">XMP</span> بالعنوان واللغة وأداة الإنشاء، وصناديق <span class="latin">Trim</span> و<span class="latin">Bleed</span>، وعلامات صفحات يقرؤها القارئ.</span></div>
+    <div class="insight" role="listitem"><span class="b" data-list-label>٢</span><span class="x"><b>الملف يحمل بيانات بنائه:</b> المرفقات تشمل البيان وملف الميزات وخط الأساس — فإعادة إنتاج هذا الملف ليست وعدًا، بل خطوة موثقة.</span></div>
+    <div class="insight" role="listitem"><span class="b" data-list-label>٣</span><span class="x"><b>ولماذا PDF/UA الآن؟</b> لأن كل محتوى زخرفي صار Artifact، وكل تشغيل نصّي حمل MCID؛ نعلن المطابقة بعد أن صار خط أساسها صفرًا، لا قبله.</span></div>
+    </div>
   </div>
   <div class="tail"><i></i><i class="c"></i><i></i></div>
   <div class="foot" aria-hidden="true"><span class="num">13</span><span>الحرف المقلوب — تقرير إثبات</span></div>

@@ -771,15 +771,90 @@ def normalise(pdf) -> None:
     assert "/SourceFile" not in pdf.docinfo and "/SourceSHA256" not in pdf.docinfo
 
 
+def _structure_text(node, page, texts, index_of):
+    """All text under a structure node in tree order (a /ActualText value replaces its subtree)."""
+    out = []
+
+    def collect(current, current_page):
+        if isinstance(current, pikepdf.Array):
+            for child in current:
+                collect(child, current_page)
+            return
+        if isinstance(current, int):
+            text = texts.get(current_page, {}).get(int(current), "")
+            if text.strip():
+                out.append(text)
+            return
+        if not isinstance(current, pikepdf.Dictionary):
+            return
+        if "/Pg" in current:
+            try:
+                current_page = index_of.get(current["/Pg"].objgen, current_page)
+            except Exception:
+                pass
+        if "/ActualText" in current:
+            out.append(str(current["/ActualText"]))
+            return
+        if "/MCID" in current:
+            text = texts.get(current_page, {}).get(int(current["/MCID"]), "")
+            if text.strip():
+                out.append(text)
+        if "/K" in current:
+            collect(current["/K"], current_page)
+
+    collect(node, page)
+    return " ".join(" ".join(out).split())
+
+
+def _char_signature(text, text_contract):
+    """Order-free identity of a block's words: the character multiset. Two blocks with the same letters
+    read the same however the reader orders them."""
+    return tuple(sorted(Counter("".join(text_contract.words(text))).items()))
+
+
+def _declared_list_labels(NS, text_contract, render_markup):
+    """{signature: label words} for every source list item that declares its label (`data-list-label`).
+
+    Chrome has no mechanism to emit /Lbl or /LBody from ARIA list items (it marks only native list
+    markers; Chromium issue 389991132), so the producer builds them in this stage. The declaration is
+    matched to the tree by the item's character signature — order-free, because the reader's word order is
+    what the gate compares separately.
+    """
+    source = os.path.join(PROJ, getattr(NS, "SOURCE_HTML", ""))
+    if not getattr(NS, "SOURCE_HTML", "") or not os.path.exists(source):
+        return {}
+    markup = render_markup.rendered_markup(NS, open(source, encoding="utf-8").read(), PROJ)
+    declared = {}
+    for item in text_contract.list_item_blocks(markup):
+        if item["has_label"]:
+            declared[_char_signature(" ".join(item["words"]), text_contract)] = tuple(item["label"])
+    return declared
+
+
 def feature_structure_semantics(pdf, spec=None) -> None:
     """Fill the semantics Chrome's role mapping leaves implicit: /TH needs /Scope, /LI needs /LBody.
 
     Measured on the role=table/list build: 4/4 TH had no /Scope and 53/53 LI had no /LBody, and veraPDF
     UA-1 reported 7.2-20. The text and the drawing are untouched; only the structure tree changes.
+
+    A list item whose source declares a label (`data-list-label`, read from the rendered markup) gets
+    /Lbl for the label block and /LBody for the rest, and its /L carries ListNumbering /Decimal instead
+    of the /Disc Chrome writes for every role=list.
     """
     st = pdf.Root.get("/StructTreeRoot")
     if st is None or "/K" not in st:
         return
+    import sys
+    scripts_dir = os.path.join(PROJ, "scripts")
+    if scripts_dir not in sys.path:
+        sys.path.insert(0, scripts_dir)
+    import page_text
+    import render_markup
+    import text_contract
+
+    NS = _doc_spec(spec)
+    declared = _declared_list_labels(NS, text_contract, render_markup)
+    texts = page_text.read_pages(pdf)[2]
     index_of = _page_index(pdf)
     pages = list(pdf.pages)
 
@@ -791,10 +866,22 @@ def feature_structure_semantics(pdf, spec=None) -> None:
                 return current
         return current
 
-    def walk(node, page=None):
+    def mark_decimal(parent):
+        """The labelled list is numbered: set ListNumbering /Decimal on its /L (owner /List)."""
+        attrs = parent.get("/A")
+        entries = list(attrs) if isinstance(attrs, pikepdf.Array) else ([attrs] if attrs is not None else [])
+        for entry in entries:
+            if isinstance(entry, pikepdf.Dictionary) and str(entry.get("/O", "")) == "/List":
+                entry["/ListNumbering"] = pikepdf.Name("/Decimal")
+                parent["/A"] = pikepdf.Array(entries)
+                return
+        entries.append(pikepdf.Dictionary(O=pikepdf.Name("/List"), ListNumbering=pikepdf.Name("/Decimal")))
+        parent["/A"] = pikepdf.Array(entries)
+
+    def walk(node, page=None, parent=None):
         if isinstance(node, pikepdf.Array):
             for child in node:
-                walk(child, page)
+                walk(child, page, parent)
             return
         if not isinstance(node, pikepdf.Dictionary):
             return
@@ -808,7 +895,23 @@ def feature_structure_semantics(pdf, spec=None) -> None:
             if not any(isinstance(kid, pikepdf.Dictionary) and str(kid.get("/S")) == "/LBody" for kid in kids):
                 label = next((kid for kid in kids
                               if isinstance(kid, pikepdf.Dictionary) and str(kid.get("/S")) == "/Lbl"), None)
-                moved = [kid for kid in kids if kid is not label]
+                label_source = None
+                if label is None and declared and kids:
+                    signature = _char_signature(_structure_text(node, page, texts, index_of), text_contract)
+                    expected = declared.get(signature)
+                    if expected is not None and tuple(
+                            text_contract.words(_structure_text(kids[0], page, texts, index_of))) == expected:
+                        label = pdf.make_indirect(pikepdf.Dictionary(
+                            Type=pikepdf.Name("/StructElem"), S=pikepdf.Name("/Lbl"), P=node))
+                        if page is not None and page < len(pages):
+                            label["/Pg"] = pages[page].obj
+                        label["/K"] = kids[0]
+                        label_source = kids[0]
+                        if isinstance(kids[0], pikepdf.Dictionary):
+                            kids[0]["/P"] = label
+                        if parent is not None and str(parent.get("/S", "")) == "/L":
+                            mark_decimal(parent)
+                moved = [kid for kid in kids if kid is not label and kid is not label_source]
                 body = pdf.make_indirect(pikepdf.Dictionary(Type=pikepdf.Name("/StructElem"),
                                                              S=pikepdf.Name("/LBody"), P=node))
                 if page is not None and page < len(pages):
@@ -835,10 +938,27 @@ def feature_structure_semantics(pdf, spec=None) -> None:
                     parent_array = _parent_array(pdf, pages[mcid_page])
                     if parent_array is not None and mcid < len(parent_array):
                         parent_array[mcid] = body
+                # A bare MCID that became the /Lbl's direct child needs its ParentTree entry updated too.
+                if label is not None:
+                    label_kids = label.get("/K", [])
+                    label_kids = list(label_kids) if isinstance(label_kids, pikepdf.Array) else [label_kids]
+                    for kid in label_kids:
+                        if isinstance(kid, int):
+                            if page is not None and page < len(pages):
+                                parent_array = _parent_array(pdf, pages[page])
+                                if parent_array is not None and int(kid) < len(parent_array):
+                                    parent_array[int(kid)] = label
+                        elif isinstance(kid, pikepdf.Dictionary) and "/MCID" in kid:
+                            mcid_page = page_for(kid, page)
+                            if mcid_page is not None and mcid_page < len(pages):
+                                parent_array = _parent_array(pdf, pages[mcid_page])
+                                if parent_array is not None and int(kid.MCID) < len(parent_array):
+                                    parent_array[int(kid.MCID)] = label
         if "/K" in node:
-            walk(node["/K"], page)
+            walk(node["/K"], page, node)
 
     walk(st["/K"])
+
 
 
 def merge_reversed_regions(pdf):
