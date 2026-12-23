@@ -564,9 +564,9 @@ jobs:
           # a declared list label is built or the build says which one was not: no document, so an unbuilt
           # label that stops the builds cannot also skip its own test
           python3 scripts/test_list_labels.py
-          # PDFium's line-layout guesses (a glyph's advance is fitted to them): pages built in memory
+          # PDFium's two line-layout guesses (a glyph's advance is fitted to them) and the guards for a drawing
+          # inside a sentence: pages built in memory, no document and no Chrome
           python3 scripts/test_pdfium_layout.py
-          # the guards for a drawing inside a sentence
           python3 scripts/test_source_spacing.py
           # a content-stream name (/TD) is not the operator TD
           python3 scripts/test_operator_names.py

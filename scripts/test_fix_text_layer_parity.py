@@ -179,6 +179,13 @@ baseline (`LINE_END_SPACE_SAME_BASELINE`, passed to this second pass from the sa
 tags add marked-content operators. `render_sha.py --same` is SAME 17/17 at 150 dpi. The guide does not declare
 the rule: its text layer is byte for byte the one on `main` and keeps its golden; najd was not rebuilt and
 keeps its golden.
+
+The pre-release copy faults (2026-12-24) re-seat guide, report and report-print. The writer moved on purpose:
+a glyph's advance is narrowed beside a word space PDFium could not read, the advance of a line's rightmost
+letter or number is widened where a mark would have cut the line, and the invisible RLM of a mark-first line now
+stands at the mark instead of the line origin. Against `main` (454a3af): no pixel moved on any page of the three
+(110 dpi), and over each new build pass 3 equals pass 2 with SAME pixels. The report's source also changed on
+page 17 (`&nbsp;` beside the drawn arrows). najd's second-pass layer is the same before and after this change.
 """
 import hashlib
 import os
@@ -198,10 +205,10 @@ import spec_loader  # noqa: E402
 SPECS = {"guide-v3-ar": "nav_spec", "report": "report_spec", "najd": "najd_spec", "report-print": "report_print_spec"}
 
 GOLDEN = {
-    "guide-v3-ar": "d856babbbfa5e99a3789c266b1ff57c24dd35c4171138ca8ccbc48f8e552d6ba",
-    "report": "4f3f4ee62ce0e109d5dd33d8011bafc67b6b267b4dc34307b6f4f7a26b76d0e3",
+    "guide-v3-ar": "72a619d2778a57aacd189b24abbf0297c7e02d7c8f85272745e32d3696f1acf1",
+    "report": "8f3be4f0da7e4701dffb80af505971a8fa74f60f64f96954666dc9863d79d56e",
     "najd": "b53e01efb9e73c0714046822ab2faa8a9f0d23107a838289baacf4631b10bc60",
-    "report-print": "a0c3583cac03b5676fb59b85ff5068ab09dd6616e6515cb019528d5c9e50bc6c",
+    "report-print": "2f742012431fef2741638df36f854e63a5620aa2d64f674775560a7a5d218e0a",
 }
 
 fails = []

@@ -94,7 +94,7 @@ PAGE_INK = {
 # The strip added icons, not words, and never touched the artwork or the footers: both are inherited and
 # reMEASURED by the same calibrate run below only if they change. Only the ink grid moves.
 # >>> CALIBRATED PAGE_WORDS
-PAGE_WORDS = {0: 44, 1: 38, 2: 71, 3: 10, 4: 156, 5: 160, 6: 11, 7: 155, 8: 142, 9: 105, 10: 154, 11: 131, 12: 123, 13: 96, 14: 94, 15: 67, 16: 19}
+PAGE_WORDS = {0: 44, 1: 38, 2: 71, 3: 10, 4: 156, 5: 160, 6: 11, 7: 155, 8: 139, 9: 105, 10: 154, 11: 131, 12: 124, 13: 96, 14: 95, 15: 67, 16: 19}
 # <<< CALIBRATED PAGE_WORDS
 
 # >>> CALIBRATED IMAGE_PAGES

@@ -17,7 +17,7 @@
    "readers": {
     "pdfium": 0,
     "mupdf": 0,
-    "poppler": 1,
+    "poppler": 0,
     "pdfjs": 0
    },
    "reader_versions": {
@@ -62,7 +62,7 @@
    "readers": {
     "pdfium": 0,
     "mupdf": 0,
-    "poppler": 5,
+    "poppler": 0,
     "pdfjs": 0
    },
    "reader_versions": {
@@ -107,7 +107,7 @@
    "readers": {
     "pdfium": 0,
     "mupdf": 0,
-    "poppler": 5,
+    "poppler": 0,
     "pdfjs": 0
    },
    "reader_versions": {
