@@ -66,7 +66,7 @@ def cmap(mapping: dict[int, str]) -> bytes:
             "endcmap CMapName currentdict /CMap defineresource pop end end\n").encode("latin-1")
 
 
-def build(path: str) -> None:
+def build(path: str, mark: bytes = b"200E") -> None:
     pdf = pikepdf.Pdf.new()
     desc = pdf.make_indirect(pikepdf.Dictionary({
         "/Type": pikepdf.Name("/FontDescriptor"), "/FontName": pikepdf.Name("/SpanGuard"), "/Flags": 4,
@@ -86,7 +86,7 @@ def build(path: str) -> None:
         })])),
         "/ToUnicode": pdf.make_stream(cmap({1: "\u0020", 2: "\u0627"})),
     }))
-    span = b"/Span<</ActualText <FEFF200E> >> BDC\n<%s> Tj\nEMC\n"
+    span = b"/Span<</ActualText <FEFF" + mark + b"> >> BDC\n<%s> Tj\nEMC\n"
     content = (b"BT\n/F1 12 Tf\n1 0 0 -1 72 700 Tm\n"
                + span % b"0001" + b"40 0 Td\n" + span % b"0002" + b"ET\n")
     page = pdf.make_indirect(pikepdf.Dictionary({
@@ -119,6 +119,20 @@ def main() -> int:
           f"CID 2 maps to {got.get('0002')!r}; a drawn letter must never be renamed to a space")
     check("the-refusal-is-counted", stats.get("mark_on_drawn_glyph", 0) == 1,
           f"stats: {dict(stats)}")
+    check("an-lrm-span-adds-no-mark", stats.get("source_marks", 0) == 0, f"stats: {dict(stats)}")
+
+    # `&rlm;` in the source: Chrome draws a space for it. The space stays, and the mark comes back beside it.
+    build(src, b"200F")
+    stats = fix_text_layer.process(src, dst, strict_widths=True)
+    got = mapping_of(dst)
+    marks = [cid for cid, uni in got.items() if uni == "200F" and cid not in ("0001", "0002")]
+    with pikepdf.open(dst) as pdf:
+        shows = re.findall(r"<([0-9A-Fa-f]{4})> Tj", pdf.pages[0].Contents.read_bytes().decode("latin-1"))
+    check("an-rlm-span-keeps-its-space", got.get("0001") == "0020", f"CID 1 maps to {got.get('0001')!r}")
+    check("an-rlm-span-gets-its-mark-back", len(marks) == 1 and stats.get("source_marks", 0) == 1,
+          f"mark CIDs: {marks}; stats: {dict(stats)}")
+    check("the-mark-is-shown-right-before-the-space",
+          len(marks) == 1 and [s.upper() for s in shows[:2]] == [marks[0].upper(), "0001"], f"shows: {shows}")
     print(f"\n{len(FAILS)} failure(s)")
     return 1 if FAILS else 0
 

@@ -2048,7 +2048,16 @@ def process(src, dst, strict_widths=False):
                             # segments — measured on the seller's address, which lost three spaces and gained an
                             # alef in «الاختبار» from the same cause. A direction mark is zero-width; a glyph that
                             # draws width is a space whatever the span calls it.
+                            # An RLM is different: the source wrote `&rlm;` between two isolates that only a drawing
+                            # separates (the arrow chain on report p17). The glyph stays a space, and the mark goes
+                            # next to it as a zero-width show. Without it PDFKit joins the names into one
+                            # left-to-right phrase and copies the chain backwards.
+                            rlm = st.mark_cid(RLM) if text == RLM else None
                             text = " "; stats["space_repair"] += 1
+                            if rlm is not None:
+                                stats["source_marks"] += 1
+                                c = st.want(g, text)
+                                return TJ.sub(hexs([rlm]) + b" Tj " + hexs([c]) + b" Tj", body)
                         elif text in ("\u200e", "\u200f"):
                             stats["mark_on_drawn_glyph"] += 1      # a letter the span wraps: kept as the span says
                         c = st.want(g, text); stats["single"] += 1

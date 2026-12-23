@@ -250,7 +250,7 @@ def main() -> int:
         # while isolates with text between them stay apart.
         latin = '<bdi dir="ltr" lang="en" xml:lang="en">'
         for label, markup, want in (
-                ("unit-arrow-chain-joined", '<p>س: <bdi dir="ltr">HTML</bdi> <svg></svg> <bdi dir="ltr">Chrome</bdi> '
+                ("unit-arrow-chain-joined", '<p>س: <bdi dir="ltr">&rlm;HTML</bdi> <svg></svg> <bdi dir="ltr">Chrome</bdi> '
                  '<svg></svg> <bdi dir="ltr">PyMuPDF</bdi> ع</p>', f"س: {latin}HTML Chrome PyMuPDF</bdi> ع"),
                 ("unit-separate-names-kept", '<p><bdi dir="ltr">HTML</bdi> ثم <bdi dir="ltr">Chrome</bdi></p>',
                  f"{latin}HTML</bdi> ثم {latin}Chrome</bdi>")):

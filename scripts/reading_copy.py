@@ -196,6 +196,7 @@ def inline(node, code=False, isolate=True):
         out.append(esc(raw) if code or not isolate else isolate_latin(raw))
 
     def add_text(raw):
+        raw = (raw or "").replace("\u200f", "")      # `&rlm;` serves the printed line; EPUB isolates need no mark
         if raw:
             pending.append(raw if code else re.sub(r"\s+", " ", raw))
 

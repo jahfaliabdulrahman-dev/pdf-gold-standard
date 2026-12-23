@@ -41,7 +41,7 @@
     "same_line_rtl": 71,
     "document": "report.pdf and report-print.pdf",
     "measured": "2026-12-23",
-    "source_sha256": "1f5ec18e32577c8a450fb0f1bf392d2c3973ecb6846e09dfa5c0407b34099b36",
+    "source_sha256": "a00ba3ad1b4d92e7c93087a7d121d6ebba29915e8680fdd16eba31cadf98577f",
     "previous": {
       "source_sha256": "23abe8a269fe142f8083f0bfd0aad10a0daa2454592bcdeb2a3d7510a16d8fc4",
       "same_line_rtl": 69
@@ -63,18 +63,18 @@
         "date": "2026-12-20"
       },
       {
-        "source_sha256": "1f5ec18e32577c8a450fb0f1bf392d2c3973ecb6846e09dfa5c0407b34099b36",
+        "source_sha256": "a00ba3ad1b4d92e7c93087a7d121d6ebba29915e8680fdd16eba31cadf98577f",
         "same_line_rtl": 71,
         "date": "2026-12-23"
       }
     ],
-    "note": "Same class as nav_spec; measured on the post-processed report and print builds. Re-seated 69 -> 69 for v3.2.0 (QR route on page 15) bound to report-v1.html sha256 6702cc7bf6a2; re-seated 69 -> 69 when QR symbols became source-level Artifacts bound to report-v1.html sha256 23abe8a269fe. For a fixed source the cap may only go down; the cap is pinned to the measured count. Re-seated 69 -> 71 when the page-17 chain names were isolated with <bdi>: the tag tree now reads that line right to left as the source does, so two more same-line pairs differ from Chrome's left-to-right paint; bound to report-v1.html sha256 1f5ec18e3257."
+    "note": "Same class as nav_spec; measured on the post-processed report and print builds. Re-seated 69 -> 69 for v3.2.0 (QR route on page 15) bound to report-v1.html sha256 6702cc7bf6a2; re-seated 69 -> 69 when QR symbols became source-level Artifacts bound to report-v1.html sha256 23abe8a269fe. For a fixed source the cap may only go down; the cap is pinned to the measured count. Re-seated 69 -> 71 when the page-17 chain names were isolated with <bdi>: the tag tree now reads that line right to left as the source does, so two more same-line pairs differ from Chrome's left-to-right paint; bound to report-v1.html sha256 a00ba3ad1b4d."
   },
   "report_print_spec": {
     "same_line_rtl": 71,
     "document": "report-print.pdf",
     "measured": "2026-12-23",
-    "source_sha256": "1f5ec18e32577c8a450fb0f1bf392d2c3973ecb6846e09dfa5c0407b34099b36",
+    "source_sha256": "a00ba3ad1b4d92e7c93087a7d121d6ebba29915e8680fdd16eba31cadf98577f",
     "previous": {
       "source_sha256": "23abe8a269fe142f8083f0bfd0aad10a0daa2454592bcdeb2a3d7510a16d8fc4",
       "same_line_rtl": 69
@@ -96,12 +96,12 @@
         "date": "2026-12-20"
       },
       {
-        "source_sha256": "1f5ec18e32577c8a450fb0f1bf392d2c3973ecb6846e09dfa5c0407b34099b36",
+        "source_sha256": "a00ba3ad1b4d92e7c93087a7d121d6ebba29915e8680fdd16eba31cadf98577f",
         "same_line_rtl": 71,
         "date": "2026-12-23"
       }
     ],
-    "note": "Same class as nav_spec; measured on the post-processed report and print builds. Re-seated 69 -> 69 for v3.2.0 (QR route on page 15) bound to report-v1.html sha256 6702cc7bf6a2; re-seated 69 -> 69 when QR symbols became source-level Artifacts bound to report-v1.html sha256 23abe8a269fe. For a fixed source the cap may only go down; the cap is pinned to the measured count. Re-seated 69 -> 71 when the page-17 chain names were isolated with <bdi>: the tag tree now reads that line right to left as the source does, so two more same-line pairs differ from Chrome's left-to-right paint; bound to report-v1.html sha256 1f5ec18e3257."
+    "note": "Same class as nav_spec; measured on the post-processed report and print builds. Re-seated 69 -> 69 for v3.2.0 (QR route on page 15) bound to report-v1.html sha256 6702cc7bf6a2; re-seated 69 -> 69 when QR symbols became source-level Artifacts bound to report-v1.html sha256 23abe8a269fe. For a fixed source the cap may only go down; the cap is pinned to the measured count. Re-seated 69 -> 71 when the page-17 chain names were isolated with <bdi>: the tag tree now reads that line right to left as the source does, so two more same-line pairs differ from Chrome's left-to-right paint; bound to report-v1.html sha256 a00ba3ad1b4d."
   },
   "najd_gift_spec": {
     "same_line_rtl": 8,
