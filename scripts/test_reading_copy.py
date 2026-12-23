@@ -31,6 +31,7 @@ for path in (ROOT, HERE):
     if path not in sys.path:
         sys.path.insert(0, path)
 
+import lxml.html  # noqa: E402
 import pikepdf  # noqa: E402
 
 import reading_copy  # noqa: E402
@@ -244,6 +245,17 @@ def main() -> int:
             code, failed, output = run_checker(epub, source or args.pdf, spec)
             ok = code != 0 and target in failed and (require is None or require in output)
             record(mutation, target, ok, kind)
+
+        # An arrow chain isolates each name in print; the reading copy drops the arrows and must join the names,
+        # while isolates with text between them stay apart.
+        latin = '<bdi dir="ltr" lang="en" xml:lang="en">'
+        for label, markup, want in (
+                ("unit-arrow-chain-joined", '<p>س: <bdi dir="ltr">&rlm;HTML</bdi> <svg></svg> <bdi dir="ltr">Chrome</bdi> '
+                 '<svg></svg> <bdi dir="ltr">PyMuPDF</bdi> ع</p>', f"س: {latin}HTML Chrome PyMuPDF</bdi> ع"),
+                ("unit-separate-names-kept", '<p><bdi dir="ltr">HTML</bdi> ثم <bdi dir="ltr">Chrome</bdi></p>',
+                 f"{latin}HTML</bdi> ثم {latin}Chrome</bdi>")):
+            got = reading_copy.collapse(reading_copy.inline(lxml.html.fromstring(markup)))
+            record(label, "ltr-phrase", got == want, "positive")
 
         # mimetype must be first AND stored: rebuild the zip with mimetype deflated.
         dst = os.path.join(work, "mut-mimetype-deflated.epub")

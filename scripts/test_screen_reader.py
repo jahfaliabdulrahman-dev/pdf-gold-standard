@@ -175,9 +175,11 @@ check("draw-order baseline: an absent anchor accepts the seat verified by the me
       not sr.draw_order_baseline_problems(_absent_entry, current_sha="ab" * 32,
                                           base={"absent": True, "history": []}, declared=13))
 _committed_path = os.path.join(os.path.dirname(sr.__file__), "..", "docs", "layers", "draw-order-baseline.json")
-_committed = json.load(open(_committed_path, encoding="utf-8"))["nav_spec"]
+_caps = json.load(open(_committed_path, encoding="utf-8"))
+_committed = _caps["nav_spec"]
 _nav_cap = _committed["same_line_rtl"]
-for _env_spec, _target, _cap in (("nav_spec", "report_spec", 69), ("report_spec", "nav_spec", _nav_cap)):
+_report_cap = _caps["report_spec"]["same_line_rtl"]
+for _env_spec, _target, _cap in (("nav_spec", "report_spec", _report_cap), ("report_spec", "nav_spec", _nav_cap)):
     _old_env = os.environ.get("PDF_SPEC")
     os.environ["PDF_SPEC"] = _env_spec
     try:
@@ -709,6 +711,13 @@ _ltr = verify_pdf._assigned_occurrences(["PDF/A-3b"], ["PDF"])
 check("ltr-runs: an internal slash still keeps PDF out of PDF/A-3b", _ltr["PDF"] == 0)
 _ltr = verify_pdf._assigned_occurrences(["pdf.js"], ["pdf"])
 check("ltr-runs: an internal dot still keeps pdf out of pdf.js", _ltr["pdf"] == 0)
+_source_text = verify_pdf.source_text
+verify_pdf.source_text = lambda: '<body><bdi dir="ltr">&rlm;HTML</bdi> <bdi dir="ltr">PyMuPDF</bdi></body>'
+try:
+    check("ltr-runs: a direction mark in the source is not part of the segment",
+          verify_pdf.source_ltr_segments() == ["HTML", "PyMuPDF"])
+finally:
+    verify_pdf.source_text = _source_text
 
 if FAILED:
     print("\n%d check(s) failed: %s" % (len(FAILED), ", ".join(FAILED)))
