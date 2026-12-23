@@ -125,6 +125,9 @@ jobs:
       - name: Outline gate — source titles, distinct destinations, negative proof
         run: python3 scripts/test_outline_gate.py guide-v3-ar.pdf
 
+      - name: Tag-tree golden — the changed pages of the 2026-12-23 x-ray round
+        run: PDF_SPEC=nav_spec python3 scripts/test_tree_golden.py guide-v3-ar.pdf
+
       - name: Derived printed claims — guide mutations must drop gate-claims (and ltr-runs)
         run: python3 scripts/test_guide_claims.py guide-v3-ar.pdf
 
@@ -221,6 +224,9 @@ jobs:
       - name: Outline gate — source titles, distinct destinations, negative proof
         run: PDF_SPEC=report_spec python3 scripts/test_outline_gate.py report.pdf
 
+      - name: Tag-tree golden — the changed pages of the 2026-12-23 x-ray round
+        run: PDF_SPEC=report_spec python3 scripts/test_tree_golden.py report.pdf
+
       - name: Upload report artifact
         uses: actions/upload-artifact@v5
         with:
@@ -269,6 +275,9 @@ jobs:
 
       - name: Outline gate — source titles, distinct destinations, negative proof
         run: PDF_SPEC=report_print_spec python3 scripts/test_outline_gate.py report-print.pdf
+
+      - name: Tag-tree golden — the changed pages of the 2026-12-23 x-ray round
+        run: PDF_SPEC=report_print_spec python3 scripts/test_tree_golden.py report-print.pdf
 
       - name: Upload print report artifact
         uses: actions/upload-artifact@v5

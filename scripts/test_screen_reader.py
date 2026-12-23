@@ -9,6 +9,7 @@ document, so it can run while the base is red by design.
 """
 import json
 import os
+import random
 import sys
 from collections import Counter
 
@@ -718,6 +719,78 @@ try:
           verify_pdf.source_ltr_segments() == ["HTML", "PyMuPDF"])
 finally:
     verify_pdf.source_text = _source_text
+
+# ---- block-text + block-granularity: every block role is guarded, not /P alone (x-ray 2026-12-23).
+# A source block that turns into a list item or a heading must not leave the guard the moment its role
+# changes. Each mutation below is named and held to the check that must name it.
+_clean_blocks = {"/P": [("الحرف", "المقلوب", "في", "المصدر")]}
+check("block-text: the clean block passes",
+      sr.block_text_problems(_clean_blocks, _clean_blocks) == [])
+
+_swapped_p = {"/P": [("الحرف", "في", "المقلوب", "المصدر")]}
+check("mutation: swapping two children inside a /P fails block-text",
+      any(p.startswith("/P ") for p in sr.block_text_problems(_clean_blocks, _swapped_p)))
+
+_lbl_lbody_source = {"/Lbl": [("٣",)], "/LBody": [("الرسم", "بالترتيب", "البصري")]}
+_lbl_lbody_swapped = {"/Lbl": [("الرسم", "بالترتيب", "البصري")], "/LBody": [("٣",)]}
+_swap_problems = sr.block_text_problems(_lbl_lbody_source, _lbl_lbody_swapped)
+check("mutation: swapping /Lbl and /LBody fails block-text",
+      any(p.startswith("/Lbl ") for p in _swap_problems)
+      and any(p.startswith("/LBody ") for p in _swap_problems))
+
+_two_chips_source = {"/LI": [("خمسة", "قراء"), ("صفر", "بكسل", "تغير"), ("٤٢", "فحصا")]}
+_two_chips_tree = {"/P": [("خمسة", "قراء", "صفر", "بكسل", "تغير", "٤٢", "فحصا")]}
+check("mutation: two chips merged into one /P fail block-granularity",
+      any("merges" in p for p in sr.block_granularity_problems(_two_chips_source, _two_chips_tree)))
+check("mutation: two chips merged into one /P also fail block-text",
+      any(p.startswith("/LI ") for p in sr.block_text_problems(_two_chips_source, _two_chips_tree)))
+
+_card_source = {"/LI": [("٨١٪", "كلمات", "مقطوعة")]}
+_card_split = {"/P": [("٨١٪",), ("كلمات", "مقطوعة")]}
+check("mutation: a card number separated from its caption fails block-granularity",
+      any("split" in p for p in sr.block_granularity_problems(_card_source, _card_split)))
+check("mutation: a card number separated from its caption also fails block-text",
+      any(p.startswith("/LI ") for p in sr.block_text_problems(_card_source, _card_split)))
+check("block-granularity: the clean list passes",
+      sr.block_granularity_problems(_card_source, {"/LI": [("٨١٪", "كلمات", "مقطوعة")],
+                                                   "/LBody": [("٨١٪", "كلمات", "مقطوعة")]}) == [])
+
+# The most important one: the page-17 footer line as PR #103 found it — the Latin runs re-ordered by the
+# raw reader, hidden by a declared reader limit until the printed page was compared with the source.
+# Reverting the line to that shape must fail the ordinary block comparison (no limit covers it now).
+_page17_source = ("وُلد", "بهذه", "السلسلة", "HTML", "Chrome", "PyMuPDF", "بلا", "أدوات", "نشر", "تجارية")
+_page17_before_103 = ("HTML", "وُلد", "بهذه", "السلسلة", "Chrome", "بلا", "أدوات", "نشر", "تجارية", "PyMuPDF")
+check("mutation: restoring the page-17 line to its pre-PR-103 order fails block-text",
+      any(p.startswith("/P ")
+          for p in sr.block_text_problems({"/P": [_page17_source]}, {"/P": [_page17_before_103]})))
+check("block-text: the healthy page-17 line passes",
+      sr.block_text_problems({"/P": [_page17_source]}, {"/P": [_page17_source]}) == [])
+
+# property-based: shuffle the children of any block; every order that changes the word sequence must fail.
+_rng = random.Random(20261223)
+_property_words = ("وُلد", "بهذه", "السلسلة", "HTML", "Chrome", "PyMuPDF", "بلا", "أدوات")
+_property_misses = []
+for _role in sr.BLOCK_ROLES:
+    for _attempt in range(8):
+        _shuffled = list(_property_words)
+        _rng.shuffle(_shuffled)
+        if tuple(_shuffled) == _property_words:
+            continue
+        if not any(p.startswith(_role + " ")
+                   for p in sr.block_text_problems({_role: [_property_words]}, {_role: [tuple(_shuffled)]})):
+            _property_misses.append((_role, " ".join(_shuffled)))
+check("property: any shuffled block whose word sequence changes fails block-text",
+      not _property_misses, str(_property_misses[:2]))
+
+_markup = ('<div role="list"><div role="listitem"><span data-list-label>٤</span>'
+           '<span>نص الشرح</span></div></div>')
+_dom = sr.dom_blocks(_markup)
+check("dom-blocks: a declared label splits the item into /Lbl and /LBody",
+      _dom["/Lbl"] == [("٤",)] and _dom["/LBody"] == [("نص", "الشرح")]
+      and _dom["/LI"] == [("٤", "نص", "الشرح")])
+check("concatenates: one run is not a merge, two runs are",
+      not sr._concatenates(("أ", "ب", "ج"), [("أ", "ب", "ج")])
+      and sr._concatenates(("أ", "ب", "ج"), [("أ",), ("ب", "ج")]))
 
 if FAILED:
     print("\n%d check(s) failed: %s" % (len(FAILED), ", ".join(FAILED)))
