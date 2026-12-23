@@ -133,6 +133,34 @@ def _says_something(item) -> bool:
     return bool((item if isinstance(item, str) else item.text()).strip())
 
 
+#: elements that sit inside a sentence: a drawing wrapped in them belongs to the block around them
+_PHRASING = frozenset("a abbr b bdi bdo cite code em font i label mark q s small span strong sub sup time u".split())
+#: blocks whose content is a sentence even when every word of it sits in an element
+_TEXT_BLOCKS = frozenset("p li td th h1 h2 h3 h4 h5 h6 caption figcaption dd dt blockquote".split())
+
+
+def _around(drawing) -> tuple[str, str, bool]:
+    """(text before, text after, is it a sentence) in the block that holds the drawing, in document order."""
+    node = drawing
+    while node.parent.parent is not None and node.parent.tag in _PHRASING:
+        node = node.parent
+    block, parts, seen = node.parent, ([], []), [False]
+
+    def walk(element):
+        for child in element.children:
+            if child is drawing:
+                seen[0] = True
+            elif isinstance(child, str):
+                parts[seen[0]].append(child)
+            elif child.tag not in ("svg", "style", "script", "template"):
+                walk(child)
+
+    walk(block)
+    # a sentence: a text block, or a box with words — or a written &nbsp; — of its own
+    own = any(isinstance(c, str) and c.strip(_COLLAPSIBLE) for c in block.children)
+    return "".join(parts[0]), "".join(parts[1]), own or block.tag in _TEXT_BLOCKS
+
+
 def svg_spacing_problems(markup: str) -> list[str]:
     """Two ways a drawing inside a sentence breaks what a reader copies, each named with its page and words.
 
@@ -141,8 +169,10 @@ def svg_spacing_problems(markup: str) -> list[str]:
       `<svg role="img">` mid-sentence  Preview reorders the sentence around it and pastes U+FFFC. A drawing that
                                     repeats what the sentence says is decorative: `aria-hidden="true"`.
 
-    "Inside a sentence" means the element around the drawing holds words of its own; the line breaks and
-    indentation of a layout container are not spaces on the page.
+    "Inside a sentence" is judged from the block around the drawing (past <span>, <b> and the like): a text block,
+    or a box with words of its own. White space at the start or end of an element, and between the items of a box
+    with no words of its own, is not painted; a space Chrome does paint outside every tag is refused after printing
+    (`postprocess.refuse_untagged_spaces`), so this check refuses only what it can tell from the source.
     """
     tree = _Tree()
     tree.feed(markup)
@@ -152,7 +182,7 @@ def svg_spacing_problems(markup: str) -> list[str]:
         parent = drawing.parent
         siblings = parent.children
         at = next(i for i, child in enumerate(siblings) if child is drawing)
-        sentence = any(isinstance(c, str) and c.strip() for c in siblings)
+        before, after, sentence = _around(drawing)
         said = " ".join(parent.text().split())[:60]
         where = "الصفحة %d" % drawing.page if drawing.page else "خارج الصفحات"
         for step in (-1, 1):
@@ -160,14 +190,11 @@ def svg_spacing_problems(markup: str) -> list[str]:
             if not (0 <= i < len(siblings)) or not _is_blank(siblings[i]):
                 continue
             beyond = siblings[i + step] if 0 <= i + step < len(siblings) else None
-            written_as_space = isinstance(siblings[i], str) and "\n" not in siblings[i]
-            if sentence or (beyond is not None and written_as_space and _says_something(beyond)):
+            if sentence and beyond is not None:
                 out.append("%s: مسافة منفردة بجانب <svg>، اكتب &nbsp; — «%s»" % (where, said))
                 break
         hidden = drawing.attrs.get("aria-hidden") == "true"
-        if (drawing.attrs.get("role") == "img" and not hidden and sentence
-                and any(_says_something(c) for c in siblings[:at])
-                and any(_says_something(c) for c in siblings[at + 1:])):
+        if drawing.attrs.get("role") == "img" and not hidden and sentence and before.strip() and after.strip():
             out.append("%s: <svg role=\"img\"> وسط جملة يقلبها في Preview، اكتب aria-hidden=\"true\" — «%s»"
                        % (where, said))
     return list(dict.fromkeys(out))

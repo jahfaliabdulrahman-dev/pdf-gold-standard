@@ -3,12 +3,14 @@
 
 Usage: python3 scripts/test_source_spacing.py
 
-Two guards, no Chrome: the source check that refuses before printing (`text_contract.svg_spacing_problems`), with
+Two guards, the last two cases driving `build.py` (CHROME_PATH): the source check that refuses before printing (`text_contract.svg_spacing_problems`), with
 the cases measured on the pinned Chrome, and the check on the printed file (`postprocess.spaces_between_tags`),
 which names a space painted outside every tag between two tagged words — inside the furniture band as well.
 """
 import os
+import subprocess
 import sys
+import tempfile
 
 import pikepdf
 
@@ -49,6 +51,22 @@ for name, inner in (("&nbsp; on both sides", "المسار: <bdi>Chrome</bdi>&nb
                     ('<svg role="img"> that ends its sentence', "هذا هو الشعار %s" % IMG),
                     ('a hidden <svg role="img">', "من <svg role=\"img\" aria-hidden=\"true\"></svg> إلى")):
     check("accepted: %s" % name, problems(inner) == [], problems(inner))
+for name, inner in (
+        ("white space at the start of a paragraph that opens with an icon", "\n      %s النص هنا" % SVG),
+        ("a line break before </p> after an icon", "انظر&nbsp;%s\n    " % SVG),
+        ("a chip: an icon and a label in a box with no text of its own", None)):
+    html = ('<div class="page"><div class="chip">%s <span>الحالة</span></div></div>' % SVG if inner is None
+            else '<div class="page"><p>%s</p></div>' % inner)
+    check("accepted: " + name, text_contract.svg_spacing_problems(html) == [],
+          text_contract.svg_spacing_problems(html))
+for name, html in (
+        ("between two elements, both sides held by &nbsp;",
+         "<p><bdi>Chrome</bdi>&nbsp;%s&nbsp;<bdi>veraPDF</bdi></p>" % IMG),
+        ("wrapped in a <span>", "<p>من <span>%s</span> إلى</p>" % IMG),
+        ("between two bold words of a box", "<div><b>الرسم</b>&nbsp;%s&nbsp;<b>النص</b></div>" % IMG)):
+    got = text_contract.svg_spacing_problems('<div class="page">%s</div>' % html)
+    check('refused: <svg role="img"> mid-sentence, ' + name, len(got) == 1 and 'aria-hidden="true"' in got[0], got)
+
 layout = '<div class="page"><div class="nav">\n  <i>%s</i>\n  <i>%s</i>\n</div><div class="card">\n  %s\n</div></div>' % (
     SVG, SVG, SVG)
 check("accepted: the line breaks of a layout container are not spaces on the page",
@@ -90,6 +108,34 @@ check("a bare space between two tagged words stops the build, inside the footer 
 check("a tagged space is not named", refused(printed(space_tagged=True)) == "")
 check("the untagged running foot, with no tagged word around its spaces, is not named",
       refused(printed(space_tagged=False, words_around=False)) == "")
+
+
+
+def driven(skip_source_check: bool) -> subprocess.CompletedProcess:
+    """`build.py` itself on a copy of the report whose back foot has a bare space beside a drawing."""
+    with open(os.path.join(PROJ, "report-v1.html"), encoding="utf-8") as handle:
+        source = handle.read()
+    good = "</bdi>&nbsp;<svg"
+    assert good in source, "report-v1.html no longer has the &nbsp; this control removes"
+    with tempfile.TemporaryDirectory() as folder:
+        bad = os.path.join(folder, "bad.html")
+        with open(bad, "w", encoding="utf-8") as handle:
+            handle.write(source.replace(good, "</bdi> <svg", 1))
+        code = ("import runpy, sys; sys.path.insert(0, %r); import text_contract; " % PROJ
+                + ("text_contract.svg_spacing_problems = lambda html: []; " if skip_source_check else "")
+                + "sys.argv = ['build.py', %r, %r]; runpy.run_path(%r, run_name='__main__')"
+                % (bad, os.path.join(folder, "out.pdf"), os.path.join(PROJ, "build.py")))
+        return subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, timeout=900,
+                              env=dict(os.environ, PDF_SPEC="report_spec"), cwd=PROJ)
+
+
+run = driven(skip_source_check=False)
+check("build.py refuses that source before printing and says what to write",
+      run.returncode != 0 and "refused before printing" in run.stderr and "&nbsp;" in run.stderr
+      and "[1/4]" not in run.stdout, (run.returncode, run.stderr[-300:]))
+run = driven(skip_source_check=True)
+check("...and with the source check out of the way the printed file is still refused, in the footer band",
+      run.returncode != 0 and "مسافة غير موسومة" in run.stderr, (run.returncode, run.stderr[-300:]))
 
 if fails:
     print("\nSOURCE SPACING FAILED — %s" % fails)

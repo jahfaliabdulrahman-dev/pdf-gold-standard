@@ -115,8 +115,11 @@ def words_command(a) -> int:
         for name, module in sorted(ok.items()):
             pages = [copied_words.as_read(name, page) for page in module.pages_many([a.pdf])[0]]
             source = truth.split("\f")
-            if len(source) == len(pages) + 1 and not source[-1].strip():
+            if len(source) > 1 and not source[-1].strip():
                 source = source[:-1]
+            if len(source) > 1 and len(source) != len(pages):
+                print(f"REFUSED — the truth text has {len(source)} page(s) (form feeds), the document {len(pages)}")
+                return 2
             per_page = len(source) == len(pages) and len(pages) > 1
             if not per_page:                       # no page breaks in the truth text: the document as a whole
                 source, pages = [truth], ["\n".join(pages)]

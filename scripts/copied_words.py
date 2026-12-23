@@ -4,8 +4,9 @@
 Usage: PDF_SPEC=report_spec python3 scripts/copied_words.py report.pdf [--json out.json] [--propose]
 
 Source: the words of every `.page` of the rendered markup, as the pinned Chrome lays it out (`CHROME_PATH`): a
-boundary at white space and at every element that is not laid out inline (a flex item, a table cell, a chip, a
-<br>). Reader: the four required readers, page by page. The comparison is `conformance/checks/copied_words.py`.
+boundary at white space, at every element that is not laid out inline (a flex item, a table cell, a chip, a <br>),
+and where two Arabic words touch at an inline element's edge — a space left out of the source is a defect, not the
+author's word. Reader: the four required readers, page by page. The comparison is `conformance/checks/copied_words.py`.
 
 PDFium: zero, always — no position can be declared for it. Other readers: every position left is declared by
 name in docs/layers/copied-words-limits.json, a position that no longer occurs is refused as well, and the
@@ -26,6 +27,7 @@ import re
 import subprocess
 import sys
 import tempfile
+import unicodedata
 from collections import Counter
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -54,9 +56,9 @@ WALK = """<script>addEventListener('load', () => {
     const style = getComputedStyle(node);
     if (style.display === 'none' || style.visibility === 'hidden') return;
     const apart = style.display !== 'inline' && style.display !== 'contents';
-    if (apart) out.push('\\n');
+    out.push(apart ? '\\n' : '\\x01');
     node.childNodes.forEach(child => walk(child, out));
-    if (apart) out.push('\\n');
+    out.push(apart ? '\\n' : '\\x01');
   };
   const pages = [...document.querySelectorAll('.page')].map(page => { const out = []; walk(page, out); return out.join(''); });
   const done = document.createElement('pre');
@@ -64,6 +66,35 @@ WALK = """<script>addEventListener('load', () => {
   done.textContent = btoa(unescape(encodeURIComponent(JSON.stringify(pages))));
   document.body.appendChild(done);
 });</script>"""
+
+
+#: the mark the walker leaves at each edge of an inline element
+EDGE = "\x01"
+#: what Arabic writes onto the word after it, and onto the word before it: such a run stays joined across an edge
+PROCLITICS = frozenset("و ف ب ل ك س ال وال فال بال كال لل ولل فلل".split())
+ENCLITICS = frozenset("ه ها هم هن هما ك كم كن كما نا ي".split())
+
+
+def _letters(chunk: str) -> str:
+    return "".join(ch for ch in chunk if unicodedata.category(ch)[0] == "L" and ch != "\u0640")
+
+
+def _arabic(ch: str) -> bool:
+    return unicodedata.name(ch, "").startswith("ARABIC LETTER")
+
+
+def separate_abutting(page: str) -> str:
+    """`page` without its edge marks, with a space where two Arabic words touch at one."""
+    parts = re.split(EDGE + "+", page)
+    out = parts[0]
+    for part in parts[1:]:
+        left, right = re.search(r"\S*\Z", out).group(0), re.match(r"\S*", part).group(0)
+        before, after = _letters(left), _letters(right)
+        if (before and after and _arabic(before[-1]) and _arabic(after[0]) and not left.endswith("\u0640")
+                and before not in PROCLITICS and after not in ENCLITICS):
+            out += " "
+        out += part
+    return out
 
 
 def laid_out_pages(markup: str) -> list[str]:
@@ -80,7 +111,7 @@ def laid_out_pages(markup: str) -> list[str]:
     found = re.search(r'<pre id="__page_words">([A-Za-z0-9+/=]*)</pre>', run.stdout)
     if not found:
         raise RuntimeError("Chrome returned no page text: " + run.stderr[-300:])
-    pages = json.loads(base64.b64decode(found.group(1)).decode("utf-8"))
+    pages = [separate_abutting(page) for page in json.loads(base64.b64decode(found.group(1)).decode("utf-8"))]
     if not pages or not any(page.strip() for page in pages):
         raise RuntimeError("the markup has no `.page` with text: nothing to compare against")
     return pages
@@ -154,7 +185,7 @@ def problems(rows: list[dict], limits: dict, measured) -> list[str]:
     return out
 
 
-def evaluate(pdf_path: str, spec, source: list[str] | None = None) -> dict:
+def evaluate(pdf_path: str, spec, source: list[str] | None = None, limits_path: str = LIMITS_PATH) -> dict:
     source = source_pages(spec) if source is None else source
     reader_pages, errors = read_document(pdf_path)
     rows, broken = [], ["required reader failed: %s (%s)" % item for item in sorted(errors.items())]
@@ -163,7 +194,7 @@ def evaluate(pdf_path: str, spec, source: list[str] | None = None) -> dict:
             rows += measure(source, {reader: pages})
         except ValueError as exc:
             broken.append("%s: %s" % (reader, exc))
-    limits = declared(spec.__name__)
+    limits = declared(spec.__name__, limits_path)
     return {"rows": rows, "limits": limits, "problems": broken + problems(rows, limits, set(reader_pages)),
             "warnings": warnings(rows, limits), "readers": sorted(reader_pages)}
 
@@ -188,13 +219,15 @@ def main() -> int:
     spec_loader.add_spec_flag(parser)
     parser.add_argument("--json")
     parser.add_argument("--propose", action="store_true", help="print the declaration that matches this file")
+    parser.add_argument("--limits", default=LIMITS_PATH,
+                        help="the declaration file (the test drives this command with a copy missing a row)")
     args = parser.parse_args()
     spec = spec_loader.load(args.spec)
     pdf_path = args.pdf or spec_loader.default_pdf(spec)
     if not os.path.isfile(pdf_path):
         print("copied-words: no such file: %s" % pdf_path, file=sys.stderr)
         return 2
-    result = evaluate(os.path.abspath(pdf_path), spec)
+    result = evaluate(os.path.abspath(pdf_path), spec, limits_path=args.limits)
     if args.propose:
         print(json.dumps({spec.__name__: proposal(result["rows"])}, ensure_ascii=False, indent=1))
         return 0

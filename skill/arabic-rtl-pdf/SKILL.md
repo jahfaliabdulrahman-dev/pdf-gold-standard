@@ -554,8 +554,11 @@ project rules measured against `cpdf_textpage.cpp`, not the standard; we avoid t
 violation.
 
 1. **Gate the words, not the letters.** Compare each page's words with each reader's, both directions. A check
-   that joins a reader's pieces with a space hides exactly this defect. PDFium: zero glued, zero split, and the
-   same word count; every other reader's remaining position listed by name, a fixed one removed.
+   that joins a reader's pieces with a space hides exactly this defect. PDFium: zero glued, zero split, no words
+   lost while others appear (a join and a cut can hand each other's words), and the same word count; every other
+   reader's remaining position listed by name, a fixed one removed.
+   The source is not above suspicion: two Arabic words touching at an inline element's edge (`</b>مقابل`) are a
+   space left out, so the truth splits them there — a faithful copy of a typo must fail.
 2. **A space is read only if the gap beats the wider neighbour's advance ÷ 2, 4, 5 or 6** (below 400, 700, 800,
    above). A merged ligature of 1426 units asks for 237.7 while the space is 236. Narrow that glyph's ADVANCE
    (a copied glyph, so `/W` equals `hmtx`), never below where its hidden letters start.

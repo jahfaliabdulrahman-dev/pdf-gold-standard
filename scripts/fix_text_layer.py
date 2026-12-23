@@ -58,6 +58,11 @@ if _ROOT not in sys.path:
     sys.path.insert(0, _ROOT)
 from conformance.cmap import CMapError, parse_tu, parse_tu_report, write_tu  # noqa: E402,F401
 from conformance.pdfops import OP  # noqa: E402
+# the sibling module, also for a caller that loads this file by path (conformance/adapters/chrome.py). Appended, not
+# inserted: this directory must not shadow anything its importer already resolves.
+_HERE = os.path.dirname(os.path.abspath(__file__))
+if _HERE not in sys.path:
+    sys.path.append(_HERE)
 from pdfium_fit import LAYOUT_TOK, fit_pdfium_layout, layout_shows  # noqa: E402,F401
 
 def parse_w(W):

@@ -51,6 +51,9 @@ check("a pasted pair fails and is named with its page", code == 1 and "p1 glued 
 code, out = run("كلمة برمزَي هنا", ["كلمة برمزَ ي هنا"])
 check("without page breaks the document is compared as a whole", code == 1 and "split «برمزَي" in out, (code, out))
 check("a reader that could not run is said to be unmeasured", "poppler: NOT MEASURED" in out, out)
+code, out = run("الأولى\fالثانية\fالثالثة", ["الأولى", "الثانية"])
+check("page breaks in the truth that do not match the document's pages are refused, not compared as a whole",
+      code == 2 and "3 page(s)" in out, (code, out))
 code = cli.main(["words", "unused.pdf", "--truth", "/nonexistent/truth.txt"])
 check("an unreadable truth file is refused", code == 2, code)
 

@@ -10,9 +10,11 @@ mixed line differently, and that is another check's question):
   moved     two words were read as two other words with the same letters: a space moved inside them
   boundary  a glued word whose every join is between two scripts (Arabic · Latin · digit). Readers other than
             PDFium join these as a habit; it is counted and shown apart, never hidden.
-  count     the page has a different number of words and none of the above names why. Asked of the strict reader
-            only (`page_findings(..., strict=True)`): a word read with its letters in another order («js.pdf» for
-            «pdf.js») keeps the count, so a join or a cut that touches such a word still shows here.
+  recombined  words are missing AND other words appeared, and no rule above pairs them: a join and a cut that hand
+            each other the other's words, or a phrase copied in another arrangement. One word read with its letters in
+            another order («js.pdf» for «pdf.js») is not one.
+  count     the page has a different number of words and none of the above names why.
+The last two are asked of the strict reader only (`page_findings(..., strict=True)`).
 
 A word here is a run between white space, reduced to its letters, marks and digits: punctuation moves from side
 to side between readers and is not what this asks about. NOT seen: a word a reader drops or garbles without
@@ -25,7 +27,7 @@ import re
 import unicodedata
 from collections import Counter
 
-KINDS = ("glued", "split", "moved", "count", "boundary")
+KINDS = ("glued", "split", "moved", "recombined", "count", "boundary")
 #: MuPDF copies an Arabic-Indic number of two digits or more reversed (measured: 45 of 45 in the report). It is its
 #: own defect with its own guard (`scripts/test_label_position.py`), not a matter of word boundaries.
 REVERSES_DIGITS = ("mupdf",)
@@ -90,6 +92,11 @@ def _take(pool: Counter, words) -> None:
 
 def compare_words(source: list[str], read: list[str]) -> list[tuple[str, str]]:
     """[(kind, description)] for one page: how the reader's word boundaries differ from the source's."""
+    return _compare(source, read)[0]
+
+
+def _compare(source: list[str], read: list[str]) -> tuple[list[tuple[str, str]], Counter, Counter]:
+    """(findings, source words nothing accounts for, read words nothing accounts for)."""
     missing = Counter(source) - Counter(read)          # the source has it, the reader lacks it
     extra = Counter(read) - Counter(source)            # the reader has it, the source does not
     found = []
@@ -122,13 +129,23 @@ def compare_words(source: list[str], read: list[str]) -> list[tuple[str, str]]:
                 _take(extra, (c, d))
                 _take(missing, hit)
                 found.append(("moved", "%s | %s = %s | %s" % (hit + (c, d))))
-    return found
+    return found, +missing, +extra
 
 
 def page_findings(source: list[str], read: list[str], strict: bool = False) -> list[tuple[str, str]]:
-    """`compare_words`, plus — for the reader held to zero — the word count of the page."""
-    found = compare_words(source, read)
-    if strict and not found and len(read) != len(source):
+    """`compare_words`, plus — for the reader held to zero — what is left unexplained, and the page's word count."""
+    found, missing, extra = _compare(source, read)
+    if not strict:
+        return found
+    for word in list(missing.elements()):
+        twin = next((other for other in extra.elements() if sorted(other) == sorted(word)), None)
+        if twin:
+            missing[word] -= 1
+            extra[twin] -= 1
+    if +missing and +extra:
+        found.append(("recombined", "%s → %s" % (" ".join(sorted((+missing).elements())),
+                                                 " ".join(sorted((+extra).elements())))))
+    if not found and len(read) != len(source):
         found.append(("count", "%d word(s) read, %d in the source" % (len(read), len(source))))
     return found
 
