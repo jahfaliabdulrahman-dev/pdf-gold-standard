@@ -440,6 +440,10 @@ pdf.js يعيد صفرًا لأنه يُسقط المحرف قبل النص، ل
 القارئ، ولا نصلح مخالفة.** المصدر: `core/fpdftext/cpdf_textpage.cpp` (`chromium/8149`): `NormalizeThreshold` و
 `ProcessInsertObject` و`ProcessTextObject`.
 
+| القاعدة (قواعد مشروع مقيسة، لا مواصفة) | أين | الحارس |
+| :-- | :-- | :-- |
+| **الاسم ليس أمرًا** (ISO 32000-1 §7.3.5): `/TD <<…>> BDC` وسم خلية، و`0 -12 TD` أمر. لا يطابق تعبيرٌ أمرًا يسبقه `/`. | `fix_text_layer.OP` | `test_operator_names.py` |
+
 **الحارس:** `copied-words` (`scripts/copied_words.py`، والتعريف في `conformance/checks/copied_words.py`، وفي الأداة
 المستقلة `arabic-pdf-check words --truth`). المصدر: كلمات كل `.page` كما يضعها Chrome المثبّت، بحدّ عند كل عنصر غير
 `inline`. PDFium صفر، وتطابق عدد كلمات الصفحة. بقية القرّاء: كل موضع باقٍ مذكور بالاسم في

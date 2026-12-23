@@ -558,6 +558,8 @@ jobs:
           # a declared list label is built or the build says which one was not: no document, so an unbuilt
           # label that stops the builds cannot also skip its own test
           python3 scripts/test_list_labels.py
+          # a content-stream name (/TD) is not the operator TD
+          python3 scripts/test_operator_names.py
           # the reflow-reader gate (PDFium + pdf.js shapes): planted defects, no document needed
           python3 scripts/test_reflow_gate.py
           # the Acrobat gate's decision logic (reverse/repeat/split); Acrobat itself is macOS-only, not CI

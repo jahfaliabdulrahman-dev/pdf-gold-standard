@@ -88,9 +88,13 @@ def parse_w(W):
 # 521.08, i.e. 2.87 pt to the left of its own glyph. PDFium orders a line's text objects by `GetPos().x`
 # (`core/fpdftext/cpdf_textpage.cpp:949-959`) and `GetPos()` is the pen, so the copy came out `االختبار` for
 # `الاختبار`: the lam entered the buffer before the glyph that carries the alef, and the RTL reversal swapped them.
+#: Where an operator may start: at the start of the stream, or after white space or a closing delimiter. A `\b`
+#: is not enough — a NAME is a `/` and regular characters (ISO 32000-1 §7.3.5), so `\bTD\b` matched the table-cell
+#: tag in `/TD <</MCID 6>> BDC` and the writer refused the page for an operator it did not contain.
+OP = rb"(?<![^\s)\]>])"
 PEN_TOK = re.compile(rb"(-?[\d.]+) (-?[\d.]+) (-?[\d.]+) (-?[\d.]+) (-?[\d.]+) (-?[\d.]+) Tm"
-                     rb"|(-?[\d.]+) (-?[\d.]+) (?:Td|TD)\b|\bT\*"
-                     rb"|(/F\w+)\s+([\d.]+)\s+Tf|<([0-9A-Fa-f]+)>\s*Tj|\[([^\]]*)\]\s*TJ|\b(?:BT|ET)\b")
+                     rb"|(-?[\d.]+) (-?[\d.]+) (?:Td|TD)\b|" + OP + rb"T\*"
+                     rb"|(/F\w+)\s+([\d.]+)\s+Tf|<([0-9A-Fa-f]+)>\s*Tj|\[([^\]]*)\]\s*TJ|" + OP + rb"(?:BT|ET)\b")
 
 
 #: A text render mode in the stream. The mode is part of the graphics state (ISO 32000-1 §9.3.1, Table 105), so
@@ -440,7 +444,7 @@ def split_units(text):
     return units
 
 
-TOK = re.compile(rb"(/F\w+)\s+([\d.]+)\s+Tf|(-?[\d.]+) (-?[\d.]+) Td|<([0-9A-Fa-f]+)> Tj|\bET\b|\bTm\b")
+TOK = re.compile(rb"(/F\w+)\s+([\d.]+)\s+Tf|(-?[\d.]+) (-?[\d.]+) Td|<([0-9A-Fa-f]+)> Tj|" + OP + rb"(?:ET|Tm)\b")
 STRICT_WIDTHS = False  # set by process(strict_widths=True): no drawn glyph may differ from the font's width
 GAP_MIN, GAP_MAX = 0.10, 0.25      # em: a positive kern readers may read as a space; larger jumps are real gaps
 
@@ -493,7 +497,9 @@ def close_gaps(data, fontmap, st_of, stats):
     return bytes(out)
 
 
-POS = re.compile(rb"""(/F\w+)\s+([\d.]+)\s+Tf|1 0 0 -1(?:\.0+)? (-?[\d.]+) (-?[\d.]+) Tm|(-?[\d.]+) (-?[\d.]+) Td|<([0-9A-Fa-f]+)> Tj|\bET\b|\bBT\b|(?:[-+]?[\d.]+\s+){6}Tm|(?:[-+]?[\d.]+\s+){6}cm|\bTD\b|\bT\*|\bTJ\b|\([^)]*\)\s*Tj|'|"|\bDo\b""")
+POS = re.compile(rb"(/F\w+)\s+([\d.]+)\s+Tf|1 0 0 -1(?:\.0+)? (-?[\d.]+) (-?[\d.]+) Tm|(-?[\d.]+) (-?[\d.]+) Td"
+                 rb"|<([0-9A-Fa-f]+)> Tj|" + OP + rb"ET\b|" + OP + rb"BT\b|(?:[-+]?[\d.]+\s+){6}Tm|(?:[-+]?[\d.]+\s+){6}cm"
+                 rb"|" + OP + rb"(?:TD\b|T\*|TJ\b)|\([^)]*\)\s*Tj|" + OP + rb"['\"]|" + OP + rb"Do\b")
 # F-5: the table separator is a real but invisible text object (3 Tr, 1 pt, one U+060C) emitted by
 # scripts/table_separator.py.  It is NOT part of the visible text layer this writer rebuilds, so it is
 # masked out of the visible-glyph table and left byte-for-byte in the content stream.  Without this, the
@@ -922,7 +928,7 @@ def rows_from_lines(lines):
 #: UAX #14 break opportunities that carry NO space in the source: a break here is inside a token.
 NO_SPACE_AFTER = frozenset("-\u00ad\u2010\u2011\u2012\u2013\u2014\u2015/\\\u2212\u200b\ufeff\u2060")
 
-BDC_TOKEN = re.compile(rb"/([A-Za-z0-9]+)\s*(?:<<(.*?)>>\s*)?(BDC|BMC)|\bEMC\b", re.S)
+BDC_TOKEN = re.compile(rb"/([A-Za-z0-9]+)\s*(?:<<(.*?)>>\s*)?(BDC|BMC)|" + OP + rb"EMC\b", re.S)
 
 
 def _adv(g):
@@ -2151,8 +2157,8 @@ def process(src, dst, strict_widths=False, same_baseline=False):
             # used one after a split would be shifted for the rest of the line, so it is REFUSED by name rather
             # than silently wrong. Chrome writes none of the three (measured on the corpus).
             pos, out, pending = 0, [], 0.0
-            for t in re.finditer(rb"%%ADJ ([\d.]+)%%\n|(-?[\d.]+) (-?[\d.]+) T[dD]\b|\bT\*|\)\s*['\"]|"
-                                 rb"\bET\b|\bTm\b", new):
+            for t in re.finditer(rb"%%ADJ ([\d.]+)%%\n|(-?[\d.]+) (-?[\d.]+) T[dD]\b|" + OP + rb"T\*|\)\s*['\"]|"
+                                 + OP + rb"(?:ET|Tm)\b", new):
                 if pending and (t.group(0) == b"T*" or t.group(0).rstrip()[-1:] in (b"'", b'"')):
                     raise RuntimeError("refusing to rewrite: a `%s` after a hidden copy would shift the rest of "
                                        "the line (only `Td`/`TD` are compensated)" % t.group(0).decode().strip())

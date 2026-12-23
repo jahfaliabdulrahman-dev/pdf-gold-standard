@@ -556,6 +556,7 @@ violation.
 1. **Gate the words, not the letters.** Compare each page's words with each reader's, both directions. A check
    that joins a reader's pieces with a space hides exactly this defect. PDFium: zero glued, zero split, and the
    same word count; every other reader's remaining position listed by name, a fixed one removed.
+2. **In a content-stream regex a NAME is not an operator:** `\bTD\b` matches the tag in `/TD <<…>> BDC`.
 
 ## Reflow-reader order — what @Voice reads (قارئات إعادة التدفق)
 
