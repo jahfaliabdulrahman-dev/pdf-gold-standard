@@ -20,6 +20,7 @@ import fitz  # PyMuPDF
 from conformance import chrome_pin
 import spec_base
 import spec_loader
+import text_contract
 from render_markup import rendered_markup, markup_sha256
 
 NS, _ARGV = spec_loader.for_cli()
@@ -69,6 +70,10 @@ def build_html() -> str:
         html = rendered_markup(NS, open(SRC, encoding="utf-8").read(), PROJ)
     except ValueError as exc:                  # a broken declaration is a build error, not a traceback
         raise SystemExit(str(exc)) from None
+    # before anything is printed: a drawing inside a sentence that would break what a reader copies
+    problems = text_contract.svg_spacing_problems(html)
+    if problems:
+        raise SystemExit("build: refused before printing:\n  " + "\n  ".join(problems[:8]))
     open(TMP_HTML, "w", encoding="utf-8").write(html)
     print("[1/4] html ready (QR embedded)")
     return html

@@ -72,6 +72,107 @@ def is_number_label(text: str) -> bool:
     return "".join(words(text)).isdigit()
 
 
+#: white space HTML collapses; U+00A0 is not one of them, which is why `&nbsp;` survives beside a drawing
+_COLLAPSIBLE = " \t\r\n\f"
+_VOID = frozenset("area base br col embed hr img input link meta source track wbr".split())
+
+
+class _Node:
+    def __init__(self, tag, attrs, parent, page):
+        self.tag, self.attrs, self.parent, self.page, self.children = tag, attrs, parent, page, []
+
+    def text(self):
+        if self.tag in ("svg", "style", "script", "template"):
+            return ""
+        return "".join(c if isinstance(c, str) else c.text() for c in self.children)
+
+
+class _Tree(HTMLParser):
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.root = self.here = _Node("#root", {}, None, 0)
+        self.pages = 0
+        self.drawings = []
+
+    def handle_starttag(self, tag, attrs):
+        attrs = dict(attrs)
+        page = self.here.page
+        if tag == "div" and "page" in (attrs.get("class") or "").split():
+            self.pages += 1
+            page = self.pages
+        node = _Node(tag, attrs, self.here, page)
+        self.here.children.append(node)
+        if tag == "svg":
+            self.drawings.append(node)
+        if tag not in _VOID:
+            self.here = node
+
+    def handle_startendtag(self, tag, attrs):
+        self.handle_starttag(tag, attrs)
+        if tag not in _VOID:
+            self.here = self.here.parent
+
+    def handle_endtag(self, tag):
+        node = self.here
+        while node.parent is not None and node.tag != tag:
+            node = node.parent
+        if node.parent is not None:
+            self.here = node.parent
+
+    def handle_data(self, data):
+        self.here.children.append(data)
+
+
+def _is_blank(item) -> bool:
+    """A collapsible space and nothing else: a text node, or an element that holds only that."""
+    text = item if isinstance(item, str) else ("" if item.tag == "svg" else item.text())
+    return bool(text) and not text.strip(_COLLAPSIBLE)
+
+
+def _says_something(item) -> bool:
+    return bool((item if isinstance(item, str) else item.text()).strip())
+
+
+def svg_spacing_problems(markup: str) -> list[str]:
+    """Two ways a drawing inside a sentence breaks what a reader copies, each named with its page and words.
+
+      a space alone beside `<svg>`  Chrome does not tag it, so it is not part of the text (ISO 32000-1 §14.8.2.5
+                                    wants it there). Write `&nbsp;`. A `margin` would remove the space itself.
+      `<svg role="img">` mid-sentence  Preview reorders the sentence around it and pastes U+FFFC. A drawing that
+                                    repeats what the sentence says is decorative: `aria-hidden="true"`.
+
+    "Inside a sentence" means the element around the drawing holds words of its own; the line breaks and
+    indentation of a layout container are not spaces on the page.
+    """
+    tree = _Tree()
+    tree.feed(markup)
+    tree.close()
+    out = []
+    for drawing in tree.drawings:
+        parent = drawing.parent
+        siblings = parent.children
+        at = next(i for i, child in enumerate(siblings) if child is drawing)
+        sentence = any(isinstance(c, str) and c.strip() for c in siblings)
+        said = " ".join(parent.text().split())[:60]
+        where = "الصفحة %d" % drawing.page if drawing.page else "خارج الصفحات"
+        for step in (-1, 1):
+            i = at + step
+            if not (0 <= i < len(siblings)) or not _is_blank(siblings[i]):
+                continue
+            beyond = siblings[i + step] if 0 <= i + step < len(siblings) else None
+            written_as_space = isinstance(siblings[i], str) and "\n" not in siblings[i]
+            if sentence or (beyond is not None and written_as_space and _says_something(beyond)):
+                out.append("%s: مسافة منفردة بجانب <svg>، اكتب &nbsp; — «%s»" % (where, said))
+                break
+        hidden = drawing.attrs.get("aria-hidden") == "true"
+        if (drawing.attrs.get("role") == "img" and not hidden and sentence
+                and any(_says_something(c) for c in siblings[:at])
+                and any(_says_something(c) for c in siblings[at + 1:])):
+            out.append("%s: <svg role=\"img\"> وسط جملة يقلبها في Preview، اكتب aria-hidden=\"true\" — «%s»"
+                       % (where, said))
+    return list(dict.fromkeys(out))
+
+
 def list_item_blocks(markup: str) -> list[dict]:
     """Word runs of every list item in the source, in DOCUMENT order (the order the items open): its full
     run and — when the item declares its label with `data-list-label` — the label run and the remaining

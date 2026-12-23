@@ -556,10 +556,13 @@ violation.
 1. **Gate the words, not the letters.** Compare each page's words with each reader's, both directions. A check
    that joins a reader's pieces with a space hides exactly this defect. PDFium: zero glued, zero split, and the
    same word count; every other reader's remaining position listed by name, a fixed one removed.
-2. **In a content-stream regex a NAME is not an operator:** `\bTD\b` matches the tag in `/TD <<…>> BDC`.
-3. **Text read from the structure tree is in drawing order** (a mark can precede its letter): compare characters,
+2. **A space alone between an element and `<svg>` is not tagged by Chrome.** Write `&nbsp;` (a `margin` removes
+   the space from the text). Inside a sentence, a drawing is `aria-hidden="true"`: `role="img"` reorders the
+   sentence in Preview and pastes `U+FFFC`.
+3. **In a content-stream regex a NAME is not an operator:** `\bTD\b` matches the tag in `/TD <<…>> BDC`.
+4. **Text read from the structure tree is in drawing order** (a mark can precede its letter): compare characters,
    not words.
-4. **An invisible direction mark stands AT the glyph it guards**, never at the line origin beside it: PDFium
+5. **An invisible direction mark stands AT the glyph it guards**, never at the line origin beside it: PDFium
    orders a line by x and copied an RLM between a letter and its mark, which stops the build on a line that ends
    in a marked word.
 
