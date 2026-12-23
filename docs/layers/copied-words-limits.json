@@ -1,5 +1,5 @@
 {
- "_status": "recorded, not accepted (owner's decision, 2026-12-24): every position below was measured and is already so on main 454a3af. «هذا الملف» (mupdf, report p13) is under `warn`: not accepted, printed on every run until the owner decides.",
+ "_status": "recorded, not accepted (owner's decision, 2026-12-24): every position below was measured and is already so on main 454a3af. His second decision of that day added one more of each kind, which main has at the same spot with another first word («تُر:والدليل», «بحد@Voice») where a detached mark hid it from this gate: «فاشلة + والدليل» (mupdf, report p12) and one script-boundary join («موثق@Voice», mupdf, guide p13: 34 -> 35). «هذا الملف» (mupdf, report p13) is under `warn`: not accepted, printed on every run until the owner decides.",
  "nav_spec": {
   "positions": [
    {"reader": "mupdf", "page": 9, "kind": "glued", "words": "المعاينة + اختراق"},
@@ -52,13 +52,14 @@
    {"reader": "poppler", "page": 13, "kind": "moved", "words": "و٣ | مرفقات = و | ٣مرفقات"}
   ],
   "boundary": {
-   "mupdf": 34,
+   "mupdf": 35,
    "pdfjs": 31,
    "poppler": 41
   }
  },
  "report_spec": {
   "positions": [
+   {"reader": "mupdf", "page": 12, "kind": "glued", "words": "فاشلة + والدليل"},
    {"reader": "mupdf", "page": 5, "kind": "glued", "words": "أمامك + القارئ"},
    {"reader": "mupdf", "page": 5, "kind": "glued", "words": "يقرأ + القاعدة"},
    {"reader": "mupdf", "page": 5, "kind": "glued", "words": "وثلاثين + ليس"},
@@ -130,6 +131,7 @@
  },
  "report_print_spec": {
   "positions": [
+   {"reader": "mupdf", "page": 12, "kind": "glued", "words": "فاشلة + والدليل"},
    {"reader": "mupdf", "page": 5, "kind": "glued", "words": "أمامك + القارئ"},
    {"reader": "mupdf", "page": 5, "kind": "glued", "words": "يقرأ + القاعدة"},
    {"reader": "mupdf", "page": 5, "kind": "glued", "words": "وثلاثين + ليس"},
