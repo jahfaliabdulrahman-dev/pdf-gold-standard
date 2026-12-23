@@ -546,6 +546,17 @@ content — inline or complex — in `<LBody>`), §5.2.1 (`ListNumbering`).
    After every tag change, compare the copy of every page in every required reader (and `pdftotext -raw`)
    with the previous build. Gate: `label-position` (list numbers only — the full comparison is still yours).
 
+## Words a reader copies — spaces, lines and drawings (measured 2026-12-23)
+
+The file can carry every space (ISO 32000-1 §14.8.2.5) and still paste two words together: PDFium skips a text
+object of no width (a blank space glyph) and guesses spaces and lines from the glyphs around them. These are
+project rules measured against `cpdf_textpage.cpp`, not the standard; we avoid the reader's limit, we do not fix a
+violation.
+
+1. **Gate the words, not the letters.** Compare each page's words with each reader's, both directions. A check
+   that joins a reader's pieces with a space hides exactly this defect. PDFium: zero glued, zero split, and the
+   same word count; every other reader's remaining position listed by name, a fixed one removed.
+
 ## Reflow-reader order — what @Voice reads (قارئات إعادة التدفق)
 
 **Rule:** a reflow reader does not read the tag tree. It follows **draw order**, infers headings from **font

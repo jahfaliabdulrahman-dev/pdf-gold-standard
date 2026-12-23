@@ -23,6 +23,7 @@ import re
 from collections import Counter
 
 import text_contract
+from conformance.checks.copied_words import ARABIC_NUMBER, REVERSES_DIGITS
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 LIMITS_PATH = os.path.join(HERE, "..", "docs", "layers", "label-position-limits.json")
@@ -37,9 +38,8 @@ MIN_COVERAGE = 0.7
 SCRIPT_RUN = re.compile("[\u0660-\u0669]+|[0-9]+|[A-Za-z]+|[^\u0660-\u06690-9A-Za-z]+")
 #: MuPDF copies EVERY multi-digit Arabic-Indic number reversed («٤٢» as «٢٤»; 45/45 on main's report). That is
 #: a copy defect of its own, not this check's question; the digits are turned back so the POSITION can be judged.
-#: test_label_position.py fails the day MuPDF stops doing it.
-REVERSES_DIGITS = ("mupdf",)
-ARABIC_NUMBER = re.compile("[\u0660-\u0669]{2,}")
+#: test_label_position.py fails the day MuPDF stops doing it. (`REVERSES_DIGITS` and `ARABIC_NUMBER`:
+#: one definition, in conformance/checks/copied_words.py.)
 
 
 def runs(words) -> list[str]:
