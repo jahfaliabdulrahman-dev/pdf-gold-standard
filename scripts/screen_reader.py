@@ -45,6 +45,8 @@ Checks (names are the contract's):
   mark-position    a DECLARED MEASUREMENT, not a success condition: where each required reader's copy puts
                    the percent sign and the guillemets relative to the source (PDFium copies «٥٩٪» as
                    «٪٥٩» and «الأتمتة» as »الأتمتة«; reported, not gated).
+  label-position   no declared list number is copied INSIDE its own sentence by a required reader (see
+                   label_position.py); positions already so are declared one by one and may only disappear.
   parent-tree      every MCID and OBJR resolves in /ParentTree to its DIRECT parent (ISO 32000-1 §14.7.4.4).
                    veraPDF does not check this; a green UA-1 file can still point 49/53 entries at /LI.
   annot-shared     no annotation dictionary is referenced from more than one page's /Annots, and every
@@ -80,6 +82,7 @@ import logical_order  # noqa: E402
 import page_text  # noqa: E402  (one PDF-side text reader, shared with the producer)
 import render_markup  # noqa: E402
 import spec_loader  # noqa: E402
+import label_position  # noqa: E402
 import text_contract  # noqa: E402
 
 read_pages = page_text.read_pages
@@ -1377,6 +1380,26 @@ def check_mark_position(pdf_path, markup):
             "data": {"source": source, "readers": measured, "condition": False}}
 
 
+def check_label_position(pdf_path, markup, spec=None):
+    """A declared list number never lands inside its own sentence, in any required reader's copy."""
+    from conformance import readers
+    pages, failed = {}, []
+    for name in REQUIRED_READERS:
+        try:
+            pages[name] = readers.load(name).pages_many([pdf_path])[0]
+        except Exception as exc:
+            failed.append("required reader failed: %s (%s)" % (name, type(exc).__name__))
+    rows = label_position.measure(markup, pages)
+    limits = label_position.declared_limits(spec or spec_name())
+    problems = failed + label_position.problems(rows, limits)
+    detail = ("; ".join(problems[:6]) + (" … %d more" % (len(problems) - 6) if len(problems) > 6 else "")
+              if problems else "%d labelled item(s) × %d reader(s) · declared positions: %d"
+              % (len(label_position.labelled_items(markup)), len(pages), len(limits)))
+    return {"name": "label-position", "ok": not problems, "detail": detail,
+            "data": {"problems": problems, "declared": len(limits),
+                     "inside": [row for row in rows if row["status"] == "inside"]}}
+
+
 def _furniture_texts(markup):
     """The `.running-cat` strings as word runs — the extraction lives in render_markup, so the producer
     that converts them to /Header artifacts and this check read the same source definition."""
@@ -1683,7 +1706,7 @@ def evaluate(path, baseline=True):
     return [check_at_read(pdf, markup, at_baseline), check_actualtext_exact(pdf, markup),
             check_no_ctrl(path, texts, pdf, nc_baseline),
             check_draw_order(pdf), check_roles(pdf, markup), check_block_granularity(pdf, markup),
-            check_mark_position(path, markup),
+            check_mark_position(path, markup), check_label_position(path, markup),
             check_parent_tree(pdf),
             check_annotation_sharing(pdf), check_header_artifact(pdf, markup)]
 
