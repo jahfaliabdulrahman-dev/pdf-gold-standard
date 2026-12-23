@@ -538,7 +538,13 @@ content — inline or complex — in `<LBody>`), §5.2.1 (`ListNumbering`).
    (`feature_structure_semantics`) with `ListNumbering /Decimal` on the `/L`; do not leave a labelled
    `role="listitem"` as a `/LI` with no `Lbl`. Gate: `screen_reader.py` compares every block role
    (`P`, `LI`, `Lbl`, `LBody`, `H1`–`H6`, `TH`, `TD`), refuses a `/P` that merges source blocks and a
-   list item split across blocks, and reports mark positions (`٪`, `«»`) as a declared measurement.
+   list item split across blocks, and reports mark positions (`٪`, `«»`) as a declared measurement. A
+   declared label that gets no `/Lbl` stops the build by name.
+7. **A tag change can change what readers copy, because the text-layer passes read the structure tree.**
+   Making a number and its text one item moved the line-end space into the number's text object, and the
+   number was then drawn last: two readers copied it inside its own sentence while every tag was right.
+   After every tag change, compare the copy of every page in every required reader (and `pdftotext -raw`)
+   with the previous build. Gate: `label-position` (list numbers only — the full comparison is still yours).
 
 ## Reflow-reader order — what @Voice reads (قارئات إعادة التدفق)
 
