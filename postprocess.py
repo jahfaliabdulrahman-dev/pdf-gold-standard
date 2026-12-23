@@ -812,23 +812,33 @@ def _char_signature(text, text_contract):
     return tuple(sorted(Counter("".join(text_contract.words(text))).items()))
 
 
-def _declared_list_labels(NS, text_contract, render_markup):
-    """{signature: label words} for every source list item that declares its label (`data-list-label`).
+def _declared_list_items(NS, text_contract, render_markup):
+    """The source's list items in document order — [] when the document declares no label (`data-list-label`).
 
     Chrome has no mechanism to emit /Lbl or /LBody from ARIA list items (it marks only native list
-    markers; Chromium issue 389991132), so the producer builds them in this stage. The declaration is
-    matched to the tree by the item's character signature — order-free, because the reader's word order is
-    what the gate compares separately.
+    markers; Chromium issue 389991132), so the producer builds them in this stage. The n-th item of the
+    source is the n-th /LI of the tree; its letters are checked as well (order-free: the reader's word order
+    is what the gate compares separately), so two items with the same letters are still two.
     """
     source = os.path.join(PROJ, getattr(NS, "SOURCE_HTML", ""))
     if not getattr(NS, "SOURCE_HTML", "") or not os.path.exists(source):
-        return {}
+        return []
     markup = render_markup.rendered_markup(NS, open(source, encoding="utf-8").read(), PROJ)
-    declared = {}
-    for item in text_contract.list_item_blocks(markup):
-        if item["has_label"]:
-            declared[_char_signature(" ".join(item["words"]), text_contract)] = tuple(item["label"])
-    return declared
+    items = text_contract.list_item_blocks(markup)
+    return items if any(item["has_label"] for item in items) else []
+
+
+def _label_failures(declared, seen, built):
+    """What keeps a declared label from being built — each named; empty when every one of them was."""
+    if not declared:
+        return []
+    out = []
+    if seen != len(declared):
+        out.append("the tree has %d list item(s), the source %d: labels are matched by order" % (seen, len(declared)))
+    out += ["list item %d, label «%s», «%s»: no /Lbl built" % (index + 1, " ".join(item["label"]),
+                                                             " ".join(item["body"][:4]))
+            for index, item in enumerate(declared) if item["has_label"] and index not in built]
+    return out
 
 
 def feature_structure_semantics(pdf, spec=None) -> None:
@@ -839,7 +849,8 @@ def feature_structure_semantics(pdf, spec=None) -> None:
 
     A list item whose source declares a label (`data-list-label`, read from the rendered markup) gets
     /Lbl for the label block and /LBody for the rest, and its /L carries ListNumbering /Decimal instead
-    of the /Disc Chrome writes for every role=list.
+    of the /Disc Chrome writes for every role=list. A declared label that cannot be built stops the build,
+    by name: a list silently left without its number is the defect this stage exists to prevent.
     """
     st = pdf.Root.get("/StructTreeRoot")
     if st is None or "/K" not in st:
@@ -853,7 +864,8 @@ def feature_structure_semantics(pdf, spec=None) -> None:
     import text_contract
 
     NS = _doc_spec(spec)
-    declared = _declared_list_labels(NS, text_contract, render_markup)
+    declared = _declared_list_items(NS, text_contract, render_markup)
+    seen, built = 0, set()                  # /LI in tree order; the declared indexes that got their /Lbl
     texts = page_text.read_pages(pdf)[2]
     index_of = _page_index(pdf)
     pages = list(pdf.pages)
@@ -879,6 +891,7 @@ def feature_structure_semantics(pdf, spec=None) -> None:
         parent["/A"] = pikepdf.Array(entries)
 
     def walk(node, page=None, parent=None):
+        nonlocal seen
         if isinstance(node, pikepdf.Array):
             for child in node:
                 walk(child, page, parent)
@@ -890,17 +903,25 @@ def feature_structure_semantics(pdf, spec=None) -> None:
         if role == "/TH" and "/Scope" not in node:
             node["/Scope"] = pikepdf.Name("/Column")
         if role == "/LI":
+            index, seen = seen, seen + 1
+            item = declared[index] if index < len(declared) and declared[index]["has_label"] else None
+            if item is not None and (_char_signature(_structure_text(node, page, texts, index_of), text_contract)
+                                     != _char_signature(" ".join(item["words"]), text_contract)):
+                item = None                          # not the item the source has here: reported below
             kids = node.get("/K", [])
             kids = list(kids) if isinstance(kids, pikepdf.Array) else [kids]
+            if item is not None and any(
+                    isinstance(kid, pikepdf.Dictionary) and str(kid.get("/S")) == "/Lbl"
+                    and tuple(text_contract.words(_structure_text(kid, page, texts, index_of))) == item["label"]
+                    for kid in kids):
+                built.add(index)
             if not any(isinstance(kid, pikepdf.Dictionary) and str(kid.get("/S")) == "/LBody" for kid in kids):
                 label = next((kid for kid in kids
                               if isinstance(kid, pikepdf.Dictionary) and str(kid.get("/S")) == "/Lbl"), None)
                 label_source = None
-                if label is None and declared and kids:
-                    signature = _char_signature(_structure_text(node, page, texts, index_of), text_contract)
-                    expected = declared.get(signature)
-                    if expected is not None and tuple(
-                            text_contract.words(_structure_text(kids[0], page, texts, index_of))) == expected:
+                if label is None and item is not None and kids:
+                    if tuple(text_contract.words(_structure_text(kids[0], page, texts, index_of))) == item["label"]:
+                        built.add(index)
                         label = pdf.make_indirect(pikepdf.Dictionary(
                             Type=pikepdf.Name("/StructElem"), S=pikepdf.Name("/Lbl"), P=node))
                         if page is not None and page < len(pages):
@@ -958,6 +979,9 @@ def feature_structure_semantics(pdf, spec=None) -> None:
             walk(node["/K"], page, node)
 
     walk(st["/K"])
+    failures = _label_failures(declared, seen, built)
+    if failures:
+        raise SystemExit("postprocess: declared list label(s) not built:\n  " + "\n  ".join(failures[:8]))
 
 
 

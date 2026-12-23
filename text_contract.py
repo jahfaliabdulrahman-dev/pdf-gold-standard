@@ -57,8 +57,10 @@ def dom_text(markup: str, keep_furniture: bool = False) -> str:
 
 
 def list_item_blocks(markup: str) -> list[dict]:
-    """Word runs of every list item in the source: its full run and — when the item declares its label
-    with `data-list-label` — the label run and the remaining body run.
+    """Word runs of every list item in the source, in DOCUMENT order (the order the items open): its full
+    run and — when the item declares its label with `data-list-label` — the label run and the remaining
+    body run. A label belongs to the nearest item around it, so a nested item's number is part of the outer
+    item's BODY, as it is in the tree.
 
     One definition for the producer (postprocess builds /Lbl and /LBody from it) and the gate
     (screen_reader compares the tree's list blocks against it). A list item is `<li>` or any element
@@ -69,6 +71,7 @@ def list_item_blocks(markup: str) -> list[dict]:
             super().__init__(convert_charrefs=True)
             self.stack = []
             self.items = []
+            self.opened = 0
             self.skip = 0
 
         def _space(self):
@@ -83,9 +86,10 @@ def list_item_blocks(markup: str) -> list[dict]:
             if tag in ("style", "script", "svg"):
                 self.skip += 1
             self._space()
+            self.opened += 1
             self.stack.append({"tag": tag, "item": tag == "li" or role == "listitem",
                                "label": "data-list-label" in attrs, "text": [], "body": [],
-                               "label_text": []})
+                               "label_text": [], "order": self.opened})
 
         def handle_startendtag(self, tag, attrs):
             self._space()
@@ -100,7 +104,7 @@ def list_item_blocks(markup: str) -> list[dict]:
                     del self.stack[index:]
                     if frame["item"]:
                         label = tuple(words(" ".join(frame["label_text"])))
-                        self.items.append({"words": tuple(words(" ".join(frame["text"]))),
+                        self.items.append({"order": frame["order"], "words": tuple(words(" ".join(frame["text"]))),
                                            "label": label, "body": tuple(words(" ".join(frame["body"]))),
                                            "has_label": bool(label)})
                     break
@@ -112,7 +116,13 @@ def list_item_blocks(markup: str) -> list[dict]:
                 if not frame["item"]:
                     continue
                 frame["text"].append(data)
-                inside_label = any(open_frame["label"] for open_frame in self.stack[index + 1:])
+                inside_label = False
+                for open_frame in self.stack[index + 1:]:
+                    if open_frame["item"]:
+                        break                       # a nested item's label is that item's, not this one's
+                    if open_frame["label"]:
+                        inside_label = True
+                        break
                 if inside_label:
                     frame["label_text"].append(data)
                 else:
@@ -120,5 +130,5 @@ def list_item_blocks(markup: str) -> list[dict]:
 
     parser = _ItemParser()
     parser.feed(markup)
-    return parser.items
+    return sorted(parser.items, key=lambda item: item["order"])
 

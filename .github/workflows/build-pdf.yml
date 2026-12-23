@@ -453,6 +453,9 @@ jobs:
       - name: A list number never lands inside its sentence — the built report passes, the unfixed build fails
         run: PDF_SPEC=report_spec python3 scripts/test_label_position.py report.pdf
 
+      - name: A declared list label is built, or the build stops and names it
+        run: python3 scripts/test_list_labels.py
+
       - name: Screen-reader gate — at-read, actualtext-exact, no-ctrl, draw-order, roles, parent-tree
         # Every document is measured even when an earlier one is red: the three rows are the evidence, and
         # `set -e` would hide two of them behind the first. The step fails if any document fails.
