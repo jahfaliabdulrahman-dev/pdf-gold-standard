@@ -12,8 +12,9 @@ mixed line differently, and that is another check's question):
             PDFium join these as a habit; it is counted and shown apart, never hidden.
   recombined  words are missing AND other words appeared, and no rule above pairs them: a join and a cut that hand
             each other the other's words, or a phrase copied in another arrangement. One word read with its letters in
-            another order is not one — unless its letters are all Arabic (U+0621–U+064A, harakat aside): «js.pdf» for
-            «pdf.js» is a reader reordering a run, «عمل» for «علم» is another word.
+            another order is not one — unless its letters are all Arabic (U+0621–U+064A; harakat, digits and brackets
+            written onto the word are not letters): «js.pdf» for «pdf.js» is a reader reordering a run, «عمل» for «علم»
+            is another word.
   count     the page has a different number of words and none of the above names why.
 The last two are asked of the strict reader only (`page_findings(..., strict=True)`).
 
@@ -37,8 +38,9 @@ PURE_ARABIC = re.compile("[\u0621-\u064a]+\\Z")
 
 
 def purely_arabic(word: str) -> bool:
-    """Every LETTER of the word is in U+0621–U+064A. A haraka is not a letter: a vocalised word counts too."""
-    return bool(PURE_ARABIC.match("".join(ch for ch in word if unicodedata.category(ch)[0] != "M")))
+    """The word has letters and every one is in U+0621–U+064A: «عَلِمَ» and «علم2» are Arabic words, «146» is not."""
+    letters = "".join(ch for ch in word if unicodedata.category(ch)[0] == "L")
+    return bool(PURE_ARABIC.match(letters))
 
 
 def keys(text: str) -> list[str]:

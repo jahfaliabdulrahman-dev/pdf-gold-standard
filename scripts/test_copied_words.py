@@ -86,8 +86,14 @@ def arabic_orders() -> None:
         check("«علم» copied as «%s» is not the same word" % other, got == ["recombined"], got)
     got = [kind for kind, _words in cw.page_findings(cw.keys("هذا عَلِمَ نافع"), cw.keys("هذا عَمِلَ نافع"), strict=True)]
     check("a vocalised word too: «عَلِمَ» copied as «عَمِلَ»", got == ["recombined"], got)
-    check("a run with a Latin letter or a number in it may still be read in another order",
-          cw.page_findings(cw.keys("هذا PDF/UA نافع"), cw.keys("هذا UA/PDF نافع"), strict=True) == [])
+    for source, other in (("علم2", "عمل2"), ("علم(2)", "عمل(2)"), ("علم٢", "معل٢")):
+        got = [kind for kind, _words in cw.page_findings(cw.keys("هذا %s نافع" % source), cw.keys("هذا %s نافع" % other),
+                                                          strict=True)]
+        check("a number written onto an Arabic word does not excuse it: «%s» copied «%s»" % (source, other),
+              got == ["recombined"], got)
+    check("a run with a Latin letter in it, or of digits alone, may still be read in another order",
+          cw.page_findings(cw.keys("هذا PDF/UA نافع"), cw.keys("هذا UA/PDF نافع"), strict=True) == []
+          and cw.page_findings(cw.keys("هذا 146 نافع"), cw.keys("هذا 641 نافع"), strict=True) == [])
 
 
 BUG = "https://issues.chromium.org/issues/593531962"
@@ -141,7 +147,7 @@ def reader_defects() -> None:
     out = gate.problems([row], dict(limits, reader_defect=[dict(row, bug=BUG)]), measured)
     check("another reader cannot be declared there",
           any("takes a pdfium recombined only" in p for p in out) and any("not declared: mupdf" in p for p in out), out)
-    for without in ({}, {"bug": ""}, {"bug": "593531962"}):
+    for without in ({}, {"bug": ""}, {"bug": "593531962"}, {"bug": "https://"}, {"bug": "https://issues.chromium.org"}):
         out = gate.problems([seven], dict(limits, reader_defect=[dict(seven, **without)]), measured)
         check("an entry without its bug link is refused, and the finding still fails (%r)" % (without,),
               any("`bug`" in p for p in out) and any(p.startswith("pdfium p7 recombined") for p in out), out)

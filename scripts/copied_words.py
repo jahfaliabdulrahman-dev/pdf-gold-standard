@@ -167,9 +167,13 @@ def declared(spec_name: str, path: str = LIMITS_PATH) -> dict:
             "warn": entry.get("warn", []), "reader_defect": entry.get("reader_defect", [])}
 
 
+#: a full link to one report: host, then a path that ends in its number
+BUG_LINK = re.compile(r"https://[\w.-]+\.[a-z]{2,}/\S*\d/?\Z")
+
+
 def _bug(row) -> str:
     link = row.get("bug")
-    return link if isinstance(link, str) and link.startswith("https://") else ""
+    return link if isinstance(link, str) and BUG_LINK.match(link) else ""
 
 
 def _defect_refused(row) -> str:
