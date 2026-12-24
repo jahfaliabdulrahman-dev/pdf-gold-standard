@@ -8,7 +8,9 @@ boundary at white space, at every element that is not laid out inline (a flex it
 and where two Arabic words touch at an inline element's edge — a space left out of the source is a defect, not the
 author's word. Reader: the four required readers, page by page. The comparison is `conformance/checks/copied_words.py`.
 
-PDFium: zero, always — no position can be declared for it. Other readers: every position left is declared by
+PDFium: zero. The one exception is `reader_defect` — a `recombined` finding that is the reader's own defect, named
+by page and words with the link of its bug report; it is warned on every run and may not outlive the defect. No
+other PDFium finding can be declared. Other readers: every position left is declared by
 name in docs/layers/copied-words-limits.json, a position that no longer occurs is refused as well, and the
 script-boundary joins (Arabic·Latin·digit, a habit of those readers) are declared as a count that may not move
 in either direction. A reader that cannot run fails by name.
@@ -41,7 +43,9 @@ from conformance.adapters.chrome import chrome_bin, launch_args  # noqa: E402
 from conformance.checks import copied_words  # noqa: E402
 
 LIMITS_PATH = os.path.join(PROJ, "docs", "layers", "copied-words-limits.json")
-STRICT = "pdfium"                                  # zero, and nothing may be declared for it
+STRICT = "pdfium"                                  # zero, but for a declared defect of the reader itself
+#: the one kind of PDFium finding that may be declared, under `reader_defect`, with the link of its bug report
+DEFECT_KIND = "recombined"
 REQUIRED_READERS = (STRICT, "mupdf", "poppler", "pdfjs")
 
 # Runs inside Chrome. An element laid out as anything but `inline` separates the words on its two sides, which
@@ -160,14 +164,30 @@ def declared(spec_name: str, path: str = LIMITS_PATH) -> dict:
     with open(path, encoding="utf-8") as handle:
         entry = json.load(handle).get(spec_name, {})
     return {"positions": entry.get("positions", []), "boundary": entry.get("boundary", {}),
-            "warn": entry.get("warn", [])}
+            "warn": entry.get("warn", []), "reader_defect": entry.get("reader_defect", [])}
+
+
+def _bug(row) -> str:
+    link = row.get("bug")
+    return link if isinstance(link, str) and link.startswith("https://") else ""
+
+
+def _defect_refused(row) -> str:
+    """Why this `reader_defect` entry covers nothing, or "" when it may."""
+    if row["reader"] != STRICT or row["kind"] != DEFECT_KIND:
+        return "reader_defect takes a %s %s only: " % (STRICT, DEFECT_KIND)
+    if not _bug(row):
+        return "a reader defect needs the link of its bug report (`bug`): "
+    return ""
 
 
 def warnings(rows: list[dict], limits: dict) -> list[str]:
-    """The warned positions that occur in this file, to be said out loud on every run."""
+    """The warned positions and reader defects that occur in this file, to be said out loud on every run."""
     found = {_key(row) for row in rows}
-    return ["awaiting the owner's decision, NOT accepted: %s p%d %s «%s»" % _key(row)
+    said = ["awaiting the owner's decision, NOT accepted: %s p%d %s «%s»" % _key(row)
             for row in limits.get("warn", []) if _key(row) in found]
+    return said + ["reader defect, declared and NOT accepted: %s p%d %s «%s» — %s" % (_key(row) + (_bug(row),))
+                   for row in limits.get("reader_defect", []) if _key(row) in found and not _defect_refused(row)]
 
 
 def _key(row):
@@ -182,7 +202,14 @@ def problems(rows: list[dict], limits: dict, measured) -> list[str]:
     for row in entries:
         if row["reader"] == STRICT:
             out.append("a position may not be declared for %s: " % STRICT + name % _key(row))
-    out += [name % _key(row) for row in rows if row["reader"] == STRICT]
+    defects = limits.get("reader_defect", [])
+    out += [_defect_refused(row) + name % _key(row) for row in defects if _defect_refused(row)]
+    strict = Counter(_key(row) for row in rows if row["reader"] == STRICT)
+    excused = Counter(_key(row) for row in defects if not _defect_refused(row))
+    out += [name % key for key in sorted((strict - excused).elements())]
+    for key in sorted((excused - strict).elements()):
+        out.append(("declared reader defect no longer occurs, remove it: " if STRICT in measured
+                    else "declared position names a reader that was not measured: ") + name % key)
     found = Counter(_key(row) for row in rows if row["reader"] != STRICT and row["kind"] != "boundary")
     listed = Counter(_key(row) for row in entries if row["reader"] != STRICT)
     out += ["not declared: " + name % key for key in sorted((found - listed).elements())]
@@ -257,9 +284,9 @@ def main() -> int:
         # `::warning::` puts it on the run's page in GitHub, not only in the step's log
         print(("::warning title=copied-words::" if os.environ.get("GITHUB_ACTIONS") else "WARNING copied-words - ")
               + line)
-    print("%s copied-words - %s · declared positions: %d · warnings: %d" % (
+    print("%s copied-words - %s · declared positions: %d · reader defects: %d · warnings: %d" % (
         "FAIL" if result["problems"] else "PASS", summary(result["rows"]), len(result["limits"]["positions"]),
-        len(result["warnings"])))
+        len(result["limits"]["reader_defect"]), len(result["warnings"])))
     return 1 if result["problems"] else 0
 
 

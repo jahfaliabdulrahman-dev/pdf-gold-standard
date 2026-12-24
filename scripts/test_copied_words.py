@@ -78,6 +78,84 @@ def cancellations() -> None:
           cw.page_findings(cw.keys("ثم pdf.js هنا"), cw.keys("ثم jspdf هنا"), strict=True) == [])
 
 
+def arabic_orders() -> None:
+    """An Arabic word's letters in another order are another word; a Latin or numbered run is read in another order."""
+    for other in ("عمل", "معل"):
+        got = [kind for kind, _words in cw.page_findings(cw.keys("هذا علم نافع"), cw.keys("هذا %s نافع" % other),
+                                                          strict=True)]
+        check("«علم» copied as «%s» is not the same word" % other, got == ["recombined"], got)
+    got = [kind for kind, _words in cw.page_findings(cw.keys("هذا عَلِمَ نافع"), cw.keys("هذا عَمِلَ نافع"), strict=True)]
+    check("a vocalised word too: «عَلِمَ» copied as «عَمِلَ»", got == ["recombined"], got)
+    check("a run with a Latin letter or a number in it may still be read in another order",
+          cw.page_findings(cw.keys("هذا PDF/UA نافع"), cw.keys("هذا UA/PDF نافع"), strict=True) == [])
+
+
+BUG = "https://issues.chromium.org/issues/593531962"
+#: the guide's two places, as the gate words them (the owner's decision of 2026-12-24)
+P7 = "146 540 بـEPUBCheck وAce → Ace EPUBCheck بـ540 و146"
+P13 = "146 وAce → Ace و146"
+
+
+def reader_defects() -> None:
+    """A PDFium finding may be declared in one narrow class only — `reader_defect` — and nothing hides behind it."""
+    seven = {"reader": "pdfium", "page": 7, "kind": "recombined", "words": P7}
+    thirteen = dict(seven, page=13, words=P13)
+    limits = {"positions": [], "boundary": {}, "reader_defect": [dict(seven, bug=BUG), dict(thirteen, bug=BUG)]}
+    measured = set(gate.REQUIRED_READERS)
+    out = gate.problems([seven, thirteen], limits, measured)
+    check("the two declared reader defects do not stop the build", out == [], out)
+    said = gate.warnings([seven, thirteen], limits)
+    check("each is said out loud, as a reader's defect declared and not accepted, with its bug link",
+          len(said) == 2 and all("reader defect" in w and "NOT accepted" in w and BUG in w for w in said), said)
+    out = gate.problems([seven, thirteen, dict(seven, page=9)], limits, measured)
+    check("a third recombined that nobody declared fails the build, and only it",
+          len(out) == 1 and out[0].startswith("pdfium p9 recombined"), out)
+    out = gate.problems([seven, seven, thirteen], limits, measured)
+    check("one declaration does not cover two findings", len(out) == 1 and out[0].startswith("pdfium p7 "), out)
+    out = gate.problems([thirteen], limits, measured)
+    check("a declared reader defect that no longer occurs is refused",
+          len(out) == 1 and "reader defect no longer occurs, remove it" in out[0], out)
+
+    # one word of page 7 read differently, through the real comparison: the declaration no longer matches
+    source = "مفحوصة بـEPUBCheck 5.4.0 ثم وAce 1.4.6 هنا"
+    read = "مفحوصة بـ5.4.0 EPUBCheck ثم و1.4.6 Ace هنا"
+    only_seven = dict(limits, reader_defect=[dict(seven, bug=BUG)])
+
+    def of(page_read):
+        return gate.measure(["."] * 6 + [source], {"pdfium": ["."] * 6 + [page_read]})
+
+    out = gate.problems(of(read), only_seven, {"pdfium"})
+    check("page 7 as PDFium reads it today is exactly the declared place", out == [], (of(read), out))
+    out = gate.problems(of(read.replace("هنا", "هناك")), only_seven, {"pdfium"})
+    check("one word changed on page 7 fails: the new reading is undeclared and the old declaration is stale",
+          len(out) == 2 and any(p.startswith("pdfium p7 recombined") for p in out)
+          and any("no longer occurs" in p for p in out), out)
+
+    for kind in ("glued", "split", "moved", "count", "boundary"):
+        row = dict(seven, kind=kind)
+        out = gate.problems([row], dict(limits, reader_defect=[dict(row, bug=BUG)]), measured)
+        check("a PDFium %s finding cannot be declared as a reader defect" % kind,
+              any("takes a pdfium recombined only" in p for p in out)
+              and any(p.startswith("pdfium p7 %s" % kind) for p in out), out)
+    row = dict(seven, reader="mupdf")
+    out = gate.problems([row], dict(limits, reader_defect=[dict(row, bug=BUG)]), measured)
+    check("another reader cannot be declared there",
+          any("takes a pdfium recombined only" in p for p in out) and any("not declared: mupdf" in p for p in out), out)
+    for without in ({}, {"bug": ""}, {"bug": "593531962"}):
+        out = gate.problems([seven], dict(limits, reader_defect=[dict(seven, **without)]), measured)
+        check("an entry without its bug link is refused, and the finding still fails (%r)" % (without,),
+              any("`bug`" in p for p in out) and any(p.startswith("pdfium p7 recombined") for p in out), out)
+
+    with open(gate.LIMITS_PATH, encoding="utf-8") as handle:
+        committed = json.load(handle)
+    listed = sorted((spec, row["reader"], row["page"], row["kind"], row["words"], row["bug"])
+                    for spec, entry in committed.items() if isinstance(entry, dict)
+                    for row in entry.get("reader_defect", []))
+    check("the committed declaration holds these two places of the guide and no other",
+          listed == [("nav_spec", "pdfium", 7, "recombined", P7, BUG),
+                     ("nav_spec", "pdfium", 13, "recombined", P13, BUG)], listed)
+
+
 def edge_rule() -> None:
     """`separate_abutting` on the shapes of real markup: a word written across two elements stays one word."""
     join = gate.EDGE.join
@@ -179,6 +257,8 @@ def plant(source: list[list[str]], pages: list[list[str]], strict: bool) -> dict
 def main() -> int:
     rules()
     cancellations()
+    arabic_orders()
+    reader_defects()
     edge_rule()
     source_boundaries()
     declarations()
