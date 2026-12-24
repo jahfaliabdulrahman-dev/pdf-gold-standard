@@ -57,6 +57,13 @@ _ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if _ROOT not in sys.path:
     sys.path.insert(0, _ROOT)
 from conformance.cmap import CMapError, parse_tu, parse_tu_report, write_tu  # noqa: E402,F401
+from conformance.pdfops import OP  # noqa: E402
+# the sibling module, also for a caller that loads this file by path (conformance/adapters/chrome.py). Appended, not
+# inserted: this directory must not shadow anything its importer already resolves.
+_HERE = os.path.dirname(os.path.abspath(__file__))
+if _HERE not in sys.path:
+    sys.path.append(_HERE)
+from pdfium_fit import LAYOUT_TOK, fit_pdfium_layout, layout_shows  # noqa: E402,F401
 
 def parse_w(W):
     w, i, W = {}, 0, list(W)
@@ -89,8 +96,8 @@ def parse_w(W):
 # (`core/fpdftext/cpdf_textpage.cpp:949-959`) and `GetPos()` is the pen, so the copy came out `االختبار` for
 # `الاختبار`: the lam entered the buffer before the glyph that carries the alef, and the RTL reversal swapped them.
 PEN_TOK = re.compile(rb"(-?[\d.]+) (-?[\d.]+) (-?[\d.]+) (-?[\d.]+) (-?[\d.]+) (-?[\d.]+) Tm"
-                     rb"|(-?[\d.]+) (-?[\d.]+) (?:Td|TD)\b|\bT\*"
-                     rb"|(/F\w+)\s+([\d.]+)\s+Tf|<([0-9A-Fa-f]+)>\s*Tj|\[([^\]]*)\]\s*TJ|\b(?:BT|ET)\b")
+                     rb"|(-?[\d.]+) (-?[\d.]+) (?:Td|TD)\b|" + OP + rb"T\*"
+                     rb"|(/F\w+)\s+([\d.]+)\s+Tf|<([0-9A-Fa-f]+)>\s*Tj|\[([^\]]*)\]\s*TJ|" + OP + rb"(?:BT|ET)\b")
 
 
 #: A text render mode in the stream. The mode is part of the graphics state (ISO 32000-1 §9.3.1, Table 105), so
@@ -416,13 +423,15 @@ def hoist_marks(data, fontmap, st_of, stats):
         pre.append(b"EMC\nET\n"); stats["marks_hoisted"] += len(marks)
         line = b"".join(out)
         # MuPDF starts every BT with "no direction": a line that begins with a mark copy would leave that mark
-        # outside the RTL run. Start the line with an invisible zero-width RLM.
+        # outside the RTL run. Start the line with an invisible zero-width RLM — shown AT the mark's own place
+        # (after the `Td` that puts the mark there). At the line origin it stood a fraction of a point to the right
+        # of the mark, and PDFium, which orders a line by x, copied it between the letter and its mark («مر‏ّ»).
         f1, tm1, tj1 = HT.search(line), re.search(rb"1 0 0 -1 -?[\d.]+ -?[\d.]+ Tm\n", line), re.search(rb"<([0-9A-Fa-f]{4})", line)
         if f1 and f1.group(1) and tm1 and tj1:
             st = st_of(fontmap.get(f1.group(1).decode())); c0 = int(tj1.group(1), 16)
             if all(is_mark(ch) for ch in st.map.get(c0, "x")):
                 rl = st.want(c0, RLM, width=0.0)
-                at = tm1.end()
+                at = tj1.start()
                 line = (line[:at] + b"3 Tr <%04X> Tj %d Tr\n" % (rl, restore_mode(line, at)) + line[at:])
                 stats["rlm_line_start"] += 1
         return b"".join(pre) + line
@@ -440,7 +449,7 @@ def split_units(text):
     return units
 
 
-TOK = re.compile(rb"(/F\w+)\s+([\d.]+)\s+Tf|(-?[\d.]+) (-?[\d.]+) Td|<([0-9A-Fa-f]+)> Tj|\bET\b|\bTm\b")
+TOK = re.compile(rb"(/F\w+)\s+([\d.]+)\s+Tf|(-?[\d.]+) (-?[\d.]+) Td|<([0-9A-Fa-f]+)> Tj|" + OP + rb"(?:ET|Tm)\b")
 STRICT_WIDTHS = False  # set by process(strict_widths=True): no drawn glyph may differ from the font's width
 GAP_MIN, GAP_MAX = 0.10, 0.25      # em: a positive kern readers may read as a space; larger jumps are real gaps
 
@@ -493,7 +502,9 @@ def close_gaps(data, fontmap, st_of, stats):
     return bytes(out)
 
 
-POS = re.compile(rb"""(/F\w+)\s+([\d.]+)\s+Tf|1 0 0 -1(?:\.0+)? (-?[\d.]+) (-?[\d.]+) Tm|(-?[\d.]+) (-?[\d.]+) Td|<([0-9A-Fa-f]+)> Tj|\bET\b|\bBT\b|(?:[-+]?[\d.]+\s+){6}Tm|(?:[-+]?[\d.]+\s+){6}cm|\bTD\b|\bT\*|\bTJ\b|\([^)]*\)\s*Tj|'|"|\bDo\b""")
+POS = re.compile(rb"(/F\w+)\s+([\d.]+)\s+Tf|1 0 0 -1(?:\.0+)? (-?[\d.]+) (-?[\d.]+) Tm|(-?[\d.]+) (-?[\d.]+) Td"
+                 rb"|<([0-9A-Fa-f]+)> Tj|" + OP + rb"ET\b|" + OP + rb"BT\b|(?:[-+]?[\d.]+\s+){6}Tm|(?:[-+]?[\d.]+\s+){6}cm"
+                 rb"|" + OP + rb"(?:TD\b|T\*|TJ\b)|\([^)]*\)\s*Tj|" + OP + rb"['\"]|" + OP + rb"Do\b")
 # F-5: the table separator is a real but invisible text object (3 Tr, 1 pt, one U+060C) emitted by
 # scripts/table_separator.py.  It is NOT part of the visible text layer this writer rebuilds, so it is
 # masked out of the visible-glyph table and left byte-for-byte in the content stream.  Without this, the
@@ -922,7 +933,7 @@ def rows_from_lines(lines):
 #: UAX #14 break opportunities that carry NO space in the source: a break here is inside a token.
 NO_SPACE_AFTER = frozenset("-\u00ad\u2010\u2011\u2012\u2013\u2014\u2015/\\\u2212\u200b\ufeff\u2060")
 
-BDC_TOKEN = re.compile(rb"/([A-Za-z0-9]+)\s*(?:<<(.*?)>>\s*)?(BDC|BMC)|\bEMC\b", re.S)
+BDC_TOKEN = re.compile(rb"/([A-Za-z0-9]+)\s*(?:<<(.*?)>>\s*)?(BDC|BMC)|" + OP + rb"EMC\b", re.S)
 
 
 def _adv(g):
@@ -2151,8 +2162,8 @@ def process(src, dst, strict_widths=False, same_baseline=False):
             # used one after a split would be shifted for the rest of the line, so it is REFUSED by name rather
             # than silently wrong. Chrome writes none of the three (measured on the corpus).
             pos, out, pending = 0, [], 0.0
-            for t in re.finditer(rb"%%ADJ ([\d.]+)%%\n|(-?[\d.]+) (-?[\d.]+) T[dD]\b|\bT\*|\)\s*['\"]|"
-                                 rb"\bET\b|\bTm\b", new):
+            for t in re.finditer(rb"%%ADJ ([\d.]+)%%\n|(-?[\d.]+) (-?[\d.]+) T[dD]\b|" + OP + rb"T\*|\)\s*['\"]|"
+                                 + OP + rb"(?:ET|Tm)\b", new):
                 if pending and (t.group(0) == b"T*" or t.group(0).rstrip()[-1:] in (b"'", b'"')):
                     raise RuntimeError("refusing to rewrite: a `%s` after a hidden copy would shift the rest of "
                                        "the line (only `Td`/`TD` are compensated)" % t.group(0).decode().strip())
@@ -2164,11 +2175,16 @@ def process(src, dst, strict_widths=False, same_baseline=False):
                 else:
                     out.append(t.group(0)); pending = 0.0            # ET / Tm reset the line origin
             out.append(new[pos:])
-            cs.write(space_wrapped_lines(join_lines(direction_marks(close_gaps(hoist_marks(b"".join(out), fontmap, st_of, stats), fontmap, st_of, stats), fontmap, st_of, stats), fontmap, st_of, stats), fontmap, st_of, stats, page=page, element=elements,
-                                         same_baseline=same_baseline))
+            laid = space_wrapped_lines(join_lines(direction_marks(close_gaps(hoist_marks(b"".join(out), fontmap, st_of, stats), fontmap, st_of, stats), fontmap, st_of, stats), fontmap, st_of, stats), fontmap, st_of, stats, page=page, element=elements,
+                                       same_baseline=same_baseline)
+            cs.write(fit_pdfium_layout(laid, mask_f5_separators(laid), fontmap, st_of, stats))
     for st in states.values():
         st.finish(pdf)
     pdf.save(dst)
+    # an unread word space is two words pasted; a line cut left as it is (also counted) mostly changes nothing
+    if stats["word_space_unfitted"]:
+        print("WARNING pdfium-fit: %d word space(s) PDFium will not read were left as they are"
+              % stats["word_space_unfitted"])
     return dict(stats)
 
 

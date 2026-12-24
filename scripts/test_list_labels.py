@@ -11,6 +11,7 @@ import os
 import sys
 import tempfile
 import types
+import unicodedata
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PROJ = os.path.abspath(os.path.join(HERE, ".."))
@@ -160,6 +161,25 @@ nested = items("<ul>%s</ul>" % li("١", "خارجي<ul>%s</ul>" % li("٢", "دا
 check("a nested item's number is its own, and body text of the outer one",
       [(i["label"], i["body"]) for i in nested] == [(("١",), ("خارجي", "٢", "داخلي")), (("٢",), ("داخلي",))],
       [(i["label"], i["body"]) for i in nested])
+
+# A word that ENDS in a mark. The tree holds a block in drawing order, so the mark stands before its letter
+# («رّ» is read back as shadda, reh, meem): the word matcher cannot start a word there and dropped it, and a sound
+# item stopped the build (measured: 7 of 8 items on a page of such words).
+for name, word in (("shadda", "مرّ"), ("fatha", "كتبَ"), ("damma", "يكتبُ"), ("kasra", "الكتابِ"),
+                   ("sukun", "لمْ"), ("fathatan", "مساءً"), ("dammatan", "كتابٌ"), ("kasratan", "كتابٍ"),
+                   ("hamza then dammatan", "شيءٌ"), ("shadda and damma", "يمرُّ"), ("dagger alif", "سجىٰ"),
+                   ("composed hamza and fatha", "قرأَ")):
+    source = "<ol>%s</ol>" % li("١", "نص " + word)
+    drawn = "\u200f" + unicodedata.normalize("NFD", "نص " + word)[::-1]
+    check("an item ending in %s is built from its drawing order" % name,
+          stops([("١", drawn)], source) == "", stops([("١", drawn)], source))
+    bare = unicodedata.normalize("NFD", "نص " + word)
+    marks = [i for i, ch in enumerate(bare) if unicodedata.category(ch) == "Mn"]
+    lost = bare[:marks[-1]] + bare[marks[-1] + 1:]
+    check("...and the same item without that mark is still refused (%s)" % name,
+          "no /Lbl built" in stops([("١", "\u200f" + lost[::-1])], source))
+    check("...and without one letter too (%s)" % name,
+          "no /Lbl built" in stops([("١", "\u200f" + bare[1:][::-1])], source))
 
 if fails:
     print("\nLIST LABELS FAILED — %s" % fails)

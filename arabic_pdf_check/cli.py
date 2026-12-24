@@ -97,6 +97,54 @@ def verify_command(a) -> int:
     return 0 if cert["verdict"] == "PASS" else 1
 
 
+def words_command(a) -> int:
+    """Are the words a reader copies the words the source separated? Glued and split words, per reader."""
+    from conformance.checks import copied_words
+    from conformance.readers import available
+    try:
+        truth = open(a.truth, encoding="utf-8-sig").read()
+    except OSError as exc:
+        print(f"REFUSED — the truth file cannot be read: {exc}")
+        return 2
+    ok, missing = available()
+    if "pdfium" not in ok:
+        print(f"REFUSED — PDFium is not available: {missing.get('pdfium', 'no reason given')}")
+        return 2
+    report = {"readers": {}, "missing_readers": missing}
+    try:
+        for name, module in sorted(ok.items()):
+            pages = [copied_words.as_read(name, page) for page in module.pages_many([a.pdf])[0]]
+            source = truth.split("\f")
+            if len(source) > 1 and not source[-1].strip():
+                source = source[:-1]
+            if len(source) > 1 and len(source) != len(pages):
+                print(f"REFUSED — the truth text has {len(source)} page(s) (form feeds), the document {len(pages)}")
+                return 2
+            per_page = len(source) == len(pages) and len(pages) > 1
+            if not per_page:                       # no page breaks in the truth text: the document as a whole
+                source, pages = [truth], ["\n".join(pages)]
+            report["readers"][name] = [
+                {"page": page if per_page else None, "kind": kind, "words": what}
+                for page, kind, what in copied_words.compare_pages(source, pages, strict=name == "pdfium")]
+    except Exception as exc:
+        print(f"REFUSED — {type(exc).__name__}: {' '.join(str(exc).split())[:300]}")
+        return 2
+    if a.out:
+        with open(a.out, "w", encoding="utf-8") as fh:
+            json.dump(report, fh, ensure_ascii=False, indent=1, sort_keys=True)
+            fh.write("\n")
+    for name, rows in report["readers"].items():
+        counts = {kind: sum(row["kind"] == kind for row in rows) for kind in copied_words.KINDS}
+        print(f"{name}: " + (" · ".join(f"{kind} {n}" for kind, n in counts.items() if n) or "0"))
+        for row in rows:
+            if row["kind"] != "boundary":
+                where = f"p{row['page']} " if row["page"] else ""
+                print(f"  {where}{row['kind']} «{row['words']}»")
+    for name, why in missing.items():
+        print(f"{name}: NOT MEASURED — {why}")
+    return 1 if report["readers"]["pdfium"] else 0
+
+
 def controls_command(a) -> int:
     """Run the controls now and store them — the only command that runs the controls (readers and PDF tools)."""
     from conformance.readers import available, declared, limitations
@@ -188,6 +236,10 @@ def main(argv=None) -> int:
                         "header/footer text is reported NOT CHECKED — never `pass`")
     v.add_argument("-o", "--out", default=None, help="write the certificate JSON here")
     v.add_argument("--md", default=None, help="write the Arabic Markdown certificate here (else printed)")
+    w = sub.add_parser("words", help="glued and split words against a UTF-8 truth text (form feeds = page breaks)")
+    w.add_argument("pdf")
+    w.add_argument("--truth", required=True, help="the UTF-8 text the file was made from")
+    w.add_argument("-o", "--out", default=None, help="write the JSON report here")
     m = sub.add_parser("manifest", help="the thresholds, the readers and the controls they rest on")
     m.add_argument("-o", "--out", default=None)
     ctl = sub.add_parser("controls", help="run and store the reader controls (check never runs them)")
@@ -197,6 +249,8 @@ def main(argv=None) -> int:
     a = ap.parse_args(argv)
     if a.cmd == "check":
         return check_command(a)
+    if a.cmd == "words":
+        return words_command(a)
     if a.cmd == "verify":
         return verify_command(a)
     if a.cmd == "controls":

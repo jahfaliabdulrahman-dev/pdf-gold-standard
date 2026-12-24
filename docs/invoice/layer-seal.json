@@ -1,5 +1,5 @@
 {
  "case": "standard-no-crn.xml",
- "sha256": "5fce361e3e98c982e7e8908f1cf83c3f212430c5a0306462be32ac5d57298c9b",
- "because": "C1 (2026-12-10): the tailed invoice's layer moved from 1f569fd9 to 5fce361e because the gap letter is now a duplicate glyph with hmtx = /W and there is no U+2060/hidden copy. The second writer pass adds nothing and does not move the layer, and the tail-after-ins mutation still moves it (the seal can fail). Previous pin: P-1 review of standard-no-crn.xml, the only accepted corpus invoice whose layer MOVES when the tail pass runs after the ins allocation (1f569fd9 -> 54ea7e88)."
+ "sha256": "3568c26b5b5fc579c28ea0691bcc2cbf0dd3c4151ca02f513490673447f04926",
+ "because": "review of the copy-fault round (2026-12-24): the fit reads a show's true end and widens the line's measured glyph even when other text sits further along the line; the buyer's address label is now read on its own line, like the seller's. 25 invoice pages unchanged at 110 dpi; no word lost or added; only PDFium's copied lines differ."
 }

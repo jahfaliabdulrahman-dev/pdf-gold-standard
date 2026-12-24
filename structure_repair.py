@@ -599,9 +599,9 @@ def _structure_text(node, page, texts, index_of):
 
 
 def _char_signature(text, text_contract):
-    """Order-free identity of a block's words: the character multiset. Two blocks with the same letters
-    read the same however the reader orders them."""
-    return tuple(sorted(Counter("".join(text_contract.words(text))).items()))
+    """Order-free identity of a block: the multiset of its letters, digits and combining marks. Two blocks with
+    the same characters read the same however the reader orders them."""
+    return tuple(sorted(Counter(text_contract.characters(text)).items()))
 
 
 def _declared_list_items(NS, text_contract, render_markup):

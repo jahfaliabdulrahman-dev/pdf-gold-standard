@@ -28,6 +28,12 @@ TEXT_OPS = frozenset({"Tj", "TJ", "'", '\"'})
 
 PAGINATION, ARTIFACT = "pagination", "artifact"
 
+#: Where an operator may start in a content stream read by a pattern: at the start, or after white space or a
+#: closing delimiter. A `\b` is not enough — a NAME is a `/` and regular characters (ISO 32000-1 §7.3.5), so
+#: `\bTD\b` matched the table-cell tag in `/TD <</MCID 6>> BDC` and the writer refused the page for an
+#: operator it did not contain.
+OP = rb"(?<![^\s)\]>])"
+
 
 def _mul(m1, m2):
     """m1 × m2 in PDF's [a b c d e f] convention."""

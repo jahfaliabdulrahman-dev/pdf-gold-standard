@@ -155,7 +155,10 @@ jobs:
         run: python3 -m unittest scripts/test_form_font_override.py scripts/test_najd_gift_glyphs.py scripts/test_najd_pure_line.py
 
       - name: Vocalised paragraphs — raw Chrome output must fail, the rebuilt text layer must copy exactly
-        run: python3 scripts/test_vocalised.py
+        run: |
+          python3 scripts/test_vocalised.py
+          # a line that ends in a marked word keeps the writer's direction mark outside the word
+          python3 scripts/test_line_end_marks.py
 
       - name: Upload partial on failure (for inspection)
         if: failure()
@@ -407,6 +410,69 @@ jobs:
             dist/check-*.json
           if-no-files-found: error
 
+  build-copied-words:
+    # The words a reader copies are the words the source separated. Its own job, and one `build` REQUIRES: the
+    # screen-reader job is not in `build.needs`, so a gate placed there would not block a merge.
+    needs: [changes, build-guide, build-reports, build-report-print]
+    if: needs.changes.outputs.docs_only != 'true'
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - uses: ./.github/actions/setup-mac-env
+        with:
+          chrome-version: ${{ env.CHROME_VERSION }}
+          poppler-version: ${{ env.POPPLER_VERSION }}
+          with-poppler: 'true'
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: pdf.js — the fourth required reader, from the shipped lockfile into the cache
+        run: python3 -m arabic_pdf_check install-pdfjs
+
+      - uses: actions/download-artifact@v5
+        with:
+          name: guide-v3-pdf
+          path: .
+
+      - uses: actions/download-artifact@v5
+        with:
+          name: report-pdf
+          path: .
+
+      - uses: actions/download-artifact@v5
+        with:
+          name: report-print-pdf
+          path: .
+
+      - name: copied-words — no two words pasted and none cut, in all three documents
+        # PDFium: zero, no exceptions. The other readers: every position is listed by name in
+        # docs/layers/copied-words-limits.json, and one that no longer occurs is refused as well.
+        run: |
+          set -uo pipefail
+          status=0
+          PDF_SPEC=nav_spec python3 scripts/copied_words.py guide-v3-ar.pdf --json copied-guide.json || status=1
+          PDF_SPEC=report_spec python3 scripts/copied_words.py report.pdf --json copied-report.json || status=1
+          PDF_SPEC=report_print_spec python3 scripts/copied_words.py report-print.pdf --json copied-print.json || status=1
+          exit "$status"
+
+      - name: copied-words bites — every planted join and cut is found in PDFium's words
+        run: PDF_SPEC=report_spec python3 scripts/test_copied_words.py report.pdf
+
+      - name: No glyph beside a word space is over PDFium's threshold, in all three documents
+        run: python3 scripts/test_pdfium_layout.py guide-v3-ar.pdf report.pdf report-print.pdf
+
+      - name: Upload the copied-words reports (always — a red row must be readable)
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: copied-words-reports
+          path: copied-*.json
+
   build-screen-reader:
     # P1-4: the screen-reader gate reads the three built documents, not a fixture. It is separate from the
     # builds so a red gate names itself instead of looking like a build failure — and it runs here even while
@@ -498,6 +564,12 @@ jobs:
           # a declared list label is built or the build says which one was not: no document, so an unbuilt
           # label that stops the builds cannot also skip its own test
           python3 scripts/test_list_labels.py
+          # PDFium's two line-layout guesses (a glyph's advance is fitted to them) and the guards for a drawing
+          # inside a sentence: pages built in memory, no document and no Chrome
+          python3 scripts/test_pdfium_layout.py
+          python3 scripts/test_source_spacing.py
+          # a content-stream name (/TD) is not the operator TD
+          python3 scripts/test_operator_names.py
           # the reflow-reader gate (PDFium + pdf.js shapes): planted defects, no document needed
           python3 scripts/test_reflow_gate.py
           # the Acrobat gate's decision logic (reverse/repeat/split); Acrobat itself is macOS-only, not CI
@@ -670,6 +742,7 @@ jobs:
           python3 arabic_pdf_check/tests/test_schema_seal.py
           python3 arabic_pdf_check/tests/test_thresholds.py
           python3 arabic_pdf_check/tests/test_pages.py
+          python3 arabic_pdf_check/tests/test_words.py
           python3 arabic_pdf_check/tests/test_paths.py
           python3 arabic_pdf_check/tests/test_report_language.py
           python3 arabic_pdf_check/tests/test_privacy.py
@@ -1150,6 +1223,7 @@ jobs:
       - build-guide
       - build-reports
       - build-report-print
+      - build-copied-words
       - reading-copy
       - build-invoice
       - build-conformance
@@ -1167,6 +1241,7 @@ jobs:
           GUIDE_RESULT: ${{ needs.build-guide.result }}
           REPORTS_RESULT: ${{ needs.build-reports.result }}
           PRINT_RESULT: ${{ needs.build-report-print.result }}
+          COPIED_WORDS_RESULT: ${{ needs.build-copied-words.result }}
           READING_COPY_RESULT: ${{ needs.reading-copy.result }}
           INVOICE_RESULT: ${{ needs.build-invoice.result }}
           CONFORMANCE_RESULT: ${{ needs.build-conformance.result }}
@@ -1188,6 +1263,7 @@ jobs:
             "build-guide=$GUIDE_RESULT" \
             "build-reports=$REPORTS_RESULT" \
             "build-report-print=$PRINT_RESULT" \
+            "build-copied-words=$COPIED_WORDS_RESULT" \
             "reading-copy=$READING_COPY_RESULT" \
             "build-invoice=$INVOICE_RESULT" \
             "build-conformance=$CONFORMANCE_RESULT" \

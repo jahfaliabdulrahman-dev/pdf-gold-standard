@@ -14,6 +14,7 @@ import json
 import os
 import tomllib
 import types
+import unicodedata
 
 import pikepdf
 
@@ -76,6 +77,7 @@ def feature_named_destinations(pdf, spec, ctx=None) -> None:
 
 
 from conformance.pdfops import PAINT_OPS, TEXT_OPS, MARK_CIDS_KEY, model_boundary, text_shows, outside_bands  # noqa: E402  (one definition, shared with the gate)
+from conformance.cmap import parse_tu  # noqa: E402
 from stream_ops import unparse_hex_text as _unparse_hex_text  # noqa: E402
 from structure_repair import (feature_actualtext, feature_header_artifact,  # noqa: E402
                               feature_structure_semantics, split_shared_annotations)
@@ -143,6 +145,66 @@ def _wrap_untagged(instructions, bands=None, page_no=0):
             out.append(ins)
     flush()
     return out, added
+
+
+def spaces_between_tags(page):
+    """[(y, word before, word after)]: a space Chrome painted outside every tag, with tagged text on both sides.
+
+    Chrome does not tag white space that stands alone between an element and an `<svg>` (measured on the pinned
+    Chrome, 2026-12-23). The space is part of the sentence, not furniture (ISO 32000-1 §14.8.2.2, §14.8.2.5):
+    outside the declared band it stopped the build with a message about that band, and INSIDE the band it was
+    silently marked /Pagination. The running head and foot are untagged as a whole, so they have no tagged
+    neighbour and are not named here.
+    """
+    maps = {}
+    for name, font in (page.obj.get("/Resources", {}).get("/Font", {}) or {}).items():
+        if "/ToUnicode" in font:
+            maps[str(name)] = parse_tu(font.ToUnicode.read_bytes().decode("latin1"))
+    instructions = pikepdf.parse_content_stream(page)
+    positions = text_shows(instructions)
+    frames, font, texts = [], None, []
+    for ins in instructions:
+        op = str(ins.operator)
+        if op in ("BMC", "BDC"):
+            properties = ins.operands[1] if op == "BDC" and len(ins.operands) > 1 else None
+            frames.append(isinstance(properties, pikepdf.Dictionary) and "/MCID" in properties)
+        elif op == "EMC" and frames:
+            frames.pop()
+        elif op == "Tf":
+            font = str(ins.operands[0])
+        elif op in TEXT_OPS:
+            raw = b"".join(bytes(part) for part in (ins.operands[0] if op == "TJ" else [ins.operands[-1]])
+                           if isinstance(part, pikepdf.String))
+            table = maps.get(font, {})
+            texts.append(("".join(table.get(int.from_bytes(raw[i:i + 2], "big"), "?") for i in range(0, len(raw), 2)),
+                          any(frames)))
+    shows = [(x, y, size, text, tagged) for (_kind, x, y, size, _depth), (text, tagged) in zip(positions, texts)]
+    found = []
+    for x, y, size, text, tagged in shows:
+        if tagged or not text or text.strip():
+            continue
+        line = [o for o in shows if o[4] and o[3].strip() and abs(o[1] - y) <= 0.5 * max(size, o[2])]
+        before = max((o for o in line if o[0] < x), key=lambda o: o[0], default=None)
+        after = min((o for o in line if o[0] > x), key=lambda o: o[0], default=None)
+        if before and after:
+            found.append((y, _word_at(line, before[0], -1), _word_at(line, after[0], 1)))
+    return found
+
+
+def _word_at(line, x, step):
+    """A few characters of the tagged text next to a space, in reading order for a right-to-left line."""
+    near = sorted((o for o in line if (o[0] - x) * step >= 0), key=lambda o: o[0] * step)[:6]
+    text = "".join(o[3] for o in sorted(near, key=lambda o: o[0]))             # left to right, as drawn
+    if any(unicodedata.bidirectional(ch) in ("R", "AL") for ch in text):
+        text = text[::-1]
+    return text.strip()
+
+
+def refuse_untagged_spaces(pdf) -> None:
+    named = ["الصفحة %d: مسافة غير موسومة بجانب <svg>، اكتب &nbsp; (y=%.0f، بين «%s» و«%s»)" % (number, y, after, before)
+             for number, page in enumerate(pdf.pages, 1) for y, before, after in spaces_between_tags(page)]
+    if named:
+        raise SystemExit("postprocess: " + "\n  ".join(named[:8]))
 
 
 def _tag_orphan_runs(pdf, page, instructions, bands=(), page_no=0):
@@ -825,6 +887,7 @@ def apply(src: str, dst: str, profile: str = "web", features_path: str = None,
         # §12.5.2 BEFORE tagging: the nav links PyMuPDF's garbage=3 save merged into one object per button
         # become one object per page, so every OBJR has a page of its own. /P is stamped in normalise.
         split_shared_annotations(pdf)
+        refuse_untagged_spaces(pdf)
         for name, f in spec.get("features", {}).items():
             if f.get("stage") != 5 or profile not in f.get("profiles", []):
                 continue

@@ -546,6 +546,50 @@ content — inline or complex — in `<LBody>`), §5.2.1 (`ListNumbering`).
    After every tag change, compare the copy of every page in every required reader (and `pdftotext -raw`)
    with the previous build. Gate: `label-position` (list numbers only — the full comparison is still yours).
 
+## Words a reader copies — spaces, lines and drawings (measured 2026-12-23)
+
+The file can carry every space (ISO 32000-1 §14.8.2.5) and still paste two words together: PDFium skips a text
+object of no width (a blank space glyph) and guesses spaces and lines from the glyphs around them. These are
+project rules measured against `cpdf_textpage.cpp`, not the standard; we avoid the reader's limit, we do not fix a
+violation.
+
+1. **Gate the words, not the letters.** Compare each page's words with each reader's, both directions. A check
+   that joins a reader's pieces with a space hides exactly this defect. PDFium: zero glued, zero split, no words
+   lost while others appear (a join and a cut can hand each other's words), and the same word count; every other
+   reader's remaining position listed by name, a fixed one removed. A word's letters in another order are excused
+   only when the word is not purely Arabic (judged by its letters: harakat, digits and brackets aside): `js.pdf` is a reader reordering a run, «عمل» for «علم»
+   is another word. The only PDFium finding that may be declared is a `recombined` that is the reader's own defect,
+   in `reader_defect`, with its page, its words and the link of its bug report; it is warned on every run.
+   The source is not above suspicion: two Arabic words touching at an inline element's edge (`</b>مقابل`) are a
+   space left out, so the truth splits them there — a faithful copy of a typo must fail. What Arabic writes onto one
+   word stays joined: a proclitic chain (`وبالتالي`, `ولذلك`), an ending (`مكتبة`, `مهندسون`, `أخبرني`), a single
+   letter either side, a tatweel — but a pronoun after a definite noun (`الصحيح|كما`) is a word, because Arabic does
+   not attach one there.
+2. **A space is read only if the gap beats the wider neighbour's advance ÷ 2, 4, 5 or 6** (below 400, 700, 800,
+   above). A merged ligature of 1426 units asks for 237.7 while the space is 236. Narrow that glyph's ADVANCE
+   (a copied glyph, so `/W` equals `hmtx`), never below where its hidden letters start.
+3. **A raised mark can cut a line in two** (more than half the wider advance above the rightmost glyph): a list
+   number then pastes inside its sentence and a word loses its last letter. Widen the advance of the line's
+   rightmost letter or digit only. Do not move the marks: it changes pixels and other readers.
+4. **Never move ink to fix copy.** Only advances change; a show with no `Td` of its own gets one so it stays put.
+5. **A space alone between an element and `<svg>` is not tagged by Chrome.** Write `&nbsp;` (a `margin` removes
+   the space from the text). Inside a sentence, a drawing is `aria-hidden="true"`: `role="img"` reorders the
+   sentence in Preview and pastes `U+FFFC`.
+6. **In a content-stream regex a NAME is not an operator:** `\bTD\b` matches the tag in `/TD <<…>> BDC`.
+7. **Text read from the structure tree is in drawing order** (a mark can precede its letter): compare characters,
+   not words.
+8. **An invisible direction mark stands AT the glyph it guards**, never at the line origin beside it: PDFium
+   orders a line by x and copied an RLM between a letter and its mark, which stops the build on a line that ends
+   in a marked word.
+9. **A Latin name followed by a number or a symbol, inside an Arabic line, is copied from PDFium in the wrong
+   order** (`Ace 1.4.6` → `1.4.6 Ace`, `PDF/UA` → `UA/PDF`, `pdf.js` → `js.pdf`). It breaks UAX #9 (W7, N1):
+   `CFX_BidiString` cuts the line into runs and reverses the whole list — on every line of a `/Direction /R2L`
+   document. No spelling in the source is known to fix
+   it — no-break spaces, LRM, a word joiner, no space, a hyphen and a slash all reverse too. The fix belongs to
+   PDFium ([issue 593531962](https://issues.chromium.org/issues/593531962)); do not spend a round on the source.
+   A word gate that ignores order names only the places where the Arabic prefix moves from one word to another
+   (`وAce 1.4.6` → `و1.4.6 Ace`); a one-word name passes even with the prefix on it (`وPDF/UA`, `وpdf.js`).
+
 ## Reflow-reader order — what @Voice reads (قارئات إعادة التدفق)
 
 **Rule:** a reflow reader does not read the tag tree. It follows **draw order**, infers headings from **font
