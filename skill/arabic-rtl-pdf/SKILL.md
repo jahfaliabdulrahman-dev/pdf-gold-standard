@@ -587,7 +587,8 @@ violation.
    document. No spelling in the source is known to fix
    it — no-break spaces, LRM, a word joiner, no space, a hyphen and a slash all reverse too. The fix belongs to
    PDFium ([issue 593531962](https://issues.chromium.org/issues/593531962)); do not spend a round on the source.
-   A word gate that ignores order names only the places where an Arabic prefix (و، بـ، لـ) is written onto the name.
+   A word gate that ignores order names only the places where the Arabic prefix moves from one word to another
+   (`وAce 1.4.6` → `و1.4.6 Ace`); a one-word name passes even with the prefix on it (`وPDF/UA`, `وpdf.js`).
 
 ## Reflow-reader order — what @Voice reads (قارئات إعادة التدفق)
 

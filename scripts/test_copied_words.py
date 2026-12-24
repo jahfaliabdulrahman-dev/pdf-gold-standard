@@ -94,6 +94,8 @@ def arabic_orders() -> None:
     check("a run with a Latin letter in it, or of digits alone, may still be read in another order",
           cw.page_findings(cw.keys("هذا PDF/UA نافع"), cw.keys("هذا UA/PDF نافع"), strict=True) == []
           and cw.page_findings(cw.keys("هذا 146 نافع"), cw.keys("هذا 641 نافع"), strict=True) == [])
+    check("the documented limit: a one-word Latin name is excused even with a prefix on it",
+          cw.page_findings(cw.keys("هذا وPDF/UA نافع"), cw.keys("هذا وUA/PDF نافع"), strict=True) == [])
 
 
 BUG = "https://issues.chromium.org/issues/593531962"
@@ -147,7 +149,8 @@ def reader_defects() -> None:
     out = gate.problems([row], dict(limits, reader_defect=[dict(row, bug=BUG)]), measured)
     check("another reader cannot be declared there",
           any("takes a pdfium recombined only" in p for p in out) and any("not declared: mupdf" in p for p in out), out)
-    for without in ({}, {"bug": ""}, {"bug": "593531962"}, {"bug": "https://"}, {"bug": "https://issues.chromium.org"}):
+    for without in ({}, {"bug": ""}, {"bug": "593531962"}, {"bug": "https://"}, {"bug": "https://issues.chromium.org"},
+                    {"bug": "https://issues.chromium.org/\u0661\u0662"}):
         out = gate.problems([seven], dict(limits, reader_defect=[dict(seven, **without)]), measured)
         check("an entry without its bug link is refused, and the finding still fails (%r)" % (without,),
               any("`bug`" in p for p in out) and any(p.startswith("pdfium p7 recombined") for p in out), out)

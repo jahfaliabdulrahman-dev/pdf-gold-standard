@@ -167,8 +167,8 @@ def declared(spec_name: str, path: str = LIMITS_PATH) -> dict:
             "warn": entry.get("warn", []), "reader_defect": entry.get("reader_defect", [])}
 
 
-#: a full link to one report: host, then a path that ends in its number
-BUG_LINK = re.compile(r"https://[\w.-]+\.[a-z]{2,}/\S*\d/?\Z")
+#: the SHAPE of a link to one report: a host, then a path ending in a number. It does not prove the report exists.
+BUG_LINK = re.compile(r"https://[\w.-]+\.[a-z]{2,}/\S*\d/?\Z", re.ASCII)
 
 
 def _bug(row) -> str:
