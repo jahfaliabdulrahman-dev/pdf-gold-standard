@@ -13,6 +13,8 @@ from __future__ import annotations
 import re
 import unicodedata
 
+import pikepdf
+
 from conformance import pdfium_layout
 from conformance.pdfops import OP
 
@@ -39,6 +41,22 @@ def _text_of(st, cid):
     return st.map[cid] if cid in st.map else st.base(cid)
 
 
+def _is_anchor(st, codes, units, text):
+    """A marks wrapper's anchor (`fix_text_layer.place_mark_anchors`): a blank glyph of no width mapped to
+    U+200B. PDFium never sees it (`ProcessTextObject` returns on an empty box), so it is no part of a line here,
+    or a second writer pass would fit the glyphs around a neighbour PDFium does not have. Its CID was made by an
+    earlier pass, so the glyph is read from the font's /CIDToGIDMap, not from this pass's aliases."""
+    if any(units) or not text or text.strip("\u200b"):
+        return False
+    font = getattr(st, "D", None)                 # the writer's own state; a reader's state maps every CID itself
+    stored = font.get("/CIDToGIDMap") if font is not None else None
+    table = stored.read_bytes() if isinstance(stored, pikepdf.Stream) else b""
+    order = st.tt.getGlyphOrder()
+    gids = [st.gid[c] if c in st.gid else int.from_bytes(table[2 * c:2 * c + 2], "big") if table else c
+            for c in codes]
+    return all(g < len(order) and st.tt["glyf"][order[g]].numberOfContours == 0 for g in gids)
+
+
 def layout_shows(data, fontmap, st_of):
     """Every show of one content stream in stream order, in page space: what PDFium's line layout reads."""
     identity = (1, 0, 0, 1, 0, 0)
@@ -61,12 +79,14 @@ def layout_shows(data, fontmap, st_of):
                 page = _matmul(_matmul((1, 0, 0, 1, pen, 0), line), ctm)
                 scale = (page[0] ** 2 + page[1] ** 2) ** 0.5
                 shown = abs(size) * scale
-                out.append({
-                    "at": t.start(7) - 1, "hex": t.start(7), "st": st, "codes": codes, "units": units, "tf": size,
-                    "size": shown, "x": page[4], "y": page[5], "end": page[4] + sum(units) * shown / 1000,
-                    "first": units[0], "last": units[-1], "pen": pen, "moved": moved,
-                    "upright": abs(page[1]) < 1e-6 and abs(page[2]) < 1e-6,
-                    "inked": any(_inked(st, c) for c in codes), "text": "".join(_text_of(st, c) for c in codes)})
+                text = "".join(_text_of(st, c) for c in codes)
+                if not _is_anchor(st, codes, units, text):
+                    out.append({
+                        "at": t.start(7) - 1, "hex": t.start(7), "st": st, "codes": codes, "units": units,
+                        "tf": size, "size": shown, "x": page[4], "y": page[5],
+                        "end": page[4] + sum(units) * shown / 1000, "first": units[0], "last": units[-1],
+                        "pen": pen, "moved": moved, "upright": abs(page[1]) < 1e-6 and abs(page[2]) < 1e-6,
+                        "inked": any(_inked(st, c) for c in codes), "text": text})
                 pen += sum(units) / 1000 * size
             moved = False
         elif t.group(8) == b"BT":
