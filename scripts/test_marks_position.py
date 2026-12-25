@@ -28,9 +28,12 @@ import unicodedata
 import pikepdf
 import pymupdf
 
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
+from conformance.cmap import parse_tu  # noqa: E402
+
 #: the source whose heard lines are held by name (the report and its print copy are printed from it): page 6, the
 #: heading and both lines of «ماذا نقيس بالضبط؟» the owner heard out of order
-HEARD_SOURCE = "report-v1.html"
+HEARD_SOURCE, HEARD_PAGE = "report-v1.html", 6
 HEARD = ("القياس: خمسة قراء، لا متوسط", "كلمات في ترتيبها، لا حروفا متفرقة: النص",
          "المستخرج يقارن بكلمات المصدر بترتيبها، فالكلمة")
 PATHS = ("direct", "display-list")
@@ -64,18 +67,18 @@ def wrappers(instructions):
 
 
 def rewrite(source, target, dropped):
-    """A copy of `source` without the instructions `dropped(instructions)` names."""
+    """A copy of `source` without the instructions `dropped(instructions, page)` names."""
     with pikepdf.open(source) as pdf:
         for page in pdf.pages:
             instructions = list(pikepdf.parse_content_stream(page))
-            drop = dropped(instructions)
+            drop = dropped(instructions, page)
             if drop:
                 kept = [ins for k, ins in enumerate(instructions) if k not in drop]
                 page.Contents = pdf.make_stream(pikepdf.unparse_content_stream(kept))
         pdf.save(target)
 
 
-def wrapped_glyphs(instructions):
+def wrapped_glyphs(instructions, _page=None):
     """No wrapper and no wrapped show; every positioning and font operator stays."""
     drop = set()
     for first, last in wrappers(instructions):
@@ -83,14 +86,20 @@ def wrapped_glyphs(instructions):
     return drop
 
 
-def anchors(instructions):
-    """What the writer put there for MuPDF: a wrapper's first show when it has its own `Tm` before it and the
-    first mark's `Tm` right after it. A wrapper's marks are placed with `Tm Td Tj`, then `Td Tj`, so no drawn mark
-    stands between two `Tm` — taking any first show would drop real marks and let the check bite for that."""
-    drop = set()
+def anchors(instructions, page):
+    """What the writer put there for MuPDF: a wrapper's first show when it has its own `Tm` before it, the first
+    mark's `Tm` right after it, and copies as U+200B. A wrapper's marks are placed with `Tm Td Tj`, then `Td Tj`,
+    so no drawn mark stands between two `Tm`; a line-end space the writer put first does, and copies as U+0020."""
+    drop, maps = set(), {}
     for first, last in wrappers(instructions):
         shows = [k for k in range(first, last) if str(instructions[k].operator) == "Tj"]
-        if len(shows) > 1 and all(str(instructions[k].operator) == "Tm" for k in (shows[0] - 1, shows[0] + 1)):
+        if len(shows) < 2 or any(str(instructions[k].operator) != "Tm" for k in (shows[0] - 1, shows[0] + 1)):
+            continue
+        font = next(str(instructions[k].operands[0]) for k in range(shows[0], -1, -1)
+                    if str(instructions[k].operator) == "Tf")
+        if font not in maps:
+            maps[font] = parse_tu(page.Resources.Font[font].ToUnicode.read_bytes().decode("latin-1"))
+        if maps[font].get(int.from_bytes(bytes(instructions[shows[0]].operands[0]), "big")) == "\u200b":
             drop.add(shows[0])
     return drop
 
@@ -157,7 +166,7 @@ def measure(path, work):
         if source == HEARD_SOURCE:
             for label, keep_tabs, what in (("heard-line-whole", False, "no line carries"),
                                            ("heard-line-unbroken", True, "no line carries, with no tab inside,")):
-                lines = [plain(line, keep_tabs) for page in read for line in page]
+                lines = [plain(line, keep_tabs) for line in read[HEARD_PAGE - 1]]
                 for wanted in HEARD:
                     check(f"{name}/{how}/{label}", any(wanted in line for line in lines), f"{what} «{wanted}»")
         caught = differing_pages(lines_of(unanchored, how), want)

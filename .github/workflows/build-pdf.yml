@@ -439,7 +439,13 @@ jobs:
           path: .
 
       - name: A drawn-marks wrapper cuts no line of MuPDF's text, and the sentences heard on page 6 are unbroken
-        run: python3 scripts/test_marks_position.py guide-v3-ar.pdf report.pdf report-print.pdf
+        # one call per document: each must bite on its own, and a red one does not hide the next
+        run: |
+          status=0
+          python3 scripts/test_marks_position.py guide-v3-ar.pdf || status=1
+          python3 scripts/test_marks_position.py report.pdf || status=1
+          python3 scripts/test_marks_position.py report-print.pdf || status=1
+          exit $status
 
   build-copied-words:
     # The words a reader copies are the words the source separated. Its own job, and one `build` REQUIRES: the
