@@ -22,6 +22,10 @@ def text_origins(pdf):
     The gate needs glyph positions, not a text search: a search anchor for a common word ("في", "لا") lands
     on another line and turns a correct RTL line into a false "vertical" inversion. This follows the text
     matrix and the graphics CTM through the page stream, so the position belongs to the MCID itself.
+
+    A drawn-marks wrapper (`/ActualText` of one tab) is not where the element's text starts: it holds marks
+    that stand off their letters and, for MuPDF, a blank anchor that may stand on a line of its own
+    (`fix_text_layer.place_mark_anchors`). Its shows are not read here.
     """
     identity = (1.0, 0.0, 0.0, 1.0, 0.0, 0.0)
 
@@ -38,7 +42,7 @@ def text_origins(pdf):
     out = {}
     for pno, page in enumerate(pdf.pages):
         ctm, stack, tm, size = identity, [], identity, 12.0
-        mc_stack, seen = [], {}
+        mc_stack, seen, wrappers = [], {}, []
         for ops, op in pikepdf.parse_content_stream(page):
             name = str(op)
             if name == "q":
@@ -64,12 +68,15 @@ def text_origins(pdf):
                     if isinstance(props, pikepdf.Dictionary) and "/MCID" in props:
                         mcid = int(props.MCID)
                 mc_stack.append(mcid)
+                wrappers.append(name == "BDC" and bool(ops) and isinstance(ops[-1], pikepdf.Dictionary)
+                                and str(ops[-1].get("/ActualText", "")) == "\t")
             elif name == "EMC":
                 if mc_stack:
                     mc_stack.pop()
+                    wrappers.pop()
             elif name in ("Tj", "TJ", "'", '"'):
                 current = next((m for m in reversed(mc_stack) if m is not None), None)
-                if current is not None and current not in seen:
+                if current is not None and current not in seen and not any(wrappers):
                     x, y = apply(ctm, *apply(tm, 0.0, 0.0))
                     seen[current] = (x, y, size)
         out[pno] = seen

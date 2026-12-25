@@ -410,6 +410,43 @@ jobs:
             dist/check-*.json
           if-no-files-found: error
 
+  build-marks:
+    # What MuPDF copies around the drawn marks, on the three built documents. Its own job: a red here must not
+    # skip the gates that need the same documents.
+    needs: [changes, build-guide, build-reports, build-report-print]
+    if: needs.changes.outputs.docs_only != 'true'
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: ./.github/actions/setup-mac-env
+        with:
+          chrome-version: ${{ env.CHROME_VERSION }}
+
+      - uses: actions/download-artifact@v5
+        with:
+          name: guide-v3-pdf
+          path: .
+
+      - uses: actions/download-artifact@v5
+        with:
+          name: report-pdf
+          path: .
+
+      - uses: actions/download-artifact@v5
+        with:
+          name: report-print-pdf
+          path: .
+
+      - name: A drawn-marks wrapper cuts no line of MuPDF's text, and the sentences heard on page 6 are unbroken
+        # one call per document: each must bite on its own, and a red one does not hide the next
+        run: |
+          status=0
+          python3 scripts/test_marks_position.py guide-v3-ar.pdf || status=1
+          python3 scripts/test_marks_position.py report.pdf || status=1
+          python3 scripts/test_marks_position.py report-print.pdf || status=1
+          exit $status
+
   build-copied-words:
     # The words a reader copies are the words the source separated. Its own job, and one `build` REQUIRES: the
     # screen-reader job is not in `build.needs`, so a gate placed there would not block a merge.
@@ -1224,6 +1261,7 @@ jobs:
       - build-reports
       - build-report-print
       - build-copied-words
+      - build-marks
       - reading-copy
       - build-invoice
       - build-conformance
@@ -1242,6 +1280,7 @@ jobs:
           REPORTS_RESULT: ${{ needs.build-reports.result }}
           PRINT_RESULT: ${{ needs.build-report-print.result }}
           COPIED_WORDS_RESULT: ${{ needs.build-copied-words.result }}
+          MARKS_RESULT: ${{ needs.build-marks.result }}
           READING_COPY_RESULT: ${{ needs.reading-copy.result }}
           INVOICE_RESULT: ${{ needs.build-invoice.result }}
           CONFORMANCE_RESULT: ${{ needs.build-conformance.result }}
@@ -1264,6 +1303,7 @@ jobs:
             "build-reports=$REPORTS_RESULT" \
             "build-report-print=$PRINT_RESULT" \
             "build-copied-words=$COPIED_WORDS_RESULT" \
+            "build-marks=$MARKS_RESULT" \
             "reading-copy=$READING_COPY_RESULT" \
             "build-invoice=$INVOICE_RESULT" \
             "build-conformance=$CONFORMANCE_RESULT" \

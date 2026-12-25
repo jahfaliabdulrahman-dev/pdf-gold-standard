@@ -188,6 +188,12 @@ stands at the mark instead of the line origin. Against `main` (454a3af): no pixe
 page 17 (`&nbsp;` beside the drawn arrows). najd's second-pass layer is the same before and after this change.
 After the review of the same day the fit became `pdfium_fit.py` (a show's true end; the glyph PDFium measures;
 marks and rotated text left out): report and report-print re-seated again, readers' text identical, 0 pixels.
+
+The marks anchor (2026-12-25) re-seats guide, report and report-print. The writer moved on purpose: a marks wrapper
+whose tab would cut a line of MuPDF's text now opens with one blank, zero-width glyph (`place_mark_anchors`), and
+`pdfium_fit` leaves that glyph out of its line model, as PDFium does. Against `main` (14ae259), at 300 dpi: no pixel
+moved on any page under MuPDF, PDFium or poppler; PDFium's, poppler's and PDFKit's text is unchanged; over each new
+build pass 3 equals pass 2 and pass 2 renders SAME. najd was not rebuilt and keeps its golden.
 """
 import hashlib
 import os
@@ -207,10 +213,10 @@ import spec_loader  # noqa: E402
 SPECS = {"guide-v3-ar": "nav_spec", "report": "report_spec", "najd": "najd_spec", "report-print": "report_print_spec"}
 
 GOLDEN = {
-    "guide-v3-ar": "72a619d2778a57aacd189b24abbf0297c7e02d7c8f85272745e32d3696f1acf1",
-    "report": "4b87ef9bc56714478923d8630b7a3676ea783666090099f22720dc1a82894029",
+    "guide-v3-ar": "c560da04978794d443a6a78816e7ebf08e0d812f826434d49764f5e75ce3a8ac",
+    "report": "0fb0801b585ef2bfcc377c27d321cef3f6cf0635d632e21f5d4184614b12c3ea",
     "najd": "b53e01efb9e73c0714046822ab2faa8a9f0d23107a838289baacf4631b10bc60",
-    "report-print": "288ce0d100fdd8e3a0f33ec9a5c8d11eaba3c68624e0dd1cf6cb441695d19475",
+    "report-print": "e70b0531579d19b2f731eca3ba73928301d3037c356122d79d7664f647c4beff",
 }
 
 fails = []

@@ -28,7 +28,7 @@ Usage: fix_text_layer.py in.pdf out.pdf
 Measured on guide v2.1 (word sequence vs source): Preview 80.8→98.8%, PDFium 37.0→95.7%, poppler 78.3→95.1%,
 MuPDF 13.5→80.0%, pdf.js 12.3→58.7%.
 """
-import collections, copy, io, os, re, struct, sys, unicodedata
+import collections, copy, io, math, os, re, struct, sys, unicodedata
 
 import pikepdf
 from fontTools.ttLib import TTFont
@@ -418,7 +418,10 @@ def hoist_marks(data, fontmap, st_of, stats):
         pre = [b"BT\n" + HM + MARKS_ACTUAL]; cur = None; cx = cy = 0.0
         for font, tm, x, y, h in marks:
             if (font, tm) != cur:
-                pre.append(b"%s %s Tf\n%s\n" % (font[0], font[1], tm)); cur = (font, tm); cx = cy = 0.0
+                pre.append(b"%s %s Tf\n" % (font[0], font[1]))
+                if cur is None:                          # the wrapper's first glyph: place_mark_anchors()
+                    pre.append(b"%%%%AT %s%%%%\n" % h[:4])
+                pre.append(tm + b"\n"); cur = (font, tm); cx = cy = 0.0
             pre.append(b"%.7f %.7f Td <%s> Tj\n" % (x - cx, y - cy, h)); cx, cy = x, y
         pre.append(b"EMC\nET\n"); stats["marks_hoisted"] += len(marks)
         line = b"".join(out)
@@ -436,6 +439,186 @@ def hoist_marks(data, fontmap, st_of, stats):
                 stats["rlm_line_start"] += 1
         return b"".join(pre) + line
     return BLOCK.sub(one, data)
+
+
+#: The operators that move MuPDF's pen or the space it is measured in, and the place an anchor was asked for
+ANCHOR_TOK = re.compile(
+    rb"%%AT ([0-9A-Fa-f]{4})%%\n"                                      # 1: an anchor's place
+    rb"|(-?[\d.]+) (-?[\d.]+) (-?[\d.]+) (-?[\d.]+) (-?[\d.]+) (-?[\d.]+) (cm|Tm)\b"   # 2-7, 8
+    rb"|(-?[\d.]+) (-?[\d.]+) (?:Td|TD)\b"                               # 9, 10
+    rb"|(/F\w+)\s+([\d.]+)\s+Tf"                                          # 11, 12
+    rb"|\b([0-7]) Tr\b"                                                    # 13
+    rb"|<([0-9A-Fa-f]+)>\s*Tj"                                             # 14
+    rb"|" + OP + rb"(q|Q|BT|EMC)\b")                                        # 15
+#: MuPDF's line thresholds, in em (stext-device.c: BASE_MAX_DIST and SPACE_MAX_DIST)
+MUPDF_SAME_LINE = 0.8
+
+
+def _times(m, n):
+    """The PDF matrix product m x n (apply m, then n)."""
+    a, b, c, d, e, f = m
+    A, B, C, D, E, F = n
+    return (a * A + b * C, a * B + b * D, c * A + d * C, c * B + d * D, e * A + f * C + E, e * B + f * D + F)
+
+
+def _mupdf_bidi(text, current):
+    """MuPDF's `guess_bidi_level` (pdf-op-run.c): the level a glyph gets from the first character it maps to."""
+    kind = unicodedata.bidirectional(text[0]) if text else "ON"
+    if kind in ("CS", "NSM", "BN", "B", "S", "WS", "ON"):
+        return current
+    return 1 if kind in ("R", "AL", "AN") else 0
+
+
+def _from_pen(pen, origin, axis, size):
+    """`(along, across)`: how far `origin` stands from `pen`, in em, along the baseline and off it."""
+    ux, uy = axis
+    dx, dy = origin[0] - pen[0], origin[1] - pen[1]
+    return (ux * dx + uy * dy) / size, (ux * dy - uy * dx) / size
+
+
+def _mupdf_breaks(pen, level, origin, next_level, axis, size):
+    """MuPDF starts a new line between a pen and the next glyph (`fz_add_stext_char_imp`, to the thresholds its
+    left-to-right and right-to-left branches share): off the baseline, or a long jump along it — a jump it
+    ignores when the direction changes."""
+    along, across = _from_pen(pen, origin, axis, size)
+    return abs(across) >= MUPDF_SAME_LINE or (level == next_level and abs(along) >= MUPDF_SAME_LINE)
+
+
+def _anchor_point(ask):
+    """Where an anchor goes, or None when the tab at the mark's own place leaves MuPDF's lines as they are.
+
+    `ask["readings"]` holds the pen before the wrapper and the glyph after it, once for each of MuPDF's two
+    readings (from the page; through a display list). The anchor goes by the first one the tab would change.
+    """
+    own, tab = ask["own"], ask["level"]
+    for before, last_level, after in ask["readings"]:
+        if before is None or after is None:
+            continue                            # the tab opens or closes the page: at worst a line of its own
+        origin, level, axis, size = after
+        without = _mupdf_breaks(before, last_level, origin, level, axis, size)
+        if without == (_mupdf_breaks(before, last_level, own, tab, axis, size)
+                       or _mupdf_breaks(own, tab, origin, level, axis, size)):
+            continue
+        if tab == last_level:
+            return before                       # the pen does not move and the direction does not change
+        # The tab opens its text object, so its direction is left-to-right. After right-to-left text MuPDF then
+        # ignores ANY jump on the same baseline, both to the tab and away from it: two columns became one line.
+        along, across = _from_pen(before, origin, axis, size)
+        if abs(across) >= MUPDF_SAME_LINE or abs(along) < MUPDF_SAME_LINE:
+            return before                       # the next glyph is on another line, or near: it goes there anyway
+        if not without:
+            return origin                       # MuPDF joins them across the change of direction: so must the tab
+        ux, uy = axis                           # without the wrapper it starts a new line here: the tab takes a
+        return (before[0] - uy * 1.2 * size, before[1] + ux * 1.2 * size)      # line of its own, off both
+    return None
+
+
+def place_mark_anchors(data, fontmap, st_of, stats):
+    """Give a marks wrapper a first glyph placed where its tab cuts no line of MuPDF's text — where one is needed.
+
+    MuPDF writes the wrapper's one tab where the wrapper's FIRST glyph stands and drops the other glyphs
+    (stext-device.c, `do_extract_within_actualtext`), then decides from that place whether a new line began
+    (`fz_add_stext_char_imp`). A mark stands off the line's pen, so between two words the tab opened a line of its
+    own and the next word another: a heading of the report was copied from «لا متوسط», before «القياس: خمسة
+    قرّاء،». The anchor is that first glyph: blank, and on MuPDF's pen — where the last glyph before the wrapper
+    left it. A blank glyph has no width on the page, so PDFium never sees it (`ProcessTextObject` returns on an
+    empty rect). Nothing drawn moves and the order of painting stays, so no pixel changes. Where the mark's own
+    place already leaves MuPDF's lines alone, nothing is added: PDFKit reads every extra glyph, and split two
+    lines of the Najd gift over anchors it did not need.
+
+    MuPDF has two readings and the anchor holds in both. `page.get_text()` sees every glyph. A display list
+    (`mutool draw`, and any viewer that keeps one) drops a node whose box is empty — a blank glyph hidden with
+    `3 Tr` — so its pen differs after one, and the anchor itself is shown in the marks' own render mode.
+
+    It runs after every pass that adds a show, because any of them can move that pen. A combining mark (Mn) does
+    not move MuPDF's pen.
+    """
+    ctm, stack, tm, line, pen = (1, 0, 0, 1, 0, 0), [], (1, 0, 0, 1, 0, 0), (0.0, 0.0), 0.0
+    font, size, mode, wrapped, opening = None, 0.0, 0, False, False
+    level = 0                                   # MuPDF's direction now (per glyph, whoever reads it)
+    seen = [(None, 0), (None, 0)]               # per reading: its pen, and the direction of its last character
+    asked = []
+
+    for t in ANCHOR_TOK.finditer(data):
+        if t.group(1) is not None:
+            asked.append({"span": t.span(), "cid": t.group(1), "font": font, "ctm": ctm, "level": level,
+                          "readings": [[pen_, level_, None] for pen_, level_ in seen], "own": None})
+            opening = True
+        elif t.group(8) is not None:
+            m = tuple(float(t.group(i)) for i in range(2, 8))
+            if t.group(8) == b"cm":
+                ctm = _times(m, ctm)
+            else:
+                tm, line, pen = m, (0.0, 0.0), 0.0
+        elif t.group(9) is not None:
+            line, pen = (line[0] + float(t.group(9)), line[1] + float(t.group(10))), 0.0
+        elif t.group(11) is not None:
+            font, size = t.group(11), float(t.group(12))
+        elif t.group(13) is not None:
+            mode = int(t.group(13))
+        elif t.group(14) is not None:
+            F = fontmap.get(font.decode()) if font else None
+            st = st_of(F) if F is not None and F.get("/Subtype") == "/Type0" else None
+            h = t.group(14).decode()
+            a, b, c, d, e, f = _times(tm, ctm)
+            for i in range(0, len(h), 4):
+                cid = int(h[i:i + 4], 16)
+                advance = _advance(st, h[i:i + 4].encode(), size)
+                text = (st.map.get(cid) or st.base(cid)) if st else ""
+                level = _mupdf_bidi(text, level)
+                x, y = line[0] + pen, line[1]
+                origin = (a * x + c * y + e, b * x + d * y + f)
+                on_line = False
+                if opening:                      # the wrapper's first glyph as the stream stands now
+                    opening = False
+                    if cid == int(asked[-1]["cid"], 16):
+                        wrapped, asked[-1]["own"] = True, origin
+                        seen = [(where, asked[-1]["level"]) for where, _ in seen]      # the tab is a character
+                    else:                        # a line-end space was put first: the tab already stands on the line
+                        asked[-1]["cid"], on_line = None, True
+                if not wrapped:
+                    # a hidden blank glyph is all a display list can drop (when it is a node of its own)
+                    readers = (0,) if st and mode == 3 and st.gid.get(cid, cid) in st.empty else (0, 1)
+                    moves = not (text and unicodedata.category(text[0]) == "Mn")
+                    length = math.hypot(a, b)
+                    for r in readers:
+                        if moves and length:
+                            for ask in asked:
+                                if ask["readings"][r][2] is None:
+                                    ask["readings"][r][2] = (origin, level, (a / length, b / length),
+                                                             size * math.sqrt(abs(a * d - b * c)) or 1.0)
+                        end = (a * (x + advance) + c * y + e, b * (x + advance) + d * y + f) if moves else seen[r][0]
+                        seen[r] = (end, level)
+                wrapped = wrapped or on_line
+                pen += advance
+        else:
+            op = t.group(15)
+            if op == b"q":
+                stack.append((ctm, mode))
+            elif op == b"Q":
+                ctm, mode = stack.pop() if stack else (ctm, mode)
+            elif op == b"BT":
+                tm, line, pen, level = (1, 0, 0, 1, 0, 0), (0.0, 0.0), 0.0, 0
+            else:
+                wrapped = False
+
+    for ask in reversed(asked):
+        start, end = ask["span"]
+        a, b, c, d, e, f = ask["ctm"]
+        det = a * d - b * c
+        where = _anchor_point(ask) if ask["cid"] is not None else None
+        F = fontmap.get(ask["font"].decode()) if ask["font"] else None
+        blank = st_of(F).mark_cid(WJ) if where is not None and det and F is not None else None
+        if blank is None:
+            if where is not None:                # a subset with no empty glyph (or a flat matrix): said, not hidden
+                stats["anchor_unresolved"] += 1
+            data = data[:start] + data[end:]
+            continue
+        x, y = where[0] - e, where[1] - f
+        x, y = (x * d - y * c) / det, (y * a - x * b) / det
+        data = data[:start] + b"1 0 0 -1 %.7f %.7f Tm\n<%04X> Tj\n" % (x, y, blank) + data[end:]
+        stats["marks_anchored"] += 1
+    return data
 
 
 def split_units(text):
@@ -2177,7 +2360,8 @@ def process(src, dst, strict_widths=False, same_baseline=False):
             out.append(new[pos:])
             laid = space_wrapped_lines(join_lines(direction_marks(close_gaps(hoist_marks(b"".join(out), fontmap, st_of, stats), fontmap, st_of, stats), fontmap, st_of, stats), fontmap, st_of, stats), fontmap, st_of, stats, page=page, element=elements,
                                        same_baseline=same_baseline)
-            cs.write(fit_pdfium_layout(laid, mask_f5_separators(laid), fontmap, st_of, stats))
+            fitted = fit_pdfium_layout(laid, mask_f5_separators(laid), fontmap, st_of, stats)
+            cs.write(place_mark_anchors(fitted, fontmap, st_of, stats))      # last: no show is added after it
     for st in states.values():
         st.finish(pdf)
     pdf.save(dst)
