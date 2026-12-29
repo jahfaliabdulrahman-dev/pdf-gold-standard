@@ -376,7 +376,7 @@ U+200B (Preview drops a run of it; it kept U+2060, U+200C, U+200F, U+FEFF, U+00A
 wrapped in `/Span <</ActualText <FEFF0009>>> BDC … EMC` — PDFium skips a marked-content block whose ActualText has
 nothing printable, poppler and MuPDF replace the block by the one tab. Tab is the only value Preview ignores
 completely (LF gave a blank line per line, CR/FF/NUL/U+FFFF were pasted). Result: Preview, PDFium paste the text
-and nothing else; MuPDF adds a tab at the line start; poppler rises 5→93% words exact (it no longer cuts the line
+and nothing else; MuPDF inserts a tab where the wrapper's first character sits, which can be mid-line (30 lines in `report.pdf` v3.2.1 carry a mid-line tab); poppler rises 5→93% words exact (it no longer cuts the line
 at each mark). Test: `clean-paste` in `scripts/test_vocalised.py`.
 
 Latin phrase inside an Arabic line: it is a bidi isolate in the HTML but the PDF carries no isolate, so Preview moved
@@ -385,6 +385,72 @@ zero-width glyphs mapped to direction marks — LRM outside a bracket that belon
 sentence punctuation at the line edge — and Preview returns «(Business Process» / «Model and Notation).». PDFium
 still swaps the words of a multi-word Latin phrase (it treats the space between them as RTL; neither marks nor
 `/ActualText` over the phrase changed that — measured).
+
+### Read-aloud limits in PDF (2026-12-29; PR #107 closed unmerged)
+
+No-regression in copy/paste outranks read-aloud improvements inside the PDF. The two limits below remain open in PDF
+by design; **anyone who needs read-aloud should be given the EPUB reading copy**. The owner listened to the EPUB
+reading copy in ReadEra on Android and found it sound — this is **one person's test on one app, not a screen-reader
+test** (screen readers: لم يُقس). ReadEra's underlying engine is unknown; do **not** assume or claim it is MuPDF.
+
+#### Limit 1 — Diacritic wrappers (`MARKS_ACTUAL`) can cut lines in MuPDF
+
+Because MuPDF inserts a tab at the position of the wrapper's first character (not always at line start), a wrapped
+mark block can land mid-line and split the line in MuPDF (`report.pdf` v3.2.1: 30 lines with a mid-line tab). Every
+alternative tested was rejected:
+
+- **Anchor placement (`A`, PR #107 @ `22f484e`):** `A-anchor-pr.pdf` matches a fresh build from `22f484e`
+  (`0` differing parsed content streams, MuPDF text, or MuPDF 300 dpi pixels); raised mid-line-tab lines in `report.pdf` from `30` to `49`,
+  failed `copied-words` in CI run `51693210566` with `3` new MuPDF glued words in `report.pdf` (`p9 «كل + الدرس»`,
+  `p10 «في + الحكم»`, `p12 «بمحرك + النص»`) and `4` in `report-print.pdf` (plus `p12 «صفحته + التفاعل»`), pushing
+  script-boundary joins to `55 > 53`, and mimicked MuPDF's internal line-breaking rules (fragile across reader updates).
+- **Wrapper moved to end of `BT..ET` (`B`):** reduced mid-line tabs (`report.pdf`: `30→1`, `report-print.pdf`: `31→1`,
+  `guide-v3-ar.pdf`: `10→0`; `najd-gift.pdf`: `0→0`) and held veraPDF baselines on all four, **but worsened copy**:
+  - `report.pdf` & `report-print.pdf` p8: PDFKit moves «نفسه.» from the end of the sentence to its start; `report.pdf`
+    also fails `copied-words` with `2` new MuPDF glued words on p8 (`«أظهرت + الرسم»`, `«يجدا + النسخة»`)
+    (`report-print.pdf` `B` `copied-words`: لم يُقس).
+  - `guide-v3-ar.pdf` p14: PDFKit reverses `UserVoice #51965133` and `#51973031` ahead of their sentences (and drops
+    the space before `)` on p3, p7, p17).
+  - `najd-gift.pdf` p8: PDFKit reorders `3` items and PDFium places `RLM` (`U+200F`) before the final diacritic on
+    `4` hemistichs (`0` mid-line tabs existed originally).
+  - 300 dpi pixels on p10 of `report.pdf` and `report-print.pdf`: `8` changed values in MuPDF, `26` in PDFium,
+    `17` in poppler (max `1/255`). `guide-v3-ar.pdf` and `najd-gift.pdf`: `0` in MuPDF, PDFium, and poppler.
+- **Wrapper moved to start of `BT..ET` (`start`):** `0` pixel diffs at 300 dpi in MuPDF across all four (PDFium/poppler
+  300 dpi pixels: لم يُقس), mid-line tabs `30→7` (`report.pdf`), `31→7` (`report-print.pdf`), `10→2` (`guide-v3-ar.pdf`),
+  `0→0` (`najd-gift.pdf`), **but** PDFKit reorders/merges lines on `8` pages of `report.pdf` and `report-print.pdf`
+  (`p3, p5, p6, p8, p9, p12, p13, p14`) and `5` pages of `guide-v3-ar.pdf`.
+- **Own `BT..ET` at end of `/MCID` (`mcid`):** kept PDFKit regressions in all four (`report.pdf`/`report-print.pdf`:
+  p1, p3; `guide-v3-ar.pdf`: p3, p7, p14, p17; `najd-gift.pdf`: p8 plus PDFium p8), and shifted 300 dpi pixels in MuPDF
+  on `16/17` pages of `report.pdf` and `report-print.pdf`, `6` pages of `guide-v3-ar.pdf`, and p8 of `najd-gift.pdf`
+  (up to `243/255`; PDFium/poppler pixels: لم يُقس; the pixel shift may come from the experiment script rather than the
+  approach — cause لم يُقس).
+- **Drawn marks removed from text (`CTL`, e.g. marks as vector paths):** veraPDF baselines held on all four, **but**
+  `najd-gift.pdf` p8 worsened copy (`2` PDFKit reorderings; `4` hemistichs with `RLM` before the final diacritic in
+  PDFium), and `report.pdf`/`report-print.pdf` changed `1` PDFKit line (p3) and failed `copied-words` with `5` and `6`
+  new MuPDF glued words (`boundary 55 > 53`). `guide-v3-ar.pdf` improved `3` PDFKit pages and passed `copied-words`
+  (`declared positions: 48 · reader defects: 2`).
+- **Alternative wrapper semantics on `report.pdf` v3.2.1** (`0` differing pixels at 300 dpi in MuPDF and PDFium for all
+  four; poppler 300 dpi pixels: لم يُقس):
+
+| Variant | PDFium split words | poppler split words | New MuPDF glued words | p6 title in MuPDF | PDFKit | veraPDF |
+|---|---|---|---|---|---|---|
+| `ActualText=""` | `18` | `2` (as original) | `5` (`boundary 55 > 53`) | unbroken | p3 | لم يُقس |
+| `ActualText=U+200B` | `18` | `36` (`moved 6`) | `2` (`boundary 55 > 53`) | split | unchanged | PASS (`3b:0`, `ua1:0`, `4f:6`) |
+| `/Artifact BMC` | `19` | `52` (`moved 5`) | `2` (`boundary 55 > 53`) | split | p3 | FAIL PDF/UA-1 (`7.1-1`, `7.1-2`) |
+| `ActualText=" "` | `34` | `2` (as original) | `0` (`boundary 53`) | split | unchanged | لم يُقس |
+
+#### Limit 2 — Mixed lines (Arabic + Latin or numerals) in MuPDF
+
+Lines mixing Arabic with Latin words or numerals come out with reordered segments in MuPDF — already present in
+`report.pdf` v3.2.1 before `B` (for example the p6 box «لماذا «قبل» رقم صادم؟» around `Chrome` and `٥٩`). Likely cause:
+Chrome draws the line left-to-right in visual order; exact MuPDF internals were not traced. Measured on a copy of `B`
+(experiment scripts kept outside the repository):
+
+| Attempt | Result |
+|---|---|
+| Repaint mixed lines in logical RTL order (p6 only, `5` lines) | MuPDF 300 dpi pixels: `0` diff (PDFium/poppler pixels: لم يُقس); PDFium & poppler p6 text unchanged (`0` diff lines); MuPDF p6 text changed (`21` diff lines); **rejected**: PDFKit split/reordered p6 lines (`41 → 55` lines). |
+| Same rewrite on the whole file (`49` lines) | **Rejected**: PDFKit changed on `13/17` pages; unexplained p5 defect (`1029` differing bytes at 300 dpi in MuPDF; PDFium/poppler p5 text also changed). |
+| Wrap the whole line in `/ActualText` (p6 only) | MuPDF 300 dpi pixels: `0` diff (PDFium/poppler pixels: لم يُقس); PDFKit unchanged (`41 → 41`); **rejected**: corrupted PDFium (`10` diff lines), poppler (`10` diff lines), and MuPDF (`11` diff lines) on p6. |
 
 ## Engine alternative — in-process, no browser
 
