@@ -7,6 +7,42 @@ PDFium (Chrome/Edge) · PDFKit (Preview على macOS) · MuPDF · poppler · pdf
 القرّاء، والمقاييس، والتطبيع، وفحص ToUnicode، والحدود المعلنة — كلها مستوردة، لا نسخة ثانية منها. والدليل:
 `arabic_pdf_check/tests/test_isolation.py`.
 
+## التثبيت
+
+بيئة مستقلة أولًا — بايثون Homebrew أو بايثون نظام لينكس يرفض التثبيت المباشر في النظام:
+
+```bash
+python3.12 -m venv .venv    # أو أي بايثون 3.11 فأعلى
+source .venv/bin/activate
+python -m pip install https://github.com/jahfaliabdulrahman-dev/pdf-gold-standard/releases/download/checker-v0.1.0/arabic_pdf_check-0.1.0-py3-none-any.whl
+arabic-pdf-check install-pdfjs
+arabic-pdf-check controls --refresh
+```
+
+**المتطلبات بصدق:**
+
+- **Python 3.11 فأعلى.** بايثون 3.9 المشحون مع macOS لا يكفي.
+- **حكم `check` على الملف يحتاج أربعة قرّاء.** لينكس: `pdfium` و`pdfminer` ومعهما `poppler` و`pdf.js`. ماك:
+  `pdfium` و`pdfminer` و`PDFKit` (يحتاج `swift`، وتكفي أدوات سطر الأوامر من Xcode) ومعها `poppler` أو
+  `pdf.js`. ومن دون الأربعة يعرض الإشارات ويقول «لا حكم». أما `verify` فيعمل بأقل من ذلك.
+- **`pdf.js` يحتاج Node.js 22.13 فأعلى** كما في `package-lock.json` المشحون.
+- **ماك بمعالج Apple وmacOS 15 فأعلى:** `pikepdf==10.18.1` لا ينشر ملفًا جاهزًا لغيرهما من ماك. ويندوز
+  لم يُختبر.
+- **الحزمة ليست على PyPI.**
+
+`arabic-pdf-check install-pdfjs` يعمل على macOS/Linux؛ على Windows يُرفض بسبب واضح لغياب `fcntl.flock`.
+
+**للمطوّر — التثبيت من المستودع:**
+
+```bash
+python3.12 -m venv .venv && source .venv/bin/activate
+python3 -m pip install .                          # يبني الـwheel ويثبّته: التبعيات المشحونة وحدها + الأمر arabic-pdf-check
+# أو من ملف wheel مبنيّ: python3 -m pip install arabic_pdf_check-*.whl
+# اختياري: قارئ MuPDF (PyMuPDF بترخيص AGPLv3 أو تجاري — ليس جزءًا من التبعيات المشحونة)
+python3 -m pip install '.[mupdf]'
+arabic-pdf-check install-pdfjs
+```
+
 ## أمر مساند: الكلمات الملتصقة والمقطوعة
 
 ```bash
@@ -25,24 +61,17 @@ arabic-pdf-check words FILE.pdf --truth TEXT.txt [-o words.json]
 | **مرجعي** — بنص مصدر | `arabic-pdf-check verify FILE.pdf --truth TEXT.txt` | `certificate/3` — الشهادة نفسها التي يصدرها بوّابة المدوّنة، بمصدر نصّ حرّ بدل حالة، وقائمة **كل** خطأ بنوعه وموضعه (صفحة وسطر) وعدّه بالأحرف |
 
 ```bash
-python3.12 -m venv .venv && source .venv/bin/activate
-python3 -m pip install .                          # يبني الـwheel ويثبّته: التبعيات المشحونة وحدها + الأمر arabic-pdf-check
-# أو من ملف wheel مبنيّ: python3 -m pip install arabic_pdf_check-*.whl
-# اختياري: قارئ MuPDF (PyMuPDF بترخيص AGPLv3 أو تجاري — ليس جزءًا من التبعيات المشحونة)
-python3 -m pip install '.[mupdf]'
-# القارئ الرابع على Linux (والخامس على macOS): pdf.js — يحتاج Node.js (أي LTS) وأمرًا صريحًا يشغّل npm ci
-# من القفل المشحون في مجلد الكاش (لا داخل site-packages). لا تنزيل تلقائي أثناء check.
-arabic-pdf-check install-pdfjs
-
-arabic-pdf-check install-pdfjs يعمل على macOS/Linux؛ على Windows يُرفض بسبب واضح لغياب `fcntl.flock`.
-
 arabic-pdf-check check invoice.pdf -o invoice.report.json --md invoice.report.md
 arabic-pdf-check verify invoice.pdf --truth invoice.txt -o invoice.cert.json --md invoice.cert.md
 arabic-pdf-check verify invoice.pdf --truth invoice.txt \
     --furniture-truth header-footer.txt -o invoice.cert.json   # TXT-7: نصّ الرأس/التذييل وحده
 arabic-pdf-check controls --refresh                   # يشغّل الضوابط مرة ويخزّنها؛ `check` لا يشغّلها
 arabic-pdf-check manifest                            # العتبات وأمر إنتاجها + حالة ضوابط الحدود
+python -m conformance validate invoice.cert.json invoice.pdf --recheck --truth invoice.txt
 ```
+
+أمر إعادة فحص الشهادة كاملًا في آخره أعلاه، ويحتاج النص المرجعي نفسه:
+`python -m conformance validate cert.json file.pdf --recheck --truth text.txt`.
 
 **TXT-7 في `verify`:** نصّ ما هو موسوم `/Artifact` بنوع `/Pagination` (الرأس والتذييل) يُستبعد من المقارنة
 الحرفية — بشرط أن يطابق نصُّه **وحده** نصًّا مرجعيًّا مستقلًّا (`--furniture-truth FILE`) بالتطابق نفسه: كلمات

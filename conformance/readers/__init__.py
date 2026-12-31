@@ -15,8 +15,9 @@ import re
 # imports nothing optional, because three places print it (the reader's ImportError, the manifest, the CI proof)
 # and a second copy is how the sentence drifts from the command it names.
 MUPDF_INSTALL = "pip install 'arabic-pdf-check[mupdf]'"
-# The same rule for the pdf.js reader: Node (any LTS) plus the pinned package, installed from the shipped
-# lockfile into the user cache (never inside site-packages) by the explicit command below.
+# The same rule for the pdf.js reader: Node 22.13 or newer (the pin in package-lock.json requires
+# >=22.13.0 || >=24) plus the pinned package, installed from the shipped lockfile into the user cache (never
+# inside site-packages) by the explicit command below.
 PDFJS_INSTALL = "arabic-pdf-check install-pdfjs"
 
 

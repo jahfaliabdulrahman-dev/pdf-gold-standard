@@ -3,7 +3,7 @@ name: Build PDF
 on:
   push:
     branches: [main]
-    tags: ['v*']
+    tags: ['v*', 'checker-v*']
   pull_request:
   workflow_dispatch:
 
@@ -578,6 +578,8 @@ jobs:
           python3 scripts/test_ci_test_list.py
           # the release job publishes the four exact asset names from three named artifacts (dry static check)
           python3 scripts/test_release_assets.py
+          # the checker release job: validation, draft-first publishing, retries and releases/latest (fake gh)
+          python3 scripts/test_release_checker.py
           # embedded reading copy: missing attachment / changed hash / relationship must fail by name
           python3 scripts/test_embedded_reading_copy.py
           # the space repair is decided by a published name, not by counting draws (no engine, two pages)
@@ -1122,12 +1124,52 @@ jobs:
                 f"structure {len(checks)} check(s) · certificate {len(cert['checks'])} check(s)")
           PY
 
+  build-checker-wheel:
+    # ONE wheel, built once from the full git history with a fixed timestamp, then tested unchanged on both
+    # operating systems (`checker-wheel`) and published by `release-checker`. The artifact's SHA-256 is a job
+    # output so both consumers fail if the bytes they hold are not the bytes that were built.
+    needs: [changes]
+    if: needs.changes.outputs.docs_only != 'true'
+    runs-on: ubuntu-latest
+    outputs:
+      sha256: ${{ steps.build.outputs.sha256 }}
+      wheel_name: ${{ steps.build.outputs.wheel_name }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Build the checker wheel once with SOURCE_DATE_EPOCH from the commit
+        id: build
+        run: |
+          set -euo pipefail
+          mkdir -p dist-wheel
+          SOURCE_DATE_EPOCH="$(git log -1 --format=%ct)"
+          export SOURCE_DATE_EPOCH
+          python3 -m pip wheel . --no-deps -w dist-wheel
+          WHEELS="$(find dist-wheel -maxdepth 1 -name '*.whl' | sort)"
+          COUNT="$(printf '%s\n' "$WHEELS" | grep -c '\.whl$' || true)"
+          test "$COUNT" = "1"
+          WHEEL="$(printf '%s\n' "$WHEELS" | head -1)"
+          SHA="$(python3 -c 'import hashlib,pathlib,sys;print(hashlib.sha256(pathlib.Path(sys.argv[1]).read_bytes()).hexdigest())' "$WHEEL")"
+          echo "sha256=$SHA" >> "$GITHUB_OUTPUT"
+          echo "wheel_name=$(basename "$WHEEL")" >> "$GITHUB_OUTPUT"
+          echo "wheel: $WHEEL · sha256 $SHA · SOURCE_DATE_EPOCH $SOURCE_DATE_EPOCH"
+      - uses: actions/upload-artifact@v5
+        with:
+          name: checker-wheel-dist
+          path: dist-wheel/*.whl
+
   checker-wheel:
-    # The checker as a wheel on both operating systems: build it, install it in a clean venv nested inside a
-    # FOREIGN git repository (an old `git -C REPO` would climb to that repository and stamp its HEAD), copy the
-    # guide in, and run check/verify/controls from an empty directory with no checkout on sys.path. Linux has
-    # four readers (PDFKit must be absent); macOS adds PDFKit and still issues the file verdict.
-    needs: [changes, build-guide]
+    # The checker as a wheel on both operating systems: DOWNLOAD the one wheel built by build-checker-wheel
+    # (never build a second copy), prove its digest matches the build output, install it in a clean venv nested
+    # inside a FOREIGN git repository (an old `git -C REPO` would climb to that repository and stamp its HEAD),
+    # copy the guide in, and run check/verify/controls from an empty directory with no checkout on sys.path.
+    # Linux has four readers (PDFKit must be absent); macOS adds PDFKit and still issues the file verdict.
+    needs: [changes, build-guide, build-checker-wheel]
     if: needs.changes.outputs.docs_only != 'true'
     strategy:
       fail-fast: false
@@ -1153,18 +1195,26 @@ jobs:
             sudo apt-get update -qq
             sudo apt-get install -y -qq poppler-utils
           fi
-      - name: Build the wheel
+      - name: Download the wheel built once for both systems
+        uses: actions/download-artifact@v5
+        with:
+          name: checker-wheel-dist
+          path: ${{ runner.temp }}/wheel
+      - name: Verify the wheel matches the build digest
         run: |
           set -euo pipefail
           WHEEL_DIR="$RUNNER_TEMP/wheel"
-          mkdir -p "$WHEEL_DIR"
-          python3 -m pip wheel . --no-deps -w "$WHEEL_DIR"
-          WHEEL_PATH="$(find "$WHEEL_DIR" -maxdepth 1 -name '*.whl' | head -1)"
+          WHEELS="$(find "$WHEEL_DIR" -maxdepth 1 -name '*.whl' | sort)"
+          COUNT="$(printf '%s\n' "$WHEELS" | grep -c '\.whl$' || true)"
+          test "$COUNT" = "1"
+          WHEEL_PATH="$(printf '%s\n' "$WHEELS" | head -1)"
           test -n "$WHEEL_PATH"
+          GOT="$(python3 -c 'import hashlib,pathlib,sys;print(hashlib.sha256(pathlib.Path(sys.argv[1]).read_bytes()).hexdigest())' "$WHEEL_PATH")"
+          test "$GOT" = "${{ needs.build-checker-wheel.outputs.sha256 }}"
           echo "WHEEL_PATH=$WHEEL_PATH" >> "$GITHUB_ENV"
           echo "EXPECTED_COMMIT=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
           echo "LICENSING_SHA256=$(python3 -c 'import hashlib,pathlib;print(hashlib.sha256(pathlib.Path("conformance/licensing.py").read_bytes()).hexdigest())')" >> "$GITHUB_ENV"
-          echo "wheel: $WHEEL_PATH · commit $(git rev-parse HEAD)"
+          echo "wheel: $WHEEL_PATH · sha256 $GOT · commit $(git rev-parse HEAD)"
       - name: Install in a clean venv inside a foreign repository
         run: |
           set -euo pipefail
@@ -1216,6 +1266,36 @@ jobs:
             --require-readers "$REQ" \
             --forbid-readers "$FORBID"
 
+  release-checker:
+    # The ONLY job that publishes the checker wheel, and one of the two jobs with write access (with `release`).
+    # It runs only on a `checker-v*` tag after the whole build gate (including build-checker-wheel) passed.
+    needs: [build, build-checker-wheel]
+    if: startsWith(github.ref, 'refs/tags/checker-v') && needs.build.result == 'success'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v5
+        with:
+          name: checker-wheel-dist
+          path: wheel
+      - name: Validate the release inputs and publish the checker release
+        env:
+          TAG: ${{ github.ref_name }}
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          WHEEL_SHA256: ${{ needs.build-checker-wheel.outputs.sha256 }}
+        run: |
+          set -euo pipefail
+          python3 scripts/release_checker.py
+
   build:
     name: build
     runs-on: ubuntu-latest
@@ -1232,6 +1312,7 @@ jobs:
       - build-checker-measure
       - checker-bare
       - checker-linux
+      - build-checker-wheel
       - checker-wheel
     if: always()
     steps:
@@ -1250,6 +1331,7 @@ jobs:
           CHECKER_MEASURE_RESULT: ${{ needs.build-checker-measure.result }}
           CHECKER_BARE_RESULT: ${{ needs.checker-bare.result }}
           CHECKER_LINUX_RESULT: ${{ needs.checker-linux.result }}
+          BUILD_CHECKER_WHEEL_RESULT: ${{ needs.build-checker-wheel.result }}
           CHECKER_WHEEL_RESULT: ${{ needs.checker-wheel.result }}
         run: |
           if [ "$CHANGES_RESULT" != "success" ]; then
@@ -1272,6 +1354,7 @@ jobs:
             "build-checker-measure=$CHECKER_MEASURE_RESULT" \
             "checker-bare=$CHECKER_BARE_RESULT" \
             "checker-linux=$CHECKER_LINUX_RESULT" \
+            "build-checker-wheel=$BUILD_CHECKER_WHEEL_RESULT" \
             "checker-wheel=$CHECKER_WHEEL_RESULT"; do
             if [ "${name_val#*=}" != "success" ]; then
               echo "::error::Required job $name_val did not succeed"

@@ -212,8 +212,10 @@ def publish_problems(job_text: str):
     out = []
     if not re.search(r"^\s*needs:\s*\[build\]\s*$", job_text, re.M):
         out.append("the release job no longer needs [build]")
-    if "if: startsWith(github.ref, 'refs/tags/v')" not in job_text:
-        out.append("the release job is not gated to v* tags")
+    if_lines = [line.strip() for line in job_text.splitlines() if line.strip().startswith("if:")]
+    expected_if = "if: startsWith(github.ref, 'refs/tags/v') && needs.build.result == 'success'"
+    if expected_if not in if_lines:
+        out.append("the release job if condition changed (must stay the v* tag condition only)")
     collect = step_run(job_text, COLLECT_STEP)
     if collect is None:
         out.append(f"missing step: {COLLECT_STEP}")
@@ -433,6 +435,16 @@ def main() -> int:
         if name == "publish step reordered before collect":
             check("reorder control hits the step-order rule",
                   any("before Collect" in p for p in found), f"no order problem: {found!r}")
+
+    # The release condition is compared as a whole: widening it to the checker tag would make a `checker-v*`
+    # tag publish the four document assets, so a `|| startsWith(...checker-v)` addition must be reported.
+    widened = job.replace(
+        "if: startsWith(github.ref, 'refs/tags/v') && needs.build.result == 'success'",
+        "if: startsWith(github.ref, 'refs/tags/v') && needs.build.result == 'success' || "
+        "startsWith(github.ref, 'refs/tags/checker-v')")
+    check("control applies: release condition widened to checker-v", widened != job)
+    check("control bites: release condition widened to checker-v",
+          any("if condition" in p for p in problems(widened)), "no problem reported")
 
     mutated_producer = text.replace(
         "          name: guide-v3-pdf\n          path: guide-v3-ar.pdf",

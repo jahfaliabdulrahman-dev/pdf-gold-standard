@@ -62,11 +62,12 @@ def install() -> str:
     """
     node = shutil.which("node")
     if not node:
-        raise RuntimeError("`node` is not on PATH — install Node.js (any LTS) from your package manager or "
-                           "nodejs.org, then run `" + PDFJS_INSTALL + "`")
+        raise RuntimeError("`node` is not on PATH — install Node.js 22.13 or newer (the pin in package-lock.json "
+                           "requires >=22.13.0 || >=24) from your package manager or nodejs.org, then run `"
+                           + PDFJS_INSTALL + "`")
     npm = shutil.which("npm")
     if not npm:
-        raise RuntimeError("`npm` is not on PATH — install Node.js (any LTS, with npm), then run `"
+        raise RuntimeError("`npm` is not on PATH — install Node.js 22.13 or newer (with npm), then run `"
                            + PDFJS_INSTALL + "`")
     missing = [name for name in LOCK_PAYLOAD if not os.path.isfile(os.path.join(HERE, name))]
     if missing:
@@ -131,8 +132,9 @@ def install() -> str:
 def _node() -> str:
     path = shutil.which("node")
     if not path:
-        raise RuntimeError("`node` is not on PATH — the pdf.js reader needs Node.js (any LTS: install it with "
-                           "your package manager or from nodejs.org), then run `" + PDFJS_INSTALL + "`")
+        raise RuntimeError("`node` is not on PATH — the pdf.js reader needs Node.js 22.13 or newer (the pin in "
+                           "package-lock.json requires >=22.13.0 || >=24): install it with your package manager "
+                           "or from nodejs.org, then run `" + PDFJS_INSTALL + "`")
     if not os.path.isfile(SCRIPT):
         raise RuntimeError(f"{os.path.basename(SCRIPT)} is missing from the package — reinstall arabic-pdf-check")
     if not os.path.isdir(node_modules()):
