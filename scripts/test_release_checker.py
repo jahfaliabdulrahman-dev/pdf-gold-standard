@@ -17,7 +17,6 @@ import stat
 import subprocess
 import sys
 import tempfile
-import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.abspath(os.path.join(HERE, ".."))
@@ -239,7 +238,7 @@ if argv[:2] == ["release", "create"]:
     if bump(st, "create"):
         save(st)
         fail("HTTP 500: Internal Server Error")
-    if any(r.get("tag_name") == tag for r in st.get("releases", [])):
+    if any(r.get("tag_name") == tag and not r["draft"] for r in st.get("releases", [])):
         save(st)
         fail("HTTP 422: Validation Failed (already_exists)")
     data = ""
@@ -319,6 +318,29 @@ if argv[:2] == ["release", "download"]:
     sys.exit(0)
 
 fail("fake gh: unknown command: " + " ".join(argv))
+'''
+
+
+SLEEP_WRAPPER = r'''#!/usr/bin/env python3
+"""Run the checker release script with time.sleep recording the requested delays instead of waiting."""
+import json
+import os
+import runpy
+import sys
+import time
+
+LOG = os.environ["FAKE_SLEEP_LOG"]
+
+
+def record(seconds):
+    with open(LOG, "a", encoding="utf-8") as fh:
+        fh.write(json.dumps(float(seconds)) + "\n")
+
+
+time.sleep = record
+script = os.environ["RELEASE_CHECKER_SCRIPT"]
+sys.argv = [script]
+runpy.run_path(script, run_name="__main__")
 '''
 
 
@@ -402,7 +424,7 @@ def run_checker(repo: str, state: dict, *, wheel_sha: str | None = None,
     env["GH_REPO"] = GH_REPO
     env["GH_TOKEN"] = "fake-token"
     env["WHEEL_DIR"] = "wheel"
-    env["RELEASE_CHECKER_RETRY_DELAYS"] = "0,0"
+    env.pop("RELEASE_CHECKER_RETRY_DELAYS", None)
     if wheel_sha is None:
         wheel = os.path.join(repo, "wheel", WHEEL)
         env["WHEEL_SHA256"] = sha256_bytes(open(wheel, "rb").read()) if os.path.isfile(wheel) \
@@ -411,10 +433,23 @@ def run_checker(repo: str, state: dict, *, wheel_sha: str | None = None,
         env["WHEEL_SHA256"] = wheel_sha
     if env_extra:
         env.update(env_extra)
-    proc = subprocess.run([sys.executable, script], cwd=repo, env=env, capture_output=True, text=True,
+    wrapper = os.path.join(tmp, "run_with_sleep_recorder.py")
+    with open(wrapper, "w", encoding="utf-8") as fh:
+        fh.write(SLEEP_WRAPPER)
+    sleep_log = os.path.join(tmp, "sleeps.log")
+    if os.path.exists(sleep_log):
+        os.unlink(sleep_log)
+    env["FAKE_SLEEP_LOG"] = sleep_log
+    env["RELEASE_CHECKER_SCRIPT"] = script
+    proc = subprocess.run([sys.executable, wrapper], cwd=repo, env=env, capture_output=True, text=True,
                           timeout=60)
     with open(state_path, encoding="utf-8") as fh:
         final_state = json.load(fh)
+    sleeps = []
+    if os.path.exists(sleep_log):
+        with open(sleep_log, encoding="utf-8") as fh:
+            sleeps = [json.loads(line) for line in fh if line.strip()]
+    final_state["sleeps"] = sleeps
     return proc.returncode, proc.stdout, proc.stderr, final_state
 
 
@@ -484,12 +519,6 @@ def main() -> int:
     text = open(WORKFLOW, encoding="utf-8").read()
     problems = workflow_problems(text)
     check("workflow satisfies the checker release contract", not problems, "; ".join(problems))
-    script_text = open(SCRIPT, encoding="utf-8").read()
-    check("retry delays are 20 then 40 seconds by default and read from the environment",
-          'DEFAULT_RETRY_DELAYS = "20,40"' in script_text
-          and 'RETRY_DELAYS_ENV = "RELEASE_CHECKER_RETRY_DELAYS"' in script_text
-          and "time.sleep(delays[attempt - 1])" in script_text
-          and "time.sleep(delays[i - 1])" in script_text, "retry delay contract changed")
 
     # --- static workflow mutations -------------------------------------------------------------
     rc_block = block(text, "release-checker")
@@ -607,25 +636,27 @@ def main() -> int:
     reads = [e for e in state.get("log", []) if e["args"][:1] == ["api"]
              and e["args"][-1].endswith("/releases?per_page=100")]
     check("draft not published: fails named, stays a draft, post-edit read retried with waits",
-          rc != 0 and "still a draft" in err and release_tag(state)["draft"] is True and len(reads) >= 5,
-          f"rc={rc} reads={len(reads)} err={err[-200:]}")
+          rc != 0 and "still a draft" in err and release_tag(state)["draft"] is True and len(reads) >= 5
+          and state["sleeps"] == [20.0, 40.0],
+          f"rc={rc} reads={len(reads)} sleeps={state['sleeps']} err={err[-200:]}")
 
     # --- a lagging release list after create: read with waits, create called once ----------------
     lag_ok = dict(good_state(), stale_reads=[2, 3])
     rc, out, err, state = run_case(lag_ok)
     creates = [e["args"] for e in state.get("log", []) if e["args"][:2] == ["release", "create"]]
-    check("list lags two reads after create: succeeds with one create",
+    check("list lags two reads after create: succeeds with one create after waiting 20 then 40",
           rc == 0 and len(creates) == 1 and release_tag(state) is not None
-          and release_tag(state).get("draft") is False,
-          f"rc={rc} creates={len(creates)} err={err[-200:]}")
+          and release_tag(state).get("draft") is False and state["sleeps"] == [20.0, 40.0],
+          f"rc={rc} creates={len(creates)} sleeps={state['sleeps']} err={err[-200:]}")
     lag_gone = dict(good_state(), stale_reads=[2, 3, 4])
     rc, out, err, state = run_case(lag_gone)
     creates = [e["args"] for e in state.get("log", []) if e["args"][:2] == ["release", "create"]]
     writes = [e["args"] for e in state.get("log", [])
               if e["args"][:2] in (["release", "upload"], ["release", "edit"])]
     check("draft never appears after create: fails named and create is called once",
-          rc != 0 and "did not appear" in err and len(creates) == 1 and not writes,
-          f"rc={rc} creates={len(creates)} err={err[-200:]}")
+          rc != 0 and "did not appear" in err and len(creates) == 1 and not writes
+          and state["sleeps"] == [20.0, 40.0],
+          f"rc={rc} creates={len(creates)} sleeps={state['sleeps']} err={err[-200:]}")
 
     # --- post-edit read lags: retried with waits before success or failure -----------------------
     edit_lag = dict(good_state(), **{
@@ -633,26 +664,53 @@ def main() -> int:
         "edit_lag_reads": 2})
     rc, out, err, state = run_case(edit_lag)
     check("read lags two reads after edit: retries with waits and succeeds",
-          rc == 0 and release_tag(state) is not None and release_tag(state).get("draft") is False,
-          f"rc={rc} err={err[-200:]}")
+          rc == 0 and release_tag(state) is not None and release_tag(state).get("draft") is False
+          and state["sleeps"] == [20.0, 40.0],
+          f"rc={rc} sleeps={state['sleeps']} err={err[-200:]}")
 
-    # --- the waits between retries come from the environment ------------------------------------
-    time.sleep(0)  # keep the import in use even when a branch is edited out
-    t0 = time.monotonic()
+    # --- the waits at each of the four sites: publish, wait_for_release, finish_draft, latest ----
+    rc, out, err, state = run_case(dict(good_state(), fail_first={"releases": 9}))
+    check("publish retries wait 20 then 40 seconds by default",
+          rc != 0 and "server error after 3 attempts" in err and state["sleeps"] == [20.0, 40.0],
+          f"rc={rc} sleeps={state['sleeps']} err={err[-160:]}")
     rc, out, err, state = run_case(dict(good_state(), fail_first={"releases": 9}),
-                                   env_extra={"RELEASE_CHECKER_RETRY_DELAYS": "0.05,0.1"})
-    elapsed = time.monotonic() - t0
-    check("publish retries wait the configured delays (0.05 then 0.1)",
-          rc != 0 and "server error after 3 attempts" in err and elapsed >= 0.13,
-          f"rc={rc} elapsed={elapsed:.3f} err={err[-160:]}")
-    t0 = time.monotonic()
-    rc, out, err, state = run_case(dict(json.loads(json.dumps(good_published)),
-                                        latest={"mode": "500"}),
-                                   env_extra={"RELEASE_CHECKER_RETRY_DELAYS": "0.05,0.1"})
-    elapsed = time.monotonic() - t0
-    check("releases/latest retries wait the configured delays (0.05 then 0.1)",
-          rc != 0 and "releases/latest" in err and elapsed >= 0.13,
-          f"rc={rc} elapsed={elapsed:.3f} err={err[-160:]}")
+                                   env_extra={"RELEASE_CHECKER_RETRY_DELAYS": "0.5,1.5"})
+    check("retry waits come from RELEASE_CHECKER_RETRY_DELAYS",
+          rc != 0 and state["sleeps"] == [0.5, 1.5],
+          f"rc={rc} sleeps={state['sleeps']} err={err[-160:]}")
+
+    # --- two existing states, then the list goes empty: never create a second draft ---------------
+    draft_read_twice = {"releases": [{"tag_name": TAG, "draft": True, "prerelease": False,
+                                      "assets": [{"name": WHEEL, "state": "uploaded",
+                                                  "content_b64": base64.b64encode(b"wheel-bytes-0123456789").decode()}]}],
+                        "latest": {"tag_name": "v3.2.1"}, "fail_first": {}, "counters": {}, "log": [],
+                        "stale_reads": [3, 4]}
+    rc, out, err, state = run_case(draft_read_twice)
+    creates = [e["args"] for e in state.get("log", []) if e["args"][:2] == ["release", "create"]]
+    check("existing draft, read empty twice after edit: succeeds with no create",
+          rc == 0 and not creates and release_tag(state) is not None
+          and release_tag(state).get("draft") is False,
+          f"rc={rc} creates={len(creates)} err={err[-200:]}")
+
+    draft_edit_500 = {"releases": [{"tag_name": TAG, "draft": True, "prerelease": False,
+                                    "assets": [{"name": WHEEL, "state": "uploaded",
+                                                "content_b64": base64.b64encode(b"wheel-bytes-0123456789").decode()}]}],
+                      "latest": {"tag_name": "v3.2.1"}, "fail_first": {"edit": 1}, "counters": {}, "log": [],
+                      "stale_reads": [3]}
+    rc, out, err, state = run_case(draft_edit_500)
+    creates = [e["args"] for e in state.get("log", []) if e["args"][:2] == ["release", "create"]]
+    check("existing draft, edit 500 then read empty: succeeds with no create",
+          rc == 0 and not creates and release_tag(state) is not None
+          and release_tag(state).get("draft") is False,
+          f"rc={rc} creates={len(creates)} err={err[-200:]}")
+
+    created_then_empty = dict(good_state(), stale_reads=[4, 5])
+    rc, out, err, state = run_case(created_then_empty)
+    creates = [e["args"] for e in state.get("log", []) if e["args"][:2] == ["release", "create"]]
+    check("created and edited, then read empty twice: succeeds with one create",
+          rc == 0 and len(creates) == 1 and release_tag(state) is not None
+          and release_tag(state).get("draft") is False,
+          f"rc={rc} creates={len(creates)} err={err[-200:]}")
 
     # --- draft with another file: fail named and do not delete ----------------------------------
     draft_extra = {
@@ -696,8 +754,9 @@ def main() -> int:
         latest_calls = [e for e in state.get("log", []) if e["args"][:1] == ["api"]
                         and e["args"][-1].endswith("/releases/latest")]
         check(f"releases/latest {mode}: fails named after three attempts",
-              rc != 0 and "releases/latest" in err and len(latest_calls) == 3,
-              f"rc={rc} calls={len(latest_calls)} err={err[-200:]}")
+              rc != 0 and "releases/latest" in err and len(latest_calls) == 3
+              and state["sleeps"] == [20.0, 40.0],
+              f"rc={rc} calls={len(latest_calls)} sleeps={state['sleeps']} err={err[-200:]}")
 
     # --- upload fails once, succeeds on next attempt --------------------------------------------
     draft_empty = {"releases": [{"tag_name": TAG, "draft": True, "prerelease": False, "assets": []}],
@@ -722,6 +781,8 @@ def main() -> int:
         ("README link to a foreign repository with the same tail",
          dict(readme_extra=f"\nhttps://github.com/evil/other/releases/download/{TAG}/{WHEEL}\n"),
          "does not equal"),
+        ("README link with a suffix after the exact wheel",
+         dict(link_wheel=WHEEL + ".zip"), "does not equal"),
         ("README has no install link", dict(readme_no_link=True), "has no install link"),
         ("extra file in the wheel artifact", dict(extra_wheel_file=True), "must contain only"),
     ]

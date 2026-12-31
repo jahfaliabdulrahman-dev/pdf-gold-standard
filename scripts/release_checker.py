@@ -258,9 +258,11 @@ def create_draft(ctx: dict) -> None:
                           f"{(proc.stderr or proc.stdout).strip()[:300]}")
 
 
-def wait_for_release(tag: str, gh_repo: str, delays: list[float], after_create: bool) -> dict:
-    """Read the release list with waits until the release appears; never calls create again."""
-    matches: list[dict] = []
+def wait_for_release(tag: str, gh_repo: str, delays: list[float]) -> dict | None:
+    """Read the release list with waits until the release appears; returns None if it never appears.
+
+    The caller never calls create again once the release is known in this run; a missing list entry is a lag.
+    """
     for i in range(MAX_ATTEMPTS):
         if i > 0:
             time.sleep(delays[i - 1])
@@ -268,12 +270,8 @@ def wait_for_release(tag: str, gh_repo: str, delays: list[float], after_create: 
         if len(matches) > 1:
             raise Fail(f"more than one release has tag_name {tag} ({len(matches)})")
         if matches:
-            if after_create and not matches[0].get("draft"):
-                raise Fail(f"release {tag} was created without --draft")
             return matches[0]
-    if after_create:
-        raise Fail(f"draft release {tag} did not appear in the release list after gh release create")
-    raise Fail(f"release {tag} did not appear in the release list after a server error")
+    return None
 
 
 def require_published(release: dict, ctx: dict) -> None:
@@ -308,24 +306,30 @@ def verify_latest(gh_repo: str, delays: list[float]) -> None:
 def publish(ctx: dict) -> None:
     last = ""
     delays = retry_delays()
+    # `created` means "the release is known in this run": true after a successful create OR after any read
+    # that found the tag. Once true, create is never called again — a missing list entry is only a lag.
     created = False
     for attempt in range(1, MAX_ATTEMPTS + 1):
         try:
             matches = read_releases(ctx["tag"], ctx["gh_repo"])
             if len(matches) > 1:
                 raise Fail(f"more than one release has tag_name {ctx['tag']} ({len(matches)})")
+            if matches:
+                created = True
             if not matches:
+                just_created = False
                 if not created:
                     create_draft(ctx)
                     created = True
-                    release = wait_for_release(ctx["tag"], ctx["gh_repo"], delays, after_create=True)
-                else:
-                    release = wait_for_release(ctx["tag"], ctx["gh_repo"], delays, after_create=True)
-                if release.get("draft"):
-                    finish_draft(release, ctx)
-                else:
-                    require_published(release, ctx)
-            elif matches[0].get("draft"):
+                    just_created = True
+                release = wait_for_release(ctx["tag"], ctx["gh_repo"], delays)
+                if release is None:
+                    raise Fail(f"release {ctx['tag']} did not appear in the release list after "
+                               + ("gh release create" if just_created else "a server error"))
+                if just_created and not release.get("draft"):
+                    raise Fail(f"release {ctx['tag']} was created without --draft")
+                matches = [release]
+            if matches[0].get("draft"):
                 finish_draft(matches[0], ctx)
             else:
                 require_published(matches[0], ctx)
