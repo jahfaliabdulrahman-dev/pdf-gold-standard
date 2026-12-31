@@ -17,7 +17,7 @@ except ModuleNotFoundError as exc:   # the declared absence — the matrix carri
     if (exc.name or "").split(".")[0] != "pymupdf":
         raise                        # a BROKEN pymupdf is not an absent one: name the real cause, do not send
     raise ModuleNotFoundError(       # the customer to install what they already have
-        f"optional extra not installed — {MUPDF_INSTALL} "
+        f"{MUPDF_INSTALL} "
         f"(PyMuPDF is AGPLv3 or commercial; the shipped checker runs without it)", name="pymupdf") from exc
 
 NAME = "mupdf"
