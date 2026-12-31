@@ -46,7 +46,10 @@ import sys
 import tempfile
 
 REPO = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
-SCHEMA_DIR = "arabic_pdf_check/schema"
+SCHEMA_DIRS = ("arabic_pdf_check/schema", "conformance/schema")
+# The two folders the package ships; the controls below build a fixture in each one, so dropping a folder from
+# SCHEMA_DIRS leaves its tamper control uncaught and fails that check by name.
+CONTROL_SCHEMA_DIRS = ("arabic_pdf_check/schema", "conformance/schema")
 failures = []
 
 
@@ -83,20 +86,34 @@ def _unchanged(repo: str, tag: str, path: str) -> int:
     return subprocess.run(["git", "-C", repo, "diff", "--quiet", tag, "--", path], timeout=120).returncode
 
 
-def released_edits(repo: str) -> tuple[list[str], int]:
-    """(violations, tags read) — every schema a `checker-v*` tag shipped must still be that version's content."""
+def released_edits(repo: str, dirs: tuple[str, ...] = SCHEMA_DIRS) -> tuple[list[str], int]:
+    """(violations, tags read) — every schema a `checker-v*` tag shipped in ANY sealed dir is unchanged."""
     tags = [t for t in _git(repo, "tag", "-l", "checker-v*").splitlines() if t]
     violations = []
     for tag in tags:
-        listed = _git_bytes(repo, "ls-tree", "-r", "--name-only", tag, "--", SCHEMA_DIR)
-        if listed is None:
-            violations.append(f"{tag}: the tag's tree could not be listed — the seal is not asserted")
+        shipped = []
+        unlistable = False
+        for schema_dir in dirs:
+            try:
+                listed = _git_bytes(repo, "ls-tree", "-r", "--name-only", tag, "--", schema_dir)
+            except OSError as exc:
+                violations.append(f"{tag}: the tag's tree under {schema_dir} could not be listed ({exc}) — "
+                                  f"the seal is not asserted")
+                unlistable = True
+                continue
+            if listed is None:
+                violations.append(f"{tag}: the tag's tree under {schema_dir} could not be listed — the seal "
+                                  f"is not asserted")
+                unlistable = True
+                continue
+            shipped += [p for p in listed.decode("utf-8", "replace").splitlines() if p.endswith(".json")]
+        if unlistable:
             continue
-        shipped = [p for p in listed.decode("utf-8", "replace").splitlines() if p.endswith(".json")]
         if not shipped:
-            print(f"seal: {tag} ships no schema under {SCHEMA_DIR} — nothing to seal at that tag (named, not a pass)")
+            print(f"seal: {tag} ships no schema under {' / '.join(dirs)} — nothing to seal at that tag "
+                  f"(named, not a pass)")
             continue
-        for path in shipped:
+        for path in sorted(set(shipped)):
             live = os.path.join(repo, path)
             if not os.path.exists(live):
                 violations.append(f"{tag}: {path} was shipped and is gone from the tree")
@@ -132,14 +149,14 @@ def _commit_tag(repo: str, tag: str, message: str = "v9") -> None:
         _git(repo, *args)
 
 
-def _fixture(crlf: bool = False) -> tuple[str, str, dict]:
+def _fixture(crlf: bool = False, schema_dir: str = SCHEMA_DIRS[0]) -> tuple[str, str, dict]:
     """A repo with a RELEASED schema, untouched: the control the first version of this test was missing."""
     repo = tempfile.mkdtemp(prefix="schema-seal-")
-    os.makedirs(os.path.join(repo, SCHEMA_DIR))
+    os.makedirs(os.path.join(repo, schema_dir))
     if crlf:
         with open(os.path.join(repo, ".gitattributes"), "w", encoding="utf-8") as fh:
             fh.write("* text eol=crlf\n")
-    path = os.path.join(repo, SCHEMA_DIR, "report.v9.json")
+    path = os.path.join(repo, schema_dir, "report.v9.json")
     body = {"properties": {"schema_version": {"const": "arabic-pdf-check/9"}}, "title": "v9"}
     _write(path, body)
     _commit_tag(repo, "checker-v0.0.9")
@@ -155,26 +172,33 @@ def main() -> int:
         print("SKIP seal production half: 0 `checker-v*` tag(s) in this clone — nothing is sealed yet. The control "
               "and tamper halves below are what prove the comparison bites; this half runs at the first release.")
 
-    # CONTROL: a tagged, untouched schema must produce nothing.
-    repo, path, body = _fixture()
-    try:
-        clean, fixture_tags = released_edits(repo)
-        check("control: an untouched released schema is not a violation", not clean and fixture_tags == 1,
-              f"tags={fixture_tags} violations={clean}")
+    # CONTROL / TAMPER per sealed folder: each shipped schema folder is sealed by the same rule. If
+    # `conformance/schema` is dropped from SCHEMA_DIRS its tamper control below stops being caught and the
+    # check named for that folder fails.
+    check("schema dirs cover both shipped schema folders", set(SCHEMA_DIRS) == set(CONTROL_SCHEMA_DIRS),
+          f"SCHEMA_DIRS={SCHEMA_DIRS!r}")
+    for sealed_dir in CONTROL_SCHEMA_DIRS:
+        repo, path, body = _fixture(schema_dir=sealed_dir)
+        try:
+            clean, fixture_tags = released_edits(repo)
+            check(f"control({sealed_dir}): an untouched released schema is not a violation",
+                  not clean and fixture_tags == 1, f"tags={fixture_tags} violations={clean}")
 
-        # TAMPER 1: a field changed in place, same `const`.
-        body["title"] = "v9 edited in place"
-        _write(path, body)
-        tampered, _ = released_edits(repo)
-        check("tamper: a field edited in place after a tag is caught", bool(tampered), str(tampered))
+            # TAMPER 1: a field changed in place, same `const`.
+            body["title"] = "v9 edited in place"
+            _write(path, body)
+            tampered, _ = released_edits(repo)
+            check(f"tamper({sealed_dir}): a field edited in place after a tag is caught", bool(tampered),
+                  str(tampered))
 
-        # TAMPER 2: `const` bumped in the SAME path — the shape `/1` took; not a new contract, an edit.
-        body["properties"]["schema_version"]["const"] = "arabic-pdf-check/10"
-        _write(path, body)
-        bumped, _ = released_edits(repo)
-        check("tamper: a version bumped in the same file is caught", bool(bumped), str(bumped))
-    finally:
-        subprocess.run(["rm", "-rf", repo], timeout=60)
+            # TAMPER 2: `const` bumped in the SAME path — the shape `/1` took; not a new contract, an edit.
+            body["properties"]["schema_version"]["const"] = "arabic-pdf-check/10"
+            _write(path, body)
+            bumped, _ = released_edits(repo)
+            check(f"tamper({sealed_dir}): a version bumped in the same file is caught", bool(bumped),
+                  str(bumped))
+        finally:
+            subprocess.run(["rm", "-rf", repo], timeout=60)
 
     # CONTROL 2: an UNTAGGED edit is not this rule's business (it is a version bump's job).
     repo, path, body = _fixture()

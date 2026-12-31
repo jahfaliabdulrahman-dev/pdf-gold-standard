@@ -332,8 +332,55 @@ def furniture_body_extra_problems():
     return probs
 
 
+def furniture_body_missing_word_problems():
+    label = "furniture:body-still-lacks-same-word-not-stolen"
+    body = "يقرأ الفاحص النص العربي"
+    hdr = "عنوان عريض"
+    bag = Counter(ch for ch in metrics.N(hdr) if not ch.isspace())
+    res = text_errors.errors_for(["عنوان عريضة\n" + body], body + "\nعريضة", hdr, bag, 0.0)
+    errs = res["errors"]
+    if not isinstance(errs, list):
+        return [f"{label}: errors is {errs!r}"]
+    got = sorted((e["kind"], e["where"]) for e in errs)
+    if got != [("displaced", "body"), ("missing-word", "furniture")]:
+        return [f"{label}: expected missing-word/furniture + displaced/body, got {got!r}"]
+    miss = next(e for e in errs if e["kind"] == "missing-word")
+    disp = next(e for e in errs if e["kind"] == "displaced")
+    probs = []
+    if (miss["expected"], miss["got"], miss.get("anchor"), miss["page"], miss["line"]) != (
+            "عريض", None, "after", 1, 1):
+        probs.append(f"{label}: missing-word {miss!r}")
+    if (disp["expected"], disp["got"]) != ("عريضة", "عريضة"):
+        probs.append(f"{label}: displaced expected {disp['expected']!r} got {disp['got']!r}")
+    return probs
+
+
+def furniture_lowest_cost_problems():
+    label = "furniture:lowest-pair-cost-not-first"
+    body = "يقرأ الفاحص النص العربي"
+    hdr = "عنوان عريض"
+    bag = Counter(ch for ch in metrics.N(hdr) if not ch.isspace())
+    res = text_errors.errors_for(["عنوان عرضان عريص\n" + body], body, hdr, bag, 0.0)
+    errs = res["errors"]
+    if not isinstance(errs, list):
+        return [f"{label}: errors is {errs!r}"]
+    got = sorted((e["kind"], e["where"]) for e in errs)
+    if got != [("extra-word", "body"), ("wrong-char", "furniture")]:
+        return [f"{label}: expected wrong-char/furniture + extra-word/body, got {got!r}"]
+    wc = next(e for e in errs if e["kind"] == "wrong-char")
+    extra = next(e for e in errs if e["kind"] == "extra-word")
+    probs = []
+    if (wc["expected"], wc["got"]) != ("عريض", "عريص"):
+        probs.append(f"{label}: wrong-char pair {(wc['expected'], wc['got'])!r}")
+    if (extra["expected"], extra["got"]) != (None, "عرضان"):
+        probs.append(f"{label}: extra-word got {extra['got']!r}")
+    return probs
+
+
 for _label, _fn in (("furniture:missing-header-all-synthetic", furniture_missing_all_problems),
-                    ("furniture:missing-header-word-and-body-extra-word", furniture_body_extra_problems)):
+                    ("furniture:missing-header-word-and-body-extra-word", furniture_body_extra_problems),
+                    ("furniture:body-still-lacks-same-word-not-stolen", furniture_body_missing_word_problems),
+                    ("furniture:lowest-pair-cost-not-first", furniture_lowest_cost_problems)):
     _probs = _fn()
     check(_label, not _probs, "; ".join(_probs[:2]))
 
@@ -731,6 +778,18 @@ with patched("_section_errors", _skip_furniture):
 check("mutation:code-skip-furniture:named-check-fails",
       bool(_skip_probs) and any("furniture:missing-header-all-synthetic" in p for p in _skip_probs),
       str(_skip_probs[:2]))
+
+with patched("_body_lacks_like", lambda word, body_missing: False):
+    _lacks_probs = furniture_body_missing_word_problems()
+check("mutation:code-body-still-lacks-rule:named-check-fails",
+      bool(_lacks_probs) and any("furniture:body-still-lacks-same-word-not-stolen" in p for p in _lacks_probs),
+      str(_lacks_probs[:2]))
+
+with patched("_better_candidate", lambda best, cost, position: (cost, position) if best is None else best):
+    _cost_probs = furniture_lowest_cost_problems()
+check("mutation:code-lowest-cost-rule:named-check-fails",
+      bool(_cost_probs) and any("furniture:lowest-pair-cost-not-first" in p for p in _cost_probs),
+      str(_cost_probs[:2]))
 
 # ============================================================== 4.5 PDF PER KIND (CHK-3)
 P1 = "هذه الصفحة الأولى سليمة."

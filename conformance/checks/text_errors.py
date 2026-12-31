@@ -264,6 +264,17 @@ def _anchor_match(i: int, matched: dict, matched_keys: list[int]) -> int | None:
     return matched[matched_keys[pos]] if pos >= 0 else None
 
 
+def _body_lacks_like(word: str, body_missing: Counter) -> bool:
+    """Header-repair rule condition 3: the body alignment still lacks a word equal to `word`."""
+    return body_missing.get(word, 0) > 0
+
+
+def _better_candidate(best: tuple[float, int] | None, cost: float, position: int) -> tuple[float, int]:
+    """Header-repair candidate choice: the lowest `_pair_cost`, then the earliest position."""
+    cand = (cost, position)
+    return cand if best is None or cand < best else best
+
+
 def split_sections(got_words: list[str], truth_words: list[str], furniture_words: list[str] | None,
                    has_bag: bool, layout: list[dict]) -> tuple[list[int], list[int]]:
     """Step 1 — separate the reader's words into `body` and `furniture` (global reader indices).
@@ -316,11 +327,9 @@ def split_sections(got_words: list[str], truth_words: list[str], furniture_words
                 continue
             if (layout[p]["page"], layout[p]["line"]) not in furniture_lines:
                 continue
-            if body_missing.get(word, 0) > 0:
+            if _body_lacks_like(word, body_missing):
                 continue
-            cand = (_pair_cost(furniture_words[i], word), p)
-            if best is None or cand < best:
-                best = cand
+            best = _better_candidate(best, _pair_cost(furniture_words[i], word), p)
         if best is not None:
             p = best[1]
             used.add(p)

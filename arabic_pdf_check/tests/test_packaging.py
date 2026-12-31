@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""Packaging is a claim: the dependency set is one set, the licence is readable from it, and both licences ship.
+"""Packaging is a claim: the dependency set is one set, the licence is readable from it, and every licence ships.
 
-Three failures this test exists for:
+Four failures this test exists for:
   · `pyproject.dependencies`/extras and `requirements.txt` drifting into two truths;
   · an AGPL package (PyMuPDF today) reaching the SHIPPED dependency set — a customer who installs the checker
     must never be handed an AGPL obligation they did not ask for;
-  · the CC-BY-SA word list shipping in an MIT-declared wheel without its notice.
+  · the CC-BY-SA word list shipping in an MIT-declared wheel without its notice;
+  · the Unicode data file (`DerivedJoiningType-18.0.0.txt`) shipping without the Unicode-3.0 licence text.
 It builds the wheel with pip (about two seconds, no install) and reads the archive back, so the claim is about
 the artifact a user receives, not about the source tree.
 """
@@ -123,7 +124,8 @@ check("requirements-are-dependencies-plus-extras", sorted(req) == sorted(deps + 
       f"requirements={req} declared={deps + flat_extras}")
 check("extras-are-disjoint-from-dependencies", not (set(deps) & set(flat_extras)),
       f"both: {sorted(set(deps) & set(flat_extras))}")
-check("license-expression", project.get("license") == "MIT AND CC-BY-SA-4.0", str(project.get("license")))
+check("license-expression", project.get("license") == "MIT AND CC-BY-SA-4.0 AND Unicode-3.0",
+      str(project.get("license")))
 
 # The documented install is the shipped set: a README that points a customer at the PRODUCER's list hands them
 # an AGPL package they did not ask for, and no test below would notice — the wheel is still clean.
@@ -198,6 +200,11 @@ notice = os.path.join(REPO, "conformance", "data", "LICENSE-ar_words.txt")
 check("notice-exists", os.path.isfile(notice))
 text = open(notice, encoding="utf-8").read()
 check("notice-names-both-licences", "CC-BY-SA" in text and "MIT" in text, text[:160])
+unicode_notice = os.path.join(REPO, "conformance", "data", "LICENSE-Unicode.txt")
+check("unicode-notice-exists", os.path.isfile(unicode_notice))
+unicode_text = open(unicode_notice, encoding="utf-8").read()
+check("unicode-notice-is-the-unicode-licence",
+      "UNICODE LICENSE V3" in unicode_text and "Copyright ©" in unicode_text, unicode_text[:120])
 
 with tempfile.TemporaryDirectory(prefix="wheel-") as tmp:
     r = subprocess.run([sys.executable, "-m", "pip", "wheel", ".", "--no-deps", "-w", tmp],
@@ -211,9 +218,14 @@ with tempfile.TemporaryDirectory(prefix="wheel-") as tmp:
             check("wheel-word-list", "conformance/data/ar_words_wiki50k.txt.gz" in names)
             check("wheel-word-list-baseline", "conformance/data/ar_words_50k.txt.gz" in names)
             check("wheel-word-notice", "conformance/data/LICENSE-ar_words.txt" in names)
+            check("wheel-unicode-notice", "conformance/data/LICENSE-Unicode.txt" in names)
             licences = [n for n in names if "/licenses/" in n]
             check("wheel-license-files", any(n.endswith("LICENSE-ar_words.txt") for n in licences)
+                  and any(n.endswith("LICENSE-Unicode.txt") for n in licences)
                   and any(n.endswith("/LICENSE") for n in licences), str(sorted(licences)))
+            unicode_lic = next((n for n in licences if n.endswith("LICENSE-Unicode.txt")), None)
+            check("wheel-license-text-is-the-unicode-licence",
+                  bool(unicode_lic) and b"UNICODE LICENSE V3" in zf.read(unicode_lic), str(unicode_lic))
             # The artifact, not the source tree: what a `pip install` of this wheel will pull in.
             meta_name = next((n for n in names if n.endswith(".dist-info/METADATA")), None)
             requires = []
@@ -230,4 +242,4 @@ print()
 if fails:
     print(f"PACKAGING FAILED — {fails}")
     raise SystemExit(1)
-print("PACKAGING PASSED — one dependency set, no AGPL in the shipped closure, both licences inside the wheel")
+print("PACKAGING PASSED — one dependency set, no AGPL in the shipped closure, every licence inside the wheel")

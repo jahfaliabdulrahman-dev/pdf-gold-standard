@@ -8,10 +8,11 @@ dynamic = ["version"]
 description = "Where does Arabic copy-paste break in a PDF, and in which reader? A thin layer over conformance/."
 readme = "arabic_pdf_check/README.md"
 requires-python = ">=3.11"
-# The code is MIT; the word list under conformance/data is CC-BY-SA-4.0 (it keeps its own notice, and the
-# notice is shipped inside the wheel). The aggregate is therefore the conjunction, not MIT alone.
-license = "MIT AND CC-BY-SA-4.0"
-license-files = ["LICENSE", "conformance/data/LICENSE-ar_words.txt"]
+# The code is MIT; the word lists under conformance/data are CC-BY-SA-4.0 (they keep their own notice, and
+# the notice is shipped inside the wheel); DerivedJoiningType-18.0.0.txt is Unicode data under Unicode-3.0.
+# The aggregate is the conjunction, not MIT alone, and every licence text ships inside the wheel.
+license = "MIT AND CC-BY-SA-4.0 AND Unicode-3.0"
+license-files = ["LICENSE", "conformance/data/LICENSE-ar_words.txt", "conformance/data/LICENSE-Unicode.txt"]
 # `requirements.txt` is the PRODUCER's list (it is what CI installs for build.py and the MuPDF controls), and
 # `test_packaging.py` requires requirements == dependencies ∪ every declared extra — so the two cannot become two
 # truths without a red test, and an extra cannot reach the shipped set by accident.
@@ -57,7 +58,8 @@ arabic-pdf-check = "arabic_pdf_check.cli:main"
 
 [tool.setuptools_scm]
 # The guide's `v3.x` tags are the document's versions, not the checker's: restricting `git describe` to
-# `checker-v*` (there is no such tag yet) keeps a guide release from being read as this package's version.
+# `checker-v*` keeps a guide release from being read as this package's version — before any checker tag (the
+# dev version) and after every `checker-v0.1.0`, `checker-v…` tag alike.
 # The same describe supplies `__commit_id__` (the setuptools-scm `g`-prefixed 40-hex node; certificate.py
 # strips the `g` and requires a bare 40-hex commit) in the generated `_version.py`, which is what an installed
 # wheel reads at runtime. `write_to_source = false`: the file lives in the wheel's build tree, never dirties a

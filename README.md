@@ -11,6 +11,8 @@
 [«الحرف المقلوب» — التقرير (PDF)](https://github.com/jahfaliabdulrahman-dev/pdf-gold-standard/releases/latest/download/report.pdf) ·
 [«الحرف المقلوب» — نسخة القراءة الصوتية (EPUB 3.3)](https://github.com/jahfaliabdulrahman-dev/pdf-gold-standard/releases/latest/download/report-reading-copy.epub)
 
+**فاحص النسخ العربي (CLI):** [التعليمات والتثبيت](arabic_pdf_check/README.md) — يقرأ أي PDF ويسمّي كل خطأ نسخ وموضعه ولكل قارئ.
+
 ![غلاف الدليل](docs/images/cover.jpg)
 
 ## ماذا يوجد هنا؟
