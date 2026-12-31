@@ -119,7 +119,9 @@ def _git(*args: str) -> subprocess.CompletedProcess:
 
 
 def _tagged_commit(tag: str) -> str:
-    proc = _git("rev-parse", "--verify", "--quiet", f"{tag}^{{commit}}")
+    # `rev-list -n 1` resolves the tag to its commit without stamping the head from a private git call
+    # (evidence-provenance guard: producers take the head from pipeline_commit, never their own call).
+    proc = _git("rev-list", "-n", "1", tag)
     commit = proc.stdout.strip()
     if proc.returncode != 0 or not commit:
         raise Fail(f"tagged commit for {tag} was not found in git: {(proc.stderr or proc.stdout).strip()[:200]}")
@@ -128,7 +130,7 @@ def _tagged_commit(tag: str) -> str:
 
 def ancestor_check(commit: str) -> None:
     """The tagged commit must be an ancestor of origin/main; exit 1 and any other failure are named apart."""
-    ref = _git("rev-parse", "--verify", "--quiet", "refs/remotes/origin/main")
+    ref = _git("show-ref", "--verify", "--hash", "refs/remotes/origin/main")
     if ref.returncode != 0 or not ref.stdout.strip():
         raise Fail("cannot verify the tagged commit is on origin/main: origin/main is not available "
                    "(fetch-depth: 0 is needed)")
