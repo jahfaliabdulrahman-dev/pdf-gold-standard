@@ -5,8 +5,9 @@ declared limits are imported, never re-implemented. Two modes:
 
   · `check FILE.pdf`            — blind: no source text. Named signals with a risk level and a confidence,
                                   per reader and for the file. No percentage, no PASS.
-  · `verify FILE.pdf --truth T` — reference: the same `certificate/2` the corpus gate issues, with the
-                                  truth text in place of a corpus case.
+  · `verify FILE.pdf --truth T` — reference: the same `certificate/3` the corpus gate issues, with the
+                                  truth text in place of a corpus case and every error listed by its kind
+                                  and its place (page and line) — not a score.
 
 See `docs/checker-v0/` for the sources, the plan, the review rounds and the measurements.
 """

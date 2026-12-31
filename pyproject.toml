@@ -25,6 +25,10 @@ dependencies = [
     "pdfminer.six==20260107",
     "jsonschema==4.26.0",
     "arafix==1.2.0",
+    # TXT-8's error list: the word alignment (Indel), the character edit ops and the pair cost.
+    # MIT, no required dependencies, Python >= 3.11, wheels for macOS/Linux/Windows. `difflib` is not
+    # used: it does not guarantee the least number of differences.
+    "rapidfuzz==4.0.1",
 ]
 
 [project.optional-dependencies]

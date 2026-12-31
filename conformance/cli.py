@@ -110,6 +110,15 @@ def validate_command(a) -> int:
         return 1
     print("CERTIFICATE VALID — schema, file sha256 and a recomputed verdict that agrees"
           + (" — and the file re-measured" if getattr(a, "recheck", False) else ""))
+    if getattr(a, "recheck", False):
+        try:
+            _cert = json.load(open(a.cert, encoding="utf-8"))
+        except Exception:
+            _cert = {}
+        if _cert.get("schema_version") == "certificate/3":
+            # Say what was NOT re-checked: the error lists of the four readers other than tier-1.
+            print("errors re-derived for pdfium and pdfkit only — the error lists of the other four "
+                  "readers are not re-checked")
     return 0
 
 
