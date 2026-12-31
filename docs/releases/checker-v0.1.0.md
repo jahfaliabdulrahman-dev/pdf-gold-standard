@@ -23,7 +23,7 @@ arabic-pdf-check controls --refresh
 
 `arabic-pdf-check install-pdfjs` يعمل على macOS/Linux؛ على Windows يُرفض بسبب واضح لغياب `fcntl.flock`.
 
-## المتطلبات بصدق
+## المتطلبات
 
 - **Python 3.11 فأعلى.** بايثون 3.9 المشحون مع macOS لا يكفي.
 - **حكم `check` على الملف يحتاج أربعة قرّاء.** لينكس: `pdfium` و`pdfminer` ومعهما `poppler` و`pdf.js`.
@@ -41,4 +41,4 @@ arabic-pdf-check controls --refresh
 - `python -m conformance validate cert.json file.pdf --recheck --truth text.txt` يعيد فحص أخطاء PDFium
   وPDFKit و`furniture_chars_match`؛ **أخطاء القرّاء الأربعة الآخرين لا يعيد فحصها**.
 - ويندوز لم يُختبر.
-- الأداة ليست حكم PDF/UA ولا PDF/A، ولا تصلح ولا تOCR ولا توفّر واجهة ويب.
+- الأداة ليست حكم PDF/UA ولا PDF/A، ولا تُصلح الملف، ولا تتعرّف على النص في الصور، وليس لها واجهة ويب.

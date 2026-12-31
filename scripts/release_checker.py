@@ -16,7 +16,10 @@ Validation before publishing (each failure names its reason):
 Publishing is drafted first (a published release asset cannot be replaced). State is read with
 `gh api --paginate "repos/$GH_REPO/releases?per_page=100"` and matched on `tag_name` exactly — never
 `gh release view`, which can answer "release not found" for a server error. A server error retries the whole
-attempt from a fresh state read, three attempts in total. A published release is never modified. Every success
+attempt from a fresh state read, three attempts in total, waiting 20 then 40 seconds between attempts (the
+delays come from `RELEASE_CHECKER_RETRY_DELAYS`, default `20,40`, so tests run without waiting). After a
+successful `create` the script never calls `create` again in the same run: it re-reads with the same waits and
+fails by name if the draft never appears. A published release is never modified. Every success
 path ends by reading `releases/latest`: it must succeed and be a `v<digit>` release (the checker release is
 created and edited with `--latest=false` so a checker tag can never become "Latest" and break the guide links).
 """
@@ -29,11 +32,14 @@ import re
 import subprocess
 import sys
 import tempfile
+import time
 
 GH = "gh"
 URL_RE = re.compile(r"https?://[^\s\)\]>\"'`]+")
 V_TAG_RE = re.compile(r"^v\d")
 MAX_ATTEMPTS = 3
+RETRY_DELAYS_ENV = "RELEASE_CHECKER_RETRY_DELAYS"
+DEFAULT_RETRY_DELAYS = "20,40"
 
 
 class Fail(Exception):
@@ -70,6 +76,19 @@ def _urls(text: str) -> list[str]:
     return URL_RE.findall(text or "")
 
 
+def retry_delays() -> list[float]:
+    """Wait 20 then 40 seconds by default; `RELEASE_CHECKER_RETRY_DELAYS` lets the test run without waiting."""
+    raw = os.environ.get(RETRY_DELAYS_ENV, DEFAULT_RETRY_DELAYS)
+    parts = [p.strip() for p in raw.split(",") if p.strip()]
+    try:
+        delays = [float(p) for p in parts[:MAX_ATTEMPTS - 1]]
+    except ValueError as exc:
+        raise Fail(f"{RETRY_DELAYS_ENV} must be comma-separated numbers: {raw!r}") from exc
+    while len(delays) < MAX_ATTEMPTS - 1:
+        delays.append(0.0)
+    return delays
+
+
 def validate_inputs() -> dict:
     """All pre-publish checks; returns the context used by the publish loop."""
     tag = _env("TAG")
@@ -97,17 +116,17 @@ def validate_inputs() -> dict:
     readme = os.path.join("arabic_pdf_check", "README.md")
     if not os.path.isfile(readme):
         raise Fail(f"README {readme} is missing")
-    expected_suffix = f"/releases/download/{tag}/{wheel_name}"
+    gh_repo = _env("GH_REPO")
+    expected_url = f"https://github.com/{gh_repo}/releases/download/{tag}/{wheel_name}"
     for source, path in (("README", readme), ("notes", notes)):
         text = open(path, encoding="utf-8").read()
         download_urls = [u for u in _urls(text) if "/releases/download/checker-v" in u]
         if not download_urls:
             raise Fail(f"{source} ({path}) has no install link to releases/download/checker-v…")
         for url in download_urls:
-            if not url.endswith(expected_suffix):
-                raise Fail(f"{source} ({path}) install link {url} does not carry {tag}/{wheel_name}")
+            if url != expected_url:
+                raise Fail(f"{source} ({path}) install link {url} does not equal {expected_url}")
 
-    gh_repo = _env("GH_REPO")
     commit = _tagged_commit(tag)
     ancestor_check(commit)
     return {"tag": tag, "version": version, "wheel_name": wheel_name, "wheel_path": wheel_path,
@@ -214,27 +233,47 @@ def finish_draft(release: dict, ctx: dict) -> None:
                     "--notes-file", notes])
     if proc.returncode != 0:
         raise ServerError(f"publishing draft {tag} failed: {(proc.stderr or proc.stdout).strip()[:300]}")
-    matches = read_releases(tag, gh_repo)
-    if len(matches) != 1:
-        raise ServerError(f"expected one release for {tag} after publishing, read {len(matches)}")
-    if matches[0].get("draft"):
+    # A read that still reports the draft right after the edit is retried with the same waits before failing.
+    delays = retry_delays()
+    matches = []
+    for i in range(MAX_ATTEMPTS):
+        if i > 0:
+            time.sleep(delays[i - 1])
+        matches = read_releases(tag, gh_repo)
+        if len(matches) != 1:
+            raise ServerError(f"expected one release for {tag} after publishing, read {len(matches)}")
+        if not matches[0].get("draft"):
+            break
+    if not matches or matches[0].get("draft"):
         raise Fail(f"release {tag} is still a draft after gh release edit")
     _check_single_wheel(matches[0], wheel_name, "published")
 
 
 def create_draft(ctx: dict) -> None:
-    """Create the release as a draft with the wheel; the next state read completes it like any draft."""
+    """Create the release as a draft with the wheel. Called at most once per run; the caller reads state."""
     proc = _run_gh(["release", "create", ctx["tag"], ctx["wheel_path"], "--draft", "--verify-tag",
                     "--latest=false", "--notes-file", ctx["notes"]])
     if proc.returncode != 0:
         raise ServerError(f"creating draft release {ctx['tag']} failed: "
                           f"{(proc.stderr or proc.stdout).strip()[:300]}")
-    matches = read_releases(ctx["tag"], ctx["gh_repo"])
-    if len(matches) != 1:
-        raise ServerError(f"expected one draft release for {ctx['tag']}, read {len(matches)}")
-    if not matches[0].get("draft"):
-        raise Fail(f"release {ctx['tag']} was created without --draft")
-    finish_draft(matches[0], ctx)
+
+
+def wait_for_release(tag: str, gh_repo: str, delays: list[float], after_create: bool) -> dict:
+    """Read the release list with waits until the release appears; never calls create again."""
+    matches: list[dict] = []
+    for i in range(MAX_ATTEMPTS):
+        if i > 0:
+            time.sleep(delays[i - 1])
+        matches = read_releases(tag, gh_repo)
+        if len(matches) > 1:
+            raise Fail(f"more than one release has tag_name {tag} ({len(matches)})")
+        if matches:
+            if after_create and not matches[0].get("draft"):
+                raise Fail(f"release {tag} was created without --draft")
+            return matches[0]
+    if after_create:
+        raise Fail(f"draft release {tag} did not appear in the release list after gh release create")
+    raise Fail(f"release {tag} did not appear in the release list after a server error")
 
 
 def require_published(release: dict, ctx: dict) -> None:
@@ -245,10 +284,12 @@ def require_published(release: dict, ctx: dict) -> None:
     verify_asset_digest(ctx["tag"], ctx["wheel_name"], ctx["digest"])
 
 
-def verify_latest(gh_repo: str) -> None:
+def verify_latest(gh_repo: str, delays: list[float]) -> None:
     """The last step of every success path: `releases/latest` succeeds and is a `v<digit>` release."""
     last = ""
-    for _ in range(MAX_ATTEMPTS):
+    for i in range(MAX_ATTEMPTS):
+        if i > 0:
+            time.sleep(delays[i - 1])
         proc = _run_gh(["api", f"repos/{gh_repo}/releases/latest"])
         if proc.returncode == 0 and proc.stdout.strip():
             try:
@@ -266,22 +307,35 @@ def verify_latest(gh_repo: str) -> None:
 
 def publish(ctx: dict) -> None:
     last = ""
+    delays = retry_delays()
+    created = False
     for attempt in range(1, MAX_ATTEMPTS + 1):
         try:
             matches = read_releases(ctx["tag"], ctx["gh_repo"])
             if len(matches) > 1:
                 raise Fail(f"more than one release has tag_name {ctx['tag']} ({len(matches)})")
             if not matches:
-                create_draft(ctx)
+                if not created:
+                    create_draft(ctx)
+                    created = True
+                    release = wait_for_release(ctx["tag"], ctx["gh_repo"], delays, after_create=True)
+                else:
+                    release = wait_for_release(ctx["tag"], ctx["gh_repo"], delays, after_create=True)
+                if release.get("draft"):
+                    finish_draft(release, ctx)
+                else:
+                    require_published(release, ctx)
             elif matches[0].get("draft"):
                 finish_draft(matches[0], ctx)
             else:
                 require_published(matches[0], ctx)
-            verify_latest(ctx["gh_repo"])
+            verify_latest(ctx["gh_repo"], delays)
             return
         except ServerError as exc:
             last = str(exc)
             print(f"release-checker: attempt {attempt}/{MAX_ATTEMPTS}: {exc}", file=sys.stderr)
+            if attempt < MAX_ATTEMPTS:
+                time.sleep(delays[attempt - 1])
     raise Fail(f"server error after {MAX_ATTEMPTS} attempts: {last}")
 
 

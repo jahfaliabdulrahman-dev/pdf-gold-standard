@@ -19,7 +19,7 @@ arabic-pdf-check install-pdfjs
 arabic-pdf-check controls --refresh
 ```
 
-**المتطلبات بصدق:**
+**المتطلبات:**
 
 - **Python 3.11 فأعلى.** بايثون 3.9 المشحون مع macOS لا يكفي.
 - **حكم `check` على الملف يحتاج أربعة قرّاء.** لينكس: `pdfium` و`pdfminer` ومعهما `poppler` و`pdf.js`. ماك:
@@ -70,8 +70,7 @@ arabic-pdf-check manifest                            # العتبات وأمر �
 python -m conformance validate invoice.cert.json invoice.pdf --recheck --truth invoice.txt
 ```
 
-أمر إعادة فحص الشهادة كاملًا في آخره أعلاه، ويحتاج النص المرجعي نفسه:
-`python -m conformance validate cert.json file.pdf --recheck --truth text.txt`.
+السطر الأخير يعيد فحص الشهادة على الملف، ويحتاج النص المرجعي نفسه.
 
 **TXT-7 في `verify`:** نصّ ما هو موسوم `/Artifact` بنوع `/Pagination` (الرأس والتذييل) يُستبعد من المقارنة
 الحرفية — بشرط أن يطابق نصُّه **وحده** نصًّا مرجعيًّا مستقلًّا (`--furniture-truth FILE`) بالتطابق نفسه: كلمات

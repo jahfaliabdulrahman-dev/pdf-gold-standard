@@ -17,6 +17,7 @@ import stat
 import subprocess
 import sys
 import tempfile
+import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.abspath(os.path.join(HERE, ".."))
@@ -43,6 +44,18 @@ def block(text: str, job: str) -> str:
     return "\n".join(ci_test_list.job_block(text, job))
 
 
+def _needs(block_text: str) -> list[str]:
+    """Parse a job's needs list element by element (inline [a, b] or block list) — no substring matching."""
+    m = re.search(r"^\s+needs:\s*\[([^\]]*)\]", block_text, re.M)
+    if m:
+        return [x.strip().strip("'\"") for x in m.group(1).split(",") if x.strip()]
+    m = re.search(r"^\s+needs:\s*\n((?:\s+-\s+.*\n)+)", block_text, re.M)
+    if m:
+        return [line.strip()[1:].strip().strip("'\"") for line in m.group(1).splitlines()
+                if line.strip().startswith("-")]
+    return []
+
+
 def workflow_problems(text: str) -> list[str]:
     out = []
     # 1. Both tag families trigger CI.
@@ -62,6 +75,8 @@ def workflow_problems(text: str) -> list[str]:
                             ("name: checker-wheel-dist", "build-checker-wheel does not upload checker-wheel-dist")):
             if needle not in wheel_build:
                 out.append(why)
+        if not re.search(r"^\s+export SOURCE_DATE_EPOCH\s*$", wheel_build, re.M):
+            out.append("build-checker-wheel does not export SOURCE_DATE_EPOCH to the build")
         if "outputs:" not in wheel_build or "steps.build.outputs.sha256" not in wheel_build:
             out.append("build-checker-wheel does not declare the sha256 job output from its build step")
 
@@ -69,15 +84,14 @@ def workflow_problems(text: str) -> list[str]:
     if not wheel_job.strip():
         out.append("checker-wheel job is missing")
     else:
-        needs_line = next((l.strip() for l in wheel_job.splitlines() if l.strip().startswith("needs:")), "")
-        if "build-checker-wheel" not in needs_line:
+        if "build-checker-wheel" not in _needs(wheel_job):
             out.append("checker-wheel does not need build-checker-wheel")
         if "pip wheel ." in wheel_job:
             out.append("checker-wheel builds a second wheel instead of downloading the one built")
         if "name: checker-wheel-dist" not in wheel_job:
             out.append("checker-wheel does not download checker-wheel-dist")
-        if "needs.build-checker-wheel.outputs.sha256" not in wheel_job:
-            out.append("checker-wheel does not compare its wheel against the build digest")
+        if 'test "$GOT" = "${{ needs.build-checker-wheel.outputs.sha256 }}"' not in wheel_job:
+            out.append("checker-wheel does not test $GOT against the build digest")
         for needle, why in (("verify_standalone_wheel.py", "checker-wheel lost its standalone check"),
                             ("--require-readers", "checker-wheel lost its required-readers check"),
                             ("--forbid-readers", "checker-wheel lost its forbidden-readers check")):
@@ -88,9 +102,8 @@ def workflow_problems(text: str) -> list[str]:
     if not rc.strip():
         out.append("release-checker job is missing")
     else:
-        needs_line = next((l.strip() for l in rc.splitlines() if l.strip().startswith("needs:")), "")
-        if "build" not in needs_line or "build-checker-wheel" not in needs_line:
-            out.append("release-checker must need [build, build-checker-wheel]")
+        if sorted(_needs(rc)) != ["build", "build-checker-wheel"]:
+            out.append(f"release-checker must need exactly build and build-checker-wheel, got {_needs(rc)!r}")
         if_line = next((l.strip() for l in rc.splitlines() if l.strip().startswith("if:")), "")
         expected_if = ("if: startsWith(github.ref, 'refs/tags/checker-v') && "
                        "needs.build.result == 'success'")
@@ -205,6 +218,15 @@ if argv[:1] == ["api"] and len(argv) >= 2:
         if bump(st, "releases"):
             save(st)
             fail("HTTP 500: Internal Server Error")
+        if st.get("edit_lag_left", 0) > 0:
+            st["edit_lag_left"] -= 1
+            save(st)
+            print(json.dumps([dict(r, draft=True) for r in st.get("releases", [])]))
+            sys.exit(0)
+        if st.get("stale_reads") and st.get("counters", {}).get("releases", 0) in st.get("stale_reads", []):
+            save(st)
+            print(json.dumps([]))
+            sys.exit(0)
         save(st)
         print(json.dumps(st.get("releases", [])))
         sys.exit(0)
@@ -243,9 +265,11 @@ if argv[:2] == ["release", "upload"]:
         save(st)
         fail("HTTP 404: Not Found")
     data = base64.b64encode(open(wheel, "rb").read()).decode()
+    if st.get("upload_corrupt"):
+        data = base64.b64encode(b"corrupt-server-bytes").decode()
     name = os.path.basename(wheel)
     rel["assets"] = [a for a in rel.get("assets", []) if a.get("name") != name]
-    rel["assets"].append({"name": name, "state": "uploaded", "content_b64": data})
+    rel["assets"].append({"name": name, "state": st.get("upload_state", "uploaded"), "content_b64": data})
     save(st)
     sys.exit(0)
 
@@ -262,6 +286,8 @@ if argv[:2] == ["release", "edit"]:
         fail("HTTP 404: Not Found")
     if "--draft=false" in argv and not st.get("edit_noop"):
         rel["draft"] = False
+        if st.get("edit_lag_reads"):
+            st["edit_lag_left"] = int(st["edit_lag_reads"])
     if "--prerelease=false" in argv:
         rel["prerelease"] = False
     if "--latest=false" not in argv:
@@ -307,25 +333,35 @@ def git(repo: str, *args: str):
 def make_repo(tmp: str, *, tag: str = TAG, wheel_name: str | None = None,
               wheel_bytes: bytes = b"wheel-bytes-0123456789", create_notes: bool = True,
               notes_text: str | None = None, readme_extra: str = "", outside_main: bool = False,
-              link_tag: str | None = None, link_wheel: str | None = None) -> tuple[str, str]:
+              link_tag: str | None = None, link_wheel: str | None = None,
+              notes_link_tag: str | None = None, notes_link_wheel: str | None = None,
+              readme_no_link: bool = False, extra_wheel_file: bool = False,
+              origin_main_missing: bool = False, origin_main_blob: bool = False) -> tuple[str, str]:
     """A temporary git repository with the release inputs; returns (repo_dir, wheel_sha256)."""
     repo = os.path.join(tmp, "repo")
     wheel_name = wheel_name or f"arabic_pdf_check-{tag[len('checker-v'):]}-py3-none-any.whl"
     link_tag = link_tag or tag
     link_wheel = link_wheel or wheel_name
+    notes_link_tag = notes_link_tag or link_tag
+    notes_link_wheel = notes_link_wheel or link_wheel
     os.makedirs(os.path.join(repo, "wheel"))
     os.makedirs(os.path.join(repo, "docs", "releases"))
     os.makedirs(os.path.join(repo, "arabic_pdf_check"))
     with open(os.path.join(repo, "wheel", wheel_name), "wb") as fh:
         fh.write(wheel_bytes)
+    if extra_wheel_file:
+        with open(os.path.join(repo, "wheel", "extra.txt"), "w", encoding="utf-8") as fh:
+            fh.write("an extra artifact file\n")
+    readme_body = "# checker\n\n"
+    if not readme_no_link:
+        readme_body += ("```bash\npython -m pip install "
+                        f"https://github.com/{GH_REPO}/releases/download/{link_tag}/{link_wheel}\n```\n")
     with open(os.path.join(repo, "arabic_pdf_check", "README.md"), "w", encoding="utf-8") as fh:
-        fh.write("# checker\n\n```bash\npython -m pip install "
-                 f"https://github.com/{GH_REPO}/releases/download/{link_tag}/{link_wheel}\n```\n"
-                 + readme_extra)
+        fh.write(readme_body + readme_extra)
     if create_notes:
         body = notes_text if notes_text is not None else (
             f"# {tag}\n\n```bash\npython -m pip install "
-            f"https://github.com/{GH_REPO}/releases/download/{link_tag}/{link_wheel}\n```\n")
+            f"https://github.com/{GH_REPO}/releases/download/{notes_link_tag}/{notes_link_wheel}\n```\n")
         with open(os.path.join(repo, "docs", "releases", f"{tag}.md"), "w", encoding="utf-8") as fh:
             fh.write(body)
     git(repo, "init", "-q")
@@ -338,7 +374,11 @@ def make_repo(tmp: str, *, tag: str = TAG, wheel_name: str | None = None,
         git(repo, "add", "-A")
         git(repo, "-c", "user.email=t@t", "-c", "user.name=t", "commit", "-qm", "outside main")
     git(repo, "tag", tag)
-    if not outside_main:
+    if origin_main_blob:
+        blob = subprocess.run(["git", "-C", repo, "hash-object", "-w", "--stdin"],
+                              input="not a commit\n", capture_output=True, text=True).stdout.strip()
+        git(repo, "update-ref", "refs/remotes/origin/main", blob)
+    elif not outside_main and not origin_main_missing:
         git(repo, "update-ref", "refs/remotes/origin/main", "HEAD")
     return repo, sha256_bytes(wheel_bytes)
 
@@ -362,6 +402,7 @@ def run_checker(repo: str, state: dict, *, wheel_sha: str | None = None,
     env["GH_REPO"] = GH_REPO
     env["GH_TOKEN"] = "fake-token"
     env["WHEEL_DIR"] = "wheel"
+    env["RELEASE_CHECKER_RETRY_DELAYS"] = "0,0"
     if wheel_sha is None:
         wheel = os.path.join(repo, "wheel", WHEEL)
         env["WHEEL_SHA256"] = sha256_bytes(open(wheel, "rb").read()) if os.path.isfile(wheel) \
@@ -420,7 +461,7 @@ def publication_invariant_problems(state: dict) -> list[str]:
     return probs
 
 
-def run_case(initial_state: dict, *, script_mutation=None, **repo_kwargs):
+def run_case(initial_state: dict, *, script_mutation=None, env_extra=None, **repo_kwargs):
     tmp = tempfile.mkdtemp(prefix="release-checker-")
     try:
         repo, digest = make_repo(tmp, **repo_kwargs)
@@ -432,7 +473,8 @@ def run_case(initial_state: dict, *, script_mutation=None, **repo_kwargs):
             script = os.path.join(tmp, "release_checker_mutated.py")
             with open(script, "w", encoding="utf-8") as fh:
                 fh.write(mutated)
-        rc, out, err, state = run_checker(repo, initial_state, wheel_sha=digest, script=script)
+        rc, out, err, state = run_checker(repo, initial_state, wheel_sha=digest, script=script,
+                                         env_extra=env_extra)
         return rc, out, err, state
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
@@ -442,6 +484,12 @@ def main() -> int:
     text = open(WORKFLOW, encoding="utf-8").read()
     problems = workflow_problems(text)
     check("workflow satisfies the checker release contract", not problems, "; ".join(problems))
+    script_text = open(SCRIPT, encoding="utf-8").read()
+    check("retry delays are 20 then 40 seconds by default and read from the environment",
+          'DEFAULT_RETRY_DELAYS = "20,40"' in script_text
+          and 'RETRY_DELAYS_ENV = "RELEASE_CHECKER_RETRY_DELAYS"' in script_text
+          and "time.sleep(delays[attempt - 1])" in script_text
+          and "time.sleep(delays[i - 1])" in script_text, "retry delay contract changed")
 
     # --- static workflow mutations -------------------------------------------------------------
     rc_block = block(text, "release-checker")
@@ -452,6 +500,22 @@ def main() -> int:
     check("control bites: fetch-depth 0 removed from release-checker",
           any("fetch-depth: 0" in p for p in workflow_problems(mutated)),
           str(workflow_problems(mutated)[:3]))
+
+    for label, old, new, needle in (
+            ("build dropped from release-checker needs",
+             "needs: [build, build-checker-wheel]", "needs: [build-checker-wheel]",
+             "release-checker must need exactly"),
+            ("export SOURCE_DATE_EPOCH removed",
+             "          export SOURCE_DATE_EPOCH\n", "",
+             "does not export SOURCE_DATE_EPOCH"),
+            ("checker-wheel digest test line removed",
+             '          test "$GOT" = "${{ needs.build-checker-wheel.outputs.sha256 }}"\n',
+             '          echo "${{ needs.build-checker-wheel.outputs.sha256 }}"\n',
+             "does not test $GOT")):
+        mut = text.replace(old, new, 1)
+        check(f"control applies: {label}", mut != text)
+        check(f"control bites: {label}", any(needle in p for p in workflow_problems(mut)),
+              str(workflow_problems(mut)[:3]))
 
     # --- runtime: no release -> create draft, upload, verify, publish, latest --------------------
     rc, out, err, state = run_case(good_state())
@@ -483,6 +547,55 @@ def main() -> int:
           rc == 0 and not mutations and publication_invariant_problems(state) == [],
           f"rc={rc} mutations={mutations} err={err[-200:]}")
 
+    def published_with(assets: list[tuple[str, str, bytes]]) -> dict:
+        return {"releases": [{"tag_name": TAG, "draft": False, "prerelease": False,
+                              "assets": [{"name": n, "state": s, "content_b64": base64.b64encode(b).decode()}
+                                         for n, s, b in assets]}],
+                "latest": {"tag_name": "v3.2.1"}, "fail_first": {}, "counters": {}, "log": []}
+
+    # --- published, and otherwise: fail named with no mutating command ---------------------------
+    for label, st, reason in (
+            ("published with a different digest",
+             published_with([(WHEEL, "uploaded", b"another-wheel")]), "differs from the build digest"),
+            ("published with an extra file",
+             published_with([(WHEEL, "uploaded", b"wheel-bytes-0123456789"), ("x.txt", "uploaded", b"x")]),
+             "published release assets are"),
+            ("published with no file", published_with([]), "published release assets are"),
+            ("published with the asset state not uploaded",
+             published_with([(WHEEL, "starter", b"wheel-bytes-0123456789")]), "not 'uploaded'")):
+        rc, out, err, state = run_case(st)
+        edits = [e["args"] for e in state.get("log", [])
+                 if e["args"][:2] in (["release", "create"], ["release", "upload"], ["release", "edit"])]
+        check(f"{label}: fails named with no mutating command",
+              rc != 0 and reason in err and not edits and len(state.get("releases", [])) == 1
+              and state["releases"][0].get("draft") is False,
+              f"rc={rc} err={err[-220:]} edits={edits}")
+
+    st = json.loads(json.dumps(good_published))
+    st["latest"] = {"tag_name": TAG}
+    rc, out, err, state = run_case(st)
+    edits = [e["args"] for e in state.get("log", [])
+             if e["args"][:2] in (["release", "create"], ["release", "upload"], ["release", "edit"])]
+    check("releases/latest names a checker tag: fails named, no change",
+          rc != 0 and "not a v<digit> release" in err and not edits,
+          f"rc={rc} err={err[-200:]} edits={edits}")
+
+    # --- draft after upload: server bytes differ, or state is not uploaded -----------------------
+    for label, st, reason in (
+            ("draft upload is corrupted by the server",
+             {"releases": [{"tag_name": TAG, "draft": True, "prerelease": False,
+                            "assets": [{"name": WHEEL, "state": "uploaded", "content_b64": ""}]}],
+              "upload_corrupt": True}, "differs from the build digest"),
+            ("draft asset state is not uploaded",
+             {"releases": [{"tag_name": TAG, "draft": True, "prerelease": False, "assets": []}],
+              "upload_state": "starter"}, "not 'uploaded'")):
+        st = json.loads(json.dumps(dict(good_state(), **st)))
+        rc, out, err, state = run_case(st)
+        edits = [e["args"] for e in state.get("log", []) if e["args"][:2] == ["release", "edit"]]
+        check(f"{label}: fails named, stays a draft, no edit",
+              rc != 0 and reason in err and not edits and release_tag(state)["draft"] is True,
+              f"rc={rc} err={err[-220:]} edits={edits}")
+
     # --- draft with the correct file but never published ----------------------------------------
     draft_ok = {
         "releases": [{"tag_name": TAG, "draft": True, "prerelease": False,
@@ -491,9 +604,55 @@ def main() -> int:
         "latest": {"tag_name": "v3.2.1"}, "fail_first": {}, "counters": {}, "log": [],
         "edit_noop": True}
     rc, out, err, state = run_case(draft_ok)
-    check("draft not published: fails named, stays a draft",
-          rc != 0 and "still a draft" in err and release_tag(state)["draft"] is True,
+    reads = [e for e in state.get("log", []) if e["args"][:1] == ["api"]
+             and e["args"][-1].endswith("/releases?per_page=100")]
+    check("draft not published: fails named, stays a draft, post-edit read retried with waits",
+          rc != 0 and "still a draft" in err and release_tag(state)["draft"] is True and len(reads) >= 5,
+          f"rc={rc} reads={len(reads)} err={err[-200:]}")
+
+    # --- a lagging release list after create: read with waits, create called once ----------------
+    lag_ok = dict(good_state(), stale_reads=[2, 3])
+    rc, out, err, state = run_case(lag_ok)
+    creates = [e["args"] for e in state.get("log", []) if e["args"][:2] == ["release", "create"]]
+    check("list lags two reads after create: succeeds with one create",
+          rc == 0 and len(creates) == 1 and release_tag(state) is not None
+          and release_tag(state).get("draft") is False,
+          f"rc={rc} creates={len(creates)} err={err[-200:]}")
+    lag_gone = dict(good_state(), stale_reads=[2, 3, 4])
+    rc, out, err, state = run_case(lag_gone)
+    creates = [e["args"] for e in state.get("log", []) if e["args"][:2] == ["release", "create"]]
+    writes = [e["args"] for e in state.get("log", [])
+              if e["args"][:2] in (["release", "upload"], ["release", "edit"])]
+    check("draft never appears after create: fails named and create is called once",
+          rc != 0 and "did not appear" in err and len(creates) == 1 and not writes,
+          f"rc={rc} creates={len(creates)} err={err[-200:]}")
+
+    # --- post-edit read lags: retried with waits before success or failure -----------------------
+    edit_lag = dict(good_state(), **{
+        "releases": [{"tag_name": TAG, "draft": True, "prerelease": False, "assets": []}],
+        "edit_lag_reads": 2})
+    rc, out, err, state = run_case(edit_lag)
+    check("read lags two reads after edit: retries with waits and succeeds",
+          rc == 0 and release_tag(state) is not None and release_tag(state).get("draft") is False,
           f"rc={rc} err={err[-200:]}")
+
+    # --- the waits between retries come from the environment ------------------------------------
+    time.sleep(0)  # keep the import in use even when a branch is edited out
+    t0 = time.monotonic()
+    rc, out, err, state = run_case(dict(good_state(), fail_first={"releases": 9}),
+                                   env_extra={"RELEASE_CHECKER_RETRY_DELAYS": "0.05,0.1"})
+    elapsed = time.monotonic() - t0
+    check("publish retries wait the configured delays (0.05 then 0.1)",
+          rc != 0 and "server error after 3 attempts" in err and elapsed >= 0.13,
+          f"rc={rc} elapsed={elapsed:.3f} err={err[-160:]}")
+    t0 = time.monotonic()
+    rc, out, err, state = run_case(dict(json.loads(json.dumps(good_published)),
+                                        latest={"mode": "500"}),
+                                   env_extra={"RELEASE_CHECKER_RETRY_DELAYS": "0.05,0.1"})
+    elapsed = time.monotonic() - t0
+    check("releases/latest retries wait the configured delays (0.05 then 0.1)",
+          rc != 0 and "releases/latest" in err and elapsed >= 0.13,
+          f"rc={rc} elapsed={elapsed:.3f} err={err[-160:]}")
 
     # --- draft with another file: fail named and do not delete ----------------------------------
     draft_extra = {
@@ -559,15 +718,34 @@ def main() -> int:
         ("notes empty", dict(notes_text="   \n"), "is empty"),
         ("second link with another version",
          dict(readme_extra="\nhttps://github.com/x/y/releases/download/checker-v0.0.9/"
-                           "arabic_pdf_check-0.0.9-py3-none-any.whl\n"), "does not carry"),
-        ("notes link carries another tag", dict(link_tag="checker-v0.0.9",
-                                                 link_wheel="arabic_pdf_check-0.0.9-py3-none-any.whl"),
-         "does not carry"),
+                           "arabic_pdf_check-0.0.9-py3-none-any.whl\n"), "does not equal"),
+        ("README link to a foreign repository with the same tail",
+         dict(readme_extra=f"\nhttps://github.com/evil/other/releases/download/{TAG}/{WHEEL}\n"),
+         "does not equal"),
+        ("README has no install link", dict(readme_no_link=True), "has no install link"),
+        ("extra file in the wheel artifact", dict(extra_wheel_file=True), "must contain only"),
     ]
     for name, kwargs, reason in validation_cases:
         rc, out, err, state = run_case(good_state(), **kwargs)
         check(f"validation: {name} fails named with no gh call",
               rc != 0 and reason in err and not state.get("log"), f"rc={rc} err={err[-250:]}")
+
+    rc, out, err, state = run_case(good_state(), notes_link_tag="checker-v0.0.9",
+                                   notes_link_wheel="arabic_pdf_check-0.0.9-py3-none-any.whl")
+    check("validation: notes-only stale link fails naming the notes while README is valid",
+          rc != 0 and "does not equal" in err and "notes (docs/releases" in err and not state.get("log"),
+          f"rc={rc} err={err[-250:]}")
+
+    rc, out, err, state = run_case(good_state(), origin_main_missing=True)
+    check("validation: origin/main missing is 'could not check', not 'not on main'",
+          rc != 0 and "origin/main is not available" in err and "cannot verify" in err
+          and "is not on origin/main" not in err and not state.get("log"),
+          f"rc={rc} err={err[-250:]}")
+
+    rc, out, err, state = run_case(good_state(), origin_main_blob=True)
+    check("validation: merge-base exit outside 0/1 is 'could not check'",
+          rc != 0 and "cannot verify" in err and "git merge-base exit" in err and not state.get("log"),
+          f"rc={rc} err={err[-250:]}")
 
     tmp = tempfile.mkdtemp(prefix="release-checker-digest-")
     try:
@@ -595,7 +773,7 @@ def main() -> int:
                          '"--draft=false", "--prerelease=false"')
 
     def drop_latest_check(t: str) -> str:
-        return t.replace('            verify_latest(ctx["gh_repo"])', "            pass")
+        return t.replace('            verify_latest(ctx["gh_repo"], delays)', "            pass")
 
     for name, mut, expect in (
             ("removed --latest=false from release create", drop_create_latest, "release create lacks --latest=false"),
