@@ -697,8 +697,7 @@ else:
         furn = open(furn_path, encoding="utf-8-sig").read()
         scan = mcid_text.scan(pdf_path)
         bag = pagination.bag(scan)
-        doc_pages = {n: pages_many(n, [pdf_path])[0]
-                     for n in ok_readers if n in ("pdfium", "pdfkit")}
+        doc_pages = {n: pages_many(n, [pdf_path])[0] for n in ok_readers}
         for name, pages in doc_pages.items():
             reading = "\n".join(pages)
             exact = 1.0 if pagination.interleave_check(reading, truth, furn, bag)["ok"] else 0.0
