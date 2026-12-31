@@ -20,6 +20,93 @@ READER_AR = {"pdfium": "PDFium (Chrome)", "pdfjs": "pdf.js (Firefox)", "pdfminer
 
 ORDER_AR = {"reversed": "معكوس", "logical": "سليم", "inconclusive": "غير حاسم"}
 
+# TXT-8: the kind of an error in words a customer reads beside the machine token.
+KIND_AR = {
+    "reordered": "معاد الترتيب",
+    "wrong-char": "حرف خاطئ",
+    "missing-char": "حرف ناقص",
+    "extra-char": "حرف زائد",
+    "mixed": "أخطاء أحرف مختلطة",
+    "split": "كلمة مقطوعة",
+    "glued": "كلمات ملتصقة",
+    "space-moved": "مسافة انتقلت",
+    "displaced": "في غير موضعها",
+    "missing-word": "كلمة ناقصة",
+    "extra-word": "كلمة زائدة",
+}
+REVERSAL_AR = {"full": "كامل", "partial": "جزئي"}
+ERRORS_MD_LIMIT = 200
+
+
+def _error_line(e: dict) -> str:
+    kind = e["kind"]
+    label = KIND_AR.get(kind, kind)
+    if e.get("reversal"):
+        label += f" ({REVERSAL_AR.get(e['reversal'], e['reversal'])})"
+    where = "المتن" if e.get("where") == "body" else "الرأس/التذييل"
+    head = "—" if e.get("page") is None else f"ص {e['page']}، س {e['line']}"
+    if kind == "missing-word":
+        anchor = ("بعد آخر كلمة صحيحة" if e.get("anchor") == "after"
+                  else "في البداية — لا موضع سابق")
+        body = f"المرجع «{e.get('expected')}» · {anchor}"
+    elif kind == "extra-word":
+        body = f"القارئ «{e.get('got')}»"
+    else:
+        body = f"المرجع «{e.get('expected')}» · القارئ «{e.get('got')}»"
+        if kind == "displaced":
+            after = e.get("expected_after")
+            body += f" · كان بعد «{after}»" if after is not None else " · كان في البداية"
+    ctx = f" · السطر: {_code(e['line_text'])}" if e.get("line_text") else ""
+    return f"- {head} · `{kind}` ({label}) · {where}: {body}{ctx}"
+
+
+def _errors_section(cert: dict) -> list[str]:
+    """TXT-8/CHK-8: the counts table then the errors, per reader, in the reader's own pages.
+
+    The JSON certificate carries the full list with no cap; the Markdown may stop at 200 per reader, and
+    when it does it says how many remain and where they are found (`readers.<name>.errors`).
+    """
+    if not any("errors" in r for r in cert["readers"].values()):
+        return []
+    out = ["", "## الأخطاء — بالحرف (CHK-8)", "",
+           "كل خطأ بموضعه في نص القارئ نفسه: `page` صفحة القارئ، و`line` من `splitlines()` على نص الصفحة "
+           "الخام (ليس السطر المرئي بالضرورة). `where` إسناد مرجّح من المحاذاة (المتن أو الرأس/التذييل). "
+           "مجموع `chars` ليس مسافة Levenshtein.", ""]
+    for name, r in cert["readers"].items():
+        errs = r.get("errors")
+        if errs is None:
+            reason = r.get("errors_reason")
+            if reason == "furniture-not-supplied":
+                why = ("الملف يحمل نص `/Artifact /Pagination` ولم يُعطَ مرجعه — أعطِ `--furniture-truth FILE` "
+                       "لتصنيف الأخطاء.")
+            else:
+                why = f"لم تُصنَّف الأخطاء ({reason})."
+            out += [f"### `{name}` — لا قائمة أخطاء", "", why, ""]
+            continue
+        out.append(f"### `{name}` — {len(errs)} خطأ")
+        if r.get("errors_reason") == "furniture-marking-mismatch":
+            out.append("القائمة فارغة لأن أحرف مرجع الرأس/التذييل لا تساوي أحرف ما وُسم `/Artifact /Pagination` "
+                       "— الخطأ في وسم الملف لا في نصّه.")
+        if not errs:
+            out += ["", "لا أخطاء.", ""]
+            continue
+        counts = r.get("error_counts") or {}
+        by_kind = counts.get("by_kind") or {}
+        by_chars = counts.get("by_chars") or {}
+        out += ["", "| النوع | العدد |", "|---|---|"]
+        for kind in KIND_AR:
+            if by_kind.get(kind):
+                out.append(f"| `{kind}` ({KIND_AR[kind]}) | {by_kind[kind]} |")
+        out += ["", "| الأحرف | `missing` | `extra` | `wrong` | `moved` |", "|---|---|---|---|---|",
+                f"| العدد | {by_chars.get('missing', 0)} | {by_chars.get('extra', 0)} | "
+                f"{by_chars.get('wrong', 0)} | {by_chars.get('moved', 0)} |", ""]
+        out += [_error_line(e) for e in errs[:ERRORS_MD_LIMIT]]
+        if len(errs) > ERRORS_MD_LIMIT:
+            out += ["", f"… وبقي {len(errs) - ERRORS_MD_LIMIT} خطأ — القائمة الكاملة في شهادة JSON تحت "
+                        f"`readers.{name}.errors`."]
+        out.append("")
+    return out
+
 
 def _copy_order_section(report: dict) -> list[str]:
     """The copy-order table, near the header, in every report — built from `copy_order`, never from a literal.
@@ -249,6 +336,7 @@ def render_reference(cert: dict) -> str:
         lines += ["", "**أمثلة (حتى 5 لكل قارئ · الصفحة null لأن النصّ الحرّ بلا بنية صفحات):**"]
         for name, r in examples:
             lines.append(f"- `{name}`: " + " · ".join(f"«{ex['text']}»" for ex in r["examples"]))
+    lines += _errors_section(cert)
     lines += ["", "## الفحوص", "", "| الفحص | الحالة | البيان |", "|---|---|---|"]
     for c in cert["checks"]:
         # the TXT-7 checks print in full: `pagination-excluded` IS the per-page list of what was excluded,

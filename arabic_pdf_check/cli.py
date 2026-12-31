@@ -228,7 +228,7 @@ def main(argv=None) -> int:
     c.add_argument("pdf")
     c.add_argument("-o", "--out", default=None, help="write the JSON report here")
     c.add_argument("--md", default=None, help="write the Arabic Markdown report here (else printed)")
-    v = sub.add_parser("verify", help="reference: a certificate/2 against a UTF-8 truth text")
+    v = sub.add_parser("verify", help="reference: a certificate/3 against a UTF-8 truth text, every error by kind and place")
     v.add_argument("pdf")
     v.add_argument("--truth", required=True, help="the UTF-8 text the file must reproduce")
     v.add_argument("--furniture-truth", default=None,

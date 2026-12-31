@@ -39,7 +39,7 @@ by_case = certificate.certify(pdf, case_id=CASE_ID, engine="chrome")
 by_truth = certificate.certify(pdf, truth_text=truth, truth_name="case.txt")
 
 check("same-file", by_case["file"]["sha256"] == by_truth["file"]["sha256"], "")
-check("schema-v2", by_case["schema_version"] == "certificate/2" == by_truth["schema_version"], "")
+check("schema-v3", by_case["schema_version"] == "certificate/3" == by_truth["schema_version"], "")
 check("source-kinds", by_case["source"]["kind"] == "case" and by_truth["source"]["kind"] == "truth", "")
 check("truth-hash", by_truth["source"]["text_sha256"] == __import__("hashlib").sha256(truth.encode()).hexdigest(), "")
 check("same-readers", set(by_case["readers"]) == set(by_truth["readers"]), "")
@@ -83,9 +83,19 @@ from conformance import runner                            # noqa: E402
 summary = runner.summarize([{"id": "probe", "category": "shape", "per_reader": shaped}], {"pdfium": None})
 check("results-shape-summarize", summary["pdfium"]["exact_cases"] == 1, str(summary)[:200])
 
-# A reading can carry control characters (PDFKit emits U+0000); an evidence excerpt must be printable text.
-ex = reference.mismatch_examples("كلمة أخرى", "سطر\u0000خاطئ\nثانٍ\u0000خاطئ")
-check("examples-printable", ex and all("\u0000" not in e["text"] for e in ex) and len(ex) == 2, str(ex))
+# A reading can carry control characters (PDFKit emits U+0000); a displayed error excerpt must be printable
+# text — `expected`, `got` and `line_text` all pass `sanitize_line`.
+from collections import Counter                                  # noqa: E402
+from conformance.checks import text_errors                       # noqa: E402
+from conformance.reference import sanitize_line                  # noqa: E402
+synthetic = text_errors.errors_for(["سطر\u0000خاطئ\nسطر\u0000آخر"], "كلمة أخرى تماما", None, Counter(), 0.0)
+strings = [s for e in synthetic["errors"] for s in (e.get("expected"), e.get("got"), e.get("line_text")) if s]
+real_errors = [e for r in by_case["readers"].values() if isinstance(r.get("errors"), list) for e in r["errors"]]
+real_strings = [s for e in real_errors for s in (e.get("expected"), e.get("got"), e.get("line_text")) if s]
+check("errors-printable",
+      bool(synthetic["errors"]) and bool(strings) and all("\u0000" not in s and sanitize_line(s) == s for s in strings)
+      and all("\u0000" not in s and sanitize_line(s) == s for s in real_strings),
+      f"synthetic {strings[:2]!r} · real {len(real_strings)} strings")
 
 print()
 if FAILS:

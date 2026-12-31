@@ -109,37 +109,15 @@ def as_results(block: dict) -> dict:
             for name, b in block.items()}
 
 
-def mismatch_examples(truth_text: str, reading: str, limit: int = 5) -> list[dict]:
-    """Up to `limit` lines of the reader's text that carry a word the truth does not.
-
-    The free truth has no page structure, so `page` is null by construction — never a guessed number. The
-    line is cut to 80 characters, not skipped: a long broken line is exactly the case a reader must see.
-    """
-    want = set(metrics.N(truth_text).split())
-    out = []
-    for raw in (reading or "").splitlines():
-        # Normalize THE LINE, not the whole reading: N also folds newlines into spaces, and a reading
-        # normalized whole would collapse every line into one 80-character excerpt.
-        line = " ".join(metrics.N(raw).split())
-        # Control characters (a PDFKit reading can carry U+0000) and bidi controls are not text: they would
-        # break the reader's display and can reorder the line. One rule, shared with the blind report.
-        line = sanitize_line(line)
-        if not line:
-            continue
-        if [w for w in line.split() if w not in want]:
-            out.append({"page": None, "text": line[:80]})
-        if len(out) >= limit:
-            break
-    return out
-
-
 def measure_text(pdf_path: str, truth_text: str, reader_names=None, furniture_text: str | None = None) -> dict:
     """Measure every available reader on one file against one truth text.
 
-    Returns `{"readers": {...}, "readings": {...}, "missing": {...}, "file": {...}, "scan": {...},
-    "pagination": {...}}`. `readings` carries the extracted text per reader for the caller's examples (never
-    serialized as-is); `scan` is returned so a certificate can run its structure checks on the SAME parse
-    instead of opening the file a second time.
+    Returns `{"readers": {...}, "readings": {...}, "pages_by_reader": {...}, "missing": {...}, "file": {...},
+    "scan": {...}, "pagination": {...}}`. Each reader is read ONCE by `pages_many` and its full text is derived
+    from its pages (`"\\n".join(pages)`): the error list (TXT-8) needs the page and line of every word, and a
+    reader that cannot name its pages is refused BY NAME — never a silent fallback to a page-less reading.
+    `readings` carries the derived text per reader; `pages_by_reader` carries the pages themselves; `scan` is
+    returned so a certificate can run its structure checks on the SAME parse instead of opening the file twice.
 
     `furniture_text` is the user's reference for the header/footer — the text TXT-7 checks on its own after
     excluding it. Without it the per-reader `ok` is `None`: NOT CHECKED, never a silent pass.
@@ -149,14 +127,26 @@ def measure_text(pdf_path: str, truth_text: str, reader_names=None, furniture_te
     reader's number.
     """
     from .checks import mcid_text, pagination
-    from .readers import available, text_many
+    from .readers import available, pages_many
 
     ok, missing = available()
     if reader_names:
         ok = {k: v for k, v in ok.items() if k in reader_names}
 
     scan = mcid_text.scan(pdf_path)
-    readings = {name: text_many(name, [pdf_path])[0] for name in ok}
+    pages_by_reader: dict[str, list[str]] = {}
+    readings: dict[str, str] = {}
+    for name in ok:
+        try:
+            got = pages_many(name, [pdf_path])
+        except Exception as exc:
+            raise RuntimeError(f"the reader {name!r} failed while giving its page list (pages_many): "
+                               f"{type(exc).__name__}: {exc}") from exc
+        if not isinstance(got, list) or len(got) != 1 or not isinstance(got[0], list):
+            raise RuntimeError(f"the reader {name!r} gave no page list (pages_many) — the error list needs "
+                               f"each word's page and line, so this reader is refused by name")
+        pages_by_reader[name] = got[0]
+        readings[name] = "\n".join(got[0])
     bag = pagination.bag(scan)
     furniture = {}
     for name, reading in readings.items():
@@ -167,7 +157,8 @@ def measure_text(pdf_path: str, truth_text: str, reader_names=None, furniture_te
             furniture[name] = {"ok": got["ok"], "detail": got["detail"]}
     single_page = pagination.one_page_blocks(scan)
     return {"readers": measure_readings(scan, readings, truth_text, furniture_text=furniture_text),
-            "readings": readings, "missing": missing, "file": file_block(scan), "scan": scan,
+            "readings": readings, "pages_by_reader": pages_by_reader, "missing": missing, "file": file_block(scan),
+            "scan": scan,
             "pagination": {"bag_chars": sum(bag.values()),
                            "pages": pagination.page_texts(scan),
                            "raw_pages": pagination.raw_pages(scan),

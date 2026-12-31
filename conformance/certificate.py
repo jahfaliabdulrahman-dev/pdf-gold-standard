@@ -45,6 +45,7 @@ _COMMIT_RE = re.compile(r"^[0-9a-f]{40}$")
 HERE = os.path.dirname(os.path.abspath(__file__))
 SCHEMA = os.path.join(HERE, "schema", "certificate.v1.json")
 SCHEMA_V2 = os.path.join(HERE, "schema", "certificate.v2.json")
+SCHEMA_V3 = os.path.join(HERE, "schema", "certificate.v3.json")
 
 
 class CertError(RuntimeError):
@@ -133,7 +134,7 @@ def certify(pdf_path: str, case_id: str | None = None, engine: str = "unknown",
     furniture check is `na` — «not checked» — and never `pass` (CHK-2, AGT-6).
     """
     from . import ratchet, reference
-    from .checks import structure
+    from .checks import pagination, structure, text_errors
     from .corpus import cases as corpus_cases, manifest
     from .readers import TIER1
     from . import readers as readers_mod
@@ -170,6 +171,7 @@ def certify(pdf_path: str, case_id: str | None = None, engine: str = "unknown",
     # function, so a corpus case and a customer's file cannot be scored by two different loops.
     measured = reference.measure_text(pdf_path, truth, furniture_text=furniture_text)
     readers = measured["readers"]
+    bag = pagination.bag(measured["scan"])
     unavailable = [{"reader": name, "reason": reason}
                    for name, reason in measured["missing"].items() if name in TIER1]
 
@@ -177,12 +179,16 @@ def certify(pdf_path: str, case_id: str | None = None, engine: str = "unknown",
     for name, block in readers.items():
         # Per-reader judgement and evidence, in the shape the assignment's output names: the metrics are the
         # judgement, the confidence grades how clear that judgement is (a clean pass or a clearly broken
-        # output is high; a partial one can flip with a small change), and the examples are the lines that
-        # carry a word the truth does not — none when the reader reproduced the truth exactly. The free truth
-        # has no pages, so an example's page is null rather than invented.
+        # output is high; a partial one can flip with a small change), and the error list names every error
+        # by its kind and its place in the reader's own pages (TXT-8) — empty when the reader reproduced the
+        # truth exactly. The PASS/FAIL verdict and `exact` are NOT derived from the list.
         block["confidence"] = ("high" if block["exact"] == 1.0 or block["word_f1"] < 0.5 else "medium")
-        block["examples"] = ([] if block["exact"] == 1.0 else
-                             reference.mismatch_examples(truth, measured["readings"].get(name, "")))
+        listed = text_errors.errors_for(measured["pages_by_reader"][name], truth, furniture_text,
+                                        bag, block["exact"])
+        block["errors"] = listed["errors"]
+        block["error_counts"] = listed["error_counts"]
+        if "errors_reason" in listed:
+            block["errors_reason"] = listed["errors_reason"]
         floor = (((floors.get(name) or {}).get("floors") or {}).get(block["version"]) or {}).get(
             "cases", {}).get(case_id)
         block["ratcheted"] = floor is not None
@@ -203,7 +209,7 @@ def certify(pdf_path: str, case_id: str | None = None, engine: str = "unknown",
     checks = list(checks) + _pagination_checks(measured, truth, furniture_text)
     verdict, detail = decide(checks, readers, unavailable, floors, case_id)
     cert = {
-        "schema_version": "certificate/2",
+        "schema_version": "certificate/3",
         "file": {"sha256": _sha256(pdf_path), "bytes": os.path.getsize(pdf_path), "pages": reference.page_count(pdf_path)},
         "producer": {"engine": producer["engine"], "engine_version": str(producer["engine_version"]),
                      "pipeline_commit": commit, "postprocess": bool(producer["postprocess"])},
@@ -212,20 +218,28 @@ def certify(pdf_path: str, case_id: str | None = None, engine: str = "unknown",
         # instead of silently re-judging an old certificate against new floors.
         "ratchet_sha256": _sha256(ratchet.FILE) if os.path.exists(ratchet.FILE) else None,
         "tools": {"verapdf": _verapdf_version(),
-                  # certificate/2's tools object is sealed (additionalProperties false) and has no pdfjs slot;
+                  "rapidfuzz": text_errors.version(),
+                  # The readers' tools object is sealed (additionalProperties false) and has no pdfjs slot;
                   # the pdf.js version is recorded under readers. Adding it would change the report shape.
                   **{n: (readers[n]["version"] if n in readers else None)
                      for n in ("pdfium", "mupdf", "poppler", "pdfminer", "pdfkit")}},
         "claims": claims,
         "checks": checks,
         "readers": readers,
+        # Certificate-level, not a new check in `checks` (their count is pinned by test_certificate.py): do
+        # the header/footer reference's characters equal what the file marks `/Artifact /Pagination`?
+        # `null` = not judged (no reference, or no /Artifact /Pagination text in the file).
+        "furniture_chars_match": text_errors.furniture_chars_match(furniture_text, bag),
         "missing_readers": {n: readers_mod.why_class(why) for n, why in measured["missing"].items()},
         # The class is the machine token; the reason is what a customer can act on («pip install ...»). The
         # certificate is the document a customer forwards, so it carries both — same two functions as the report.
         "missing_reasons": {n: readers_mod.why_reason(why) for n, why in measured["missing"].items()},
         "tier1_unavailable": unavailable,
         "not_checked": dict(MATTERHORN, **({} if case is not None else {
-            "note": MATTERHORN["note"] + " · the free truth has no page structure: an example's page is null"})),
+            "note": MATTERHORN["note"] + " · a free truth has no page structure of its own: every error is "
+                    "located in the reader's own pages (page and line are the reader's text line, not "
+                    "necessarily a visual line), and a missing word is anchored to the last correct word "
+                    "before it"})),
         "verdict": verdict,
         "verdict_detail": detail + (" · pipeline tree dirty" if dirty else "")
                           + ("" if case is not None else
@@ -368,7 +382,7 @@ def recheck(pdf_path: str, cert: dict, truth_text: str | None = None,
     """
     from . import ratchet, reference
     from .checks import metrics as metrics_mod
-    from .checks import structure
+    from .checks import pagination, structure
     from .corpus import cases as corpus_cases
     from .readers import available
 
@@ -393,6 +407,19 @@ def recheck(pdf_path: str, cert: dict, truth_text: str | None = None,
     ok, _missing = available()
     names = [n for n in ("pdfium", "pdfkit") if n in ok]
     measured = reference.measure_text(pdf_path, truth, reader_names=names, furniture_text=furniture_text)
+    live_bag = pagination.bag(measured["scan"])
+    is_v3 = cert.get("schema_version") == "certificate/3"
+    same_fuzz = True
+    text_errors = None
+    if is_v3:
+        from .checks import text_errors
+        installed = text_errors.version()
+        named = (cert.get("tools") or {}).get("rapidfuzz")
+        if named != installed:
+            # A different rapidfuzz may legitimately align differently: that is «re-issue», never «forged».
+            same_fuzz = False
+            problems.append(f"rapidfuzz: the installed version is {installed}, the certificate names {named} — "
+                            f"the error list was derived with another version; re-issue it")
     for name, live in measured["readers"].items():
         stored = cert["readers"].get(name)
         if stored is None:
@@ -409,6 +436,24 @@ def recheck(pdf_path: str, cert: dict, truth_text: str | None = None,
         if live["version"] and stored.get("version") != live["version"]:
             problems.append(f"{name}: the installed reader is {live['version']}, the certificate names "
                             f"{stored.get('version')} — re-issue it")
+        # Errors are re-derived for the tier-1 readers only (/1 and /2 carry no error list to compare).
+        if is_v3 and same_fuzz and text_errors is not None:
+            listed = text_errors.errors_for(measured["pages_by_reader"][name], truth, furniture_text,
+                                            live_bag, live["exact"])
+            if (listed["errors"] != stored.get("errors")
+                    or listed.get("errors_reason") != stored.get("errors_reason")):
+                live_n = len(listed["errors"]) if isinstance(listed["errors"], list) else listed["errors"]
+                stored_n = (len(stored["errors"]) if isinstance(stored.get("errors"), list)
+                            else stored.get("errors"))
+                problems.append(f"{name}.errors: re-read {live_n} error(s) "
+                                f"[reason {listed.get('errors_reason')!r}], the certificate lists {stored_n} "
+                                f"[reason {stored.get('errors_reason')!r}] — the stored error list is not what "
+                                f"this file produces")
+    if is_v3 and text_errors is not None:
+        live_fcm = text_errors.furniture_chars_match(furniture_text, live_bag)
+        if cert.get("furniture_chars_match") != live_fcm:
+            problems.append(f"furniture_chars_match: re-read {live_fcm}, the certificate says "
+                            f"{cert.get('furniture_chars_match')}")
     producer = {"postprocess": cert["producer"].get("postprocess")}
     if case is not None:
         live_checks = structure.evaluate(pdf_path, case, producer, run_verapdf=True, scan=measured["scan"])
@@ -436,13 +481,112 @@ def recheck(pdf_path: str, cert: dict, truth_text: str | None = None,
     return problems
 
 
+def _v3_problems(cert: dict) -> list[str]:
+    """Table 3.1 and the count equality for `certificate/3` — every refusal appended, never an early return.
+
+    What `validate` alone can prove from the record (no re-reading): the shape of the table (exact 1 ⇔ `[]`
+    with no reason; `null` only with `furniture-not-supplied` AND only when the file's /Artifact /Pagination
+    was excluded while no header/footer reference was supplied; `[]` with `furniture-marking-mismatch` only
+    when `furniture_chars_match` is false); `error_counts` equal to the published list; and the per-error
+    nullness/location contract. What it cannot prove — that the list is the one THIS file produces — is what
+    `--recheck` re-derives (for pdfium and pdfkit; the other four readers' error lists are not re-checked).
+    """
+    from .checks import text_errors
+
+    problems: list[str] = []
+    status = {c["id"]: c["status"] for c in cert["checks"]}
+    fcm = cert.get("furniture_chars_match")
+    for name, block in cert["readers"].items():
+        errs = block.get("errors")
+        counts = block.get("error_counts")
+        reason = block.get("errors_reason")
+        exact = block.get("exact")
+        if errs is None:
+            if reason != "furniture-not-supplied":
+                problems.append(f"{name}: errors is null and errors_reason is {reason!r} — null requires "
+                                f"'furniture-not-supplied'")
+            if not (status.get("pagination-text") == "na" and status.get("pagination-excluded") == "pass"):
+                problems.append(
+                    f"{name}: errors is null but pagination-text is {status.get('pagination-text')!r} and "
+                    f"pagination-excluded is {status.get('pagination-excluded')!r} — null is only accepted "
+                    f"when the file's /Artifact /Pagination was excluded (pagination-excluded pass) and no "
+                    f"header/footer reference was supplied (pagination-text na); pagination-text is na in "
+                    f"every file without a reference")
+            if counts is not None:
+                problems.append(f"{name}: error_counts must be null when errors is null (got {type(counts).__name__})")
+            if exact == 1:
+                problems.append(f"{name}: exact is 1 and errors is null — an exact reading has no errors")
+            continue
+        if counts is None:
+            problems.append(f"{name}: error_counts is null while errors is a list")
+        else:
+            want = text_errors.count_errors(errs)
+            if counts.get("by_kind") != want["by_kind"]:
+                problems.append(f"{name}: error_counts.by_kind does not equal the error list: "
+                                f"{counts.get('by_kind')} != {want['by_kind']}")
+            if counts.get("by_chars") != want["by_chars"]:
+                problems.append(f"{name}: error_counts.by_chars does not equal the error list: "
+                                f"{counts.get('by_chars')} != {want['by_chars']}")
+        if exact == 1:
+            if errs != [] or reason is not None:
+                problems.append(f"{name}: exact is 1 so errors must be [] with no errors_reason "
+                                f"(got {len(errs)} error(s), reason {reason!r})")
+        elif errs == [] and reason != "furniture-marking-mismatch":
+            problems.append(
+                f"{name}: errors is [] with exact 0 and no 'furniture-marking-mismatch' reason — an empty "
+                f"list on a non-exact reading is only accepted when the header/footer reference's characters "
+                f"do not match /Artifact /Pagination")
+        if reason == "furniture-marking-mismatch":
+            if errs != []:
+                problems.append(f"{name}: errors_reason is 'furniture-marking-mismatch' but errors is not []")
+            if fcm is not False:
+                problems.append(f"{name}: furniture-marking-mismatch requires furniture_chars_match false "
+                                f"(it is {fcm!r})")
+        elif reason == "furniture-not-supplied":
+            problems.append(f"{name}: errors_reason is 'furniture-not-supplied' but errors is a list")
+        elif reason is not None:
+            problems.append(f"{name}: unknown errors_reason {reason!r}")
+        for i, e in enumerate(errs):
+            kind = e.get("kind")
+            where = f"{name}.errors[{i}] ({kind})"
+            if kind == "missing-word":
+                if e.get("expected") is None or e.get("got") is not None:
+                    problems.append(f"{where}: missing-word needs expected and got null")
+                if e.get("anchor") not in ("after", "start"):
+                    problems.append(f"{where}: missing-word needs anchor after/start")
+                elif e["anchor"] == "start" and (e.get("page") is not None or e.get("line") is not None):
+                    problems.append(f"{where}: anchor start must not invent a page/line")
+                elif e["anchor"] == "after" and (e.get("page") is None or e.get("line") is None):
+                    problems.append(f"{where}: anchor after needs the anchor's page and line")
+            elif kind == "extra-word":
+                if e.get("expected") is not None or e.get("got") is None:
+                    problems.append(f"{where}: extra-word needs expected null and got")
+            else:
+                if e.get("expected") is None or e.get("got") is None:
+                    problems.append(f"{where}: expected and got must both be present")
+                if e.get("page") is None or e.get("line") is None:
+                    problems.append(f"{where}: page and line of got's first word are required")
+            if kind == "reordered" and e.get("reversal") not in ("full", "partial"):
+                problems.append(f"{where}: reordered needs reversal full/partial")
+            if kind != "reordered" and "reversal" in e:
+                problems.append(f"{where}: reversal only belongs to reordered")
+            if kind == "displaced" and "expected_after" not in e:
+                problems.append(f"{where}: displaced needs expected_after")
+            if kind != "displaced" and "expected_after" in e:
+                problems.append(f"{where}: expected_after only belongs to displaced")
+            if kind in ("wrong-char", "missing-char", "extra-char", "mixed") and not e.get("codepoints"):
+                problems.append(f"{where}: codepoints are required with character errors and mixed")
+    return problems
+
+
 def validate(cert_path: str, pdf_path: str, do_recheck: bool = False,
              truth_path: str | None = None, furniture_path: str | None = None) -> list[str]:
     """[] means valid. Every refusal names its reason — schema, file hash, verdict, or a limit's evidence.
 
-    `certificate/1` (corpus only) and `certificate/2` (case or free text) are both accepted: an issued
-    certificate keeps the schema it was issued with, and re-writing old files to fit a new shape would erase
-    the history of what was claimed.
+    `certificate/1` (corpus only), `certificate/2` (case or free text, bounded `examples`) and `certificate/3`
+    (case or free text, `errors` by kind and place) are all accepted: an issued certificate keeps the schema
+    it was issued with, and re-writing old files to fit a new shape would erase the history of what was
+    claimed. `/2` is closed — it is never modified.
     """
     import jsonschema
     try:
@@ -450,10 +594,11 @@ def validate(cert_path: str, pdf_path: str, do_recheck: bool = False,
     except Exception as exc:
         return [f"{os.path.basename(cert_path)} is not JSON: {exc}"]
     version = cert.get("schema_version")
-    schema_path = {"certificate/1": SCHEMA, "certificate/2": SCHEMA_V2}.get(version)
+    schema_path = {"certificate/1": SCHEMA, "certificate/2": SCHEMA_V2,
+                   "certificate/3": SCHEMA_V3}.get(version)
     if schema_path is None:
         return [f"unknown schema_version {version!r} — a certificate names its own shape"]
-    if cert.get("schema_version") == "certificate/2":
+    if version in ("certificate/2", "certificate/3"):
         source0 = cert.get("source")
         readers0 = cert.get("readers")
         if not isinstance(source0, dict) or not isinstance(readers0, dict):
@@ -461,10 +606,11 @@ def validate(cert_path: str, pdf_path: str, do_recheck: bool = False,
         if source0.get("kind") == "truth" and not (source0.get("text_sha256") or source0.get("sha256")):
             return [f"source.kind is 'truth' but the certificate names no text hash "
                     f"(text_sha256 or sha256); it cannot be re-measured"]
-        # A certificate the current emitter produced carries text_sha256 or missing_readers; one that does
-        # and lacks per-reader evidence is refused. A legacy/2 certificate (sha256 only, no missing_readers)
+        # A /2 certificate the current emitter produced carries text_sha256 or missing_readers; one that does
+        # and lacks per-reader evidence is refused. A legacy /2 certificate (sha256 only, no missing_readers)
         # predates the fields and stays valid — validate says so, the schema cannot express "issued before".
-        if source0.get("text_sha256") or "missing_readers" in cert:
+        # `/3` has no legacy shape: its schema requires confidence, errors and error_counts for every reader.
+        if version == "certificate/2" and (source0.get("text_sha256") or "missing_readers" in cert):
             bare = [n for n, r in readers0.items()
                     if not isinstance(r, dict) or "confidence" not in r or "examples" not in r]
             if bare:
@@ -492,6 +638,10 @@ def validate(cert_path: str, pdf_path: str, do_recheck: bool = False,
     if verdict != cert["verdict"]:
         problems.append(f"verdict {cert['verdict']} does not follow from the checks and readers (recomputed "
                         f"{verdict}: {detail})")
+    if version == "certificate/3":
+        # Table 3.1 and the count equality: appended to the list, never an early return — `--recheck` below
+        # (and its `--truth` message) must still run on a certificate that fails these rules.
+        problems.extend(_v3_problems(cert))
     if do_recheck:
         truth_text = None
         if truth_path:
@@ -542,7 +692,9 @@ def human_summary(cert: dict) -> str:
         limits = ", ".join(f"{a['id']}({a['excused']})" for a in r["limitations_applied"]) or "none"
         lines.append(f"  {name:<8} {r['version']:<28} exact {r['exact']} · order {r['order']:.2f} · "
                      f"digit_runs {r['digit_runs']:.2f} · limits {limits}"
-                     + ("" if r["ratcheted"] else " · unratcheted"))
+                     + (f" · errors {len(r['errors'])}" if isinstance(r.get("errors"), list) else "")
+                     + (" · errors n/a" if r.get("errors") is None else "")
+                     + (" · unratcheted" if not r["ratcheted"] else ""))
     if cert["tier1_unavailable"]:
         lines.append("tier-1 unavailable: " + "; ".join(f"{u['reader']}: {u['reason'][:80]}"
                                                         for u in cert["tier1_unavailable"]))

@@ -173,28 +173,49 @@ try:
 except jsonschema.ValidationError:
     check("segment-order-evidence: both scope counts are required", True)
 
-cert = certificate.certify(PDF, truth_text=TRUTH, truth_name="vocalised.txt")
-cert_schema = json.load(open(os.path.join(REPO, "conformance", "schema", "certificate.v2.json")))
+cert = certificate.certify(PDF, truth_text=TRUTH, truth_name="vocalised.txt")   # the current emitter: /3
+cert_schema_v2 = json.load(open(os.path.join(REPO, "conformance", "schema", "certificate.v2.json")))
+cert_schema_v3 = json.load(open(os.path.join(REPO, "conformance", "schema", "certificate.v3.json")))
+# The FIXED /2 sample: the emitter never writes `/2` again, so the closed schema keeps a real witness. Issued
+# at 1f29f07 on tests/vocalised_raw.pdf + tests/vocalised_truth.txt, WITHOUT Poppler (its limitation carries a
+# measured version that would age); not a corpus case (those files are generated and governed by ratchet.json).
+FIXED_V2 = os.path.join(REPO, "tests", "vocalised_certificate_v2.json")
+sample2 = json.load(open(FIXED_V2, encoding="utf-8"))
+check("v2-sample-is-certificate-2",
+      sample2.get("schema_version") == "certificate/2"
+      and sample2["file"]["sha256"] == __import__("hashlib").sha256(open(PDF, "rb").read()).hexdigest(),
+      str(sample2.get("schema_version")))
 try:
-    jsonschema.validate(cert, cert_schema)
+    jsonschema.validate(sample2, cert_schema_v2)
     check("certificate-v2-schema", True)
 except jsonschema.ValidationError as exc:
     check("certificate-v2-schema", False, f"{exc.message} at {list(exc.absolute_path)}")
+try:
+    jsonschema.validate(cert, cert_schema_v3)
+    check("certificate-v3-schema", True)
+except jsonschema.ValidationError as exc:
+    check("certificate-v3-schema", False, f"{exc.message} at {list(exc.absolute_path)}")
 check("certificate-truth-source", cert["source"]["kind"] == "truth" and cert["claims"] is None,
       json.dumps(cert.get("source"))[:120])
 check("certificate-free-text-checks", {c["id"] for c in cert["checks"]} >=
       {"tounicode-coverage", "presentation-forms", "numerals-persian", "numerals-mixed", "private-keys"},
       str(sorted(c["id"] for c in cert["checks"])))
-tmp = tempfile.mkdtemp(prefix="cert-v2-")
+tmp = tempfile.mkdtemp(prefix="cert-v3-")
 path = os.path.join(tmp, "cert.json")
 json.dump(cert, open(path, "w", encoding="utf-8"), ensure_ascii=False)
 truth_path = os.path.join(tmp, "truth.txt")
 with open(truth_path, "w", encoding="utf-8") as fh:
     fh.write(TRUTH)
 problems = certificate.validate(path, PDF, do_recheck=True, truth_path=truth_path)
-check("certificate-v2-validates-and-rechecks", not problems, "; ".join(problems[:3]))
+check("certificate-v3-validates-and-rechecks", not problems, "; ".join(problems[:3]))
 no_truth = certificate.validate(path, PDF, do_recheck=True)
-check("certificate-v2-recheck-needs-truth", any("--truth" in p for p in no_truth), "; ".join(no_truth[:3]))
+check("certificate-v3-recheck-needs-truth", any("--truth" in p for p in no_truth), "; ".join(no_truth[:3]))
+# The /2 sample validates against itself (schema, file hash, recomputed verdict). It is NOT rechecked here:
+# its recorded reader versions are the ones it was issued with, not this runner's.
+p2 = certificate.validate(FIXED_V2, PDF)
+check("certificate-v2-validates", not p2, "; ".join(p2[:3]))
+p2_no_truth = certificate.validate(FIXED_V2, PDF, do_recheck=True)
+check("certificate-v2-recheck-needs-truth", any("--truth" in p for p in p2_no_truth), "; ".join(p2_no_truth[:3]))
 
 md = markdown.render_blind(report)
 check("markdown-no-pass", "PASS" not in md and "pass" not in md.lower(), "")
@@ -202,57 +223,63 @@ check("markdown-no-percent", "%" not in md, "")
 check("markdown-lists-missing-readers", (not report["missing_readers"]) or "لم يعمل" in md, "")
 check("markdown-names-every-reader", all(name in md for name in report["readers"]), "")
 
-# ---- the v2 contract: one source, a text hash that says it is a text hash, per-reader evidence, no v1 corpus
-bad = json.loads(json.dumps(cert))
-bad["corpus"] = {"case": "x", "category": "y", "manifest_sha256": "0" * 64, "cases": 1}
-try:
-    jsonschema.validate(bad, cert_schema)
-    check("v2-rejects-corpus", False, "a certificate carried both `source` and the v1 `corpus` block")
-except jsonschema.ValidationError:
-    check("v2-rejects-corpus", True)
-legacy = json.loads(json.dumps(cert))
-legacy["source"].pop("text_sha256")
-legacy["source"]["sha256"] = "0" * 64
-try:
-    jsonschema.validate(legacy, cert_schema)
-    check("v2-accepts-old-truth-hash", True)
-except jsonschema.ValidationError as exc:
-    check("v2-accepts-old-truth-hash", False, exc.message)
-without = json.loads(json.dumps(cert))
-without["source"].pop("text_sha256")
-try:
-    jsonschema.validate(without, cert_schema)
-    check("v2-requires-a-truth-hash", False, "a truth source with no hash validated")
-except jsonschema.ValidationError:
-    check("v2-requires-a-truth-hash", True)
-check("v2-readers-carry-evidence",
-      all({"confidence", "examples"} <= set(r) for r in cert["readers"].values()),
-      str({n: sorted(set(r) - {"confidence", "examples"}) for n, r in cert["readers"].items()}))
-
-# A NEW-shape certificate (text_sha256) without per-reader evidence is refused by `validate`, although the
-# schema alone would accept it (old certificates must keep validating; new ones must carry the evidence).
-doctored = json.loads(json.dumps(cert))
-first = next(iter(doctored["readers"]))
-doctored["readers"][first].pop("confidence")
-doctored_path = os.path.join(tmp, "no-evidence.json")
-with open(doctored_path, "w", encoding="utf-8") as fh:
-    json.dump(doctored, fh, ensure_ascii=False)
-problems = certificate.validate(doctored_path, PDF)
-check("v2-validate-requires-evidence", any("confidence" in p for p in problems), "; ".join(problems[:3]))
-
-# A malformed certificate is a NAMED refusal, never a traceback: `source`/`readers` of the wrong JSON type
-# reach the new-shape guard before the schema runs, so the guard must check them.
-for field, bad in (("source", "x"), ("readers", ["pdfium"])):
-    broken = json.loads(json.dumps(cert))
-    broken[field] = bad
-    bpath = os.path.join(tmp, f"bad-{field}.json")
-    with open(bpath, "w", encoding="utf-8") as fh:
-        json.dump(broken, fh, ensure_ascii=False)
+# ---- the v2/v3 contract: one source, a text hash that says it is a text hash, per-reader evidence, no v1
+# corpus block. The same checks run on the FIXED /2 sample (the closed schema) and on the /3 certificate.
+def contract_checks(tag, c, schema, evidence_keys):
+    bad = json.loads(json.dumps(c))
+    bad["corpus"] = {"case": "x", "category": "y", "manifest_sha256": "0" * 64, "cases": 1}
     try:
-        out = certificate.validate(bpath, PDF)
-        check(f"v2-bad-{field}-is-named", any("JSON objects" in p for p in out), "; ".join(out[:2]))
-    except Exception as exc:                                     # noqa: BLE001 - the point is the absence
-        check(f"v2-bad-{field}-is-named", False, f"{type(exc).__name__}: {exc}")
+        jsonschema.validate(bad, schema)
+        check(f"{tag}-rejects-corpus", False, "a certificate carried both `source` and the v1 `corpus` block")
+    except jsonschema.ValidationError:
+        check(f"{tag}-rejects-corpus", True)
+    legacy = json.loads(json.dumps(c))
+    legacy["source"].pop("text_sha256")
+    legacy["source"]["sha256"] = "0" * 64
+    try:
+        jsonschema.validate(legacy, schema)
+        check(f"{tag}-accepts-old-truth-hash", True)
+    except jsonschema.ValidationError as exc:
+        check(f"{tag}-accepts-old-truth-hash", False, exc.message)
+    without = json.loads(json.dumps(c))
+    without["source"].pop("text_sha256")
+    try:
+        jsonschema.validate(without, schema)
+        check(f"{tag}-requires-a-truth-hash", False, "a truth source with no hash validated")
+    except jsonschema.ValidationError:
+        check(f"{tag}-requires-a-truth-hash", True)
+    check(f"{tag}-readers-carry-evidence",
+          all(evidence_keys <= set(r) for r in c["readers"].values()),
+          str({n: sorted(set(r) - evidence_keys) for n, r in c["readers"].items()}))
+    # Without per-reader evidence: refused by `validate`. For /2 the new-shape guard names it; for /3 the
+    # schema requires the fields (a /3 certificate has no legacy shape).
+    doctored = json.loads(json.dumps(c))
+    first = next(iter(doctored["readers"]))
+    doctored["readers"][first].pop("confidence")
+    doctored_path = os.path.join(tmp, f"{tag}-no-evidence.json")
+    with open(doctored_path, "w", encoding="utf-8") as fh:
+        json.dump(doctored, fh, ensure_ascii=False)
+    probs = certificate.validate(doctored_path, PDF)
+    check(f"{tag}-validate-requires-evidence", any("confidence" in p for p in probs), "; ".join(probs[:3]))
+    # A malformed certificate is a NAMED refusal, never a traceback: `source`/`readers` of the wrong JSON type
+    # reach the guard before the schema runs, so the guard must check them (extended to /3).
+    for field, bad_val in (("source", "x"), ("readers", ["pdfium"])):
+        broken = json.loads(json.dumps(c))
+        broken[field] = bad_val
+        bpath = os.path.join(tmp, f"{tag}-bad-{field}.json")
+        with open(bpath, "w", encoding="utf-8") as fh:
+            json.dump(broken, fh, ensure_ascii=False)
+        try:
+            out = certificate.validate(bpath, PDF)
+            check(f"{tag}-bad-{field}-is-named", any("JSON objects" in p for p in out), "; ".join(out[:2]))
+        except Exception as exc:                                 # noqa: BLE001 - the point is the absence
+            check(f"{tag}-bad-{field}-is-named", False, f"{type(exc).__name__}: {exc}")
+
+
+contract_checks("v2", sample2, cert_schema_v2, {"confidence", "examples"})
+contract_checks("v3", cert, cert_schema_v3, {"confidence", "errors", "error_counts"})
+check("v3-readers-have-no-examples", all("examples" not in r for r in cert["readers"].values()),
+      str([n for n, r in cert["readers"].items() if "examples" in r]))
 
 # ---- a BOM in the customer's truth file is a byte-order mark, not the first character of the text
 bom_truth = os.path.join(tmp, "bom.txt")
@@ -273,4 +300,4 @@ print()
 if FAILS:
     print(f"CHECKER SCHEMA FAILED — {FAILS}")
     raise SystemExit(1)
-print(f"CHECKER SCHEMA PASSED — report.v{VERSION.split('/')[-1]} and certificate/2 both validate")
+print(f"CHECKER SCHEMA PASSED — report.v{VERSION.split('/')[-1]}, certificate/3 and the fixed /2 sample validate")

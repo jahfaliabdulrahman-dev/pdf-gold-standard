@@ -1,0 +1,873 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://pdf-gold-standard.local/conformance/certificate.v3.json",
+  "title": "PDF Gold Standard conformance certificate v3 (case or free text, every error by kind and place)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "file",
+    "producer",
+    "source",
+    "ratchet_sha256",
+    "tools",
+    "claims",
+    "checks",
+    "readers",
+    "tier1_unavailable",
+    "not_checked",
+    "verdict",
+    "verdict_detail",
+    "furniture_chars_match"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "certificate/3"
+    },
+    "file": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sha256",
+        "bytes",
+        "pages"
+      ],
+      "properties": {
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "bytes": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "pages": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "producer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "engine",
+        "engine_version",
+        "pipeline_commit",
+        "postprocess"
+      ],
+      "properties": {
+        "engine": {
+          "type": "string",
+          "minLength": 1
+        },
+        "engine_version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "pipeline_commit": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{7,40}$"
+        },
+        "postprocess": {
+          "type": "boolean"
+        }
+      }
+    },
+    "ratchet_sha256": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "tools": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "verapdf",
+        "rapidfuzz"
+      ],
+      "properties": {
+        "verapdf": {
+          "type": "string",
+          "minLength": 1
+        },
+        "pdfium": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "mupdf": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "poppler": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "pdfminer": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "pdfkit": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "rapidfuzz": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "claims": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "pdfua",
+            "pdfa"
+          ],
+          "properties": {
+            "pdfua": {
+              "const": "1"
+            },
+            "pdfa": {
+              "const": "3b"
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "checks": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "status",
+          "reason"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "status": {
+            "enum": [
+              "pass",
+              "fail",
+              "na"
+            ]
+          },
+          "reason": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "readers": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "version",
+          "exact",
+          "word_f1",
+          "order",
+          "digit_runs",
+          "skeleton_exact",
+          "defects",
+          "limitations_applied",
+          "ratcheted",
+          "confidence",
+          "errors",
+          "error_counts"
+        ],
+        "properties": {
+          "version": {
+            "type": "string",
+            "minLength": 1
+          },
+          "exact": {
+            "enum": [
+              0,
+              1
+            ]
+          },
+          "word_f1": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "order": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "digit_runs": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "skeleton_exact": {
+            "enum": [
+              0,
+              1
+            ]
+          },
+          "defects": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "presentation_forms",
+              "pua",
+              "replacement",
+              "bidi",
+              "zero_width",
+              "tatweel_excess"
+            ],
+            "properties": {
+              "presentation_forms": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "pua": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "replacement": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "bidi": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "zero_width": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "tatweel_excess": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          },
+          "limitations_applied": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "id",
+                "excused",
+                "detail",
+                "reader_version_measured"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "excused": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "detail": {
+                  "type": "string"
+                },
+                "reader_version_measured": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "ratcheted": {
+            "type": "boolean"
+          },
+          "confidence": {
+            "enum": [
+              "low",
+              "medium",
+              "high"
+            ]
+          },
+          "errors": {
+            "oneOf": [
+              {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/text_error"
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "error_counts": {
+            "oneOf": [
+              {
+                "$ref": "#/$defs/error_counts"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "errors_reason": {
+            "enum": [
+              "furniture-not-supplied",
+              "furniture-marking-mismatch"
+            ]
+          }
+        }
+      }
+    },
+    "tier1_unavailable": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "reader",
+          "reason"
+        ],
+        "properties": {
+          "reader": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "not_checked": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "source",
+        "conditions_total",
+        "machine_determinable",
+        "human_judgment",
+        "no_specific_test",
+        "note"
+      ],
+      "properties": {
+        "source": {
+          "type": "string"
+        },
+        "conditions_total": {
+          "type": "integer"
+        },
+        "machine_determinable": {
+          "type": "integer"
+        },
+        "human_judgment": {
+          "type": "integer"
+        },
+        "no_specific_test": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "note": {
+          "type": "string"
+        }
+      }
+    },
+    "verdict": {
+      "enum": [
+        "PASS",
+        "FAIL"
+      ]
+    },
+    "verdict_detail": {
+      "type": "string",
+      "minLength": 1
+    },
+    "source": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "case",
+            "category",
+            "manifest_sha256",
+            "cases"
+          ],
+          "properties": {
+            "case": {
+              "type": "string",
+              "minLength": 1
+            },
+            "category": {
+              "type": "string",
+              "minLength": 1
+            },
+            "manifest_sha256": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            "cases": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "kind": {
+              "const": "case"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "chars"
+          ],
+          "properties": {
+            "kind": {
+              "const": "truth"
+            },
+            "chars": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "name": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "text_sha256": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            "sha256": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            }
+          },
+          "allOf": [
+            {
+              "oneOf": [
+                {
+                  "required": [
+                    "text_sha256"
+                  ]
+                },
+                {
+                  "required": [
+                    "sha256"
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "missing_readers": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "missing_reasons": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      },
+      "description": "Why each missing reader is missing, in words the customer can act on (no absolute paths). Optional: a certificate written before this field existed stays valid."
+    },
+    "furniture_chars_match": {
+      "type": [
+        "boolean",
+        "null"
+      ]
+    }
+  },
+  "$defs": {
+    "index_range": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "items": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "description": "Half-open word range [start, end). An absent side is an empty range at its insertion point."
+    },
+    "error_chars": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "missing",
+        "extra",
+        "wrong",
+        "moved"
+      ],
+      "properties": {
+        "missing": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "extra": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "wrong": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "moved": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "codepoints": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "expected",
+        "got"
+      ],
+      "properties": {
+        "expected": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "integer"
+          }
+        },
+        "got": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "integer"
+          }
+        }
+      }
+    },
+    "text_error": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "where",
+        "expected",
+        "got",
+        "page",
+        "line",
+        "line_text",
+        "ref_index",
+        "got_index",
+        "chars"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "reordered",
+            "wrong-char",
+            "missing-char",
+            "extra-char",
+            "mixed",
+            "split",
+            "glued",
+            "space-moved",
+            "displaced",
+            "missing-word",
+            "extra-word"
+          ]
+        },
+        "reversal": {
+          "enum": [
+            "full",
+            "partial"
+          ]
+        },
+        "where": {
+          "enum": [
+            "body",
+            "furniture"
+          ]
+        },
+        "expected": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "got": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "page": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1
+        },
+        "line": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1
+        },
+        "anchor": {
+          "enum": [
+            "after",
+            "start"
+          ]
+        },
+        "expected_after": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "line_text": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 80
+        },
+        "ref_index": {
+          "$ref": "#/$defs/index_range"
+        },
+        "got_index": {
+          "$ref": "#/$defs/index_range"
+        },
+        "chars": {
+          "$ref": "#/$defs/error_chars"
+        },
+        "codepoints": {
+          "$ref": "#/$defs/codepoints"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "reordered"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "reversal"
+            ]
+          },
+          "else": {
+            "not": {
+              "required": [
+                "reversal"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "missing-word"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "anchor"
+            ],
+            "properties": {
+              "expected": {
+                "type": "string"
+              },
+              "got": {
+                "type": "null"
+              }
+            }
+          },
+          "else": {
+            "not": {
+              "required": [
+                "anchor"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "extra-word"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "expected": {
+                "type": "null"
+              },
+              "got": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "not": {
+                  "enum": [
+                    "missing-word",
+                    "extra-word"
+                  ]
+                }
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "expected": {
+                "type": "string"
+              },
+              "got": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "displaced"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "expected_after"
+            ]
+          },
+          "else": {
+            "not": {
+              "required": [
+                "expected_after"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "error_counts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "by_kind",
+        "by_chars"
+      ],
+      "properties": {
+        "by_kind": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "reordered",
+            "wrong-char",
+            "missing-char",
+            "extra-char",
+            "mixed",
+            "split",
+            "glued",
+            "space-moved",
+            "displaced",
+            "missing-word",
+            "extra-word"
+          ],
+          "properties": {
+            "reordered": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "wrong-char": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "missing-char": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "extra-char": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "mixed": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "split": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "glued": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "space-moved": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "displaced": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "missing-word": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "extra-word": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        "by_chars": {
+          "$ref": "#/$defs/error_chars"
+        }
+      }
+    }
+  }
+}

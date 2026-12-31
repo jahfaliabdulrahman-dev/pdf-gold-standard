@@ -1,0 +1,339 @@
+{
+ "checks": [
+  {
+   "id": "markinfo",
+   "reason": "/MarkInfo /Marked true",
+   "status": "pass"
+  },
+  {
+   "id": "lang",
+   "reason": "/Lang 'ar'",
+   "status": "pass"
+  },
+  {
+   "id": "private-keys",
+   "reason": "no /PL* key in the object graph",
+   "status": "pass"
+  },
+  {
+   "id": "tagged",
+   "reason": "structure tree present and readable",
+   "status": "pass"
+  },
+  {
+   "id": "all-text-tagged",
+   "reason": "every text show carries an MCID (or is /Artifact /Pagination)",
+   "status": "pass"
+  },
+  {
+   "id": "notdef",
+   "reason": "no glyph 0 drawn",
+   "status": "pass"
+  },
+  {
+   "id": "invisible-format",
+   "reason": "no invisible joiner in the text as read (an /ActualText scope is read by its value)",
+   "status": "pass"
+  },
+  {
+   "id": "presentation-forms",
+   "reason": "no presentation form in the text layer",
+   "status": "pass"
+  },
+  {
+   "id": "tounicode-coverage",
+   "reason": "1 font(s) with an unreadable code: GeezaPro: 244 mapped character(s) to U+0000 (Matterhorn 31-028)",
+   "status": "fail"
+  },
+  {
+   "id": "numerals-persian",
+   "reason": "no U+06F0–U+06F9 digit in the layer",
+   "status": "pass"
+  },
+  {
+   "id": "numerals-mixed",
+   "reason": "no number mixes digit systems",
+   "status": "pass"
+  },
+  {
+   "id": "model-boundary",
+   "reason": "n/a — our post-processing did not run, and the boundary is its guard",
+   "status": "na"
+  },
+  {
+   "id": "pagination-excluded",
+   "reason": "no /Artifact /Pagination text in the file — nothing was excluded",
+   "status": "na"
+  },
+  {
+   "id": "pagination-text",
+   "reason": "NOT CHECKED — no reference text for the header/footer was supplied (TXT-7 requires the header/footer text to be checked on its own; CHK-2, AGT-6). A reader's text is not counted as exact on the exclusion alone: no reader is exact while the header/footer text is unchecked",
+   "status": "na"
+  },
+  {
+   "id": "pagination-content",
+   "reason": "no reference word lives in the file only inside /Artifact",
+   "status": "pass"
+  },
+  {
+   "id": "artifact-nesting",
+   "reason": "no text with an /MCID inside /Artifact and no /Artifact inside marked text",
+   "status": "pass"
+  }
+ ],
+ "claims": null,
+ "file": {
+  "bytes": 12903,
+  "pages": 1,
+  "sha256": "42c038e56fe781d15b6ee387f53852398d52cc9499835d787ebc9d662e2f7a1d"
+ },
+ "missing_readers": {
+  "poppler": "RuntimeError"
+ },
+ "missing_reasons": {
+  "poppler": "RuntimeError: CONFORMANCE_PDFTOTEXT='<path>' is not executable"
+ },
+ "not_checked": {
+  "conditions_total": 136,
+  "human_judgment": 47,
+  "machine_determinable": 87,
+  "no_specific_test": [
+   "23-001",
+   "27-001"
+  ],
+  "note": "This certificate claims only the ids listed in `checks`. The 87 machine-determinable conditions are conditions software CAN determine, not conditions this tool checks; the 47 that need human judgment are outside it by construction. · the free truth has no page structure: an example's page is null",
+  "source": "Matterhorn Protocol 1.1 (PDF Association, CC BY 4.0, 2021), «Matterhorn Protocol Checkpoints»"
+ },
+ "producer": {
+  "engine": "unknown",
+  "engine_version": "unknown",
+  "pipeline_commit": "1f29f0745c094f25a37591c913c7b4628988a66f",
+  "postprocess": false
+ },
+ "ratchet_sha256": "8c0230e42f989985eae9338c1ea45898eeed023d0a42117982513d9836020320",
+ "readers": {
+  "mupdf": {
+   "confidence": "high",
+   "defects": {
+    "bidi": 0,
+    "presentation_forms": 0,
+    "pua": 0,
+    "replacement": 0,
+    "tatweel_excess": 0,
+    "zero_width": 0
+   },
+   "digit_runs": 1.0,
+   "exact": 0.0,
+   "examples": [
+    {
+     "page": null,
+     "text": "َح ٰى َوال َّل ْي ِل ِإ َذا َس َج ٰى َما َو َّد َع َك َر ُّب َك َو َما"
+    },
+    {
+     "page": null,
+     "text": "ِب ْس ِم ا ِهَّل ال َّر ْح َٰم ِن ال َّر ِحي ِم َوال ُّضَ"
+    },
+    {
+     "page": null,
+     "text": "ٰى َأَل ْم َي ِج ْد"
+    },
+    {
+     "page": null,
+     "text": "َق َل ٰى َو َل آْل ِخ َر ُة َخ ْي ٌر َل َك ِم َن اُأْلوَل ٰى َو َل َس ْو َف ُي ْ"
+    },
+    {
+     "page": null,
+     "text": "رْ هَ قْ تَ لَا فَ مََي ِتي ًما َفآ َو ٰى َو َو َج َد َك َض ا اًّل َف َه َد ٰى َ"
+    }
+   ],
+   "limitations_applied": [],
+   "order": 0.0,
+   "ratcheted": false,
+   "skeleton_exact": 0.0,
+   "version": "2.1",
+   "word_f1": 0.0
+  },
+  "pdfium": {
+   "confidence": "high",
+   "defects": {
+    "bidi": 0,
+    "presentation_forms": 0,
+    "pua": 0,
+    "replacement": 0,
+    "tatweel_excess": 0,
+    "zero_width": 0
+   },
+   "digit_runs": 1.0,
+   "exact": 0.0,
+   "examples": [
+    {
+     "page": null,
+     "text": "ذَا َسَجٰى مَا وَدََّعَك َر ُّكبَ وَمَا"
+    },
+    {
+     "page": null,
+     "text": "حِي مِ وَالُّضَىحٰ وَالَّل ْيِل ِإ"
+    },
+    {
+     "page": null,
+     "text": "َّر"
+    },
+    {
+     "page": null,
+     "text": "ْح َٰنمِ ال"
+    },
+    {
+     "page": null,
+     "text": "َّر"
+    }
+   ],
+   "limitations_applied": [],
+   "order": 0.045455,
+   "ratcheted": false,
+   "skeleton_exact": 0.0,
+   "version": "5.15.2",
+   "word_f1": 0.020202
+  },
+  "pdfjs": {
+   "confidence": "high",
+   "defects": {
+    "bidi": 0,
+    "presentation_forms": 0,
+    "pua": 0,
+    "replacement": 0,
+    "tatweel_excess": 0,
+    "zero_width": 0
+   },
+   "digit_runs": 1.0,
+   "exact": 0.0,
+   "examples": [
+    {
+     "page": null,
+     "text": "اََو َ َر َ َدَو اَ ٰ ََ اَذِإ ِ ْيالَو ٰ َ  الَو ِ يِ ال ِ َٰ ْال ِ  ا ِ َِْ"
+    },
+    {
+     "page": null,
+     "text": "كَِْ ْ َلَأ ٰ َََْ َ َر َ يُِْ  َ فََْ لَو ٰ َلوُْا َ ِ َ َل ٌ ْ يَ  ُ ةَِ َْلَو"
+    },
+    {
+     "page": null,
+     "text": "َْ َ َ َ َ يَِيْلا اََ ٰ َََْ ً ِاَ َ كَََوَو ٰ ىََ َ  ًّ اَ  َ كَََوَو ٰ ىَ وآَ"
+    },
+    {
+     "page": null,
+     "text": "ثََ َ َر ِ َِْ ِ اَأَو ْ َْ َ َ َ َ ِ ا ا الَأَو"
+    },
+    {
+     "page": null,
+     "text": "اََو َ َر َ َدَو اَ ٰ ََ اَذِإ ِ ْيالَو ٰ َ  الَو ِ يِ ال ِ َٰ ْال ِ  ا ِ َِْ"
+    }
+   ],
+   "limitations_applied": [],
+   "order": 0.0,
+   "ratcheted": false,
+   "skeleton_exact": 0.0,
+   "version": "6.5.438",
+   "word_f1": 0.0
+  },
+  "pdfkit": {
+   "confidence": "high",
+   "defects": {
+    "bidi": 0,
+    "presentation_forms": 0,
+    "pua": 0,
+    "replacement": 0,
+    "tatweel_excess": 0,
+    "zero_width": 0
+   },
+   "digit_runs": 1.0,
+   "exact": 0.0,
+   "examples": [
+    {
+     "page": null,
+     "text": "ِْ ِ اِ الَِْٰ الِيِ وَال َٰ وَاليِْ إِذَا َ َٰ َا وَدََ رََ وََا"
+    },
+    {
+     "page": null,
+     "text": "ََٰ وَلَْ َِةُ َيٌْ لََ َِ اْ ُولَٰ وَلََ ْفَ ُِْيَ رََ َََْ ٰ أَلَْ َِْكَ"
+    },
+    {
+     "page": null,
+     "text": "َِيًا َآوَىٰ وَوَََكَ َ اًّ َََىٰ وَوَََكَ َاًِ َََْٰ ََا الْيَِيَ ََ ََْْ"
+    },
+    {
+     "page": null,
+     "text": "وَأَا ال اَِ ََ ََْْ وَأَا َِِِْ رََ ََثْ"
+    },
+    {
+     "page": null,
+     "text": "ِْ ِ اِ الَِْٰ الِيِ وَال َٰ وَاليِْ إِذَا َ َٰ َا وَدََ رََ وََا"
+    }
+   ],
+   "limitations_applied": [],
+   "order": 0.022727,
+   "ratcheted": false,
+   "skeleton_exact": 0.0,
+   "version": "PDFKit 27.3.0",
+   "word_f1": 0.013333
+  },
+  "pdfminer": {
+   "confidence": "high",
+   "defects": {
+    "bidi": 0,
+    "presentation_forms": 0,
+    "pua": 0,
+    "replacement": 0,
+    "tatweel_excess": 0,
+    "zero_width": 0
+   },
+   "digit_runs": 1.0,
+   "exact": 0.0,
+   "examples": [
+    {
+     "page": null,
+     "text": "اَ وَ َ ر"
+    },
+    {
+     "page": null,
+     "text": "َ"
+    },
+    {
+     "page": null,
+     "text": "َ َ د وَ اَ َٰ َ اَذ ِ إ ِ ْي لاوَ َٰ  لاوَ ِي ِ "
+    },
+    {
+     "page": null,
+     "text": "لا ِ َٰ ْ "
+    },
+    {
+     "page": null,
+     "text": "لا ِا ِْ ِ"
+    }
+   ],
+   "limitations_applied": [],
+   "order": 0.0,
+   "ratcheted": false,
+   "skeleton_exact": 0.0,
+   "version": "pdfplumber 0.11.10 · pdfminer.six 20260107",
+   "word_f1": 0.0
+  }
+ },
+ "schema_version": "certificate/2",
+ "source": {
+  "chars": 392,
+  "kind": "truth",
+  "name": "vocalised_truth.txt",
+  "text_sha256": "15d57a9f2afac900d3067338d0d76e3381a3560214f300e35e299f3e05134fc3"
+ },
+ "tier1_unavailable": [],
+ "tools": {
+  "mupdf": "2.1",
+  "pdfium": "5.15.2",
+  "pdfkit": "PDFKit 27.3.0",
+  "pdfminer": "pdfplumber 0.11.10 · pdfminer.six 20260107",
+  "poppler": null,
+  "verapdf": "veraPDF 1.30.0"
+ },
+ "verdict": "FAIL",
+ "verdict_detail": "failed checks: tounicode-coverage · free text: the case-only checks (headings, tables, block order, outline, font family) did not run, and no PDF/UA or PDF/A claim is judged"
+}
