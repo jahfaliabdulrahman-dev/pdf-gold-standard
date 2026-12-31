@@ -34,7 +34,7 @@ SPELLINGS = (("GPL-3.0", True), ("GPL 3.0", True), ("GPLv3", True), ("GNU Genera
 AGPL_SPELLINGS = (("AGPL-3.0", True), ("AGPLv3", True), ("GNU Affero General Public License v3.0", True),
                   ("GNU Affero General Public Licence", True), ("GPL-3.0", False),
                   ("LGPL-2.1", False), ("GNU Library General Public License", False))
-from conformance.readers import cache_dir  # noqa: E402  (the one cache-root definition, same as controls/pdfjs)
+from conformance.readers import cache_dir, MUPDF_INSTALL, MUPDF_REMOVE  # noqa: E402
 
 fails = []
 
@@ -133,6 +133,18 @@ checker_readme = open(os.path.join(REPO, "arabic_pdf_check", "README.md"), encod
 check("checker-readme-does-not-install-the-producer-list",
       "pip install -r requirements.txt" not in checker_readme)
 check("checker-readme-documents-the-mupdf-extra", ".[mupdf]" in checker_readme)
+check("mupdf-install-message-names-pipx-and-venv",
+      all(s in MUPDF_INSTALL for s in ("pipx uninstall arabic-pdf-check",
+                                       "pipx install 'arabic-pdf-check[mupdf]'",
+                                       "pip install 'arabic-pdf-check[mupdf]'"))
+      and "--force" not in MUPDF_INSTALL,
+      MUPDF_INSTALL)
+check("mupdf-remove-message-names-pipx-without-extra-and-venv",
+      all(s in MUPDF_REMOVE for s in ("pipx uninstall arabic-pdf-check",
+                                      "pipx install arabic-pdf-check",
+                                      "pip uninstall pymupdf"))
+      and "[mupdf]" not in MUPDF_REMOVE and "--force" not in MUPDF_REMOVE,
+      MUPDF_REMOVE)
 
 # The licence claim, read from the INSTALLED metadata of the whole closure, not from a name list. Two rules:
 #   · a direct dependency with unreadable licence metadata FAILS — the list is ten lines we own, and an unknown

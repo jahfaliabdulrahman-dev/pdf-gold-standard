@@ -48,16 +48,8 @@ def main(argv=None) -> int:
                    help="the producer you declare for this file (recorded as a declaration, not a measurement)")
     c.add_argument("-o", "--out", required=True)
 
-    v = sub.add_parser("validate", help="validate a certificate against its file (schema, sha, verdict)")
-    v.add_argument("cert")
-    v.add_argument("pdf")
-    v.add_argument("--recheck", action="store_true",
-                   help="re-extract the file with the tier-1 readers and re-run every check")
-    v.add_argument("--truth", default=None,
-                   help="the same text the certificate was issued against (required to recheck a free-text one)")
-    v.add_argument("--furniture-truth", default=None,
-                   help="the same running header/footer reference the certificate was issued with (rechecks "
-                        "the TXT-7 furniture check; without it a `pagination-text: pass` cannot be re-derived)")
+    from .cli import add_validate_parser
+    add_validate_parser(sub)
 
     rt = sub.add_parser("ratchet", help="record or check floors from a saved results.json (one file per run)")
     rt.add_argument("action", choices=["accept", "check"])

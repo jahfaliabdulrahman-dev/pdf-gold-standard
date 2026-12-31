@@ -1,4 +1,4 @@
-"""Command line: `check` (blind), `verify` (reference), `manifest` (thresholds and their provenance)."""
+"""Command line: `check` (blind), `verify` (reference), `validate` (a certificate against its file)."""
 import argparse
 import json
 import os
@@ -184,7 +184,7 @@ def install_pdfjs_command(a) -> int:
 
 
 def manifest_command(a) -> int:
-    from conformance.readers import MUPDF_INSTALL, available, declared, limitations
+    from conformance.readers import MUPDF_INSTALL, MUPDF_REMOVE, available, declared, limitations
     ok, missing = available()
     payload = {"thresholds": load_thresholds(), "readers": {}, "missing_readers": missing,
                # The licence of what this tool does NOT install, named where a customer looks. PyMuPDF is the one
@@ -194,7 +194,7 @@ def manifest_command(a) -> int:
                    "licence": "AGPLv3 or commercial (pymupdf.io/licensing)",
                    "installed": "mupdf" in ok,
                    "install": MUPDF_INSTALL,
-                   "remove": "pip uninstall pymupdf",
+                   "remove": MUPDF_REMOVE,
                    "shipped": False}}}
     for name, mod in ok.items():
         version = mod.version()
@@ -240,6 +240,8 @@ def main(argv=None) -> int:
     w.add_argument("pdf")
     w.add_argument("--truth", required=True, help="the UTF-8 text the file was made from")
     w.add_argument("-o", "--out", default=None, help="write the JSON report here")
+    from conformance.cli import add_validate_parser, validate_command
+    add_validate_parser(sub)
     m = sub.add_parser("manifest", help="the thresholds, the readers and the controls they rest on")
     m.add_argument("-o", "--out", default=None)
     ctl = sub.add_parser("controls", help="run and store the reader controls (check never runs them)")
@@ -253,6 +255,8 @@ def main(argv=None) -> int:
         return words_command(a)
     if a.cmd == "verify":
         return verify_command(a)
+    if a.cmd == "validate":
+        return validate_command(a)
     if a.cmd == "controls":
         return controls_command(a)
     if a.cmd == "install-pdfjs":

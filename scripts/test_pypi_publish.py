@@ -11,7 +11,6 @@ import hashlib
 import io
 import json
 import os
-import re
 import shutil
 import stat
 import subprocess
@@ -23,7 +22,6 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.abspath(os.path.join(HERE, ".."))
 sys.path.insert(0, HERE)
 
-import ci_test_list  # noqa: E402
 import test_release_checker as T  # noqa: E402
 
 WORKFLOW = os.path.join(REPO, ".github", "workflows", "publish-pypi.yml")
@@ -155,113 +153,72 @@ def mutate_script(old: str, new: str) -> str:
     return mutated
 
 
-def workflow_problems(text: str) -> list[str]:
-    out: list[str] = []
+EXPECTED_WORKFLOW = """\
+name: Publish checker to PyPI
 
-    # on: workflow_dispatch only, with a required string input `tag`
-    on_lines: list[str] = []
-    in_on = False
-    for line in text.splitlines():
-        if line.startswith("on:"):
-            in_on = True
-            if line.strip() != "on:":
-                out.append("on: must be a block with workflow_dispatch only")
-            continue
-        if in_on:
-            if line and not line[0].isspace():
-                break
-            on_lines.append(line)
-    on_text = "\n".join(on_lines)
-    triggers = [m.group(1) for line in on_lines
-                if (m := re.match(r"^  ([A-Za-z0-9_-]+):\s*$", line))]
-    if triggers != ["workflow_dispatch"]:
-        out.append(f"publish-pypi triggers must be workflow_dispatch only, got {triggers!r}")
-    if not ("workflow_dispatch:" in on_text and re.search(r"^\s+inputs:\s*$", on_text, re.M)
-            and re.search(r"^\s+tag:\s*$", on_text, re.M)
-            and re.search(r"^\s+required:\s*true\s*$", on_text, re.M)
-            and re.search(r"^\s+type:\s*string\s*$", on_text, re.M)):
-        out.append("workflow_dispatch input tag is missing or not required string")
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Published checker release tag to publish (checker-vX.Y.Z)"
+        required: true
+        type: string
 
-    top = text.split("\njobs:\n", 1)[0]
-    if not re.search(r"^permissions:\s*\{\s*\}\s*$", top, re.M):
-        out.append("top-level permissions must be {} (no implicit write)")
+permissions: {}
 
-    jobs_text = text.split("\njobs:\n", 1)[1] if "\njobs:\n" in text else text
-    jobs = re.findall(r"^  ([A-Za-z0-9_-]+):\s*$", jobs_text, re.M)
-    if jobs != ["verify", "publish"]:
-        out.append(f"jobs must be exactly verify and publish, got {jobs!r}")
-    verify = "\n".join(ci_test_list.job_block(text, "verify"))
-    publish = "\n".join(ci_test_list.job_block(text, "publish"))
-    if not verify.strip():
-        out.append("verify job is missing")
-    if not publish.strip():
-        out.append("publish job is missing")
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
+        with:
+          python-version: "3.12"
+      - name: Install twine
+        run: python3 -m pip install "twine==7.0.0"
+      - name: Verify the published release asset read-only
+        env:
+          TAG: ${{ inputs.tag }}
+          GH_REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+          WHEEL_DIR: dist
+        run: |
+          set -euo pipefail
+          python3 scripts/pypi_verify.py
+      - uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5.0.0
+        with:
+          name: pypi-wheel
+          path: dist/*.whl
+          if-no-files-found: error
 
-    if len(re.findall(r"^\s+id-token:\s*write\s*$", text, re.M)) != 1:
-        out.append("id-token: write must appear only once, in publish")
-    if not re.search(r"^    permissions:\s*\n      contents:\s*read\s*$", verify, re.M) \
-            or re.search(r"^\s+id-token:", verify, re.M):
-        out.append("verify must have permissions contents: read only, no id-token")
-    if not re.search(r"^    permissions:\s*\n      id-token:\s*write\s*$", publish, re.M) \
-            or re.search(r"^\s+contents:", publish, re.M):
-        out.append("publish must have permissions id-token: write only (no contents)")
-    if not re.search(r"^    environment:\s*pypi\s*$", publish, re.M):
-        out.append("publish must set environment: pypi")
-    if "secrets." in text:
-        out.append("workflow must not reference secrets.")
-    if re.search(r"^\s+password\s*:", text, re.M):
-        out.append("workflow must not set a password input")
-
-    m = re.search(r"^    needs:\s*(.+?)\s*$", publish, re.M)
-    needs = []
-    if m:
-        raw = m.group(1).strip()
-        if raw.startswith("[") and raw.endswith("]"):
-            needs = [x.strip().strip("'\"") for x in raw[1:-1].split(",") if x.strip()]
-        else:
-            needs = [x.strip().strip("'\"") for x in raw.split(",") if x.strip()]
-    if needs != ["verify"]:
-        out.append(f"publish must need verify, got {needs!r}")
-
-    if "python3 scripts/pypi_verify.py" not in verify:
-        out.append("verify does not run python3 scripts/pypi_verify.py")
-    if "TAG: ${{ inputs.tag }}" not in verify:
-        out.append("verify does not pass TAG via env from inputs.tag")
-    step = re.search(r"- name: Verify the published release asset.*?\n(.*?)(?=\n      - |\Z)", verify, re.S)
-    if not step:
-        out.append("verify release-asset step is missing")
-    else:
-        segment = step.group(1)
-        run_part = segment.split("run:", 1)[1] if "run:" in segment else ""
-        if "${{" in run_part:
-            out.append("verify run body interpolates ${{ }} instead of passing TAG via env")
-        if "TAG: ${{ inputs.tag }}" not in segment:
-            out.append("verify step does not pass TAG: ${{ inputs.tag }} through env")
-    if "name: pypi-wheel" not in verify or "path: dist/*.whl" not in verify:
-        out.append("verify does not upload the pypi-wheel artifact from dist/*.whl")
-    if "name: pypi-wheel" not in publish or "path: dist" not in publish:
-        out.append("publish does not download the pypi-wheel artifact to dist")
-
-    action_lines = [line for line in publish.splitlines() if "pypa/gh-action-pypi-publish@" in line]
-    if len(action_lines) != 1:
-        out.append("publish must use the official pypa/gh-action-pypi-publish action exactly once")
-    elif not re.search(r"uses:\s*pypa/gh-action-pypi-publish@[0-9a-f]{40}\s+#\s*v\d+\.\d+\.\d+",
-                       action_lines[0]):
-        out.append("pypa action must be pinned to a 40-hex commit SHA with its version in a comment")
-    if "packages-dir: dist" not in publish:
-        out.append("pypa action must upload packages-dir: dist")
-    for line in text.splitlines():
-        if "uses:" in line and not re.search(r"@[0-9a-f]{40}(?:\s+#.*)?\s*$", line.strip()):
-            out.append(f"every uses: action must be pinned to a 40-hex SHA: {line.strip()!r}")
-    return out
+  publish:
+    needs: verify
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5.0.0
+        with:
+          name: pypi-wheel
+          path: dist
+      - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
+        with:
+          packages-dir: dist
+"""
 
 
-def workflow_mutation(old: str, new: str, expected: str) -> tuple[str, bool, list[str]]:
-    text = open(WORKFLOW, encoding="utf-8").read()
-    mutated = text.replace(old, new, 1)
-    assert mutated != text, f"workflow mutation target not found: {old!r}"
-    problems = workflow_problems(mutated)
-    return mutated, any(expected in p for p in problems), problems
+def compare_workflow(text: str) -> list[str]:
+    """One literal comparison used by the clean case and every mutation — no regex, no YAML library."""
+    if text == EXPECTED_WORKFLOW:
+        return []
+    return ["workflow text differs from the expected literal"]
+
+
+# Compatibility with pr111-audit/mutwf.py: the same single literal comparison, no regex logic behind it.
+workflow_problems = compare_workflow
 
 
 def verdict(rc: int, err: str, expected: str) -> bool:
@@ -270,48 +227,39 @@ def verdict(rc: int, err: str, expected: str) -> bool:
 
 def main() -> int:
     text = open(WORKFLOW, encoding="utf-8").read()
-    problems = workflow_problems(text)
-    check("workflow satisfies the PyPI publication contract", not problems, "; ".join(problems))
+    check("workflow equals the expected literal", not compare_workflow(text),
+          "; ".join(compare_workflow(text)))
 
-    # --- workflow contract mutations: deleting each rule must fail the contract ------------------
-    # 1. manual dispatch only
-    _, ok, _ = workflow_mutation(
-        "on:\n  workflow_dispatch:",
-        "on:\n  push:\n    branches: [main]\n  workflow_dispatch:", "workflow_dispatch only")
-    check("workflow mutation (push trigger added): contract fails", ok)
-    # 2. id-token only in publish
-    _, ok, _ = workflow_mutation(
-        "    permissions:\n      contents: read\n",
-        "    permissions:\n      contents: read\n      id-token: write\n", "verify must have permissions")
-    check("workflow mutation (id-token moved to verify): contract fails", ok)
-    _, ok, _ = workflow_mutation("      id-token: write\n", "", "id-token")
-    check("workflow mutation (id-token removed from publish): contract fails", ok)
-    # 3. environment pypi
-    _, ok, _ = workflow_mutation("    environment: pypi\n", "", "environment: pypi")
-    check("workflow mutation (environment removed): contract fails", ok)
-    # 4. no secrets.
-    _, ok, _ = workflow_mutation(
-        "          packages-dir: dist\n",
-        "          packages-dir: dist\n          password: ${{ secrets.PYPI_TOKEN }}\n", "secrets.")
-    check("workflow mutation (secrets./password added): contract fails", ok)
-    # 5. publish needs verify
-    _, ok, _ = workflow_mutation("    needs: verify\n", "", "must need verify")
-    check("workflow mutation (needs removed): contract fails", ok)
-    # 6. official action pinned to a 40-hex SHA with version comment
-    sha = re.search(r"pypa/gh-action-pypi-publish@([0-9a-f]{40})", text).group(1)
-    _, ok, _ = workflow_mutation(
-        f"pypa/gh-action-pypi-publish@{sha} # v1.14.3",
-        "pypa/gh-action-pypi-publish@v1.14.3", "40-hex")
-    check("workflow mutation (action tag instead of SHA): contract fails", ok)
-    _, ok, _ = workflow_mutation(
-        f"pypa/gh-action-pypi-publish@{sha} # v1.14.3",
-        f"pypa/gh-action-pypi-publish@{sha}", "version in a comment")
-    check("workflow mutation (version comment removed): contract fails", ok)
-    # tag through env, not interpolated in run
-    _, ok, _ = workflow_mutation(
-        "          python3 scripts/pypi_verify.py",
-        "          python3 scripts/pypi_verify.py --tag ${{ inputs.tag }}", "interpolates")
-    check("workflow mutation (inputs.tag interpolated in run): contract fails", ok)
+    def workflow_mutation(old: str, new: str, label: str) -> None:
+        assert old in text, f"workflow mutation target not found: {old!r}"
+        mutated = text.replace(old, new, 1)
+        assert mutated != text
+        check(f"workflow mutation ({label}): literal comparison rejects it",
+              bool(compare_workflow(mutated)))
+
+    # --- workflow mutations: every rule is part of the literal text ------------------------------
+    workflow_mutation("on:\n  workflow_dispatch:",
+                      "on:\n  push:\n    branches: [main]\n  workflow_dispatch:",
+                      "push trigger added")
+    workflow_mutation("    permissions:\n      contents: read\n",
+                      "    permissions:\n      contents: read\n      id-token: write\n",
+                      "id-token moved to verify")
+    workflow_mutation("      id-token: write\n", "", "id-token removed from publish")
+    workflow_mutation("    environment: pypi\n", "", "environment removed")
+    workflow_mutation("          packages-dir: dist\n",
+                      "          packages-dir: dist\n          password: ${{ secrets.PYPI_TOKEN }}\n",
+                      "secrets./password added")
+    workflow_mutation("    needs: verify\n", "", "needs removed")
+    workflow_mutation(
+        "pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3",
+        "pypa/gh-action-pypi-publish@v1.14.3", "action tag instead of SHA")
+    workflow_mutation(
+        "pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3",
+        "pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086",
+        "version comment removed")
+    workflow_mutation("          python3 scripts/pypi_verify.py",
+                      "          python3 scripts/pypi_verify.py --tag ${{ inputs.tag }}",
+                      "inputs.tag interpolated in run")
 
     # --- verifier: happy path -------------------------------------------------------------------
     rc, out, err, state, out_dir = run_verify(good_state())

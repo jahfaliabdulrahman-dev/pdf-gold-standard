@@ -36,8 +36,9 @@ FIVE HALVES, and the last four are why this is not a dead check before the first
   5. CONTROL 3 — a tag that ships no schema is NAMED per tag and claims nothing; a tag that cannot be listed is a
      violation (the seal is not asserted), which is the distinction `_git_bytes`'s None exists to carry.
 
-The checker has no release tag today, so the production half is expected to skip until the owner cuts one; the
-skip names itself and its count, never silence.
+The checker now has release tags (`checker-v0.1.0` is the first); when a `checker-v*` tag is present the
+production half reads every tag and prints `seal: N release tag(s) read`. A clone with no tags still prints its
+named SKIP — never silence or a green pass for a rule that read zero tags.
 """
 import json
 import os
@@ -169,8 +170,9 @@ def main() -> int:
         check("no released schema was edited in place", not violations, "; ".join(violations))
         print(f"seal: {tags} release tag(s) read")
     else:
-        print("SKIP seal production half: 0 `checker-v*` tag(s) in this clone — nothing is sealed yet. The control "
-              "and tamper halves below are what prove the comparison bites; this half runs at the first release.")
+        print("SKIP seal production half: 0 `checker-v*` tag(s) in this clone — no released schema is present "
+              "to compare. The control and tamper halves below are what prove the comparison bites; a clone "
+              "with a checker-v* tag runs this half.")
 
     # CONTROL / TAMPER per sealed folder: each shipped schema folder is sealed by the same rule. If
     # `conformance/schema` is dropped from SCHEMA_DIRS its tamper control below stops being caught and the

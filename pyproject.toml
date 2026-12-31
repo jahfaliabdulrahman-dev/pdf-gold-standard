@@ -56,6 +56,11 @@ gates = ["zxing-cpp==3.0.0", "pyobjc-framework-Quartz==11.1; sys_platform == 'da
 [project.scripts]
 arabic-pdf-check = "arabic_pdf_check.cli:main"
 
+[project.urls]
+Repository = "https://github.com/jahfaliabdulrahman-dev/pdf-gold-standard"
+Issues = "https://github.com/jahfaliabdulrahman-dev/pdf-gold-standard/issues"
+"Release notes" = "https://github.com/jahfaliabdulrahman-dev/pdf-gold-standard/releases"
+
 [tool.setuptools_scm]
 # The guide's `v3.x` tags are the document's versions, not the checker's: restricting `git describe` to
 # `checker-v*` keeps a guide release from being read as this package's version — before any checker tag (the

@@ -11,10 +11,15 @@ import importlib
 import os
 import re
 
-# The one sentence a customer is told when the optional readercannot run. It lives HERE, in a module that
+# The one text a customer is told when the optional reader cannot run. It lives HERE, in a module that
 # imports nothing optional, because three places print it (the reader's ImportError, the manifest, the CI proof)
 # and a second copy is how the sentence drifts from the command it names.
-MUPDF_INSTALL = "pip install 'arabic-pdf-check[mupdf]'"
+# Both install layouts are named: `pipx` is isolated (reinstall with the extra), `venv` uses pip in its env.
+MUPDF_INSTALL = ("pipx: pipx uninstall arabic-pdf-check && pipx install 'arabic-pdf-check[mupdf]' · "
+                 "venv: pip install 'arabic-pdf-check[mupdf]'")
+# Removing the extra follows the same two layouts, without the `[mupdf]` extra for pipx.
+MUPDF_REMOVE = ("pipx: pipx uninstall arabic-pdf-check && pipx install arabic-pdf-check · "
+                "venv: pip uninstall pymupdf")
 # The same rule for the pdf.js reader: Node 22.13 or newer (the pin in package-lock.json requires
 # >=22.13.0 || >=24) plus the pinned package, installed from the shipped lockfile into the user cache (never
 # inside site-packages) by the explicit command below.

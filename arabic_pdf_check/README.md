@@ -9,20 +9,30 @@ PDFium (Chrome/Edge) · PDFKit (Preview على macOS) · MuPDF · poppler · pdf
 
 ## التثبيت
 
-الطريقة الأولى — `pipx` يعزل الفاحص في بيئته وحدها:
+الطريقة الأولى — من PyPI (من الإصدار 0.2.0)، و`pipx` يعزل الفاحص في بيئته وحدها:
 
 ```bash
-pipx install https://github.com/jahfaliabdulrahman-dev/pdf-gold-standard/releases/download/checker-v0.1.0/arabic_pdf_check-0.1.0-py3-none-any.whl
+pipx install arabic-pdf-check
 arabic-pdf-check install-pdfjs
 arabic-pdf-check controls --refresh
 ```
 
-أو البديل — بيئة `venv` خاصة:
+بلا `pipx`؟ [دليل تثبيت pipx](https://pipx.pypa.io/stable/how-to/install-pipx.html). وإن كان بايثون الافتراضي عندك أقدم من 3.11: `pipx install --python python3.12 arabic-pdf-check`.
+
+الطريقة الثانية — من إصدار GitHub بملف الـwheel نفسه:
+
+```bash
+pipx install https://github.com/jahfaliabdulrahman-dev/pdf-gold-standard/releases/download/checker-v0.2.0/arabic_pdf_check-0.2.0-py3-none-any.whl
+arabic-pdf-check install-pdfjs
+arabic-pdf-check controls --refresh
+```
+
+الطريقة الثالثة — بيئة `venv` خاصة:
 
 ```bash
 python3.12 -m venv .venv    # أو أي بايثون 3.11 فأعلى
 source .venv/bin/activate
-python -m pip install https://github.com/jahfaliabdulrahman-dev/pdf-gold-standard/releases/download/checker-v0.1.0/arabic_pdf_check-0.1.0-py3-none-any.whl
+python -m pip install https://github.com/jahfaliabdulrahman-dev/pdf-gold-standard/releases/download/checker-v0.2.0/arabic_pdf_check-0.2.0-py3-none-any.whl
 arabic-pdf-check install-pdfjs
 arabic-pdf-check controls --refresh
 ```
@@ -38,7 +48,6 @@ arabic-pdf-check controls --refresh
 - **`pdf.js` يحتاج Node.js 22.13 فأعلى** كما في `package-lock.json` المشحون.
 - **ماك بمعالج Apple وmacOS 15 فأعلى:** `pikepdf==10.18.1` لا ينشر ملفًا جاهزًا لغيرهما من ماك. ويندوز
   لم يُختبر.
-- **الحزمة ليست على PyPI.**
 
 `arabic-pdf-check install-pdfjs` يعمل على macOS/Linux؛ على Windows يُرفض بسبب واضح لغياب `fcntl.flock`.
 
@@ -77,7 +86,7 @@ arabic-pdf-check verify invoice.pdf --truth invoice.txt \
     --furniture-truth header-footer.txt -o invoice.cert.json   # TXT-7: نصّ الرأس/التذييل وحده
 arabic-pdf-check controls --refresh                   # يشغّل الضوابط مرة ويخزّنها؛ `check` لا يشغّلها
 arabic-pdf-check manifest                            # العتبات وأمر إنتاجها + حالة ضوابط الحدود
-python -m conformance validate invoice.cert.json invoice.pdf --recheck --truth invoice.txt
+arabic-pdf-check validate invoice.cert.json invoice.pdf --recheck --truth invoice.txt
 ```
 
 السطر الأخير يعيد فحص الشهادة على الملف، ويحتاج النص المرجعي نفسه.

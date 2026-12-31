@@ -183,6 +183,14 @@ def main() -> int:
     check("verify-certificate-verdict", cert.get("verdict") in ("PASS", "FAIL"), str(cert.get("verdict")))
     r = run([sys.executable, "-m", "conformance", "validate", str(cert_path), a.truth_pdf], empty, env)
     check("verify-certificate-validates", r.returncode == 0, (r.stdout + r.stderr)[-400:])
+    # The installed console command has its own `validate` subcommand: after `pipx install`, `python -m
+    # conformance` fails because the package is isolated, so the wheel must carry this entry point itself.
+    patched_validate = run([Path(sys.executable).with_name("arabic-pdf-check"), "validate", str(cert_path),
+                            a.truth_pdf, "--recheck", "--truth", a.truth], empty, env)
+    check("verify-certificate-validates-with-arabic-pdf-check",
+          patched_validate.returncode == 0 and "CERTIFICATE VALID" in patched_validate.stdout
+          and "re-measured" in patched_validate.stdout,
+          (patched_validate.stdout + patched_validate.stderr)[-400:])
 
     print()
     if FAILS:

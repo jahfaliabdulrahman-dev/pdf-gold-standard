@@ -13,12 +13,6 @@
 
 **فاحص النسخ العربي (CLI):** [التعليمات والتثبيت](arabic_pdf_check/README.md) — يقرأ أي PDF ويسمّي كل خطأ نسخ وموضعه ولكل قارئ.
 
-الطريقة الأولى — `pipx` يعزل الفاحص في بيئته وحدها، أو البديل بيئة `venv` خاصة؛ لا تثبّته في بيئة المستخدم العامة لأنه يثبّت نسخ `pypdfium2` و`rapidfuzz` و`fonttools` المحددة للقياس وقد تغيّر نسخًا تحتاجها أدوات أخرى:
-
-```bash
-pipx install https://github.com/jahfaliabdulrahman-dev/pdf-gold-standard/releases/download/checker-v0.1.0/arabic_pdf_check-0.1.0-py3-none-any.whl
-```
-
 ![غلاف الدليل](docs/images/cover.jpg)
 
 ## ماذا يوجد هنا؟

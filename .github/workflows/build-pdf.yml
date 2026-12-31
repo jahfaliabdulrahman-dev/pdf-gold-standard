@@ -752,6 +752,8 @@ jobs:
           python3 arabic_pdf_check/tests/test_report_language.py
           python3 arabic_pdf_check/tests/test_privacy.py
           python3 arabic_pdf_check/tests/test_reference.py
+          # validate is one implementation behind `python -m conformance validate` and `arabic-pdf-check validate`
+          python3 arabic_pdf_check/tests/test_validate_command.py
           python3 arabic_pdf_check/tests/test_controls.py
           python3 arabic_pdf_check/tests/test_refusals.py
           python3 arabic_pdf_check/tests/test_packaging.py
