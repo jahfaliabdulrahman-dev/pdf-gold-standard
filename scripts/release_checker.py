@@ -184,19 +184,39 @@ def _all_assets(release: dict) -> list[dict]:
     return [a for a in (release.get("assets") or []) if isinstance(a, dict)]
 
 
-def verify_asset_digest(tag: str, wheel_name: str, expected_digest: str) -> None:
-    """Download the release's wheel into a temp dir and compare its SHA-256 with the build digest."""
+def download_release_asset(tag: str, wheel_name: str, dest_dir: str) -> str:
+    """Download the release asset into `dest_dir` and return its local path."""
+    proc = _run_gh(["release", "download", tag, "--pattern", wheel_name, "--dir", dest_dir, "--clobber"])
+    if proc.returncode != 0:
+        raise ServerError(f"downloading release asset {wheel_name} failed: "
+                          f"{(proc.stderr or proc.stdout).strip()[:300]}")
+    path = os.path.join(dest_dir, wheel_name)
+    if not os.path.isfile(path):
+        raise Fail(f"release asset {wheel_name} was not downloaded")
+    return path
+
+
+def verify_asset_digest(tag: str, wheel_name: str, expected_digest: str, dest_dir: str | None = None) -> str | None:
+    """Download the release's wheel and compare its SHA-256 with `expected_digest`.
+
+    With `dest_dir` the verified wheel is kept there and its path is returned; without it the download
+    lives in a temporary directory and is removed, preserving the caller's previous behaviour.
+    """
+    if dest_dir is not None:
+        os.makedirs(dest_dir, exist_ok=True)
+        path = download_release_asset(tag, wheel_name, dest_dir)
+        _compare_asset_digest(wheel_name, path, expected_digest)
+        return path
     with tempfile.TemporaryDirectory(prefix="release-asset-") as tmp:
-        proc = _run_gh(["release", "download", tag, "--pattern", wheel_name, "--dir", tmp, "--clobber"])
-        if proc.returncode != 0:
-            raise ServerError(f"downloading release asset {wheel_name} failed: "
-                              f"{(proc.stderr or proc.stdout).strip()[:300]}")
-        path = os.path.join(tmp, wheel_name)
-        if not os.path.isfile(path):
-            raise Fail(f"release asset {wheel_name} was not downloaded")
-        got = _sha256_file(path)
-        if got != expected_digest:
-            raise Fail(f"release asset {wheel_name} sha256 {got} differs from the build digest {expected_digest}")
+        path = download_release_asset(tag, wheel_name, tmp)
+        _compare_asset_digest(wheel_name, path, expected_digest)
+    return None
+
+
+def _compare_asset_digest(wheel_name: str, path: str, expected_digest: str) -> None:
+    got = _sha256_file(path)
+    if got != expected_digest:
+        raise Fail(f"release asset {wheel_name} sha256 {got} differs from the build digest {expected_digest}")
 
 
 def _check_single_wheel(release: dict, wheel_name: str, where: str) -> None:

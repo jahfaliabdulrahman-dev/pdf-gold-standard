@@ -9,7 +9,15 @@ PDFium (Chrome/Edge) · PDFKit (Preview على macOS) · MuPDF · poppler · pdf
 
 ## التثبيت
 
-بيئة مستقلة أولًا — بايثون Homebrew أو بايثون نظام لينكس يرفض التثبيت المباشر في النظام:
+الطريقة الأولى — `pipx` يعزل الفاحص في بيئته وحدها:
+
+```bash
+pipx install https://github.com/jahfaliabdulrahman-dev/pdf-gold-standard/releases/download/checker-v0.1.0/arabic_pdf_check-0.1.0-py3-none-any.whl
+arabic-pdf-check install-pdfjs
+arabic-pdf-check controls --refresh
+```
+
+أو البديل — بيئة `venv` خاصة:
 
 ```bash
 python3.12 -m venv .venv    # أو أي بايثون 3.11 فأعلى
@@ -18,6 +26,8 @@ python -m pip install https://github.com/jahfaliabdulrahman-dev/pdf-gold-standar
 arabic-pdf-check install-pdfjs
 arabic-pdf-check controls --refresh
 ```
+
+**لا تثبّته في بيئة المستخدم العامة:** الفاحص يثبّت نسخ `pypdfium2` و`rapidfuzz` و`fonttools` المحددة عمدًا للقياس، وقد تغيّر نسخًا تحتاجها أدوات أخرى؛ العزل هو العلاج.
 
 **المتطلبات:**
 

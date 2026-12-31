@@ -580,6 +580,8 @@ jobs:
           python3 scripts/test_release_assets.py
           # the checker release job: validation, draft-first publishing, retries and releases/latest (fake gh)
           python3 scripts/test_release_checker.py
+          # PyPI publication: manual-only workflow contract and the read-only release verifier (fake gh/twine)
+          python3 scripts/test_pypi_publish.py
           # embedded reading copy: missing attachment / changed hash / relationship must fail by name
           python3 scripts/test_embedded_reading_copy.py
           # the space repair is decided by a published name, not by counting draws (no engine, two pages)
