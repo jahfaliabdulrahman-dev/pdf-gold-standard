@@ -14,15 +14,23 @@ Controls, each failing by its own name:
   3. SIZE — no error covers a word position the alignment matched; the shape of every kind is fixed.
      Two dummy implementations (one `mixed` for the whole file; one `mixed` per region over 4 words) must
      fail here.
-  4. TABLE 3.3 — every kind and reversal, the composite examples, two different errors on one line, the «من»
-     tie in step 4, one wrong character in the header (one `wrong-char`, `where: furniture`), and
-     «س1 س2 صحيح نهاية» -> «صحيح ز1 ز2 نهاية» (no `displaced`).
+  4. TABLE 3.3 — every kind and reversal with its `chars` (CHK-8: missing/extra/wrong/moved), the composite
+     examples, two different errors on one line, the «من» tie in step 4, one wrong character in the header
+     (one `wrong-char`, `where: furniture`), and «س1 س2 صحيح نهاية» -> «صحيح ز1 ز2 نهاية» (no `displaced`).
+     FIELDS — `line_text` is the 80-character window AROUND a late word (not the first 80); `page`/`line`/
+     `anchor` of a missing word on page 2 (`after`) and at the start (`start`, null place); `expected_after`
+     of a displaced word (after X, or null at the beginning); `codepoints` of char kinds and of a word changed
+     by `sanitize_line`. A missing header/footer reference word is always reported (even when no reader word
+     was assigned to the section), and a header-repair candidate needs a matched header word on its line and
+     must not be a word the body still lacks.
   5. PDF PER KIND (CHK-3) — one PDF per kind through test_pagination.py's generator, the error on page 2 with
      a correct line before and after; PDFium's text is first proved to be the intended broken text, then
      exactly one error of that kind at page 2, line 2.
-  6. MUTATIONS — disabling each kind alone makes its named test fail; forged certificates (a deleted error, a
-     changed count, `errors: null` without a reason, an empty list with `furniture-marking-mismatch` on a file
-     whose error is in the text) are refused. What `validate` alone catches and what needs `--recheck` is named.
+  6. MUTATIONS — each rule is disabled INSIDE `text_errors` (its function replaced at test time), then the
+     named row/guard runs and must fail: one mutant per kind, and one each for `chars`, `moved`, `line_text`,
+     `anchor`, and skipping the furniture section. Forged certificates (a deleted error, a changed count,
+     `errors: null` without a reason, an empty list with `furniture-marking-mismatch` on a file whose error
+     is in the text) are refused. What `validate` alone catches and what needs `--recheck` is named.
   7. NEGATIVE CONTROL — a clean multi-page file with a header/footer and its reference: `[]`.
 """
 import json
@@ -31,6 +39,7 @@ import random
 import sys
 import tempfile
 from collections import Counter
+from contextlib import contextmanager
 
 import pikepdf
 
@@ -146,10 +155,11 @@ def check_error_list(errors, pages, truth, furniture, bag, exact):
     t = metrics.words(truth)
     has_bag = bool(bag)
     f = metrics.words(furniture) if (has_bag and furniture is not None) else None
-    body_idx, furn_idx = text_errors.split_sections(got_all, t, f, has_bag)
+    body_idx, furn_idx = text_errors.split_sections(got_all, t, f, has_bag, layout)
     sections = [("body", t, body_idx)]
-    if furn_idx:
-        sections.append(("furniture", f or [], furn_idx))
+    if f is not None:
+        # the section is checked whenever its reference exists — even with zero reader words (fix 1)
+        sections.append(("furniture", f, furn_idx))
     known = 0
     for where, ref, idx in sections:
         got = [layout[i]["word"] for i in idx]
@@ -273,6 +283,60 @@ check("furniture:chars-match-helper",
       and text_errors.furniture_chars_match(None, BAG_FULL) is None
       and text_errors.furniture_chars_match(TWO_FURN, Counter()) is None, "")
 
+
+# Fix 1: a header/footer reference whose words no reader word fills is NOT skipped — every reference word
+# is a missing-word error (`anchor: start`, no invented page/line), even when the reader section is empty.
+def furniture_missing_all_problems():
+    label = "furniture:missing-header-all-synthetic"
+    res = text_errors.errors_for([T_BODY], T_BODY, TWO_FURN, BAG_FULL, 0.0)
+    errs = res["errors"]
+    if not isinstance(errs, list) or not errs:
+        return [f"{label}: expected a non-empty error list, got {errs!r}"]
+    probs = []
+    miss = [e for e in errs if e["where"] == "furniture" and e["kind"] == "missing-word"]
+    if [e["expected"] for e in miss] != ["عنوان", "عريض", "عنوان", "عريض"]:
+        probs.append(f"{label}: furniture missing words {[e['expected'] for e in miss]!r}")
+    if any(e.get("anchor") != "start" or e["page"] is not None or e["line"] is not None for e in miss):
+        probs.append(f"{label}: a missing furniture word invented an anchor place")
+    if any(e["where"] == "body" for e in errs):
+        probs.append(f"{label}: body errors on a clean body")
+    if res.get("errors_reason"):
+        probs.append(f"{label}: errors_reason {res.get('errors_reason')!r} on a non-empty list")
+    return probs
+
+
+# Fix 2: a header missing a word on one page and a body extra word that resembles it (not identical):
+# the body line holds no matched header word, so it is NOT stolen — missing-word in the header and
+# extra-word in the body. The «عرير» header wrong-character check above stays one wrong-char.
+def furniture_body_extra_problems():
+    label = "furniture:missing-header-word-and-body-extra-word"
+    p1 = F_HDR + "\n" + T_BODY
+    p2 = "عنوان\n" + T_BODY.replace("النص", "النص عريضة")
+    res = text_errors.errors_for([p1, p2], TWO_TRUTH, TWO_FURN, BAG_FULL, 0.0)
+    errs = res["errors"]
+    if not isinstance(errs, list):
+        return [f"{label}: errors is {errs!r}"]
+    got = sorted((e["kind"], e["where"]) for e in errs)
+    if got != [("extra-word", "body"), ("missing-word", "furniture")]:
+        return [f"{label}: expected missing-word/furniture + extra-word/body, got {got!r}"]
+    miss = next(e for e in errs if e["kind"] == "missing-word")
+    extra = next(e for e in errs if e["kind"] == "extra-word")
+    probs = []
+    if (miss["expected"], miss["got"], miss.get("anchor"), miss["page"], miss["line"]) != (
+            "عريض", None, "after", 2, 1):
+        probs.append(f"{label}: missing-word fields "
+                     f"{(miss['expected'], miss['got'], miss.get('anchor'), miss['page'], miss['line'])!r}")
+    if (extra["expected"], extra["got"], extra["page"], extra["line"]) != (None, "عريضة", 2, 2):
+        probs.append(f"{label}: extra-word fields "
+                     f"{(extra['expected'], extra['got'], extra['page'], extra['line'])!r}")
+    return probs
+
+
+for _label, _fn in (("furniture:missing-header-all-synthetic", furniture_missing_all_problems),
+                    ("furniture:missing-header-word-and-body-extra-word", furniture_body_extra_problems)):
+    _probs = _fn()
+    check(_label, not _probs, "; ".join(_probs[:2]))
+
 # ============================================================== Chrome fixtures: base case + two-page files
 tmp = tempfile.mkdtemp(prefix="txt8-")
 base_case = corpus_cases.by_id(["bld-heading"])[0]
@@ -324,6 +388,24 @@ for tag_r, cert_obj, pdf_file in (("row2", good_noref, good_pdf), ("row3", parti
     row_probs = certificate.validate(row_path, pdf_file)
     check(f"table3.1-{tag_r}-real-file-certificate-validates", row_probs == [], "; ".join(row_probs[:2]))
 
+# Fix 1 on a real file: header «عنوان عريض» typed /Pagination on two pages, but the supplied header reference
+# is «١» و«٢» — every reader word is present yet both reference words are missing. They must appear as
+# missing-word in the furniture section for every reader (not silently dropped), and validate accepts the
+# honest certificate.
+ones_cert = certificate.certify(good_pdf, truth_text=truth2, furniture_text="١\n٢")
+ones_probs = []
+for _n, _r in ones_cert["readers"].items():
+    _errs = _r["errors"] or []
+    _miss = [(e["expected"], e.get("anchor"), e["page"], e["line"]) for e in _errs
+             if e["where"] == "furniture" and e["kind"] == "missing-word"]
+    if _miss != [("١", "start", None, None), ("٢", "start", None, None)]:
+        ones_probs.append(f"{_n}: {_miss}")
+ones_path = os.path.join(tmp, "header-ref-12.cert.json")
+json.dump(ones_cert, open(ones_path, "w", encoding="utf-8"), ensure_ascii=False)
+_ones_val = certificate.validate(ones_path, good_pdf)
+check("furniture:header-ref-missing-words-real-file", not ones_probs and _ones_val == [],
+      "; ".join(ones_probs[:2]) + f" · validate {_ones_val[:2]}")
+
 # ============================================================== 2/3. TABLE 3.3, composites, special ties
 C_PRE = "يكتب فريق العمل "
 C_SUF = " ثم يراجع المدير النص"
@@ -337,88 +419,83 @@ def synth(a, b):
     return text_errors.errors_for([reader_s], truth_s, None, Counter(), exact)["errors"]
 
 
-# (ref, reader, [(kind, reversal, expected, got), ...])  — table 3.3 and its composite examples
+# (ref, reader, [(kind, reversal, expected, got, chars(missing, extra, wrong, moved)), ...])
 TABLE = [
-    ("PDF/A-3b", "b-3A/PDF", [("reordered", "partial", "PDF/A-3b", "b-3A/PDF")]),
-    ("٨١٪", "٪٨١", [("reordered", "partial", "٨١٪", "٪٨١")]),
-    ("pdf.js", "js.pdf", [("reordered", "partial", "pdf.js", "js.pdf")]),
-    ("#0F352B", "B352F#0", [("reordered", "partial", "#0F352B", "B352F#0")]),
-    ("علم", "عمل", [("reordered", "partial", "علم", "عمل")]),
-    ("كتاب", "باتك", [("reordered", "full", "كتاب", "باتك")]),
-    ("المدرسة", "المدرصة", [("wrong-char", None, "المدرسة", "المدرصة")]),
-    ("المدرسة", "المدسة", [("missing-char", None, "المدرسة", "المدسة")]),
-    ("محرك", ")محرك", [("extra-char", None, "محرك", ")محرك")]),
-    ("(زمرد)", "زمرد(", [("mixed", None, "(زمرد)", "زمرد(")]),
-    ("المقابل", "المقا بل", [("split", None, "المقابل", "المقا بل")]),
-    ("الصحيح مقابل", "الصحيحمقابل", [("glued", None, "الصحيح مقابل", "الصحيحمقابل")]),
-    ("كتاب جديد", "كتا بجديد", [("space-moved", None, "كتاب جديد", "كتا بجديد")]),
-    ("أولا ثانيا", "ثانيا أولا", [("displaced", None, "ثانيا", "ثانيا")]),
-    ("كلمة", "", [("missing-word", None, "كلمة", None)]),
-    ("", "زائدة", [("extra-word", None, None, "زائدة")]),
-    ("سكيا (Skia)", "سكيا) Skia", [("extra-char", None, "سكيا", "سكيا)"),
-                                   ("missing-char", None, "(Skia)", "Skia")]),
-    ("و", "ق", [("missing-word", None, "و", None), ("extra-word", None, None, "ق")]),
+    ("PDF/A-3b", "b-3A/PDF", [("reordered", "partial", "PDF/A-3b", "b-3A/PDF", (0, 0, 0, 8))]),
+    ("٨١٪", "٪٨١", [("reordered", "partial", "٨١٪", "٪٨١", (0, 0, 0, 3))]),
+    ("pdf.js", "js.pdf", [("reordered", "partial", "pdf.js", "js.pdf", (0, 0, 0, 6))]),
+    ("#0F352B", "B352F#0", [("reordered", "partial", "#0F352B", "B352F#0", (0, 0, 0, 7))]),
+    ("علم", "عمل", [("reordered", "partial", "علم", "عمل", (0, 0, 0, 3))]),
+    ("كتاب", "باتك", [("reordered", "full", "كتاب", "باتك", (0, 0, 0, 4))]),
+    ("المدرسة", "المدرصة", [("wrong-char", None, "المدرسة", "المدرصة", (0, 0, 1, 0))]),
+    ("المدرسة", "المدسة", [("missing-char", None, "المدرسة", "المدسة", (1, 0, 0, 0))]),
+    ("محرك", ")محرك", [("extra-char", None, "محرك", ")محرك", (0, 1, 0, 0))]),
+    ("(زمرد)", "زمرد(", [("mixed", None, "(زمرد)", "زمرد(", (1, 0, 1, 0))]),
+    ("المقابل", "المقا بل", [("split", None, "المقابل", "المقا بل", (0, 1, 0, 0))]),
+    ("الصحيح مقابل", "الصحيحمقابل", [("glued", None, "الصحيح مقابل", "الصحيحمقابل", (1, 0, 0, 0))]),
+    ("كتاب جديد", "كتا بجديد", [("space-moved", None, "كتاب جديد", "كتا بجديد", (1, 1, 0, 0))]),
+    ("أولا ثانيا", "ثانيا أولا", [("displaced", None, "ثانيا", "ثانيا", (0, 0, 0, 5))]),
+    ("كلمة", "", [("missing-word", None, "كلمة", None, (4, 0, 0, 0))]),
+    ("", "زائدة", [("extra-word", None, None, "زائدة", (0, 5, 0, 0))]),
+    ("سكيا (Skia)", "سكيا) Skia", [("extra-char", None, "سكيا", "سكيا)", (0, 1, 0, 0)),
+                                   ("missing-char", None, "(Skia)", "Skia", (2, 0, 0, 0))]),
+    ("و", "ق", [("missing-word", None, "و", None, (1, 0, 0, 0)),
+                ("extra-word", None, None, "ق", (0, 1, 0, 0))]),
     ("الصحيح مقابل كتاب جديد", "الصحيحمقابل كتا بجديد",
-     [("glued", None, "الصحيح مقابل", "الصحيحمقابل"),
-      ("space-moved", None, "كتاب جديد", "كتا بجديد")]),
+     [("glued", None, "الصحيح مقابل", "الصحيحمقابل", (1, 0, 0, 0)),
+      ("space-moved", None, "كتاب جديد", "كتا بجديد", (1, 1, 0, 0))]),
 ]
+CHAR_KEYS_T = ("missing", "extra", "wrong", "moved")
 
 
-def row_failures(kind_key, ref, read, expected):
-    """The named checks of one table row; returns the failure names (empty = row holds)."""
+def table_label(ref, expected):
+    key = expected[0][0] + ("-" + expected[0][1] if expected[0][1] else "")
+    return f"table3.3:{key}:{ref}"[:90]
+
+
+def row_failures(label, ref, read, expected):
+    """The named checks of one table row (kind, reversal, expected, got, chars, codepoints). Empty = holds."""
     out = []
     try:
         got = synth(ref, read)
     except Exception as exc:                                    # noqa: BLE001
-        return [f"kind:{kind_key}-raised-{type(exc).__name__}"]
+        return [f"{label}-raised-{type(exc).__name__}"]
     if len(got) != len(expected):
-        out.append(f"kind:{kind_key}-count={len(got)}!={len(expected)}")
+        out.append(f"{label}-count={len(got)}!={len(expected)}")
     for i, exp in enumerate(expected):
-        k, rev, want_e, want_g = exp
+        k, rev, want_e, want_g, want_chars = exp
         if i >= len(got):
-            out.append(f"kind:{kind_key}-missing-error-{i}")
+            out.append(f"{label}-missing-error-{i}")
             continue
         e = got[i]
-        if (e["kind"], e.get("reversal"), e["expected"], e["got"]) != exp:
-            out.append(f"kind:{kind_key}-got-{(e['kind'], e.get('reversal'), e.get('expected'), e.get('got'))!r}"
-                       f"!={exp!r}")
+        fields = (e["kind"], e.get("reversal"), e["expected"], e["got"])
+        if fields != (k, rev, want_e, want_g):
+            out.append(f"{label}-got-{fields!r}!={(k, rev, want_e, want_g)!r}")
+        want_chars_dict = dict(zip(CHAR_KEYS_T, want_chars))
+        if e.get("chars") != want_chars_dict:
+            out.append(f"{label}-chars-{e.get('chars')!r}!={want_chars_dict!r}")
+        if k in ("wrong-char", "missing-char", "extra-char", "mixed"):
+            want_cp = {"expected": [ord(c) for c in want_e], "got": [ord(c) for c in want_g]}
+            if e.get("codepoints") != want_cp:
+                out.append(f"{label}-codepoints-{e.get('codepoints')!r}!={want_cp!r}")
     return out
 
 
-for ref, read, expected in TABLE:
-    key = expected[0][0] + ("-" + expected[0][1] if expected[0][1] else "")
-    probs = row_failures(key, ref, read, expected)
-    check(f"table3.3:{key}:{ref}"[:90], not probs, "; ".join(probs[:3]))
+def row_entry(ref, read):
+    for r, rd, exp in TABLE:
+        if r == ref and rd == read:
+            return table_label(r, exp), r, rd, exp
+    raise KeyError((ref, read))
 
-# Every kind can be disabled alone and its named row check fails. Disabling = the error of that kind is
-# dropped from the list (the detector saw nothing for it): the row check must name the kind.
-DISABLE_ROWS = [
-    ("reordered", "PDF/A-3b", "b-3A/PDF", [("reordered", "partial", "PDF/A-3b", "b-3A/PDF")]),
-    ("wrong-char", "المدرسة", "المدرصة", [("wrong-char", None, "المدرسة", "المدرصة")]),
-    ("missing-char", "المدرسة", "المدسة", [("missing-char", None, "المدرسة", "المدسة")]),
-    ("extra-char", "محرك", ")محرك", [("extra-char", None, "محرك", ")محرك")]),
-    ("mixed", "(زمرد)", "زمرد(", [("mixed", None, "(زمرد)", "زمرد(")]),
-    ("split", "المقابل", "المقا بل", [("split", None, "المقابل", "المقا بل")]),
-    ("glued", "الصحيح مقابل", "الصحيحمقابل", [("glued", None, "الصحيح مقابل", "الصحيحمقابل")]),
-    ("space-moved", "كتاب جديد", "كتا بجديد", [("space-moved", None, "كتاب جديد", "كتا بجديد")]),
-    ("displaced", "أولا ثانيا", "ثانيا أولا", [("displaced", None, "ثانيا", "ثانيا")]),
-    ("missing-word", "كلمة", "", [("missing-word", None, "كلمة", None)]),
-    ("extra-word", "", "زائدة", [("extra-word", None, None, "زائدة")]),
-]
-for kind_name, ref, read, expected in DISABLE_ROWS:
-    real = synth(ref, read)
-    kept = [e for e in real if e["kind"] != kind_name]
-    # The same row assertions on the mutated list: must fail and name the kind.
-    failure = None
-    if len(kept) != len(expected):
-        failure = f"kind:{kind_name}-seen-{len(kept)}"
-    else:
-        for i, exp in enumerate(expected):
-            if (kept[i]["kind"], kept[i].get("reversal"), kept[i]["expected"], kept[i]["got"]) != exp:
-                failure = f"kind:{kind_name}-mismatch"
-                break
-    check(f"mutation:{kind_name}:disabled-kind-fails", failure is not None and kind_name in failure,
-          str(failure))
+
+def row_check(ref, read):
+    label, r, rd, exp = row_entry(ref, read)
+    return label, row_failures(label, r, rd, exp)
+
+
+for ref, read, expected in TABLE:
+    label, probs = row_check(ref, read)
+    check(label, not probs, "; ".join(probs[:3]))
 
 # Two different errors on one line, both located on that line
 two_line = "المدرسة كتاب جديد هنا"
@@ -448,6 +525,212 @@ check("table3.3:no-displaced-when-match-separates",
       sorted(e["kind"] for e in no_disp) == ["extra-word", "extra-word", "missing-word", "missing-word"]
       and not any(e["kind"] == "displaced" for e in no_disp),
       str([(e["kind"], e["expected"], e["got"]) for e in no_disp]))
+
+# ---------------------------------------------------------------- fields: line_text / page / line / anchor /
+# expected_after / codepoints (guard 4). Each returns problems prefixed by its own name.
+def line_text_window_problems():
+    label = "fields:line-text-window-around-got"
+    words = [f"حرف{i}" for i in range(30)]
+    words[20] = "المدرسة"
+    truth_long = " ".join(words)
+    words2 = list(words)
+    words2[20] = "المدرصة"
+    reader_long = " ".join(words2)
+    errs = text_errors.errors_for([reader_long], truth_long, None, Counter(), 0.0)["errors"]
+    if len(errs) != 1 or errs[0]["kind"] != "wrong-char":
+        return [f"{label}: expected one wrong-char, got {[e['kind'] for e in errs]!r}"]
+    e = errs[0]
+    offset = reader_long.index("المدرصة")
+    probs = []
+    if offset <= 80:
+        probs.append(f"{label}: fixture word sits at {offset}, not after character 80")
+    lt = e.get("line_text") or ""
+    if len(lt) != 80:
+        probs.append(f"{label}: window length {len(lt)} != 80")
+    if "المدرصة" not in lt:
+        probs.append(f"{label}: first word of got is not visible in the window")
+    if lt == reader_long[:80]:
+        probs.append(f"{label}: window is the first 80 characters, not around the error")
+    lo = max(0, min(offset - 40, len(reader_long) - 80))
+    if lt != reader_long[lo:lo + 80]:
+        probs.append(f"{label}: window {lt!r} is not the 40-before/40-after window")
+    return probs
+
+
+def missing_word_page2_problems():
+    label = "fields:missing-word-page2-anchor-after"
+    truth_pages = ["أ ب ج\nد هـ و", "ح ط ي\nك ل م"]
+    read_pages = ["أ ب ج\nد هـ و", "ح ي\nك ل م"]
+    errs = text_errors.errors_for(read_pages, "\n".join(truth_pages), None, Counter(), 0.0)["errors"]
+    if len(errs) != 1 or errs[0]["kind"] != "missing-word":
+        return [f"{label}: expected one missing-word, got "
+                f"{[(e['kind'], e['expected']) for e in errs]!r}"]
+    e = errs[0]
+    probs = []
+    if (e["expected"], e["got"], e.get("anchor"), e["page"], e["line"]) != ("ط", None, "after", 2, 1):
+        probs.append(f"{label}: fields "
+                     f"{(e['expected'], e['got'], e.get('anchor'), e['page'], e['line'])!r}")
+    if e.get("line_text") is not None:
+        probs.append(f"{label}: missing-word carries line_text {e.get('line_text')!r}")
+    return probs
+
+
+def missing_word_start_problems():
+    label = "fields:missing-word-start-null-place"
+    errs = text_errors.errors_for(["ب ج"], "أ ب ج", None, Counter(), 0.0)["errors"]
+    if len(errs) != 1 or errs[0]["kind"] != "missing-word":
+        return [f"{label}: expected one missing-word, got {[(e['kind'], e['expected']) for e in errs]!r}"]
+    e = errs[0]
+    probs = []
+    if (e["expected"], e.get("anchor"), e["page"], e["line"]) != ("أ", "start", None, None):
+        probs.append(f"{label}: fields {(e['expected'], e.get('anchor'), e['page'], e['line'])!r}")
+    return probs
+
+
+def displaced_expected_after_problems():
+    label = "fields:displaced-expected-after"
+    probs = []
+    got = synth("أولا ثانيا", "ثانيا أولا")
+    if len(got) != 1 or got[0]["kind"] != "displaced" or got[0].get("expected_after") != "أولا":
+        after_word = got[0].get("expected_after") if got else None
+        probs.append(f"{label}: after-word {after_word!r}")
+    at_start = text_errors.errors_for(["كلمة1 كلمة2 كلمة3 كلمة0"],
+                                      "كلمة0 كلمة1 كلمة2 كلمة3", None, Counter(), 0.0)["errors"]
+    disp = [e for e in at_start if e["kind"] == "displaced"]
+    if len(disp) != 1 or disp[0]["expected"] != "كلمة0" or disp[0].get("expected_after") is not None:
+        probs.append(f"{label}: at-start "
+                     f"{[(e['kind'], e['expected'], e.get('expected_after')) for e in at_start]!r}")
+    return probs
+
+
+def codepoints_problems():
+    label = "fields:codepoints"
+    probs = []
+    e = synth("المدرسة", "المدرصة")[0]
+    want = {"expected": [ord(c) for c in "المدرسة"], "got": [ord(c) for c in "المدرصة"]}
+    if e.get("codepoints") != want:
+        probs.append(f"{label}: wrong-char codepoints {e.get('codepoints')!r}")
+    m = synth("(زمرد)", "زمرد(")[0]
+    if m["kind"] != "mixed" or m.get("codepoints") != {
+            "expected": [ord(c) for c in "(زمرد)"], "got": [ord(c) for c in "زمرد("]}:
+        probs.append(f"{label}: mixed codepoints {m.get('codepoints')!r}")
+    # a non-char kind whose text sanitize_line changes: the word carries U+200B, the display drops it
+    hidden = text_errors.errors_for(["أ ب د"], "أ ب كلمة\u200b د", None, Counter(), 0.0)["errors"]
+    if len(hidden) != 1 or hidden[0]["kind"] != "missing-word" or hidden[0]["expected"] != "كلمة":
+        probs.append(f"{label}: hidden-char fixture {[(x['kind'], x.get('expected')) for x in hidden]!r}")
+    elif hidden[0].get("codepoints") != {"expected": [ord(c) for c in "كلمة\u200b"], "got": None}:
+        probs.append(f"{label}: sanitize-changed codepoints {hidden[0].get('codepoints')!r}")
+    return probs
+
+
+FIELD_CHECKS = [
+    ("fields:line-text-window-around-got", line_text_window_problems),
+    ("fields:missing-word-page2-anchor-after", missing_word_page2_problems),
+    ("fields:missing-word-start-null-place", missing_word_start_problems),
+    ("fields:displaced-expected-after", displaced_expected_after_problems),
+    ("fields:codepoints", codepoints_problems),
+]
+for _flabel, _ffn in FIELD_CHECKS:
+    _fprobs = _ffn()
+    check(_flabel, not _fprobs, "; ".join(_fprobs[:2]))
+
+# ============================================================== 6. CODE MUTATIONS (the rule is disabled
+# inside text_errors — its function replaced at test time — and the named row/guard must fail)
+@contextmanager
+def patched(name, value):
+    old = getattr(text_errors, name)
+    setattr(text_errors, name, value)
+    try:
+        yield
+    finally:
+        setattr(text_errors, name, old)
+
+
+_orig_pair_kind = text_errors._pair_kind
+_orig_joins = text_errors._joins
+_orig_section_errors = text_errors._section_errors
+
+
+def _pair_kind_without(target, replacement="mixed"):
+    def f(x, y):
+        kind, rev = _orig_pair_kind(x, y)
+        if kind == target:
+            return replacement, None
+        return kind, rev
+    return f
+
+
+def _joins_without(target):
+    def f(a, b):
+        hits, ua, ub = _orig_joins(a, b)
+        keep, ua2, ub2 = [], list(ua), list(ub)
+        for i, p, k, q in hits:
+            kind = ("glued" if p - i >= 2 and q - k == 1
+                    else "split" if p - i == 1 and q - k >= 2 else "space-moved")
+            if kind == target:
+                ua2 += list(range(i, p))
+                ub2 += list(range(k, q))
+            else:
+                keep.append((i, p, k, q))
+        return keep, sorted(set(ua2)), sorted(set(ub2))
+    return f
+
+
+KIND_CODE_MUTANTS = [
+    ("reordered", "_pair_kind", lambda: _pair_kind_without("reordered"), "PDF/A-3b", "b-3A/PDF"),
+    ("wrong-char", "_pair_kind", lambda: _pair_kind_without("wrong-char"), "المدرسة", "المدرصة"),
+    ("missing-char", "_pair_kind", lambda: _pair_kind_without("missing-char"), "المدرسة", "المدسة"),
+    ("extra-char", "_pair_kind", lambda: _pair_kind_without("extra-char"), "محرك", ")محرك"),
+    ("mixed", "_pair_kind", lambda: _pair_kind_without("mixed", "wrong-char"), "(زمرد)", "زمرد("),
+    ("split", "_joins", lambda: _joins_without("split"), "المقابل", "المقا بل"),
+    ("glued", "_joins", lambda: _joins_without("glued"), "الصحيح مقابل", "الصحيحمقابل"),
+    ("space-moved", "_joins", lambda: _joins_without("space-moved"), "كتاب جديد", "كتا بجديد"),
+    ("displaced", "_displaced_runs", lambda: (lambda ref, got, ms, xs: []), "أولا ثانيا", "ثانيا أولا"),
+    ("missing-word", "_missing_word_record", lambda: (lambda *a, **k: None), "كلمة", ""),
+    ("extra-word", "_extra_word_record", lambda: (lambda *a, **k: None), "", "زائدة"),
+]
+for _kind, _attr, _mutant, _ref, _read in KIND_CODE_MUTANTS:
+    _label = row_entry(_ref, _read)[0]
+    with patched(_attr, _mutant()):
+        _label2, _probs = row_check(_ref, _read)
+    check(f"mutation:code-{_kind}:named-row-fails",
+          bool(_probs) and any(_label in p for p in _probs), f"{_label} · {_probs[:2]}")
+
+FIELD_MUTANTS = [
+    ("chars", "_char_ops", lambda: (lambda x, y: text_errors._zero_chars()),
+     "row", "المدرسة", "المدرصة", "table3.3:wrong-char:المدرسة"),
+    ("moved", "_moved_chars", lambda: (lambda words: text_errors._zero_chars()),
+     "row", "PDF/A-3b", "b-3A/PDF", "table3.3:reordered-partial:PDF/A-3b"),
+    ("moved-displaced", "_moved_chars", lambda: (lambda words: text_errors._zero_chars()),
+     "row", "أولا ثانيا", "ثانيا أولا", "table3.3:displaced:أولا ثانيا"),
+    ("line_text", "_window",
+     lambda: (lambda line_text, offset: line_text[:text_errors.WINDOW]),
+     "field", None, None, "fields:line-text-window-around-got"),
+    ("anchor", "_anchor_match", lambda: (lambda i, matched, matched_keys: None),
+     "field", None, None, "fields:missing-word-page2-anchor-after"),
+]
+_FIELD_FNS = dict(FIELD_CHECKS)
+for _mname, _attr, _mutant, _mode, _ref, _read, _label in FIELD_MUTANTS:
+    with patched(_attr, _mutant()):
+        if _mode == "row":
+            _lbl, _probs = row_check(_ref, _read)
+        else:
+            _probs = _FIELD_FNS[_label]()
+    check(f"mutation:code-{_mname}:named-check-fails",
+          bool(_probs) and any(_label in p for p in _probs), f"{_label} · {_probs[:2]}")
+
+
+def _skip_furniture(ref, layout, indices, where):
+    if where == "furniture":
+        return []
+    return _orig_section_errors(ref, layout, indices, where)
+
+
+with patched("_section_errors", _skip_furniture):
+    _skip_probs = furniture_missing_all_problems()
+check("mutation:code-skip-furniture:named-check-fails",
+      bool(_skip_probs) and any("furniture:missing-header-all-synthetic" in p for p in _skip_probs),
+      str(_skip_probs[:2]))
 
 # ============================================================== 4.5 PDF PER KIND (CHK-3)
 P1 = "هذه الصفحة الأولى سليمة."

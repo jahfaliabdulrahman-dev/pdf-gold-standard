@@ -55,7 +55,7 @@ def _error_line(e: dict) -> str:
         body = f"المرجع «{e.get('expected')}» · القارئ «{e.get('got')}»"
         if kind == "displaced":
             after = e.get("expected_after")
-            body += f" · كان بعد «{after}»" if after is not None else " · كان في البداية"
+            body += f" · موضعها الصحيح بعد «{after}»" if after is not None else " · موضعها الصحيح في البداية"
     ctx = f" · السطر: {_code(e['line_text'])}" if e.get("line_text") else ""
     return f"- {head} · `{kind}` ({label}) · {where}: {body}{ctx}"
 

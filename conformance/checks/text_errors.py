@@ -244,16 +244,40 @@ def _char_ops(x: str, y: str) -> dict:
     return out
 
 
+def _word_chars(word: str, key: str) -> dict:
+    """One unpaired word counted in its own characters (`missing-word` -> missing, `extra-word` -> extra)."""
+    out = _zero_chars()
+    out[key] = len(word)
+    return out
+
+
+def _moved_chars(words: list[str]) -> dict:
+    """Moved words counted in `moved` alone: the words' characters, nothing in the other three keys."""
+    out = _zero_chars()
+    out["moved"] = sum(len(w) for w in words)
+    return out
+
+
+def _anchor_match(i: int, matched: dict, matched_keys: list[int]) -> int | None:
+    """The reader position of the last MATCHED reference word before `i`; None when there is none."""
+    pos = bisect.bisect_left(matched_keys, i) - 1
+    return matched[matched_keys[pos]] if pos >= 0 else None
+
+
 def split_sections(got_words: list[str], truth_words: list[str], furniture_words: list[str] | None,
-                   has_bag: bool) -> tuple[list[int], list[int]]:
+                   has_bag: bool, layout: list[dict]) -> tuple[list[int], list[int]]:
     """Step 1 — separate the reader's words into `body` and `furniture` (global reader indices).
 
     Only when there is BOTH a header/footer reference AND `/Artifact /Pagination` text (`has_bag`).
     Align the reader with the header/footer reference first then the rest with the body; then the reverse
     order; keep the order that matched more words (a tie starts with the header/footer). Then every
     header/footer reference word left unmatched is looked up among the unmatched reader words between its
-    nearest matched neighbours from the header/footer: the first one that passes `_pairok` belongs to the
-    header/footer too (otherwise one wrong character in the header would become two errors in two sections).
+    nearest matched neighbours from the header/footer — that candidate belongs to the header/footer too
+    (otherwise one wrong character in the header would become two errors in two sections) ONLY when:
+      1. it is not matched, lies between the nearest matched neighbours and passes `_pairok`;
+      2. its reader line also holds a MATCHED header/footer word (a body line must never be stolen);
+      3. the body alignment does not still lack a word equal to it (then it is a displaced body word).
+    Among several candidates take the lowest `_pair_cost`, then the earliest — not the first.
     """
     n = len(got_words)
     if not (has_bag and furniture_words):
@@ -276,16 +300,31 @@ def split_sections(got_words: list[str], truth_words: list[str], furniture_words
 
     used = set(fm.values()) | set(bm.values())
     fpos = set(fm.values())
+    furniture_lines = {(layout[p]["page"], layout[p]["line"]) for p in fpos}
+    body_missing = Counter(truth_words[j] for j in range(len(truth_words)) if j not in bm)
     for i in range(len(furniture_words)):
         if i in fm:
             continue
         lo = max((v for k, v in fm.items() if k < i), default=-1)
         hi = min((v for k, v in fm.items() if k > i), default=n)
+        best = None
         for p in range(lo + 1, hi):
-            if p not in used and _pairok(furniture_words[i], got_words[p]):
-                used.add(p)
-                fpos.add(p)
-                break
+            if p in used:
+                continue
+            word = got_words[p]
+            if not _pairok(furniture_words[i], word):
+                continue
+            if (layout[p]["page"], layout[p]["line"]) not in furniture_lines:
+                continue
+            if body_missing.get(word, 0) > 0:
+                continue
+            cand = (_pair_cost(furniture_words[i], word), p)
+            if best is None or cand < best:
+                best = cand
+        if best is not None:
+            p = best[1]
+            used.add(p)
+            fpos.add(p)
     furniture = sorted(fpos)
     body = [i for i in range(n) if i not in fpos]
     return body, furniture
@@ -299,6 +338,64 @@ def _window(line_text: str, offset: int) -> str:
         return line_text
     lo = max(0, min(offset - WINDOW // 2, length - WINDOW))
     return line_text[lo:lo + WINDOW]
+
+
+def _displaced_runs(ref: list[str], got: list[str], ms: set[int], xs: set[int]) -> list[dict]:
+    """Step 4 — the longest identical run between what is missing and what appeared (`displaced`).
+
+    Ties: the nearer position first, then the earlier reference word. Consumed positions are removed from
+    `ms`/`xs`; when the rule is off (no runs) the sets are left untouched for step 5.
+    """
+    where_by_word: dict[str, list[int]] = {}
+    for k in sorted(xs):
+        where_by_word.setdefault(got[k], []).append(k)
+    runs = []
+    for i in sorted(ms):
+        for k in where_by_word.get(ref[i], ()):
+            if i - 1 in ms and k - 1 in xs and ref[i - 1] == got[k - 1]:
+                continue                                # not the start of a run
+            n = 0
+            while i + n in ms and k + n in xs and ref[i + n] == got[k + n]:
+                n += 1
+            runs.append((-n, abs(i - k), i, k))
+    out = []
+    for neg_n, _dist, i0, k0 in sorted(runs):
+        n = -neg_n
+        pairs = [(p, q) for p, q in zip(range(i0, i0 + n), range(k0, k0 + n)) if p in ms and q in xs]
+        if not pairs:
+            continue
+        cur: list[tuple[int, int]] = []
+        for item in pairs + [(None, None)]:
+            if cur and (item[0] is None or item[0] != cur[-1][0] + 1 or item[1] != cur[-1][1] + 1):
+                p0, p1 = cur[0][0], cur[-1][0] + 1
+                q0, q1 = cur[0][1], cur[-1][1] + 1
+                words = ref[p0:p1]
+                out.append({"words": words, "r0": p0, "r1": p1, "g0": q0, "g1": q1,
+                            "chars": _moved_chars(words),
+                            "expected_after": ref[p0 - 1] if p0 > 0 else None})
+                cur = []
+            if item[0] is not None:
+                cur.append(item)
+                ms.discard(item[0])
+                xs.discard(item[1])
+    return out
+
+
+def _missing_word_record(rank, i, b_pos, pairs, ref, d1, matched, matched_keys) -> dict | None:
+    """One unpaired reference word as `missing-word`: insertion point, its characters, its anchor match."""
+    next_pairs = [qj for pi, qj in pairs if pi > rank]
+    g_ins = b_pos[min(next_pairs)] if next_pairs else d1
+    return {"exp": [ref[i]], "got": None, "r0": i, "r1": i + 1, "g0": g_ins, "g1": g_ins,
+            "chars": _word_chars(ref[i], "missing"),
+            "anchor_match": _anchor_match(i, matched, matched_keys)}
+
+
+def _extra_word_record(rank, k, a_pos, pairs, got, s0) -> dict | None:
+    """One unpaired reader word as `extra-word`: insertion point in the reference, its characters."""
+    prev_pairs = [pi for pi, qj in pairs if qj < rank]
+    r_ins = a_pos[max(prev_pairs)] + 1 if prev_pairs else s0
+    return {"exp": None, "got": [got[k]], "r0": r_ins, "r1": r_ins, "g0": k, "g1": k + 1,
+            "chars": _word_chars(got[k], "extra")}
 
 
 def _section_errors(ref: list[str], layout: list[dict], indices: list[int],
@@ -357,38 +454,9 @@ def _section_errors(ref: list[str], layout: list[dict], indices: list[int],
     ms, xs = set(missing_pos), set(extra_pos)
 
     # 4 — displacement: the longest identical run between what is missing and what appeared.
-    where_by_word: dict[str, list[int]] = {}
-    for k in sorted(xs):
-        where_by_word.setdefault(got[k], []).append(k)
-    runs = []
-    for i in sorted(ms):
-        for k in where_by_word.get(ref[i], ()):
-            if i - 1 in ms and k - 1 in xs and ref[i - 1] == got[k - 1]:
-                continue                                # not the start of a run
-            n = 0
-            while i + n in ms and k + n in xs and ref[i + n] == got[k + n]:
-                n += 1
-            runs.append((-n, abs(i - k), i, k))
-    for neg_n, _dist, i0, k0 in sorted(runs):
-        n = -neg_n
-        pairs = [(p, q) for p, q in zip(range(i0, i0 + n), range(k0, k0 + n)) if p in ms and q in xs]
-        if not pairs:
-            continue
-        cur: list[tuple[int, int]] = []
-        for item in pairs + [(None, None)]:
-            if cur and (item[0] is None or item[0] != cur[-1][0] + 1 or item[1] != cur[-1][1] + 1):
-                p0, p1 = cur[0][0], cur[-1][0] + 1
-                q0, q1 = cur[0][1], cur[-1][1] + 1
-                words = ref[p0:p1]
-                chars = _zero_chars()
-                chars["moved"] = sum(len(w) for w in words)
-                after = ref[p0 - 1] if p0 > 0 else None
-                add("displaced", words, words, p0, p1, q0, q1, chars, expected_after=after)
-                cur = []
-            if item[0] is not None:
-                cur.append(item)
-                ms.discard(item[0])
-                xs.discard(item[1])
+    for rec in _displaced_runs(ref, got, ms, xs):
+        add("displaced", rec["words"], rec["words"], rec["r0"], rec["r1"], rec["g0"], rec["g1"],
+            rec["chars"], expected_after=rec["expected_after"])
 
     # 5/6/7 — pair what remains inside each region, then unpaired words.
     for s0, s1, d0, d1 in region_ops:
@@ -401,8 +469,7 @@ def _section_errors(ref: list[str], layout: list[dict], indices: list[int],
             i, k = a_pos[pi], b_pos[qj]
             kind, reversal = _pair_kind(ref[i], got[k])
             if kind == "reordered":
-                chars = _zero_chars()
-                chars["moved"] = len(ref[i])                # the moved word's characters, in `moved` alone
+                chars = _moved_chars([ref[i]])              # the moved word's characters, in `moved` alone
             else:
                 chars = _char_ops(ref[i], got[k])
             add(kind, [ref[i]], [got[k]], i, i + 1, k, k + 1, chars, reversal=reversal)
@@ -410,25 +477,17 @@ def _section_errors(ref: list[str], layout: list[dict], indices: list[int],
         for rank, i in enumerate(a_pos):
             if rank in paired_a:
                 continue
-            next_pairs = [qj for pi, qj in pairs if pi > rank]
-            g_ins = b_pos[min(next_pairs)] if next_pairs else d1
-            chars = _zero_chars()
-            chars["missing"] = len(ref[i])
-            # anchor = the last MATCHED (correct) reference word before it in this section
-            pos = bisect.bisect_left(matched_keys, i) - 1
-            anchor_match = matched[matched_keys[pos]] if pos >= 0 else None
-            add("missing-word", [ref[i]], None, i, i + 1, g_ins, g_ins, chars,
-                anchor_match=anchor_match)
-            ms.discard(i)  # (not used later; keeps the intent explicit)
+            rec = _missing_word_record(rank, i, b_pos, pairs, ref, d1, matched, matched_keys)
+            if rec is not None:
+                add("missing-word", rec["exp"], rec["got"], rec["r0"], rec["r1"], rec["g0"], rec["g1"],
+                    rec["chars"], anchor_match=rec["anchor_match"])
         for rank, k in enumerate(b_pos):
             if rank in paired_b:
                 continue
-            prev_pairs = [pi for pi, qj in pairs if qj < rank]
-            r_ins = a_pos[max(prev_pairs)] + 1 if prev_pairs else s0
-            chars = _zero_chars()
-            chars["extra"] = len(got[k])
-            add("extra-word", None, [got[k]], r_ins, r_ins, k, k + 1, chars)
-            xs.discard(k)
+            rec = _extra_word_record(rank, k, a_pos, pairs, got, s0)
+            if rec is not None:
+                add("extra-word", rec["exp"], rec["got"], rec["r0"], rec["r1"], rec["g0"], rec["g1"],
+                    rec["chars"])
 
     # Assemble the published records.
     out = []
@@ -527,10 +586,13 @@ def errors_for(reading_pages: list[str], truth_text: str, furniture_text: str | 
             return {"errors": [], "errors_reason": "furniture-marking-mismatch", "error_counts": count_errors([])}
 
     furniture_words = metrics.words(furniture_text) if (has_bag and furniture_text is not None) else None
-    body_idx, furniture_idx = split_sections(got_words, truth_words, furniture_words, has_bag)
+    body_idx, furniture_idx = split_sections(got_words, truth_words, furniture_words, has_bag, layout)
     numbered: list[tuple[int, int, str, dict]] = []
-    if furniture_idx:
-        numbered += _section_errors(furniture_words or [], layout, furniture_idx, "furniture")
+    if furniture_words is not None:
+        # THE SECTION IS PROCESSED WHENEVER ITS REFERENCE EXISTS — even when no reader word was assigned to
+        # it: reference words left with no reader word are `missing-word` errors (table 3.1 row 4), never
+        # silently dropped.
+        numbered += _section_errors(furniture_words, layout, furniture_idx, "furniture")
     numbered += _section_errors(truth_words, layout, body_idx, "body")
     # Document order: the reader's position (global word index; -1 for a missing word at the very start),
     # then the reference index, then the kind — deterministic across the two sections.
