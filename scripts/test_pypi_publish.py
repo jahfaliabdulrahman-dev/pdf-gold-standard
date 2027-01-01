@@ -217,10 +217,6 @@ def compare_workflow(text: str) -> list[str]:
     return ["workflow text differs from the expected literal"]
 
 
-# Compatibility with pr111-audit/mutwf.py: the same single literal comparison, no regex logic behind it.
-workflow_problems = compare_workflow
-
-
 def verdict(rc: int, err: str, expected: str) -> bool:
     return rc != 0 and expected in err
 

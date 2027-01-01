@@ -40,6 +40,8 @@ def cache_dir() -> str:
 
 # A reason travels into a customer's report and certificate, so it is one function, not three copies. A path is
 # two segments or a drive letter (a bare `/tmp` is a directory, not somebody's file); `<path>` replaces it.
+# The limit is a named constant: it holds the whole MuPDF message (command both ways + licence) without cutting.
+WHY_REASON_LIMIT = 300
 _PATH = re.compile(r"(?:[A-Za-z]:)?(?:[\\/][^\s:;\"'<>|]+){2,}")
 
 
@@ -54,7 +56,7 @@ def why_reason(why) -> str:
     """The same failure in words, path-scrubbed: what a customer can act on."""
     from ..reference import sanitize_line
     raw = sanitize_line(str(why) if why is not None else "")
-    return " ".join(_PATH.sub("<path>", raw).split())[:160]
+    return " ".join(_PATH.sub("<path>", raw).split())[:WHY_REASON_LIMIT]
 
 MATRIX = ("pdfium", "pdfkit", "mupdf", "poppler", "pdfminer", "pdfjs")     # order: tier-1 first
 #: The reader whose GLYPH POSITIONS are the geometric reference of `segment-order`. It is a REFERENCE, not

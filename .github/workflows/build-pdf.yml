@@ -1022,6 +1022,7 @@ jobs:
           # The sentence is imported, never retyped: the first version of this step asserted ".[mupdf]", a form
           # no code emits, so it could not pass on any run.
           assert MUPDF_INSTALL in reason, f"mupdf must name {MUPDF_INSTALL!r}, got: {reason!r}"
+          assert "AGPLv3 or commercial" in reason, f"mupdf must keep the licence text, got: {reason!r}"
           ran = sorted(k for k in (report.get("readers") or {}))
           assert "mupdf" not in ran, f"mupdf cannot have run: {ran}"
           assert {"pdfium", "pdfminer", "poppler"} <= set(ran), f"the shipped readers must run: {ran}"
