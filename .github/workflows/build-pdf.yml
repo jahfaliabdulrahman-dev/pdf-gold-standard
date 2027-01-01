@@ -580,6 +580,8 @@ jobs:
           python3 scripts/test_release_assets.py
           # the checker release job: validation, draft-first publishing, retries and releases/latest (fake gh)
           python3 scripts/test_release_checker.py
+          # PyPI publication: manual-only workflow contract and the read-only release verifier (fake gh/twine)
+          python3 scripts/test_pypi_publish.py
           # embedded reading copy: missing attachment / changed hash / relationship must fail by name
           python3 scripts/test_embedded_reading_copy.py
           # the space repair is decided by a published name, not by counting draws (no engine, two pages)
@@ -750,6 +752,8 @@ jobs:
           python3 arabic_pdf_check/tests/test_report_language.py
           python3 arabic_pdf_check/tests/test_privacy.py
           python3 arabic_pdf_check/tests/test_reference.py
+          # validate is one implementation behind `python -m conformance validate` and `arabic-pdf-check validate`
+          python3 arabic_pdf_check/tests/test_validate_command.py
           python3 arabic_pdf_check/tests/test_controls.py
           python3 arabic_pdf_check/tests/test_refusals.py
           python3 arabic_pdf_check/tests/test_packaging.py
@@ -1018,6 +1022,7 @@ jobs:
           # The sentence is imported, never retyped: the first version of this step asserted ".[mupdf]", a form
           # no code emits, so it could not pass on any run.
           assert MUPDF_INSTALL in reason, f"mupdf must name {MUPDF_INSTALL!r}, got: {reason!r}"
+          assert "AGPLv3 or commercial" in reason, f"mupdf must keep the licence text, got: {reason!r}"
           ran = sorted(k for k in (report.get("readers") or {}))
           assert "mupdf" not in ran, f"mupdf cannot have run: {ran}"
           assert {"pdfium", "pdfminer", "poppler"} <= set(ran), f"the shipped readers must run: {ran}"

@@ -34,7 +34,9 @@ SPELLINGS = (("GPL-3.0", True), ("GPL 3.0", True), ("GPLv3", True), ("GNU Genera
 AGPL_SPELLINGS = (("AGPL-3.0", True), ("AGPLv3", True), ("GNU Affero General Public License v3.0", True),
                   ("GNU Affero General Public Licence", True), ("GPL-3.0", False),
                   ("LGPL-2.1", False), ("GNU Library General Public License", False))
-from conformance.readers import cache_dir  # noqa: E402  (the one cache-root definition, same as controls/pdfjs)
+from conformance.readers import (cache_dir, MUPDF_INSTALL, MUPDF_REMOVE, WHY_REASON_LIMIT,  # noqa: E402
+                                  why_reason)
+import json  # noqa: E402
 
 fails = []
 
@@ -133,6 +135,47 @@ checker_readme = open(os.path.join(REPO, "arabic_pdf_check", "README.md"), encod
 check("checker-readme-does-not-install-the-producer-list",
       "pip install -r requirements.txt" not in checker_readme)
 check("checker-readme-documents-the-mupdf-extra", ".[mupdf]" in checker_readme)
+check("mupdf-install-message-names-pipx-and-venv",
+      all(s in MUPDF_INSTALL for s in ("pipx uninstall arabic-pdf-check",
+                                       "pipx install 'arabic-pdf-check[mupdf]'",
+                                       "pip install 'arabic-pdf-check[mupdf]'"))
+      and "--force" not in MUPDF_INSTALL,
+      MUPDF_INSTALL)
+check("mupdf-remove-message-names-pipx-without-extra-and-venv",
+      all(s in MUPDF_REMOVE for s in ("pipx uninstall arabic-pdf-check",
+                                      "pipx install arabic-pdf-check",
+                                      "pip uninstall pymupdf"))
+      and "[mupdf]" not in MUPDF_REMOVE and "--force" not in MUPDF_REMOVE,
+      MUPDF_REMOVE)
+
+# The REAL message `conformance/readers/mupdf.py` raises when pymupdf is absent must survive why_reason without
+# losing a single character: the 160-char limit cut the licence text ("...(PyMuPDF is A"). A fresh interpreter
+# blocks pymupdf via a meta_path finder, runs available(), and returns what the report/certificate will print.
+_probe = subprocess.run([sys.executable, "-c", r'''
+import json, sys
+class BlockPymupdf:
+    def find_spec(self, fullname, path, target=None):
+        if fullname == "pymupdf" or fullname.startswith("pymupdf."):
+            raise ModuleNotFoundError("No module named 'pymupdf'", name="pymupdf")
+        return None
+sys.meta_path.insert(0, BlockPymupdf())
+from conformance.readers import available, why_reason
+_ok, missing = available()
+print(json.dumps({"missing": missing.get("mupdf", ""),
+                  "reason": why_reason(missing.get("mupdf", ""))}, ensure_ascii=False))
+'''], cwd=REPO, capture_output=True, text=True, timeout=120)
+_mupdf_probe = json.loads(_probe.stdout) if _probe.returncode == 0 and _probe.stdout.strip() else {}
+_mupdf_missing = _mupdf_probe.get("missing", "")
+_mupdf_reason = _mupdf_probe.get("reason", "")
+check("mupdf-absence-message-is-the-real-import-error",
+      _mupdf_missing.startswith("ModuleNotFoundError: optional extra not installed — ")
+      and MUPDF_INSTALL in _mupdf_missing
+      and "AGPLv3 or commercial" in _mupdf_missing and _mupdf_missing.endswith("runs without it)"),
+      _probe.stderr[-300:] or _mupdf_missing)
+check("why-reason-keeps-the-whole-mupdf-message-without-truncation",
+      WHY_REASON_LIMIT == 300 and len(_mupdf_missing) > 160 and _mupdf_reason == _mupdf_missing
+      and "AGPLv3 or commercial" in _mupdf_reason and _mupdf_reason.endswith("runs without it)"),
+      f"limit={WHY_REASON_LIMIT} len={len(_mupdf_reason)}/{len(_mupdf_missing)} reason={_mupdf_reason!r}")
 
 # The licence claim, read from the INSTALLED metadata of the whole closure, not from a name list. Two rules:
 #   · a direct dependency with unreadable licence metadata FAILS — the list is ten lines we own, and an unknown
